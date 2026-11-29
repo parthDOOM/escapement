@@ -14,7 +14,9 @@
 # and the VCD and reports power at the typical corner (scripts/power_vcd.tcl). A static
 # (default-activity) report is written too, for comparison with LibreLane's power.rpt.
 # Power is reported at the 25 MHz rating (POWER_PERIOD=40 ns, the default), whatever period
-# the layout was signed off at. Results: RUN_DIR/power/<workload>.rpt, and <workload>.sram
+# the layout was signed off at; for another clock set CLK_NS (the simulation), POWER_PERIOD
+# (the analysis) and POWER_CYCLES (the window) together, and POWER_OUT to keep the results
+# apart. Results: RUN_DIR/power/<workload>.rpt (or POWER_OUT/), and <workload>.sram
 # with the macro energy counted edge by edge (scripts/sram_energy.py), which replaces the
 # report's Macro row.
 set -euo pipefail
@@ -54,7 +56,7 @@ esac
 # LibreLane's own OpenROAD scripts (io.tcl, set_rc.tcl), wherever the container keeps them
 LL=$(docker run --rm "$IMAGE" python3 -c \
   'import librelane, os; print(os.path.join(os.path.dirname(librelane.__file__), "scripts"))')
-OUT="$RUN/power"
+OUT="${POWER_OUT:-$RUN/power}"
 mkdir -p "$OUT"
 # shellcheck disable=SC1091
 source "$EDA/env.sh"

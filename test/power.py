@@ -15,6 +15,13 @@ Workloads (POWER_WORKLOAD):
                   emulation, mostly waiting on deadlines (window: the transmission)
   logic_analyzer  capture of a 115200 baud peer into the tape (tape writes, capture)
   idle            loaded, stopped chip with the host link quiet
+  eth_tx          firmware/eth_tx.asm sending one 60-byte 10BASE-T frame through the line
+                  unit (needs CLK_NS=25, 40 MHz): the host pushes the frame, then the window
+                  covers its transmission, the busiest the line unit gets
+
+The clock is test.py's CLK_NS (40 ns, 25 MHz, by default); the UART workloads keep 115200
+baud at any clock. Analyse the result at the same period (POWER_PERIOD in
+scripts/power-workload.sh), and set POWER_CYCLES so the window covers the same time.
 """
 
 import os
@@ -26,20 +33,26 @@ from cocotb.utils import get_sim_time
 
 from escasm import assemble, assemble_file
 from escmodels import Board, UartRx, UartTx
-from test import bring_up
+from test import CLK_NS, bring_up
 
 FW = Path(__file__).resolve().parents[1] / "firmware"
 WINDOW = int(os.environ.get("POWER_CYCLES", "8000"))
 PEER_START = 40_000          # board ticks: after the SPI load (~17k cycles), inside the window
+CLK_KHZ = round(1e6 / CLK_NS)
 
 
 @cocotb.test()
 async def power_workload(dut):
     w = os.environ.get("POWER_WORKLOAD", "uart_tx")
-    tpb = 25e6 / 115200
+    tpb = CLK_KHZ * 1000 / 115200
     if w == "uart_tx":
         board = Board(UartRx(0, tpb))
-        image = assemble_file(FW / "uart_tx.asm")
+        image = assemble(f'.equ uart_tx.CLK_KHZ, {CLK_KHZ}\n.include "uart_tx.asm"\n',
+                         base_dir=FW)
+    elif w == "eth_tx":
+        assert CLK_KHZ == 40000, "eth_tx needs CLK_NS=25"
+        board = Board()
+        image = assemble_file(FW / "eth_tx.asm")
     elif w == "logic_analyzer":
         board = Board(UartTx(1, tpb, b"Hi", start=PEER_START, gap_bits=1.0))
         image = assemble('.equ logic_analyzer.MASK, 0x02\n.include "logic_analyzer.asm"\n',
@@ -56,8 +69,14 @@ async def power_workload(dut):
     await ClockCycles(dut.clk, 20)
     st = await host.status()                 # before the window: SPI traffic stays out
     assert st["running"] == (w != "idle") and not st["fault"], st
+    if w == "eth_tx":                        # the frame: its length, then 15 words
+        frame = bytes(range(60))
+        for word in [60] + [int.from_bytes(frame[i:i + 4], "little") for i in range(0, 60, 4)]:
+            while (await host.status())["rx_full"] & 1:
+                await ClockCycles(dut.clk, 50)
+            await host.mbx_push(0, word)
     if w == "logic_analyzer":                # open the window just before the peer talks
-        now = int(get_sim_time("ns")) // 40 - 15          # board tick (bring_up: +15)
+        now = int(get_sim_time("ns") // CLK_NS) - 15      # board tick (bring_up: +15)
         assert now < PEER_START - 200, f"load ran past the peer start ({now})"
         await ClockCycles(dut.clk, PEER_START - 200 - now)
     dut.dump_on.value = 1

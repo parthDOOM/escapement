@@ -14,6 +14,11 @@ other context or break ctx's own timing:
   give each context its own page instead (escasm.paged);
 - no other enabled context can reach an instruction of a shared unit (the capture unit, the
   line unit, the bus timing monitor), the proof's other assumption;
+- no other enabled context reads the tape (LDT) while ctx, in its old program or its new one,
+  can write it (STT, or a capture or line-unit reception into the tape): the proof gives both
+  copies the same tape read data, so a tape word ctx writes must not be one another context
+  reads. Tape addresses come from registers, so this is checked by instruction, not address;
+
 - escert certifies ctx in `new` (CHECKED): a restarted context sees what a run start shows
   it, so the certificate holds for the reloaded program as it would after START.
 """
@@ -29,6 +34,17 @@ from escert import _decode, _reach, analyse
 # (ni_ok_insn in formal/esc_ni_env.v). GETM stays allowed: it reads 0 in a context that
 # owns neither unit.
 SHARED_UNIT_OPS = frozenset({"CAPT", "GETC", "SEND", "LINE", "GETL", "MON"})
+
+# The instructions by which a context puts words into the tape: a store, and the capture unit
+# and the line unit's receiver, which write their records and packets there.
+TAPE_WRITE_OPS = frozenset({"STT", "CAPT", "LINE"})
+
+
+def _ops(image, k: int) -> set:
+    """The instruction names context k can reach in `image`."""
+    view = page_view(image, k)
+    return {_decode(view.words[pc], len(view.words) - 1)[0] for pc in _reach(image, k)}
+
 
 CONFIG = ("ctx_enable_mask", "entry_pcs_packed", "pin_owned_mask", "pin_owner_packed",
           "pin_od_mask", "ctx_bank_mask", "ctx_pair_mask", "ctx_page_packed", "ctx_span_mask")
@@ -46,6 +62,7 @@ def plan_reload(running, new, ctx: int) -> list:
     if not changed:
         return []
     paged = len(new.words) > 256
+    writes = sorted((_ops(running, ctx) | _ops(new, ctx)) & TAPE_WRITE_OPS)
     for k in range(4):
         if k != ctx and running.ctx_enable[k]:
             # the pages k fetches from: its own, and a spanning k's partner's
@@ -57,12 +74,15 @@ def plan_reload(running, new, ctx: int) -> list:
                 raise ValueError(f"reload writes page {hit[0] // 256}, which context {k} fetches "
                                  f"from (words {hit[:8]}); give each context its own page, or "
                                  f"load() it while stopped")
-            view = page_view(running, k)
-            units = sorted({n for n in (_decode(view.words[pc], len(view.words) - 1)[0]
-                                        for pc in _reach(running, k)) if n in SHARED_UNIT_OPS})
+            ops = _ops(running, k)
+            units = sorted(ops & SHARED_UNIT_OPS)
             if units:
                 raise ValueError(f"context {k} uses a shared unit ({', '.join(units)}), which "
                                  f"the reloaded context could own or configure; load() it while stopped")
+            if writes and "LDT" in ops:
+                raise ValueError(f"context {k} reads the tape (LDT) and context {ctx} can write "
+                                 f"it ({', '.join(writes)}), so the reload could change what {k} "
+                                 f"reads; load() it while stopped")
     cert = analyse(new, ctx)
     if cert.status != "CHECKED":
         raise ValueError(f"context {ctx} of the new image is not certified: {cert.status}")

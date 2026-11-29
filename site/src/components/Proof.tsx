@@ -54,7 +54,7 @@ export function ProofTable() {
       <table>
         <thead><tr><th>Check</th><th className="num">Size</th><th>Result</th></tr></thead>
         <tbody>
-          <tr><td>Proof tasks: unbounded core proofs, other proofs and covers, bounded from reset to depth 20</td><td className="num">119</td><td>pass; 99 planted bugs each make their proof fail</td></tr>
+          <tr><td>Proof tasks: unbounded core proofs, other proofs and covers, bounded from reset to depth 20</td><td className="num">123</td><td>pass; 107 planted bugs each make their proof fail</td></tr>
           <tr><td>Instructions against the specification, at every commit and in every reachable state</td><td className="num">55</td><td>proved; 253 covers reached, 76 planted bugs caught, one specification error found</td></tr>
           <tr><td>Random programs against the model, behavioural and standard-cell builds</td><td className="num">191 each</td><td>19,850 commits each, 0 mismatches</td></tr>
           <tr><td>Firmware cases with independent bus models, RTL against the model</td><td className="num">84</td><td>0 mismatches</td></tr>

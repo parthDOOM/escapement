@@ -1566,6 +1566,60 @@ module esc_core #(
   always @(*) if (rst_n) assert (f_nofree <= 3'd4);
 `undef ESC_AHEAD
 
+  // R1 (11-29): a retiring DRIVE sets its pins' registers at its own edge (§6.3, §5, §9).
+  // At the edge where context k's head DRIVE retires (c_drv), every physical pin its mask
+  // names on k's bank takes the event's value and enable, except a pin that at the same
+  // edge the line unit claims for k (a DRIVE leaves those alone), writes or releases; a
+  // faulting or stopping context releases; or another context's retiring DRIVE names.
+  // DRIVEs name only owned pins (H4) and each pin has one owner, so those last two never
+  // meet a pin k may drive. The bank mapping is restated here, not taken from to_phys:
+  // bank A is physical pins 0-7 = logical 0-7, bank B physical 8-12 = logical 0-4.
+  reg  [51:0] f_r1m, f_r1v, f_r1e;     // per context: pins to check, value, enable
+  reg  [51:0] f_r1m_n, f_r1v_n, f_r1e_n;
+  reg  [12:0] f_r1x, f_r1d;
+  integer     f_r1k, f_r1j, f_r1p;
+  always @* begin
+    f_r1x = to_phys(lu_bank, lu_drv | lu_rel);
+    for (f_r1j = 0; f_r1j < 4; f_r1j = f_r1j + 1)
+      if (fault_k[f_r1j] | cs_k[f_r1j]) f_r1x = f_r1x | pown[13*f_r1j +: 13];
+    for (f_r1k = 0; f_r1k < 4; f_r1k = f_r1k + 1) begin
+      for (f_r1p = 0; f_r1p < 13; f_r1p = f_r1p + 1) begin
+        // the logical pin behind physical pin f_r1p on k's bank (none: bit 8 set)
+        f_r1d[f_r1p] = ctx_bank[f_r1k] ? (f_r1p >= 8) : (f_r1p < 8);
+        f_r1v_n[13*f_r1k + f_r1p] = c_dval[8*f_r1k + (f_r1p % 8)];
+        f_r1e_n[13*f_r1k + f_r1p] = c_doe [8*f_r1k + (f_r1p % 8)];
+        f_r1m_n[13*f_r1k + f_r1p] = c_drv[f_r1k] & f_r1d[f_r1p]
+                                  & c_dmask[8*f_r1k + (f_r1p % 8)]
+                                  & ~(lu_sel[f_r1k] & lu_claimed[f_r1p % 8])
+                                  & ~f_r1x[f_r1p];
+      end
+    end
+    // another context's retiring DRIVE on the same pin
+    for (f_r1k = 0; f_r1k < 4; f_r1k = f_r1k + 1)
+      for (f_r1j = 0; f_r1j < 4; f_r1j = f_r1j + 1)
+        if (f_r1j != f_r1k)
+          for (f_r1p = 0; f_r1p < 13; f_r1p = f_r1p + 1)
+            if (c_drv[f_r1j] && (ctx_bank[f_r1j] ? (f_r1p >= 8) : (f_r1p < 8))
+                && c_dmask[8*f_r1j + (f_r1p % 8)])
+              f_r1m_n[13*f_r1k + f_r1p] = 1'b0;
+  end
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) begin
+      f_r1m <= 52'd0; f_r1v <= 52'd0; f_r1e <= 52'd0;
+    end else begin
+      f_r1m <= (start | stop) ? 52'd0 : f_r1m_n;
+      f_r1v <= f_r1v_n;
+      f_r1e <= f_r1e_n;
+    end
+  integer f_r1q;
+  always @(*) if (rst_n)
+    for (f_r1q = 0; f_r1q < 4; f_r1q = f_r1q + 1) assert ((f_r1m[13*f_r1q +: 13] & ((pin_val ^ f_r1v[13*f_r1q +: 13]) | (pin_oe ^ f_r1e[13*f_r1q +: 13]))) == 13'd0);  // R1
+
+  // R2 (11-29): a LINE entry retires only from the line unit's owner, so the unit sees
+  // line_ret (|(c_lret & lu_selq)) at the very edge the entry retires (section 6.6: "At E_d
+  // the entry retires and the job starts").
+  always @(*) if (rst_n) assert ((c_lret & ~lu_sel) == 4'd0);  // R2
+
   // driven(p): physical pin p is away from its released level (bank A: output enabled;
   // bank B: low, since a released split pin is high)
   wire [12:0] f_driven = {~ob_out, uio_oe};

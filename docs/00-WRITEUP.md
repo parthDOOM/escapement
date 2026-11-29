@@ -141,10 +141,17 @@ everything a context j can observe but differ freely in every command and progra
 aimed at the other contexts, and shows that j's commits, state and pins are the same in
 both. A program can therefore be swapped beside a running one without moving one of its
 edges. The claim has a stated scope: j uses none of the shared units, since another context may
-own them, and no program word is written into a page j fetches from. The host refuses any
-reload outside that scope: one beside a context that can reach an instruction of a shared
-unit, and one that writes a page another running context fetches from, so a program to be
-reloaded during a run is given a page of its own.
+own them, and no program word is written into a page j fetches from: its own page, and its
+partner's when j spans. The hardware does not enforce this scope; the host software does.
+Its reload planner (`plan_reload` in `sw/eschost/live.py`) refuses any reload outside it:
+one that changes the configuration, pairing and span included; one beside a context that
+can reach an instruction of a shared unit; and one that writes a page another running
+context fetches from, its partner's page included when it spans. A program to be reloaded
+during a run is therefore given a page of its own. The proof gives both copies the same tape
+read data, so the planner also refuses a reload in which the reloaded context, before or
+after, can write the tape while another running context can read it. Tape addresses come
+from registers, so that check is by instruction, not by address, and refuses some reloads
+that would be safe.
 
 ## 4. Work that firmware cannot do bit by bit
 
@@ -197,11 +204,28 @@ program memory is a free input of the proofs, so they cover every program anyone
 ever load, and the tick counter may start anywhere, so the 32-bit wrap is reachable.
 
 **Never late.** The statement "no queue head is ever past its deadline" is proved
-unbounded by an assume-guarantee split. A per-context proof shows by induction that a
-queue fed only with admitted events never has a late head; the core proof shows that every
-event the core pushes satisfies those assumptions. The split is drawn so that neither side
-assumes what the other proves, and together they cover every reachable state, counter wrap
-included. Around it sit the other properties the guarantee needs, among them that an
+unbounded by an assume-guarantee split. A per-context proof shows by k-induction that a
+queue fed only with admitted events never has a late head; the core proof shows by PDR that
+every event the core pushes satisfies those assumptions. The split is drawn so that neither
+side assumes what the other proves, and together they cover every reachable state, counter
+wrap included. A late head is itself a fault, so "no fault on a commit" contains the
+property; the core therefore proves that no *other* fault coincides with a commit, the
+per-context proof assumes only that, and never late completes the clause. The exception
+cannot hide a late head, because lateness depends on state alone, never on the inputs of
+the same cycle. Not late is not yet on time, so two more properties carry an event to the
+pins: a head is due exactly on the tick its deadline names and retires then unless its
+context faults or is stopped, and a retiring DRIVE sets the registers of the pins it names
+at that same edge, apart from a pin the line unit claims or writes then, which the
+specification orders after a DRIVE. A packet is carried the same way: its LINE entry
+retires only from the line unit's owner, so the unit starts on that edge, and a reference
+model that knows only the specification's bit timing shows that every boundary of the
+packet's bits and cells falls on the tick the specification gives it and on no other. The
+same model goes on to what is sent: at every boundary the unit writes exactly the levels
+the specification gives, from the configuration words, the stream words it read and its
+own CRC, stuffing, NRZI and end of packet. A receive is held to a model of its own: it
+starts, samples and decodes each bit where the specification says.
+Every property and its method is listed in
+[04-VERIFICATION](04-VERIFICATION.md#formal-proofs). Around it sit the other properties the guarantee needs, among them that an
 open-drain pin is never driven high, a faulted context drives none of its pins, a live
 program write never touches a running context's fetch, and every decision made a cycle
 early equals the one made on time.
@@ -220,9 +244,18 @@ simulated commit is checked against the specification as well as against the sim
 
 **The netlist is the design.** The gate-level netlist from the sign-off flow is proved
 sequentially equivalent to the RTL, so the properties hold for the netlist itself and not
-only for the source. The clock-gated register banks and the latch banks, which have no
-direct RTL counterpart, are proved equal to ordinary enabled flip-flops at every instant,
-with a gated clock that cannot glitch.
+only for the source. Yosys flattens both designs into a miter that gives them the same
+pins, the same clock and the same SRAM read data, a shared free input, and compares 337
+bits on every step: every chip output, every input of the SRAM macros (address, data and
+enables) and the reset synchroniser's output. ABC's `dprove` searches 19 steps for a
+difference, then matches the two designs' registers by signal correspondence and closes the
+proof by induction. The RTL is read with the standard-cell define, as it is hardened, so the
+latch banks and clock gates are the same library cells in both designs and the miter covers
+them as logic. That those banks behave as ordinary enabled flip-flops is a separate proof:
+each equals a flip-flop with an enable at every instant, and the gated clock, with the
+clock itself left unconstrained, is never high while the clock is low and rises only on a
+clock edge, so it cannot glitch. The gate-level chip tests also run with SDF delays from
+the routed layout at 20 ns at all three corners.
 
 **Tripwires.** Twelve of the proved properties, never late among them, are also built into
 the chip as small monitors that set a sticky flag the first time their property is seen
@@ -233,7 +266,7 @@ this way.
 
 Every proof runs in continuous integration on each change it depends on, and planted
 faults show that the proofs can fail, since a proof that passes whatever the design does
-proves nothing. In the final run all 119 proof tasks pass, and each of 99
+proves nothing. In the final run all 123 proof tasks pass, and each of 107
 planted bugs makes its proof fail.
 
 ## 6. Checking the checks
@@ -261,7 +294,15 @@ comparison rather than replacing it, and it is what a run on a board can be chec
 analysis over every path of a firmware and proves a lower bound on how early each event is
 queued before its deadline. A program whose contexts are all certified can never be refused
 at admission, under any of its five rules, for any input and with no assumption about the
-timing of the devices it talks to. The chip measures the same quantity while it runs, the
+timing of the devices it talks to, provided that `escert`'s analysis is sound. That has no
+formal proof. Planted bugs and the leads the chip measures test it without proving it, and
+the held-out round found a gap in it, a line-unit configuration it never checked
+(section 10). It analyses each context alone, as the barrel allows: a commit moves time by
+four ticks, or two in pair mode; each wait moves it as the specification says, a WAITT to
+the first slot at or after its deadline and a wait for an input or a mailbox word by any
+amount; and the pins, the tape and the mailboxes are unknown inputs, apart from tape words
+holding a line-unit configuration, which are read as constants the host must not change
+during the run. The chip measures the same quantity while it runs, the
 minimum lead of every context, so the certificate and the chip check each other. In the VGA Pong firmware, for example, the
 certificate proves that every edge of the video signal is queued at least 1,597 ticks
 early in the sync context and 8 ticks early in the picture context, and the simulator, the
@@ -323,7 +364,9 @@ each memory is selected only in the cycles that read it, and a context waiting o
 reissues its held instruction instead of reading the program store again. The first
 netlist spent 93% of its busy power doing nothing. In gate-level simulation of its signed-off
 layout, with the wiring extracted from its routes, version 3.2 uses 2.16 mW sending a UART
-and 1.41 mW stopped, at 25 MHz and the typical corner. Measured the way every earlier
+and 1.41 mW stopped, at 25 MHz and the typical corner, and 4.28 and 2.81 mW at the rated
+50 MHz; sending a 10BASE-T frame through the line unit, at the 40 MHz it needs, takes
+4.47 mW. Measured the way every earlier
 version was, after clock-tree synthesis with the wiring estimated from placement, it uses
 1.85 and 1.27 mW against 4.42 and 3.36 mW for version 3.1; what a stopped chip still spends goes to the registers that must keep running,
 such as the pin synchronisers and the host link, and to the clock tree and its gates
@@ -412,7 +455,12 @@ public, and the draw was sealed. The pool itself was
 chosen, and it has been in the repository while the hardware went on changing, so the round
 shows that the chip takes protocols nobody picked to fit it, not that it takes any protocol.
 The seal proves the eight did not change after the draw; that no later hardware change aimed
-at them rests on the list having been kept private, not on the seal. The eight were written on 24 November on version 3.1, with the chip, assembler and
+at them rests on the list having been kept private, not on the seal. The hash was committed
+on 5 November; the list was opened on 24 November to write the eight, and the sealed file
+was published on 25 November. Version 3's hardware was completed, and version 3.1's span
+added, while the list was sealed. Until the seal was opened, only the project's owner could
+read the drawn list; the draw itself was run by a session that knew nothing of the project.
+The eight were written on 24 November on version 3.1, with the chip, assembler and
 simulator as tagged `v3.1`: a MIL-STD-1553B remote terminal, an S/PDIF transmitter, a Microwire
 93C46 EEPROM master, a DHT22 sensor host, a BiSS C encoder master, a PS/2 host, a SNES pad
 reader and an M-Bus slave. Each was tested against a bus model of the device on the other
@@ -423,7 +471,16 @@ where one exists, and run on the FPGA bench.
 All eight fit, each with stated limits, and no instruction was missing. What ran short was
 registers and program words, not timing: two programs span two pages, and where a bit is
 only a few instructions the protocol sets a floor on the clock, 40 MHz for the 1553B
-terminal. The round found no bug in the chip. It found one in escert, which had never
+terminal. Each program's limits, as its results state them: the 1553B terminal runs at 40
+to 50 MHz, misses the specification's full receiver tolerance (every crossing moved by
+150 ns), and leaves out RT-to-RT transfers and several mode functions; the S/PDIF
+transmitter's frame rate follows the clock (48 kHz needs 49.152 MHz) and it sends 16-bit
+samples only; the Microwire master needs 16 MHz or more for a 500 kHz clock and reads one
+word per command; the BiSS C master clocks at most at the chip's clock / 72, 347 kHz at
+25 MHz, and does no control communication or multi-slave chains; the M-Bus slave stretches
+each reply stop bit by about 30 ticks, takes telegrams of at most 64 characters and does no
+secondary addressing; the SNES reader reads one pad; and the DHT22 and PS/2 hosts have none,
+though the PS/2 host leaves the keyboard commands themselves to the chip's own host. The round found no bug in the chip. It found one in escert, which had never
 checked that a line-unit configuration is valid and drives only pins its context owns; it
 now does, and every certificate reported here is from the corrected checker. The pool, the
 seed, the salt and the seal are published, so the draw can be repeated and the seal
@@ -431,7 +488,24 @@ checked ([the results](../heldout/RESULTS.md), [the seal](../heldout/README.md))
 
 ## 11. Limits
 
-The guarantee is about the chip's own edges, at the registers that drive its pins. Its
+The guarantee is about the chip's own edges, at the registers that drive its pins. For a
+DRIVE it is proved all the way: no head is ever late, a head retires on the tick its
+deadline names, and a retiring DRIVE sets its pins' registers at that edge. For a packet
+the timing is proved too: its LINE entry retires on its tick and only from the line unit's
+owner, so the unit starts at that edge, and every boundary of its bits and cells falls on
+the tick the specification gives it, and there the unit writes exactly the levels the
+specification gives. A receive is proved as far as its decoded bits: when it starts, when
+it samples and what bit it decodes. What is simulated is what the receiver does with a
+decoded bit (destuffing, the sync hunt, storing it, its CRC, the end-of-packet cause, the
+tape writes) and the CONFIG and CRC jobs: those are checked by the unit's lockstep test and
+by co-simulation, which compares every pin on every tick, not by a proof. These proofs
+found two places where the RTL departs from the specification: the cell decoder's timer
+can pass 4,093 (with a sample point of 4,094 or more, or with both-edge decoding after
+about 2,046 ticks without an edge) and its 12-bit strobe test then wraps, so an edge there
+is not taken as a strobe; and with `ext` the 13-bit prefetch test makes one tape read past
+the last word of a stream of 8,176 bits or more, which changes no pin but can make one load
+or store of the owner wait. The receive proof excludes the first
+([04-VERIFICATION](04-VERIFICATION.md#limits)). Its
 inputs pass through two-flop synchronisers, so an input change reaches the logic two ticks
 after the clock edge that first samples it, and a pulse shorter than a tick may not be
 seen, as on any synchronous design. Every input sees the same delay and each edge is seen
@@ -445,6 +519,15 @@ host interface on real pins; the hardened netlist, and the clock gates, latch ba
 SRAM macros that the FPGA build replaces, are covered by the gate-level suites, the
 equivalence proofs and timing sign-off.
 
+The design has fixed capacities. One line unit and one bus timing monitor serve all four
+contexts, each owned by one context in a run. A fault stops its context and releases that
+context's pins; the chip does nothing to bring a bus it left mid-transaction back to a
+known state, which is left to the device at the other end and to the host. Each context
+has four general registers and a 256-word page, 512 when it spans. The chip runs at
+25 MHz by default and is rated up to 50 MHz. Its pads are Tiny Tapeout's plain digital
+I/O, so 10BASE-T and USB need the external parts the bench used, the resistors and
+capacitors of section 8.
+
 ## 12. Check it yourself
 
 `make quickstart` takes `uart_tx` from its source to the chip's RTL in about a minute:
@@ -457,7 +540,7 @@ and can be rerun:
 | --- | --- | --- |
 | No edge is ever late, for every program | the unbounded core proof, one PDR task per assertion group (`formal/esc_core.sby`) | `make formal` |
 | Every instruction does what the specification says | the instruction checker, proved at every commit (`formal/esc_isa_check.v`, `esc_core.sby` isa) | `make formal-props` |
-| The proofs can fail | 99 planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
+| The proofs can fail | 107 planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
 | The signed-off netlist is the design | sequential equivalence of the sign-off netlist and the RTL (`formal/equiv.sh`) | `make equiv` |
 | A program can be swapped beside a running one | the non-interference proof (`formal/esc_ni_ind.sby`) | `make formal-v2` |
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |

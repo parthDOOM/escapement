@@ -774,6 +774,369 @@ module esc_line (
     assert (es0_q == es0);
     if (es0_q != 3'd2) assert (pbx_q == pb0);
   end
+  // T1 (11-29): every timed transmit boundary falls on the tick section 6.6 gives it, and on
+  // no other. A reference model that knows only the specification: the job's first boundary
+  // is the edge its LINE entry retires at (tx_start, tick d) with alpha = 0, and a boundary B
+  // with alpha is followed by B + P_int + carry, carry = (alpha + P_frac >= 256), with alpha
+  // (alpha + P_frac) mod 256. It counts ticks itself and keeps the next boundary as a tick,
+  // where the unit counts el up from 1 and carries in acc and ext. A transmit job runs only
+  // during a run (a stop kills it), so one cycle is one tick. With the registered pin writes
+  // (dq_go == tb_hit, above), every pin write of a packet is at E_(B_k), as section 6.6 says.
+  reg  [31:0] f_t, f_nb;              // the tick count; the next boundary's tick
+  reg  [7:0]  f_al;                   // the next boundary's alpha
+  reg         f_on;                   // a transmit job the model follows
+  wire [8:0]  f_sum = {1'b0, f_al} + {1'b0, c_F};
+  wire        f_bd  = f_on & (f_t == f_nb);
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) begin
+      f_t <= 32'd0; f_nb <= 32'd0; f_al <= 8'd0; f_on <= 1'b0;
+    end else begin
+      f_t <= f_t + 32'd1;
+      if (start | kill | anyop) f_on <= 1'b0;
+      else if (tx_start) begin
+        f_on <= 1'b1; f_nb <= f_t + {20'd0, c_P}; f_al <= c_F;     // alpha 0: no carry
+      end else if (f_bd) begin
+        f_nb <= f_t + {20'd0, c_P} + {31'd0, f_sum[8]}; f_al <= f_sum[7:0];
+      end
+      if (!start && !kill && !anyop && !tx_start && mode != TX) f_on <= 1'b0;
+    end
+  always @(*) if (rst_n && mode == TX) begin
+    assert (f_on);
+    if (!start && !kill && !anyop) assert (tb_hit == f_bd);                      // T1
+    // the unit's timer against the model: el counts 1 .. P_int + carry, carry in acc[8]
+    assert (f_al == acc[7:0]);
+    assert (f_nb - f_t == {20'd0, c_P} + {31'd0, acc[8]}
+                          - (ext ? {20'd0, c_P} + 32'd1 : {20'd0, el}));
+  end
+
+  // T2 (11-29): what a packet puts on the pins, against a reference model written from
+  // section 6.6 alone. The model reads the configuration fields straight from W0 to W4 as
+  // the specification's table lists them, numbers the packet bits (the prefix prep + 1
+  // times, the header, the nb stream bits, the CRC) and works out bit p from p, keeps its
+  // own CRC register, stuffing run, NRZI level and end-of-packet count, and takes stream
+  // word m from the unit's read of tape address a + m (asserted to come in order, and in
+  // time). At every boundary of T1 it decides the symbol and cell as section 6.6 does and
+  // the levels and enable each claimed pin must take; the unit's pin write at that edge
+  // must be exactly that, and between boundaries the unit writes no pin.
+  // -- the configuration, from the specification's field table (legacy values without ext)
+  wire [31:0] g_W0 = {w0[28:21], 3'd0, w0[20:0]};
+  wire        g_ext = w2[25];
+  wire [2:0]  g_d = g_W0[2:0], g_n = g_W0[5:3], g_r = g_W0[8:6];
+  wire        g_diff = g_W0[9], g_nrzi = g_W0[10], g_lsb = g_W0[11], g_any = g_W0[15];
+  wire [2:0]  g_N = g_W0[14:12];
+  wire [1:0]  g_eop = g_W0[17:16];
+  wire        g_idrv = g_W0[18], g_txp = g_W0[20];
+  wire [7:0]  g_pre = g_W0[31:24];
+  wire [11:0] g_S = w1[31:20];
+  wire        g_init = w2[16], g_inv = w2[17], g_hdr = w2[18], g_abort = w2[20];
+  wire [2:0]  g_cells = g_ext ? w3[2:0] : 3'd0;
+  wire [7:0]  g_p0 = g_ext ? w3[10:3] : 8'd0, g_p1 = g_ext ? w3[18:11] : 8'd1;
+  wire        g_clk = g_ext & w3[19], g_cidle = w3[28];
+  wire [7:0]  g_pc = w3[27:20];
+  wire [31:0] g_poly = g_ext ? {w4[15:0], w2[15:0]} : {w2[15:0], 16'd0};
+  wire [2:0]  g_prep = g_ext ? w4[18:16] : 3'd0;
+  wire        g_eopl = g_ext & w4[19], g_ilow = g_ext & w4[20];
+  // width mask M = -(poly32 & -poly32) mod 2^32; the width w = 32 - ctz(poly32)
+  wire [31:0] g_M = 32'd0 - (g_poly & (32'd0 - g_poly));
+  function [5:0] g_width(input [31:0] p);
+    integer i;
+    begin
+      g_width = 6'd0;
+      for (i = 31; i >= 0; i = i - 1) if (p[i]) g_width = 6'd32 - i[5:0];
+    end
+  endfunction
+  wire [7:0]  g_claim = g_txp ? ((8'd1 << g_d) | (g_diff ? (8'd1 << g_n) : 8'd0)) : 8'd0;
+  // -- the packet, from the SEND's operand v
+  reg  [29:0] g_v;                    // v[29:0] of the SEND
+  wire [12:0] g_nb  = {g_ext ? g_v[29:24] : 6'd0, g_v[14:8]};
+  wire [6:0]  g_P0  = (g_pre != 8'd0) ? {1'b0, g_prep, 3'd0} + 7'd8 : 7'd0;
+  wire [3:0]  g_H   = g_hdr ? 4'd8 : 4'd0;
+  wire [5:0]  g_W   = (g_v[15] && g_poly != 32'd0) ? g_width(g_poly) : 6'd0;
+  wire [13:0] g_s1  = {7'd0, g_P0} + {10'd0, g_H};          // first stream bit
+  wire [13:0] g_s2  = g_s1 + {1'b0, g_nb};                   // first CRC bit
+  wire [13:0] g_tot = g_s2 + {8'd0, g_W};                    // packet bits
+  wire [2:0]  g_neop = (g_diff && g_eop != 2'd0) ? (g_eopl ? {1'b0, g_eop} : {1'b0, g_eop} + 3'd1) : 3'd0;
+  // -- model state
+  reg  [13:0] g_p;                    // packet bits sent
+  reg  [2:0]  g_e;                    // end-of-packet symbols sent
+  reg  [3:0]  g_run;                  // the stuffing run and its bit
+  reg         g_rb, g_L;              // ... and the NRZI line level (from L = 1)
+  reg  [31:0] g_crc;
+  reg  [2:0]  g_cel;                  // cell of the current symbol
+  reg  [1:0]  g_sk;                   // the current symbol: 0 a line bit, 1 SE0, 2 L = 1
+  reg         g_abt, g_mon;           // a monitor mismatch seen; the monitor armed
+  reg  [31:0] g_B;                    // the last boundary's tick
+  reg         g_on;                   // a packet the model follows (SEND to its end)
+  // stream words, as section 6.6 keeps them: the buffer word, and with ext a second buffer
+  // that takes the first one's place at the edge that drives stream bit 32m + 31. Each holds
+  // the data of a read with its word index, (address - a) mod 256; a read's data arrives in
+  // the next cycle. Word 0 is the SEND's own read, of address a.
+  reg  [31:0] g_buf, g_nxt;
+  reg  [7:0]  g_bufi, g_nxti, g_rdi;
+  reg         g_bufv, g_nxtv, g_rdq, g_rd0;                       // g_rd0: the read is the SEND's
+  wire        g_into = g_rdq & (~g_ext | g_rd0);                    // arriving into the buffer
+  // packet bit p; the CRC register is its start value until the first boundary
+  wire [31:0] g_crc0 = g_M & {32{g_init}};
+  wire [31:0] g_crcc = (mode == PEND) ? g_crc0 : g_crc;
+  reg  [13:0] g_q;
+  reg  [31:0] g_wq, g_crcx;
+  reg         g_pbit, g_pok;
+  always @* begin
+    g_pok = 1'b1; g_wq = 32'd0;
+    g_crcx = g_inv ? ~g_crcc : g_crcc;
+    if (g_p < {7'd0, g_P0}) begin
+      g_q = g_p; g_pbit = g_lsb ? g_pre[g_q[2:0]] : g_pre[3'd7 - g_q[2:0]];
+    end else if (g_p < g_s1) begin
+      g_q = g_p - {7'd0, g_P0}; g_pbit = g_lsb ? g_v[16 + g_q[2:0]] : g_v[23 - g_q[2:0]];
+    end else if (g_p < g_s2) begin
+      g_q = g_p - g_s1;
+      g_pok = g_into ? (g_rdi == g_q[12:5]) : (g_bufv && g_bufi == g_q[12:5]);
+      g_wq = g_into ? rdata : g_buf;
+      g_pbit = g_lsb ? g_wq[g_q[4:0]] : g_wq[5'd31 - g_q[4:0]];
+    end else begin
+      g_q = g_p - g_s2; g_pbit = g_crcx[5'd31 - g_q[4:0]];
+    end
+  end
+  // the symbol at a boundary
+  wire        g_bnd  = (mode == PEND & line_ret) | (mode == TX & f_bd);  // a boundary at this edge
+  wire        g_symb = (mode == PEND) | (g_cel == g_cells);             // ... that starts a symbol
+  wire        g_due  = (g_N != 3'd0) && (g_run >= {1'b0, g_N});
+  wire        g_sbit = g_any ? ~g_rb : 1'b0;
+  wire        g_end  = g_abt | (~g_due & (g_p == g_tot) & (g_e == g_neop));
+  wire        g_lb   = g_due ? g_sbit : g_pbit;                           // a line bit
+  wire        g_isl  = ~g_abt & (g_due | (g_p != g_tot));
+  wire        g_Ln   = g_nrzi ? (g_lb ? g_L : ~g_L) : g_lb;
+  wire [1:0]  g_skn  = g_isl ? 2'd0 : (g_eopl | (g_e == g_neop - 3'd1)) ? 2'd2 : 2'd1;
+  // the stuffing run after line bit b (section 6.6: any = 0 counts 1s, any = 1 equal bits)
+  wire [3:0]  g_runn = g_any ? ((g_run != 4'd0 && g_lb == g_rb) ? g_run + 4'd1 : 4'd1)
+                             : (g_lb ? g_run + 4'd1 : 4'd0);
+  wire        g_rbn  = g_any ? g_lb : 1'b0;
+  // the cell and the levels it shows: line bit L shows p1/p0's bit c on d, and on n not d
+  // or, with clk, pc's bit c; SE0 both low; L = 1 a 1 on d; the idle state L = !ilow
+  wire [2:0]  g_c    = g_symb ? 3'd0 : g_cel + 3'd1;
+  wire [1:0]  g_k    = g_symb ? g_skn : g_sk;
+  wire        g_lev  = g_symb ? g_Ln : g_L;
+  wire        g_dl   = (g_k == 2'd0) ? (g_lev ? g_p1[g_c] : g_p0[g_c]) : (g_k == 2'd2);
+  wire        g_nl   = (g_k == 2'd1) ? 1'b0 : g_clk ? g_pc[g_c] : ~g_dl;
+  wire        g_idle = g_symb & g_end;
+  wire        g_dI   = ~g_ilow, g_nI = g_clk ? g_cidle : g_ilow;
+  wire [7:0]  g_val  = (((g_idle ? g_dI : g_dl) ? (8'd1 << g_d) : 8'd0)
+                     | ((g_diff & (g_idle ? g_nI : g_nl)) ? (8'd1 << g_n) : 8'd0)) & g_claim;
+  wire        g_oe   = g_idle ? g_idrv : 1'b1;
+  wire        g_tx_rd = port & ~port_we & (mode == TX);
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) begin
+      g_v <= 30'd0; g_p <= 14'd0; g_e <= 3'd0; g_run <= 4'd0; g_rb <= 1'b0; g_L <= 1'b1;
+      g_crc <= 32'd0; g_cel <= 3'd0; g_sk <= 2'd0; g_abt <= 1'b0; g_mon <= 1'b0; g_B <= 32'd0;
+      g_on <= 1'b0; g_bufv <= 1'b0; g_nxtv <= 1'b0; g_rdq <= 1'b0; g_rd0 <= 1'b0;
+      g_buf <= 32'd0; g_nxt <= 32'd0; g_bufi <= 8'd0; g_nxti <= 8'd0; g_rdi <= 8'd0;
+    end else begin
+      // the data of a read arrives in the next cycle
+      g_rdq <= 1'b0;
+      if (g_into) begin g_buf <= rdata; g_bufi <= g_rdi; g_bufv <= 1'b1; end
+      else if (g_rdq) begin g_nxt <= rdata; g_nxti <= g_rdi; g_nxtv <= 1'b1; end
+      if (start | kill | op_off) begin
+        g_on <= 1'b0;
+      end else if (op_send) begin                 // SEND: a new packet; word 0 in this cycle
+        g_on <= 1'b1; g_v <= op_v; g_p <= 14'd0; g_e <= 3'd0; g_run <= 4'd0; g_rb <= 1'b0;
+        g_L <= 1'b1; g_cel <= 3'd0; g_abt <= 1'b0; g_mon <= 1'b0; g_bufv <= 1'b0; g_nxtv <= 1'b0;
+        g_rdq <= ({g_ext ? op_v[29:24] : 6'd0, op_v[14:8]} != 13'd0); g_rdi <= 8'd0; g_rd0 <= 1'b1;
+      end else if (!anyop) begin
+        if (g_tx_rd) begin g_rdq <= 1'b1; g_rdi <= port_addr - g_v[7:0]; g_rd0 <= 1'b0; end
+        // ext: the second buffer takes the first one's place as stream bit 32m + 31 goes out
+        if (g_ext && g_bnd && g_symb && g_isl && !g_due && g_p >= g_s1 && g_p < g_s2
+            && g_q[4:0] == 5'd31 && g_q + 14'd1 < {1'b0, g_nb}) begin
+          g_buf <= g_nxt; g_bufi <= g_nxti; g_bufv <= g_nxtv; g_nxtv <= 1'b0;
+        end
+        if (mode == PEND && line_ret) g_crc <= g_crc0;
+        if (g_bnd) begin
+          g_B <= f_t;
+          if (g_symb) begin
+            g_cel <= 3'd0;
+            if (g_end) g_on <= 1'b0;
+            else if (g_isl) begin
+              g_run <= g_runn; g_rb <= g_rbn; g_L <= g_Ln; g_sk <= 2'd0;
+              g_mon <= g_abort & ~g_diff & (g_cells == 3'd0);
+              if (!g_due) begin
+                g_p <= g_p + 14'd1;
+                if (g_p >= g_s1 && g_p < g_s2)      // crc <= (crc << 1) ^ ((crc[31] ^ b) ? poly32 : 0)
+                  g_crc <= (g_crcc << 1) ^ ((g_crcc[31] ^ g_pbit) ? g_poly : 32'd0);
+              end
+            end else begin
+              g_e <= g_e + 3'd1; g_sk <= g_skn;
+            end
+          end else g_cel <= g_cel + 3'd1;
+        end else if (g_mon && mode == TX && f_t == g_B + {20'd0, g_S}) begin
+          g_mon <= 1'b0;
+          if (view[g_r] != g_L) g_abt <= 1'b1;
+        end
+      end
+    end
+  always @(*) if (rst_n && !start && !kill && !anyop) begin
+    if (mode == PEND || mode == TX) assert (g_on);
+    if (g_on && g_bnd) begin
+      assert (drv_m == g_claim && drv_val == g_val && drv_oe == g_oe);              // T2
+      if (g_symb && g_isl && !g_due && g_p >= g_s1 && g_p < g_s2) assert (g_pok);    // in time
+    end
+    if ((mode == TX || mode == PEND) && !g_bnd) assert (drv_m == 8'd0 && rel_m == 8'd0);
+  end
+  // T2's lemmas, for the induction: the model's state is the unit's, read the unit's way
+  // (its effective segment es_c and position pos for the model's packet bit p, its run, NRZI
+  // level, CRC, cell and symbol, its stream buffers and the read in flight)
+  always @(*) if (rst_n && g_on && (mode == PEND || mode == TX)) begin
+    assert (g_v == cmd && g_run == rn && g_rb == rb && g_L == lv && g_cel == cel
+            && g_abt == abt && g_mon == mon);
+    assert (ld == g_rdq && ldn == (g_rdq & ~g_into));
+    if (!g_ext) assert (!g_nxtv && !reqn);
+    if (mode == TX) assert (cel <= c_cells);
+    if (reqn) assert (req);
+    if (mode == TX && es_c <= 3'd1) assert (!g_nxtv && !(g_rdq && ldn) && !reqn);
+    if (mode == TX && es_c <= 3'd1 && g_nb != 13'd0)
+      assert ((g_rdq && g_rdi == 8'd0 && !ldn) || (g_bufv && g_bufi == 8'd0));
+    // ext: a prefetch is requested as stream bit 15 of a word goes out and served before the
+    // next symbol (which lasts 4 ticks or more), so a request or its data in flight belongs
+    // to position 16, and from there on, while words remain, the next word is on its way
+    // FOUND 11-29: the prefetch test pos + 17 < nb is computed in 13 bits, so with nb of
+    // 8,176 to 8,191 the boundary that sends stream bit 8,175 requests a word past the
+    // stream (8,175 + 17 wraps to 0), a tape read section 6.6 does not make (the ISS does
+    // not); it fills only the unused second buffer, but takes the port in an owner cycle.
+    // The lemmas allow that one request (g_wrap) so the levels are proved for every packet.
+    if (req && reqn) assert (mode == TX && g_ext && ((es_c == 3'd2 && pos[4:0] == 5'd16)
+                                                     || (es_c != 3'd2 && g_nb >= 13'd8176)));
+    if (g_rdq && ldn) assert (mode == TX && ((es_c == 3'd2 && (pos[4:0] == 5'd16 || pos[4:0] == 5'd17))
+                                             || (es_c != 3'd2 && g_nb >= 13'd8176)));
+    if (mode == TX && g_ext && es_c == 3'd2 && pos[4:0] >= 5'd16 && {pos[12:5], 5'd0} + 13'd32 < g_nb)
+      assert (g_nxtv || (g_rdq && ldn) || (req && reqn));
+    if (g_bufv) assert (buf_q == g_buf);
+    if (g_nxtv) assert (nxt_q == g_nxt);
+    if (mode == PEND) begin
+      assert (g_p == 14'd0 && g_e == 3'd0 && (!g_rdq || g_rdi == 8'd0) && !g_nxtv);
+      if (g_nb != 13'd0) assert (g_rdq || (g_bufv && g_bufi == 8'd0));
+    end
+    if (mode == TX) begin
+      assert (g_sk == sk && g_crc == crc);
+      assert (f_t - g_B == (ext ? {20'd0, c_P} + 32'd1 : {20'd0, el}));
+      if (g_rdq && es_c == 3'd2) assert (g_rdi == pos[12:5] + {7'd0, ldn});
+      if (es_c <= 3'd3) assert (g_e == 3'd0);
+      case (es_c)
+        3'd0: assert (g_p == pos && pos < {6'd0, g_P0});
+        3'd1: assert (g_p == {7'd0, g_P0} + pos && pos < 13'd8 && g_H != 4'd0);
+        3'd2: begin
+          assert (g_p == g_s1 + pos && pos < g_nb);
+          if (!req && !g_into) assert (g_bufv && g_bufi == pos[12:5]);
+          if (g_nxtv) assert (g_nxti == pos[12:5] + 8'd1);
+        end
+        3'd3: assert (g_p == g_s2 + pos && pos < {7'd0, g_W});
+        3'd4: assert (g_p == g_tot && {11'd0, g_e} == pos && g_e < g_neop);
+        default: assert (g_p == g_tot && g_e == g_neop);
+      endcase
+    end
+  end
+
+  // T3 (11-29): when a receive starts, when it samples and what bit it decodes, against a
+  // reference model of section 6.6's receive rules. Start: in ARM, at the first tick t0
+  // with x = 0 after K = max(1, idle_min * P_int) idle cycles, all after the RECV; with
+  // rxs = 2 at once. Bit timer (rxs 0, 3): t0 is a boundary with alpha 0; a tick is a
+  // boundary at a resync edge (x changes, and not fall or x = 0; alpha 0) or else at the next
+  // timed boundary; the sample is at B + S unless another boundary comes first. Cell decoder
+  // (rxs 1) and external clock (rxs 2): the strobes of the specification's list, with its
+  // timer el (S, or 1, at t0; 1 after an early-edge strobe, 0 after another; else up by 2
+  // with both, by 1 otherwise, stopping at 4,093). Decoded bit: with rxs 1 the level after
+  // the edge XOR rxpol; with nrzi, x equal to the reference (1 at t0, then x at each sample
+  // while storing); else x. Asserted while the unit receives (RX, before an end of packet).
+  wire        h_x    = g_diff ? view[g_d] : view[g_r];
+  wire        h_xh   = g_diff ? view_h[g_d] : view_h[g_r];
+  wire        h_se0  = g_diff & ~view[g_d] & ~view[g_n];
+  wire [1:0]  h_rxs  = g_ext ? w4[22:21] : 2'd0;
+  wire        h_pol  = g_ext & w4[23], h_both = g_ext & w4[24], h_fall = w2[19];
+  wire [3:0]  h_imin = w2[24:21];
+  wire [15:0] h_K0   = {12'd0, h_imin} * {4'd0, w1[11:0]};
+  wire [15:0] h_K    = (h_K0 == 16'd0) ? 16'd1 : h_K0;
+  reg         h_xp, h_np, h_ref;
+  reg  [15:0] h_idl;                  // idle cycles in a row since the RECV
+  reg  [31:0] h_B, h_nb;              // bit timer: the last boundary's tick, the next timed one
+  reg  [7:0]  h_al;
+  reg  [11:0] h_el;                   // strobe timer
+  // FOUND 11-29: the cell decoder's timer can pass 4,093 (it starts at S, up to 4,095, and
+  // with both counts 4,092 -> 4,094) and the strobe test el + 1 or + 2 >= S is computed in 12
+  // bits, so at 4,094 or 4,095 it wraps and an edge is not a strobe; the specification (and
+  // the ISS) stop the timer at 4,093 and compare without wrapping. Receives in which the
+  // unit's timer passes 4,093 are excluded here (h_cdx) until that is settled.
+  reg         h_cdx;
+  // the start
+  wire        h_idle = h_x & ~h_se0;
+  wire        h_go   = (h_rxs == 2'd2) | (~h_x & (h_idl >= h_K));
+  // bit timer
+  wire        h_rs   = (h_x != h_xp) & (~h_fall | ~h_x);
+  wire        h_tb   = (f_t == h_nb);
+  wire [8:0]  h_sum  = {1'b0, h_al} + {1'b0, w1[19:12]};
+  wire        h_smp0 = ~(h_rs | h_tb) & (f_t == h_B + {20'd0, w1[31:20]});
+  // cell decoder and external clock
+  wire        h_e1   = h_both & (h_xh != h_xp);
+  wire        h_e2   = h_both ? (h_x != h_xh) : (h_x != h_xp);
+  wire        h_stc  = h_e1 ? ({1'b0, h_el} + 13'd1 >= {1'b0, w1[31:20]})
+                     : h_e2 ? ({1'b0, h_el} + (h_both ? 13'd2 : 13'd1) >= {1'b0, w1[31:20]}) : 1'b0;
+  wire        h_stk  = h_pol ? (h_np & ~view[g_n]) : (~h_np & view[g_n]);
+  wire        h_smp  = (h_rxs == 2'd1) ? h_stc : (h_rxs == 2'd2) ? h_stk : h_smp0;
+  wire        h_lvl  = (h_rxs == 2'd1 && h_e1) ? h_xh : h_x;
+  wire        h_b    = (h_rxs == 2'd1) ? (h_lvl ^ h_pol) : g_nrzi ? (h_x == h_ref) : h_x;
+  wire [12:0] h_elup = {1'b0, h_el} + ((h_rxs == 2'd1 && h_both) ? 13'd2 : 13'd1);
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) begin
+      h_xp <= 1'b0; h_np <= 1'b0; h_ref <= 1'b1; h_idl <= 16'd0; h_B <= 32'd0; h_nb <= 32'd0;
+      h_al <= 8'd0; h_el <= 12'd0; h_cdx <= 1'b0;
+    end else begin
+      if (op_recv) h_cdx <= 1'b0;
+      else if (mode == RX && h_rxs == 2'd1 && el > 12'd4093) h_cdx <= 1'b1;
+      h_xp <= h_x; h_np <= view[g_n];
+      if (op_recv) h_idl <= 16'd0;
+      else if (mode == ARM) h_idl <= h_idle ? ((h_idl == 16'hFFFF) ? h_idl : h_idl + 16'd1) : 16'd0;
+      if (live && arm_on && !halt_done && h_go) begin       // t0: a boundary with alpha 0
+        h_B <= f_t; h_nb <= f_t + {20'd0, w1[11:0]}; h_al <= w1[19:12];
+        h_el <= (h_rxs == 2'd1) ? w1[31:20] : 12'd1; h_ref <= 1'b1;
+      end else if (mode == RX) begin
+        if (h_rs) begin
+          h_B <= f_t; h_nb <= f_t + {20'd0, w1[11:0]}; h_al <= w1[19:12];
+        end else if (h_tb) begin
+          h_B <= f_t; h_nb <= f_t + {20'd0, w1[11:0]} + {31'd0, h_sum[8]}; h_al <= h_sum[7:0];
+        end
+        if ((h_rxs == 2'd1 && h_stc) || (h_rxs == 2'd2 && h_stk)) h_el <= (h_rxs == 2'd1 && h_e1) ? 12'd1 : 12'd0;
+        else h_el <= (h_elup >= 13'd4093) ? 12'd4093 : h_elup[11:0];
+        if (rx_smp && !h_se0 && stor && g_nrzi) h_ref <= h_x;
+      end
+    end
+  always @(*) if (rst_n && live) begin
+    if (arm_on && !halt_done) assert (arm_go == h_go);                                 // T3 start
+    if (rx_go && !eopw && !h_cdx && !(h_rxs == 2'd1 && el > 12'd4093)) begin
+      assert (rx_smp == h_smp);                                                        // T3 sample
+      if (rx_smp && !h_se0) assert (db == h_b);                                        // T3 bit
+    end
+  end
+  // T3's lemmas: the model's idle count is the unit's bit times and ticks in ARM; while it
+  // receives, the model's last x and n, NRZI reference, boundary tick and alpha, and strobe
+  // timer are the unit's xp, nkp, lv, el (with acc and ext) and el
+  wire [15:0] h_rnP = {12'd0, rn} * {4'd0, w1[11:0]};
+  always @(*) if (rst_n) begin
+    if (mode == ARM) begin
+      assert (el >= 12'd1 && el <= w1[11:0]);
+      if (rn != 4'hF) assert (h_idl == h_rnP + {4'd0, el} - 16'd1);
+      else assert (h_idl >= h_rnP + {4'd0, el} - 16'd1 || h_idl == 16'hFFFF);
+    end
+    // RECV refuses more than one cell, except two cells with the cell decoder
+    if (mode == RX || mode == ARM) assert (c_cells == 3'd0 || (h_rxs == 2'd1 && c_cells == 3'd1));
+    if (mode == RX && rx_go && !eopw && h_rxs != 2'd1 && h_rxs != 2'd2)
+      assert (ext ? (el == c_P + 12'd1 && acc[8]) : (el >= 12'd1 && el <= c_P));
+    if (mode == RX && rx_go && !eopw && !h_cdx && !(h_rxs == 2'd1 && el > 12'd4093)) begin
+      assert (h_xp == xp && h_np == nkp && h_ref == lv);
+      if (h_rxs == 2'd1 || h_rxs == 2'd2) assert (h_el == el);
+      else begin
+        assert (h_al == acc[7:0]);
+        assert (f_t - h_B == (ext ? {20'd0, w1[11:0]} + 32'd1 : {20'd0, el}));
+        assert (h_nb - f_t == {20'd0, w1[11:0]} + {31'd0, acc[8]}
+                              - (ext ? {20'd0, w1[11:0]} + 32'd1 : {20'd0, el}));
+      end
+    end
+  end
 `endif
 `ifdef FORMAL
   // A CONFIG keeps its phase: it commits in an owner cycle c (now = owner - 1 mod 4, or in

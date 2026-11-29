@@ -35,7 +35,7 @@ come from the runs on commit `b851a8b`. The final runs at a glance:
 
 | Check | Result |
 | --- | --- |
-| Formal proofs | 119 of 119 tasks pass, the proof of all 55 instructions against the specification among them; 99 planted bugs each make their proof fail |
+| Formal proofs | 123 of 123 tasks pass, the proof of all 55 instructions against the specification among them; 107 planted bugs each make their proof fail |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | Lockstep co-simulation | 191 random programs and 84 firmware cases, on two builds of the RTL: no difference, and the instruction checker satisfied on every commit (`b851a8b`) |
 | Timing certificates | 90 of 90 programs certified; the measured lead equals the bound in 64 of 84 contexts and is never below it |
@@ -153,6 +153,7 @@ another part proves.
 | P7 | Fixed slots: a commit always belongs to the context that owns that slot | PDR |
 | P8 | Every push meets the per-context assumptions; HALT completes only on an empty queue; faults happen only during a run; a commit comes only from a running context, never on a start or stop edge or one where it faults | PDR, with P2 for the lateness part (below) |
 | B1–B9, D1–D3 | Values computed a cycle early equal their definitions on the cycle that uses them: the deadline tests, the decoded instruction and its operands, and each queue's next head | k-induction (below) |
+| R1 | At the edge where a context's DRIVE retires, every pin its mask names on the context's bank takes the event's value and enable, unless at that edge the line unit claims, writes or releases the pin (§6.6: the unit's writes come after a DRIVE's), a faulting or stopping context releases it, or another context's retiring DRIVE names it. The last two never meet a pin the DRIVE may name, since a DRIVE names only owned pins (H4) and a pin has one owner. The bank mapping is restated in the property, not taken from the RTL | PDR (one task, 8 s) |
 | P1 | An open-drain pin is never driven high | PDR |
 | P3 | A pin no context owns is never driven, in either bank | PDR, in two parts: a pin away from its released level has its output enable set, and an unowned pin never has one set |
 | P5 | A faulted context drives none of its pins, in either bank | PDR, in the same two parts |
@@ -162,6 +163,10 @@ another part proves.
 | C4 | While the host streams a capture, a drain never writes over a record the host has not acknowledged | PDR |
 | L1 | The line unit claims only pins its owner owns; it is idle and unconfigured while stopped and once its owner has faulted; a CONFIG never completes at one of its owner's commit edges | PDR, as lemmas for P3, P5 and P8 |
 | L2 | The line unit's pin writes and transmit bit, registered in the cycle before a boundary, equal their definitions at the boundary | k-induction, assume-guarantee with the core (below) |
+| R2 | A LINE entry retires only from the line unit's owner, so the unit sees `line_ret` at the edge the entry retires and a pending packet starts there (§6.6) | PDR (one task, 478 s locally) |
+| T2 | What a packet puts on the pins: at every boundary of T1 the unit writes each claimed pin with exactly the level and enable §6.6 gives it, and writes no pin between boundaries. A reference model reads the configuration from W0 to W4 as §6.6's table lists it and numbers the packet's bits (the prefix `prep` + 1 times, the header, the stream, the CRC); it keeps its own CRC register, stuffing run, NRZI level and end-of-packet count, applies the cell patterns, the end of packet, the idle state and the monitor's abort, and takes stream word m from the unit's read of tape address a + m, which must have arrived when bit 32m is sent | k-induction (`esc_line.sby kind`, with T1) |
+| T3 | When a receive starts, when it samples and what bit it decodes: the start at the first tick with x = 0 after K = max(1, `idle_min`·`P_int`) idle cycles (at once with an external clock); for the bit timer, the boundaries at resync edges and at timed boundaries and the sample at B + S; for the cell decoder and the external clock, the strobes of §6.6's list with its timer; and the decoded bit (the level after the edge XOR `rxpol`, NRZI against its reference, or the level). Receives in which the cell decoder's timer passes 4,093 are excluded (the finding below) | k-induction (`esc_line.sby kind`) |
+| T1 | Every timed transmit boundary, of bits and of cells, falls on the tick §6.6 gives it and on no other: the first at the LINE entry's retirement edge d with α = 0, and each next one at B + `P_int` + carry with α' = (α + `P_frac`) mod 256, so B_k = d + k·`P_int` + ⌊k·`P_frac`/256⌋. A reference model counts ticks itself and keeps the next boundary as a tick; the unit counts `el` up from 1 and carries the fraction in `acc` and `ext` | k-induction (`esc_line.sby kind`, with L2) |
 | G1–G3 | A clock-gated register bank equals a flip-flop with an enable at every instant; the gated clock is never high while the clock is low, and rises only on a clock edge | k-induction, with an unconstrained clock |
 | G4–G5 | A latch bank equals a flip-flop with an enable at every instant, because its input is always the value registered at the write edge | k-induction and PDR (below) |
 | S1 | The configuration the core runs with (enabled contexts, entry points, pin ownership, open-drain pins, pin banks) never changes during a run | PDR, on the host interface |
@@ -420,7 +425,15 @@ commits, state and pins are identical in both. It is proved by k-induction with 
 invariant (`esc_ni_ind.sby kind`) and checked bounded from reset (`base`). The claim has a
 stated scope: j itself uses none of the shared units (the capture unit, the line unit and
 the bus monitor), since another context may own or configure those, and the global digest
-and first-fault record are not compared. This proof shaped version 3 directly: with a bus
+and first-fault record are not compared. Both copies get the same pins and the same tape
+read data, so the proof covers the tape only when no tape word j reads can differ between
+the copies. The scope is enforced by the host software, not the hardware: `plan_reload`
+(`sw/eschost/live.py`) refuses a reload that changes the configuration, one beside a
+context that can reach CAPT, GETC, SEND, LINE, GETL or MON, one that writes a page another
+running context fetches from, its partner's page included when it spans, and one where the
+reloaded context, before or after, can write the tape (STT, CAPT or LINE) while another
+running context can read it (LDT). Tape addresses come from registers, so that last check is
+by instruction, not by address, and refuses some reloads that would be safe. This proof shaped version 3 directly: with a bus
 monitor that any context could read, the induction failed, and the monitor was given an
 owner ([bus monitor](22-BUS-MONITOR.md)). Span widened what j fetches: a spanning j reads its
 partner's page whenever its program counter's bit 8 is set. The invariant that ties each of
@@ -485,7 +498,7 @@ hold vacuously, and its cover would fail.
 **Planted bugs.** `formal/teeth.sh` (`make formal-teeth`) plants known bugs, one at a time,
 in a copy of `src/`, and runs the proof that must catch each. A planted bug counts only if
 its edit applied exactly once and the proof fails. The ISA proof's seventy-six are listed with
-it [above](#what-each-instruction-does); in the final run all twenty-three others were caught:
+it [above](#what-each-instruction-does); in the final run all thirty-one others were caught:
 
 | Planted bug | Proof | Caught |
 | --- | --- | --- |
@@ -512,6 +525,20 @@ it [above](#what-each-instruction-does); in the final run all twenty-three other
 | The FIFO bank not opened by a push | `esc_ctx.sby` | step 4 |
 | The X stage's pipeline bank (D-76) loaded on the decode stage's valid bit | `esc_core.sby` ahead | step 5 |
 | The fetch stage's pipeline bank loaded on the decode stage's valid bit | `esc_core.sby` ahead | step 3 |
+| R1: bank B's logical pins mapped one physical pin up, so a bank B DRIVE sets the wrong pin | bounded core check | step 7 |
+| R2: SEND admitted from a context that does not own the line unit | bounded core check | step 19 |
+| T1: a cell's timer restarting at 2, so every cell is a tick short | `esc_line.sby` | step 24 |
+| T1: a packet's first boundary starting with α = 128 instead of 0 | `esc_line.sby` | step 14 |
+
+| T2: with `any`, the stuff bit repeating the run's bit instead of complementing it | `esc_line.sby` | step 21 |
+| T2: the CRC sent from its other end | `esc_line.sby` | step 21 |
+| T3: the bit timer sampling at B + S + 1 | `esc_line.sby` | step 18 |
+| T3: NRZI decoding inverted | `esc_line.sby` | step 18 |
+
+The T1, T2 and T3 bugs keep the unit consistent with itself, so L2 does not see them. The two
+T1 bugs fail T1's model relation first, and with those lemma lines removed they fail T1's
+boundary assertion itself (steps 24 and 21); the T2 bugs fail T2's pin assertion and the T3
+bugs T3's sample and bit assertions directly.
 
 The clock-gate proof has its own: a naive `clk & en` gate fails G3 at the first step.
 
@@ -525,13 +552,14 @@ therefore proved in one task. The output-enable parts of P3 and P5 both rest on 
 example, and together with H3 and H4 they prove in two minutes, while alone P5's part did
 not finish in two hours and P3's ran past the three-hour limit on a CI runner.
 
-In the final CI run, on 4-vCPU runners, the 44 core tasks and the 19 other proofs
-and covers, the instruction proof among them, pass in one job of 169 minutes. The bounded check from reset, split into 52 tasks
-covering 72 assertion lines to depth 20 (`formal/split_bmc.py`, the boolector solver, three
-at a time), passes in 94 minutes in a second job; as one task it had not finished after
-16.8 hours. A third job runs the tripwire, line unit and non-interference proofs (four
+In CI, on 4-vCPU runners, the 46 core tasks and the 19 other proofs and covers, the
+instruction proof among them, pass in one job, which took 169 minutes on `6f2a136`, before
+R1 and R2 added their tasks (8 s and 478 s locally). The bounded check from reset, split
+into 54 tasks covering 74 assertion lines to depth 20 (`formal/split_bmc.py`, the boolector
+solver, three at a time), passes in a second job, which took 94 minutes on `6f2a136` (R1's
+and R2's tasks: 146 s and 235 s locally); as one task it had not finished after 16.8 hours. A third job runs the tripwire, line unit and non-interference proofs (four
 tasks) and then the planted bugs. The core proof has grown with the design, from 27 tasks
-in version 1.4 to 39 in version 3 and 44 in version 3.1; as one task (`sby -f esc_core.sby pdr`) it took 34
+in version 1.4 to 39 in version 3, 44 in version 3.1 and 46 with R1 and R2; as one task (`sby -f esc_core.sby pdr`) it took 34
 minutes on one core for version 1.3.
 
 ## RTL to netlist equivalence
@@ -1533,6 +1561,30 @@ and the SDF-annotated runs replay the chip tests with those delays.
 
 ## Limits
 
+- **What a receive does with its bits is simulated.** The proofs carry a DRIVE all the way
+  to the pins: no queue head is ever past its deadline (P2), a head is due exactly on the
+  tick its deadline names (D1) and retires then unless its context faults or is stopped on
+  that edge, and a retiring DRIVE sets its pins' registers at that same edge (R1). A packet
+  is proved the same way: its LINE entry retires only from the unit's owner, so the unit
+  starts there (R2), every boundary of its bits and cells falls on the tick §6.6 gives it
+  (T1), and at each the unit writes exactly the levels §6.6 gives (T2). A receive is proved
+  as far as its decoded bits: when it starts, when it samples and what bit it decodes (T3).
+  What the receiver then does with each bit (destuffing, the sync hunt, storing it, its CRC,
+  the end-of-packet cause and count, and the tape writes), and the CONFIG and CRC jobs, are
+  checked by the line unit lockstep (`make line-test`) and the lockstep co-simulation, not
+  by a proof.
+- **Two corners where the RTL and the specification differ** (found by T2 and T3,
+  2026-11-29; neither is reached by any program or test here):
+  - The cell decoder's timer (`rxs = 1`) starts at S, which can be up to 4,095, and with
+    `both` it counts 4,092 to 4,094; its strobe test `el + 1 ≥ S` (or `+ 2`) is computed in
+    12 bits, so at 4,094 or 4,095 it wraps and an edge is not taken as a strobe. §6.6 stops
+    the timer at 4,093 and compares without wrapping, and the ISS takes the edge. T3
+    excludes receives in which the timer passes 4,093.
+  - With `ext`, the transmit prefetch test `pos + 17 < nb` is computed in 13 bits, so a
+    stream of 8,176 to 8,191 bits requests one tape read past its last word, as stream bit
+    8,175 goes out. §6.6 and the ISS make no such read. The word lands only in the unused
+    second buffer, so nothing on the pins changes (T2 holds for these packets), but the read
+    takes the tape port in one owner cycle, where an LDT or STT of the owner would wait.
 - **The units behind sixteen instructions.** The instruction proof checks what an
   instruction hands the pins, mailboxes, tape, capture unit, line unit and bus monitor, and
   what it reads back from them, but not what those units then do on their own. That rests

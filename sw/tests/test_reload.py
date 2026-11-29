@@ -201,6 +201,27 @@ def test_plan_reload_refuses_while_another_context_uses_a_shared_unit(insn):
         assert plan_reload(two_pages(**kw), two_pages(up=56, down=12, **kw), 1)
 
 
+def test_plan_reload_refuses_a_tape_writer_beside_a_tape_reader():
+    """The non-interference proof gives both copies the same tape read data, so a reload is
+    refused when the reloaded context can write the tape, before or after, and another
+    running context can read it. A writer beside no reader, or a reader beside no writer, is
+    allowed."""
+    from escasm import paged
+    from eschost.live import plan_reload
+
+    def image(reader=False, writer=False, up=24, down=24):
+        a = assemble(PA.format(first="LDT r1, r0, 0\n    " if reader else "", tail=""))
+        b = PB.replace("b:  ADDT", "b:  STT r0, r0, 0\n    ADDT") if writer else PB
+        return paged({0: a, 1: assemble(b.format(up=up, down=down))})
+
+    with pytest.raises(ValueError, match="reads the tape"):
+        plan_reload(image(reader=True), image(reader=True, writer=True, up=56, down=12), 1)
+    with pytest.raises(ValueError, match="reads the tape"):
+        plan_reload(image(reader=True, writer=True), image(reader=True, up=56, down=12), 1)
+    assert plan_reload(image(writer=True), image(writer=True, up=56, down=12), 1)
+    assert plan_reload(image(reader=True), image(reader=True, up=56, down=12), 1)
+
+
 class _Live:
     """Answers every frame with a running status byte (version 9) and records the frames."""
 

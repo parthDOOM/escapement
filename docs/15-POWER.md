@@ -31,7 +31,30 @@ three workloads and the same 8,000-cycle windows:
 
 The routed wires weigh more than placement predicts. The flip-flops and latches cost the
 same as in the estimate below, and nearly all of the difference, 11 to 17%, is switching
-power in the clock tree and the logic.
+power in the clock tree and the logic. Leakage, spread over these rows, is about 0.01 mW in
+every workload.
+
+The same layout was also measured at the rated 50 MHz
+(`CLK_NS=20 POWER_PERIOD=20 POWER_CYCLES=16000`), with the UART at the same 115,200 baud and
+a 16,000-cycle window, the same 320 µs, and with the line unit busy, at the 40 MHz that
+`eth_tx` needs (`CLK_NS=25 POWER_PERIOD=25 POWER_CYCLES=2500`), sending one 60-byte 10BASE-T
+frame that the host has just pushed. The frame is on the wire
+from about 2 µs after the 62.5 µs window opens until 0.3 µs before it closes:
+
+| Version 3.2, signed off | uart_tx, 50 MHz | logic analyser, 50 MHz | idle, 50 MHz | static, 50 MHz | eth_tx, 40 MHz |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| flip-flops and latches | 1.78 mW | 1.49 mW | 1.41 mW | | 1.89 mW |
+| clock tree | 1.59 mW | 1.41 mW | 1.39 mW | | 1.52 mW |
+| logic | 0.893 mW | 0.638 mW | 0.005 mW | | 1.02 mW |
+| SRAM macros (counted edge by edge) | 0.0179 mW | 0.0015 mW | 0 | | 0.0351 mW |
+| **total** | **4.28 mW** | **3.54 mW** | **2.81 mW** | 2.99 mW | **4.47 mW** |
+
+Each 50 MHz workload costs 1.98 to 1.99 times its 25 MHz figure: nearly all of the power is
+internal and switching power, which scale with the clock. The line unit's frame costs more
+than any of them although its clock is slower, most of the extra in flip-flops and latches
+and in logic. The
+reports are from `scripts/power-workload.sh RUN final` with these settings and `POWER_OUT`;
+the 25 MHz `uart_tx` rerun with the same test bench gives the table above exactly.
 
 To compare with earlier versions, version 3.2 was also measured the way they were, after
 clock-tree synthesis with the parasitics estimated from placement, beside version 3.1:
@@ -287,7 +310,8 @@ this reporting convention, not a slow path.
 
 ## 6. Limits of these numbers
 
-- One corner (typical), placement-estimated parasitics, no IR-drop interaction.
+- One corner (typical), no IR-drop interaction; placement-estimated parasitics, except
+  for version 3.2's signed-off figures, which use the parasitics extracted from its routes.
 - Zero-delay gate-level simulation counts no glitch power, which slightly flatters
   logic for every row alike. Logic is a small share in every row.
 - SRAM power is whatever the vendor liberty says: state-dependent internal power on
@@ -300,7 +324,8 @@ this reporting convention, not a slow path.
   A_CLK of each macro from the VCD with its (MEN, WEN, REN) state and uses the liberty's
   energy for that state. It matches OpenSTA exactly (1,300.4 µW) where the pins are
   uncorrelated (the old design), and replaces OpenSTA's Macro row in the table above.
-- Workload windows are 8,000 cycles (320 µs) after start. They are representative of
+- Workload windows are 8,000 cycles (320 µs) after start (16,000 cycles at 50 MHz, the
+  same 320 µs; 2,500 cycles, one frame, for `eth_tx`). They are representative of
   steady state for these programs, not of every program.
 
 ## 7. Reproduce

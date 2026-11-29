@@ -17,7 +17,10 @@ bmc: mode bmc
 bmc: depth 40
 
 [engines]
-smtbmc yices
+# kind: yices; bmc: boolector, as split_bmc.py uses for the core (the T2/T3 models made
+# yices crawl past step 36 of 40, 11-29)
+kind: smtbmc yices
+bmc: smtbmc boolector
 
 [script]
 read -formal -DFORMAL -DESC_LINE_CHECK esc_greg.v esc_line.v esc_line_env.v

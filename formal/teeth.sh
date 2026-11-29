@@ -8,6 +8,12 @@
 #   l2-late      v1.6 L2: the boundary flag registered a cycle late          esc_line.sby bmc
 #   l2-cell      v1.6 L2: the pin value from the current cell, not the next  esc_line.sby bmc
 #   l2-prefix    v1.6 L2: the first bit from the prefix's other end          esc_line.sby bmc
+#   t1-reload    T1: a cell's timer restarts at 2, so every cell is a tick short   esc_line.sby bmc
+#   t1-alpha     T1: a packet's first boundary starts with alpha 128, not 0      esc_line.sby bmc
+#   t2-stuff     T2: with any, the stuff bit repeats the run's bit             esc_line.sby bmc
+#   t2-crc       T2: the CRC sent from its other end                          esc_line.sby bmc
+#   t3-sample    T3: the bit timer samples at B + S + 1                       esc_line.sby bmc
+#   t3-nrzi      T3: NRZI decoding inverted                                   esc_line.sby bmc
 #   cfg-sel      v2 sel_def: the one-hot owner register stuck at context 0    esc_line.sby bmc
 #   cfg-early    v2 cfg_pre: the CONFIG fault terms sampled at step 0 only    esc_line.sby bmc
 #   ni-stop      v1.7 NI: any context's CTX_STOP holds every context's commit  esc_ni_ind.sby base
@@ -20,6 +26,8 @@
 #   m-dq         v3 M7: the rule latches' shared write word drops a bit      esc_mon.sby kind
 #   m-own-read   v3: GETM 0/1 read the monitor for any context                esc_ni_ind.sby kind (scored on the induction failure, below)
 #   m-own-mon    v3: a MON of another context than the monitor's owner completes  split_bmc.py, depth 12
+#   r1-bankb     R1: bank B's logical pins mapped one physical pin up        split_bmc.py, depth 12
+#   r2-send      R2: SEND admitted from a context that does not own the line unit  split_bmc.py, depth 24
 #   p-guard      D-73: a context parked while a live write may be in flight  esc_core.sby park_bmc
 #   e-stage      D-74: the held X select loaded from the wrong stage (p2v)   esc_core.sby ahead
 #   c-cm .. c-fi D-75: a gated context bank's enable misses a term            esc_ctx.sby kind
@@ -77,6 +85,12 @@ SEL="${*:-}"
 tooth l2-late   esc_line.v 's/dq_go <= tb_n;/dq_go <= tb_hit;/' 'dq_go <= tb_hit;' esc_line.sby bmc 3600
 tooth l2-cell   esc_line.v "s/levels(sk, lv, cel + 3'd1, c_p0/levels(sk, lv, cel, c_p0/" 'levels(sk, lv, cel, c_p0' esc_line.sby bmc 3600
 tooth l2-prefix esc_line.v '/pbx_v *=/s/(c_lsb ? c_pre\[0\] : c_pre\[7\])$/(c_lsb ? c_pre[7] : c_pre[0])/' 'c_pre\[7\] : c_pre\[0\])$' esc_line.sby bmc 3600
+tooth t1-reload esc_line.v "/if (tx_cb) begin/,+1 s/el <= 12'd1; ext <= 1'b0; acc <= acc_nx;/el <= 12'd2; ext <= 1'b0; acc <= acc_nx;/" "el <= 12'd2; ext <= 1'b0; acc <= acc_nx;" esc_line.sby bmc 3600
+tooth t1-alpha  esc_line.v "s/acc <= tx_start ? acc_go : acc_nx;/acc <= tx_start ? acc_go + 9'd128 : acc_nx;/" "acc_go + 9'd128" esc_line.sby bmc 3600
+tooth t2-stuff  esc_line.v "s/wire sb  = c_any \& ~rb;/wire sb  = c_any \& rb;/" "wire sb  = c_any & rb;" esc_line.sby bmc 3600
+tooth t2-crc    esc_line.v "s/wire        b_crc  = crcx\[~pos\[4:0\]\];/wire        b_crc  = crcx[pos[4:0]];/" "b_crc  = crcx\[pos\[4:0\]\];" esc_line.sby bmc 3600
+tooth t3-sample esc_line.v "s/: (~(rs | tb_hit) \& (el == c_S)));/: (~(rs | tb_hit) \& (el == c_S + 12'd1)));/" "(el == c_S + 12'd1)));" esc_line.sby bmc 3600
+tooth t3-nrzi   esc_line.v "s/c_nrzi ? (x == lv) : x;/c_nrzi ? (x != lv) : x;/" "c_nrzi ? (x != lv) : x;" esc_line.sby bmc 3600
 tooth cfg-sel   esc_line.v "s/sel <= 4'd1 << op_ctx;/sel <= 4'd1;/" "sel <= 4'd1; end" esc_line.sby bmc 3600
 tooth cfg-early esc_line.v "s/    else if (!lu_hold) {own_bad_q, v_norm_q, v_ext_q, w3x_q} <=/    else if (!lu_hold \&\& el == 12'd0) {own_bad_q, v_norm_q, v_ext_q, w3x_q} <=/" "!lu_hold && el == 12'd0) {own_bad_q" esc_line.sby bmc 3600
 tooth ni-stop   esc_core.v 's/& ~ctx_stop\[cctx\];/\& ~(|ctx_stop);/' '& ~(|ctx_stop);' esc_ni_ind.sby base 10800
@@ -141,6 +155,50 @@ if [ -z "$SEL" ] || [[ " $SEL " == *" c6-wait "* ]]; then
         "$(grep -E '^FAIL' "$d/split.log" | sed -E 's/ +/ /g; s/^FAIL [0-9]+ s //' | cut -c1-60)"
     else
       printf "NO-BITE %-10s esc_core.v:%s did not fail\n" c6-wait "$l"; cat "$d/split.log"; fail=1
+    fi
+  fi
+fi
+
+# r1-bankb: R1, a retiring DRIVE sets its pins at its own edge (split_bmc.py at depth 12):
+# with bank B's logical pins mapped one physical pin up, a bank B DRIVE sets the wrong pin.
+# Measured 11-29: fails at step 7 in 5 s.
+if [ -z "$SEL" ] || [[ " $SEL " == *" r1-bankb "* ]]; then
+  d="$W/r1-bankb"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
+  sed -i "s/to_phys = bank ? {v\[4:0\], 8'd0} : {5'd0, v};/to_phys = bank ? {v[5:1], 8'd0} : {5'd0, v};/" "$d/src/esc_core.v"
+  n=$(grep -c "{v\[5:1\], 8'd0}" "$d/src/esc_core.v")
+  l=$(grep -n '// R1$' "$d/src/esc_core.v" | cut -d: -f1)
+  if [ "$n" != 1 ] || [ -z "$l" ]; then
+    echo "NO-BITE r1-bankb   the edit applied $n times (expected once), assertion line '$l'"; fail=1
+  else
+    s=$(date +%s)
+    (cd "$d/formal" && timeout 3600 python3 split_bmc.py --depth 12 "esc_core_$l") > "$d/split.log" 2>&1
+    if grep -qE "^FAIL .*FAILED esc_core.v:$l\." "$d/split.log"; then
+      printf "BITES   %-10s FAIL in %ss: %s\n" r1-bankb $(( $(date +%s) - s )) \
+        "$(grep -E '^FAIL' "$d/split.log" | sed -E 's/ +/ /g; s/^FAIL [0-9]+ s //' | cut -c1-60)"
+    else
+      printf "NO-BITE %-10s esc_core.v:%s did not fail\n" r1-bankb "$l"; cat "$d/split.log"; fail=1
+    fi
+  fi
+fi
+
+# r2-send: R2, a LINE entry retires only from the line unit's owner (split_bmc.py at depth
+# 24): with SEND's ownership check gone, another context queues a LINE entry that retires.
+# Measured 11-29: fails at step 19 in 270 s.
+if [ -z "$SEL" ] || [[ " $SEL " == *" r2-send "* ]]; then
+  d="$W/r2-send"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
+  sed -i 's/end else if (lu_claimed == 8.d0 || !lu_mine) begin   \/\/ unconfigured or no tx_pins/end else if (lu_claimed == 8'"'"'d0) begin   \/\/ unconfigured or no tx_pins/' "$d/src/esc_core.v"
+  n=$(grep -c "else if (lu_claimed == 8'd0) begin   // unconfigured" "$d/src/esc_core.v")
+  l=$(grep -n '// R2$' "$d/src/esc_core.v" | cut -d: -f1)
+  if [ "$n" != 1 ] || [ -z "$l" ]; then
+    echo "NO-BITE r2-send    the edit applied $n times (expected once), assertion line '$l'"; fail=1
+  else
+    s=$(date +%s)
+    (cd "$d/formal" && timeout 3600 python3 split_bmc.py --depth 24 "esc_core_$l") > "$d/split.log" 2>&1
+    if grep -qE "^FAIL .*FAILED esc_core.v:$l\." "$d/split.log"; then
+      printf "BITES   %-10s FAIL in %ss: %s\n" r2-send $(( $(date +%s) - s )) \
+        "$(grep -E '^FAIL' "$d/split.log" | sed -E 's/ +/ /g; s/^FAIL [0-9]+ s //' | cut -c1-60)"
+    else
+      printf "NO-BITE %-10s esc_core.v:%s did not fail\n" r2-send "$l"; cat "$d/split.log"; fail=1
     fi
   fi
 fi
