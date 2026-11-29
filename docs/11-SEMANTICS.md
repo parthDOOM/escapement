@@ -578,10 +578,12 @@ at t0 with `rxs = 2`. At each edge E_t, t > t0, with `x' = x_(t−1)`:
 
 At a strobe, `el` becomes 1 for an early edge and 0 otherwise, and the receiver samples
 with the level of the strobe. Without a strobe, `el` grows by 2 with `both` and by 1
-otherwise, and stops at 4,093. A packet in which at least one bit has been decoded **ends
-by silence** at an edge with no strobe at which `el ≥ P_int + ⌊P_int/2⌋` (one and a half
-bit times) or `el = 4,093`, `el` taken before that edge's update: the end of packet
-below, at tick t.
+otherwise, but only while it is below 4,093, so it stops at 4,093, or at 4,094 when `both`
+steps it from 4,092, and a start value S above 4,093 stays as it is. (The strobe tests above
+compare the full sum: `el` + 1 or + 2 never wraps.) A packet in which at least one bit has
+been decoded **ends by silence** at an edge with no strobe at which `el ≥ P_int +
+⌊P_int/2⌋` (one and a half bit times) or `el ≥ 4,093`, `el` taken before that edge's update:
+the end of packet below, at tick t.
 
 **A sample** at tick t does, in order (once storing has stopped, only step 1):
 

@@ -266,7 +266,7 @@ this way.
 
 Every proof runs in continuous integration on each change it depends on, and planted
 faults show that the proofs can fail, since a proof that passes whatever the design does
-proves nothing. In the final run all 123 proof tasks pass, and each of 107
+proves nothing. In the final run all 123 proof tasks pass, and each of 108
 planted bugs makes its proof fail.
 
 ## 6. Checking the checks
@@ -499,13 +499,13 @@ it samples and what bit it decodes. What is simulated is what the receiver does 
 decoded bit (destuffing, the sync hunt, storing it, its CRC, the end-of-packet cause, the
 tape writes) and the CONFIG and CRC jobs: those are checked by the unit's lockstep test and
 by co-simulation, which compares every pin on every tick, not by a proof. These proofs
-found two places where the RTL departs from the specification: the cell decoder's timer
-can pass 4,093 (with a sample point of 4,094 or more, or with both-edge decoding after
-about 2,046 ticks without an edge) and its 12-bit strobe test then wraps, so an edge there
-is not taken as a strobe; and with `ext` the 13-bit prefetch test makes one tape read past
-the last word of a stream of 8,176 bits or more, which changes no pin but can make one load
-or store of the owner wait. The receive proof excludes the first
-([04-VERIFICATION](04-VERIFICATION.md#limits)). Its
+found two places where the RTL departed from the specification, both now fixed: the cell
+decoder's 12-bit strobe test wrapped once its timer had passed 4,093 (with a sample point
+of 4,094 or more, or with both-edge decoding after about 2,046 ticks without an edge), so
+an edge there was not taken as a strobe; and with `ext` a 13-bit prefetch test made one
+tape read past the last word of a stream of 8,176 bits or more, which changed no pin but
+could make one load or store of the owner wait. Both tests are wider now; the fix came
+after version 3.2's layout ([04-VERIFICATION](04-VERIFICATION.md#limits)). Its
 inputs pass through two-flop synchronisers, so an input change reaches the logic two ticks
 after the clock edge that first samples it, and a pulse shorter than a tick may not be
 seen, as on any synchronous design. Every input sees the same delay and each edge is seen
@@ -540,7 +540,7 @@ and can be rerun:
 | --- | --- | --- |
 | No edge is ever late, for every program | the unbounded core proof, one PDR task per assertion group (`formal/esc_core.sby`) | `make formal` |
 | Every instruction does what the specification says | the instruction checker, proved at every commit (`formal/esc_isa_check.v`, `esc_core.sby` isa) | `make formal-props` |
-| The proofs can fail | 107 planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
+| The proofs can fail | 108 planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
 | The signed-off netlist is the design | sequential equivalence of the sign-off netlist and the RTL (`formal/equiv.sh`) | `make equiv` |
 | A program can be swapped beside a running one | the non-interference proof (`formal/esc_ni_ind.sby`) | `make formal-v2` |
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |

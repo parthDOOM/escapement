@@ -368,8 +368,10 @@ module esc_line (
   wire        xh     = c_diff ? view_h[c_d] : view_h[c_r];     // half a tick earlier
   wire        e1     = c_both & (xh != xp);                    // an edge in the first half
   wire        e2     = c_both ? (x != xh) : (x != xp);         // ... in the second, or the only
-  wire [11:0] t_edge = el + ((e1 | ~c_both) ? 12'd1 : 12'd2);  // since the last mid-bit edge
-  wire        c_acc  = cel_rx & (e1 | e2) & (t_edge >= c_S);
+  // (13 bits: el can be 4,095, from S at t0, or 4,094 with both, and el + 1 or + 2 must
+  // not wrap; 11-29, found by the receive proof T3)
+  wire [12:0] t_edge = {1'b0, el} + ((e1 | ~c_both) ? 13'd1 : 13'd2);  // since the last mid-bit edge
+  wire        c_acc  = cel_rx & (e1 | e2) & (t_edge >= {1'b0, c_S});
   wire        lvl    = e1 ? xh : x;                            // the level after the edge
   wire        k_ev   = clk_rx & (c_rxpol ? (nkp & ~view[c_n]) : (~nkp & view[c_n]));
   wire [12:0] sil    = {1'b0, c_P} + {2'b0, c_P[11:1]};       // 1.5 P, 13 bits (no wrap)
@@ -659,7 +661,8 @@ module esc_line (
                 crc <= crc_nx(tx_start ? crc_start : crc, pbit, c_poly);
                 if (!c_ext && pos[4:0] == 5'd31 && !s_last) req <= 1'b1;
                 // ext: the next word is fetched mid-word, and used from bit 0 on
-                if (c_ext && pos[4:0] == 5'd15 && pos + 13'd17 < nb) begin
+                // (14 bits: for nb of 8,176 or more, pos + 17 reaches 8,192; 11-29, T2)
+                if (c_ext && pos[4:0] == 5'd15 && {1'b0, pos} + 14'd17 < {1'b0, nb}) begin
                   req <= 1'b1; reqn <= 1'b1;
                 end
                 if (c_ext && pos[4:0] == 5'd31 && !s_last) buf_q <= nxt_q;
@@ -996,16 +999,11 @@ module esc_line (
     // ext: a prefetch is requested as stream bit 15 of a word goes out and served before the
     // next symbol (which lasts 4 ticks or more), so a request or its data in flight belongs
     // to position 16, and from there on, while words remain, the next word is on its way
-    // FOUND 11-29: the prefetch test pos + 17 < nb is computed in 13 bits, so with nb of
-    // 8,176 to 8,191 the boundary that sends stream bit 8,175 requests a word past the
-    // stream (8,175 + 17 wraps to 0), a tape read section 6.6 does not make (the ISS does
-    // not); it fills only the unused second buffer, but takes the port in an owner cycle.
-    // The lemmas allow that one request (g_wrap) so the levels are proved for every packet.
-    if (req && reqn) assert (mode == TX && g_ext && ((es_c == 3'd2 && pos[4:0] == 5'd16)
-                                                     || (es_c != 3'd2 && g_nb >= 13'd8176)));
-    if (g_rdq && ldn) assert (mode == TX && ((es_c == 3'd2 && (pos[4:0] == 5'd16 || pos[4:0] == 5'd17))
-                                             || (es_c != 3'd2 && g_nb >= 13'd8176)));
-    if (mode == TX && g_ext && es_c == 3'd2 && pos[4:0] >= 5'd16 && {pos[12:5], 5'd0} + 13'd32 < g_nb)
+    // (These found, 11-29, that a 13-bit pos + 17 < nb requested a word past a stream of 8,176
+    // bits or more, a read section 6.6 does not make; the test is 14 bits now.)
+    if (req && reqn) assert (mode == TX && g_ext && es_c == 3'd2 && pos[4:0] == 5'd16);
+    if (g_rdq && ldn) assert (mode == TX && es_c == 3'd2 && (pos[4:0] == 5'd16 || pos[4:0] == 5'd17));
+    if (mode == TX && g_ext && es_c == 3'd2 && pos[4:0] >= 5'd16 && {1'b0, pos[12:5], 5'd0} + 14'd32 < {1'b0, g_nb})
       assert (g_nxtv || (g_rdq && ldn) || (req && reqn));
     if (g_bufv) assert (buf_q == g_buf);
     if (g_nxtv) assert (nxt_q == g_nxt);
@@ -1041,7 +1039,7 @@ module esc_line (
   // timed boundary; the sample is at B + S unless another boundary comes first. Cell decoder
   // (rxs 1) and external clock (rxs 2): the strobes of the specification's list, with its
   // timer el (S, or 1, at t0; 1 after an early-edge strobe, 0 after another; else up by 2
-  // with both, by 1 otherwise, stopping at 4,093). Decoded bit: with rxs 1 the level after
+  // with both, by 1 otherwise, while below 4,093). Decoded bit: with rxs 1 the level after
   // the edge XOR rxpol; with nrzi, x equal to the reference (1 at t0, then x at each sample
   // while storing); else x. Asserted while the unit receives (RX, before an end of packet).
   wire        h_x    = g_diff ? view[g_d] : view[g_r];
@@ -1057,12 +1055,8 @@ module esc_line (
   reg  [31:0] h_B, h_nb;              // bit timer: the last boundary's tick, the next timed one
   reg  [7:0]  h_al;
   reg  [11:0] h_el;                   // strobe timer
-  // FOUND 11-29: the cell decoder's timer can pass 4,093 (it starts at S, up to 4,095, and
-  // with both counts 4,092 -> 4,094) and the strobe test el + 1 or + 2 >= S is computed in 12
-  // bits, so at 4,094 or 4,095 it wraps and an edge is not a strobe; the specification (and
-  // the ISS) stop the timer at 4,093 and compare without wrapping. Receives in which the
-  // unit's timer passes 4,093 are excluded here (h_cdx) until that is settled.
-  reg         h_cdx;
+  // (T3 found, 11-29, that the strobe test el + 1 or + 2 >= S was computed in 12 bits and
+  // wrapped when the timer had passed 4,093, from S at t0 or with both; it is 13 bits now.)
   // the start
   wire        h_idle = h_x & ~h_se0;
   wire        h_go   = (h_rxs == 2'd2) | (~h_x & (h_idl >= h_K));
@@ -1084,10 +1078,8 @@ module esc_line (
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin
       h_xp <= 1'b0; h_np <= 1'b0; h_ref <= 1'b1; h_idl <= 16'd0; h_B <= 32'd0; h_nb <= 32'd0;
-      h_al <= 8'd0; h_el <= 12'd0; h_cdx <= 1'b0;
+      h_al <= 8'd0; h_el <= 12'd0;
     end else begin
-      if (op_recv) h_cdx <= 1'b0;
-      else if (mode == RX && h_rxs == 2'd1 && el > 12'd4093) h_cdx <= 1'b1;
       h_xp <= h_x; h_np <= view[g_n];
       if (op_recv) h_idl <= 16'd0;
       else if (mode == ARM) h_idl <= h_idle ? ((h_idl == 16'hFFFF) ? h_idl : h_idl + 16'd1) : 16'd0;
@@ -1101,13 +1093,13 @@ module esc_line (
           h_B <= f_t; h_nb <= f_t + {20'd0, w1[11:0]} + {31'd0, h_sum[8]}; h_al <= h_sum[7:0];
         end
         if ((h_rxs == 2'd1 && h_stc) || (h_rxs == 2'd2 && h_stk)) h_el <= (h_rxs == 2'd1 && h_e1) ? 12'd1 : 12'd0;
-        else h_el <= (h_elup >= 13'd4093) ? 12'd4093 : h_elup[11:0];
+        else if (h_el < 12'd4093) h_el <= h_elup[11:0];   // counts while below 4,093
         if (rx_smp && !h_se0 && stor && g_nrzi) h_ref <= h_x;
       end
     end
   always @(*) if (rst_n && live) begin
     if (arm_on && !halt_done) assert (arm_go == h_go);                                 // T3 start
-    if (rx_go && !eopw && !h_cdx && !(h_rxs == 2'd1 && el > 12'd4093)) begin
+    if (rx_go && !eopw) begin
       assert (rx_smp == h_smp);                                                        // T3 sample
       if (rx_smp && !h_se0) assert (db == h_b);                                        // T3 bit
     end
@@ -1126,7 +1118,7 @@ module esc_line (
     if (mode == RX || mode == ARM) assert (c_cells == 3'd0 || (h_rxs == 2'd1 && c_cells == 3'd1));
     if (mode == RX && rx_go && !eopw && h_rxs != 2'd1 && h_rxs != 2'd2)
       assert (ext ? (el == c_P + 12'd1 && acc[8]) : (el >= 12'd1 && el <= c_P));
-    if (mode == RX && rx_go && !eopw && !h_cdx && !(h_rxs == 2'd1 && el > 12'd4093)) begin
+    if (mode == RX && rx_go && !eopw) begin
       assert (h_xp == xp && h_np == nkp && h_ref == lv);
       if (h_rxs == 2'd1 || h_rxs == 2'd2) assert (h_el == el);
       else begin

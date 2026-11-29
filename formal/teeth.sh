@@ -14,6 +14,7 @@
 #   t2-crc       T2: the CRC sent from its other end                          esc_line.sby bmc
 #   t3-sample    T3: the bit timer samples at B + S + 1                       esc_line.sby bmc
 #   t3-nrzi      T3: NRZI decoding inverted                                   esc_line.sby bmc
+#   t3-wrap      T3: the cell decoder's strobe test back in 12 bits (the 11-29 fix undone)  esc_line.sby bmc
 #   cfg-sel      v2 sel_def: the one-hot owner register stuck at context 0    esc_line.sby bmc
 #   cfg-early    v2 cfg_pre: the CONFIG fault terms sampled at step 0 only    esc_line.sby bmc
 #   ni-stop      v1.7 NI: any context's CTX_STOP holds every context's commit  esc_ni_ind.sby base
@@ -91,6 +92,7 @@ tooth t2-stuff  esc_line.v "s/wire sb  = c_any \& ~rb;/wire sb  = c_any \& rb;/"
 tooth t2-crc    esc_line.v "s/wire        b_crc  = crcx\[~pos\[4:0\]\];/wire        b_crc  = crcx[pos[4:0]];/" "b_crc  = crcx\[pos\[4:0\]\];" esc_line.sby bmc 3600
 tooth t3-sample esc_line.v "s/: (~(rs | tb_hit) \& (el == c_S)));/: (~(rs | tb_hit) \& (el == c_S + 12'd1)));/" "(el == c_S + 12'd1)));" esc_line.sby bmc 3600
 tooth t3-nrzi   esc_line.v "s/c_nrzi ? (x == lv) : x;/c_nrzi ? (x != lv) : x;/" "c_nrzi ? (x != lv) : x;" esc_line.sby bmc 3600
+tooth t3-wrap   esc_line.v "s/wire \[12:0\] t_edge = {1'b0, el} + ((e1 | ~c_both) ? 13'd1 : 13'd2);/wire [12:0] t_edge = {1'b0, el + ((e1 | ~c_both) ? 12'd1 : 12'd2)};/" "t_edge = {1'b0, el + ((e1" esc_line.sby bmc 3600
 tooth cfg-sel   esc_line.v "s/sel <= 4'd1 << op_ctx;/sel <= 4'd1;/" "sel <= 4'd1; end" esc_line.sby bmc 3600
 tooth cfg-early esc_line.v "s/    else if (!lu_hold) {own_bad_q, v_norm_q, v_ext_q, w3x_q} <=/    else if (!lu_hold \&\& el == 12'd0) {own_bad_q, v_norm_q, v_ext_q, w3x_q} <=/" "!lu_hold && el == 12'd0) {own_bad_q" esc_line.sby bmc 3600
 tooth ni-stop   esc_core.v 's/& ~ctx_stop\[cctx\];/\& ~(|ctx_stop);/' '& ~(|ctx_stop);' esc_ni_ind.sby base 10800

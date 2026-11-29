@@ -35,7 +35,7 @@ come from the runs on commit `b851a8b`. The final runs at a glance:
 
 | Check | Result |
 | --- | --- |
-| Formal proofs | 123 of 123 tasks pass, the proof of all 55 instructions against the specification among them; 107 planted bugs each make their proof fail |
+| Formal proofs | 123 of 123 tasks pass, the proof of all 55 instructions against the specification among them; 108 planted bugs each make their proof fail |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | Lockstep co-simulation | 191 random programs and 84 firmware cases, on two builds of the RTL: no difference, and the instruction checker satisfied on every commit (`b851a8b`) |
 | Timing certificates | 90 of 90 programs certified; the measured lead equals the bound in 64 of 84 contexts and is never below it |
@@ -165,7 +165,7 @@ another part proves.
 | L2 | The line unit's pin writes and transmit bit, registered in the cycle before a boundary, equal their definitions at the boundary | k-induction, assume-guarantee with the core (below) |
 | R2 | A LINE entry retires only from the line unit's owner, so the unit sees `line_ret` at the edge the entry retires and a pending packet starts there (§6.6) | PDR (one task, 478 s locally) |
 | T2 | What a packet puts on the pins: at every boundary of T1 the unit writes each claimed pin with exactly the level and enable §6.6 gives it, and writes no pin between boundaries. A reference model reads the configuration from W0 to W4 as §6.6's table lists it and numbers the packet's bits (the prefix `prep` + 1 times, the header, the stream, the CRC); it keeps its own CRC register, stuffing run, NRZI level and end-of-packet count, applies the cell patterns, the end of packet, the idle state and the monitor's abort, and takes stream word m from the unit's read of tape address a + m, which must have arrived when bit 32m is sent | k-induction (`esc_line.sby kind`, with T1) |
-| T3 | When a receive starts, when it samples and what bit it decodes: the start at the first tick with x = 0 after K = max(1, `idle_min`·`P_int`) idle cycles (at once with an external clock); for the bit timer, the boundaries at resync edges and at timed boundaries and the sample at B + S; for the cell decoder and the external clock, the strobes of §6.6's list with its timer; and the decoded bit (the level after the edge XOR `rxpol`, NRZI against its reference, or the level). Receives in which the cell decoder's timer passes 4,093 are excluded (the finding below) | k-induction (`esc_line.sby kind`) |
+| T3 | When a receive starts, when it samples and what bit it decodes: the start at the first tick with x = 0 after K = max(1, `idle_min`·`P_int`) idle cycles (at once with an external clock); for the bit timer, the boundaries at resync edges and at timed boundaries and the sample at B + S; for the cell decoder and the external clock, the strobes of §6.6's list with its timer; and the decoded bit (the level after the edge XOR `rxpol`, NRZI against its reference, or the level). | k-induction (`esc_line.sby kind`) |
 | T1 | Every timed transmit boundary, of bits and of cells, falls on the tick §6.6 gives it and on no other: the first at the LINE entry's retirement edge d with α = 0, and each next one at B + `P_int` + carry with α' = (α + `P_frac`) mod 256, so B_k = d + k·`P_int` + ⌊k·`P_frac`/256⌋. A reference model counts ticks itself and keeps the next boundary as a tick; the unit counts `el` up from 1 and carries the fraction in `acc` and `ext` | k-induction (`esc_line.sby kind`, with L2) |
 | G1–G3 | A clock-gated register bank equals a flip-flop with an enable at every instant; the gated clock is never high while the clock is low, and rises only on a clock edge | k-induction, with an unconstrained clock |
 | G4–G5 | A latch bank equals a flip-flop with an enable at every instant, because its input is always the value registered at the write edge | k-induction and PDR (below) |
@@ -498,7 +498,7 @@ hold vacuously, and its cover would fail.
 **Planted bugs.** `formal/teeth.sh` (`make formal-teeth`) plants known bugs, one at a time,
 in a copy of `src/`, and runs the proof that must catch each. A planted bug counts only if
 its edit applied exactly once and the proof fails. The ISA proof's seventy-six are listed with
-it [above](#what-each-instruction-does); in the final run all thirty-one others were caught:
+it [above](#what-each-instruction-does); in the final run all thirty-two others were caught:
 
 | Planted bug | Proof | Caught |
 | --- | --- | --- |
@@ -534,6 +534,7 @@ it [above](#what-each-instruction-does); in the final run all thirty-one others 
 | T2: the CRC sent from its other end | `esc_line.sby` | step 21 |
 | T3: the bit timer sampling at B + S + 1 | `esc_line.sby` | step 18 |
 | T3: NRZI decoding inverted | `esc_line.sby` | step 18 |
+| T3: the cell decoder's strobe test back in 12 bits (the fix above undone) | `esc_line.sby` | step 23 |
 
 The T1, T2 and T3 bugs keep the unit consistent with itself, so L2 does not see them. The two
 T1 bugs fail T1's model relation first, and with those lemma lines removed they fail T1's
@@ -1573,18 +1574,20 @@ and the SDF-annotated runs replay the chip tests with those delays.
   the end-of-packet cause and count, and the tape writes), and the CONFIG and CRC jobs, are
   checked by the line unit lockstep (`make line-test`) and the lockstep co-simulation, not
   by a proof.
-- **Two corners where the RTL and the specification differ** (found by T2 and T3,
-  2026-11-29; neither is reached by any program or test here):
+- **Two RTL bugs found by T2 and T3, and fixed** (2026-11-29, after version 3.2's layout;
+  neither was reached by any program or test here, and the next layout carries the fix):
   - The cell decoder's timer (`rxs = 1`) starts at S, which can be up to 4,095, and with
-    `both` it counts 4,092 to 4,094; its strobe test `el + 1 ≥ S` (or `+ 2`) is computed in
-    12 bits, so at 4,094 or 4,095 it wraps and an edge is not taken as a strobe. §6.6 stops
-    the timer at 4,093 and compares without wrapping, and the ISS takes the edge. T3
-    excludes receives in which the timer passes 4,093.
-  - With `ext`, the transmit prefetch test `pos + 17 < nb` is computed in 13 bits, so a
-    stream of 8,176 to 8,191 bits requests one tape read past its last word, as stream bit
-    8,175 goes out. §6.6 and the ISS make no such read. The word lands only in the unused
-    second buffer, so nothing on the pins changes (T2 holds for these packets), but the read
-    takes the tape port in one owner cycle, where an LDT or STT of the owner would wait.
+    `both` it counts 4,092 to 4,094; its strobe test `el + 1 ≥ S` (or `+ 2`) was computed in
+    12 bits, so at 4,094 or 4,095 it wrapped and an edge was not taken as a strobe, where the
+    ISS takes it. The test is 13 bits now. §6.6 had said the timer stops at 4,093; it now says
+    what the RTL and the ISS both do, count only while below 4,093, and that the sum is
+    compared whole. The tooth `t3-wrap` puts the 12-bit test back, and T3 fails at step 23.
+  - With `ext`, the transmit prefetch test `pos + 17 < nb` was computed in 13 bits, so a
+    stream of 8,176 to 8,191 bits requested one tape read past its last word, as stream bit
+    8,175 went out, a read §6.6 and the ISS do not make. The word landed only in the unused
+    second buffer, so no pin changed, but the read took the tape port in one owner cycle,
+    where an LDT or STT of the owner would have waited. The test is 14 bits now, and T2's
+    lemmas, which had to allow that read, no longer do.
 - **The units behind sixteen instructions.** The instruction proof checks what an
   instruction hands the pins, mailboxes, tape, capture unit, line unit and bus monitor, and
   what it reads back from them, but not what those units then do on their own. That rests
