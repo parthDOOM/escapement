@@ -8,29 +8,32 @@ needless delay cells (D-28, D-29 and D-40), and in version 3.2 the same clock ga
 carried to nearly every remaining register, with a waiting context that no longer reads
 the program store (D-73 to D-76). The decisions are in [06-DECISIONS](06-DECISIONS.md). Every number comes from OpenROAD and OpenSTA on the
 project's own layout databases, at the typical corner (1.20 V, 25 °C) and 25 MHz; the
-scripts are in `scripts/` and the runs can be repeated. Version 3.2's own figures are from
-its signed-off layout, with the parasitics extracted from its routed wires. Every
+scripts are in `scripts/` and the runs can be repeated. The current design's own figures, version
+3.3's, are from its signed-off layout, with the parasitics extracted from its routed wires.
+Version 3.3 changes two comparisons in the line unit and nothing in the clock gating (D-79),
+and its figures are within 0.01 mW of version 3.2's. Every
 comparison between versions is from the layout after clock-tree synthesis, with the
 parasitics estimated from placement, because that is how every version was measured.
 Throughout, "measured" means this analysis: the switching activity of a gate-level
 simulation, fed to OpenSTA's power report. None of these figures is from a board.
 
 The measurements in sections 1 to 3 were taken on versions 1.1 to 1.6, on the 6 × 4
-layouts, as each change was made. The current design, version 3.2 at 8 × 4, was measured
+layouts, as each change was made. The current design, version 3.3 at 8 × 4, was measured
 on its signed-off layout (`scripts/power-workload.sh RUN final`: the final netlist and
 database, and the typical-corner parasitics extracted from the routed wires), with the same
 three workloads and the same 8,000-cycle windows:
 
-| Version 3.2, signed off | uart_tx (sending) | logic analyser (capturing) | idle (stopped) | static estimate |
+| Version 3.3, signed off | uart_tx (sending) | logic analyser (capturing) | idle (stopped) | static estimate |
 | --- | ---: | ---: | ---: | ---: |
-| flip-flops and latches | 0.893 mW | 0.746 mW | 0.705 mW | |
-| clock tree | 0.799 mW | 0.707 mW | 0.697 mW | |
-| logic | 0.450 mW | 0.322 mW | 0.005 mW | |
+| flip-flops and latches | 0.892 mW | 0.746 mW | 0.705 mW | |
+| clock tree | 0.804 mW | 0.712 mW | 0.701 mW | |
+| logic | 0.437 mW | 0.316 mW | 0.005 mW | |
 | SRAM macros (counted edge by edge) | 0.0175 mW | 0.0015 mW | 0 | |
-| **total** | **2.160 mW** | **1.777 mW** | **1.407 mW** | 1.50 mW |
+| **total** | **2.151 mW** | **1.776 mW** | **1.411 mW** | 1.55 mW |
+| version 3.2, signed off | 2.160 mW | 1.777 mW | 1.407 mW | 1.50 mW |
 
 The routed wires weigh more than placement predicts. The flip-flops and latches cost the
-same as in the estimate below, and nearly all of the difference, 11 to 17%, is switching
+same as in version 3.2's estimate below, and nearly all of the difference, 11 to 16%, is switching
 power in the clock tree and the logic. Leakage, spread over these rows, is about 0.01 mW in
 every workload.
 
@@ -41,22 +44,24 @@ a 16,000-cycle window, the same 320 µs, and with the line unit busy, at the 40 
 frame that the host has just pushed. The frame is on the wire
 from about 2 µs after the 62.5 µs window opens until 0.3 µs before it closes:
 
-| Version 3.2, signed off | uart_tx, 50 MHz | logic analyser, 50 MHz | idle, 50 MHz | static, 50 MHz | eth_tx, 40 MHz |
+| Version 3.3, signed off | uart_tx, 50 MHz | logic analyser, 50 MHz | idle, 50 MHz | static, 50 MHz | eth_tx, 40 MHz |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | flip-flops and latches | 1.78 mW | 1.49 mW | 1.41 mW | | 1.89 mW |
-| clock tree | 1.59 mW | 1.41 mW | 1.39 mW | | 1.52 mW |
-| logic | 0.893 mW | 0.638 mW | 0.005 mW | | 1.02 mW |
+| clock tree | 1.60 mW | 1.42 mW | 1.40 mW | | 1.52 mW |
+| logic | 0.869 mW | 0.627 mW | 0.005 mW | | 1.02 mW |
 | SRAM macros (counted edge by edge) | 0.0179 mW | 0.0015 mW | 0 | | 0.0351 mW |
-| **total** | **4.28 mW** | **3.54 mW** | **2.81 mW** | 2.99 mW | **4.47 mW** |
+| **total** | **4.27 mW** | **3.54 mW** | **2.81 mW** | 3.08 mW | **4.47 mW** |
+| version 3.2, signed off | 4.28 mW | 3.54 mW | 2.81 mW | 2.99 mW | 4.47 mW |
 
 Each 50 MHz workload costs 1.98 to 1.99 times its 25 MHz figure: nearly all of the power is
 internal and switching power, which scale with the clock. The line unit's frame costs more
 than any of them although its clock is slower, most of the extra in flip-flops and latches
 and in logic. The
 reports are from `scripts/power-workload.sh RUN final` with these settings and `POWER_OUT`;
-the 25 MHz `uart_tx` rerun with the same test bench gives the table above exactly.
+the 25 MHz figures above come from the same test bench.
 
-To compare with earlier versions, version 3.2 was also measured the way they were, after
+To compare with earlier versions, version 3.2 was also measured the way they were (version
+3.3, with the same clock gating, was not), after
 clock-tree synthesis with the parasitics estimated from placement, beside version 3.1:
 
 | Version 3.2 (3.1), estimated wiring | uart_tx (sending) | logic analyser (capturing) | idle (stopped) | static estimate |
@@ -311,7 +316,8 @@ this reporting convention, not a slow path.
 ## 6. Limits of these numbers
 
 - One corner (typical), no IR-drop interaction; placement-estimated parasitics, except
-  for version 3.2's signed-off figures, which use the parasitics extracted from its routes.
+  for the signed-off figures of versions 3.2 and 3.3, which use the parasitics extracted from
+  their routes.
 - Zero-delay gate-level simulation counts no glitch power, which slightly flatters
   logic for every row alike. Logic is a small share in every row.
 - SRAM power is whatever the vendor liberty says: state-dependent internal power on

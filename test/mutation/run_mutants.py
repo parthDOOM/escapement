@@ -272,6 +272,10 @@ EXCLUDED = {
     "esc_core_const_8b682ea3": "p1_spc is loaded with the fetch PC at every edge, so its reset value lives "
                                "one cycle; it is read only through p2_spc in x_ok, gated by p2v, which is 0 "
                                "from reset until three edges after a start",
+    "esc_core_const_b9430af9": "p1_fq is loaded with fq at every edge, so its reset value lives one cycle; "
+                               "it is read only as the index of the held word in the two P2 loads, which "
+                               "take it only when p1_hit is set, and p1_hit resets to 0, so that cycle "
+                               "loads imem_rdata (f_park, the only other reader, is the formal build's)",
     **{m: "nq and fq while not running, and nq in run cycle 0, are never read: fq addresses the fetch, "
           "which is off (imem_re = f_valid needs run; the store is the host's while stopped); nq selects "
           "the X stage's operands, whose registers (opa, opb, the ahead tests, lead16, p3ok) reach only a "

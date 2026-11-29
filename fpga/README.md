@@ -85,11 +85,11 @@ MOSI, and reads MISO, IRQ and RUN. Every pin is 3.3 V; connect the grounds.
 
 [`tangprimer25k/`](tangprimer25k/README.md) is a working bench: a Raspberry Pi Pico W runs
 the repository's bring-up script against the chip on a Sipeed Tang Primer 25K Dock (Gowin
-GW5A-25). On 2026-11-26 the version 3.2 RTL, whose Verilog is the one hardened for
-the chip, passed every stage, and all 94 programs with a bench bundle, 89 from the library
+GW5A-25). On 2026-11-26 the version 3.2 RTL passed every stage, and all 94 programs with a bench bundle, 89 from the library
 and 5 written for the bench, matched the model and their timing certificates, and on 2026-11-28 so did `westminster`,
 the library's ninetieth; version 3.1
-had passed with 85 on 2026-11-22, and with 94 once the held-out programs were added. The bitstream
+had passed with 85 on 2026-11-22, and with 94 once the held-out programs were added. On 2026-11-29 version 3.3, the
+line unit's fix and the Verilog hardened for the chip, passed the same 94 and `westminster`. The bitstream
 builds unaided: the half-tick sampler's falling-edge registers map to the FPGA's own
 falling-edge flip-flops, and the clock reaches every sink on the global network. The same
 bench ran 10BASE-T Ethernet with a laptop in both directions and answered its ping, debugged

@@ -81,8 +81,9 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
 
+      # pinned to the versions the last successful build installed (run 46033679967)
       - name: Tools
-        run: pip install pyyaml klayout==0.29.12 numpy pillow
+        run: pip install pyyaml==6.0.4 klayout==0.29.12 numpy==2.5.5 pillow==13.0.0
 
       - name: GDS of the latest successful master harden
         env:

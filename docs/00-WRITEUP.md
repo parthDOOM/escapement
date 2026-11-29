@@ -324,8 +324,8 @@ bus models catch them. The campaign also found three bugs in escert itself.
 **Mutation testing.** To check the tests themselves, faults are planted in the RTL one at
 a time across every module and simulated on the PDK's standard-cell models; a fault the
 tests do not notice is a hole in the tests, to be closed with a new test, proved to change
-no output, or excluded with a written argument. The final campaign planted 1,033 faults:
-919 were caught by a test, 55 were proved to change no output, and 59 are excluded, most
+no output, or excluded with a written argument. The final campaign planted 1,039 faults:
+925 were caught by a test, 54 were proved to change no output, and 60 are excluded, most
 of them reset or start values that nothing reads before they are reloaded. None survives.
 
 **Real devices as oracles.** Models written from datasheets can share a misreading with the
@@ -346,15 +346,15 @@ characterised, and every protocol still works.
 
 ## 7. The layout
 
-Version 3.2 occupies 8 × 4 Tiny Tapeout tiles, 1724.16 × 710.64 µm, with 39,588 standard
-cells, a 1,024 × 32 program store and a 256 × 32 tape, at 64.4% utilisation. It is limited
+Version 3.3 occupies 8 × 4 Tiny Tapeout tiles, 1724.16 × 710.64 µm, with 39,638 standard
+cells, a 1,024 × 32 program store and a 256 × 32 tape, at 64.5% utilisation. It is limited
 by wiring, not cell area: four metal layers carry signals, only one of them horizontally,
 and each SRAM blocks three of them over its footprint, so the floorplan puts both memories
 in one column on the east side and leaves the logic a single rectangle.
 
 The layout is signed off at 20 ns at all three corners, so the chip is rated for clocks up
-to 50 MHz. The slow corner passes setup down to 17.0 ns, and the worst hold slack, at the
-fast corner, is +0.216 ns. Every electrical rule is met at every corner, LVS, DRC and
+to 50 MHz. The slow corner passes setup down to 17.2 ns, and the worst hold slack, at the
+fast corner, is +0.207 ns. Every electrical rule is met at every corner, LVS, DRC and
 antenna checks are clean, the shuttle's precheck passes, and the CI harden and the local
 one produce the same netlist bit for bit.
 
@@ -363,12 +363,12 @@ see the clock, most of the large banks are latches, 44% smaller in area than fli
 each memory is selected only in the cycles that read it, and a context waiting on a `WAIT`
 reissues its held instruction instead of reading the program store again. The first
 netlist spent 93% of its busy power doing nothing. In gate-level simulation of its signed-off
-layout, with the wiring extracted from its routes, version 3.2 uses 2.16 mW sending a UART
-and 1.41 mW stopped, at 25 MHz and the typical corner, and 4.28 and 2.81 mW at the rated
+layout, with the wiring extracted from its routes, version 3.3 uses 2.15 mW sending a UART
+and 1.41 mW stopped, at 25 MHz and the typical corner, and 4.27 and 2.81 mW at the rated
 50 MHz; sending a 10BASE-T frame through the line unit, at the 40 MHz it needs, takes
 4.47 mW. Measured the way every earlier
-version was, after clock-tree synthesis with the wiring estimated from placement, it uses
-1.85 and 1.27 mW against 4.42 and 3.36 mW for version 3.1; what a stopped chip still spends goes to the registers that must keep running,
+version was, after clock-tree synthesis with the wiring estimated from placement, version 3.2,
+whose clock gating 3.3 keeps, uses 1.85 and 1.27 mW against 4.42 and 3.36 mW for version 3.1; what a stopped chip still spends goes to the registers that must keep running,
 such as the pin synchronisers and the host link, and to the clock tree and its gates
 ([power](15-POWER.md)).
 
@@ -508,8 +508,9 @@ decoder's 12-bit strobe test wrapped once its timer had passed 4,093 (with a sam
 of 4,094 or more, or with both-edge decoding after about 2,046 ticks without an edge), so
 an edge there was not taken as a strobe; and with `ext` a 13-bit prefetch test made one
 tape read past the last word of a stream of 8,176 bits or more, which changed no pin but
-could make one load or store of the owner wait. Both tests are wider now; the fix came
-after version 3.2's layout ([04-VERIFICATION](04-VERIFICATION.md#limits)). Its
+could make one load or store of the owner wait. Both tests are wider now, and version 3.3
+is version 3.2 with that fix, hardened again ([04-VERIFICATION](04-VERIFICATION.md#limits),
+D-79). Its
 inputs pass through two-flop synchronisers, so an input change reaches the logic two ticks
 after the clock edge that first samples it, and a pulse shorter than a tick may not be
 seen, as on any synchronous design. Every input sees the same delay and each edge is seen
@@ -550,7 +551,7 @@ and can be rerun:
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |
 | Every program is certified, and the chip measures the bound | `escert`, and each bound beside the lead the RTL measures | `make cert proof-table` |
 | The certificate checker refuses what can fault | 823 planted firmware timing bugs | `make fw-mutants` |
-| The tests notice a broken design | 1,033 planted RTL faults | `make mutation` |
+| The tests notice a broken design | 1,039 planted RTL faults | `make mutation` |
 | The programs speak the protocol, not our model of it | decoders written by other people, each with a control that must fail | `make judges` |
 | The protocols survive pad and board delays | every case with its pins up to three ticks slower each way | `make pad-audit` |
 | The layout meets 20 ns and every electrical rule at every corner | the CI harden's sign-off reports, summarised in [physical design](03-PHYSICAL-DESIGN.md#sign-off-results) | `make harden` |

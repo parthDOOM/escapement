@@ -923,6 +923,25 @@ program test a reading with one branch (`GETM r0, 0` then `JZ`: no rule has coun
 violation). The specification and the
 instruction-set guide now list Z for GETM; neither the design nor the simulator changed.
 
+## Version 3.3: the line unit's two corners
+
+**D-79 Fix the RTL, not the specification (3.3).** The line unit's proofs of what it sends
+and when it samples (T2 and T3, [04-VERIFICATION](04-VERIFICATION.md)) found two places where
+version 3.2's RTL departed from the specification and the simulator. The cell decoder's strobe
+test added 1 or 2 to its 12-bit timer in 12 bits, so once the timer had passed 4,093 the sum
+wrapped and an edge there was not taken as a strobe; and with `ext` the transmit prefetch
+compared `pos + 17` with the stream's length in 13 bits, so a stream of 8,176 bits or more
+made one tape read past its last word, which changed no pin but could make one load or store
+of the owner wait. Neither was reached by any program or test. Three answers were possible:
+amend the specification and the simulator to the RTL's arithmetic, leave both as documented
+errata, or fix the RTL and harden again. The RTL was fixed, each test widened by a bit,
+because the specification's behaviour is the one a programmer expects and a corrected layout
+costs only a harden; the specification's timer text was corrected at the same time to what the
+RTL and the simulator both do (it counts only while below 4,093). The new layout meets timing
+with 2.8 ns in hand at the slow corner ([03-PHYSICAL-DESIGN](03-PHYSICAL-DESIGN.md)), its
+netlist is proved equivalent to the RTL, and the proofs, the tests and the 90-program bench
+were repeated on it.
+
 ## The DOOM console
 
 **D-66 The game on the host, the chip as its input/output processor.** DOOM needs far more

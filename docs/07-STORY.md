@@ -190,7 +190,7 @@ mailbox while the Pico drew the next ([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)).
 The last bench runs closed two gaps between what the simulator had shown and what the pins
 had. The refusal, the idea the chip started from, had only ever been seen in simulation;
 on 24 November two programs that ask for a late edge and an unowned pin were refused on the
-FPGA build, and on 27 November on version 3.2's, where the certificate checker had said they would be. And learning, until then
+FPGA build, and on 27 and 29 November on versions 3.2's and 3.3's, where the certificate checker had said they would be. And learning, until then
 checked against recordings in software, ran on the chip's own capture: a Pico played a 433 MHz remote's recorded frames into a
 pin, the chip captured them, and the transmitter and receiver generated from what it learned
 ran on the same chip.
@@ -224,6 +224,15 @@ found no bug in the chip. It found one in the specification: GETM had always set
 flag in both models, but its row listed no flag, a slip the co-simulation could never see
 because the two models agreed (D-78). The same checker now also runs inside the
 co-simulation, as a third reading of every commit.
+
+The line unit was proved next, against reference models of what it sends and when it
+samples, the parts its tests had covered only by simulation. Those proofs found two corners
+where the RTL departed from the specification: a 12-bit sum in the cell decoder that wrapped
+after a long silence, and a 13-bit comparison that made one stray tape read at the end of a
+very long stream. No program had reached either. The RTL was fixed rather than the
+specification, and version 3.3 is that fix, hardened again: the same storage cells, 0.2 ns of slow
+corner margin given up to a fresh placement, and every proof, the tests and the 90-program
+bench repeated on it (D-79).
 
 ## What stayed the same
 

@@ -28,8 +28,8 @@ check, each able to catch what the others miss:
 | Equivalence checking | The hardened netlist equals the RTL for every input sequence | `formal/equiv.sh` |
 | Continuous integration | Every check above reruns on each change it depends on | `.github/workflows`, [results page](https://parthdoom.github.io/escapement/#results) |
 
-The numbers in this chapter come from the final continuous-integration runs on version 3.2
-(commit `1d644e8`, and for mutation testing `c005a47`) unless a section says otherwise; the
+The numbers in this chapter come from the final continuous-integration runs on version 3.3
+(commit `798c8b7`) unless a section says otherwise; the
 instruction proof, the checker inside the co-simulation and the planted bugs added with them
 come from the runs on commit `b851a8b`. The final runs at a glance:
 
@@ -39,7 +39,7 @@ come from the runs on commit `b851a8b`. The final runs at a glance:
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | Lockstep co-simulation | 191 random programs and 84 firmware cases, on two builds of the RTL: no difference, and the instruction checker satisfied on every commit (`b851a8b`) |
 | Timing certificates | 90 of 90 programs certified; the measured lead equals the bound in 64 of 84 contexts and is never below it |
-| Mutation testing | 1,033 planted RTL faults: 919 caught, 55 proved harmless, 59 argued harmless, none surviving |
+| Mutation testing | 1,039 planted RTL faults: 925 caught, 54 proved harmless, 60 argued harmless, none surviving |
 | Outside judges | decoders written by other people agree with all 80 of the 90 programs they can read (the other ten have no outside decoder or nothing for one to read); every control fails |
 | Planted firmware bugs | 823 timing bugs in 87 programs: 196 refuted with a reproducer, 23 not proven, 604 certified, none certified that can fault |
 | Held-out round | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
@@ -567,9 +567,9 @@ minutes on one core for version 1.3.
 
 The proofs above are about the RTL, but the chip is built from the netlist that synthesis,
 placement and routing produce. `make equiv` proves that the two are the same machine: the
-signed-off netlist of version 3.2 (SHA-256 `90aa97b297b9515a…`, the same from the CI harden
-of `1d644e8`) is sequentially equivalent to the RTL in `src/` for every input sequence
-after reset.
+signed-off netlist of version 3.3 (SHA-256 `c7710a8f6e276158…`, the same from the CI harden
+of `798c8b7` and the local one) is sequentially equivalent to the RTL in `src/` for every
+input sequence after reset, in CI and locally; so was version 3.2's (`90aa97b297b9515a…`).
 
 Both designs are flattened and placed side by side in a **miter**, a circuit that feeds
 them the same pins, the same SRAM read data and the same clock, and compares every chip
@@ -703,8 +703,8 @@ reasons, so the harness guards against each way that could happen:
 The line unit lockstep also counts its own replayed edges and the stray tape reads it makes,
 and fails a run that replays fewer edges than it generated.
 
-**Where the mutants come from.** The campaign has 1,033 mutants across the whole RTL,
-including the line unit, the bus monitor and the program store. 963 are generated
+**Where the mutants come from.** The campaign has 1,039 mutants across the whole RTL,
+including the line unit, the bus monitor and the program store. 969 are generated
 (`test/mutation/generate.py`). Every synthesisable line outside the verification-only
 blocks is scanned for classic fault sites: a comparison or logic operator swapped, an
 inversion dropped, an arithmetic operator swapped, a constant changed, an `if` condition
@@ -747,19 +747,22 @@ The other 70 are written by hand, each aimed at one feature:
   dropped polynomial term in the digest, a missing GETI wait, broken tape forwarding,
   capture rule changes and clock-gate enable errors.
 
-**Result: 1,033 mutants, none surviving (CI, commit `c005a47`).**
+**Result: 1,039 mutants, none surviving (CI, commit `798c8b7`, run 46235138844).** One mutant
+there outlasted every test and its equivalence proof's 30 minutes: `p1_fq`'s reset value, which
+is read only when `p1_hit` is set, and `p1_hit` resets to 0. It is excluded with that argument,
+and the run's results were reconciled with it (`run_mutants.py --recheck`).
 
 | Outcome | Mutants |
 | --- | ---: |
 | Killed by the lockstep co-simulation | 436 |
-| Killed by the line unit lockstep | 278 |
+| Killed by the line unit lockstep | 284 |
 | Killed by the host interface tests | 110 |
 | Killed by the core unit tests | 59 |
 | Killed by the bus monitor tests | 23 |
 | Killed by the chip tests | 12 |
 | Killed by the firmware tests through the pins | 1 |
-| Proved equivalent (`formal/equiv.sh`): no chip output can differ | 55 |
-| Excluded, each with its written argument in `run_mutants.py` | 59 |
+| Proved equivalent (`formal/equiv.sh`): no chip output can differ | 54 |
+| Excluded, each with its written argument in `run_mutants.py` | 60 |
 
 Most exclusions change a reset or start value that nothing reads before it is loaded again,
 such as the core's operand registers, line unit fields read only in a mode whose entry sets
@@ -1576,7 +1579,7 @@ and the SDF-annotated runs replay the chip tests with those delays.
   by a proof.
 - **Two RTL bugs found by T2 and T3, and fixed** (2026-11-29, after version 3.2's layout;
   neither was reached by any program or test here, and version 3.3, the next layout,
-  carries the fix):
+  carries the fix, D-79):
   - The cell decoder's timer (`rxs = 1`) starts at S, which can be up to 4,095, and with
     `both` it counts 4,092 to 4,094; its strobe test `el + 1 ≥ S` (or `+ 2`) was computed in
     12 bits, so at 4,094 or 4,095 it wrapped and an edge was not taken as a strobe, where the

@@ -86,7 +86,7 @@ def plan_reload(running, new, ctx: int) -> list:
     cert = analyse(new, ctx)
     if cert.status != "CHECKED":
         raise ValueError(f"context {ctx} of the new image is not certified: {cert.status}")
-    runs, start = [], None
+    runs, start, prev = [], None, None
     for a in changed + [None]:
         if start is not None and a == prev + 1 and a % 256:      # a run stays in one page
             prev = a

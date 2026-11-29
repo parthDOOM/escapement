@@ -209,7 +209,7 @@ function Page({ d }: { d: Fpga }) {
               <h3>One design, two forms</h3>
               <p>The same RTL as a GW5A bitstream and as the IHP SG13CMOS5L layout. The FPGA column counts each block
                 with its boundaries kept ({n(d.hierarchy.total.lut4)} LUT4 in all); the bitstream itself, flattened
-                and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off version 3.2 layout.</p>
+                and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off version 3.3 layout.</p>
               <p>A full gate-level drawing of either is a wall of boxes: tens of thousands of cells. The die views on
                 the <a href="../silicon/">layout page</a> show the real layout down to the transistors.</p>
               <p className="note">nextpnr reports {d.pnr.hold_flags} hold flags, all at block RAM address pins. A lone
@@ -602,7 +602,7 @@ function Page({ d }: { d: Fpga }) {
       <section id="refuse" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Refusal · version 3.1, 2026-11-24 · version 3.2, 2026-11-27</p>
+            <p className="eyebrow">Refusal · version 3.1, 2026-11-24 · 3.2, 2026-11-27 · 3.3, 2026-11-29</p>
             <h2>Asked for the impossible, the chip refuses where it was foretold</h2>
             <p className="lede">Every other run on this bench is a program that works. Here two programs ask for what
               the chip must not do: a UART whose bit is five ticks long, so its second edge cannot be queued before its
@@ -639,7 +639,7 @@ function Page({ d }: { d: Fpga }) {
       <section id="learn">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Learning · version 3.1, 2026-11-24 · version 3.2, 2026-11-27</p>
+            <p className="eyebrow">Learning · version 3.1, 2026-11-24 · 3.2, 2026-11-27 · 3.3, 2026-11-29</p>
             <h2>A remote it was never programmed for, learned from its own capture</h2>
             <p className="lede">The Pico plays the frames of a PT2262 433 MHz socket remote, from a sigrok recording,
               onto one of the chip's pins. The chip never sees the file, only the pin: its capture unit records the

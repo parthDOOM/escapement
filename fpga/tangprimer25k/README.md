@@ -258,7 +258,7 @@ input. `chip-pnr.log` is the place-and-route log of that bitstream.
 | `learnhost.py`, `learnbench.py`, `test_learnbench.py` | the learning bench (Learned on the bench, below): the laptop's steps, the Pico's steps, and the whole loop on the simulated chip |
 | `bench.ps1` | Windows helper: build, deploy, load, run (the Dock's USB goes to WSL with usbipd-win) |
 | `hierarchy.sh`, `hierarchy.py` | block-level LUT, flip-flop and bus counts of the FPGA build |
-| `results/2026-11-29/` | version 3.3: two bring-up runs (`bringup.log`, the second, with its telemetry `proof.json`; `bringup-1.log`) and `westminster` (`westminster.log`), the bitstream's and bundles' MANIFESTs, the place-and-route log, the clock skew report and the block hierarchy (`hierarchy.json`) |
+| `results/2026-11-29/` | version 3.3: two bring-up runs (`bringup.log`, the second, with its telemetry `proof.json`; `bringup-1.log`), `westminster` (`westminster.log`), the refusal bench (`late.log`) and the learning bench (`learn.log` and `learn/`), the bitstream's and bundles' MANIFESTs, the place-and-route log, the clock skew report and the block hierarchy (`hierarchy.json`) |
 | `results/2026-11-27/` | version 3.2: the refusal bench (`late.log`) and the learning bench (`learn.log` and `learn/`, as on 24 November), on the bitstream of 26 November (`chip.MANIFEST`) |
 | `results/2026-11-28-westminster/` | version 3.2: `westminster` through bring-up (`westminster.log`), its bundle and the halt-only prediction that made it ([its README](results/2026-11-28-westminster/README.md)) |
 | `results/2026-11-28-sump/` | version 3.2: PulseView's driver (sigrok-cli's `ols`) capturing from the chip through `sump.py` on the Pico W, two `.sr` captures and the scripts that made them ([its README](results/2026-11-28-sump/README.md)) |
@@ -808,8 +808,12 @@ the sources committed as `57db3c3`, the one that passed bring-up with 94 of 94),
 programs were refused again with every value in the table unchanged: the same cause,
 instruction and tick, the same digests, no pin driven and the tripwires at 0. Version 3.2
 changed how a waiting context fetches (the parked fetch, D-73), which is the path a late
-event takes, so this is the run that shows the refusal on the release version. Log:
+event takes, so this run showed the refusal on the new fetch path. Log:
 `results/2026-11-27/late.log`.
+
+**Rerun on version 3.3, 2026-11-29.** On the version 3.3 bitstream (built from `798c8b7`, the
+one that passed bring-up with 94 of 94 that day) the log is byte for byte that of
+27 November. Log: `results/2026-11-29/late.log`.
 
 ## Learned on the bench
 
@@ -860,6 +864,11 @@ sizes and certificates, 8 of 8 frames received and 0x0A8888 read back. The one d
 is the gap between frames, learned as 9.84 ms against 9.85, because it is the Pico's
 playback as the chip captured it; the generated programs differ only in that constant
 (`GAP`, 250 ticks shorter). Files: `results/2026-11-27/`, laid out as above.
+
+**Rerun on version 3.3, 2026-11-29.** On the version 3.3 bitstream the loop passed again,
+its log the same as on 27 November but for the measured gap (9,840 µs against 9,843), which
+moves `GAP` in the generated programs by 75 ticks. Files: `results/2026-11-29/`, laid out as
+above.
 
 ## Held-out round on the bench, 2026-11-25
 

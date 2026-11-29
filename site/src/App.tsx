@@ -94,7 +94,7 @@ export default function App() {
                 <div><b>4</b><span>programs running at once</span></div>
                 <div><b>13</b><span>protocol pins, two banks</span></div>
                 <div><b>90</b><span>firmware programs</span></div>
-                <div><b>2.16 mW</b><span>sending UART</span></div>
+                <div><b>2.15 mW</b><span>sending UART</span></div>
                 <div><b>0</b><span>late edges, for any program, for all time</span></div>
               </div>
             </div>
@@ -297,8 +297,8 @@ export default function App() {
                   compares it with the model's prediction.</p>
                 <p>To check the tests themselves, faults are planted in the RTL one at a time, across every module,
                   the line unit and the bus monitor included, and simulated on the PDK's standard-cell models. The
-                  final campaign planted 1,033: the tests caught 919, 55 are proved to change no output of the chip,
-                  and 59 are excluded with a written reason, most of them reset or start values that nothing reads
+                  final campaign planted 1,039: the tests caught 925, 54 are proved to change no output of the chip,
+                  and 60 are excluded with a written reason, most of them reset or start values that nothing reads
                   before they are reloaded. None survives. CI reruns the whole campaign on every change to the RTL.
                   Every fault that slipped through a run was read against the RTL, and each hole it showed was closed
                   with a new test.</p>
@@ -321,14 +321,14 @@ export default function App() {
             </div>
             <Later h={520}><DieZoom /></Later>
 
-            <p className="more"><a href={asset("silicon/")}>Down to the transistors, and the nine layouts that led
+            <p className="more"><a href={asset("silicon/")}>Down to the transistors, and the ten layouts that led
               here →</a></p>
             <div className="stats" style={{ marginTop: "3rem" }} aria-label="Sign-off results">
-              <div><b>39,588</b><span>standard cells</span></div>
-              <div><b>64.4%</b><span>utilisation</span></div>
-              <div><b>2.38 m</b><span>of wire</span></div>
-              <div><b>17.0 ns</b><span>shortest clock the slow corner passes (signed off at 20 ns, rated 50 MHz)</span></div>
-              <div><b>+0.216 ns</b><span>worst hold slack, fast corner</span></div>
+              <div><b>39,638</b><span>standard cells</span></div>
+              <div><b>64.5%</b><span>utilisation</span></div>
+              <div><b>2.39 m</b><span>of wire</span></div>
+              <div><b>17.2 ns</b><span>shortest clock the slow corner passes (signed off at 20 ns, rated 50 MHz)</span></div>
+              <div><b>+0.207 ns</b><span>worst hold slack, fast corner</span></div>
               <div><b>0</b><span>slew, capacitance, DRC, LVS and antenna errors</span></div>
             </div>
 
@@ -338,9 +338,9 @@ export default function App() {
                 <p>The first netlist used 93% of its busy power while doing nothing, all of it clocking flip-flops and
                   reading memories every cycle. Clock gating, on-demand memory selects and a split hold margin removed
                   most of it, and version 3.2 gated almost every register that was left and parked waiting contexts.
-                  On its signed-off layout, with the wiring extracted from its routes, version 3.2 uses 2.16 mW sending
+                  On its signed-off layout, with the wiring extracted from its routes, version 3.3 uses 2.15 mW sending
                   a UART and 1.41 mW stopped. Measured the way every earlier version was, after clock-tree synthesis with
-                  the wiring estimated from placement, it uses 1.85 and 1.27 mW, against 8.61 and 7.99 mW for that first
+                  the wiring estimated from placement, version 3.2, whose clock gating 3.3 keeps, uses 1.85 and 1.27 mW, against 8.61 and 7.99 mW for that first
                   netlist and 4.42 and 3.36 mW for version 3.1.</p>
                 <p>Figures are from gate-level simulation at the typical corner, with the memory energy counted edge by
                   edge.</p>

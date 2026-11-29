@@ -46,14 +46,14 @@ without moving any edge of a program that uses none of the shared units. A line 
 capture unit and a bus timing monitor supply the per-bit work and the observation that
 firmware cannot do itself. The design occupies $1724\times711\,\mu$m, is signed off at
 20\,ns at all three corners with every electrical rule met, and in gate-level simulation
-of its signed-off layout draws 2.16\,mW while sending a UART at 25\,MHz. Ninety programs, from UART and I2C to a
+of its signed-off layout draws 2.15\,mW while sending a UART at 25\,MHz. Ninety programs, from UART and I2C to a
 USB keyboard and 10BASE-T Ethernet, are written for it and certified; eight of them are
 for protocols drawn at random from a public pool of 24, the draw sealed by a hash
 committed before any was written, and written on the tagged design, and all eight fit.
 Every hardware result here is from an FPGA bench. There version 3.3's RTL, the one
 hardened for silicon, passes all 90 programs through the chip's own bring-up script, and
 version 3.1's answers a laptop's ping over 10BASE-T; versions 3.1 and 3.3 enumerate on its
-USB port as a keyboard and drive the display and sound for DOOM running on its host. Versions 3.1 and 3.2 also
+USB port as a keyboard and drive the display and sound for DOOM running on its host. Versions 3.1 to 3.3 also
 refuse a late edge and an unowned pin exactly where the certificate checker foretold, and
 learn a 433\,MHz remote's protocol from its own capture of the remote's recorded frames.
 \end{abstract}
@@ -640,7 +640,7 @@ To check the tests themselves, faults are planted in the RTL one at a time acros
 module and simulated on the process kit's standard-cell models \cite{mutation}; a fault
 the tests do not notice is a hole in the tests. Each surviving fault is read against the
 RTL and either closed with a new test, proved to change no output, or excluded with a
-written argument. The final campaign planted 1,033 faults: 919 were caught by a test, 55 were proved to change no output, and 59 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives.
+written argument. The final campaign planted 1,039 faults: 925 were caught by a test, 54 were proved to change no output, and 60 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives.
 The certificate checker is tested the same way. Timing bugs of the kinds firmware authors
 make, such as a deleted wait or an inverted branch, were planted one at a time in 87
 programs, 823 in all: every program but the logic analyser, which has nothing to plant them
@@ -686,13 +686,13 @@ Instructions & all 55 proved against the specification; 253 of 253 covers; 76 pl
 Netlist vs.\ RTL & Sequentially equivalent (337 output bits) \\
 Lockstep co-simulation & 191 random programs, 84 firmware cases, two builds: no difference; the instruction checker satisfied on every commit \\
 Timing certificates & 90 of 90 certified; measured lead equals the bound in 64 of 84 contexts, never below \\
-Mutation testing & 1,033 faults: 919 caught, 55 proved harmless, 59 argued, 0 surviving \\
+Mutation testing & 1,039 faults: 925 caught, 54 proved harmless, 60 argued, 0 surviving \\
 Outside judges & decoders by others agree with 80 of 90 programs, every one they can read; every control fails \\
 Planted firmware bugs & 823 timing bugs: 196 refuted, 23 not proven, 604 certified, 0 certified that fault \\
 Slower pins & every firmware case passes with up to three ticks of delay each way \\
 Test suites & 1,876 software, 12 chip (RTL and netlist), 9 through the pins \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
-FPGA bench & 90 of 90 programs match the model and their certificates (version 3.3, 29 Nov.\ 2026; version 3.2, 26 and 28 Nov.; version 3.1, 21 to 25 Nov., all but the 16\,s chime); on versions 3.1 and 3.2, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip; on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on versions 3.1 and 3.3, a USB keyboard on a laptop and DOOM, with no word lost on the host link \\
+FPGA bench & 90 of 90 programs match the model and their certificates (version 3.3, 29 Nov.\ 2026; version 3.2, 26 and 28 Nov.; version 3.1, 21 to 25 Nov., all but the 16\,s chime); on versions 3.1 to 3.3, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip; on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on versions 3.1 and 3.3, a USB keyboard on a laptop and DOOM, with no word lost on the host link \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -705,8 +705,8 @@ FPGA bench & 90 of 90 programs match the model and their certificates (version 3
 
 The design is implemented with LibreLane \cite{librelane}, the successor of OpenLane
 \cite{openlane}, on OpenROAD \cite{openroad}, for Tiny Tapeout's $8\times4$ tile slot on
-IHP SG13CMOS5L \cite{ihppdk}. Table~\ref{tab:silicon} gives the result for version 3.2,
-the repository's \texttt{v3.2} release, and Fig.~\ref{fig:die} the layout, rendered from the final GDS with KLayout \cite{klayout}.
+IHP SG13CMOS5L \cite{ihppdk}. Table~\ref{tab:silicon} gives the result for version 3.3,
+version 3.2 with the line unit's two fixes, and Fig.~\ref{fig:die} the layout, rendered from the final GDS with KLayout \cite{klayout}.
 
 \begin{table}[t]
 \centering
@@ -716,12 +716,12 @@ the repository's \texttt{v3.2} release, and Fig.~\ref{fig:die} the layout, rende
 \begin{tabular}{@{}ll@{}}
 \toprule
 Tiles, die & $8\times4$, $1724.16\times710.64\,\mu$m \\
-Standard cells & 39{,}588, 64.4\% utilisation \\
+Standard cells & 39{,}638, 64.5\% utilisation \\
 Memories & SRAM $1024\times32$ and $256\times32$ \\
-Wire & 2.38\,m \\
+Wire & 2.39\,m \\
 Clock & signed off at 20\,ns, rated 50\,MHz \\
-Setup (slow, 1.08\,V, 125\,$^\circ$C) & passes down to 17.0\,ns \\
-Hold slack (fast, 1.32\,V, $-40\,^\circ$C) & $+0.216$\,ns \\
+Setup (slow, 1.08\,V, 125\,$^\circ$C) & passes down to 17.2\,ns \\
+Hold slack (fast, 1.32\,V, $-40\,^\circ$C) & $+0.207$\,ns \\
 Slew, capacitance & no violation at any corner \\
 LVS, DRC, antenna & clean \\
 \bottomrule
@@ -752,15 +752,15 @@ layouts traced them to the repair step, which took wire capacitance at about hal
 extraction measured and judged slew only at the fast corner. With wire loads from
 extraction, margins for the detours of detailed routing, a tighter slew limit for repair
 and buffers before the memories' inputs, version 3.1 had no pin outside its library limits
-at any corner, and version 3.2 keeps it so.
+at any corner, and versions 3.2 and 3.3 keep it so.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig/blocks.pdf}
 \caption{Where the logic went: each $5\,\mu$m bin coloured by the part of the design with
 the most cell area in it (cell counts in brackets). Synthesis flattens the design, so the
-map is reconstructed from the net names the cells drive. Its counts total 39{,}260 of
-the 39{,}588 cells: it leaves out the 63 antenna diodes and 265 cells it cannot assign to
+map is reconstructed from the net names the cells drive. Its counts total 39{,}311 of
+the 39{,}638 cells: it leaves out the 62 antenna diodes and 265 cells it cannot assign to
 a block.}
 \label{fig:blocks}
 \end{figure}
@@ -768,7 +768,7 @@ a block.}
 Static timing analysis of the signed-off netlist with its extracted parasitics, with the
 clock period shortened until setup fails, gives each corner's limit
 (Table~\ref{tab:headroom}). The chip is rated at 50\,MHz because it is placed, routed and
-signed off at 20\,ns; the slow corner has 3.0\,ns of slack, so 58.8\,MHz is possible but
+signed off at 20\,ns; the slow corner has 2.8\,ns of slack, so 58.1\,MHz is possible but
 not rated. A clock high for 40\% or 60\% of the period also passes at every corner.
 
 \begin{table}[t]
@@ -780,8 +780,8 @@ not rated. A clock high for 40\% or 60\% of the period also passes at every corn
 \toprule
 Corner & Shortest period & Clock & Fails at \\
 \midrule
-Slow, 1.08\,V, 125\,$^\circ$C & 17.0\,ns & 58.8\,MHz & 16.9\,ns \\
-Typical, 1.20\,V, 25\,$^\circ$C & 10.7\,ns & 93.5\,MHz & 10.6\,ns \\
+Slow, 1.08\,V, 125\,$^\circ$C & 17.2\,ns & 58.1\,MHz & 17.1\,ns \\
+Typical, 1.20\,V, 25\,$^\circ$C & 10.8\,ns & 92.6\,MHz & 10.7\,ns \\
 Fast, 1.32\,V, $-40\,^\circ$C & 7.1\,ns & 140.8\,MHz & 7.0\,ns \\
 \bottomrule
 \end{tabular}
@@ -800,8 +800,8 @@ banks are latches, 44\% smaller in area than flip-flops, each memory is selected
 that read it, and a context waiting on a \texttt{WAIT} reissues its held instruction instead
 of reading the program store. Table~\ref{tab:power} compares the first netlist with
 version 3.2, both measured after clock-tree synthesis with the wiring estimated from
-placement, as every version was, and gives version 3.2 on its signed-off layout, with the
-wiring extracted from its routes, at 25\,MHz and at the rated 50\,MHz.
+placement, as every version was, and gives version 3.3, which keeps 3.2's clock gating, on its
+signed-off layout, with the wiring extracted from its routes, at 25\,MHz and at the rated 50\,MHz.
 
 \begin{table}[t]
 \centering
@@ -810,11 +810,11 @@ wiring extracted from its routes, at 25\,MHz and at the rated 50\,MHz.
 \footnotesize
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
- & \multicolumn{2}{c}{Estimated, 25\,MHz} & \multicolumn{2}{c}{Signed off} \\
+ & \multicolumn{2}{c}{Estimated, 25\,MHz} & \multicolumn{2}{c}{v3.3, signed off} \\
 \cmidrule(lr){2-3}\cmidrule(l){4-5}
 Workload & v1.1, ungated & v3.2 & 25\,MHz & 50\,MHz \\
 \midrule
-Sending a UART & 8.61 & 1.85 & 2.16 & 4.28 \\
+Sending a UART & 8.61 & 1.85 & 2.15 & 4.27 \\
 Logic analyser capturing & 8.45 & 1.54 & 1.78 & 3.54 \\
 Stopped & 7.99 & 1.27 & 1.41 & 2.81 \\
 \bottomrule
@@ -824,7 +824,7 @@ Stopped & 7.99 & 1.27 & 1.41 & 2.81 \\
 What a stopped chip still spends is the clocked storage that must keep running and the
 clock tree. On the signed-off layout at 25\,MHz, a stopped chip's 1.41\,mW is 0.71\,mW in
 flip-flops and latches and 0.70\,mW in the clock tree, with 0.005\,mW in logic; sending a
-UART adds logic (0.45\,mW) and program-store reads (0.02\,mW). Leakage is about 0.01\,mW
+UART adds logic (0.44\,mW) and program-store reads (0.02\,mW). Leakage is about 0.01\,mW
 in every workload. At 50\,MHz each workload, with its UART at the same baud rate and the
 same 320\,$\mu$s window, costs 1.98 to 1.99 times as much: nearly all of the power is
 switching and internal power, which scale with the clock. The busiest unit is the line
@@ -1076,6 +1076,7 @@ Ver. & Added & Cells & Util. \\
 3 & receive strobes, half-tick sampler, monitor & 37{,}230 & 61.9\% \\
 3.1 & span, reset synchroniser, electrical rules & 38{,}514 & 62.6\% \\
 3.2 & registers clocked only when written; parked waits & 39{,}588 & 64.4\% \\
+3.3 & the line unit's two fixes & 39{,}638 & 64.5\% \\
 \bottomrule
 \end{tabular}
 
@@ -1101,6 +1102,9 @@ power alone: its clock gating and parked waits took a stopped chip from version 
 with the first complete netlist, version 1.1 before its clock gating, instead). Once its layout was settled, the last proof was of
 what each instruction does, against a checker written from the specification alone; it
 found no error in the chip and one in the specification, a flag left out of GETM's row.
+The line unit's proofs that followed found two corners where the RTL had departed from the
+specification (Section~\ref{sec:limits}); version 3.3 is the fix, hardened again with
+2.8\,ns still in hand at the slow corner.
 
 % =====================================================================================
 \section{Limits}
@@ -1159,7 +1163,7 @@ signed-off netlist. The fixed-slot barrel makes a program's timing its own, so
 static certificates compose and the chip can measure the margin they predict. On that
 base, protocols are programs: ninety of them, eight drawn at random from a public pool
 by a sealed draw, written for a 130\,nm design that fits in $8\times4$ Tiny Tapeout tiles
-and, in gate-level simulation of its signed-off layout, uses 2.16\,mW to send a UART. Everything described here,
+and, in gate-level simulation of its signed-off layout, uses 2.15\,mW to send a UART. Everything described here,
 RTL, firmware, tools, proofs and the flow configuration, is open source, apart from the
 DOOM console's game side, which is kept separately.
 

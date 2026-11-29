@@ -22,7 +22,7 @@ export function Power() {
           </div>
         ))}
       </div>
-      <figcaption>Grey: the first netlist, version 1.1 before clock gating. Brass: version 3.2. Both after clock-tree synthesis, with the wiring estimated from placement; on its signed-off layout, with the wiring extracted from its routes, version 3.2 uses 2.16, 1.78 and 1.41 mW.</figcaption>
+      <figcaption>Grey: the first netlist, version 1.1 before clock gating. Brass: version 3.2. Both after clock-tree synthesis, with the wiring estimated from placement; on its signed-off layout, with the wiring extracted from its routes, version 3.3 uses 2.15, 1.78 and 1.41 mW.</figcaption>
     </figure>
   );
 }
@@ -49,10 +49,12 @@ const VERSIONS = [
     what: "Span: a program can run on into its idle partner's page. A reset synchroniser, and a layout that meets every electrical rule at every corner. Signed off at 20 ns; the slow corner passes down to 16.6 ns." },
   { v: "v3.2", date: "26 Nov", cells: 39588, util: 64.4,
     what: "Power: almost every register sees the clock only when it is written, and a waiting context reissues its held instruction instead of reading the program store. A stopped chip goes from 3.36 to 1.27 mW. Signed off at 20 ns; the slow corner passes down to 17.0 ns." },
+  { v: "v3.3", date: "29 Nov", cells: 39638, util: 64.5,
+    what: "The line unit's proofs found two corners where the RTL departed from the specification: a cell decoder sum that wrapped after a long silence, and a prefetch that read one word past a very long stream. Both comparisons are a bit wider. Signed off at 20 ns; the slow corner passes down to 17.2 ns." },
 ];
 
 /** Cells of each adopted layout on a labelled axis (the changes are a few thousand cells on
- *  24,000 to 39,600, which bars from zero hide), with each version's tag under its point. One
+ *  24,000 to 39,700, which bars from zero hide), with each version's tag under its point. One
  *  card below tells the selected version's story: the latest by default, any other while its
  *  point or tag is hovered, focused or tapped, until another is. Every card is laid out in the same grid cell, so
  *  the card area is as tall as the longest story and does not move when the selection changes. */
@@ -142,7 +144,7 @@ export function History() {
       </div>
       <figcaption>Standard cells and utilisation of each adopted layout; the axis starts at 22,000 cells. Point
         at a version to read its story. Every 6 × 4 run, adopted or rejected, is logged with its reason in{" "}
-        <code>asic/reports/area.csv</code>, and version 3.2's adopted layout is its last row.</figcaption>
+        <code>asic/reports/area.csv</code>, and version 3.3's adopted layout is its last row.</figcaption>
     </figure>
   );
 }

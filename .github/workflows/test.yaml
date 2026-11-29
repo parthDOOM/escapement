@@ -37,6 +37,34 @@ jobs:
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "changes: run=$run" | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # Static checks: Verilator's lint of the core with every warning on (make lint, which fails
+  # on any warning), and ruff over the Python tools for what is a bug rather than a style:
+  # syntax errors, undefined names and invalid comparisons. Both tools are pinned.
+  lint:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - uses: ./.github/actions/oss-cad-suite
+        with:
+          tools: verilator
+
+      - name: Verilator lint
+        run: make lint
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Ruff
+        run: |
+          pip install ruff==0.17.6
+          ruff check sw --no-cache --select E9,F63,F7,F82 --output-format github
+
   test:
     needs: changes
     if: needs.changes.outputs.run == 'true'
@@ -47,9 +75,9 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install iverilog
-        shell: bash
-        run: sudo apt-get update && sudo apt-get install -y iverilog
+      # the repository's pinned Icarus 13, as every other job uses (the distribution's 12.0
+      # differs on the standard-cell models)
+      - uses: ./.github/actions/iverilog
 
       # Set Python up and install cocotb
       - name: Setup python

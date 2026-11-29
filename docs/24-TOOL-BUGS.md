@@ -146,13 +146,13 @@ fails if any one step is left out; the fifth leaves out five delays of a few pic
   open). They are dropped; setup and hold are signed off by static timing analysis.
 - **Interconnect delays need `-ginterconnect`** ([#746](https://github.com/steveicarus/iverilog/issues/746),
   open); the test Makefile passes it.
-- **An interconnect to a port behind an `assign` is not found.** The version 3.2 netlist
-  connects five outputs, `uo_out[3]` to `uo_out[7]`, to their buffers through `assign`
+- **An interconnect to a port behind an `assign` is not found.** The netlists of versions 3.2
+  and 3.3 connect five outputs, `uo_out[3]` to `uo_out[7]`, to their buffers through `assign`
   statements, and Icarus reports "Could not find intermodpath" for the interconnect from
-  each buffer to the port. Those five delays, 6 to 14 ps each, are left out; the other
-  19 interconnects to ports, which connect directly, and the rest of the file's 86,702 are
-  applied. Which outputs go through an `assign` depends on the layout: version 3.1 had four,
-  without `uo_out[4]`. Each SDF-annotated run of version 3.2 prints exactly these five errors
+  each buffer to the port. Those five delays, 6 to 14 ps each on version 3.2 and 3 to 6 ps on
+  3.3 (typical corner), are left out; the other 19 interconnects to ports, which connect
+  directly, and the rest of the file's 86,844 (86,702 on 3.2) are applied. Which outputs go through an `assign` depends on the layout: version 3.1 had four,
+  without `uo_out[4]`. Each SDF-annotated run of versions 3.2 and 3.3 prints exactly these five errors
   and no other, which the runs check, since an error of any other kind may mean part of the
   file went unread.
 
