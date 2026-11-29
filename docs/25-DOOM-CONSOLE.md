@@ -193,7 +193,8 @@ instead of starting the game.
 ## On the bench
 
 The bench is the one described under [the FPGA bench](../fpga/tangprimer25k/README.md): the
-chip's RTL, version 3.1, built for the Tang Primer 25K, with the Pico W as the host and the
+chip's RTL, version 3.1 (rerun on version 3.3 with the same result; the log and the figures
+here are from the version 3.1 run), built for the Tang Primer 25K, with the Pico W as the host and the
 chip's 25 MHz clock coming from a Pico pin. The OLED taps the breadboard rows of the wires to `uio[2]`
 (SCL) and `uio[3]` (SDA), and the sound circuit taps the row of `uio[6]`. The Pico leaves its
 own pins on those rows as inputs without pulls.

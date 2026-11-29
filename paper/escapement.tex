@@ -50,10 +50,10 @@ of its signed-off layout draws 2.16\,mW while sending a UART at 25\,MHz. Ninety 
 USB keyboard and 10BASE-T Ethernet, are written for it and certified; eight of them are
 for protocols drawn at random from a public pool of 24, the draw sealed by a hash
 committed before any was written, and written on the tagged design, and all eight fit.
-Every hardware result here is from an FPGA bench. There version 3.2's RTL, the one
+Every hardware result here is from an FPGA bench. There version 3.3's RTL, the one
 hardened for silicon, passes all 90 programs through the chip's own bring-up script, and
-version 3.1's answers a laptop's ping over 10BASE-T, enumerates on its USB port as a
-keyboard, and drives the display and sound for DOOM running on its host. Both versions also
+version 3.1's answers a laptop's ping over 10BASE-T; versions 3.1 and 3.3 enumerate on its
+USB port as a keyboard and drive the display and sound for DOOM running on its host. Versions 3.1 and 3.2 also
 refuse a late edge and an unowned pin exactly where the certificate checker foretold, and
 learn a 433\,MHz remote's protocol from its own capture of the remote's recorded frames.
 \end{abstract}
@@ -692,7 +692,7 @@ Planted firmware bugs & 823 timing bugs: 196 refuted, 23 not proven, 604 certifi
 Slower pins & every firmware case passes with up to three ticks of delay each way \\
 Test suites & 1,876 software, 12 chip (RTL and netlist), 9 through the pins \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
-FPGA bench & 90 of 90 programs match the model and their certificates (version 3.2, 26 and 28 Nov.\ 2026; version 3.1, 21 to 25 Nov., all but the 16\,s chime); on both versions, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip; on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; a USB keyboard on a laptop; DOOM, with no word lost on the host link \\
+FPGA bench & 90 of 90 programs match the model and their certificates (version 3.3, 29 Nov.\ 2026; version 3.2, 26 and 28 Nov.; version 3.1, 21 to 25 Nov., all but the 16\,s chime); on versions 3.1 and 3.2, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip; on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on versions 3.1 and 3.3, a USB keyboard on a laptop and DOOM, with no word lost on the host link \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -853,13 +853,13 @@ tests the link, every memory and every pin, then loads every firmware, runs it, 
 compares the chip's digest, state and measured leads with the model's prediction and the
 certificate.
 
-Version 3.2's RTL, the one hardened for silicon, runs all 90 programs through the bring-up
-script, and each matches the model and stays within its timing certificate, three programs
+Version 3.3's RTL, the one hardened for silicon, runs all 90 programs through the bring-up
+script, as version 3.2's did, and each matches the model and stays within its timing certificate, three programs
 spanning two pages among them. The longest, a chime of 15.6\,s, 391 million ticks at 25\,MHz, runs
 alone: its bundle keeps only the prediction's halt, since the full prediction runs out of
 memory over that many ticks. The
-build uses 15{,}251 of 23{,}040 LUTs, 5{,}262 flip-flops and 3 of 56 block RAMs, and routes
-to 54.8\,MHz against the 25\,MHz it runs at, with the clock on the global network to every
+build uses 16{,}536 of 23{,}040 LUTs, 5{,}262 flip-flops and 3 of 56 block RAMs, and routes
+to 59.2\,MHz against the 25\,MHz it runs at, with the clock on the global network to every
 one of its sinks. Earlier builds clocked the half-tick sampler's falling-edge register
 through an inverter in a LUT, off the global network; the build now maps it onto the
 FPGA's own falling-edge flip-flops. The same RTL also builds for an ECP5, where it routes
@@ -891,7 +891,9 @@ through two 27\,$\Omega$ resistors, and a 1.5\,k$\Omega$ pull-up that the Pico s
 once the firmware runs, \texttt{usb\_hid} enumerated as a low-speed keyboard, Windows read
 its descriptors and product string, and the chip typed the line it was given into a
 window, up to 151 characters, exactly, in six runs out of six. Each line carried a number
-drawn on the laptop for that run, so only a working keyboard could have typed it.
+drawn on the laptop for that run, so only a working keyboard could have typed it. These
+runs, and DOOM's below, were on version 3.1, and were repeated on version 3.3 with the same
+result.
 
 The refusal that the chip is built around has also run on these pins. Two programs ask for
 the impossible: a UART whose bit is five ticks long, so its second edge cannot be queued
@@ -1115,7 +1117,7 @@ decoded bits (T3). What is simulated is what the receiver does with a decoded bi
 (destuffing, the sync hunt, storing it, its CRC, the end-of-packet cause, the tape writes)
 and the CONFIG and CRC jobs: those are checked by the unit's lockstep test and by
 co-simulation, which compares every pin on every tick, not by a proof. T2 and T3 found
-two places where the RTL departed from the specification, both now fixed: the cell
+two places where the RTL departed from the specification, both fixed in version 3.3: the cell
 decoder's 12-bit strobe test wrapped once its timer had passed 4{,}093 (with a sample
 point of 4{,}094 or more, or with both-edge decoding after about 2{,}046 ticks without an
 edge), so an edge there was not taken as a strobe; and with \texttt{ext} a 13-bit prefetch

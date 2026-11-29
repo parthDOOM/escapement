@@ -11,7 +11,35 @@ so the script runs unchanged.
 | Chip | Sipeed Tang Primer 25K Dock (GW5A-LV25MG121NC1/I0), loaded over its onboard USB debugger |
 | Build | `fpga/escapement_board.v` with `ESC_NO_CG` and `fpga/escapement_sram_fpga.v`, as in `fpga/README.md` |
 
-## Result, 2026-11-26 (version 3.2)
+## Result, 2026-11-29 (version 3.3)
+
+Version 3.3 is version 3.2 with two fixes in the line unit, both found by its proofs T2 and T3:
+the cell decoder's strobe test no longer wraps once its timer has passed 4,093, and with `ext`
+the transmit prefetch no longer reads one word past a stream of 8,176 bits or more
+([04-VERIFICATION](../../docs/04-VERIFICATION.md#limits)). The bitstream and the bundles were
+built from the committed sources, `798c8b7`, which both MANIFESTs name. No firmware changed, so
+the 94 bundles are byte for byte those of 26 November.
+
+| Step | Result | Evidence |
+| --- | --- | --- |
+| 0 board and project | PASS | `results/2026-11-29/bringup.log` |
+| 1 clock and reset | PASS: 25 MHz from the Pico, outputs correct in and after reset | same |
+| 2 host link | PASS: STATUS reports protocol version 11, fast and slow SCK | same |
+| 3 memories | PASS: 4 patterns x 256 words in each of the four program pages and the tape, tape reads during a run | same |
+| 4 pins and clock rate | PASS: every uio, input and bank B pin; chip clock 25.0156 MHz | same |
+| 5 firmware | PASS: 94 of 94 bundles match the model's digest or final state and their certificates | same, and `proof.json` |
+| `westminster` | PASS: it halts with the model's digest, `0x6531100e`, and the smallest lead its certificate proves, 57, as on version 3.2 | `results/2026-11-29/westminster.log` |
+
+So all 90 of the library's programs have matched on version 3.3. Bring-up ran twice with the
+same result (`bringup-1.log` is the first run); the three programs that halt gave the same
+digests as on version 3.2, and each of the others matched the model at the tick it was sampled.
+The bitstream was built by `build.sh` with every check passing: the clock is on the global
+network to all 5,266 of its clock pins with no measured skew, setup passes at 25 MHz
+(59.23 MHz possible), and nextpnr flags no hold path. The build uses 16,536 LUTs (15,251 on
+version 3.2), 5,262 flip-flops and 3 block RAMs; the block view (`hierarchy.json`), synthesised
+without optimisation across blocks, has 16,745 (17,244 on version 3.2).
+
+## Earlier result, 2026-11-26 (version 3.2)
 
 Version 3.2 lowers the chip's power without changing what it does: registers are clocked only
 when they are written, a context waiting on a `WAIT` is parked and reissues its held instruction
@@ -230,6 +258,7 @@ input. `chip-pnr.log` is the place-and-route log of that bitstream.
 | `learnhost.py`, `learnbench.py`, `test_learnbench.py` | the learning bench (Learned on the bench, below): the laptop's steps, the Pico's steps, and the whole loop on the simulated chip |
 | `bench.ps1` | Windows helper: build, deploy, load, run (the Dock's USB goes to WSL with usbipd-win) |
 | `hierarchy.sh`, `hierarchy.py` | block-level LUT, flip-flop and bus counts of the FPGA build |
+| `results/2026-11-29/` | version 3.3: two bring-up runs (`bringup.log`, the second, with its telemetry `proof.json`; `bringup-1.log`) and `westminster` (`westminster.log`), the bitstream's and bundles' MANIFESTs, the place-and-route log, the clock skew report and the block hierarchy (`hierarchy.json`) |
 | `results/2026-11-27/` | version 3.2: the refusal bench (`late.log`) and the learning bench (`learn.log` and `learn/`, as on 24 November), on the bitstream of 26 November (`chip.MANIFEST`) |
 | `results/2026-11-28-westminster/` | version 3.2: `westminster` through bring-up (`westminster.log`), its bundle and the halt-only prediction that made it ([its README](results/2026-11-28-westminster/README.md)) |
 | `results/2026-11-28-sump/` | version 3.2: PulseView's driver (sigrok-cli's `ols`) capturing from the chip through `sump.py` on the Pico W, two `.sr` captures and the scripts that made them ([its README](results/2026-11-28-sump/README.md)) |
@@ -634,7 +663,7 @@ given, so a dropped, doubled or wrong key fails it, and so does a keyboard that 
 enumerates. Windows listed the chip 7 to 9 s after the run began, a time that includes loading
 the program over the bit-banged host link. Log: `results/2026-11-22/usb-keyboard.log`. The
 build was version 3.1 with the reset synchroniser, the same bitstream as the Ethernet results
-above.
+above. Rerun on version 3.3 with the same result; the log here is from the version 3.1 run.
 
 **The clock.** Low-speed USB allows 25 ns of jitter on each data edge, so `usb_hid` runs at
 24 MHz, where a bit is exactly 16 ticks (D-37). The Pico's PWM divides its system clock by a
@@ -707,7 +736,9 @@ limit), and the 32 jumpers of the bring-up wiring stay as they are.
 | Host link, in play | 2,760 words a second; 2,342 frames and 523,797 words in a three-minute run, none lost or dropped |
 
 The game ran its demo loop and was played from the laptop's keyboard and mouse. Log:
-`results/2026-11-23/doom-console.txt`, the Pico's status lines over 60 s of the run.
+`results/2026-11-23/doom-console.txt`, the Pico's status lines over 60 s of the run. The run
+was on version 3.1 and was repeated on version 3.3 with the same result; the log here is
+from the version 3.1 run.
 
 **The circuit.** Everything taps the breadboard rows of the bring-up wiring, so no jumper
 moves: the Pico leaves its own pins on those rows as inputs without pulls.

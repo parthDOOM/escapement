@@ -81,7 +81,7 @@ function Page({ d }: { d: Fpga }) {
       <section className="hero fpga-hero">
         <div className="wrap hero-grid">
           <div>
-            <p className="eyebrow">Hardware bench · v3.2 · {d.date}</p>
+            <p className="eyebrow">Hardware bench · v3.3 · {d.date}</p>
             <h1>On the <em>bench</em></h1>
             <p className="claim">The chip's RTL on an FPGA, driven pin for pin by the bring-up script it was written
               for. {d.verdict === "PASSED" ? "Every stage passes." : unc.length && ok + unc.length === d.firmware.length
@@ -89,7 +89,7 @@ function Page({ d }: { d: Fpga }) {
                   "an unfinished bench program with no timing certificate, is the one stage 5 refuses to pass."
                 : "See the results below."}</p>
             <p className="lede">A Raspberry Pi Pico W plays the Tiny Tapeout demo board and a Sipeed Tang Primer 25K
-              plays the chip. Version 3.2 of the RTL, the same Verilog that is hardened for silicon, runs through
+              plays the chip. Version 3.3 of the RTL, the same Verilog that is hardened for silicon, runs through
               six bring-up stages and all {d.firmware.length} firmware runs, each compared with the reference
               model.</p>
             <div className="facts">
@@ -480,7 +480,7 @@ function Page({ d }: { d: Fpga }) {
       <section id="usb" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">USB · 2026-11-22</p>
+            <p className="eyebrow">USB · version 3.1, 2026-11-22 · rerun on version 3.3</p>
             <h2>A keyboard on a laptop's USB port</h2>
             <p className="lede">The firmware <code>usb_hid</code> makes the chip a low-speed USB keyboard. The chip has
               no USB hardware: its two data pins go to the laptop's port through two resistors, Windows enumerates
@@ -533,7 +533,8 @@ function Page({ d }: { d: Fpga }) {
             </div>
           </div>
           <p className="note" style={{ marginTop: "1.5rem" }}>Low speed (1.5 Mb/s) is what keyboards and mice use;
-            full speed has not been tried. VID:PID 1209:0001 is the pid.codes test ID. The circuit, the log and the
+            full speed has not been tried. VID:PID 1209:0001 is the pid.codes test ID. The runs above are version
+            3.1's; rerun on version 3.3, the result was the same. The circuit, the log and the
             commands are in <a href={`${REPO}/tree/master/fpga/tangprimer25k#usb-keyboard-2026-11-22`}>fpga/tangprimer25k</a>.</p>
         </div>
       </section>
@@ -543,7 +544,7 @@ function Page({ d }: { d: Fpga }) {
       <section id="doom">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">DOOM · 2026-11-23</p>
+            <p className="eyebrow">DOOM · version 3.1, 2026-11-23 · rerun on version 3.3</p>
             <h2>DOOM, with the chip as its input/output processor</h2>
             <p className="lede">A Pico W runs the shareware DOOM and sends every frame and every sound to the chip as words
               on the host link. One context streams the frames to an OLED over I2C, a second plays the sound as PWM into a

@@ -1575,7 +1575,8 @@ and the SDF-annotated runs replay the chip tests with those delays.
   checked by the line unit lockstep (`make line-test`) and the lockstep co-simulation, not
   by a proof.
 - **Two RTL bugs found by T2 and T3, and fixed** (2026-11-29, after version 3.2's layout;
-  neither was reached by any program or test here, and the next layout carries the fix):
+  neither was reached by any program or test here, and version 3.3, the next layout,
+  carries the fix):
   - The cell decoder's timer (`rxs = 1`) starts at S, which can be up to 4,095, and with
     `both` it counts 4,092 to 4,094; its strobe test `el + 1 ≥ S` (or `+ 2`) was computed in
     12 bits, so at 4,094 or 4,095 it wrapped and an edge was not taken as a strobe, where the

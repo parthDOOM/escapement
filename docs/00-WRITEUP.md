@@ -385,8 +385,10 @@ prediction and the certificate.
 
 The chip's RTL, the same Verilog that is hardened for silicon, runs all 90 programs, and
 every one matches the reference model and stays within its timing certificate: all but the
-16-second `westminster` chime on version 3.1, and all 90 on version 3.2, the chime in a run of
-its own ([its run](../fpga/tangprimer25k/results/2026-11-28-westminster/README.md); [the bench](https://parthdoom.github.io/escapement/fpga/)).
+16-second `westminster` chime on version 3.1, all 90 on version 3.2, the chime in a run of
+its own ([its run](../fpga/tangprimer25k/results/2026-11-28-westminster/README.md)), and all 90
+again on version 3.3 ([the run](../fpga/tangprimer25k/README.md#result-2026-11-29-version-33);
+[the bench](https://parthdoom.github.io/escapement/fpga/)).
 
 Version 3.1's bitstream talks 10BASE-T Ethernet with a laptop through resistors, capacitors and
 a patch cable cut open at one end: `eth_tx` sent 20 of 20 frames intact, `eth_rx` received
@@ -398,8 +400,10 @@ The chip also debugged a real RP2040 over Serial Wire Debug, with sigrok's `swd`
 seeing every access in a third-party analyser's recording exactly as the chip reported it
 ([the SWD bench](../fpga/tangprimer25k/README.md#swd-the-chip-debugs-an-rp2040-2026-11-17)),
 and, through two resistors, `usb_hid` enumerated on a laptop's USB port and typed the
-number it was given, six runs out of six
-([the USB bench](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22)).
+number it was given, six runs out of six, on version 3.1
+([the USB bench](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22)). The keyboard and
+the DOOM console below were rerun on version 3.3 with the same result; the logs are from the
+version 3.1 runs.
 
 The refusal has run on real pins too: two programs that `escert` refutes, one with an edge
 due before it can be queued and one driving a pin it does not own, were refused at the
@@ -499,7 +503,7 @@ it samples and what bit it decodes. What is simulated is what the receiver does 
 decoded bit (destuffing, the sync hunt, storing it, its CRC, the end-of-packet cause, the
 tape writes) and the CONFIG and CRC jobs: those are checked by the unit's lockstep test and
 by co-simulation, which compares every pin on every tick, not by a proof. These proofs
-found two places where the RTL departed from the specification, both now fixed: the cell
+found two places where the RTL departed from the specification, both fixed in version 3.3: the cell
 decoder's 12-bit strobe test wrapped once its timer had passed 4,093 (with a sample point
 of 4,094 or more, or with both-edge decoding after about 2,046 ticks without an edge), so
 an edge there was not taken as a strobe; and with `ext` a 13-bit prefetch test made one

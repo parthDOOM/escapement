@@ -336,5 +336,6 @@ W, with its two data pins wired to a laptop's USB port through two 27 Ω resisto
 enumerated it as a keyboard with the product string `Escapement`, and in six runs out of six
 the chip typed exactly the line it was given, up to 151 characters, into a window on the
 laptop. The 1.5 kΩ pull-up that announces a low-speed device hangs from a Pico pin, so the
-keyboard appears only once the firmware is running. The circuit, the runs and the commands are
+keyboard appears only once the firmware is running. These runs were on version 3.1, and were
+rerun on version 3.3 with the same result. The circuit, the runs and the commands are
 in [the bench README](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22).
