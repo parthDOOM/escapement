@@ -49,11 +49,12 @@ of its signed-off layout draws 2.16\,mW while sending a UART at 25\,MHz. Ninety 
 USB keyboard and 10BASE-T Ethernet, are written for it and certified; eight of them are
 for protocols drawn at random from a public pool of 24, the draw sealed by a hash
 committed before any was written, and written on the tagged design, and all eight fit.
-Every hardware result here is from an FPGA bench, where the same RTL passes all 90
-programs through the chip's own bring-up script, answers a laptop's ping over 10BASE-T, enumerates on its USB port as a
-keyboard, and drives the display and sound for DOOM running on its host. There it also
-refuses a late edge and an unowned pin exactly where the certificate checker foretold, and
-learns a 433\,MHz remote's protocol from its own capture of the remote's recorded frames.
+Every hardware result here is from an FPGA bench. There version 3.2's RTL, the one
+hardened for silicon, passes all 90 programs through the chip's own bring-up script, and
+version 3.1's answers a laptop's ping over 10BASE-T, enumerates on its USB port as a
+keyboard, and drives the display and sound for DOOM running on its host. Both versions also
+refuse a late edge and an unowned pin exactly where the certificate checker foretold, and
+learn a 433\,MHz remote's protocol from its own capture of the remote's recorded frames.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -501,7 +502,7 @@ read of a unit's state, but the specification listed no flag for it. The co-simu
 could not see this, because its two models agree.
 
 Every proof runs in continuous integration on each change it depends on, and planted
-faults show that the proofs can fail. In the final run all PENDING-CI tasks pass: the 44 unbounded core proofs and PENDING-CI more proofs and cover checks in one job, the bounded check from reset as 52 tasks covering 72 assertion lines to depth 20 in a second, and the tripwire, line unit and non-interference proofs in a third; PENDING-CI planted bugs each make their proof fail.
+faults show that the proofs can fail. In the final run all 119 tasks pass: the 44 unbounded core proofs and 19 more proofs and cover checks in one job, the bounded check from reset as 52 tasks covering 72 assertion lines to depth 20 in a second, and the tripwire, line unit and non-interference proofs in a third; 99 planted bugs each make their proof fail.
 
 \subsection{Two implementations of one specification}
 
@@ -513,7 +514,7 @@ is far more likely to show up as a disagreement than as two identical bugs. It i
 certain to, and an error the two models shared is described below. A co-simulation in
 cocotb \cite{cocotb} on Icarus Verilog \cite{iverilog} runs both side by side and
 compares every commit, every register, every pin, the queues and the memories on every
-tick. In the final run it compared 191 random programs (19,850 commits; 9 more were too long for a program page) and 84 firmware cases, which cover every program but two (VGA Pong is checked through the chip's pins instead, and a 14-second chime only on the simulator), each against independent bus models, on both the behavioural RTL and the standard-cell build, and found no difference. The instruction checker runs inside the co-simulation too, so each commit is held to a third reading of the specification; with the checker's own carry for ADD planted wrong, it fails while the two models still agree. The same simulator runs in the project's web page under Pyodide
+tick. In the final run it compared 191 random programs (19,850 commits; 9 more were too long for a program page) and 84 firmware cases, which between them run 86 of the 90 programs (some run two or four programs at once, and some at a slower timebase, where a frame would otherwise take millions of ticks). Of the other four, the logic analyser is co-simulated in a test of its own, VGA Pong is checked through the chip's pins, the Modbus server with the whole data model runs its extra functions on the simulator against a Modbus client while its one-page subset is co-simulated, and a 16-second chime runs only on the simulator. Each case runs against independent bus models, on both the behavioural RTL and the standard-cell build, and found no difference. The instruction checker runs inside the co-simulation too, so each commit is held to a third reading of the specification; with the checker's own carry for ADD planted wrong, it fails while the two models still agree. The same simulator runs in the project's web page under Pyodide
 \cite{pyodide}, so what a reader runs in the browser is the model the RTL is held to.
 
 On every clock edge where something happens, the chip folds what happened into a 32-bit
@@ -531,7 +532,7 @@ it tracks what it knows of each register as an interval, and at a loop head it j
 states that return and widens a bound that keeps moving. For each context it answers
 CHECKED, with the bound; REFUTED, with inputs that the simulator replays into the fault;
 or NOT\_PROVEN, which is never counted as safe. A program whose contexts are all CHECKED
-can never be refused at admission, under any of its six rules, for any input and with no
+can never be refused at admission, under any of its five rules, for any input and with no
 assumption about the timing of the devices it talks to. The chip measures the same
 quantity while it runs, the minimum lead of each context, so the certificate and the chip
 check each other. In the VGA Pong firmware, for example, the certificate proves that every edge of
@@ -550,7 +551,8 @@ RTL and either closed with a new test, proved to change no output, or excluded w
 written argument. The final campaign planted 1,033 faults: 919 were caught by a test, 55 were proved to change no output, and 59 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives.
 The certificate checker is tested the same way. Timing bugs of the kinds firmware authors
 make, such as a deleted wait or an inverted branch, were planted one at a time in 87
-programs, 823 in all. \texttt{escert} refuted 196 of these planted variants, could not
+programs, 823 in all: every program but the logic analyser, which has nothing to plant them
+in, and two images that combine other programs, which are mutated on their own. \texttt{escert} refuted 196 of these planted variants, could not
 decide 23 and certified 604. Each certified variant was then run with random inputs,
 against its program's own bus models, and on benches aimed at paths those models do not
 reach; none of the 604 faulted.
@@ -587,7 +589,7 @@ by hand.}
 \toprule
 Method & Result \\
 \midrule
-Formal properties & PENDING-CI of PENDING-CI tasks pass: every assertion unbounded, and 52 tasks checking them from reset to depth 20; PENDING-CI planted bugs caught \\
+Formal properties & 119 of 119 tasks pass: every assertion unbounded, and 52 tasks checking them from reset to depth 20; 99 planted bugs caught \\
 Instructions & all 55 proved against the specification; 253 of 253 covers; 76 planted bugs caught; one specification error found \\
 Netlist vs.\ RTL & Sequentially equivalent (337 output bits) \\
 Lockstep co-simulation & 191 random programs, 84 firmware cases, two builds: no difference; the instruction checker satisfied on every commit \\
@@ -598,7 +600,7 @@ Planted firmware bugs & 823 timing bugs: 196 refuted, 23 not proven, 604 certifi
 Slower pins & every firmware case passes with up to three ticks of delay each way \\
 Test suites & 1,876 software, 12 chip (RTL and netlist), 9 through the pins \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
-FPGA bench & 90 of 90 programs match the model and their certificates (version 3.2, 26 and 28 Nov.\ 2026; version 3.1, 21 to 25 Nov., all but the 14\,s chime); on both versions, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip; on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; a USB keyboard on a laptop; DOOM, with no word lost on the host link \\
+FPGA bench & 90 of 90 programs match the model and their certificates (version 3.2, 26 and 28 Nov.\ 2026; version 3.1, 21 to 25 Nov., all but the 16\,s chime); on both versions, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip; on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; a USB keyboard on a laptop; DOOM, with no word lost on the host link \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -696,8 +698,8 @@ Fast, 1.32\,V, $-40\,^\circ$C & 7.1\,ns & 140.8\,MHz & 7.0\,ns \\
 \subsection{Power}
 
 A protocol engine spends most of its life waiting: a 115{,}200\,baud UART changes a pin
-every 217 clocks at 25\,MHz. The first complete netlist did the opposite of what that
-asks for. Gate-level simulation of three workloads, with the switching activity fed to
+every 217 clocks at 25\,MHz. The first complete netlist, version 1.1 before its clock
+gating, did the opposite of what that asks for. Gate-level simulation of three workloads, with the switching activity fed to
 OpenSTA's power analysis, showed that a stopped chip drew 93\% of the power of a busy
 one: every flip-flop saw every clock edge, and both memories read every cycle. The design
 now follows one rule, pay only for work. A register that is not being written does not
@@ -718,7 +720,7 @@ wiring extracted from its routes.
 \toprule
  & \multicolumn{2}{c}{Estimated wiring} & Extracted \\
 \cmidrule(lr){2-3}
-Workload & First netlist & Version 3.2 & Signed off \\
+Workload & v1.1, ungated & Version 3.2 & Signed off \\
 \midrule
 Sending a UART & 8.61\,mW & 1.85\,mW & 2.16\,mW \\
 Logic analyser capturing & 8.45\,mW & 1.54\,mW & 1.78\,mW \\
@@ -753,9 +755,9 @@ certificate.
 
 Version 3.2's RTL, the one hardened for silicon, runs all 90 programs through the bring-up
 script, and each matches the model and stays within its timing certificate, three programs
-spanning two pages among them. The longest, a 14-second chime, runs alone: its bundle keeps
-only the prediction's halt, since the full prediction runs out of memory over its 391
-million ticks. The
+spanning two pages among them. The longest, a chime of 15.6\,s, 391 million ticks at 25\,MHz, runs
+alone: its bundle keeps only the prediction's halt, since the full prediction runs out of
+memory over that many ticks. The
 build uses 15{,}251 of 23{,}040 LUTs, 5{,}262 flip-flops and 3 of 56 block RAMs, and routes
 to 54.8\,MHz against the 25\,MHz it runs at, with the clock on the global network to every
 one of its sinks. Earlier builds clocked the half-tick sampler's falling-edge register
@@ -823,7 +825,8 @@ through USB/IP \cite{usbip}, with the simulated chip at the other end, and on a 
 USB port with the FPGA build of the chip. The certificate
 checker proves that every reply's deadline is exactly 72 ticks after the end tick the line
 unit records for the host's packet. The unit records that tick from its synchronised
-input, so measured between the pins the gap is 75 ticks, 4.69 bit times, inside the 2 to
+input: a change at the pin is first sampled on the next clock edge and reaches the logic
+two ticks after that, so measured between the pins the gap is 75 ticks, 4.69 bit times, inside the 2 to
 6.5 bit times USB allows \cite{usb20}.
 
 \textbf{Record it, speak it.} Pointed at a transmitter it has never seen, such as an
@@ -976,7 +979,7 @@ Modbus device that needed more than one page, released the reset through a synch
 and corrected the layout's repair until every electrical rule was met. Version 3.2 was for
 power alone: its clock gating and parked waits took a stopped chip from version 3.1's
 3.36 to 1.27\,mW with nothing a program sees changed (Table~\ref{tab:power} compares it
-with the first complete netlist instead). Once its layout was settled, the last proof was of
+with the first complete netlist, version 1.1 before its clock gating, instead). Once its layout was settled, the last proof was of
 what each instruction does, against a checker written from the specification alone; it
 found no error in the chip and one in the specification, a flag left out of GETM's row.
 

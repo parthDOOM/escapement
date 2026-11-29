@@ -48,7 +48,7 @@ from esciss import Machine  # noqa: E402
 from esciss.machine import DG_POLY, M32, RUNNING, default_board, reached  # noqa: E402
 
 SKIP = {"replay.asm",       # a template: sw/esctape fills in its pins and trace
-        "westminster.asm"}  # a 14 s tune, far beyond the model budget below
+        "westminster.asm"}  # a 16 s tune, far beyond the model budget below
 MAX_TICKS = 2_000_000       # model budget per firmware (80 ms of chip time)
 # A steady prediction's phases or folds longer than this (JSON bytes) go to <name>.phases (one
 # phase a line) and <name>.folds (4 bytes a fold), and bringup.py reads only what it needs:

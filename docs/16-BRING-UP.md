@@ -63,7 +63,7 @@ the generated transmitters `dmx512_tx` and `ws2812_gen` re-anchor every packet,
 8,192 ticks, `cec`, `dali` and `modbus_rtu` look at the host every millisecond while the
 bus is idle, `vga_pong` changes its picture every frame, `eth_tx` and `udp_tx` send a link
 pulse every 16 ms, `servo` frames are 22 ms apart, and `sbus_rx`, whose input idles low,
-keeps receiving bad frames from the board's pulled-up pins. `westminster` (a 14 s tune)
+keeps receiving bad frames from the board's pulled-up pins. `westminster` (a 16 s tune)
 is too long for `make_bundle.py`, whose prediction runs out of memory over its 391 million
 ticks; its bundle comes from the halt branch of that prediction alone
 ([the run](../fpga/tangprimer25k/results/2026-11-28-westminster/README.md)). The `replay` template is not bundled. `make_bundle.py` prints the kind and the predicted digest for each.

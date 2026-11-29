@@ -31,13 +31,13 @@ check, each able to catch what the others miss:
 The numbers in this chapter come from the final continuous-integration runs on version 3.2
 (commit `1d644e8`, and for mutation testing `c005a47`) unless a section says otherwise; the
 instruction proof, the checker inside the co-simulation and the planted bugs added with them
-come from the run marked PENDING-CI. The final runs at a glance:
+come from the runs on commit `b851a8b`. The final runs at a glance:
 
 | Check | Result |
 | --- | --- |
-| Formal proofs | PENDING-CI of PENDING-CI tasks pass, the proof of all 55 instructions against the specification among them; 99 planted bugs each make their proof fail |
+| Formal proofs | 119 of 119 tasks pass, the proof of all 55 instructions against the specification among them; 99 planted bugs each make their proof fail |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
-| Lockstep co-simulation | 191 random programs and 84 firmware cases, on two builds of the RTL: no difference, and the instruction checker satisfied on every commit (PENDING-CI) |
+| Lockstep co-simulation | 191 random programs and 84 firmware cases, on two builds of the RTL: no difference, and the instruction checker satisfied on every commit (`b851a8b`) |
 | Timing certificates | 90 of 90 programs certified; the measured lead equals the bound in 64 of 84 contexts and is never below it |
 | Mutation testing | 1,033 planted RTL faults: 919 caught, 55 proved harmless, 59 argued harmless, none surviving |
 | Outside judges | decoders written by other people agree with all 80 of the 90 programs they can read (the other ten have no outside decoder or nothing for one to read); every control fails |
@@ -294,8 +294,8 @@ specification already says, or concern what the checker can see rather than the 
 also found one place where the specification was wrong: it listed no flags for GETM, which
 sets Z in the RTL and in the simulator alike, so the co-simulation could never have noticed.
 The specification now lists Z ([D-78](06-DECISIONS.md)).
-PENDING-CI: the `isa` task's time in CI; locally it proves in 36 minutes, `isa_grid` in 14
-seconds and `isa_cover` in 16 minutes.
+In CI the `isa` task proves in 53 minutes, `isa_grid` in 15 seconds and `isa_cover` in 21
+minutes; locally they take 36 minutes, 14 seconds and 16 minutes.
 
 ### Values decided a cycle early
 
@@ -525,10 +525,10 @@ therefore proved in one task. The output-enable parts of P3 and P5 both rest on 
 example, and together with H3 and H4 they prove in two minutes, while alone P5's part did
 not finish in two hours and P3's ran past the three-hour limit on a CI runner.
 
-In the final CI run, on 4-vCPU runners, the 44 core tasks and the PENDING-CI other proofs
-and covers, the instruction proof among them, pass in one job of PENDING-CI minutes. The bounded check from reset, split into 52 tasks
+In the final CI run, on 4-vCPU runners, the 44 core tasks and the 19 other proofs
+and covers, the instruction proof among them, pass in one job of 169 minutes. The bounded check from reset, split into 52 tasks
 covering 72 assertion lines to depth 20 (`formal/split_bmc.py`, the boolector solver, three
-at a time), passes in 87 minutes in a second job; as one task it had not finished after
+at a time), passes in 94 minutes in a second job; as one task it had not finished after
 16.8 hours. A third job runs the tripwire, line unit and non-interference proofs (four
 tasks) and then the planted bugs. The core proof has grown with the design, from 27 tasks
 in version 1.4 to 39 in version 3 and 44 in version 3.1; as one task (`sby -f esc_core.sby pdr`) it took 34
@@ -637,7 +637,8 @@ tests, the chip tests and the firmware-through-the-pins tests. The co-simulation
 firmware cases with bus models from the campaign's fixed list; running every firmware case
 for every mutant would triple the campaign's time, past what a CI job allows. Its
 instruction checker runs too, and a failed check kills the mutant like a failed comparison;
-the campaign's figures above are from before the checker was bound (PENDING-CI). The suites
+the campaign's figures above are from before the checker was bound, and the campaign
+with it bound (`b851a8b`) gives the same counts, suite by suite. The suites
 simulate the standard-cell build (`CELLS=yes`), so a mutant of a latch bank's input is
 visible.
 
@@ -1124,9 +1125,13 @@ has made them fault.
 ## Protocol coverage
 
 Each program runs against an independent bus model in `sw/escmodels` on the simulator
-(`sw/tests/test_firmware.py`). All but two also run in lockstep on the RTL (`test/cosim`),
-in the 84 firmware cases: `vga_pong` runs through the chip's pins on the RTL and the final
-netlist instead, and the 14-second `westminster` tune only on the simulator.
+(`sw/tests/test_firmware.py`). The 84 firmware cases run 86 of the 90 in lockstep on the RTL
+(`test/cosim`): `combo_uart_i2c` and `combo_two_banks` run several programs together, the OLED
+cases the four OLED programs, and `gen_cosim.asm` and `nec_ir_cosim.asm` two programs each at a
+slower timebase. Of the other four, `logic_analyzer` is co-simulated in a directed test,
+`vga_pong` runs through the chip's pins on the RTL and the final netlist, `modbus_full` runs
+its extra functions on the simulator (below) while `modbus_rtu` is co-simulated, and the
+16-second `westminster` tune runs only on the simulator.
 
 | Protocol | Firmware | Checked against |
 | --- | --- | --- |
@@ -1544,7 +1549,7 @@ and the SDF-annotated runs replay the chip tests with those delays.
   measured against our controller model only.
 - **Replay** covers one 2^24-tick epoch (0.67 s at 25 MHz).
 - **FPGA, not a fabricated chip.** The design runs on an FPGA bench (all 90
-  programs matching the model and their certificates, the 14-second `westminster` chime in
+  programs matching the model and their certificates, the 16-second `westminster` chime in
   a run of its own; two
   programs `escert` refutes are refused there where it and the model said, with no late or
   unowned edge reaching a pin; [the bench](../fpga/tangprimer25k/README.md)), with

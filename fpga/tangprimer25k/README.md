@@ -106,7 +106,7 @@ this commit, and include the ten programs written since the last run.
 
 The ten programs on the chip for the first time all match: `flexray_tx`, `j1850_vpw`, `oregon_tx`,
 `panasonic_tx`, `samsung_tx`, `sharp_tx`, `swim_host`, `ws2801_tx`, `xy2_100` and `vga_pong`.
-`westminster` (a 14-second tune) and `replay` (a template) have no bundle.
+`westminster` (a 16-second tune) and `replay` (a template) have no bundle.
 
 `eth_trx`, the ping bench's program (Ethernet, below), is the one bundle stage 5 does not pass.
 Its state matched the model, but escert gives it no certificate (NOT_PROVEN), and stage 5 passes

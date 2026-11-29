@@ -1,7 +1,7 @@
 # `westminster` on the FPGA bench, 2026-11-28
 
 `westminster` plays the Westminster chime and halts: 391,262,212 ticks, 15.65 s at 25 MHz
-(the 14-second tune, its 0.65 s rest and the run-out after the last note). It is the one
+(four changes of four notes with their rests, then the hour bell). It is the one
 library program `make_bundle.py` skips: its prediction keeps a digest history for the
 steady-pattern search, and the ISS keeps every commit and pin change, and over this many
 ticks both run out of memory. `westminster` only halts, so it needs only the halt branch of

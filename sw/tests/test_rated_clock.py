@@ -3,7 +3,7 @@ makes them without jitter (RP clock 132 MHz divided by 4, and 100 MHz divided by
 programs whose timing derives from CLK_KHZ, rebuilt for each, run on the ISS against their
 bus models with the models' tick at 30.3 or 20 ns, so every protocol time is checked in
 real time, not in ticks. test_escert certifies all of them at 33, 33.333, 40 and 50 MHz;
-here those with a bus model run. westminster (a 14 s tune) runs at a hundredth of real
+here those with a bus model run. westminster (a 16 s tune) runs at a hundredth of real
 time in test_firmware; at these clocks it is certified only.
 """
 

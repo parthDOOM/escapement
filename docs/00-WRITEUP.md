@@ -233,7 +233,7 @@ this way.
 
 Every proof runs in continuous integration on each change it depends on, and planted
 faults show that the proofs can fail, since a proof that passes whatever the design does
-proves nothing. In the final run all PENDING-CI proof tasks pass, and each of PENDING-CI
+proves nothing. In the final run all 119 proof tasks pass, and each of 99
 planted bugs makes its proof fail.
 
 ## 6. Checking the checks
@@ -260,7 +260,7 @@ comparison rather than replacing it, and it is what a run on a board can be chec
 **Certificates, and the chip checking them.** A static analyser, `escert`, runs a zone
 analysis over every path of a firmware and proves a lower bound on how early each event is
 queued before its deadline. A program whose contexts are all certified can never be refused
-at admission, under any of its six rules, for any input and with no assumption about the
+at admission, under any of its five rules, for any input and with no assumption about the
 timing of the devices it talks to. The chip measures the same quantity while it runs, the
 minimum lead of every context, so the certificate and the chip check each other. In the VGA Pong firmware, for example, the
 certificate proves that every edge of the video signal is queued at least 1,597 ticks
@@ -342,7 +342,7 @@ prediction and the certificate.
 
 The chip's RTL, the same Verilog that is hardened for silicon, runs all 90 programs, and
 every one matches the reference model and stays within its timing certificate: all but the
-14-second `westminster` chime on version 3.1, and all 90 on version 3.2, the chime in a run of
+16-second `westminster` chime on version 3.1, and all 90 on version 3.2, the chime in a run of
 its own ([its run](../fpga/tangprimer25k/results/2026-11-28-westminster/README.md); [the bench](https://parthdoom.github.io/escapement/fpga/)).
 
 Version 3.1's bitstream talks 10BASE-T Ethernet with a laptop through resistors, capacitors and
@@ -457,7 +457,7 @@ and can be rerun:
 | --- | --- | --- |
 | No edge is ever late, for every program | the unbounded core proof, one PDR task per assertion group (`formal/esc_core.sby`) | `make formal` |
 | Every instruction does what the specification says | the instruction checker, proved at every commit (`formal/esc_isa_check.v`, `esc_core.sby` isa) | `make formal-props` |
-| The proofs can fail | PENDING-CI planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
+| The proofs can fail | 99 planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
 | The signed-off netlist is the design | sequential equivalence of the sign-off netlist and the RTL (`formal/equiv.sh`) | `make equiv` |
 | A program can be swapped beside a running one | the non-interference proof (`formal/esc_ni_ind.sby`) | `make formal-v2` |
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |

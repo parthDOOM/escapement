@@ -280,7 +280,7 @@ def _aimed_morse_spaces():
 # error, an answer or an input held at its extreme, each found by a mutant that escert flags
 # and no search reached. name: (firmware, ticks, factory, parameters). Without parameters a bench runs
 # the default build, as the co-simulation benches above do; with them (a slower clock: the
-# 14-second tune is 350 million ticks at 25 MHz) it is another program, searched as
+# 16-second tune is 391 million ticks at 25 MHz) it is another program, searched as
 # config_benches searches the parameter benches.
 AIMED = {
     "avr_isp_no_target": ("avr_isp.asm", 4_300_000, _aimed_avr_no_target, None),
