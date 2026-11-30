@@ -101,8 +101,10 @@ line-test:
 mon-test:
 	cd test/mon && $(MAKE) -B
 
+# Verilator only: no simulator or cocotb needed (test/rtl_unit's own lint target is the same check)
+LINT_SRC := $(addprefix src/,esc_core.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_greg.v)
 lint:
-	cd test/rtl_unit && $(MAKE) lint
+	verilator --lint-only -Wall --top-module esc_core $(LINT_SRC)
 
 formal: formal-quick formal-pdr
 
