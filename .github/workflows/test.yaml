@@ -150,7 +150,10 @@ jobs:
       # esclearn's decodes of the sigrok-dumps recordings beside sigrok's own decoders; the
       # outside judges also use Wireshark's tshark, rtl_433, and decoders sigrok-cli 0.7.2 does
       # not ship (libsigrokdecode's newer tree, a community DCC decoder, rc-switch), each
-      # fetched at a pinned commit by test/cosim/outside_decoders.sh
+      # fetched at a pinned commit by test/cosim/outside_decoders.sh. The apt packages carry no
+      # version: the runner is pinned to Ubuntu 24.04, whose archive changes a package only by
+      # a security or bug-fix update, and an exact version pin would break once such an update
+      # removes the old one from the mirror
       - name: Install sigrok-cli and the outside judges' tools
         run: |
           sudo apt-get update
