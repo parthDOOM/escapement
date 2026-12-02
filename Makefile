@@ -147,7 +147,8 @@ formal-props:
 formal-v2:
 	bash formal/export_widths.sh
 	cd formal && $(PYTHON) fcache.py $(SKIP_FLAG) esc_core.sby:tw esc_line.sby:bmc esc_cap.sby:bmc esc_ni_ind.sby:kind esc_ni_ind.sby:base \
-	  esc_ni_units.sby:kind esc_ni_units.sby:base esc_tape_macro.sby:bmc esc_core.sby:tape_bmc esc_core.sby:dg_bmc \n	  esc_mon.sby:bmc esc_core.sby:monh_bmc
+	  esc_ni_units.sby:kind esc_ni_units.sby:base esc_tape_macro.sby:bmc esc_core.sby:tape_bmc esc_core.sby:dg_bmc \
+	  esc_mon.sby:bmc esc_core.sby:monh_bmc
 
 formal-teeth:
 	bash formal/teeth.sh
