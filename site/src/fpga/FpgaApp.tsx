@@ -712,8 +712,6 @@ function Page({ d }: { d: Fpga }) {
           <div className="sec-head">
             <p className="eyebrow">Limits</p>
             <h2>What an FPGA run cannot show</h2>
-            <p className="lede">This bench tests the design: its RTL, its firmware and its host interface on real
-              pins at the real clock. It does not test a fabricated chip.</p>
           </div>
           <div className="cols">
             <ul className="limits">
