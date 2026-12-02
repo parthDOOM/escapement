@@ -39,7 +39,10 @@
 #           section 6.5-6.6 says; every other assertion is assumed (each proved by its own task)
 #   tape_bmc : the Y properties bounded from reset (boolector, depth 18: step 19 needs over
 #           2.5 GB), the teeth's task (teeth.sh y-*)
-#   tape_cover : reachability of the tape cases (tape_cv*), under the tape task's assumptions
+#   tape_cover : reachability of the tape cases (tape_cv*), under the tape task's assumptions,
+#           to depth 12 (all six are reached by step 11). tape_cv2, a received word written to
+#           the tracked address, is left to the induction and esc_line.sby's covers: a 32-bit
+#           receive takes hundreds of cycles, and searching for it ran past 8 GB
 #   dg    : UNBOUNDED, by k-induction: the digest register and READ_DBG select 16 equal a
 #           model of docs/11-SEMANTICS.md sec. 10.1 written from the specification alone
 #           (formal/esc_digest_check.v, its dg_* assertions); every other assertion assumed
@@ -110,7 +113,7 @@ tape: depth 4
 tape_bmc: mode bmc
 tape_bmc: depth 18
 tape_cover: mode cover
-tape_cover: depth 40
+tape_cover: depth 12
 dg: mode prove
 dg: depth 4
 dg_bmc: mode bmc
@@ -208,6 +211,7 @@ tape: chformal -assert2assume c:* c:Y* %d
 tape_bmc: chformal -assert -remove c:* c:Y* %d
 tape_cover: chformal -assert2assume
 tape_cover: chformal -cover -remove c:* c:tape_cv* %d
+tape_cover: chformal -cover -remove c:tape_cv2
 park_cover: chformal -assert -remove
 dg: chformal -assert2assume c:* c:dg_* %d
 dg_bmc: chformal -assert -remove c:* c:dg_* %d

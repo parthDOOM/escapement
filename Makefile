@@ -136,16 +136,17 @@ formal-props:
 	  esc_core.sby:park esc_core.sby:park_cover esc_core.sby:isa esc_core.sby:isa_grid esc_core.sby:isa_cover \
 	  esc_core.sby:monh esc_core.sby:monh_cover \
 	  esc_host_check.sby:kind esc_host_check.sby:cover esc_host_check.sby:cover_spec \
-	  esc_core.sby:tape esc_tape_macro.sby:cover esc_core.sby:dg esc_core.sby:dg_cover
+	  esc_core.sby:tape esc_core.sby:tape_cover esc_tape_macro.sby:cover esc_core.sby:dg esc_core.sby:dg_cover
 
 # v2: the tripwire proof, the line unit bounded from reset (depth 40), and non-interference
 # for live reload, by induction (kind) and bounded from reset (base); the tape macro (Y9,
-# bounded only) and the digest bounded from reset (dg_bmc, about 9 minutes). export_widths.sh
+# bounded only), the tape path from reset (tape_bmc, about 2 minutes) and the digest from
+# reset (dg_bmc, about 9 minutes). export_widths.sh
 # first: the NI environment unpacks the core's formal exports by field width (v3)
 formal-v2:
 	bash formal/export_widths.sh
 	cd formal && $(PYTHON) fcache.py $(SKIP_FLAG) esc_core.sby:tw esc_line.sby:bmc esc_cap.sby:bmc esc_ni_ind.sby:kind esc_ni_ind.sby:base \
-	  esc_ni_units.sby:kind esc_ni_units.sby:base esc_tape_macro.sby:bmc esc_core.sby:dg_bmc
+	  esc_ni_units.sby:kind esc_ni_units.sby:base esc_tape_macro.sby:bmc esc_core.sby:tape_bmc esc_core.sby:dg_bmc
 
 formal-teeth:
 	bash formal/teeth.sh
