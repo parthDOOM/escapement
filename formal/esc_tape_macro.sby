@@ -1,0 +1,31 @@
+# B4 Y9: the free memory of esc_core.sby's tape task (formal/esc_tape_ref.v) returns what the
+# real tape returns: escapement_sram around the vendor's behavioural model of the macro, both
+# driven by one free port (formal/esc_tape_macro_env.v). Bounded: the vendor array starts
+# undefined and is not visible from the harness. The vendor model muxes its clock with the
+# BIST clock (tied 0 here), so the build is multiclock (each step is half a clock period).
+# Run: sby -f esc_tape_macro.sby bmc | cover
+[tasks]
+bmc
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 20
+cover: mode cover
+cover: depth 6
+multiclock on
+
+[engines]
+smtbmc boolector
+
+[script]
+read -formal esc_tape_ref.v
+read_verilog -DSYNTHESIS RM_IHPSG13_1P_core_behavioral_bm_bist.v
+read -formal escapement_sram.v esc_tape_macro_env.v
+prep -top esc_tape_macro_env
+
+[files]
+esc_tape_ref.v
+esc_tape_macro_env.v
+../src/escapement_sram.v
+../macro/RM_IHPSG13_1P_256x32_c2_bm_bist/RM_IHPSG13_1P_core_behavioral_bm_bist.v

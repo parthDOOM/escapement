@@ -70,6 +70,10 @@
 #   mh-hold      M: the record's tick reloaded at every violation             esc_core.sby monh_bmc
 #   c-cm .. c-fi D-75: a gated context bank's enable misses a term            esc_ctx.sby kind
 #   d-x, d-f     D-76: a pipeline bank loads on the wrong stage's valid bit   esc_core.sby ahead
+#   y-prio       B4 Y3: the port's address mux puts an LDT/STT before the line unit   esc_core.sby tape_bmc
+#   y-drop       B4 Y3/Y4: a drain does not wait for an LDT/STT (its record is lost)   esc_core.sby tape_bmc
+#   y-late       B4 Y8: the host takes a fetched word in its grant cycle, a cycle early  esc_host.sby tape
+#   y-hdrain     B4 Y3/Y4: a drain does not wait for a host write (the write is lost)  esc_core.sby tape_bmc
 #   i-add-c .. i-ret-pc  ISA: one wrong result per spike instruction (ADD's C, SHR's C one
 #                bit off, DJNZ's lc saturating, JZ on C, CALL's lr, RET to lr+1)  esc_core.sby isa
 #   i-sub-c .. i-ff-tick  ISA tier 1: SUB's borrow, CMP leaving Z, MOVHI's low half, AND, the
@@ -198,6 +202,11 @@ tooth c-ck      esc_ctx.v 's/wire en_ck = start_i | o_act | due_q;/wire en_ck = 
 tooth d-x       esc_core.v 's/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p2v};/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p1v};/' '= {f_valid, p1v, p1v};' esc_core.sby ahead 3600
 tooth d-f       esc_core.v 's/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p2v};/assign {ge_p1, ge_p2, ge_p3} = {p1v, p1v, p2v};/' '= {p1v, p1v, p2v};' esc_core.sby ahead 3600
 tooth c-fi      esc_ctx.v 's/| (o_cnt != 3.d0) | push;/| (o_cnt != 3'"'"'d0);/' "| (o_cnt != 3'd0);" esc_ctx.sby kind 600
+# B4: the tape memory path (esc_core.sby tape_bmc, formal/esc_tape_ref.v; esc_host.sby tape)
+tooth y-prio    esc_core.v 's/assign tape_addr  = lu_port ? lu_paddr : lu_cmc ? opb\[7:0\]/assign tape_addr  = tp_busy ? (opb[7:0] + f_imm16[7:0]) : lu_port ? lu_paddr : lu_cmc ? opb[7:0]/' 'tape_addr  = tp_busy ?' esc_core.sby tape_bmc 3600
+tooth y-drop    esc_core.v 's/\.busy(tp_busy | lu_tb | tape_host_we)/.busy(lu_tb | tape_host_we)/' '.busy(lu_tb | tape_host_we)' esc_core.sby tape_bmc 3600
+tooth y-late    escapement_host.v 's/esc_greg #(32) g_tdata (.clk(clk), .rst_n(rst_n), .en(gnt_d)/esc_greg #(32) g_tdata (.clk(clk), .rst_n(rst_n), .en(tape_gnt)/' '.en(tape_gnt), .d(mem_rdata)' esc_host.sby tape 1800
+tooth y-hdrain  esc_core.v 's/\.busy(tp_busy | lu_tb | tape_host_we)/.busy(tp_busy | lu_tb)/' '.busy(tp_busy | lu_tb)' esc_core.sby tape_bmc 3600
 
 # bmc-s3: the bounded check's own tooth (split_bmc.py at depth 8): the two v1.7 S3 bugs of 11-10
 # put back (d_lee loaded with 0 at a restart; CTX_START taken for a disabled or running context)

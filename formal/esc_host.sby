@@ -1,25 +1,33 @@
 # S1: the core's configuration is stable during a run, proved on the host interface
 # (formal/esc_host_env.v). This is the one environment assumption of esc_core.sby besides
 # reset. Run: sby -f esc_host.sby prove | cover
+# tape (B4): Y8, the host's side of a tape read (escapement_host.v, ESC_TAPE_CHECK)
 [tasks]
 prove
 cover
+tape
 
 [options]
 prove: mode prove
 cover: mode cover
 cover: depth 400
+tape: mode prove
 
 [engines]
 prove: abc pdr
 cover: smtbmc yices
+tape: abc pdr
 
 [script]
+tape: read -define ESC_TAPE_CHECK
 read -formal -DFORMAL esc_greg.v escapement_host.v esc_host_env.v
 prep -top esc_host_env
 prove: async2sync
+tape: async2sync
 prove: setundef -undriven -anyseq
+tape: setundef -undriven -anyseq
 prove: setundef -init -zero
+tape: setundef -init -zero
 
 [files]
 ../src/esc_greg.v

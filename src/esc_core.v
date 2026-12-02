@@ -323,6 +323,8 @@ module esc_core #(
   reg         lu_bank;
 `ifdef ESC_NI
   wire [11:0] lu_el;
+`elsif ESC_TAPE_CHECK
+  wire [11:0] lu_el;
 `endif
   wire [31:0] lu_status, lu_e, lu_pwdata;
   wire [31:0] lu_getm;                                        // GETM's one word (esc_line aux_o)
@@ -884,6 +886,8 @@ module esc_core #(
       .port(lu_port), .port_we(lu_pwe), .port_addr(lu_paddr), .port_wdata(lu_pwdata),
       .rel_m(lu_rel), .drv_m(lu_drv), .drv_val(lu_dval), .drv_oe(lu_doe)
 `ifdef ESC_NI
+      , .f_el(lu_el)
+`elsif ESC_TAPE_CHECK
       , .f_el(lu_el)
 `endif
 `ifdef ESC_ISA_CHECK
@@ -1915,6 +1919,91 @@ module esc_core #(
     park_cv2: cover (p1_hit && pair_on != 4'd0);  // ... of a paired context
     park_cv3: cover (c_park != 4'd0 && imem_wr);  // a live write while a context waits
     park_cv4: cover (c_park != 4'd0 && wr_hit == 4'd0 && imem_wr);   // ... into another page
+  end
+`endif
+
+  // B4 (task tape of esc_core.sby): the tape memory path. The macro outside the core is a
+  // free memory (formal/esc_tape_ref.v, esc_tape_freemem): one address f_ta, any, tracked
+  // exactly from an arbitrary first word, and free data for every other address. It sits
+  // behind project.v's port select and escapement_sram's enables, restated here over the
+  // core's port and a free host (its request, address and data any in every cycle). The
+  // host's contract (docs/12; escapement_host.v, proved there as esc_host.sby T1, T2): it writes
+  // only while stopped, and never in a cycle with a read request. The spec's model of the port
+  // (esc_tape_ref) takes each user's spec-level events and proves Y1-Y6 there; Y7 below.
+`ifdef ESC_TAPE_CHECK
+  (* anyconst *) reg [7:0]  f_ta;      // the tracked address
+  (* anyconst *) reg [31:0] f_tinit;   // its word at power-up
+  (* anyseq *)   reg [31:0] f_tjunk;   // the word read from any other address
+  (* anyseq *)   reg        f_threq;   // the host's tape_req
+  (* anyseq *)   reg [7:0]  f_thaddr;  // the host's mem_addr
+  (* anyseq *)   reg [31:0] f_thwd;    // the host's mem_wdata
+  // project.v: host_tape_gnt and the tape macro's port select
+  wire        f_thgnt   = f_threq & ~tape_busy;
+  wire [7:0]  f_tm_addr = tape_busy ? tape_addr  : f_thaddr;
+  wire        f_tm_re   = tape_busy ? tape_re    : f_thgnt;
+  wire        f_tm_we   = tape_busy ? tape_we    : tape_host_we;
+  wire [31:0] f_tm_wd   = tape_busy ? tape_wdata : f_thwd;
+  // escapement_sram: A_MEN = rst_n & (re | we), A_WEN = we, A_REN = re & ~we
+  wire        f_tm_men  = rst_n & (f_tm_re | f_tm_we);
+  wire [31:0] f_tm_rd, f_tm_word;
+  wire        f_tfirst;
+  esc_tape_freemem u_tmem (.clk(clk), .first(f_tfirst), .a(f_ta), .init(f_tinit), .junk(f_tjunk),
+      .en(f_tm_men), .we(f_tm_we), .addr(f_tm_addr), .wdata(f_tm_wd),
+      .rdata(f_tm_rd), .word_a(f_tm_word));
+  always @(*) assume (tape_rdata == f_tm_rd);
+  // esc_host.sby T1 (run: no mem_we) and T2 (tape_req: a tape command, no mem_we)
+  always @(*) if (rst_n && tape_host_we) assume (!run && !f_threq);
+  always @(*) if (!rst_n) assume (!tape_host_we && !f_threq);   // the host shares the reset
+
+  // the users' spec-level events
+  wire        f_t_crd   = cm_ok & ((d_op[I_LINE] & ((l_op == 4'd3)
+                                    | ((l_op == 4'd2) & (opb[15:8] != 8'd0))))
+                                 | (d_op[I_SEND] & w_push & lu_srd));
+  wire [7:0]  f_t_cp1   = cap_ptr + 8'd1;
+  wire [7:0]  f_t_succ  = (f_t_cp1 == cap_cfg[15:8] && (cap_cfg[24] || cap_cfg[26]))
+                          ? cap_cfg[7:0] : f_t_cp1;
+  wire        f_t_held  = cap_cfg[26] & (f_t_succ == cap_rptr);
+  esc_tape_ref u_tref (
+      .clk(clk), .rst_n(rst_n), .a(f_ta), .init(f_tinit),
+      .start(start), .stop(stop_q), .run(run),
+      .f_commit(commit_valid), .f_ctx(cctx), .f_ldt(d_op[I_LDT]), .f_stt(d_op[I_STT]),
+      .f_complete(outcome == OC_C), .f_wait(outcome == OC_W),
+      .f_addr(opb[7:0] + f_imm16[7:0]), .f_wdata(opa),
+      .l_cmd(commit_valid & (d_op[I_SEND] | d_op[I_LINE])),
+      .l_acc(lu_port), .l_we(lu_pwe), .l_addr(lu_paddr), .l_wdata(lu_pwdata),
+      .l_owned(lu_owned), .l_owner(lu_owner),
+      .l_crd(f_t_crd), .l_caddr(opb[7:0]),
+      .l_ocyc(own(now[1:0] + 2'd1, pair_on) == lu_owner),
+      .l_sr_cyc(now[1:0] == lu_owner + 2'd3),
+      .l_txrx(lu_mode == 3'd3 || lu_mode == 3'd5),
+      .c_nonempty(cap_status[9:8] != 2'd0), .c_held(f_t_held),
+      .c_ptr(cap_ptr), .c_head(cap_head),
+      .h_we(tape_host_we), .h_waddr(f_thaddr), .h_wdata(f_thwd),
+      .h_re(f_thgnt), .h_raddr(f_thaddr),
+      .p_en(f_tm_men), .p_we(f_tm_we), .p_addr(f_tm_addr), .p_wdata(f_tm_wd),
+      .p_rdata(f_tm_rd), .p_word_a(f_tm_word), .p_busy(tape_busy), .p_drain(cap_drain),
+      .f_ld_got(tape_rdata), .f_ld_we(ld_v), .l_rd_got(tape_rdata), .h_rd_got(tape_rdata),
+      .busy65(), .busy10(), .drain(), .ref_a(), .first(f_tfirst));
+  // Y7, the lemmas behind Y6 (s.6.6: CONFIG and CRC words "in the cycles 4, 8, ... after the
+  // LINE that started them", and that LINE was the owner's commit): a CONFIG or CRC job keeps
+  // the phase of its LINE, which committed in cycle c (slot c + 1, the owner's) and set
+  // el = 0 for cycle c + 1, el counting every cycle; and an owned unit's owner is enabled
+  // during a run (so its own slot is never paired away, s.3).
+  always @(*) if (rst_n && run) begin
+    if (lu_mode == 3'd1 || lu_mode == 3'd6)
+      Y7_phase: assert (lu_owned && own(now[1:0] - lu_el[1:0], pair_on) == lu_owner);
+    if (lu_owned) Y7_owner: assert (ctx_enable[lu_owner]);
+  end
+  always @(*) if (rst_n && run) begin
+    tape_cv1: cover (cap_drain && cap_ptr == f_ta);                      // a drain to a
+    tape_cv2: cover (lu_port && lu_pwe && lu_paddr == f_ta);             // a RECV word to a
+    tape_cv3: cover (commit_valid && d_op[I_LDT] && outcome == OC_W);    // an owner LDT waits
+    tape_cv4: cover (cap_status[9:8] != 2'd0 && tp_busy);                // a drain denied
+    tape_cv5: cover (f_thgnt && f_thaddr == f_ta);                       // a host read in a run
+  end
+  always @(*) if (rst_n && !run) begin
+    tape_cv6: cover (tape_host_we && cap_status[9:8] != 2'd0);           // a host write meets a drain
+    tape_cv7: cover (cap_drain);                                         // a drain after stop
   end
 `endif
 `endif

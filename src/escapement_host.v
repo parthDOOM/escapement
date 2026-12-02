@@ -406,5 +406,23 @@ module escapement_host #(
   assign chk_state = {6'd0, cs_s, sck_s, sck_d, mosi_s, bitcnt, rx_shift, tx_shift, host_err,
                       cmd, idx, wcnt, word, mctx, gnt_d, tdata};
 `endif
+
+`ifdef FORMAL
+`ifdef ESC_TAPE_CHECK
+  // B4 Y8 (esc_host.sby tape): the host's side of a tape read. A fetch granted in cycle t
+  // (tape_gnt) has its word on mem_rdata during t+1 (docs/11 s.10: "A host access in cycle t
+  // changes tape_rdata only from cycle t+1 on"); the host takes it at the end of t+1 and holds
+  // it until its next granted fetch. With esc_core.sby tape (Y1_port: the port's data in t+1
+  // is T[a] as it was during t), the word the host holds is the tape's at its grant.
+  reg f_tpv = 1'b0;
+  always @(posedge clk) f_tpv <= 1'b1;
+  always @(posedge clk)
+    if (f_tpv && rst_n && $past(rst_n)) begin
+      Y8_gnt:   assert (gnt_d == $past(tape_gnt));
+      if ($past(gnt_d)) Y8_latch: assert (tdata == $past(mem_rdata));
+      else              Y8_hold:  assert (tdata == $past(tdata));
+    end
+`endif
+`endif
 endmodule
 `default_nettype wire

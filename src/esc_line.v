@@ -90,6 +90,8 @@ module esc_line (
     output reg         drv_oe
 `ifdef ESC_NI
     , output wire [11:0] f_el           // formal only (esc_ni_ind.sby): the tick counter
+`elsif ESC_TAPE_CHECK
+    , output wire [11:0] f_el           // formal only (esc_core.sby tape, B4): the same
 `endif
 `ifdef ESC_ISA_CHECK
     , output wire [45:0] f_aux          // verification only (esc_isa_check.v): {crc, count}
@@ -118,6 +120,8 @@ module esc_line (
   reg  [13:0] count;                       // 14 bits (8,192 = a full long buffer)
   reg  [11:0] el;                          // tick counter (see header)
 `ifdef ESC_NI
+  assign f_el = el;
+`elsif ESC_TAPE_CHECK
   assign f_el = el;
 `endif
   reg  [8:0]  acc;                         // alpha + P_frac of the current bit; [8] = carry
