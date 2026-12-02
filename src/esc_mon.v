@@ -62,11 +62,20 @@ module esc_mon #(
 `ifdef ESC_ISA_CHECK
     , output wire [63:0] f_words                 // verification only (esc_isa_check.v): {rec, counts}
 `endif
+`ifdef ESC_MONH_CHECK
+    // verification only (esc_core.sby monh): the run and start the unit is given, and
+    // {rec, counts}, so the core's proof sees what the unit sees and keeps
+    , output wire        f_hrun, f_hstart
+    , output wire [63:0] f_hwords
+`endif
 );
   wire [31:0] counts, rec;
   assign rdata = rsel ? rec : counts;
 `ifdef ESC_ISA_CHECK
   assign f_words = {rec, counts};
+`endif
+`ifdef ESC_MONH_CHECK
+  assign f_hrun = run; assign f_hstart = start; assign f_hwords = {rec, counts};
 `endif
   reg  [12:0] prev;
   wire [15:0] rise = {3'd0, psync & ~prev};
@@ -103,9 +112,44 @@ module esc_mon #(
   wire [RULES-1:0] early, late;
   genvar g;
 `ifdef ESC_MON_CHECK
-  reg f_pv = 1'b0;                               // formal/esc_mon.sby (properties M1-M6)
+  reg f_pv = 1'b0;                               // formal/esc_mon.sby (properties M1-M13)
   always @(posedge clk) f_pv <= 1'b1;
   always @(*) if (!f_pv) assume (!rst_n);        // from reset; then every input is free
+
+  // M8-M13: the spec's reference model (formal/esc_mon_ref.v, written from docs/11 sec. 6.7
+  // alone), run beside the unit on the same inputs and compared with it at every cycle
+  // after a start. The core gives `run` as run & ~stop (esc_core.v), so the model's stop
+  // port is 0 here and its run is this run. f_now is the core's now, free; f_tick is the
+  // core's copy of the record's tick (esc_core.v g_mtk: loaded with now at rec_load).
+  (* anyseq *) reg [31:0] f_now;
+  reg  [31:0] f_tick;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) f_tick <= 32'd0; else if (rec_load) f_tick <= f_now;
+  reg f_st;                                      // a start since the last reset
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) f_st <= 1'b0; else if (start) f_st <= 1'b1;
+  wire [12:0] f_prev;
+  wire [3:0]  f_en, f_armed, f_from, f_to, f_early, f_late, f_viol;
+  wire [15:0] f_fp, f_tp;
+  wire [7:0]  f_fe, f_te;
+  wire [63:0] f_mn, f_mx, f_cnt;
+  wire [31:0] f_nv, f_rtick, f_rd0, f_rd1, f_rd2;
+  wire        f_rv, f_rlate, f_eval;
+  wire [1:0]  f_rrule;
+  wire [15:0] f_rint;
+  wire [12:0] f_rise, f_fall;
+  esc_mon_ref f_ref (
+      .clk(clk), .start(start), .stop(1'b0), .run(run), .psync(psync), .now(f_now),
+      .wr(mon_we), .wa(mon_a), .wb(mon_b),
+      .prev(f_prev), .en(f_en), .fp(f_fp), .fe(f_fe), .tp(f_tp), .te(f_te), .mn(f_mn),
+      .mx(f_mx), .armed(f_armed), .cnt(f_cnt), .nv(f_nv), .rv(f_rv), .rrule(f_rrule),
+      .rlate(f_rlate), .rtick(f_rtick), .rint(f_rint), .rise(f_rise), .fall(f_fall),
+      .from_e(f_from), .to_e(f_to), .early(f_early), .late(f_late), .viol(f_viol),
+      .eval(f_eval), .rd0(f_rd0), .rd1(f_rd1), .rd2(f_rd2));
+  wire f_on = rst_n && f_st;                     // compared from the first start on
+  // M8 edges: prev is psync of the cycle before, at every edge (stop edges and edges
+  // outside a run included), so the rises and falls are the spec's
+  always @(*) if (f_on) assert (prev == f_prev && rise[12:0] == f_rise && fall[12:0] == f_fall);
 `endif
   generate for (g = 0; g < RULES; g = g + 1) begin : g_r
     wire          cw = wr & (w_rule == g);                    // this rule is written
@@ -170,6 +214,26 @@ module esc_mon #(
         assert (armed[g] && cnt[g] == (($past(cnt[g]) == {W{1'b1}}) ? {W{1'b1}}
                                                                       : $past(cnt[g]) + 1'b1));
     end
+    // against the reference model, from the first start on:
+    always @(*) if (f_on) begin
+      // M10 the rule's state: en, armed and cnt as the spec's (from-edge: armed, cnt = 1;
+      // to-edge or late: disarmed; otherwise counting, saturating; a write: 0), and an
+      // enabled rule's pins, edges, MIN and MAX as last written
+      assert (en[g] == f_en[g] && armed[g] == f_armed[g] && cnt[g] == f_cnt[16*g +: W]);
+      if (en[g])
+        assert (from == f_fp[4*g +: 4] && fedge == f_fe[2*g +: 2] && to == f_tp[4*g +: 4]
+                && tedge == f_te[2*g +: 2] && mn == f_mn[16*g +: W] && mx == f_mx[16*g +: W]);
+      // M8 the rule's from-edge and to-edge (pins 13-15 never have one)
+      assert (f_ev == f_from[g] && t_ev == f_to[g]);
+      // M9 the violation rules: early = armed, to-edge, MIN != 0, cnt < MIN; late = armed,
+      // no to-edge, MAX != 0, cnt == MAX; only at an evaluating edge. (At a start edge the
+      // start overrides whatever these wires say: M10-M12 check that it does.)
+      if (!start)
+        assert (early[g] == (f_eval & f_early[g]) && late[g] == (f_eval & f_late[g]));
+      // M11 nv counts exactly the violations (saturating at 255; 0 after a clear, even one
+      // at the edge of a violation)
+      assert (nv[g] == f_nv[8*g +: 8]);
+    end
 `endif
   end endgenerate
 
@@ -216,6 +280,21 @@ module esc_mon #(
                             && !$past(start) && !$past(clr))
     assert (rec_v && $past(rec_load)
             && (($past(early) | $past(late)) & ((4'd1 << rec_rule) - 4'd1)) == 4'd0);
+  // M12 the record: valid as the spec's (taken at the first violation, cleared by a start
+  // or a clear, a clear winning over a violation at the same edge); a valid record holds
+  // the lowest violating rule, its kind, its cnt during the violation's cycle, and (the
+  // core's copy) now during that cycle
+  always @(*) if (f_on) begin
+    assert (rec_v == f_rv);
+    if (rec_v)
+      assert (rec_rule == f_rrule && rec_late == f_rlate && rec_ivl == f_rint
+              && f_tick == f_rtick);
+  // M13 GETM's word: sel 0 the four counts, sel 1 the record {valid, late, rule, interval}
+  // (its body read only while valid)
+    if (!rsel) assert (rdata == f_rd0);
+    else if (rec_v) assert (rdata == f_rd1);
+    else assert (rdata[31] == 1'b0);
+  end
   always @(posedge clk) if (f_pv) begin
     cover (rec_v && rec_late);
     cover (nv[0] == 8'd2);                       // (a saturated count is beyond any depth)

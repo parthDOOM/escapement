@@ -53,12 +53,21 @@
 #   c11-supp     C11: a CAPT does not suppress generation at its edge         esc_cap.sby bmc
 #   c12-stop     C12: no drain after stop                                     esc_cap.sby bmc
 #   c13-host     C13: the core's busy input to the unit misses the host write  split_bmc.py capio, depth 16
-#   m-own-read   v3: GETM 0/1 read the monitor for any context               esc_ni_ind.sby kind (scored on the induction failure, below)
+#   m8-pin13 .. m13-read  v3.3 M8-M13, the monitor against its spec model: pin 13 has a rise
+#                every cycle, early at cnt <= MIN, late at MAX + 1, no disarm on a late
+#                violation, nv not counting late violations, the record's interval from
+#                rule 0, a clear losing to a violation at its edge, GETM's valid and late
+#                bits swapped  esc_mon.sby kind (m12-clear: bmc, since it needs a record and
+#                a second violation at a clear's edge, deeper than kind's base case)
+#   m-own-read   v3: GETM 0/1 read the monitor for any context                esc_ni_ind.sby kind (scored on the induction failure, below)
 #   m-own-mon    v3: a MON of another context than the monitor's owner completes  split_bmc.py, depth 12
 #   r1-bankb     R1: bank B's logical pins mapped one physical pin up        split_bmc.py, depth 12
 #   r2-send      R2: SEND admitted from a context that does not own the line unit  split_bmc.py, depth 24
 #   p-guard      D-73: a context parked while a live write may be in flight  esc_core.sby park_bmc
 #   e-stage      D-74: the held X select loaded from the wrong stage (p2v)   esc_core.sby ahead
+#   mh-stop      M: the monitor evaluates at the stop edge (.run(run))       esc_core.sby monh
+#   mh-late      M: the record's tick loaded a cycle late                     esc_core.sby monh_bmc
+#   mh-hold      M: the record's tick reloaded at every violation             esc_core.sby monh_bmc
 #   c-cm .. c-fi D-75: a gated context bank's enable misses a term            esc_ctx.sby kind
 #   d-x, d-f     D-76: a pipeline bank loads on the wrong stage's valid bit   esc_core.sby ahead
 #   i-add-c .. i-ret-pc  ISA: one wrong result per spike instruction (ADD's C, SHR's C one
@@ -166,8 +175,21 @@ tooth c10-hold  esc_cap.v "s/held     = stream \& (ptr_nxt == rptr)/held     = s
 tooth c10-ack   esc_cap.v "s/.d(start ? 8'd0 : arm ? capt_v\[7:0\] : ack_v), .q(rptr)/.d(start ? 8'd0 : ack ? ack_v : capt_v[7:0]), .q(rptr)/" "ack ? ack_v : capt_v\[7:0\]" esc_cap.sby bmc 600
 tooth c11-supp  esc_cap.v "s/~set_full \& ~capt_we \&/~set_full \&/" "~stop & ~set_full &$" esc_cap.sby bmc 600
 tooth c12-stop  esc_cap.v "s/~stop \& ~held;/~stop \& ~held \& run;/" "~held & run;" esc_cap.sby bmc 600
+# M8-M13 (v3.3): each a bug that M1-M7 do not see; the spec model (esc_mon_ref.v) must
+tooth m8-pin13  esc_mon.v "s/rise = {3'd0, psync/rise = {3'd1, psync/" "rise = {3'd1, psync" esc_mon.sby kind 600
+tooth m9-early  esc_mon.v 's/(cnt\[g\] < mn)/(cnt[g] <= mn)/' '(cnt\[g\] <= mn)' esc_mon.sby kind 600
+tooth m9-late   esc_mon.v "s/(cnt\[g\] == mx)/(cnt[g] == mx + 1'b1)/" "(cnt\[g\] == mx + 1'b1)" esc_mon.sby kind 600
+tooth m10-disarm esc_mon.v 's/else if (armed\[g\] \& (t_ev | late\[g\])) armed_d/else if (armed[g] \& t_ev) armed_d/' 'if (armed\[g\] & t_ev) armed_d' esc_mon.sby kind 600
+tooth m11-late  esc_mon.v 's/if ((early\[g\] | late\[g\]) \&\& nv\[g\]/if (early[g] \&\& nv[g]/' 'if (early\[g\] && nv\[g\]' esc_mon.sby kind 600
+tooth m12-ivl   esc_mon.v 's/v_rule, cnt\[v_rule\]})/v_rule, cnt[0]})/' 'v_rule, cnt\[0\]})' esc_mon.sby kind 600
+tooth m12-clear esc_mon.v 's/if (start || clr) rec_v <= 1.b0;/if (start || (clr \&\& !any_v)) rec_v <= 1'"'"'b0;/' 'clr && !any_v)) rec_v' esc_mon.sby bmc 1800
+tooth m13-read  esc_mon.v 's/assign rec = {rec_v, rec_late,/assign rec = {rec_late, rec_v,/' 'assign rec = {rec_late, rec_v,' esc_mon.sby kind 600
 tooth p-guard   esc_core.v 's/cm_wait & cm_sel\[gk\] & ~(wr_hit\[gk\] | wq0\[gk\] | wq1\[gk\]);/cm_wait \& cm_sel[gk] \& ~(wr_hit[gk] | wq0[gk]);/' 'cm_sel\[gk\] & ~(wr_hit\[gk\] | wq0\[gk\]);' esc_core.sby park_bmc 3600
 tooth e-stage   esc_core.v 's/if (p1v) nq_e <= own(sq + 2.d2, pair_on);/if (p2v) nq_e <= own(sq + 2'"'"'d2, pair_on);/' 'if (p2v) nq_e <= own' esc_core.sby ahead 3600
+# M: the two lines where the core hands the bus monitor its run and keeps the record's tick
+tooth mh-stop   esc_core.v 's/\.run(run \& ~stop_q), \.psync(s2),/.run(run), .psync(s2),/' '\.run(run), \.psync(s2),' esc_core.sby monh 3600
+tooth mh-late   esc_core.v 's/^  esc_greg #(32) g_mtk (.clk(clk), .rst_n(rst_n), .en(mon_rec_load), .d(now), .q(mon_tick));/  reg mh_rl; always @(posedge clk) mh_rl <= mon_rec_load; esc_greg #(32) g_mtk (.clk(clk), .rst_n(rst_n), .en(mh_rl), .d(now), .q(mon_tick));/' '\.en(mh_rl), \.d(now)' esc_core.sby monh_bmc 3600
+tooth mh-hold   esc_core.v 's/\.en(mon_rec_load), \.d(now), \.q(mon_tick)/.en(mon_rec_load | mon_irq), .d(now), .q(mon_tick)/' 'en(mon_rec_load | mon_irq)' esc_core.sby monh_bmc 3600
 # D-75: each gated bank of esc_ctx loses one term of its enable; the shadow proof must fail
 tooth c-cm      esc_ctx.v 's/wire en_cm = start_i | cm_ok;/wire en_cm = cm_ok;/' 'wire en_cm = cm_ok;' esc_ctx.sby kind 600
 tooth c-wf      esc_ctx.v 's/wire en_wf = start_i | cm_waitfull;/wire en_wf = cm_waitfull;/' 'wire en_wf = cm_waitfull;' esc_ctx.sby kind 600

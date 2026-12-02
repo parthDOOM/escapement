@@ -25,6 +25,13 @@
 #   isa_bmc : the isa assertions bounded from reset (depth 20), kept as the fallback had the
 #           induction not closed; not in formal-props (a step past 10 takes over 44 minutes)
 #   isa_grid : UNBOUNDED, by k-induction at depth 8: the retry grid (isa_retry_*), the rest assumed
+#   monh  : UNBOUNDED, by k-induction: what the core hands the bus timing monitor (monh_*:
+#           its run input is the run without the stop edge, its start the start; its counts
+#           and record unchanged at a stop edge and outside a run; the record's tick is now
+#           in the violation's cycle and holds while the record is valid), the rest assumed
+#   monh_cover : reachability of a record taken and of a stop with a record and counts held
+#   monh_bmc : the monh properties bounded from reset (depth 16): a record is first taken
+#           at step 11, past the induction's base case, so the tick teeth are scored here
 [tasks]
 bmc
 cover
@@ -39,6 +46,9 @@ isa
 isa_cover
 isa_bmc
 isa_grid
+monh
+monh_cover
+monh_bmc
 
 [options]
 bmc: mode bmc
@@ -66,6 +76,12 @@ isa_bmc: mode bmc
 isa_bmc: depth 20
 isa_grid: mode prove
 isa_grid: depth 8
+monh: mode prove
+monh: depth 4
+monh_cover: mode cover
+monh_cover: depth 30
+monh_bmc: mode bmc
+monh_bmc: depth 16
 
 [engines]
 bmc: smtbmc yices
@@ -81,6 +97,9 @@ isa: smtbmc yices
 isa_cover: smtbmc yices
 isa_bmc: smtbmc yices
 isa_grid: smtbmc yices
+monh: smtbmc yices
+monh_cover: smtbmc yices
+monh_bmc: smtbmc yices
 
 [script]
 ahead: read -define ESC_AHEAD_CHECK
@@ -92,6 +111,9 @@ isa: read -define ESC_ISA_CHECK
 isa_cover: read -define ESC_ISA_CHECK
 isa_bmc: read -define ESC_ISA_CHECK
 isa_grid: read -define ESC_ISA_CHECK
+monh: read -define ESC_MONH_CHECK
+monh_cover: read -define ESC_MONH_CHECK
+monh_bmc: read -define ESC_MONH_CHECK
 isa: read -formal esc_isa_check.v
 isa_cover: read -formal esc_isa_check.v
 isa_bmc: read -formal esc_isa_check.v
@@ -112,6 +134,11 @@ isa: chformal -assert -remove c:isa_retry_*
 # ticks, so it assumes everything else, the checker's other isa_* assertions included (the isa
 # task proves those without the grid, so nothing is assumed in a circle)
 isa_grid: chformal -assert2assume c:* c:isa_retry_* %d
+# monh: the monitor's run view and the record's tick (monh_*), every other assertion assumed
+monh: chformal -assert2assume c:* c:monh_* %d
+monh_cover: chformal -assert2assume
+monh_cover: chformal -cover -remove c:* c:monh_cv* %d
+monh_bmc: chformal -assert2assume c:* c:monh_* %d
 isa_bmc: chformal -assert -remove c:* c:isa_* %d
 isa_cover: chformal -assert2assume
 # (isa_cover keeps the same assumptions as isa, so a reached cover shows they do not exclude it)

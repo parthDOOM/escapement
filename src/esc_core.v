@@ -748,12 +748,19 @@ module esc_core #(
 `ifdef ESC_ISA_CHECK
   wire [63:0] f_mon_words;             // verification only: the monitor's {record, counts}
 `endif
+`ifdef ESC_MONH_CHECK
+  wire        f_mh_run, f_mh_start;    // verification only (monh): what the monitor is given
+  wire [63:0] f_mh_words;              // and its {record, counts}
+`endif
   esc_mon u_mon (
       .clk(clk), .rst_n(rst_n), .start(start), .run(run & ~stop_q), .psync(s2),
       .mon_we(cm_ok & d_op[I_MON]), .mon_a(opa), .mon_b(opb),
       .rsel(f_imm16[0]), .rdata(mon_rdata), .rec_load(mon_rec_load), .irq(mon_irq)
 `ifdef ESC_ISA_CHECK
       , .f_words(f_mon_words)
+`endif
+`ifdef ESC_MONH_CHECK
+      , .f_hrun(f_mh_run), .f_hstart(f_mh_start), .f_hwords(f_mh_words)
 `endif
       );
   wire _unused_mon = &{1'b0, mon_irq};
@@ -1961,6 +1968,46 @@ module esc_core #(
     .cap_status(cap_status), .cap_cfg(cap_cfg), .cap_rptr(cap_rptr),
     .lu_busy(lu_busy), .lu_status(lu_status), .lu_e(lu_e),
     .lu_aux(f_lu_aux), .mon_owner(mon_sel), .mon_words(f_mon_words), .mon_tick(mon_tick));
+`endif
+
+`ifdef ESC_MONH_CHECK
+  // monh (esc_core.sby, item M): what the core hands the bus timing monitor, against
+  // docs/11 sec. 6.7 and 9, every other assertion of the design assumed. f_mh_r is the
+  // spec's run flag: 0 at reset (9 "Reset: run flag 0"), 1 after a start edge (9 "Start:
+  // run = 1 in the next cycle"), 0 after a stop edge (9 "Stop: run = 0"); a start wins over a
+  // stop in the same cycle, which 9 does not state (the monitor initialises either way).
+  reg f_mh_r;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) f_mh_r <= 1'b0; else if (start) f_mh_r <= 1'b1; else if (stop) f_mh_r <= 1'b0;
+  always @(*) if (rst_n) begin
+    // the core's run flag is the spec's
+    monh_flag:  assert (run == f_mh_r);
+    // the monitor initialises at exactly the start edges (6.7 "Start")
+    monh_start: assert (f_mh_start == start);
+    // 6.7 "Evaluation at every edge E_t of a run, except the stop edge": evaluates at every
+    // edge of a run (none lost) and at no other (none at the stop edge, none after it)
+    monh_run:   assert (start || f_mh_run == (f_mh_r && !stop));
+  end
+  always @(posedge clk) if (f_past_valid && rst_n && $past(rst_n)) begin
+    // 9 "Stop: the monitor does not evaluate at E_t and keeps its rules, counts and record";
+    // nor does anything change them outside a run: its counts and record are unchanged
+    // across a stop edge and across every edge with the run flag 0 (no start)
+    if (!$past(start) && ($past(stop) || !$past(f_mh_r)))
+      monh_keep: assert (f_mh_words == $past(f_mh_words));
+    // 6.7 step 3 "tick = now during cycle t": when the record becomes valid at E_t, the
+    // tick GETM 2 reads is now during cycle t
+    if (f_mh_words[63] && !$past(f_mh_words[63]))
+      monh_tick: assert (mon_tick == $past(now));
+    // and it holds while the record stays valid (the record's own tick until a start or a
+    // clear and the next record)
+    if (f_mh_words[63] && $past(f_mh_words[63]))
+      monh_hold: assert (mon_tick == $past(mon_tick));
+  end
+  always @(posedge clk) if (f_past_valid && rst_n && $past(rst_n)) begin
+    monh_cv_tick: cover (f_mh_words[63] && !$past(f_mh_words[63]));         // a record taken
+    monh_cv_stop: cover ($past(stop) && $past(f_mh_r) && f_mh_words[63]);   // a stop, record held
+    monh_cv_cnt:  cover ($past(stop) && $past(f_mh_r) && f_mh_words[7:0] != 8'd0);
+  end
 `endif
 
 endmodule

@@ -133,7 +133,8 @@ formal-props:
 	cd formal && $(PYTHON) fcache.py $(SKIP_FLAG) esc_core.sby:cover esc_core.sby:ahead esc_ctx.sby:kind \
 	  esc_greg.sby esc_lreg.sby esc_host.sby esc_top.sby esc_line.sby:kind esc_mon.sby:kind esc_mon.sby:cover \
 	  esc_cap.sby:kind esc_cap.sby:cover \
-	  esc_core.sby:park esc_core.sby:park_cover esc_core.sby:isa esc_core.sby:isa_grid esc_core.sby:isa_cover
+	  esc_core.sby:park esc_core.sby:park_cover esc_core.sby:isa esc_core.sby:isa_grid esc_core.sby:isa_cover \
+	  esc_core.sby:monh esc_core.sby:monh_cover
 
 # v2: the tripwire proof, the line unit bounded from reset (depth 40), and non-interference
 # for live reload, by induction (kind) and bounded from reset (base). export_widths.sh first:

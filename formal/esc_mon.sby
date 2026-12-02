@@ -1,5 +1,7 @@
-# v3 bus timing monitor (src/esc_mon.v, ESC_MON_CHECK): properties M1-M6 for all time, every
-# input free after reset (pins, runs, starts, stops, MON writes, clears).
+# v3 bus timing monitor (src/esc_mon.v, ESC_MON_CHECK): properties M1-M13 for all time, every
+# input free after reset (pins, runs, starts, stops, MON writes, clears). M8-M13 compare the
+# unit with the spec's reference model, esc_mon_ref.v (docs/11 sec. 6.7, written from the spec
+# alone), at every cycle after a start.
 #   kind : UNBOUNDED, by k-induction
 #   bmc  : bounded from reset (the check that a weakened copy fails)
 #   cover: a late violation recorded, a saturated count
@@ -21,9 +23,10 @@ cover: depth 40
 smtbmc yices
 
 [script]
-read -formal -DFORMAL -DESC_MON_CHECK esc_greg.v esc_mon.v
+read -formal -DFORMAL -DESC_MON_CHECK esc_greg.v esc_mon_ref.v esc_mon.v
 prep -top esc_mon
 
 [files]
 ../src/esc_greg.v
 ../src/esc_mon.v
+esc_mon_ref.v
