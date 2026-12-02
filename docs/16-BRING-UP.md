@@ -329,7 +329,7 @@ Garbled bytes point at bit timing or the pad; no bytes at an undriven uio[0].
   input limit, but for the sky130 pads it describes, not for this IHP shuttle. Drive
   strength, slew and input thresholds of the pads are unmeasured. The script sees only
   logic levels as the RP reads them; analogue checks need a scope.
-- **The host link is slow.** The protocol allows SCK up to f_clk / 8 (3.125 MHz). A
+- **The host link is slow.** The protocol allows SCK up to f_clk / 8 (3.125 MHz at 25 MHz, 6.25 MHz at 50 MHz). A
   MicroPython pin write takes far longer than a core clock, so loads and memory tests
   take seconds. The script measures and prints the pin write time and the SCK half period
   instead of assuming them.

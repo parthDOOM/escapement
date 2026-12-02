@@ -124,10 +124,19 @@ throughput in a single program. When a context's **partner**, the context number
 k XOR 2, is switched off for a run, the configuration can let context k use its
 partner's slots as well. It then issues every two ticks instead of four. In this **pair
 mode** the context fetches its next instruction while the previous one is still in
-flight, so the fetch address is a prediction. The prediction is exact for every
-instruction whose next address is known in time, including branches, and the machine
-checks at commit time that each instruction was fetched from the right address. A wrong
-guess therefore costs an empty slot, never a wrong result.
+flight, so the fetch address is a prediction. Two slots apart there is still no hazard:
+an instruction reaches its decode stage a cycle after the one before it has committed,
+whereas issuing in every cycle would put the commit logic, the slowest path, in front of
+that stage's own compares. The next fetch is made while the instruction before it is
+being decoded. That instruction's own predecessor has committed by then, so its flags and
+loop counter are final and a branch, a call or a return resolves exactly; the one guess
+is that the instruction completes rather than waits. The fetched address travels with
+the instruction and must equal the context's program counter when it reaches the decode
+stage. When the guess was wrong, because the instruction waited or faulted, the fetched
+word is dropped and the slot stays empty, so a wrong guess costs a slot, never a wrong
+result. No fetch follows an LDT, whose load lands an edge after its commit, and WAITT is
+not guessed from its timer, since that 32-bit compare would sit on the program store's
+address path ([D-46](06-DECISIONS.md)).
 
 ### Program pages
 
@@ -169,6 +178,22 @@ A typical transmitter therefore looks like this: compute the next bit, advance `
 one bit time, and EMIT the bit. The program runs ahead of the pins, filling the queue,
 and the queue releases each bit on its exact tick.
 
+All four kinds share the context's one queue, in one order: admission (below) orders the
+entries by deadline whatever their kind, so at most one entry of a context retires on any
+tick. An EXPECT holds its entry only until its deadline. It then retires like any other
+entry and starts the context's **checker**, a separate unit that watches the masked inputs
+for the rest of the window while the entries behind it retire on their own ticks, so a
+program can drive a clock edge, or release a line, inside the window that checks the
+answer. Since a context has one checker, the OVERLAP rule applies between EXPECTs only: a
+window must have closed before the next EXPECT's deadline, while DRIVEs and SAMPLEs may
+fall anywhere in it. A failed check never stops the program. The checker counts passes
+and failures and keeps the tick and the inputs of the first failure, which the program
+reads with GETX, and HALT waits until the queue is empty and the window has closed. None of
+the 90 firmware programs uses EXPECT; the unit tests, the simulator's tests and the random
+programs of the co-simulation exercise it. EXPECT checks the answers to the chip's own
+edges; the timing of edges between other devices is the
+[bus timing monitor's](22-BUS-MONITOR.md) job.
+
 **Admission** is the moment of decision. When an event instruction commits, the event is
 checked before it enters the queue. It is accepted only if all of the following hold:
 the queue has space (otherwise the instruction waits, which is harmless); a DRIVE or an
@@ -187,10 +212,23 @@ LATE_HEAD fault, but the formal proof shows the check can never fire.
 
 Both decisions involve comparing 32-bit ticks, and at 50 MHz there is no time to make
 such a comparison and then drive a pin within the same cycle. The chip therefore makes
-each comparison one cycle early and keeps the answer in a register. This is safe because
+each comparison one cycle early and keeps the answer in a register. In the stage before
+the commit it works out what the commit of the context that commits next will need:
+whether its timer lies ahead of the next tick, of its queue's tail and of the end of its
+last EXPECT window; whether the timer has been reached, for WAITT; the event's lead,
+saturated to 16 bits, for the telemetry; the instruction, decoded into one bit per
+instruction, with its legality; and both operands, read from the register bank. Each
+queue likewise decides in the cycle before whether its next head retires or is late, and
+registers that head's kind and payload, and the line unit registers its transmit pin
+writes and its configuration faults a cycle ahead. Which context occupies each stage is
+held in small registers counted beside the tick, not decoded from it. This is safe because
 the values being compared change only at a context's own commit, four cycles before they
-are used (two in pair mode), so the early answer is always the same as a late one would be. The proofs check
-this equality in every cycle where the answer is used.
+are used (two in pair mode), so the early answer is always the same as a late one would
+be. The proofs state each register as an equality with its definition in every cycle
+that uses it, prove the equalities once by k-induction and assume them everywhere else
+([verification](04-VERIFICATION.md), B0 to B9 and D1 to D3). Versions 1.5 and 1.6
+introduced these registers (382 flip-flops between them) and raised the rating from 25 to
+50 MHz ([D-43 and D-44](06-DECISIONS.md)).
 
 ## Pins
 
@@ -234,7 +272,11 @@ bit boundary from one in the middle of the bit, once the standard's allowed jitt
 added. The chip therefore also samples every protocol pin on the **falling** clock edge
 and passes that sample through its own synchroniser. The line unit's decoder can then
 place each edge to within half a tick (10 ns at 50 MHz). This **half-tick sampler** is the
-only place the chip looks at a pin between ticks, and only the line unit uses it.
+only place the chip looks at a pin between ticks, and only the line unit uses it. Its
+falling-edge flip-flops are followed by two rising-edge ones, so a sample has one and a
+half periods to settle before the line unit reads it, half a period more than the
+rising-edge view; how static timing covers its half-period paths is in
+[physical design](03-PHYSICAL-DESIGN.md#sign-off-results).
 
 ## The tape and the capture unit
 

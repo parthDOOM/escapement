@@ -49,7 +49,7 @@ synchronisers in the core clock domain (no second clock domain).
 
 Host timing requirements, in core clock periods T (40 ns at 25 MHz):
 
-- SCK high ≥ 4T and SCK low ≥ 4T, so f_SCK ≤ f_clk/8 (3.125 MHz at 25 MHz; 1 MHz is typical).
+- SCK high ≥ 4T and SCK low ≥ 4T, so f_SCK ≤ f_clk/8 (3.125 MHz at 25 MHz, 6.25 MHz at the rated 50 MHz; 1 MHz is typical).
 - CS_n falling to the first SCK rise ≥ 4T. The last SCK fall to CS_n rising ≥ 4T.
 - CS_n high between frames ≥ 4T.
 

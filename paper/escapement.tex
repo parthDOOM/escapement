@@ -157,6 +157,22 @@ to 127 ticks, and counts passes and failures. A SAMPLE shifts one input bit into
 register at its tick. A LINE event, made by SEND, starts a packet on the line unit
 (Section~\ref{sec:units}).
 
+All four kinds share the context's one queue, in one order: admission (below) orders
+entries by deadline whatever their kind, so at most one entry of a context retires on any
+tick. An EXPECT holds its entry only until its deadline. It then retires like any other
+entry and starts the context's \emph{checker}, a separate unit that watches the masked
+inputs for the rest of the window while the entries behind it retire on their own ticks,
+so a program can drive a clock edge, or release a line, inside the window that checks
+the answer. Since a context has one checker, the rule against overlap applies between
+EXPECTs only: a window must have closed before the next EXPECT's deadline, while DRIVEs
+and SAMPLEs may fall anywhere in it. A failed check never stops the program. The checker
+counts passes and failures and keeps the tick and the inputs of the first failure, which
+the program reads with GETX, and HALT waits until the queue is empty and the window has
+closed. None of the 90 programs of Section~\ref{sec:apps} uses EXPECT; the unit tests,
+the simulator's tests and the random programs of the co-simulation exercise it. EXPECT
+checks the answers to the chip's own edges; the timing of edges between other devices is
+the bus timing monitor's job (Section~\ref{sec:units}).
+
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[x=0.185cm,y=1cm,font=\scriptsize,
@@ -210,15 +226,25 @@ visibly, before it could be late. A program that falls behind its own schedule, 
 example because a computation took longer than the gap between two bits, produces a
 fault at a known point instead of a stretched bit.
 
-The deadline tests compare 32-bit values, and at the rated 50\,MHz there is no time to
-compare and then drive a pin in one 20\,ns cycle. The chip therefore evaluates each test
-a cycle early, for the context that commits next, and keeps the answer in a register.
-This is sound because the compared values (the context's timer, its queue's tail and its
-EXPECT window) change only at that context's own commit, four cycles before they are
-used, or two in pair mode (Section~\ref{sec:barrel}), still a cycle before the early test
-reads them. The proofs assert, in every cycle that uses one of these registers, that it equals
-the test evaluated on time. Decoding and operand reads are moved a stage earlier on the
-same argument.
+\textbf{Deciding a cycle early.} The deadline tests compare 32-bit values, and at the
+rated 50\,MHz there is no time to compare and then drive a pin in one 20\,ns cycle. The
+chip therefore works out, in the stage before the commit (X in Fig.~\ref{fig:barrel}),
+what the commit of the context that commits next will need, and keeps it in registers:
+whether its timer lies ahead of the next tick, of its queue's tail and of the end of its
+last EXPECT window; whether the timer has been reached, for WAITT; the event's lead,
+saturated to 16 bits, for the telemetry; the instruction, decoded into one bit per
+instruction, with its legality; and both operands, read from the register bank. Each
+queue likewise decides in the cycle before whether its next head retires or is late, and
+registers that head's kind and payload, and the line unit registers its transmit pin
+writes and its configuration faults a cycle ahead. Which context occupies each stage is
+held in small registers counted beside the tick, not decoded from it. All of this is
+sound because the compared values change only at that context's own commit, four cycles
+before they are used, or two in pair mode (Section~\ref{sec:barrel}), still a cycle
+before the X stage reads them. The proofs state each register as an equality with its
+definition in every cycle that uses it, prove the equalities once by k-induction and
+assume them everywhere else, so no other property changes and no program can tell. The
+two versions that introduced these registers, 1.5 and 1.6, raised the rating from 25 to
+50\,MHz; between them they added 382 flip-flops.
 
 % =====================================================================================
 \section{Four programs that cannot disturb one another}
@@ -314,9 +340,19 @@ the end of cycle $t+3$, before the context's next fetch.}
 
 \textbf{Pair mode and pages.} Some protocols want more throughput from one program. When
 a context's partner (context $k \oplus 2$) is switched off, pair mode lets the context
-use both slots and issue every two ticks. Its next fetch is made before the previous
-instruction commits, from a prediction that is checked at commit, so a wrong guess costs
-an empty slot and never a wrong result. The program store holds 1{,}024 words in four
+use both slots and issue every two ticks. Two slots apart there is still no hazard: an
+instruction reaches X a cycle after the one before it has committed, whereas issuing in
+every cycle would put the commit logic, the slowest path, in front of X's own compares.
+The context's next fetch is made while the instruction before it is in X. That
+instruction's own predecessor has committed by then, so its flags and loop counter are
+final and a branch, a call or a return resolves exactly; the one guess is that the
+instruction completes rather than waits. The fetched address travels with the
+instruction and must equal the context's program counter when it reaches X. When the
+guess was wrong, because the instruction waited or faulted, the fetched word is dropped
+and the slot stays empty, so a wrong guess costs a slot and never a wrong result. No
+fetch follows an LDT, whose load lands an edge after its commit, and WAITT is not
+guessed from its timer, since that 32-bit compare would sit on the program store's
+address path. The program store holds 1{,}024 words in four
 pages of 256, and each context fetches from the page its configuration names, so four
 programs assembled separately can each start at address 0 with no linking step. A program
 too long for one page can \emph{span} its partner's page as well, when that partner is off.
@@ -338,6 +374,17 @@ illegal too, so a jump into erased or uninitialised memory traps instead of runn
 a free queue entry, the result of a queued SAMPLE, or the line unit and its use of the
 tape port, keep their program counter and are tried again in the context's
 next slot.
+
+Data instructions compute on the four registers and the shift register, and set the
+flags. Control instructions branch on the flags, loop on the loop counter, call and
+return, raise an interrupt to the host and halt. Time and input instructions read the
+tick, set and advance the timer, wait for a tick or a pin pattern, and read the pins, the
+bits gathered by SAMPLE events and the checker. Event instructions queue the four kinds
+of event. The tape instructions load and store tape words, and CAPT and GETC run the
+capture unit. The mailbox instructions exchange words with the host. LINE gives the line
+unit a job and GETL waits for its end or a deadline, whichever comes first, and MON writes a monitor rule while GETM reads
+what the monitor recorded. The repository's instruction-set document gives every
+encoding and effect.
 
 \begin{table}[t]
 \centering
@@ -367,6 +414,28 @@ next four-cycle rotation, exactly as a run started on that tick would, so its ce
 still holds. Whether a
 reload can disturb the neighbours is a question the earlier properties do not answer;
 Section~\ref{sec:verif} answers it with a non-interference proof.
+
+\textbf{The host link.} The host talks to the chip over SPI mode 0, with no second clock
+domain: CS\_n, SCK and MOSI each pass through a two-flop synchroniser on the core clock,
+and the interface finds each SCK rise one flop later. MOSI goes through the same two
+flops as SCK, so it is read at the same point as the rise it belongs to, and MISO is a
+register that advances right after that detected rise. The host must hold SCK high and
+low for at least four core clocks each, and keep CS\_n's setup, hold and gap to four
+clocks as well, so SCK may run at up to an eighth of the core clock: 3.125\,MHz at the
+default 25\,MHz, 6.25\,MHz at 50\,MHz. MISO changes within four clocks of the rise that
+ends a bit, so it has settled at least four clocks before the host samples it at the next
+rise. A proof compares the interface with a reference model written from the protocol
+document alone, with every pin free in every cycle these rules allow
+(Section~\ref{sec:verif}). Its k-induction task holds the pins to these rules as written and
+so checks MISO's timing; the faster per-command tasks shorten the SCK phases to reach
+long frames sooner, which leaves MISO's timing to the induction and changes nothing else,
+since both sides read the pins through the same flops. The proof itself is run from
+its own script and is not yet one of the project's make targets or part of its
+continuous integration; the planted bugs that show it can fail are.
+A simulation also writes and reads back the whole program store with SCK at exactly an
+eighth of the clock. Both treat each pin as sampled cleanly on a clock edge: resolving a
+metastable first sample is what the synchronisers are for, and it lies outside the proof
+and the simulation, as for any synchronous design.
 
 % =====================================================================================
 \section{Work that firmware cannot do bit by bit}
@@ -778,6 +847,21 @@ extracted parasitics, with the clock period shortened until setup fails, gives e
 (Table~\ref{tab:headroom}). The chip is rated at 50\,MHz because it is placed, routed and
 signed off at 20\,ns; the slow corner has 2.8\,ns of slack, so 58.1\,MHz is possible but
 not rated. A clock high for 40\% or 60\% of the period also passes at every corner.
+
+The half-tick sampler is the design's only falling-edge logic: one bank of 13
+flip-flops that samples the protocol pins on the falling edge, followed by two
+rising-edge stages that hand the sample to the line unit. It needs no timing exception.
+Static timing of the one clock treats the path from a pin into the falling-edge bank as
+a half-period path, after the input delay the flow assumes at every pin (20\% of the
+period), which leaves 30\% of the period for it, and treats the step from that bank to
+the first rising-edge stage as the other half period. At the typical and fast corners the
+input path is the worst setup path into a flip-flop at 20\,ns ($+6.3$ and $+6.1$\,ns of
+slack), but it loses only 0.3\,ns for each nanosecond taken off the period, so in the
+headroom sweep, which shortens the period and the input delays together, a path from a
+memory fails first at every corner. The 40\% and 60\% duty-cycle checks, which
+move the falling edge, pass at every corner as well. Since the falling-edge bank is
+followed by two more flip-flops, a sample has one and a half periods to settle before
+the line unit reads it, half a period more than the rising-edge view of the same pins.
 
 \begin{table}[t]
 \centering
