@@ -426,12 +426,12 @@ default 25\,MHz, 6.25\,MHz at 50\,MHz. MISO changes within four clocks of the ri
 ends a bit, so it has settled at least four clocks before the host samples it at the next
 rise. A proof compares the interface with a reference model written from the protocol
 document alone, with every pin free in every cycle these rules allow
-(Section~\ref{sec:verif}). Its k-induction task holds the pins to these rules as written and
-so checks MISO's timing; the faster per-command tasks shorten the SCK phases to reach
-long frames sooner, which leaves MISO's timing to the induction and changes nothing else,
-since both sides read the pins through the same flops. The proof itself is run from
-its own script and is not yet one of the project's make targets or part of its
-continuous integration; the planted bugs that show it can fail are.
+(Section~\ref{sec:verif}). The proof is a k-induction that holds the pins to these rules as
+written, and it runs with the other property proofs on every change to the hardware,
+beside two reachability checks: that a run starts and a MISO bit is compared at the
+protocol's own timing, and that every strobe and write the interface makes is reached.
+Its planted bugs run against one task per command class, which shortens the SCK phases
+to reach long frames sooner.
 A simulation also writes and reads back the whole program store with SCK at exactly an
 eighth of the clock. Both treat each pin as sampled cleanly on a clock edge: resolving a
 metastable first sample is what the synchronisers are for, and it lies outside the proof
