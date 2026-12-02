@@ -196,9 +196,11 @@ module esc_host_check (
     since  <= ((!cs_n_pin && cs_q) || (!cs_n_pin && sck_pin && !sck_q)) ? 3'd1
               : ((since == 3'd7) ? 3'd7 : since + 3'd1);
   end
-  // H_HALF is the 4T of docs/12. A task may lower it to reach deep frames sooner: then the
-  // MISO window of X1 never opens (MISO is specified only for the spec's timing), and every
-  // other property still holds, since both sides sample the pins through the same flops.
+  // H_HALF is the 4T of docs/12. A task may lower it to reach deep frames sooner. The rules
+  // are lower bounds, so the host may still hold a phase four cycles or more, and X1's
+  // window still opens (task cover, H_HALF 1, reaches it at step 21); every property,
+  // X1 included, still holds, since both sides sample the pins through the same flops
+  // (kind with -DH_HALF=1 passes, checked 12-02).
 `ifndef H_HALF
 `define H_HALF 4
 `endif

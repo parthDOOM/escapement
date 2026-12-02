@@ -5,14 +5,14 @@
 #   prove        the same, unbounded, by abc pdr (no lemmas needed, slower)
 #   bmc          the same, bounded (boolector), at the spec's SCK timing
 #   fast         bounded with SCK half-periods of one cycle, to reach deep frames (X1 is
-#                not checked there: MISO is specified only at the spec's timing)
+#                still checked: a host may hold a phase longer, and its window opens)
 #   (H-HOST's two findings, H1 and H2, are fixed: the RTL refuses a refused command's whole
 #   frame, and docs/12 states READ_DBG's capture point. The model's parameters keep the old
 #   readings: -DH_REF=1 is the RTL before the fix, -DH_DBG=0 the earlier text of docs/12.)
 #   cover        reachability of every strobe and write (fast SCK)
 #   cover_spec   reachability at the spec's SCK timing: a start, and a MISO bit compared
 #   x1 .. x10    one X property alone, by abc pdr, for formal/teeth.sh (the h-* teeth): SCK
-#                half-periods of 1 cycle (2 for x1, where X1's sampling window still opens)
+#                half-periods of 1 cycle (2 for x1; X1's window opens at 1 as well)
 # Run: sby -f esc_host_check.sby kind | prove | bmc | fast | cover | cover_spec
 [tasks]
 kind
