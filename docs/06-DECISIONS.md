@@ -943,7 +943,7 @@ with 2.8 ns in hand at the slow corner ([03-PHYSICAL-DESIGN](03-PHYSICAL-DESIGN.
 netlist is proved equivalent to the RTL, and the proofs, the tests and the 90-program bench
 were repeated on it.
 
-## Version 3.4: a receive's last words, and units used alone
+## Version 3.4: a receive's last words, units used alone, and refused frames
 
 **D-80 A receive ends after its words are written (3.4).** A received word is handed over
 when its 32nd bit arrives and written in the owner's next commit cycle, so the bits after it

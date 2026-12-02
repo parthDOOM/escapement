@@ -151,7 +151,10 @@ more than one cell ends at once (cause VIOL), except for two cells with the cell
 which is how Manchester is received (next section).
 
 `firmware/eth_tx.asm` is a 10BASE-T transmitter: link pulses every 16 ms while idle, and
-each frame the host sends through the mailbox as one packet. It needs a 40 MHz clock
+each frame the host sends through the mailbox as one packet, of up to 960 bytes, the size
+of its tape buffer. Since version 3.4 a longer length is refused: the program halts before
+storing any of it, where before its stores wrapped into its own line configuration
+([verification](04-VERIFICATION.md#timing-certificates)). It needs a 40 MHz clock
 (half-bits of exactly 2 ticks; an `.assert` stops the assembly at any other `CLK_KHZ`) and
 a transformer or an RJ45 jack with magnetics on two pins.
 
