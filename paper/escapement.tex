@@ -773,8 +773,8 @@ a block.}
 \label{fig:blocks}
 \end{figure}
 
-Static timing analysis of the signed-off netlist with its extracted parasitics, with the
-clock period shortened until setup fails, gives each corner's limit
+Static timing analysis (OpenSTA~\cite{opensta}) of the signed-off netlist with its
+extracted parasitics, with the clock period shortened until setup fails, gives each corner's limit
 (Table~\ref{tab:headroom}). The chip is rated at 50\,MHz because it is placed, routed and
 signed off at 20\,ns; the slow corner has 2.8\,ns of slack, so 58.1\,MHz is possible but
 not rated. A clock high for 40\% or 60\% of the period also passes at every corner.
