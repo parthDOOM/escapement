@@ -31,6 +31,16 @@
 #   c6-grant     v2 C6: a live write takes the store port at once (G1)       esc_top.sby prove
 #   c6-page      v2 C6: IMEM_PAGE moves the page under a waiting word (P1)   esc_host.sby prove
 #   c6-wait      v2 C6: imem_free only ever in slot 0 (the 4-cycle wait)     split_bmc.py, depth 12
+#   h-status .. h-wait  H-HOST X1..X10, the host interface against its spec model, one tooth
+#                per command class: the status byte's bits 6 and 5 swapped; an unknown command
+#                leaves host error clear; a tape word arriving in its send cycle counted as
+#                fetched; READ_DBG's sel[4] dropped (X1); START taken while running (X2);
+#                CTX_START restarting a RUNNING context (X3); IRQ_CLEAR from the mask's high
+#                nibble (X4); MBX_POP popping an empty mailbox (X5); TAPE_ACK's rptr inverted
+#                (X6); a stopped WRITE_IMEM stepping 2 words; IMEM_PAGE inverted (X7); no tape
+#                write while stopped (X8); ctx_enable from WRITE_CFG's high nibble (X9); a
+#                granted live word left waiting (X10); H1's fix undone at the address byte
+#                (h-refuse) and at a refused word (h-refuse2) (X7)  esc_host_check.sby x1 .. x10
 #   m-keep       v3 M3: MON's keep bit ignored (a clear rewrites a rule)      esc_mon.sby kind
 #   m-count      v3 M1: the interval counter starts at 0 (the off-by-one)    esc_mon.sby kind
 #   m-dq         v3 M7: the rule latches' shared write word drops a bit      esc_mon.sby kind
@@ -115,6 +125,24 @@ tooth cfg-early esc_line.v "s/    else if (!lu_hold) {own_bad_q, v_norm_q, v_ext
 tooth ni-stop   esc_core.v 's/& ~ctx_stop\[cctx\];/\& ~(|ctx_stop);/' '& ~(|ctx_stop);' esc_ni_ind.sby base 10800
 tooth c6-grant  project.v 's/assign     imem_wgnt = imem_wpend & (core_imem_free | ~running);/assign     imem_wgnt = imem_wpend;/' 'imem_wgnt = imem_wpend;' esc_top.sby prove 600
 tooth c6-page   escapement_host.v "s/C_IMEM_PAGE: if (idx == 5'd1 \&\& wslot) mem_page <= rx_byte\[1:0\];/C_IMEM_PAGE: if (idx == 5'd1) mem_page <= rx_byte[1:0];/" "C_IMEM_PAGE: if (idx == 5'd1) mem_page <= rx_byte" esc_host.sby prove 1800
+# H-HOST (X1..X10, formal/esc_host_check.sby): one tooth per command class; each runs the task
+# that keeps only its own X property (x1 .. x10), so a bite is that property failing.
+tooth h-status  escapement_host.v "s/wire \[7:0\] status = {running, |irq_pending, fault_valid, host_err, VERSION};/wire [7:0] status = {running, fault_valid, |irq_pending, host_err, VERSION};/" "{running, fault_valid, |irq_pending" esc_host_check.sby x1 1800
+tooth h-err     escapement_host.v "s/default: begin host_err <= 1'b1; cmd <= C_IGNORE; end/default: begin cmd <= C_IGNORE; end/" "default: begin cmd <= C_IGNORE; end" esc_host_check.sby x1 1800
+tooth h-read    escapement_host.v "s/wire       stale = (cmd == C_READ_TAPE) \& (tape_req | gnt_d);/wire       stale = (cmd == C_READ_TAPE) \& tape_req;/" "stale = (cmd == C_READ_TAPE) & tape_req;" esc_host_check.sby x1 1800
+tooth h-dbg     escapement_host.v "s/dbg_sel <= {rx_byte\[6\], rx_byte\[3:0\]};/dbg_sel <= {1'b0, rx_byte[3:0]};/" "dbg_sel <= {1'b0, rx_byte" esc_host_check.sby x1 1800
+tooth h-start   escapement_host.v "s/C_START: if (running) host_err <= 1'b1; else start <= 1'b1;/C_START: start <= 1'b1;/" "C_START: start <= 1'b1;" esc_host_check.sby x2 1800
+tooth h-cstart  escapement_host.v "s/if (running \&\& (rx_byte\[3:0\] \& (~ctx_enable | ctx_run)) == 4'd0)/if (running \&\& (rx_byte[3:0] \& ~ctx_enable) == 4'd0)/" "(rx_byte\[3:0\] & ~ctx_enable) == 4'd0)" esc_host_check.sby x3 1800
+tooth h-irq     escapement_host.v "s/C_IRQ_CLEAR: if (idx == 5'd1) irq_clear <= rx_byte\[3:0\];/C_IRQ_CLEAR: if (idx == 5'd1) irq_clear <= rx_byte[7:4];/" "irq_clear <= rx_byte\[7:4\];" esc_host_check.sby x4 1800
+tooth h-mbx     escapement_host.v "s/if (idx == 5'd1 \&\& !mbx_tx_empty\[rx_byte\[1:0\]\]) mbx_tx_pop/if (idx == 5'd1) mbx_tx_pop/" "if (idx == 5'd1) mbx_tx_pop" esc_host_check.sby x5 1800
+tooth h-ack     escapement_host.v "s/C_TAPE_ACK: if (idx == 5'd1) tape_ack_v <= rx_byte;/C_TAPE_ACK: if (idx == 5'd1) tape_ack_v <= ~rx_byte;/" "tape_ack_v <= ~rx_byte;" esc_host_check.sby x6 1800
+tooth h-wimem   escapement_host.v "s/if (mem_we) mem_addr <= mem_addr + 8'd1;/if (mem_we) mem_addr <= mem_addr + 8'd2;/" "if (mem_we) mem_addr <= mem_addr + 8'd2;" esc_host_check.sby x7 1800
+tooth h-page    escapement_host.v "s/C_IMEM_PAGE: if (idx == 5'd1 \&\& wslot) mem_page <= rx_byte\[1:0\];/C_IMEM_PAGE: if (idx == 5'd1 \&\& wslot) mem_page <= ~rx_byte[1:0];/" "mem_page <= ~rx_byte" esc_host_check.sby x7 1800
+tooth h-wtape   escapement_host.v "s/if (!running) mem_we <= 1'b1;/if (!running \&\& cmd != C_WRITE_TAPE) mem_we <= 1'b1;/" "if (!running && cmd != C_WRITE_TAPE) mem_we" esc_host_check.sby x8 1800
+tooth h-cfg     escapement_host.v "s/5'd1: ctx_enable       <= rx_byte\[3:0\];/5'd1: ctx_enable       <= rx_byte[7:4];/" "ctx_enable       <= rx_byte\[7:4\];" esc_host_check.sby x9 1800
+tooth h-wait    escapement_host.v "s/if (imem_wgnt) begin imem_wpend <= 1'b0;/if (imem_wgnt) begin imem_wpend <= imem_wpend;/" "imem_wpend <= imem_wpend;" esc_host_check.sby x10 1800
+tooth h-refuse  escapement_host.v "s/else begin host_err <= 1'b1; cmd <= C_IGNORE; end$/else host_err <= 1'b1;/" "else host_err <= 1'b1;$" esc_host_check.sby x7 1800
+tooth h-refuse2 escapement_host.v "s/else begin host_err <= 1'b1; cmd <= C_IGNORE; end   \/\/ the tape during a run; a word/else host_err <= 1'b1;   \/\/ the tape during a run; a word/" "else host_err <= 1'b1;   // the tape during a run" esc_host_check.sby x7 1800
 tooth m-keep    esc_mon.v 's/wr    = ~start \& mon_we \& ~mon_a\[16\];/wr    = ~start \& mon_we;/' 'wr    = ~start & mon_we;' esc_mon.sby kind 600
 # m-dq: the latch banks' shared write word drops a bit (only M7, esc_lreg's contract, sees it: the logic
 # proofs model each bank as the enable flip-flop it replaces)

@@ -77,6 +77,11 @@ module escapement_host #(
     output reg  [3:0]   mbx_tx_pop,
     input  wire [127:0] mbx_tx_data,
     input  wire [3:0]   mbx_tx_empty
+`ifdef ESC_HOST_CHECK
+    ,
+    // formal/esc_host_check.v only: the internal state the model is matched against
+    output wire [113:0] chk_state
+`endif
 );
   localparam [7:0] C_STATUS = 8'h00, C_WRITE_IMEM = 8'h10, C_READ_IMEM = 8'h11,
                    C_WRITE_CFG = 8'h12, C_WRITE_TAPE = 8'h13, C_READ_TAPE = 8'h14,
@@ -240,21 +245,26 @@ module escapement_host #(
             case (cmd)
               C_WRITE_IMEM, C_WRITE_TAPE: begin
                 if (idx == 5'd1) begin
-                  if (wslot) mem_addr <= rx_byte; else host_err <= 1'b1;   // v1.7: a word waits
+                  // v1.7: a word waits. v3.4 (H-HOST H1): a refused address byte refuses the
+                  // whole frame, as an unknown command does, so no later word of it is written
+                  if (wslot) mem_addr <= rx_byte;
+                  else begin host_err <= 1'b1; cmd <= C_IGNORE; end
                 end else begin
                   wcnt <= wcnt + 2'd1;                   // (word, mem_wdata: the byte bank below)
                   if (wcnt == 2'd3) begin
                     if (!running) mem_we <= 1'b1;
                     else if (cmd == C_WRITE_IMEM && wslot) imem_wpend <= 1'b1;
-                    else host_err <= 1'b1;               // the tape during a run; a word still waiting
+                    else begin host_err <= 1'b1; cmd <= C_IGNORE; end   // the tape during a run; a word
+                                                         // still waiting (v3.4: and the rest of the frame)
                   end
                 end
               end
               C_READ_IMEM, C_READ_TAPE: begin
                 if (idx == 5'd1) begin
-                  if (wslot) mem_addr <= rx_byte;               // read starts now
-                  else host_err <= 1'b1;
-                  if (cmd == C_READ_TAPE) tape_req <= 1'b1;
+                  if (wslot) begin                              // read starts now
+                    mem_addr <= rx_byte;
+                    if (cmd == C_READ_TAPE) tape_req <= 1'b1;
+                  end else begin host_err <= 1'b1; cmd <= C_IGNORE; end   // v3.4: refused frame
                 end else if (idx == 5'd2) begin
                   // (the first word: the byte bank)
                   if (wslot) mem_addr <= mem_addr + 8'd1;       // prefetch next
@@ -390,5 +400,11 @@ module escapement_host #(
       endcase
     end
   end
+`ifdef ESC_HOST_CHECK
+  // {cs_s, sck_s, sck_d, mosi_s, bitcnt, rx_shift, tx_shift, host_err, cmd, idx, wcnt,
+  //  word, mctx, gnt_d, tdata}: 2+2+1+2+3+7+8+1+8+5+2+32+2+1+32 = 108, padded to 114
+  assign chk_state = {6'd0, cs_s, sck_s, sck_d, mosi_s, bitcnt, rx_shift, tx_shift, host_err,
+                      cmd, idx, wcnt, word, mctx, gnt_d, tdata};
+`endif
 endmodule
 `default_nettype wire

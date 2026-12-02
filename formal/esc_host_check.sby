@@ -1,0 +1,113 @@
+# X1..X10: the host interface against the reference model of docs/12, written from the
+# spec alone (formal/esc_host_ref.v, formal/esc_host_check.v; docs/04 "The host interface").
+#   kind         every X property, unbounded: k-induction with the lemmas XL1..XL16
+#                (formal/esc_host_lemmas.vh), smtbmc yices
+#   prove        the same, unbounded, by abc pdr (no lemmas needed, slower)
+#   bmc          the same, bounded (boolector), at the spec's SCK timing
+#   fast         bounded with SCK half-periods of one cycle, to reach deep frames (X1 is
+#                not checked there: MISO is specified only at the spec's timing)
+#   (H-HOST's two findings, H1 and H2, are fixed: the RTL refuses a refused command's whole
+#   frame, and docs/12 states READ_DBG's capture point. The model's parameters keep the old
+#   readings: -DH_REF=1 is the RTL before the fix, -DH_DBG=0 the earlier text of docs/12.)
+#   cover        reachability of every strobe and write (fast SCK)
+#   cover_spec   reachability at the spec's SCK timing: a start, and a MISO bit compared
+#   x1 .. x10    one X property alone, by abc pdr, for formal/teeth.sh (the h-* teeth): SCK
+#                half-periods of 1 cycle (2 for x1, where X1's sampling window still opens)
+# Run: sby -f esc_host_check.sby kind | prove | bmc | fast | cover | cover_spec
+[tasks]
+kind
+prove
+bmc
+fast
+cover
+cover_spec
+x1
+x2
+x3
+x4
+x5
+x6
+x7
+x8
+x9
+x10
+
+[options]
+kind: mode prove
+kind: depth 3
+prove: mode prove
+bmc: mode bmc
+bmc: depth 240
+fast: mode bmc
+fast: depth 160
+cover: mode cover
+cover: depth 130
+cover_spec: mode cover
+cover_spec: depth 90
+x1: mode prove
+x2: mode prove
+x3: mode prove
+x4: mode prove
+x5: mode prove
+x6: mode prove
+x7: mode prove
+x8: mode prove
+x9: mode prove
+x10: mode prove
+
+[engines]
+kind: smtbmc yices
+prove: abc pdr
+bmc: smtbmc boolector
+fast: smtbmc boolector
+cover: smtbmc boolector
+cover_spec: smtbmc boolector
+x1: abc pdr
+x2: abc pdr
+x3: abc pdr
+x4: abc pdr
+x5: abc pdr
+x6: abc pdr
+x7: abc pdr
+x8: abc pdr
+x9: abc pdr
+x10: abc pdr
+
+[script]
+kind:       read -formal -DFORMAL -DESC_HOST_CHECK esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+prove:      read -formal -DFORMAL -DESC_HOST_CHECK esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+bmc:        read -formal -DFORMAL -DESC_HOST_CHECK esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+cover:      read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+cover_spec: read -formal -DFORMAL -DESC_HOST_CHECK -DH_SPEC_COVER esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+x1:         read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=2 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+x2:         read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+x3:         read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+x4:         read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+x5:         read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+x6:         read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+x7:         read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+x8:         read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+x9:         read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+x10:        read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+fast:       read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+prep -top esc_host_check
+x1: chformal -assert -remove t:$check c:X1 %d
+x2: chformal -assert -remove t:$check c:X2* %d
+x3: chformal -assert -remove t:$check c:X3* %d
+x4: chformal -assert -remove t:$check c:X4* %d
+x5: chformal -assert -remove t:$check c:X5* %d
+x6: chformal -assert -remove t:$check c:X6* %d
+x7: chformal -assert -remove t:$check c:X7* %d
+x8: chformal -assert -remove t:$check c:X8* %d
+x9: chformal -assert -remove t:$check c:X9* %d
+x10: chformal -assert -remove t:$check c:X10 %d
+async2sync
+setundef -undriven -anyseq
+setundef -init -zero
+
+[files]
+../src/esc_greg.v
+../src/escapement_host.v
+esc_host_ref.v
+esc_host_lemmas.vh
+esc_host_check.v

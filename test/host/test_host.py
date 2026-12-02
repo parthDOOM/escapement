@@ -202,6 +202,57 @@ async def test_live_write_refusals(dut):
 
 
 @cocotb.test()
+async def test_refused_write_imem_writes_nothing(dut):
+    """H-HOST H1 (v3.4): a WRITE_IMEM whose address byte is refused while a word waits is not
+    carried out, even when the waiting word lands before the refused frame's first word: the
+    rest of the frame is ignored. Before the fix that word was written after the waiting one."""
+    host, _, _ = await setup(dut)
+    await host.write_imem(5, [0x11111111, 0x66666666, 0x99999999])
+    await host.write_imem(9, [0x12121212])
+    dut.running.value = 1
+    dut.tb_free.value = 0                                   # every context RUNNING
+    await host.write_imem(5, [0xAAAAAAAA])                  # waits for a free slot
+    assert int(dut.imem_wpend.value) and not (await host.status())["host_err"]
+
+    async def free_after_address():                         # a context halts after the byte
+        while int(dut.u_host.idx.value) != 2:
+            await RisingEdge(dut.clk)
+        dut.tb_free.value = 1
+
+    cocotb.start_soon(free_after_address())
+    await host.write_imem(9, [0xCCCCCCCC])
+    assert (await host.status())["host_err"]
+    await host.clear_err()
+    await ClockCycles(dut.clk, 4)
+    dut.running.value = 0
+    assert await host.read_imem(5, 3) == [0xAAAAAAAA, 0x66666666, 0x99999999]
+    assert await host.read_imem(9, 1) == [0x12121212]
+
+
+@cocotb.test()
+async def test_refused_word_ends_its_frame(dut):
+    """H-HOST H1 (v3.4): a word refused because the one before it still waits ends the frame:
+    a later word of the same frame is not written, even after the waiting word has landed (so
+    nothing shifts to the refused word's address)."""
+    host, _, _ = await setup(dut)
+    await host.write_imem(5, [0x11111111, 0x66666666, 0x99999999])
+    dut.running.value = 1
+    dut.tb_free.value = 0
+
+    async def free_after_second_word():                     # B's last byte is byte 9
+        while int(dut.u_host.idx.value) != 10:
+            await RisingEdge(dut.clk)
+        dut.tb_free.value = 1
+
+    cocotb.start_soon(free_after_second_word())
+    await host.write_imem(5, [0xAAAAAAAA, 0xBBBBBBBB, 0xCCCCCCCC])
+    assert (await host.status())["host_err"]
+    await host.clear_err()
+    dut.running.value = 0
+    assert await host.read_imem(5, 3) == [0xAAAAAAAA, 0x66666666, 0x99999999]
+
+
+@cocotb.test()
 async def test_read_refused_at_its_address_byte(dut):
     """A READ_TAPE or READ_IMEM whose address byte arrives while a written word waits is refused
     then, even if the word lands before the read's first data byte (11-15: a mutant that refused
