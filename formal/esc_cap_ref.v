@@ -1,5 +1,5 @@
 /*
- * esc_cap_ref.v - reference model of the capture unit (formal only, B3).
+ * esc_cap_ref.v - reference model of the capture unit (formal only, 3.4).
  *
  * Written from docs/11-SEMANTICS.md sec. 6.5, 7.6 (CAPT, GETC), 9 (start, stop) and 10
  * (tape_host_we, tape_ack) alone, before src/esc_cap.v was read. It shares no code with the

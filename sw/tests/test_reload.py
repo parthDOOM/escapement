@@ -205,7 +205,7 @@ def test_plan_reload_refuses_while_another_context_uses_the_capture_unit(insn):
 @pytest.mark.parametrize("insn, claim", [("LINE r0", "LINE r0"), ("GETL r0", "LINE r0"),
                                          ("MON r0, r1", "MON r0, r1")])
 def test_plan_reload_allows_a_unit_no_other_context_can_claim(insn, claim):
-    """3.4 (B5): a context that uses the line unit or the bus timing monitor is covered by the
+    """3.4 (D-81): a context that uses the line unit or the bus timing monitor is covered by the
     non-interference proof while no other context can claim that unit. So a reload beside it
     is allowed unless the reloaded context, in its old program or its new one, can reach the
     claiming instruction (LINE, MON)."""

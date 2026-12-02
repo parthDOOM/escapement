@@ -1,4 +1,4 @@
-# The capture unit against a reference model of docs/11-SEMANTICS.md sec. 6.5 (B3):
+# The capture unit against a reference model of docs/11-SEMANTICS.md sec. 6.5 (3.4):
 # formal/esc_cap_ref.v, written from the spec alone, bound to src/esc_cap.v by
 # formal/esc_cap_env.v, which proves C5 and C7-C12 (and the unit's own C1-C4) from the input rules
 # esc_core proves (its capio assertions). ESC_CAP_CHECK adds the unit's verification ports;

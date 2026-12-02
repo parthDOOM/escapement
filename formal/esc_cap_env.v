@@ -1,5 +1,5 @@
 /*
- * esc_cap_env.v - assume-guarantee harness for the capture unit (formal only, B3).
+ * esc_cap_env.v - assume-guarantee harness for the capture unit (formal only, 3.4).
  *
  * Binds the reference model formal/esc_cap_ref.v (written from docs/11-SEMANTICS.md
  * sec. 6.5, 7.6, 9 and 10 alone) to src/esc_cap.v, both driven by the same inputs, and

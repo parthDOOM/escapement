@@ -2,8 +2,8 @@
 //
 // Written from docs/11-SEMANTICS.md section 6.6 (Owner, Configuration, CRC, The stream,
 // Claimed pins, Tape access, Status, CONFIG, CRC job, OFF/faults), section 7.7 and section 8,
-// with docs/19 for context; each rule it uses is quoted in escapement-private log 61 (B2).
-// (Disclosure: the session that wrote it had read src/esc_line.v on 11-29 for T4-T6; this
+// with docs/19 for context; each rule it uses is listed below with its section.
+// (Disclosure: its author had read src/esc_line.v on 11-29 for T4-T6; this
 // model was written from the specification text, before those RTL parts were reopened.)
 //
 //   T7  a CONFIG's timing and ownership: the owner taken by the first CONFIG; the reads of

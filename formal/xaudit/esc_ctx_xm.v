@@ -1,5 +1,5 @@
 /*
- * esc_ctx_xm.v - X audit: one context against a mutant of it, in formal/esc_ctx_env.v's
+ * esc_ctx_xm.v - Exclusion audit (3.4): one context against a mutant of it, in formal/esc_ctx_env.v's
  * environment (what esc_core guarantees and proves: P6, P7, P8), every output compared in
  * every cycle, reset included, except where the core reads one only under a condition:
  *   o_tail_dl while o_cnt_after != 0 (the core's order test, AS_ORDER, uses the tail only with

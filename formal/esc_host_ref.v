@@ -4,7 +4,7 @@
 // spec sentence it implements. The changes made after Phase 1 are marked M1..M7 (timing
 // and ambiguities the spec leaves open, resolved as the RTL has them) and H1, H2 (places
 // where the RTL differs from the spec's text, selected by the two parameters); each is
-// logged with its spec sentence in the H-HOST log. Formal/verification only.
+// noted with its spec sentence where it is used. Formal/verification only.
 //
 // Timing convention (the spec fixes the effects, not the pipeline):
 //   * The pins pass through 2-flop synchronisers ("The chip oversamples CS_n, SCK and
@@ -22,7 +22,7 @@ module esc_host_ref #(
     // 0 is the spec as written (Phase 1); 1 follows the RTL, so that the rest of the
     // interface is still proved. formal/esc_host_check.sby runs both.
     parameter integer DBG_AT_DUMMY   = 1, // H2: READ_DBG's word captured at the end of the
-                                          //     dummy byte (docs/12 since H-HOST; 0 = the
+                                          //     dummy byte (docs/12 since 3.4; 0 = the
                                           //     earlier text, "at the end of the select byte")
     parameter integer REFUSED_WRITES = 0  // H1: 0 = docs/12, a refused command's frame is
                                           //     ignored (the v3.4 RTL); 1 = the RTL before

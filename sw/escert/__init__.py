@@ -230,8 +230,8 @@ class St:
     cl: tuple = (0, True)            # the configuration in force (sec. 6.6): (pins it may
                                      # claim, whether it may lack tx_pins)
     cp: Optional[tuple] = None       # a CONFIG's, in force from its completion at lue
-    lng: bool = False                # B6 prototype F2: a long-receive configuration may be in force
-    fast: bool = False               # B6 prototype: a configuration that receives fast (ext,
+    lng: bool = False                # 3.4 campaign F2: a long-receive configuration may be in force
+    fast: bool = False               # 3.4 campaign: a configuration that receives fast (ext,
                                      # cell decoder or external clock) may be in force: a
                                      # receive may end within 3 ticks of a completed word, and
                                      # its last two words are written in two owner slots (v3.4)
@@ -465,7 +465,7 @@ def timing_regs(image: Image) -> set:
 def _retire_split(s: St, strict: bool = False) -> list[St]:
     """States at a commit with every queued entry either surely in Q (deadline >= now+1)
     or retired (deadline <= now). Entries are ordered, so the queued ones are a suffix.
-    strict (B6 prototype F4, for a GETI): an entry retiring at E_now is still in the FIFO
+    strict (3.4 campaign F4, for a GETI): an entry retiring at E_now is still in the FIFO
     during the commit cycle (sec. 7.3), so only deadline <= now - 1 has retired."""
     out = []
     n = len(s.fifo)
@@ -519,7 +519,7 @@ def _writes(name: str, f: dict) -> Optional[int]:
 
 
 def _succ_pcs(image: Image, pc: int) -> list:
-    """B6 F5: the successors of one instruction (RET: every CALL's return address)."""
+    """3.4 campaign F5: the successors of one instruction (RET: every CALL's return address)."""
     name, f = _decode(image.words[pc], len(image.words) - 1)
     if name is None or name == "HALT":
         return []
@@ -650,7 +650,7 @@ def _fixed_regs(image: Image, ctx: int) -> set:
     return {r for r in range(4) if r not in written}
 
 
-# --------------------------------------------------------------------------- tape values (B6 F1(b))
+# --------------------------------------------------------------------------- tape values (3.4 campaign F1(b))
 #
 # A sound bound on what every tape word can hold during a run, so that a word read as a
 # constant (a CONFIG block, a table) is one that no STT, receive or capture of any context can
@@ -1173,7 +1173,7 @@ class _TapeBudget(Exception):
 
 def const_tape(image: Image) -> dict:
     """Tape words that keep one value for the whole run, by tape_values: every store,
-    receive and capture of every context bounded (B6 F1). Empty if that cannot be shown.
+    receive and capture of every context bounded (3.4 campaign F1). Empty if that cannot be shown.
     The host is assumed not to write the tape during the run."""
     T, _ = tape_values(image)
     return {a: T[a][0][0] for a in image.tape_used if _vone(T[a])}
@@ -1199,7 +1199,7 @@ def const_tape_before_stores(image: Image, ctx: int) -> tuple:
                 written.add(f["imm"])
     fixed = _fixed_regs(image, ctx)
     pcs = _reach(image, ctx, stop=lambda n, f: n == "STT" and f["rb"] not in fixed)
-    # B6 F5: only instructions that no path reaches after such an STT: one inside a loop
+    # 3.4 campaign F5: only instructions that no path reaches after such an STT: one inside a loop
     # is reached before the first STT and again after it
     stt = [pc for pc in _reach(image, ctx)
            if (lambda d: d[0] == "STT" and d[1]["rb"] not in fixed)(
@@ -1327,8 +1327,8 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
     owned = sum(1 << j for j, p in enumerate(phys)
                 if image.pin_owned[p] and image.pin_owner[p] == ctx)
 
-    rx_bufs: dict = {}                    # B6 F2: tape word -> a RECV whose buffer covers it
-    const_reads: set = set()              # B6 F2: tape words the analysis read as constants
+    rx_bufs: dict = {}                    # 3.4 campaign F2: tape word -> a RECV whose buffer covers it
+    const_reads: set = set()              # 3.4 campaign F2: tape words the analysis read as constants
 
     def flag(pc, kind, note=""):
         if not any(f.pc == pc and f.kind == kind for f in cert.findings):
@@ -1360,7 +1360,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             return True
         if not known:
             flag(pc, "CONFIG", "the configuration at 0x%02x is not read as constant: an STT or a "
-                               "receive may change it (B6 F1)" % a)
+                               "receive may change it (3.4 campaign F1)" % a)
         return False
 
     def lu_owned(pc, s, need_cfg):
@@ -1523,7 +1523,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             s.zf = None
         elif name == "GETM":
             setreg(f["rd"], ("top",))                # monitor or line unit state
-            # B6 F6: Z from the value read (sec. 7.8); an unowned monitor reads 0
+            # 3.4 campaign F6: Z from the value read (sec. 7.8); an unowned monitor reads 0
             s.zf = 1 if (f["imm"] <= 2 and not mons) else None
         elif name == "LDT":
             base = ("const", 0, 0) if f["rb"] in fixed else s.reg[f["rb"]]
@@ -1695,7 +1695,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 continue
             for t in _lu_wait(s):
                 _cl_settle(t, True)                      # (it waited for a running CONFIG)
-                if op == 1:                              # B6 F2: its buffer, as the unit sizes it
+                if op == 1:                              # 3.4 campaign F2: its buffer, as the unit sizes it
                     nw = -(-(256 if t.lng else 8) * (((v >> 8) & 0x1F) or 32) // 32)
                     for i in range(min(nw, 256)):
                         rx_bufs.setdefault(((v & 0xFF) + i) & 0xFF, pc)
@@ -1719,7 +1719,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                     src = consts if consts else (early if pc in early_pcs else {})
                     blk = [src.get((a + i) & 0xFF) for i in range(3)]
                     if None in blk:                      # any pin; tx_pins: the image's W0
-                        t.fast = True                    # (B6: any receiver)
+                        t.fast = True                    # (3.4 campaign: any receiver)
                         t.lng = True
                         t.cp = (0xFFFF, True)
                         t.z.free(LUE)                    # ext unknown: c+9 .. c+17
@@ -1728,7 +1728,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                     else:
                         from esciss.line import Cfg
                         t.cp = (Cfg(*blk).claimed(), not Cfg(*blk).tx_pins)
-                        if (blk[2] >> 25) & 1:           # B6 prototype: ext; W4 [22:21] = rxs
+                        if (blk[2] >> 25) & 1:           # 3.4 campaign: ext; W4 [22:21] = rxs
                             w4 = src.get((a + 4) & 0xFF)
                             t.fast = t.fast or w4 is None or ((w4 >> 21) & 3) in (1, 2)
                             t.lng = t.lng or w4 is None or bool((w4 >> 25) & 1)
@@ -1759,7 +1759,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 ext = s.lu != "own"                      # its end comes from the line
                 # a reception stays busy past e until its last word is written, in the
                 # first owner slot after e (sec. 6.6 Finish): up to 4 ticks more
-                tail = ((2 * SLOT if s.fast else SLOT) if ext else 0)   # B6 F3
+                tail = ((2 * SLOT if s.fast else SLOT) if ext else 0)   # 3.4 campaign F3
                 t = _mark(s.copy())
                 if t.z.constrain(LUE, NOW, -1):          # ended before this GETL
                     _advance(t, 0, tail)                 # (its last write may hold it a slot)
@@ -1910,9 +1910,9 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
     # Guard against vacuous proofs: every event site the control-flow graph can reach must
     # have been analysed, otherwise the analysis lost paths (a bug or a precision limit).
     hit = sorted(a for a in const_reads if a in rx_bufs)
-    if hit:                                       # B6 F2: a receive may change a word read as constant
+    if hit:                                       # 3.4 campaign F2: a receive may change a word read as constant
         flag(rx_bufs[hit[0]], "TAPE", "the receive buffer covers tape words read as constants: "
-             + ", ".join("0x%02x" % a for a in hit[:6]) + " (B6 F2)")
+             + ", ".join("0x%02x" % a for a in hit[:6]) + " (3.4 campaign F2)")
     missed =sorted(_cfg_events(image, ctx) - visited_events)
     if missed:
         flag(missed[0], "INCOMPLETE", f"event sites never analysed: {missed[:8]}")

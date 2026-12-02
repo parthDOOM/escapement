@@ -1,5 +1,5 @@
 /*
- * esc_mon_xm.v - X audit: the bus timing monitor against a mutant of it. The run flag is
+ * esc_mon_xm.v - Exclusion audit (3.4): the bus timing monitor against a mutant of it. The run flag is
  * the core's (esc_core.v: set at the edge after a start, cleared by a stop, start winning;
  * the unit's run input is run & ~stop), and a MON write is a commit (cm_ok: run, no start,
  * no stop); pins, operands, starts and stops are free. Every output compared in every cycle.

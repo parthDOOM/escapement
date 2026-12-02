@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""X audit (v3.4 bug hunt, 12-02): a dead-value check for a mutant that only changes what one
+"""Exclusion audit (3.4, 12-02): a dead-value check for a mutant that only changes what one
 register is loaded with at one site.
 
 A copy of the unit gets a shadow register REG_s that is written wherever REG is written,
@@ -48,7 +48,7 @@ for i, ln in enumerate(lines, 1):
         wd = next((re.match(r"^\s*reg\s*(\[[^\]]+\])", x).group(1) for x in lines
                    if re.match(r"^\s*reg\s*(\[[^\]]+\])?[^;]*\b" + re.escape(a) + r"\b", x)
                    and re.match(r"^\s*reg\s*(\[[^\]]+\])", x)), "")
-        cat_decl.append(f"  reg {wd} xa_cat_{a};   // X audit: the dummy beside {reg}_s")
+        cat_decl.append(f"  reg {wd} xa_cat_{a};   // exclusion audit: the dummy beside {reg}_s")
         new = code.replace(cm.group(0), f"begin {cm.group(0)} {{xa_cat_{a}, {reg}_s}} <= "
                            f"{use.sub(reg + '_s', rhs)}; end")
         n_w += 1
@@ -63,7 +63,7 @@ for i, ln in enumerate(lines, 1):
     if not declared and decl.match(code) and ";" in code:
         m = decl.match(code)
         out.append(ln)
-        out.append(f"  reg {m.group(1) or ''} {reg}_s;   // X audit dead-value shadow")
+        out.append(f"  reg {m.group(1) or ''} {reg}_s;   // exclusion audit dead-value shadow")
         declared = True
         continue
     if w.search(code):
@@ -98,7 +98,7 @@ for i, ln in enumerate(lines, 1):
 if line_no != 0 and (not declared or not hit):
     sys.exit(f"declared={declared} mutated line hit={hit}")
 if cat_decl:     # the dummies go right after the shadow's declaration
-    k = next(i for i, x in enumerate(out) if "X audit dead-value shadow" in x)
+    k = next(i for i, x in enumerate(out) if "exclusion audit dead-value shadow" in x)
     out[k + 1:k + 1] = sorted(set(cat_decl))
 # the check goes in its own file, xa_dead.vh beside SRC_OUT, so that its assertions can be
 # told apart from the unit's own (by their src attribute) when those are assumed

@@ -1,5 +1,5 @@
 /*
- * escapement_host_xm.v - X audit (v3.4 bug hunt): the host interface against a mutant of it,
+ * escapement_host_xm.v - Exclusion audit (3.4): the host interface against a mutant of it,
  * side by side, as formal/esc_host_env.v sets it: the SPI pins and every core-side input free,
  * the core's run flag modelled exactly (esc_core.v), the live-write grant as project.v forms
  * it (the core's free-slot flag free), the tape grant as project.v forms it (tape_busy free).

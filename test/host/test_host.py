@@ -203,7 +203,7 @@ async def test_live_write_refusals(dut):
 
 @cocotb.test()
 async def test_refused_write_imem_writes_nothing(dut):
-    """H-HOST H1 (v3.4): a WRITE_IMEM whose address byte is refused while a word waits is not
+    """D-82 (v3.4): a WRITE_IMEM whose address byte is refused while a word waits is not
     carried out, even when the waiting word lands before the refused frame's first word: the
     rest of the frame is ignored. Before the fix that word was written after the waiting one."""
     host, _, _ = await setup(dut)
@@ -231,7 +231,7 @@ async def test_refused_write_imem_writes_nothing(dut):
 
 @cocotb.test()
 async def test_refused_word_ends_its_frame(dut):
-    """H-HOST H1 (v3.4): a word refused because the one before it still waits ends the frame:
+    """D-82 (v3.4): a word refused because the one before it still waits ends the frame:
     a later word of the same frame is not written, even after the waiting word has landed (so
     nothing shifts to the refused word's address)."""
     host, _, _ = await setup(dut)
@@ -619,7 +619,7 @@ async def test_sram_macro_ties(dut):
     """Every SRAM macro is tied as its datasheet requires: A_DLY high (the delay select; the
     vendor model only reports another value, with $display and $stop, which no test saw) and
     the BIST port off (A_BIST_EN low). No model gives A_DLY a function, so only its tie shows
-    it. (X audit, 12-01: escapement_sram_const_6c8bc178 and escapement_sram_big_const_1c5ab090
+    it. (exclusion audit 3.4, 12-01: escapement_sram_const_6c8bc178 and escapement_sram_big_const_1c5ab090
     survived every suite and were excluded.)"""
     await setup(dut)
     macros = {"tape": dut.u_tape.sram}

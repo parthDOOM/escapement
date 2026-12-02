@@ -1,4 +1,4 @@
-"""escert differential campaign (v3.4 bug hunt item B6), lockstep part: programs the
+"""escert differential campaign (3.4), lockstep part: programs the
 campaign (escert_diff.py) certified CHECKED, run on the RTL beside the ISS, every commit,
 every pin and the final state compared, as test_cosim.py does. A CHECKED context's run on
 the ISS is then also its run on the RTL, so the ISS's fault and lead measurements hold for

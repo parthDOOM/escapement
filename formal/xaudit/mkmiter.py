@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""X audit (v3.4 bug hunt): build a unit miter, the original unit against one mutant of it.
+"""Exclusion audit (3.4): build a unit miter, the original unit against one mutant of it.
 
     python3 formal/xaudit/mkmiter.py UNIT MUTANT_ID OUTDIR [--tree DIR] [--engine pdr|bmc] [--depth N]
 

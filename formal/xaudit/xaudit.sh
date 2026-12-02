@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# X audit (v3.4 bug hunt, 12-01): prove a mutant the tests let through changes nothing the
+# Exclusion audit (3.4, 12-01): prove a mutant the tests let through changes nothing the
 # rest of the chip reads, one unit at a time, instead of the whole chip (formal/equiv.sh,
 # which leaves every mutant in test/mutation/run_mutants.py's EXCLUDED undecided in 30 min).
 #

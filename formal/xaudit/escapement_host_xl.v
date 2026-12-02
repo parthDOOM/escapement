@@ -1,5 +1,5 @@
 /*
- * escapement_host_xl.v - X audit: the host-interface facts the core miter (esc_core_xm.v)
+ * escapement_host_xl.v - Exclusion audit (3.4): the host-interface facts the core miter (esc_core_xm.v)
  * assumes, proved on escapement_host with its SPI pins and every core-side input free.
  *   XL-START  a start strobe comes at least 12 cycles after reset: the command byte needs
  *             the chip-select synchroniser and eight SCK rises, each two cycles or more apart;

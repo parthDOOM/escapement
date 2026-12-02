@@ -9,7 +9,7 @@ Environment: COSIM_SEEDS (default 200), COSIM_SEED0 (default 1), COSIM_MAX_TICKS
 COSIM_FIRMWARE (restrict the bus-model test to the named firmware), COSIM_HOST_SEEDS
 (default 60: random programs with host tape reads and acknowledgements during the run),
 COSIM_CORNER_SEEDS (default 0: off) and COSIM_CORNER_SEED0 (default progen.CORNER_SEED0),
-the corner-biased programs (v3.4 bug hunt item K).
+the corner-biased programs (corner coverage, 3.4).
 """
 
 from __future__ import annotations
@@ -1180,7 +1180,7 @@ async def test_v31_span_directed(dut):
 
 @cocotb.test()
 async def test_k_corner_programs(dut):
-    """v3.4 bug hunt item K: corner-biased programs (progen.corner_case): the line unit
+    """Corner coverage (3.4): corner-biased programs (progen.corner_case): the line unit
     receiving with strobes a tick or two apart and packets that end within the write
     latency of a completed word, long and wrapping streams, machine corners, and host
     events (run stop, irq_clear, TAPE_ACK, TX pops on empty), compared tick by tick with the

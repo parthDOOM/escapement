@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# X audit (12-02): dead-value proof of one esc_core mutant (see deadval.py), by k-induction
+# Exclusion audit (3.4, 12-02): dead-value proof of one esc_core mutant (see deadval.py), by k-induction
 # with esc_core free-standing as esc_core.sby has it, every assertion of the design assumed
 # (each proved for all time by its own task in esc_core.sby and the unit proofs, as the isa
 # task assumes them) and only xa_dead.vh's assertions proved.

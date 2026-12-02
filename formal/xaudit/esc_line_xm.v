@@ -1,5 +1,5 @@
 /*
- * esc_line_xm.v - X audit (v3.4 bug hunt): the line unit against a mutant of it, side by side
+ * esc_line_xm.v - Exclusion audit (3.4): the line unit against a mutant of it, side by side
  * in esc_line_env.v's environment (the input rules esc_core proves, its LI assertions),
  * built as logic on free inputs (no assumptions).
  * Both copies see the same inputs; every output the core uses must agree in every cycle,

@@ -244,39 +244,39 @@ P2 = ("acts only when a FIFO head is past its deadline (LATE_HEAD), which P2 pro
       "happens in any reachable state (docs/04-VERIFICATION.md), so the mutated logic is dead")
 EXCLUDED = {
     # v2 campaign (run 43387544767, 11-13): unobservable reset values and the big store's ties
-    "esc_core_const_8a4ec93e": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
+    "esc_core_const_8a4ec93e": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
                                "414 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
     'escapement_host_const_dfa04b3f': "tape_ack set at reset lasts one cycle with tape_ack_v = 0, the capture unit's rptr reset value, so rptr <= 0 changes nothing (a START resets it too)",
     "escapement_sram_big_const_840c5324": "A_BIST_CLK is read only in the macro's BIST mode, which "
-                                          "A_BIST_EN = 0 never enables (X audit 12-01: holds, not "
+                                          "A_BIST_EN = 0 never enables (exclusion audit, 12-01: holds, not "
                                           "proved; the vendor model reads A_BIST_* only under "
                                           "A_BIST_EN, which test/host test_sram_macro_ties now pins "
                                           "at 0)",
     "escapement_sram_big_const_044be7da": "A_BIST_MEN is read only in the macro's BIST mode, which "
-                                          "A_BIST_EN = 0 never enables (X audit 12-01: holds, not "
+                                          "A_BIST_EN = 0 never enables (exclusion audit, 12-01: holds, not "
                                           "proved; the vendor model reads A_BIST_* only under "
                                           "A_BIST_EN, which test/host test_sram_macro_ties now pins "
                                           "at 0)",
     "escapement_sram_big_const_733dfbcb": "A_BIST_WEN is read only in the macro's BIST mode, which "
-                                          "A_BIST_EN = 0 never enables (X audit 12-01: holds, not "
+                                          "A_BIST_EN = 0 never enables (exclusion audit, 12-01: holds, not "
                                           "proved; the vendor model reads A_BIST_* only under "
                                           "A_BIST_EN, which test/host test_sram_macro_ties now pins "
                                           "at 0)",
-    # escapement_sram_big_const_1c5ab090: KILLED (X audit 12-01) by test/host test_sram_macro_ties (A_DLY must be tied high; the vendor model only $stop'ed)
-    "esc_core_rel_b808cdef": "PROVED by P2 (X audit 12-01): acts only when cs_late = c_late[cctx] "
+    # escapement_sram_big_const_1c5ab090: KILLED (exclusion audit, 12-01) by test/host test_sram_macro_ties (A_DLY must be tied high; the vendor model only $stop'ed)
+    "esc_core_rel_b808cdef": "PROVED by P2 (exclusion audit, 12-01): acts only when cs_late = c_late[cctx] "
                              "is set; P2 (c_late == 0 always) is proved for all time by "
                              "formal/esc_ctx.sby with esc_core.sby's pdr task",  # esc_core.v:491 cs_late suppression
-    "esc_core_cond_6ee4183d": "PROVED by P2 (X audit 12-01): late_ctx reaches only ffr_d's last "
+    "esc_core_cond_6ee4183d": "PROVED by P2 (exclusion audit, 12-01): late_ctx reaches only ffr_d's last "
                               "branch, taken at a first fault that is neither a commit nor a CONFIG "
                               "fault, so with c_late != 0; P2 (c_late == 0 always) is proved by "
                               "formal/esc_ctx.sby with esc_core.sby's pdr task",  # esc_core.v:666 late_ctx priority
     "esc_core_const_f8680ed1": P2,     # esc_core.v:776 first-fault record of LATE_HEAD
     "esc_ctx_stuck_d10249cd": P2,      # esc_ctx.v:328 late_q never set (it is never set anyway)
-    # escapement_sram_const_6c8bc178: KILLED (X audit 12-01) by test/host test_sram_macro_ties (A_DLY must be tied high; the vendor model only $stop'ed)
+    # escapement_sram_const_6c8bc178: KILLED (exclusion audit, 12-01) by test/host test_sram_macro_ties (A_DLY must be tied high; the vendor model only $stop'ed)
     "escapement_sram_const_8907efe9": "A_BIST_REN is read only in the macro's BIST mode, which "
-                                      "A_BIST_EN = 0 never enables (X audit 12-01: holds, not "
+                                      "A_BIST_EN = 0 never enables (exclusion audit, 12-01: holds, not "
                                       "proved; the vendor model reads A_BIST_* only under "
                                       "A_BIST_EN, which test/host test_sram_macro_ties now pins at "
                                       "0)",
@@ -288,13 +288,13 @@ EXCLUDED = {
                  "esc_mon_const_0dbac10b",    # esc_mon.v:118 start: cnt <= all ones
                  "esc_mon_const_69cc696c",    # esc_mon.v:128 rule write: cnt <= all ones
                  "esc_mon_stuck_ade180bf")},  # esc_mon.v:128 rule write: cnt keeps its value
-    "esc_mon_const_a2eabace": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh mon <id>, 1 s): the "
+    "esc_mon_const_a2eabace": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh mon <id>, 1 s): the "
                               "monitor equals this mutant at every output, with run as esc_core "
                               "drives it",
     "esc_core_const_8b682ea3": "p1_spc is loaded with the fetch PC at every edge, so its reset value lives "
                                "one cycle; it is read only through p2_spc in x_ok, gated by p2v, which is 0 "
                                "from reset until three edges after a start",
-    "esc_core_const_b9430af9": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
+    "esc_core_const_b9430af9": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
                                "419 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
@@ -304,24 +304,24 @@ EXCLUDED = {
           "commit, which needs p3v, and p3v is 0 while stopped and for three edges after a start; f_chain "
           "needs x_ok, gated by p2v, likewise. Every start reloads both before they matter"
        for m in ("esc_core_stuck_f2077774")},  # esc_core.v:1128 start: nq keeps its value
-    "esc_core_arith_acea6627": "PROVED (X audit 12-01, dead value, k-induction: "
+    "esc_core_arith_acea6627": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
                                "formal/xaudit/deadcore.sh acea6627 nq 1209 \"dbg_sel_ctx - 2'd1\" "
                                "x_ok 6 formal/xaudit/deadcore_nq.vh; v3.4 line numbers): as "
                                "esc_core_const_ca1d67be",
-    "esc_core_const_ca1d67be": "PROVED (X audit 12-01, dead value, k-induction: "
+    "esc_core_const_ca1d67be": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
                                "formal/xaudit/deadcore.sh ca1d67be nq 1209 \"dbg_sel_ctx + 2'd2\" "
                                "x_ok 6 formal/xaudit/deadcore_nq.vh; v3.4 line numbers): nq while "
                                "stopped is read only by f_chain and x_npc (x_ok) and, through "
                                "illegal_n, by illegal, whose every reader needs commit_valid",
-    "esc_core_stuck_17c3571e": "PROVED (X audit 12-01, dead value, k-induction: "
+    "esc_core_stuck_17c3571e": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
                                "formal/xaudit/deadcore.sh 17c3571e fq 1210 fq_s \"run || x_ok\" 6 "
                                "formal/xaudit/deadcore_17c3571e.vh; v3.4 line numbers): fq while "
                                "stopped is read only by the fetch (run), f_chain (x_ok) and p1_fq, "
                                "which is read only with p1_hit; every start reloads fq",
-    "esc_line_const_48ae550c": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh line <id>, 13 s): "
+    "esc_line_const_48ae550c": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh line <id>, 13 s): "
                                "the line unit equals this mutant at every output the core reads, in "
                                "esc_line_env.v's environment",
-    "esc_line_stuck_e1b77044": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh line <id>, 277 s): "
+    "esc_line_stuck_e1b77044": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh line <id>, 277 s): "
                                "the line unit equals this mutant at every output the core reads, in "
                                "esc_line_env.v's environment",
     # reset and idle values of state that is always loaded before anything reads it
@@ -331,7 +331,7 @@ EXCLUDED = {
     "esc_core_const_74694991": "s1 reloads from the pins at every edge, so its reset value lives "
                                "one cycle and reaches only s2 (whose own reset value is argued "
                                "above); nothing reads the synchronised pins before a START, which "
-                               "takes a whole SPI frame (X audit 12-01: holds, not proved; bounded "
+                               "takes a whole SPI frame (exclusion audit, 12-01: holds, not proved; bounded "
                                "only: the core miter (with the host's XL-START) finds no difference "
                                "to 22 cycles from reset, past the earliest start (12))",
     "esc_core_arith_01ac8a0f": "cq at a start lives one cycle (the next edge loads own(sq + 1)); in "
@@ -342,14 +342,14 @@ EXCLUDED = {
                                "context's own field when cctx = sk, so the mutant can only move one "
                                "load, and while running it reloads at sk's next slot within four "
                                "cycles, long before a READ_DBG (a new SPI frame, at least 16 SCK "
-                               "periods of 8 clocks) can read it (X audit 12-01: holds, not proved; "
+                               "periods of 8 clocks) can read it (exclusion audit, 12-01: holds, not proved; "
                                "bounded only (core miter bmc3, see the X log))",
-    "esc_ctx_const_90bb8e65": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh ctx <id>, 8 s): a "
+    "esc_ctx_const_90bb8e65": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh ctx <id>, 8 s): a "
                               "context equals this mutant at every output the core reads, in "
                               "esc_ctx_env.v's environment",
     "esc_cap_const_9f9b6767": "snap acts only while en is set, and every CAPT that sets en also sets snap",
     "esc_cap_const_27c100a8": "snap acts only while en is set, and every CAPT that sets en also sets snap",
-    "esc_cap_const_bda4e745": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh cap <id>, 1 s): the "
+    "esc_cap_const_bda4e745": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh cap <id>, 1 s): the "
                               "capture unit equals this mutant at every output, every input free",
     "esc_cap_const_e24728af": "prev is read only to detect a change while en is set, and arming takes a "
                               "snapshot first, which loads prev",
@@ -357,7 +357,7 @@ EXCLUDED = {
                               "before n counts it",
     "escapement_host_const_6c0e07d1": "mem_wdata reaches a memory only with mem_we, and every write loads it "
                                       "first; with mem_we low the SRAM ignores its data pins",
-    "escapement_host_const_4f254f37": "observable only in the word 11-SEMANTICS sec. 10 leaves undefined (X audit "
+    "escapement_host_const_4f254f37": "observable only in the word 11-SEMANTICS sec. 10 leaves undefined (exclusion audit, "
                                       "12-02): dbg_ctx's reset value picks which context the core's debug "
                                       "cache loads before the first READ_DBG select byte, and a context that "
                                       "owns no slot in a run (off, its partner paired) never reloads it, so "
@@ -369,18 +369,18 @@ EXCLUDED = {
                                       "PDR 21 frames)",
     "escapement_host_const_ba0e3c3f": "an extra tape read after reset whose data no command uses: READ_TAPE "
                                       "requests a fetch of its own for every word",
-    "escapement_host_stuck_5c77ffc7": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh host <id>, "
+    "escapement_host_stuck_5c77ffc7": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh host <id>, "
                                       "203 s): the host interface equals this mutant at every "
                                       "output the chip reads, the SRAM reads and the capture unit's "
                                       "rptr modelled (escapement_host_xm.v)",
     "escapement_host_const_28d0a987": "MBX_PUSH pushes at byte 5; a byte 6 would only shift word again, and "
                                       "every command that sends word loads it first",
-    "escapement_host_stuck_44a212d9": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh host <id>, 60 "
+    "escapement_host_stuck_44a212d9": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh host <id>, 60 "
                                       "s): the host interface equals this mutant at every output "
                                       "the chip reads, the SRAM reads and the capture unit's rptr "
                                       "modelled (escapement_host_xm.v)",
     # v1.4
-    "esc_core_not_6edf7a77": "PROVED (X audit 12-01, dead value, k-induction: "
+    "esc_core_not_6edf7a77": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
                              "formal/xaudit/deadcore.sh 6edf7a77 dcs_ok 1394 \"run & (dcs_ok_s | "
                              "xa_dcs_en_s)\" \"1'b0\" 8 formal/xaudit/deadcore_6edf7a77.vh; v3.4 line "
                              "numbers): the mutant's debug cache differs only in the first stopped "
@@ -394,25 +394,25 @@ EXCLUDED = {
     # unit's words through ld and cfg_done); a write wins over a read in the same cycle
     "esc_core_bit_7f724999": "an extra tape read in the commit cycle of a SEND or LINE that reads nothing "
                              "(OFF, RECV, an empty CRC job): read data is taken only after a read of its own",
-    "esc_core_bit_e2dd9694": "PROVED (X audit 12-01): B4's tape proof (formal/esc_core.sby tape, "
+    "esc_core_bit_e2dd9694": "PROVED (exclusion audit, 12-01): the tape proof (Y1-Y9) (formal/esc_core.sby tape, "
                              "Y1-Y7, k-induction) passes on this mutant: every word a consumer "
                              "takes (LDT, the line unit, the host, each in the cycle after a read "
                              "of its own) is the last word written to its address, and the writes "
                              "are the specification's, so every word taken is the original's; the "
                              "extra read changes only the macro's read register, and the host is "
                              "granted only while the core does not hold the port (project.v)",
-    "esc_core_bit_76bf3f7c": "PROVED (X audit 12-01): B4's tape proof (formal/esc_core.sby tape, "
+    "esc_core_bit_76bf3f7c": "PROVED (exclusion audit, 12-01): the tape proof (Y1-Y9) (formal/esc_core.sby tape, "
                              "Y1-Y7, k-induction) passes on this mutant: every word a consumer "
                              "takes (LDT, the line unit, the host, each in the cycle after a read "
                              "of its own) is the last word written to its address, and the writes "
                              "are the specification's, so every word taken is the original's; the "
                              "extra read changes only the macro's read register, and the host is "
                              "granted only while the core does not hold the port (project.v)",
-    "esc_core_const_3b43f805": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
+    "esc_core_const_3b43f805": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
                                "379 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
-    "esc_core_const_ab23e9a0": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
+    "esc_core_const_ab23e9a0": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
                                "163 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
@@ -420,7 +420,7 @@ EXCLUDED = {
                                "packet with data starts, and cleared when a reception starts",
     "esc_line_const_19efdba1": "req is read only in TX (tx_rd) and RX (rx_wr); TX is entered only through PEND, "
                                "whose SEND clears req, and a reception start clears it: START's value is unread",
-    "esc_line_const_2b577159": "PROVED (X audit 12-01, dead value, k-induction: "
+    "esc_line_const_2b577159": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
                                "formal/xaudit/deadval.sh 2b577159 req 604 \"1'b1\" \"(mode == TX) || "
                                "(mode == RX) || (mode == PEND)\"; v3.4 line numbers): req after OFF "
                                "is read only through tx_rd, rx_wr and rx_wt, all in TX or RX, and "
@@ -430,7 +430,7 @@ EXCLUDED = {
                                "whose fields are all 0 after reset, as the next cycle's load is",
     "esc_core_rel_ff822406": "a line unit CONFIG fault is at E_(c+9), one cycle after an owner commit slot: the "
                              "committing context is never the owner then, so < and <= never differ",
-    "esc_core_stuck_6acae8c8": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
+    "esc_core_stuck_6acae8c8": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
                                "677 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
@@ -440,20 +440,20 @@ EXCLUDED = {
                                "reception start, which clear it",
     "esc_line_const_2fbce3b2": "seg is read only in TX (eseg), and the SEND that enters PEND sets it to 0",
     "esc_line_const_4bca0710": "mon is read only in TX (tx_mon), and the SEND that enters PEND clears it",
-    "esc_line_const_c59b623f": "PROVED (X audit 12-01, dead value, k-induction: "
-                               "formal/xaudit/deadval.sh XA_LEMMAS=<the v3.4 tree with B1/B2's "
+    "esc_line_const_c59b623f": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
+                               "formal/xaudit/deadval.sh XA_LEMMAS=<the v3.4 tree with the line unit's "
                                "esc_line.v> c59b623f mon 688 \"1'b1\" \"(mode == TX) && !tb_hit && (el "
                                "== c_S)\" 8 formal/xaudit/dead_c59b623f.vh; v3.4 line numbers): the "
                                "kept mon is read only by tx_mon at el == S, and after a sample the "
                                "timer stays past S until the boundary that rewrites mon (or out of "
                                "TX and PEND after a kill or OFF); mon is set only without diff or "
                                "cells",
-    "esc_line_const_575cb32a": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh line <id>, 9 s): the "
+    "esc_line_const_575cb32a": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh line <id>, 9 s): the "
                                "line unit equals this mutant at every output the core reads, in "
                                "esc_line_env.v's environment",
     "esc_line_const_77af8c64": "rb is read only while the stuffing run rn is nonzero (push(), and sb through due, "
                                "which needs rn >= N > 0); SEND sets rn to 0, and the first bit loads rb",
-    "esc_line_const_437dd9b7": "PROVED (X audit 12-01, dead value, k-induction: "
+    "esc_line_const_437dd9b7": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
                                "formal/xaudit/deadval.sh 437dd9b7 rb 699 \"1'b1\" \"(rn != 4'd0) && "
                                "((mode == TX) || (mode == RX) || (mode == PEND))\" 8 "
                                "formal/xaudit/dead_437dd9b7.vh; v3.4 line numbers): rb is read by "
@@ -463,20 +463,20 @@ EXCLUDED = {
     # v1.6 core and context (used only where the equivalence proof is undecided)
     "esc_core_const_f4a3ecbd": "z_src 5 is no case of the Z mux: as with 4, w_z keeps its preset and w_z_we "
                                "(z_src != 0) is set",
-    "esc_core_const_2755ed32": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, 64 "
+    "esc_core_const_2755ed32": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, 64 "
                                "s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
     "esc_core_bit_33d58375": "an extra tape read in the commit cycle of a SEND that reads no stream word: read "
                              "data is taken only after a read of its own (lu_rd_c acts only with lu_cmc)",
-    "esc_core_bit_ef1d2c41": "PROVED (X audit 12-01): B4's tape proof (formal/esc_core.sby tape, "
+    "esc_core_bit_ef1d2c41": "PROVED (exclusion audit, 12-01): the tape proof (Y1-Y9) (formal/esc_core.sby tape, "
                              "Y1-Y7, k-induction) passes on this mutant: every word a consumer "
                              "takes (LDT, the line unit, the host, each in the cycle after a read "
                              "of its own) is the last word written to its address, and the writes "
                              "are the specification's, so every word taken is the original's; the "
                              "extra read changes only the macro's read register, and the host is "
                              "granted only while the core does not hold the port (project.v)",
-    "esc_core_const_cb45980f": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
+    "esc_core_const_cb45980f": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
                                "522 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
@@ -503,7 +503,7 @@ EXCLUDED = {
                                "that leads there rewrites them",
     "esc_line_const_f6e9ae9b": "crc's reset value lives until START clears it; before a run only status shows crc, as "
                                "crc[31:16], which 32'd1 does not change",
-    "esc_line_const_056a859a": "PROVED (X audit 12-01, dead value, k-induction: "
+    "esc_line_const_056a859a": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
                                "formal/xaudit/deadval.sh 056a859a lv 577 \"1'b0\" \"(mode == TX) || "
                                "(mode == RX) || (mode == PEND)\" 8 formal/xaudit/dead_056a859a.vh; "
                                "v3.4 line numbers): lv's reset value is read only in TX, RX and "
@@ -519,17 +519,17 @@ EXCLUDED = {
                                "PEND clears it, as START does",
     "esc_line_const_fd86d304": "abt is read only at TX boundaries and in TX's dq_val (tx_start, tx_bnd, the monitor), "
                                "and the SEND that enters PEND clears it",
-    "esc_line_const_7a29a77f": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh line <id>, 9 s): the "
+    "esc_line_const_7a29a77f": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh line <id>, 9 s): the "
                                "line unit equals this mutant at every output the core reads, in "
                                "esc_line_env.v's environment",
-    "esc_line_const_4da28994": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh line <id>, 8 s): the "
+    "esc_line_const_4da28994": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh line <id>, 8 s): the "
                                "line unit equals this mutant at every output the core reads, in "
                                "esc_line_env.v's environment",
     "esc_line_const_4cd3abe2": "ld set by START: START leaves the unit IDLE, where ld acts only on pb_q (through sbit) "
                                "and the clock enable (an edge that rewrites es_q, pb_q, sl_q, dq_*); the CONFIG words, "
                                "buf_q and nxt_q load only in CFG, CRCM, PEND, TX; pb_q and the rest are read only in "
                                "TX, and the edge that leaves IDLE rewrites ld, as in a2b612e3",
-    "esc_line_const_0aaa2d36": "PROVED (X audit 12-01, dead value, k-induction: "
+    "esc_line_const_0aaa2d36": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
                                "formal/xaudit/deadval.sh 0aaa2d36 reqn 586 \"1'b1\" \"(mode == TX) || "
                                "(mode == PEND)\"; v3.4 line numbers): reqn's one read is ldn <= "
                                "tx_rd & reqn (TX), and the SEND that enters PEND clears it",
@@ -561,13 +561,13 @@ EXCLUDED = {
                              "read data is taken only after a read of its own (as esc_core_bit_33d58375); in the unit "
                              "ld = 1 in PEND loads buf_q, which a packet without stream bits never reads, and every "
                              "next job reloads it (RECV clears it, CONFIG, CRC and SEND load it from their own reads)",
-    "esc_line_not_53d6b93e": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh line <id>, 12 s): the "
+    "esc_line_not_53d6b93e": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh line <id>, 12 s): the "
                              "line unit equals this mutant at every output the core reads, in "
                              "esc_line_env.v's environment",
     "esc_line_const_99e92063": "seg = eseg + 2 (6) after the last end-of-packet symbol: seg is read only through "
                                "first_seg(seg, sen), which gives 5 (the end) for any seg above 4, as for 5",
-    "esc_line_const_bc3559fc": "PROVED (X audit 12-01, dead value, k-induction: "
-                               "formal/xaudit/deadval.sh XA_LEMMAS=<the v3.4 tree with B1/B2's "
+    "esc_line_const_bc3559fc": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
+                               "formal/xaudit/deadval.sh XA_LEMMAS=<the v3.4 tree with the line unit's "
                                "esc_line.v> bc3559fc pos 680 \"13'd1\" \"(mode == PEND) || (mode == TX "
                                "&& seg != 3'd5)\" 8 formal/xaudit/dead_bc3559fc.vh; v3.4 line "
                                "numbers): after the last EOP symbol pos (and pb_q, sl_q, sk, "
@@ -582,7 +582,7 @@ EXCLUDED = {
     "esc_line_const_f61f5137": "req set by a kill: req is read only in TX (tx_rd) and RX (rx_wr); the SEND that "
                                "enters PEND (the only way to TX) and arm_go (the only way to RX) clear it, and "
                                "ARM, CFG and CRCM do not read it",
-    "esc_line_const_1f631023": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh line <id>, 13 s): "
+    "esc_line_const_1f631023": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh line <id>, 13 s): "
                                "the line unit equals this mutant at every output the core reads, in "
                                "esc_line_env.v's environment",
     # v1.6 next-word buffer: nxt_q is read only at bit 31 of an ext word with bits to come
@@ -593,8 +593,8 @@ EXCLUDED = {
     "esc_line_const_b76e9314": "nxt_q's reset value: overwritten by the bit-15 prefetch before bit 31 reads it",
     "esc_line_rel_2d72ab9c": "mode != PEND also loads nxt_q after a prefetch read whose edge ended the packet "
                              "(OFF, CONFIG, RECV, CRC): the next read needs a new packet's own prefetch",
-    "esc_line_bit_9ab735b4": "PROVED (X audit 12-01, dead value, k-induction: "
-                             "formal/xaudit/deadval.sh XA_LEMMAS=<the v3.4 tree with B1/B2's "
+    "esc_line_bit_9ab735b4": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
+                             "formal/xaudit/deadval.sh XA_LEMMAS=<the v3.4 tree with the line unit's "
                              "esc_line.v> 9ab735b4 nxt_q 0 x \"1'b0\" 8 "
                              "formal/xaudit/dead_9ab735b4.vh; v3.4 line numbers): the extra loads "
                              "of nxt_q happen only while T2's model holds no valid next word "
@@ -603,14 +603,14 @@ EXCLUDED = {
     # v1.5 (undecided by the 30-minute equivalence proof since the head tests became registers)
     "esc_ctx_const_8ab6a6d1": "head's reset value lives until START sets it: nothing is pushed before a run, and "
                               "with the FIFO empty every read of a slot is gated off by the count",
-    "esc_ctx_const_3be0d007": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh ctx <id>, 1072 s): a "
+    "esc_ctx_const_3be0d007": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh ctx <id>, 1072 s): a "
                               "context equals this mutant at every output the core reads, in "
                               "esc_ctx_env.v's environment",
     # v3.2 campaign (run 45793753053, 11-26): mutants on lines v3.2 rewrote, undecided by the 30-minute
     # proof (three more were test gaps: esc_ctx_const_192c1b90, test_start_clears_expect_seen;
     # esc_ctx_const_21620745, test_reset_state reading selects 0-8 through the port; esc_ctx_logic_9949a45a,
     # test_fifo_full_wait_saturates)
-    "esc_core_const_7cd1f4d4": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
+    "esc_core_const_7cd1f4d4": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
                                "481 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
@@ -618,61 +618,61 @@ EXCLUDED = {
                                "a run, a commit or a CONFIG (RDTIME, the capture records, the "
                                "monitor's tick, the fault record, the contexts' FIFOs, the line "
                                "unit's owner cycles), and fq = now[1:0] addresses the store only "
-                               "while running; START loads now and fq from START_NOW (X audit "
+                               "while running; START loads now and fq from START_NOW (exclusion audit, "
                                "12-01: holds, not proved; bounded only: the core miter finds no "
                                "difference to 22 cycles from reset, past the earliest start (12))",
-    "escapement_host_const_0027954d": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh host <id>, 68 "
+    "escapement_host_const_0027954d": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh host <id>, 68 "
                                       "s): the host interface equals this mutant at every output "
                                       "the chip reads, the SRAM reads and the capture unit's rptr "
                                       "modelled (escapement_host_xm.v)",
-    "esc_cap_const_3b5935be": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh cap <id>, 1 s): the "
+    "esc_cap_const_3b5935be": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh cap <id>, 1 s): the "
                               "capture unit equals this mutant at every output, every input free",
-    "esc_line_const_5343ef63": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh line <id>, 9 s): the "
+    "esc_line_const_5343ef63": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh line <id>, 9 s): the "
                                "line unit equals this mutant at every output the core reads, in "
                                "esc_line_env.v's environment",
-    "esc_core_stuck_6410dfa3": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
+    "esc_core_stuck_6410dfa3": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
                                "494 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
-    "esc_core_const_db54a15f": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
+    "esc_core_const_db54a15f": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
                                "446 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
-    "escapement_host_const_62f48c4d": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh host <id>, 77 "
+    "escapement_host_const_62f48c4d": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh host <id>, 77 "
                                       "s): the host interface equals this mutant at every output "
                                       "the chip reads, the SRAM reads and the capture unit's rptr "
                                       "modelled (escapement_host_xm.v)",
-    "escapement_host_const_df9196fc": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh host <id>, 66 "
+    "escapement_host_const_df9196fc": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh host <id>, 66 "
                                       "s): the host interface equals this mutant at every output "
                                       "the chip reads, the SRAM reads and the capture unit's rptr "
                                       "modelled (escapement_host_xm.v)",
-    "escapement_host_const_d85b7638": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh host_stale "
+    "escapement_host_const_d85b7638": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh host_stale "
                                       "<id>, 226 s): the host interface equals this mutant at every "
                                       "output the chip reads, the SRAM reads and the capture unit's "
                                       "rptr modelled, MISO compared outside READ_TAPE words sent "
                                       "unfetched, which docs/12 leaves undefined (host error set): "
                                       "the only difference",
-    "escapement_host_const_416b3513": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh host <id>, 62 "
+    "escapement_host_const_416b3513": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh host <id>, 62 "
                                       "s): the host interface equals this mutant at every output "
                                       "the chip reads, the SRAM reads and the capture unit's rptr "
                                       "modelled (escapement_host_xm.v)",
-    "esc_core_const_4ece4e53": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
+    "esc_core_const_4ece4e53": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
                                "495 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
-    "esc_core_const_faa0ed40": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
+    "esc_core_const_faa0ed40": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh core <id> lscorr, "
                                "425 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
-    "esc_line_const_ccb3ea47": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh line <id>, 9 s): the "
+    "esc_line_const_ccb3ea47": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh line <id>, 9 s): the "
                                "line unit equals this mutant at every output the core reads, in "
                                "esc_line_env.v's environment",
-    "escapement_host_stuck_7fa1bbef": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh host <id>, "
+    "escapement_host_stuck_7fa1bbef": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh host <id>, "
                                       "110 s): the host interface equals this mutant at every "
                                       "output the chip reads, the SRAM reads and the capture unit's "
                                       "rptr modelled (escapement_host_xm.v)",
-    # v3.4 (X audit 12-01): a mutant of B1's receive fix that no suite can kill
-    "esc_line_const_076b9a52": "PROVED (X audit 12-01, formal/xaudit/xaudit.sh line <id>, 19 s): the "
+    # v3.4 (exclusion audit, 12-01): a mutant of the 3.4 receive fix (D-80) that no suite can kill
+    "esc_line_const_076b9a52": "PROVED (exclusion audit, 12-01, formal/xaudit/xaudit.sh line <id>, 19 s): the "
                                "line unit equals this mutant (prt resets to 1) at every output the "
                                "core reads, in esc_line_env.v's environment",
 }

@@ -1764,7 +1764,7 @@ module esc_core #(
     if (f_past_valid && rst_n && $past(rst_n) && lu_mode == 3'd1 && $past(lu_mode) == 3'd1)
       assert ($stable(owned_by[8*lu_owner +: 8]));  // lemma-group: lineio
 
-  // C13 (B3): what formal/esc_cap_env.v assumes about the capture unit's inputs, and its
+  // C13 (3.4): what formal/esc_cap_env.v assumes about the capture unit's inputs, and its
   // port. A CAPT completes only during a run, never at a start or stop edge. A drain's write
   // is the tape port's write. And the drain in cycle t happens exactly when sec. 6.5 says,
   // seen from outside the unit: records staged, not held (the successor of ptr against
@@ -2060,7 +2060,7 @@ module esc_core #(
 `endif
 
 `ifdef ESC_MONH_CHECK
-  // monh (esc_core.sby, item M): what the core hands the bus timing monitor, against
+  // monh (esc_core.sby, M14-M15): what the core hands the bus timing monitor, against
   // docs/11 sec. 6.7 and 9, every other assertion of the design assumed. f_mh_r is the
   // spec's run flag: 0 at reset (9 "Reset: run flag 0"), 1 after a start edge (9 "Start:
   // run = 1 in the next cycle"), 0 after a stop edge (9 "Stop: run = 0"); a start wins over a

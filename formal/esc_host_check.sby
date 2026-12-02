@@ -6,7 +6,7 @@
 #   bmc          the same, bounded (boolector), at the spec's SCK timing
 #   fast         bounded with SCK half-periods of one cycle, to reach deep frames (X1 is
 #                still checked: a host may hold a phase longer, and its window opens)
-#   (H-HOST's two findings, H1 and H2, are fixed: the RTL refuses a refused command's whole
+#   (The model's two findings are fixed (D-82): the RTL refuses a refused command's whole
 #   frame, and docs/12 states READ_DBG's capture point. The model's parameters keep the old
 #   readings: -DH_REF=1 is the RTL before the fix, -DH_DBG=0 the earlier text of docs/12.)
 #   cover        reachability of every strobe and write (fast SCK)

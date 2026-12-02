@@ -31,7 +31,7 @@
 #   c6-grant     v2 C6: a live write takes the store port at once (G1)       esc_top.sby prove
 #   c6-page      v2 C6: IMEM_PAGE moves the page under a waiting word (P1)   esc_host.sby prove
 #   c6-wait      v2 C6: imem_free only ever in slot 0 (the 4-cycle wait)     split_bmc.py, depth 12
-#   h-status .. h-wait  H-HOST X1..X10, the host interface against its spec model, one tooth
+#   h-status .. h-wait  X1..X10, the host interface against its spec model, one tooth
 #                per command class: the status byte's bits 6 and 5 swapped; an unknown command
 #                leaves host error clear; a tape word arriving in its send cycle counted as
 #                fetched; READ_DBG's sel[4] dropped (X1); START taken while running (X2);
@@ -70,10 +70,10 @@
 #   mh-hold      M: the record's tick reloaded at every violation             esc_core.sby monh_bmc
 #   c-cm .. c-fi D-75: a gated context bank's enable misses a term            esc_ctx.sby kind
 #   d-x, d-f     D-76: a pipeline bank loads on the wrong stage's valid bit   esc_core.sby ahead
-#   y-prio       B4 Y3: the port's address mux puts an LDT/STT before the line unit   esc_core.sby tape_bmc
-#   y-drop       B4 Y3/Y4: a drain does not wait for an LDT/STT (its record is lost)   esc_core.sby tape_bmc
-#   y-late       B4 Y8: the host takes a fetched word in its grant cycle, a cycle early  esc_host.sby tape
-#   y-hdrain     B4 Y3/Y4: a drain does not wait for a host write (the write is lost)  esc_core.sby tape_bmc
+#   y-prio       Y3: the port's address mux puts an LDT/STT before the line unit   esc_core.sby tape_bmc
+#   y-drop       Y3/Y4: a drain does not wait for an LDT/STT (its record is lost)   esc_core.sby tape_bmc
+#   y-late       Y8: the host takes a fetched word in its grant cycle, a cycle early  esc_host.sby tape
+#   y-hdrain     Y3/Y4: a drain does not wait for a host write (the write is lost)  esc_core.sby tape_bmc
 #   i-add-c .. i-ret-pc  ISA: one wrong result per spike instruction (ADD's C, SHR's C one
 #                bit off, DJNZ's lc saturating, JZ on C, CALL's lr, RET to lr+1)  esc_core.sby isa
 #   i-sub-c .. i-ff-tick  ISA tier 1: SUB's borrow, CMP leaving Z, MOVHI's low half, AND, the
@@ -153,7 +153,7 @@ tooth cfg-early esc_line.v "s/    else if (!lu_hold) {own_bad_q, v_norm_q, v_ext
 tooth ni-stop   esc_core.v 's/& ~ctx_stop\[cctx\];/\& ~(|ctx_stop);/' '& ~(|ctx_stop);' esc_ni_ind.sby base 10800
 tooth c6-grant  project.v 's/assign     imem_wgnt = imem_wpend & (core_imem_free | ~running);/assign     imem_wgnt = imem_wpend;/' 'imem_wgnt = imem_wpend;' esc_top.sby prove 600
 tooth c6-page   escapement_host.v "s/C_IMEM_PAGE: if (idx == 5'd1 \&\& wslot) mem_page <= rx_byte\[1:0\];/C_IMEM_PAGE: if (idx == 5'd1) mem_page <= rx_byte[1:0];/" "C_IMEM_PAGE: if (idx == 5'd1) mem_page <= rx_byte" esc_host.sby prove 1800
-# H-HOST (X1..X10, formal/esc_host_check.sby): one tooth per command class; each runs the task
+# X1..X10 (formal/esc_host_check.sby): one tooth per command class; each runs the task
 # that keeps only its own X property (x1 .. x10), so a bite is that property failing.
 tooth h-status  escapement_host.v "s/wire \[7:0\] status = {running, |irq_pending, fault_valid, host_err, VERSION};/wire [7:0] status = {running, fault_valid, |irq_pending, host_err, VERSION};/" "{running, fault_valid, |irq_pending" esc_host_check.sby x1 1800
 tooth h-err     escapement_host.v "s/default: begin host_err <= 1'b1; cmd <= C_IGNORE; end/default: begin cmd <= C_IGNORE; end/" "default: begin cmd <= C_IGNORE; end" esc_host_check.sby x1 1800
@@ -176,7 +176,7 @@ tooth m-keep    esc_mon.v 's/wr    = ~start \& mon_we \& ~mon_a\[16\];/wr    = ~
 # proofs model each bank as the enable flip-flop it replaces)
 tooth m-dq      esc_mon.v "s/\.d(cfg_d), \.q(cfg_q)/.d({cfg_d[CW-1:1], 1'b0}), .q(cfg_q)/" "cfg_d\[CW-1:1\], 1'b0" esc_mon.sby kind 600
 tooth m-count   esc_mon.v "s/cnt_d = {{(W-1){1'b0}}, 1'b1}; end/cnt_d = {W{1'b0}}; end/" 'cnt_d = {W{1.b0}}; end' esc_mon.sby kind 600
-# B3: the capture unit against its spec model (esc_cap.sby: C5, C7-C12; C6 is live reload's)
+# C5-C13: the capture unit against its spec model (esc_cap.sby: C5, C7-C12; C6 is live reload's)
 tooth c5-level  esc_cap.v 's/wire \[31:0\] rec     = {sync, now\[23:0\]};/wire [31:0] rec     = {prev, now[23:0]};/' 'rec     = {prev, now' esc_cap.sby bmc 600
 tooth c7-epoch  esc_cap.v "s/epoch    = (now\[23:0\] == 24'd0);/epoch    = (now[23:0] == 24'd1);/" "(now\[23:0\] == 24'd1)" esc_cap.sby bmc 600
 tooth c8-busy   esc_cap.v "s/(n != 2'd0) \& ~busy \& ~start/(n != 2'd0) \& ~start/" "(n != 2'd0) & ~start" esc_cap.sby bmc 600
@@ -208,7 +208,7 @@ tooth c-ck      esc_ctx.v 's/wire en_ck = start_i | o_act | due_q;/wire en_ck = 
 tooth d-x       esc_core.v 's/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p2v};/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p1v};/' '= {f_valid, p1v, p1v};' esc_core.sby ahead 3600
 tooth d-f       esc_core.v 's/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p2v};/assign {ge_p1, ge_p2, ge_p3} = {p1v, p1v, p2v};/' '= {p1v, p1v, p2v};' esc_core.sby ahead 3600
 tooth c-fi      esc_ctx.v 's/| (o_cnt != 3.d0) | push;/| (o_cnt != 3'"'"'d0);/' "| (o_cnt != 3'd0);" esc_ctx.sby kind 600
-# B4: the tape memory path (esc_core.sby tape_bmc, formal/esc_tape_ref.v; esc_host.sby tape)
+# Y1-Y9: the tape memory path (esc_core.sby tape_bmc, formal/esc_tape_ref.v; esc_host.sby tape)
 tooth y-prio    esc_core.v 's/assign tape_addr  = lu_port ? lu_paddr : lu_cmc ? opb\[7:0\]/assign tape_addr  = tp_busy ? (opb[7:0] + f_imm16[7:0]) : lu_port ? lu_paddr : lu_cmc ? opb[7:0]/' 'tape_addr  = tp_busy ?' esc_core.sby tape_bmc 3600
 tooth y-drop    esc_core.v 's/\.busy(tp_busy | lu_tb | tape_host_we)/.busy(lu_tb | tape_host_we)/' '.busy(lu_tb | tape_host_we)' esc_core.sby tape_bmc 3600
 tooth y-late    escapement_host.v 's/esc_greg #(32) g_tdata (.clk(clk), .rst_n(rst_n), .en(gnt_d)/esc_greg #(32) g_tdata (.clk(clk), .rst_n(rst_n), .en(tape_gnt)/' '.en(tape_gnt), .d(mem_rdata)' esc_host.sby tape 1800

@@ -1,7 +1,7 @@
 # S1: the core's configuration is stable during a run, proved on the host interface
 # (formal/esc_host_env.v). This is the one environment assumption of esc_core.sby besides
 # reset. Run: sby -f esc_host.sby prove | cover
-# tape (B4): Y8, the host's side of a tape read (escapement_host.v, ESC_TAPE_CHECK)
+# tape (3.4): Y8, the host's side of a tape read (escapement_host.v, ESC_TAPE_CHECK)
 [tasks]
 prove
 cover

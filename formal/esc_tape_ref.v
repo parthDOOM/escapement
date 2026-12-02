@@ -1,4 +1,4 @@
-// esc_tape_ref.v -- B4: a reference model of the tape memory path, written from the
+// esc_tape_ref.v -- Y1-Y9 (3.4): a reference model of the tape memory path, written from the
 // spec alone (docs/11-SEMANTICS.md s.6.5, s.6.6, s.7.6, s.9, s.10; docs/12-HOST-PROTOCOL.md;
 // docs/13-TAPE-AND-DIGEST.md), before the arbitration RTL was read.
 //

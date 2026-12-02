@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# X audit (12-02): dead-value proof of one line-unit mutant (see deadval.py), by k-induction
+# Exclusion audit (3.4, 12-02): dead-value proof of one line-unit mutant (see deadval.py), by k-induction
 # in esc_line_env.v's environment.
 #   deadval.sh NAME REG LINE VALUE READ [DEPTH] [EXTRA_ASSERT_FILE]
 # One result line: NAME dead REG PASS|FAIL|UNKNOWN secs

@@ -8,7 +8,7 @@ firmware; the directed tests run once. The testbench is compiled once (SIM=icaru
 SIM=verilator) and every job runs from that build. The result is the same set of
 comparisons as `make cosim` with COSIM_SEEDS=S, in roughly 1/N of the time.
 --corner-seeds C (or COSIM_CORNER_SEEDS; default 100, 0 turns them off) also runs C
-corner-biased programs (progen.corner_case, v3.4 bug hunt item K) from --corner-seed0, split
+corner-biased programs (progen.corner_case, corner coverage, 3.4) from --corner-seed0, split
 over the N jobs. About 1 in 7 of them ends a receive within the write latency of a completed
 word, the case the v3.4 line unit fix (B1) corrects: on the v3.3 line unit they fail.
 """

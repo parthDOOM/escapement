@@ -1,5 +1,5 @@
 /*
- * esc_core_xm.v - X audit (v3.4 bug hunt): the core against a mutant of it, side by side,
+ * esc_core_xm.v - Exclusion audit (3.4): the core against a mutant of it, side by side,
  * with the two SRAMs modelled and the host's guarantees as assumptions.
  *
  * Environment (what project.v and the host give the core; the cited proofs show it), built as

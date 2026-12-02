@@ -91,7 +91,7 @@ module esc_line (
 `ifdef ESC_NI
     , output wire [11:0] f_el           // formal only (esc_ni_ind.sby): the tick counter
 `elsif ESC_TAPE_CHECK
-    , output wire [11:0] f_el           // formal only (esc_core.sby tape, B4): the same
+    , output wire [11:0] f_el           // formal only (esc_core.sby tape, Y1-Y9): the same
 `endif
 `ifdef ESC_ISA_CHECK
     , output wire [45:0] f_aux          // verification only (esc_isa_check.v): {crc, count}
@@ -1231,7 +1231,7 @@ module esc_line (
     if (mode == ARM || j_rx) assert (j_ra == cmd[7:0] && j_rlim == cmd[12:8]);
   end
 
-  // T7, T8, T9 (11-30, B2): the CONFIG and CRC jobs, against a reference model written from
+  // T7, T8, T9 (11-30): the CONFIG and CRC jobs, against a reference model written from
   // section 6.6 (formal/esc_line_job_ref.v; the rules it uses are listed in its header). It
   // takes the job commits, the tape data the unit (or the core, in the commit cycle) read in
   // the previous cycle, and the owner's pins, and says: T7 the owner, mode CFG and the CONFIG's

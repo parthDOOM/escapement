@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Corner coverage of the simulation suites (v3.4 bug hunt, item K).
+"""Corner coverage of the simulation suites (3.4).
 
     python3 test/cosim/corner_cov.py [--jobs N] [--only SRC,...] [--json OUT] [--corner-seeds N]
 
@@ -19,11 +19,8 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import copy
 import io
 import json
-import os
-import random
 import sys
 import tempfile
 from collections import Counter
@@ -115,12 +112,12 @@ def run_item(source: str, key) -> list[Counter]:
         cover.reset()
         try:
             fn()
-        except AssertionError as e:             # the ISS's own checks (v3.3: B1's case 2)
+        except AssertionError as e:             # the ISS's own checks (v3.3: the second case of the receive bug fixed in 3.4)
             cover.hit(f"ISS_assert: {e}")
             print(f"{source} {key}: ISS assertion: {e}", file=sys.stderr)
         out.append(Counter(cover.HITS))
 
-    from escasm import AsmError, assemble, paged
+    from escasm import AsmError, assemble
     import progen
     if source in ("random", "pair", "host"):
         seed = key

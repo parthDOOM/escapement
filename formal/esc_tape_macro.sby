@@ -1,4 +1,4 @@
-# B4 Y9: the free memory of esc_core.sby's tape task (formal/esc_tape_ref.v) returns what the
+# Y9 (3.4): the free memory of esc_core.sby's tape task (formal/esc_tape_ref.v) returns what the
 # real tape returns: escapement_sram around the vendor's behavioural model of the macro, both
 # driven by one free port (formal/esc_tape_macro_env.v). Bounded: the vendor array starts
 # undefined and is not visible from the harness. The vendor model muxes its clock with the

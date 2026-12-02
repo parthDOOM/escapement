@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Non-interference with a unit j uses alone (3.4, B5): the units' state for esc_ni_ind.sby's
+"""Non-interference with a unit j uses alone (3.4, D-81): the units' state for esc_ni_ind.sby's
 kindu and baseu tasks.
 
 The induction (esc_ni_env.v, ESC_NI_UNITS) needs "the line unit, and the monitor, are in the

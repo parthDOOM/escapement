@@ -205,7 +205,7 @@ isa_bmc: chformal -assert -remove c:* c:isa_* %d
 isa_cover: chformal -assert2assume
 # (isa_cover keeps the same assumptions as isa, so a reached cover shows they do not exclude it)
 isa_cover: chformal -cover -remove c:* c:isa_cv* %d
-# tape (B4): Y1-Y6 of formal/esc_tape_ref.v, the tape memory path, by k-induction; every other
+# tape (3.4): Y1-Y6 of formal/esc_tape_ref.v, the tape memory path, by k-induction; every other
 # assertion of the design, each proved by its own task, is assumed (as for isa)
 tape: chformal -assert2assume c:* c:Y* %d
 tape_bmc: chformal -assert -remove c:* c:Y* %d

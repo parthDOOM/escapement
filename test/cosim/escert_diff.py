@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""escert differential campaign (v3.4 bug hunt item B6).
+"""escert differential campaign (3.4).
 
     python test/cosim/escert_diff.py [--gens ci,lu,...] [--n N] [--jobs J] [--out FILE.jsonl]
                                      [--escert DIR] [--witness T]
@@ -30,7 +30,7 @@ Generators (each seed keeps its program; see escdiff_gen.py for the new ones):
     cipair  the same programs in pair mode, as test_pair_random  (seeds 1..)
     lu      progen.gen_lu_program, lu_board                       (seeds 1..)
     lub     the same, owner on bank B                              (seeds 1..)
-    corner  progen.corner_case (K), with its host events           (seeds CORNER_SEED0..)
+    corner  progen.corner_case (corner coverage), with its host events           (seeds CORNER_SEED0..)
     rxr     escdiff_gen.gen_rxr, loose slacks                      (seeds RXR_SEED0..)
     rxrt    the same, tightened: the least slacks still CHECKED
     wtp     escdiff_gen.gen_wtp (waits, tape, pair), loose         (seeds WTP_SEED0..)

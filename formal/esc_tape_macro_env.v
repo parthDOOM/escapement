@@ -1,5 +1,5 @@
 /*
- * esc_tape_macro_env.v - B4 Y9 (formal only, esc_tape_macro.sby): the free memory that
+ * esc_tape_macro_env.v - Y9 (3.4, formal only, esc_tape_macro.sby): the free memory that
  * esc_core.sby's tape task puts behind the core's port (formal/esc_tape_ref.v,
  * esc_tape_freemem) behaves as the real tape: escapement_sram (its enables, the bit mask tied
  * all-ones, A_REN = re & ~we) around the vendor's behavioural model of the macro

@@ -23,7 +23,7 @@
 //
 // Revised for v3.4 (D-80): the Finish follows section 6.6's new text, a full word
 // still waiting is written first and a part word after it (the change and its
-// spec sentences: escapement-private/61-B1-RX-PROOFS-LOG-2026-11-29.md).
+// spec sentences are those of section 6.6, Finish).
 //
 // Not modelled here (other proofs): the strobes and the decode itself (T3),
 // the receiver's start (T3), CONFIG (cfg teeth), SEND (T1, T2).

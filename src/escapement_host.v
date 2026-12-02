@@ -245,7 +245,7 @@ module escapement_host #(
             case (cmd)
               C_WRITE_IMEM, C_WRITE_TAPE: begin
                 if (idx == 5'd1) begin
-                  // v1.7: a word waits. v3.4 (H-HOST H1): a refused address byte refuses the
+                  // v1.7: a word waits. v3.4 (D-82): a refused address byte refuses the
                   // whole frame, as an unknown command does, so no later word of it is written
                   if (wslot) mem_addr <= rx_byte;
                   else begin host_err <= 1'b1; cmd <= C_IGNORE; end
@@ -409,7 +409,7 @@ module escapement_host #(
 
 `ifdef FORMAL
 `ifdef ESC_TAPE_CHECK
-  // B4 Y8 (esc_host.sby tape): the host's side of a tape read. A fetch granted in cycle t
+  // Y8 (3.4, esc_host.sby tape): the host's side of a tape read. A fetch granted in cycle t
   // (tape_gnt) has its word on mem_rdata during t+1 (docs/11 s.10: "A host access in cycle t
   // changes tape_rdata only from cycle t+1 on"); the host takes it at the end of t+1 and holds
   // it until its next granted fetch. With esc_core.sby tape (Y1_port: the port's data in t+1

@@ -411,7 +411,7 @@ def test_many_counted_loops_fall_back_to_coarse_keys_within_the_state_limit(monk
     counted loops: eth_tx with its frame branch inverted (a firmware mutant) passed the
     60,000-state limit that way, where coarse keys certify it; certify() then analyses again
     with coarse keys. escert's later precision (constants every key holds, Z in the coarse
-    key) brought the long keys down to 17,143 states; B6's soundness fixes (the receive tail,
+    key) brought the long keys down to 17,143 states; the 3.4 soundness fixes (the receive tail,
     GETI's edge, eth_tx's length check) raise them to 43,718 and the coarse keys to 11,067,
     so the limit is set to 20,000 here, between the two analyses, to keep the fallback
     exercised on the same program."""
@@ -844,7 +844,7 @@ def test_a_configuration_on_pins_not_owned_faults_owner(w0, bad):
 ])
 def test_a_configuration_a_store_may_change_is_a_finding_not_its_image_value(addr, lo, status):
     """A CONFIG block an STT may change is not a constant, and escert does not check it at
-    its image value (B6 F1: that certified programs whose stores overwrite the block). The
+    its image value (3.4 campaign F1: that certified programs whose stores overwrite the block). The
     tape pass bounds every store's address and every word's values over the run: a store
     that cannot reach the block, or writes the value the word already holds, leaves it
     constant. An invalid image value is still a finding."""

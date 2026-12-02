@@ -1,4 +1,4 @@
-// D (v3.4 bug hunt): reference model of the execution digest, written from
+// DG1-DG3 (3.4): reference model of the execution digest, written from
 // docs/11-SEMANTICS.md section 10.1 (and sections 2, 5, 7, 9, 10 for the terms it uses)
 // ALONE, before the RTL's digest code (src/esc_core.v "digest (sec. 10.1)") or the ISS's
 // (sw/esciss/machine.py) was read.

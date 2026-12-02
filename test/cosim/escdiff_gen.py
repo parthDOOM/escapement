@@ -1,4 +1,4 @@
-"""Generators for the escert differential campaign (v3.4 bug hunt item B6).
+"""Generators for the escert differential campaign (3.4).
 
 Two program families in seed ranges of their own (every progen seed keeps its program):
 

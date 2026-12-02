@@ -1,5 +1,5 @@
 /*
- * esc_cap_xm.v - X audit: the capture unit against a mutant of it, every input free after
+ * esc_cap_xm.v - Exclusion audit (3.4): the capture unit against a mutant of it, every input free after
  * reset (a superset of what esc_core gives it); every output compared in every cycle.
  * SPDX-License-Identifier: Apache-2.0
  */

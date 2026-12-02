@@ -1,9 +1,9 @@
-"""Corner cover points for simulation (v3.4 bug hunt, item K).
+"""Corner cover points for simulation (corner coverage, 3.4).
 
 Counting only: nothing here changes what the ISS does. With ON = False (the default) every
 hook returns at once. A measurement sets ON = True, runs programs, and reads HITS (corner
 name -> times reached). Corner names start with their id in the corner list
-(escapement-private/K-CORNERS-2026-11-30.md): LU line unit, EV events and admission,
+(from 11-SEMANTICS, section by section): LU line unit, EV events and admission,
 WC wait-class instructions, PM pair mode and span, TP tape and region ends, CP capture,
 MO monitor, HS host and run control, TM time, FT faults.
 

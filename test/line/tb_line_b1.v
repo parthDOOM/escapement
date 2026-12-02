@@ -2,7 +2,7 @@
 // ticks of a word's last bit, before the owner's commit cycle writes that word. Self-checking;
 // test/line/run.py runs it after the lockstep seeds ("b1 directed: ... errors").
 //
-// From B1's two reproducers (escapement-private/62-B1-FINDING-2026-11-29), which found the
+// From the two reproducers of the receive bug fixed in 3.4 (D-80), which found the
 // loss in v3.3 and printed what was written; here they check what docs/11 sec. 6.6 says must
 // be written, in each of the four phases against the owner's commit cycles (now = 3 mod 4):
 //   case 1 (drop): external clock, N = 1: 31 zeros and a 1 complete word 0 (0x80000000), then
@@ -10,8 +10,8 @@
 //   case 2 (two): cell decoder, two cells, P_int 2, S 1, diff: 32 alternating bits complete word
 //          0 (0x55555555), bit 33 (a 1) arrives a tick later, then SE0 ends the job (OK, count
 //          33). T[0x40] must become 0x55555555 and T[0x41] 0x00000001 (the part word).
-// In both, every write lands in an owner commit cycle and the unit ends IDLE. (X audit, 12-01:
-// the mutants esc_line_bit_630fa17c and esc_line_not_93388b7a of B1's fix passed every suite;
+// In both, every write lands in an owner commit cycle and the unit ends IDLE. (exclusion audit 3.4, 12-01:
+// the mutants esc_line_bit_630fa17c and esc_line_not_93388b7a of the receive fix (D-80) passed every suite;
 // the random lockstep reaches this window too rarely.)
 `timescale 1ns/1ps
 `default_nettype none
