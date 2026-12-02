@@ -30,7 +30,7 @@ help:
 	@echo "formal-quick  formal-bmc and formal-props"
 	@echo "formal-bmc    the bounded core check from reset, one task per assertion group (BMC_JOBS side by side)"
 	@echo "formal-props  cover, ahead, never-late, clock-gate, latch, configuration, live-write grant, line unit, capture unit, waiting-fetch (park) and instruction (isa) proofs"
-	@echo "formal-v2  the v2 proofs: tripwires (esc_core tw), the line and capture units bounded from reset, non-interference (esc_ni_ind kind + base; esc_ni_units kind + base, 3.4)"
+	@echo "formal-v2  the v2 proofs: tripwires (esc_core tw), the line and capture units bounded from reset, non-interference (esc_ni_ind kind + base; esc_ni_units kind + base, 3.4), the tape macro and the digest from reset (3.4)"
 	@echo "formal-teeth  known bugs planted one at a time (formal/teeth.sh): each proof they stand for must fail"
 	@echo "equiv      the gate-level netlist is sequentially equivalent to the RTL (yosys, ABC; ~6 min)"
 	@echo "mutation   RTL mutation campaign against the co-simulation (JOBS in parallel)"
@@ -135,15 +135,17 @@ formal-props:
 	  esc_cap.sby:kind esc_cap.sby:cover \
 	  esc_core.sby:park esc_core.sby:park_cover esc_core.sby:isa esc_core.sby:isa_grid esc_core.sby:isa_cover \
 	  esc_core.sby:monh esc_core.sby:monh_cover \
-	  esc_host_check.sby:kind esc_host_check.sby:cover esc_host_check.sby:cover_spec
+	  esc_host_check.sby:kind esc_host_check.sby:cover esc_host_check.sby:cover_spec \
+	  esc_core.sby:tape esc_tape_macro.sby:cover esc_core.sby:dg esc_core.sby:dg_cover
 
 # v2: the tripwire proof, the line unit bounded from reset (depth 40), and non-interference
-# for live reload, by induction (kind) and bounded from reset (base). export_widths.sh first:
-# the NI environment unpacks the core's formal exports by field width (v3)
+# for live reload, by induction (kind) and bounded from reset (base); the tape macro (Y9,
+# bounded only) and the digest bounded from reset (dg_bmc, about 9 minutes). export_widths.sh
+# first: the NI environment unpacks the core's formal exports by field width (v3)
 formal-v2:
 	bash formal/export_widths.sh
 	cd formal && $(PYTHON) fcache.py $(SKIP_FLAG) esc_core.sby:tw esc_line.sby:bmc esc_cap.sby:bmc esc_ni_ind.sby:kind esc_ni_ind.sby:base \
-	  esc_ni_units.sby:kind esc_ni_units.sby:base
+	  esc_ni_units.sby:kind esc_ni_units.sby:base esc_tape_macro.sby:bmc esc_core.sby:dg_bmc
 
 formal-teeth:
 	bash formal/teeth.sh
