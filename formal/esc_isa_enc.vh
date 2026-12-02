@@ -46,8 +46,8 @@ localparam [7:0] ENC_OP_GETP = 8'h30;   // format RD
 localparam [7:0] ENC_OP_WAITP = 8'h31;   // format PW, wait class
 localparam [7:0] ENC_OP_GETI = 8'h32;   // format RD, wait class
 localparam [7:0] ENC_OP_GETX = 8'h33;   // format RD
-localparam [7:0] ENC_OP_LDT = 8'h34;   // format TM
-localparam [7:0] ENC_OP_STT = 8'h35;   // format TM
+localparam [7:0] ENC_OP_LDT = 8'h34;   // format TM, wait class
+localparam [7:0] ENC_OP_STT = 8'h35;   // format TM, wait class
 localparam [7:0] ENC_OP_CAPT = 8'h36;   // format RS
 localparam [7:0] ENC_OP_GETC = 8'h37;   // format RD
 localparam [7:0] ENC_OP_POP = 8'h38;   // format RD, wait class
@@ -232,6 +232,8 @@ function enc_wait_class;
     (op == ENC_OP_SEND) |
     (op == ENC_OP_WAITP) |
     (op == ENC_OP_GETI) |
+    (op == ENC_OP_LDT) |
+    (op == ENC_OP_STT) |
     (op == ENC_OP_POP) |
     (op == ENC_OP_PUSH) |
     (op == ENC_OP_LINE) |

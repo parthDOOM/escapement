@@ -79,8 +79,8 @@ opcodes:
   WAITP:   {op: 0x31, format: PW,  wait_class: true}
   GETI:    {op: 0x32, format: RD,  wait_class: true}   # v1.1: waits for in-flight SAMPLEs
   GETX:    {op: 0x33, format: RD}
-  LDT:     {op: 0x34, format: TM}                      # v1.1 tape load
-  STT:     {op: 0x35, format: TM}                      # v1.1 tape store
+  LDT:     {op: 0x34, format: TM,  wait_class: true}   # v1.1 tape load (waits since v1.4, sec. 7.6)
+  STT:     {op: 0x35, format: TM,  wait_class: true}   # v1.1 tape store (waits since v1.4, sec. 7.6)
   CAPT:    {op: 0x36, format: RS}                      # v1.1 capture configure
   GETC:    {op: 0x37, format: RD}                      # v1.1 capture status
   POP:     {op: 0x38, format: RD,  wait_class: true}
