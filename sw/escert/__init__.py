@@ -14,8 +14,9 @@ before the context's first CONFIG commits faults OWNER, and RECV, CRC and SEND d
 that CONFIG completes, or after an OFF until the next CONFIG does (the check comes before
 the wait for the running job). A CONFIG faults at its completion (sec. 6.6 step 1) if its
 configuration has tx_pins and drives a pin the context does not own (OWNER), or is invalid
-(CONFIG); a block not read as constant is checked at its image value. SEND needs a
-configuration with tx_pins (in a block not read as constant, its image value), and an
+(CONFIG); a block not read as constant is POSSIBLE (CONFIG), since an STT or a receive
+may change it. SEND needs a configuration with tx_pins (a block not read as constant may
+lack them), and an
 EMIT may not drive a pin the configuration claims. Both are checked against the
 configuration in force at the commit: a CONFIG's takes over at its completion, so until
 the zone proves that, the old and the new are both possible. GETL
@@ -81,16 +82,6 @@ from escasm import Image, load_isa, page_view
 ISA = load_isa()
 INF = float("inf")
 SLOT = 4
-# B6 prototype (v3.4 receive tail): PORT2 also widens the owner's tape wait while armed
-PORT2 = True
-TAIL_ON = True    # F3: the receive tail, 2 slots after a fast configuration
-# B6 prototypes of the other fixes (each can be turned off to measure it alone)
-FIX_F1B = True    # constants from tape_values: bounded store addresses (F1 option b)
-FIX_F1 = True     # a CONFIG block not read as constant: POSSIBLE, not its image value
-FIX_F2 = True     # a RECV whose buffer covers words read as constants: POSSIBLE (TAPE)
-FIX_F5 = True     # early constants only where no path comes after an STT of unfixed address
-FIX_F6 = True     # GETM writes Z (sec. 7.8): not kept across it
-FIX_F4 = True     # GETI waits for a SAMPLE retiring at its commit edge (sec. 7.3)
 HALF = 1 << 31
 WIDEN_AFTER = 4
 WIDEN_AFTER_LINE = 32       # line unit contexts: reply bounds meet at loops entered from many
@@ -687,7 +678,6 @@ JOIN_LIMIT = 300            # past this many growing joins at one node, a value 
 TAPE_ROUNDS = 200           # rounds (all contexts) before giving up: nothing constant
 TAPE_STEPS = 4_000_000      # instructions interpreted in all, before giving up (the same)
 TAPE_USED = [0]             # (diagnostics) steps the last tape_values took
-DEBUG_STATES: dict = {}     # (diagnostics) k -> node states of the last round
 STT_SITES: dict = {}        # (diagnostics) (k, pc) -> (base, imm, words reached)
 
 
@@ -1162,7 +1152,6 @@ def _tape_round(image, views, own, budget):
                         continue
                     state[qn] = nj
                     work.append(qn)
-        DEBUG_STATES[k] = state
         return changed_tape
 
     try:
@@ -1183,37 +1172,11 @@ class _TapeBudget(Exception):
 
 
 def const_tape(image: Image) -> dict:
-    """Tape words that keep their image value for the whole run: set by .tape, never the
-    target of an STT (every STT's base register must be fixed, so its address is its
-    immediate), outside every receive buffer a constant RECV word names, and with no
-    capture unit in use. Empty if any of that cannot be shown. The host is assumed not
-    to write the tape during the run.
-    B6 F1(b): with FIX_F1B, the words whose value over the whole run is one value by
-    tape_values (every store, receive and capture of every context bounded), instead."""
-    if FIX_F1B:
-        T, _ = tape_values(image)
-        return {a: T[a][0][0] for a in image.tape_used if _vone(T[a])}
-    written: set = set()
-    for k, en in enumerate(image.ctx_enable):
-        if not en:
-            continue
-        vk = page_view(image, k)                 # context k's page
-        fixed = _fixed_regs(vk, k)
-        for pc in _reach(vk, k):
-            name, f = _decode(vk.words[pc], len(vk.words) - 1)
-            if name == "CAPT":
-                return {}
-            if name == "STT":
-                if f["rb"] not in fixed:
-                    return {}
-                written.add(f["imm"])
-    cand = {a: image.tape[a] for a in image.tape_used if a not in written}
-    for a, v in list(cand.items()):
-        if (v >> 28) == 1:                       # a RECV command: its buffer may change
-            nbytes = ((v >> 8) & 31) or 32
-            for i in range((8 * nbytes + 31) // 32):
-                written.add(((v & 0xFF) + i) & 0xFF)
-    return {a: v for a, v in cand.items() if a not in written}
+    """Tape words that keep one value for the whole run, by tape_values: every store,
+    receive and capture of every context bounded (B6 F1). Empty if that cannot be shown.
+    The host is assumed not to write the tape during the run."""
+    T, _ = tape_values(image)
+    return {a: T[a][0][0] for a in image.tape_used if _vone(T[a])}
 
 
 def const_tape_before_stores(image: Image, ctx: int) -> tuple:
@@ -1236,13 +1199,12 @@ def const_tape_before_stores(image: Image, ctx: int) -> tuple:
                 written.add(f["imm"])
     fixed = _fixed_regs(image, ctx)
     pcs = _reach(image, ctx, stop=lambda n, f: n == "STT" and f["rb"] not in fixed)
-    if FIX_F5:
-        # B6 F5: only instructions that no path reaches after such an STT: one inside a loop
-        # is reached before the first STT and again after it
-        stt = [pc for pc in _reach(image, ctx)
-               if (lambda d: d[0] == "STT" and d[1]["rb"] not in fixed)(
-                   _decode(image.words[pc], len(image.words) - 1))]
-        pcs = pcs - _reach(image, ctx, starts=[q for pc in stt for q in _succ_pcs(image, pc)])
+    # B6 F5: only instructions that no path reaches after such an STT: one inside a loop
+    # is reached before the first STT and again after it
+    stt = [pc for pc in _reach(image, ctx)
+           if (lambda d: d[0] == "STT" and d[1]["rb"] not in fixed)(
+               _decode(image.words[pc], len(image.words) - 1))]
+    pcs = pcs - _reach(image, ctx, starts=[q for pc in stt for q in _succ_pcs(image, pc)])
     cand = {a: image.tape[a] for a in image.tape_used if a not in written}
     for a, v in list(cand.items()):
         if (v >> 28) == 1:                       # a RECV command: its buffer may change
@@ -1304,7 +1266,7 @@ def _port_waits(lu: str, fast: bool = False) -> list:
     if lu == "idle":
         return [(0, 0, False)]
     if lu == "armed":
-        return [(0, 0, False), (0, (2 * SLOT if fast and PORT2 else SLOT), True)]
+        return [(0, 0, False), (0, (2 * SLOT if fast else SLOT), True)]
     return [(0, 2 * SLOT, False)]
 
 
@@ -1396,14 +1358,9 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
         if not c.valid():
             flag(pc, "CONFIG", "the configuration at 0x%02x is invalid (sec. 6.6)%s" % (a, how))
             return True
-        if not known and FIX_F1:
+        if not known:
             flag(pc, "CONFIG", "the configuration at 0x%02x is not read as constant: an STT or a "
                                "receive may change it (B6 F1)" % a)
-        if not known:
-            note = (f"CONFIG at pc {pc}: the configuration at 0x{a:02x} is checked at its image "
-                    "value (the block is not read as constant)")
-            if note not in cert.notes:
-                cert.notes.append(note)
         return False
 
     def lu_owned(pc, s, need_cfg):
@@ -1436,7 +1393,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             if i not in live and s.reg[i] != ("top",):
                 s.reg[i] = ("top",)
                 s.z.free(R[i])
-        strict = FIX_F4 and _decode(words[pc], len(words) - 1)[0] == "GETI"
+        strict = _decode(words[pc], len(words) - 1)[0] == "GETI"
         for t in _retire_split(s, strict):
             key = t.key(pc)
             ks = keys_at.setdefault(pc, set())
@@ -1566,8 +1523,8 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             s.zf = None
         elif name == "GETM":
             setreg(f["rd"], ("top",))                # monitor or line unit state
-            if FIX_F6:                               # B6 F6: Z from the value read (sec. 7.8);
-                s.zf = 1 if (f["imm"] <= 2 and not mons) else None   # an unowned monitor reads 0
+            # B6 F6: Z from the value read (sec. 7.8); an unowned monitor reads 0
+            s.zf = 1 if (f["imm"] <= 2 and not mons) else None
         elif name == "LDT":
             base = ("const", 0, 0) if f["rb"] in fixed else s.reg[f["rb"]]
             v = (consts.get((int(base[1]) + f["imm"]) & 0xFF)
@@ -1738,7 +1695,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 continue
             for t in _lu_wait(s):
                 _cl_settle(t, True)                      # (it waited for a running CONFIG)
-                if op == 1 and FIX_F2:                   # B6 F2: its buffer, as the unit sizes it
+                if op == 1:                              # B6 F2: its buffer, as the unit sizes it
                     nw = -(-(256 if t.lng else 8) * (((v >> 8) & 0x1F) or 32) // 32)
                     for i in range(min(nw, 256)):
                         rx_bufs.setdefault(((v & 0xFF) + i) & 0xFF, pc)
@@ -1762,9 +1719,9 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                     src = consts if consts else (early if pc in early_pcs else {})
                     blk = [src.get((a + i) & 0xFF) for i in range(3)]
                     if None in blk:                      # any pin; tx_pins: the image's W0
-                        t.fast = True                    # (B6 prototype: any receiver)
+                        t.fast = True                    # (B6: any receiver)
                         t.lng = True
-                        t.cp = (0xFFFF, (not (image.tape[a] >> 20) & 1) or FIX_F1)
+                        t.cp = (0xFFFF, True)
                         t.z.free(LUE)                    # ext unknown: c+9 .. c+17
                         t.z.constrain(LUE, NOW, 17)
                         t.z.constrain(NOW, LUE, -9)
@@ -1802,7 +1759,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 ext = s.lu != "own"                      # its end comes from the line
                 # a reception stays busy past e until its last word is written, in the
                 # first owner slot after e (sec. 6.6 Finish): up to 4 ticks more
-                tail = ((2 * SLOT if s.fast and TAIL_ON else SLOT) if ext else 0)   # B6 prototype
+                tail = ((2 * SLOT if s.fast else SLOT) if ext else 0)   # B6 F3
                 t = _mark(s.copy())
                 if t.z.constrain(LUE, NOW, -1):          # ended before this GETL
                     _advance(t, 0, tail)                 # (its last write may hold it a slot)
