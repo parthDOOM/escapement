@@ -1,0 +1,51 @@
+# Non-interference with a unit j uses alone (3.4): esc_ni_ind.sby's induction with
+# ESC_NI_UNITS (formal/esc_ni_env.v), in which j may also use the line unit and/or the bus
+# timing monitor when no other context claims it. ni_units.ys and ni_units.vh hold the units'
+# state for the invariant; regenerate them with ni_units.py after an RTL change.
+#   kind:  k-induction, depth 1; the cores' and units' assertions assumed, as esc_ni_ind kind.
+#          boolector: about 6 minutes (bitwuzla about the same); yices, as esc_ni_ind uses, had not
+#          finished the induction step after 3 hours
+#   base:  bmc3 to depth 10 from reset (the invariant holds where the chip goes)
+#   tooth: kind without the assumption that no other context claims the unit: must FAIL
+[tasks]
+kind
+base
+tooth
+
+[options]
+kind: mode prove
+kind: depth 1
+base: mode bmc
+base: depth 10
+tooth: mode prove
+tooth: depth 1
+
+[engines]
+kind: smtbmc boolector
+base: abc bmc3
+tooth: smtbmc boolector
+
+[script]
+kind: read -formal -DFORMAL -DESC_NI -DESC_NI_IND -DESC_NI_UNITS esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v esc_ni_env.v
+base: read -formal -DFORMAL -DESC_NI -DESC_NI_IND -DESC_NI_UNITS esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v esc_ni_env.v
+tooth: read -formal -DFORMAL -DESC_NI -DESC_NI_IND -DESC_NI_UNITS -DESC_NI_UNITS_TOOTH esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v esc_ni_env.v
+prep -top esc_ni_env
+chformal -assert2assume esc_core esc_ctx esc_cap esc_line esc_greg esc_lreg
+flatten
+script ni_units.ys
+memory_nordff
+opt -full
+techmap
+opt -fast
+setundef -anyseq
+
+[files]
+../src/esc_greg.v
+../src/esc_ctx.v
+../src/esc_cap.v
+../src/esc_mon.v
+../src/esc_line.v
+../src/esc_core.v
+esc_ni_env.v
+ni_units.vh
+ni_units.ys

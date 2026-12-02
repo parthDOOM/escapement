@@ -18,6 +18,14 @@
  * read data) or excluded: j does not use the capture unit (CAPT, GETC) or the line unit
  * (LINE, SEND, GETL), whose single instance other contexts may own or configure; the global
  * digest, the first-fault register and the debug reads are not compared.
+ * 3.4 (ESC_NI_UNITS, esc_ni_ind.sby kindu/baseu): j may also use the line unit (u_line) and
+ * the bus timing monitor (u_mon) when no other context claims them: no context other than j
+ * has LINE (with u_line) or MON (with u_mon) in its commit stage during a run, in either
+ * copy. A unit belongs to its first user in a run and no other context can change it (SEND,
+ * LINE OFF/RECV/CRC and GETL fault for a non-owner, and so does a CONFIG while another owns
+ * it; MON by a non-owner faults), so the only way in is the claim. The capture unit stays
+ * excluded: its drain waits for a free tape port, which every context's LDT and STT takes
+ * (11-SEMANTICS 6.5), so its pointer and its overflow depend on the others' timing.
  * SPDX-License-Identifier: Apache-2.0
  */
 `default_nettype none
@@ -52,6 +60,18 @@ module esc_ni_env (
   (* anyconst *) reg [7:0]  pin_od;
   (* anyconst *) reg [7:0]  ctx_page;                 // v2 (S-A)
   (* anyconst *) reg [3:0]  ctx_span;                 // 3.1
+`ifdef ESC_NI_UNITS
+  // 3.4: j may use the line unit (u_line) and/or the monitor (u_mon) that no other context
+  // claims (the header)
+`include "ni_units.vh"
+  (* anyconst *) reg u_line, u_mon;
+  // the units' whole state (flip-flops and latches, and the core registers that belong to
+  // them), tied by ni_units.ys after flatten; widths from ni_units.vh
+  (* keep *) wire [`NI_UNITS_WL-1:0] st_la, st_lb;
+  (* keep *) wire [`NI_UNITS_WM-1:0] st_ma, st_mb;
+`else
+  wire u_line = 1'b0, u_mon = 1'b0;
+`endif
 
   wire [3:0]   jb = 4'd1 << j;
   wire         span_j = ctx_span[j] & ~ctx_enable[j ^ 2'd2];   // 3.1: j spans
@@ -243,9 +263,12 @@ module esc_ni_env (
   // commits, and is read only when the FIFO holds an entry: compared only then
   wire [867:0] ctx_ja = caa[868*j +: 868], ctx_jb = cab[868*j +: 868];
   wire [867:0] ctx_m  = (ctx_ja[829:827] == 3'd0) ? ~({26{1'b1}} << 702) : {868{1'b1}};
+  // j's words: never CAPT (36) or GETC (37); SEND (2D), LINE (3C), GETL (3D) only with
+  // u_line; MON (3E) only with u_mon (3.4)
   function ni_ok_insn(input [31:0] w);
-    ni_ok_insn = w[31:24] != 8'h36 && w[31:24] != 8'h37 && w[31:24] != 8'h2D
-              && w[31:24] != 8'h3C && w[31:24] != 8'h3D && w[31:24] != 8'h3E;
+    ni_ok_insn = w[31:24] != 8'h36 && w[31:24] != 8'h37
+              && (u_line || (w[31:24] != 8'h2D && w[31:24] != 8'h3C && w[31:24] != 8'h3D))
+              && (u_mon || w[31:24] != 8'h3E);
   endfunction
   // v3.2 park fields (esc_core.v f_park)
   wire [1:0] a_nq_e = pka[144:143], b_nq_e = pkb[144:143];
@@ -254,6 +277,21 @@ module esc_ni_env (
   wire [3:0] a_wq1 = pka[139:136], b_wq1 = pkb[139:136], a_wq0 = pka[135:132], b_wq0 = pkb[135:132];
   wire [3:0] a_park = pka[131:128], b_park = pkb[131:128];
   wire [31:0] a_hold_j = pka[32*j +: 32], b_hold_j = pkb[32*j +: 32];
+`ifdef ESC_NI_UNITS
+  // 3.4: the other contexts' side, in both copies: while running, no context other than j has
+  // a LINE (with u_line) or a MON (with u_mon) in its commit stage. Every program of theirs
+  // without those instructions meets it; it is what the host's reload planner checks
+  // (sw/eschost/live.py). (I_LINE = 51, I_MON = 53 in esc_core.v's d_op.) The tooth
+  // (esc_ni_units.sby tooth, ESC_NI_UNITS_TOOTH) drops it, and must fail.
+`ifndef ESC_NI_UNITS_TOOTH
+  always @(*) if (!init) begin
+    if (u_line && a_run && a_p3v && a_cq != j) assume (!a_d_op[51]);
+    if (u_line && b_run && b_p3v && b_cq != j) assume (!b_d_op[51]);
+    if (u_mon  && a_run && a_p3v && a_cq != j) assume (!a_d_op[53]);
+    if (u_mon  && b_run && b_p3v && b_cq != j) assume (!b_d_op[53]);
+  end
+`endif
+`endif
   wire j_p1 = a_run && own(a_sq + 2'd2, pair_on) == j;
   wire j_p2 = a_run && a_nq == j;
   wire j_p3 = a_run && a_cq == j;
@@ -286,8 +324,15 @@ module esc_ni_env (
     if (a_ld_ctx == j) inv_ld: assert (a_ld_v == b_ld_v && (!a_ld_v || a_ld_rd == b_ld_rd));
     inv_ldk:   assert (a_q_ldk[j] == b_q_ldk[j] && (!a_q_ldk[j] || a_q_ld == b_q_ld));
     inv_rs:    assert (a_rs_pend[j] == b_rs_pend[j]);
-    inv_lu:    assert (!(a_lu_owned && a_lu_owner == j) && !(b_lu_owned && b_lu_owner == j));
-    inv_mon:   assert (!a_mon_sel[j] && !b_mon_sel[j]);
+    if (!u_line) inv_lu: assert (!(a_lu_owned && a_lu_owner == j) && !(b_lu_owned && b_lu_owner == j));
+    if (!u_mon)  inv_mon: assert (!a_mon_sel[j] && !b_mon_sel[j]);
+`ifdef ESC_NI_UNITS
+    // 3.4: a unit j may use belongs to j or to no one, and is in the same state in both copies
+    if (u_line) inv_luj: assert ((!a_lu_owned || a_lu_owner == j) && (!b_lu_owned || b_lu_owner == j));
+    if (u_line) inv_lst: assert (st_la == st_lb);
+    if (u_mon)  inv_monj: assert ((a_mon_sel & ~jb) == 4'd0 && (b_mon_sel & ~jb) == 4'd0);
+    if (u_mon)  inv_mst: assert (st_ma == st_mb);
+`endif
     // esc_core's lu_bank lemma without $past (which constrains nothing at an induction's
     // first step): an owned unit in a run either has its owner's bank registered or is
     // loading a CONFIG and drives and releases nothing (lu_mode 1); so its logical pins

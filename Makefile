@@ -30,7 +30,7 @@ help:
 	@echo "formal-quick  formal-bmc and formal-props"
 	@echo "formal-bmc    the bounded core check from reset, one task per assertion group (BMC_JOBS side by side)"
 	@echo "formal-props  cover, ahead, never-late, clock-gate, latch, configuration, live-write grant, line unit, capture unit, waiting-fetch (park) and instruction (isa) proofs"
-	@echo "formal-v2  the v2 proofs: tripwires (esc_core tw), the line and capture units bounded from reset, non-interference (esc_ni_ind kind + base)"
+	@echo "formal-v2  the v2 proofs: tripwires (esc_core tw), the line and capture units bounded from reset, non-interference (esc_ni_ind kind + base; esc_ni_units kind + base, 3.4)"
 	@echo "formal-teeth  known bugs planted one at a time (formal/teeth.sh): each proof they stand for must fail"
 	@echo "equiv      the gate-level netlist is sequentially equivalent to the RTL (yosys, ABC; ~6 min)"
 	@echo "mutation   RTL mutation campaign against the co-simulation (JOBS in parallel)"
@@ -141,7 +141,8 @@ formal-props:
 # the NI environment unpacks the core's formal exports by field width (v3)
 formal-v2:
 	bash formal/export_widths.sh
-	cd formal && $(PYTHON) fcache.py $(SKIP_FLAG) esc_core.sby:tw esc_line.sby:bmc esc_cap.sby:bmc esc_ni_ind.sby:kind esc_ni_ind.sby:base
+	cd formal && $(PYTHON) fcache.py $(SKIP_FLAG) esc_core.sby:tw esc_line.sby:bmc esc_cap.sby:bmc esc_ni_ind.sby:kind esc_ni_ind.sby:base \
+	  esc_ni_units.sby:kind esc_ni_units.sby:base
 
 formal-teeth:
 	bash formal/teeth.sh

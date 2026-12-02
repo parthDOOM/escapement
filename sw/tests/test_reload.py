@@ -189,16 +189,39 @@ def test_plan_reload_checks_pages_configuration_and_certificate():
         plan_reload(old, two_pages(up=0, down=12), 1)  # an EMIT due at its own commit tick
 
 
-@pytest.mark.parametrize("insn", ["CAPT r0", "GETC r0", "MON r0, r1", "GETL r0", "LINE r0"])
-def test_plan_reload_refuses_while_another_context_uses_a_shared_unit(insn):
-    """The non-interference proof covers a context that uses none of the shared units: a
-    reload beside one that can reach a unit's instruction is refused. GETM is allowed, and an
-    unreachable unit instruction does not count."""
+@pytest.mark.parametrize("insn", ["CAPT r0", "GETC r0"])
+def test_plan_reload_refuses_while_another_context_uses_the_capture_unit(insn):
+    """The capture unit's drain shares the tape port with every context's LDT and STT, so the
+    non-interference proof never covers a context that uses it: a reload beside one that can
+    reach CAPT or GETC is refused. GETM is allowed, and an unreachable instruction does not
+    count."""
     from eschost.live import plan_reload
-    with pytest.raises(ValueError, match="shared unit"):
+    with pytest.raises(ValueError, match="capture unit"):
         plan_reload(two_pages(first=f"{insn}\n    "), two_pages(first=f"{insn}\n    ", up=56, down=12), 1)
     for kw in ({"first": "GETM r0, 0\n    "}, {"tail": f"    {insn}\n"}):
         assert plan_reload(two_pages(**kw), two_pages(up=56, down=12, **kw), 1)
+
+
+@pytest.mark.parametrize("insn, claim", [("LINE r0", "LINE r0"), ("GETL r0", "LINE r0"),
+                                         ("MON r0, r1", "MON r0, r1")])
+def test_plan_reload_allows_a_unit_no_other_context_can_claim(insn, claim):
+    """3.4 (B5): a context that uses the line unit or the bus timing monitor is covered by the
+    non-interference proof while no other context can claim that unit. So a reload beside it
+    is allowed unless the reloaded context, in its old program or its new one, can reach the
+    claiming instruction (LINE, MON)."""
+    from escasm import paged
+    from eschost.live import plan_reload
+
+    def image(rival=False, up=24, down=24):
+        a = assemble(PA.format(first=f"{insn}\n    ", tail=""))
+        b = PB.replace("b:  ADDT", f"b:  {claim}\n    ADDT") if rival else PB
+        return paged({0: a, 1: assemble(b.format(up=up, down=down))})
+
+    assert plan_reload(image(), image(up=56, down=12), 1)
+    with pytest.raises(ValueError, match="can claim it"):
+        plan_reload(image(rival=True), image(up=56, down=12), 1)
+    with pytest.raises(ValueError, match="can claim it"):
+        plan_reload(image(), image(rival=True, up=56, down=12), 1)
 
 
 def test_plan_reload_refuses_a_tape_writer_beside_a_tape_reader():

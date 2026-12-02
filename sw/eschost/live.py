@@ -12,8 +12,11 @@ other context or break ctx's own timing:
   from), and with it the proof covers the reload. A program store of one page (256 words)
   is shared by every context, so it can be reloaded only while no other context runs;
   give each context its own page instead (escasm.paged);
-- no other enabled context can reach an instruction of a shared unit (the capture unit, the
-  line unit, the bus timing monitor), the proof's other assumption;
+- no other enabled context can reach an instruction of the capture unit, whose drain shares
+  the tape port with every context's LDT and STT; and one that uses the line unit or the bus
+  timing monitor does so alone: no other context, ctx in its old program or its new one
+  included, can reach that unit's claiming instruction (LINE, MON). These are the proof's
+  other assumptions (3.4: before, any shared unit was refused);
 - no other enabled context reads the tape (LDT) while ctx, in its old program or its new one,
   can write it (STT, or a capture or line-unit reception into the tape): the proof gives both
   copies the same tape read data, so a tape word ctx writes must not be one another context
@@ -28,12 +31,19 @@ from __future__ import annotations
 from escasm import page_view, spans
 from escert import _decode, _reach, analyse
 
-# The instructions of the capture unit, the line unit and the bus timing monitor: a unit
-# belongs to its first user in a run, so a context that uses one can be shaped by another.
-# The non-interference proof assumes none of them in the words of the context it protects
-# (ni_ok_insn in formal/esc_ni_env.v). GETM stays allowed: it reads 0 in a context that
-# owns neither unit.
-SHARED_UNIT_OPS = frozenset({"CAPT", "GETC", "SEND", "LINE", "GETL", "MON"})
+# The capture unit's instructions. Its drain waits for a free tape port, and every context's
+# LDT and STT makes the port busy (11-SEMANTICS §6.5), so a context that uses it sees the
+# others' timing (GETC's pointer, and an overflow): the non-interference proof never covers
+# it (ni_ok_insn in formal/esc_ni_env.v).
+CAPTURE_OPS = frozenset({"CAPT", "GETC"})
+
+# The line unit and the bus timing monitor belong to their first user in a run, and no other
+# context can touch a unit it does not own (§7.7, §7.8). So a context that uses one is covered
+# while no other context can claim it: none can reach the claiming instruction (a CONFIG is a
+# LINE; MON). The proof (esc_ni_env.v, u_line and u_mon) assumes exactly that. GETM stays
+# allowed everywhere: it reads 0 in a context that owns neither unit.
+UNITS = {"line unit": (frozenset({"SEND", "LINE", "GETL"}), "LINE"),
+         "bus timing monitor": (frozenset({"MON"}), "MON")}
 
 # The instructions by which a context puts words into the tape: a store, and the capture unit
 # and the line unit's receiver, which write their records and packets there.
@@ -63,6 +73,8 @@ def plan_reload(running, new, ctx: int) -> list:
         return []
     paged = len(new.words) > 256
     writes = sorted((_ops(running, ctx) | _ops(new, ctx)) & TAPE_WRITE_OPS)
+    all_ops = {m: _ops(running, m) if running.ctx_enable[m] else set() for m in range(4)}
+    new_ops = _ops(new, ctx)
     for k in range(4):
         if k != ctx and running.ctx_enable[k]:
             # the pages k fetches from: its own, and a spanning k's partner's
@@ -75,10 +87,18 @@ def plan_reload(running, new, ctx: int) -> list:
                                  f"from (words {hit[:8]}); give each context its own page, or "
                                  f"load() it while stopped")
             ops = _ops(running, k)
-            units = sorted(ops & SHARED_UNIT_OPS)
-            if units:
-                raise ValueError(f"context {k} uses a shared unit ({', '.join(units)}), which "
-                                 f"the reloaded context could own or configure; load() it while stopped")
+            cap = sorted(ops & CAPTURE_OPS)
+            if cap:
+                raise ValueError(f"context {k} uses the capture unit ({', '.join(cap)}), whose "
+                                 f"tape port every context shares; load() it while stopped")
+            for unit, (uses, claim) in UNITS.items():
+                if not ops & uses:
+                    continue
+                rivals = [m for m in range(4) if m != k and running.ctx_enable[m]
+                          and claim in (all_ops[m] | (new_ops if m == ctx else set()))]
+                if rivals:
+                    raise ValueError(f"context {k} uses the {unit} and context {rivals[0]} can "
+                                     f"claim it ({claim}); load() it while stopped")
             if writes and "LDT" in ops:
                 raise ValueError(f"context {k} reads the tape (LDT) and context {ctx} can write "
                                  f"it ({', '.join(writes)}), so the reload could change what {k} "
