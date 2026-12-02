@@ -88,6 +88,8 @@ poll:
 
 frame:
     POP   r1                 ; payload bytes
+    CMPI  r1, 917            ; over 916: refused, the context stops (HALT) before a store can
+    JNC   refuse             ; reach the configurations (escert proves it)
     MOVI  r0, 0
     STT   r1, r0, SCR
     STT   r0, r0, FB + 11    ; zeros up to byte 60, for padding
@@ -103,7 +105,7 @@ frame:
 ; its high half starts the next.
 store:
     CMP   r0, r1
-    JZ    last
+    JNC   last               ; r0 >= the last word (= when the length is in range)
     POP   r2
     LDSH  r2
     SHL   r2, 16
@@ -182,3 +184,5 @@ long:
     GETL  r2
     ADDT  GAP
     JMP   pulse
+refuse:
+    HALT                     ; a payload over 916: nothing is sent, the host sees the context halted

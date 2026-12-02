@@ -411,20 +411,22 @@ def test_many_counted_loops_fall_back_to_coarse_keys_within_the_state_limit(monk
     counted loops: eth_tx with its frame branch inverted (a firmware mutant) passed the
     60,000-state limit that way, where coarse keys certify it; certify() then analyses again
     with coarse keys. escert's later precision (constants every key holds, Z in the coarse
-    key) brought the long keys down to 17,143 states, so the limit is set to 10,000 here,
-    between the two analyses, to keep the fallback exercised on the same program."""
+    key) brought the long keys down to 17,143 states; B6's soundness fixes (the receive tail,
+    GETI's edge, eth_tx's length check) raise them to 43,718 and the coarse keys to 11,067,
+    so the limit is set to 20,000 here, between the two analyses, to keep the fallback
+    exercised on the same program."""
     import escert
     src = (FW / "eth_tx.asm").read_text()
     assert src.count("    JNZ   frame\n") == 1
     image = assemble(src.replace("    JNZ   frame\n", "    JZ    frame\n"), base_dir=FW)
     real = escert.analyse
     monkeypatch.setattr(escert, "analyse", lambda im, k, max_states=60_000, keys_lc=None:
-                        real(im, k, max_states=10_000, keys_lc=keys_lc))
+                        real(im, k, max_states=20_000, keys_lc=keys_lc))
     (first,) = [escert.analyse(image, k) for k, en in enumerate(image.ctx_enable) if en]
     assert [f.kind for f in first.findings] == ["UNBOUNDED"]
     (c,) = escert.certify(image)
-    assert c.status == "CHECKED" and c.states == 3911, str(c)
-    assert real(image, 0).states == 17143                  # the default limit: long keys
+    assert c.status == "CHECKED" and c.states == 11067, str(c)
+    assert real(image, 0).states == 43718                  # the default limit: long keys
 
 
 LOOP_SEEDS = int(os.environ.get("ESCERT_LOOP_SEEDS", "60"))
@@ -835,17 +837,28 @@ def test_a_configuration_on_pins_not_owned_faults_owner(w0, bad):
     assert ("OWNER" in kinds, sub == 2) == (bad, bad), (kinds, sub)
 
 
-def test_a_configuration_not_read_as_constant_is_checked_at_its_image_value():
-    """An STT may rewrite the block, so it is not a constant: escert checks the image's
-    words and says so in a note (an invalid image value is flagged)."""
-    body = " MOVI r1, 0x10\n MOVHI r1, 0x80\n STT r1, r3, 0xF1\n ADDT 0xFFFFFF\n GETL r1\n HALT\n"
+@pytest.mark.parametrize("addr,lo,status", [
+    ("0xF1", "0x11", "POSSIBLE"),     # a word of the block, a new value: not a constant
+    ("0xD1", "0x11", "CHECKED"),      # the store's address is bounded outside the block
+    ("0xF1", "0x10", "CHECKED"),      # the word's own value: it holds one value all run
+])
+def test_a_configuration_a_store_may_change_is_a_finding_not_its_image_value(addr, lo, status):
+    """A CONFIG block an STT may change is not a constant, and escert does not check it at
+    its image value (B6 F1: that certified programs whose stores overwrite the block). The
+    tape pass bounds every store's address and every word's values over the run: a store
+    that cannot reach the block, or writes the value the word already holds, leaves it
+    constant. An invalid image value is still a finding."""
+    body = (f" MOVI r1, {lo}\n MOVHI r1, 0x80\n STT r1, r3, {addr}\n ADDT 0xFFFFFF\n GETL r1\n"
+            " LDT r0, r3, 0xE0\n LINE r0\n ADDT 0xFFFFFF\n GETL r1\n HALT\n")
     src = LU_PRE.format(w0=NRZ_W0, w1=NRZ_W1, w2=CRC16_W2, send=0x0800) + body
     c = certify(assemble(src))[0]
-    assert not any(f.kind in ("CONFIG", "OWNER") for f in c.findings), str(c)
-    assert any("image value" in n for n in c.notes), c.notes
+    assert c.status == status, str(c)
+    config = sorted(f.pc for f in c.findings if f.kind == "CONFIG")
+    assert config == ([1, 8] if status == "POSSIBLE" else []), str(c)
+    assert all("not read as constant" in f.note for f in c.findings), str(c)
     bad = LU_PRE.format(w0=NRZ_W0, w1=7 | 4 << 20, w2=CRC16_W2, send=0x0800) + body
     c = certify(assemble(bad))[0]
-    assert any(f.kind == "CONFIG" and "image value" in f.note for f in c.findings), str(c)
+    assert c.status == "POSSIBLE" and any(f.kind == "CONFIG" for f in c.findings), str(c)
 
 
 def lu_switch_case(body):

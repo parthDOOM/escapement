@@ -81,6 +81,16 @@ from escasm import Image, load_isa, page_view
 ISA = load_isa()
 INF = float("inf")
 SLOT = 4
+# B6 prototype (v3.4 receive tail): PORT2 also widens the owner's tape wait while armed
+PORT2 = True
+TAIL_ON = True    # F3: the receive tail, 2 slots after a fast configuration
+# B6 prototypes of the other fixes (each can be turned off to measure it alone)
+FIX_F1B = True    # constants from tape_values: bounded store addresses (F1 option b)
+FIX_F1 = True     # a CONFIG block not read as constant: POSSIBLE, not its image value
+FIX_F2 = True     # a RECV whose buffer covers words read as constants: POSSIBLE (TAPE)
+FIX_F5 = True     # early constants only where no path comes after an STT of unfixed address
+FIX_F6 = True     # GETM writes Z (sec. 7.8): not kept across it
+FIX_F4 = True     # GETI waits for a SAMPLE retiring at its commit edge (sec. 7.3)
 HALF = 1 << 31
 WIDEN_AFTER = 4
 WIDEN_AFTER_LINE = 32       # line unit contexts: reply bounds meet at loops entered from many
@@ -229,23 +239,28 @@ class St:
     cl: tuple = (0, True)            # the configuration in force (sec. 6.6): (pins it may
                                      # claim, whether it may lack tx_pins)
     cp: Optional[tuple] = None       # a CONFIG's, in force from its completion at lue
+    lng: bool = False                # B6 prototype F2: a long-receive configuration may be in force
+    fast: bool = False               # B6 prototype: a configuration that receives fast (ext,
+                                     # cell decoder or external clock) may be in force: a
+                                     # receive may end within 3 ticks of a completed word, and
+                                     # its last two words are written in two owner slots (v3.4)
 
     def copy(self) -> "St":
         return St(self.z.copy(), list(self.reg), list(self.fifo), self.lc, self.zf,
                   self.lr, self.lee, self.lu, self.stale, self.zrx, self.rxne, self.cf,
-                  self.cl, self.cp)
+                  self.cl, self.cp, self.lng, self.fast)
 
     def key(self, pc: int):
         consts = tuple(r if (r[0] == "const" and r[1] == r[2]) else (r[0],) for r in self.reg)
         return (pc, self.lc, self.zf, tuple(k for _, k in self.fifo), consts, self.lee,
-                self.lu, self.stale, self.zrx, self.rxne, self.cf, self.cl, self.cp)
+                self.lu, self.stale, self.zrx, self.rxne, self.cf, self.cl, self.cp, self.lng, self.fast)
 
     def coarse_key(self, pc: int):
         # without the loop counter, but with Z: three values at most, and a state whose Z
         # chose a branch (a GETL that saw a reception end, tmr its end) must not take the
         # other one
         return (pc, self.zf, tuple(k for _, k in self.fifo), self.lee, self.lu, self.stale,
-                self.cf, self.cl, self.cp)
+                self.cf, self.cl, self.cp, self.lng, self.fast)
 
     def free_slot(self) -> int:
         used = {s for s, _ in self.fifo}
@@ -278,7 +293,8 @@ def join_st(a: St, b: St, widen: bool) -> St:
               a.zrx and b.zrx, a.rxne and b.rxne, a.cf,        # (cf, cl, cp are in both keys)
               _cl_join(a.cl, b.cl),
               None if a.cp is None and b.cp is None else
-              _cl_join(a.cl if a.cp is None else a.cp, b.cl if b.cp is None else b.cp))
+              _cl_join(a.cl if a.cp is None else a.cp, b.cl if b.cp is None else b.cp),
+              a.lng or b.lng, a.fast or b.fast)
 
 
 def _cl_join(a: tuple, b: tuple) -> tuple:
@@ -455,9 +471,11 @@ def timing_regs(image: Image) -> set:
     return rel
 
 
-def _retire_split(s: St) -> list[St]:
+def _retire_split(s: St, strict: bool = False) -> list[St]:
     """States at a commit with every queued entry either surely in Q (deadline >= now+1)
-    or retired (deadline <= now). Entries are ordered, so the queued ones are a suffix."""
+    or retired (deadline <= now). Entries are ordered, so the queued ones are a suffix.
+    strict (B6 prototype F4, for a GETI): an entry retiring at E_now is still in the FIFO
+    during the commit cycle (sec. 7.3), so only deadline <= now - 1 has retired."""
     out = []
     n = len(s.fifo)
     for k in range(n + 1):                  # the first k entries have retired
@@ -465,9 +483,9 @@ def _retire_split(s: St) -> list[St]:
         ok = True
         for idx, (slot, _) in enumerate(t.fifo):
             if idx < k:
-                ok = t.z.constrain(slot, NOW, 0)        # f - now <= 0
+                ok = t.z.constrain(slot, NOW, -1 if strict else 0)   # f - now <= 0
             else:
-                ok = t.z.constrain(NOW, slot, -1)       # now - f <= -1
+                ok = t.z.constrain(NOW, slot, 0 if strict else -1)   # now - f <= -1
             if not ok:
                 break
         if ok:
@@ -509,7 +527,18 @@ def _writes(name: str, f: dict) -> Optional[int]:
     return f.get("rd")
 
 
-def _reach(image: Image, ctx: int, stop=None) -> set:
+def _succ_pcs(image: Image, pc: int) -> list:
+    """B6 F5: the successors of one instruction (RET: every CALL's return address)."""
+    name, f = _decode(image.words[pc], len(image.words) - 1)
+    if name is None or name == "HALT":
+        return []
+    if name == "RET":
+        return [q + 1 for q, w in enumerate(image.words)
+                if _decode(w, len(image.words) - 1)[0] == "CALL"]
+    return [q for q in _succ(image.words, pc, name, f, []) if q is not None]
+
+
+def _reach(image: Image, ctx: int, stop=None, starts=None) -> set:
     """Instructions reachable in the control-flow graph (every branch both ways, RET to
     every CALL's return address). With `stop(name, f)`, instructions after one that stops
     are not followed (the stopping instruction itself is reached). Within the
@@ -517,7 +546,7 @@ def _reach(image: Image, ctx: int, stop=None) -> set:
     image = page_view(image, ctx)
     rets = {pc + 1 for pc, w in enumerate(image.words)
             if _decode(w, len(image.words) - 1)[0] == "CALL"}
-    seen, todo = set(), [image.entry_pcs[ctx]]
+    seen, todo = set(), ([image.entry_pcs[ctx]] if starts is None else list(starts))
     while todo:
         pc = todo.pop()
         if pc in seen or not 0 <= pc < len(image.words):
@@ -630,12 +659,540 @@ def _fixed_regs(image: Image, ctx: int) -> set:
     return {r for r in range(4) if r not in written}
 
 
+# --------------------------------------------------------------------------- tape values (B6 F1(b))
+#
+# A sound bound on what every tape word can hold during a run, so that a word read as a
+# constant (a CONFIG block, a table) is one that no STT, receive or capture of any context can
+# change. A value is a set of unsigned 32-bit numbers kept as at most VSETS disjoint intervals.
+# r0..r3 and sh are tracked at every reachable instruction of every enabled context, with the
+# loop counter exact up to LC_EXACT (counted loops unroll), Z when it is known (a branch on it
+# takes one way), a subroutine apart per call site (the link register), and a compare's
+# operands narrowed on the branch after it (C after CMP/CMPI is the unsigned borrow a < b, Z
+# equality). Each tape word has one value for the whole run (flow-insensitive: a load sees any
+# value the word ever holds); registers and tape are computed together to a fixpoint. Mailbox
+# words, pins, the clock and status reads can be anything. The host does not write the tape
+# during the run (escert's contract), so the image value is where each word starts. An address
+# is (base + imm) mod 256. A receive covers its buffer (8n words, 256n with a configuration that
+# may be `long`; an operand not known: every word), a capture unit any word.
+
+M32_ = 0xFFFFFFFF
+FULL = ((0, M32_),)
+# the instructions that write Z, as the ISS has them (sec. 7.1, 7.8): STSH does not; GETM does
+_ZW_ISS = {"ADD", "ADDI", "AND", "CMP", "CMPI", "GETC", "GETI", "GETL", "GETM", "GETP", "GETX", "MOV",
+           "MOVHI", "MOVI", "OR", "RXREADY", "SEND", "SHL", "SHR", "SUB", "TSTI", "TXREADY", "WAITP",
+           "XOR"}
+VSETS = 4                   # intervals kept per value
+LC_EXACT = 64               # loop counts kept exact up to this (DJNZ loops unroll)
+JOIN_LIMIT = 300            # past this many growing joins at one node, a value goes to FULL
+TAPE_ROUNDS = 200           # rounds (all contexts) before giving up: nothing constant
+TAPE_STEPS = 4_000_000      # instructions interpreted in all, before giving up (the same)
+TAPE_USED = [0]             # (diagnostics) steps the last tape_values took
+DEBUG_STATES: dict = {}     # (diagnostics) k -> node states of the last round
+STT_SITES: dict = {}        # (diagnostics) (k, pc) -> (base, imm, words reached)
+
+
+def _vnorm(iv) -> tuple:
+    """Sorted, merged, at most VSETS intervals (the closest merged first)."""
+    iv = sorted((max(0, a), min(M32_, b)) for a, b in iv if a <= b and a <= M32_ and b >= 0)
+    out = []
+    for a, b in iv:
+        if out and a <= out[-1][1] + 1:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        else:
+            out.append((a, b))
+    while len(out) > VSETS:
+        gaps = [(out[i + 1][0] - out[i][1], i) for i in range(len(out) - 1)]
+        _, i = min(gaps)
+        out[i:i + 2] = [(out[i][0], out[i + 1][1])]
+    return tuple(out)
+
+
+def _vc(c):
+    return ((c, c),)
+
+
+def _vj(a, b):
+    return _vnorm(a + b)
+
+
+def _vlo(v):
+    return v[0][0]
+
+
+def _vhi(v):
+    return v[-1][1]
+
+
+def _vone(v):
+    return len(v) == 1 and v[0][0] == v[0][1]
+
+
+def _vmap(v, fn):
+    """Apply fn(lo, hi) -> (lo, hi) or None (None: the whole range) to every interval."""
+    out = []
+    for a, b in v:
+        r = fn(a, b)
+        if r is None:
+            return FULL
+        out.append(r)
+    return _vnorm(out)
+
+
+def _vadd(a, b):
+    out = []
+    for x in a:
+        for y in b:
+            if x[1] + y[1] > M32_:
+                return FULL
+            out.append((x[0] + y[0], x[1] + y[1]))
+    return _vnorm(out)
+
+
+def _vsub(a, b):
+    out = []
+    for x in a:
+        for y in b:
+            if x[0] - y[1] < 0:
+                return FULL
+            out.append((x[0] - y[1], x[1] - y[0]))
+    return _vnorm(out)
+
+
+def _vbits(a, b):
+    """AND (lo 0, hi the smaller top), OR/XOR (0 .. all ones below the larger top)."""
+    return lambda op: (((0, min(_vhi(a), _vhi(b))),) if op == "AND" else
+                       ((0, (1 << max(_vhi(a), _vhi(b)).bit_length()) - 1),))
+
+
+def _addrs(base, imm):
+    out = set()
+    for a, b in base:
+        if b - a >= 255:
+            return range(256)
+        out |= {(v + imm) & 0xFF for v in range(a, b + 1)}
+    return sorted(out)
+
+
+def _vrefine(A, B, cond):
+    """(A', B') narrowed by A cond B (lt, ge, eq, ne), or None if no pair satisfies it."""
+    if cond == "lt":
+        A = _vnorm([(a, min(b, _vhi(B) - 1)) for a, b in A])
+        B = _vnorm([(max(a, _vlo(A) + 1), b) for a, b in B]) if A else ()
+    elif cond == "ge":
+        A = _vnorm([(max(a, _vlo(B)), b) for a, b in A])
+        B = _vnorm([(a, min(b, _vhi(A))) for a, b in B]) if A else ()
+    elif cond == "eq":
+        both = _vnorm([(max(x[0], y[0]), min(x[1], y[1])) for x in A for y in B])
+        A = B = both
+    else:                                               # ne: a single value is cut out
+        if _vone(B):
+            c = B[0][0]
+            A = _vnorm([p for a, b in A for p in ((a, min(b, c - 1)), (max(a, c + 1), b))])
+        if _vone(A):
+            c = A[0][0]
+            B = _vnorm([p for a, b in B for p in ((a, min(b, c - 1)), (max(a, c + 1), b))])
+    if not A or not B:
+        return None
+    return A, B
+
+
+def _tape_key(image):
+    return (tuple(image.words), tuple(image.tape), tuple(image.ctx_enable), tuple(image.entry_pcs),
+            tuple(getattr(image, "ctx_page", ())), tuple(getattr(image, "ctx_pair", ())),
+            tuple(getattr(image, "ctx_span", ())))
+
+
+_TAPE_CACHE: dict = {}
+
+
+def tape_values(image: Image) -> tuple:
+    """(T, W): T[a] the values word a can hold during a run (intervals), W the words a store,
+    a receive or a capture may write. Sound over-approximation (see the section comment).
+
+    Relations: besides each value, a context's state holds difference bounds x - y <= c
+    between r0..r3, sh and the tape words only that context writes, each by stores of one fixed
+    address ("own words", read and written flow-sensitively in that context). A branch on a
+    compare adds them (a != b with a <= b known gives a <= b - 1), and they narrow the values
+    (a pointer that stops when it meets a bound kept in the tape stays below that bound).
+    Which words are a context's own is assumed, then checked against every store, receive and
+    capture of every context once the values are known; a word that fails is dropped and the
+    whole computation runs again (each round only drops words, so it ends)."""
+    key = _tape_key(image)
+    if key in _TAPE_CACHE:
+        return _TAPE_CACHE[key]
+    views = [(k, page_view(image, k)) for k, en in enumerate(image.ctx_enable) if en]
+    own = {k: set() for k, _ in views}
+    budget = [TAPE_STEPS]                                  # shared by every round below
+    T, W, sites, ok = _tape_round(image, views, own, budget)   # no own words: the candidates are the
+    if ok:                                                 # words of one-address stores
+        own = {k: {a for (kk, _pc, kind), ad in sites.items() if kk == k and kind == "stt1"
+                   for a in ad} for k, _ in views}
+    for _attempt in range(64):
+        if not ok:
+            break
+        T, W, sites, ok = _tape_round(image, views, own, budget)
+        if not ok:
+            break
+        # check the own words: no other store (another context, a store of more than one
+        # address), receive or capture may write them
+        bad = False
+        for k, _ in views:
+            mine = own[k] if own[k] is not None else set()
+            for a in list(mine):
+                for (kk, pc, kind), ad in sites.items():
+                    if a in ad and not (kk == k and kind == "stt1"):
+                        mine.discard(a)
+                        bad = True
+                        break
+            own[k] = mine
+        if not bad:
+            break
+    else:
+        ok = False
+    if not ok:                                             # (no fixpoint in the budget: nothing is
+        T, W = [FULL] * 256, set(range(256))               # constant, sound and cheap)
+    TAPE_USED[0] = TAPE_STEPS - budget[0]
+    _TAPE_CACHE[key] = (T, W)
+    return T, W
+
+
+def _tape_round(image, views, own, budget):
+    """One computation of the tape values with the given own words (see tape_values).
+    (T, W, sites, ok): sites (k, pc, kind) -> the words each store ("stt1": one fixed
+    address; "stt"), receive or capture may write."""
+    T = [_vc(image.tape[a] & M32_) for a in range(256)]
+    W: set = set()
+    sites: dict = {}
+    tcount = [0] * 256
+    longflag = [False]
+
+    owner = {a: k for k, ws in own.items() for a in ws}
+
+    def write(addrs, val, k=None, one=False):
+        """A write of val into addrs by context k (one: a store of one fixed address). An own
+        word takes only its owner's one-address stores: under the assumption tape_values
+        checks afterwards, nothing else reaches it (the others are in `sites` for the check)."""
+        changed = False
+        for a in addrs:
+            W.add(a)
+            if a in owner and not (one and owner[a] == k):
+                continue
+            n = _vj(T[a], val)
+            if n != T[a]:
+                tcount[a] += 1
+                T[a] = n if tcount[a] < 64 else FULL
+                changed = True
+        return changed
+
+    def run_ctx(k, view):
+        words = view.words
+        last = len(words) - 1
+        code = {}
+        entry = view.entry_pcs[k]
+        mine = sorted(own[k])
+        tix = {a: 5 + i for i, a in enumerate(mine)}  # value index of an own word
+        nv = 5 + len(mine)
+        # an own word starts with any value it can hold (a context may be restarted)
+        init_vals = (_vc(0),) * 5 + tuple(T[a] for a in mine)
+        init = (init_vals, None, frozenset({0}), 0, ())
+        start = (entry, 0, 0, init[2])
+        state = {start: init}
+        joins: dict = {}
+        work = [start]
+        changed_tape = False
+
+        def bound(vals, x, y):                      # x - y <= bound from the values alone
+            return _vhi(vals[x]) - _vlo(vals[y])
+
+        def narrow(vals, D):
+            """Values narrowed by the relations; None if they contradict."""
+            vals = list(vals)
+            for (x, y), c in D:
+                hx = min(_vhi(vals[x]), _vhi(vals[y]) + c)
+                ly = max(_vlo(vals[y]), _vlo(vals[x]) - c)
+                vals[x] = _vnorm([(a, min(b, hx)) for a, b in vals[x]])
+                vals[y] = _vnorm([(max(a, ly), b) for a, b in vals[y]])
+                if not vals[x] or not vals[y]:
+                    return None
+            return vals
+
+        def dset(D, x, y, c):
+            """Add x - y <= c and close (as Zone.constrain): z - w <= (z - x) + c + (y - w)."""
+            d = dict(D)
+            if (x, y) in d and d[(x, y)] <= c:
+                return D
+            d[(x, y)] = c
+            vs = {u for p in d for u in p}
+            into = {z: d[(z, x)] for z in vs if (z, x) in d}
+            into[x] = 0
+            outof = {w: d[(y, w)] for w in vs if (y, w) in d}
+            outof[y] = 0
+            for z, e1 in into.items():
+                for w, e2 in outof.items():
+                    e = e1 + c + e2
+                    if z == w:
+                        if e < 0:
+                            return None
+                        continue
+                    if (z, w) not in d or e < d[(z, w)]:
+                        d[(z, w)] = e
+            return tuple(sorted(d.items()))
+
+        def dforget(D, x):
+            return tuple((p, c) for p, c in D if x not in p)
+
+        def dassign(D, x, y, c):
+            """x := y + c (y != x)."""
+            d = dforget(D, x)
+            add = [((x, z), e + c) for (yy, z), e in d if yy == y] + \
+                  [((z, x), e - c) for (z, yy), e in d if yy == y] + [((x, y), c), ((y, x), -c)]
+            return tuple(sorted(dict(list(d) + add).items()))
+
+        def dshift(D, x, lo, hi):
+            """x := x + v, v in [lo, hi]."""
+            out = []
+            for (a, b), e in D:
+                if a == x:
+                    out.append(((a, b), e + hi))
+                elif b == x:
+                    out.append(((a, b), e - lo))
+                else:
+                    out.append(((a, b), e))
+            return tuple(sorted(out))
+
+        while work:
+            budget[0] -= 1
+            if budget[0] < 0:
+                raise _TapeBudget()
+            node = work.pop()
+            pc, lc = node[0], node[1]
+            if not 0 <= pc < len(words):
+                continue
+            vals0, fact, lr, zf, D = state[node]
+            if pc not in code:
+                code[pc] = _decode(words[pc], last)
+            name, f = code[pc]
+            if name is None or name == "HALT":
+                continue
+            v = list(vals0)
+
+            def setv(i, val, Dn):
+                v[i] = val if val else FULL
+                return dforget(Dn, i)
+
+            nf = None
+            if name == "MOVI":
+                D = setv(f["rd"], _vc(f["imm"]), D)
+            elif name == "MOVHI":
+                a = v[f["rd"]]
+                D = setv(f["rd"], _vc((f["imm"] << 16) | (a[0][0] & 0xFFFF)) if _vone(a)
+                         else ((f["imm"] << 16, (f["imm"] << 16) | 0xFFFF),), D)
+            elif name == "MOV":
+                if f["rd"] != f["rs"]:
+                    v[f["rd"]] = v[f["rs"]]
+                    D = dassign(D, f["rd"], f["rs"], 0)
+            elif name in ("ADD", "ADDI"):
+                rd = f["rd"]
+                b = _vc(f["imm"]) if name == "ADDI" else v[f["rs"]]
+                nvl = _vadd(v[rd], b)
+                if nvl == FULL:                         # (it may wrap: relations go)
+                    D = setv(rd, nvl, D)
+                elif name == "ADD" and f["rs"] == rd:
+                    D = setv(rd, nvl, D)
+                else:
+                    v[rd] = nvl
+                    D = dshift(D, rd, _vlo(b), _vhi(b))
+            elif name == "SUB":
+                D = setv(f["rd"], _vsub(v[f["rd"]], v[f["rs"]]), D)
+            elif name in ("AND", "OR", "XOR"):
+                D = setv(f["rd"], _vbits(v[f["rd"]], v[f["rs"]])(name), D)
+            elif name == "SHL":
+                n = f["n"]
+                D = setv(f["rd"], _vmap(v[f["rd"]], lambda a, b: (a << n, b << n) if (b << n) <= M32_ else None), D)
+            elif name == "SHR":
+                n = f["n"]
+                D = setv(f["rd"], _vmap(v[f["rd"]], lambda a, b: (a >> n, b >> n)), D)
+            elif name == "STSH":
+                v[f["rd"]] = v[4]
+                D = dassign(D, f["rd"], 4, 0)
+            elif name == "LDSH":
+                v[4] = v[f["rs"]]
+                D = dassign(D, 4, f["rs"], 0)
+            elif name in ("CMP", "CMPI"):
+                nf = (f["rd"], ("i", f["imm"]) if name == "CMPI" else ("r", f["rs"]))
+            elif name == "LDT":
+                ad = _addrs(v[f["rb"]], f["imm"])
+                if len(ad) == 1 and ad[0] in tix:      # (the address is taken before ra changes)
+                    v[f["ra"]] = v[tix[ad[0]]]
+                    D = dassign(D, f["ra"], tix[ad[0]], 0)
+                else:
+                    val = None
+                    for a in ad:
+                        x = v[tix[a]] if a in tix else T[a]
+                        val = x if val is None else _vj(val, x)
+                    D = setv(f["ra"], val, D)
+            elif name == "STT":
+                ad = _addrs(v[f["rb"]], f["imm"])
+                one = len(ad) == 1 and _vone(v[f["rb"]])
+                sites.setdefault((k, pc, "stt1" if one else "stt"), set()).update(ad)
+                STT_SITES[(k, pc)] = (v[f["rb"]], f["imm"], len(ad))
+                changed_tape |= write(ad, v[f["ra"]], k, one)
+                if one and ad[0] in tix:
+                    i = tix[ad[0]]
+                    v[i] = v[f["ra"]]
+                    D = dassign(D, i, f["ra"], 0)
+            elif name == "LINE":
+                op = v[f["rs"]]
+                ops = {o for x0, x1 in op for o in range(x0 >> 28, (x1 >> 28) + 1)}
+                if 3 in ops:
+                    blocks = [op[0][0] & 0xFF] if _vone(op) else range(256)
+                    for a in blocks:
+                        w2, w4 = T[(a + 2) & 0xFF], T[(a + 4) & 0xFF]
+                        ext = not (_vone(w2) and not (w2[0][0] >> 25) & 1)
+                        lng = not (_vone(w4) and not (w4[0][0] >> 25) & 1)
+                        if ext and lng and not longflag[0]:
+                            longflag[0] = True
+                            changed_tape = True
+                if 1 in ops:
+                    if _vone(op):
+                        n = ((op[0][0] >> 8) & 0x1F) or 32
+                        nw = min(256, -(-(256 if longflag[0] else 8) * n // 32))
+                        buf = [((op[0][0] & 0xFF) + i) & 0xFF for i in range(nw)]
+                    else:
+                        buf = list(range(256))
+                    sites.setdefault((k, pc, "recv"), set()).update(buf)
+                    changed_tape |= write(buf, FULL)
+            elif name == "CAPT":
+                sites[(k, pc, "capt")] = set(range(256))
+                changed_tape |= write(range(256), FULL)
+            elif name in ("POP", "GETP", "GETI", "GETX", "GETC", "GETM", "GETL", "RDTIME"):
+                D = setv(f["rd"], FULL, D)
+            elif name in ("JZ", "JNZ", "JC", "JNC", "JMP", "CALL", "RET", "DJNZ", "LDLC", "NOP"):
+                nf = fact
+            if name in _ZW_ISS:
+                if name in ("CMP", "CMPI"):
+                    a = vals0[f["rd"]]
+                    b = _vc(f["imm"]) if name == "CMPI" else vals0[f["rs"]]
+                    zf = (int(a[0][0] == b[0][0]) if _vone(a) and _vone(b) else
+                          0 if not _vrefine(a, b, "eq") else None)
+                elif name in ("MOVI", "MOVHI", "MOV", "ADD", "SUB", "ADDI", "AND", "OR", "XOR",
+                              "SHL", "SHR") and "rd" in f:
+                    x = v[f["rd"]]
+                    zf = int(x[0][0] == 0) if _vone(x) else (0 if _vlo(x) > 0 else None)
+                else:
+                    zf = None
+            succ = _succ(words, pc, name, f, sorted(lr))
+            if name == "CALL":
+                lr = frozenset({pc + 1})
+            if name in ("JZ", "JNZ") and zf is not None and f["target"] != pc + 1:
+                succ = [f["target"]] if zf == (name == "JZ") else [pc + 1]
+            nlc = lc
+            if name == "LDLC":
+                nlc = f["imm"] if f["imm"] <= LC_EXACT else None
+            elif name == "DJNZ" and lc is not None:
+                nlc = (lc - 1) & 0xFFFF
+                succ = [f["target"]] if nlc else [pc + 1]
+            for q in succ:
+                vv, DD = list(v), D
+                if name in ("JZ", "JNZ", "JC", "JNC") and fact is not None and f["target"] != pc + 1:
+                    cond = {"JZ": "eq", "JNZ": "ne", "JC": "lt", "JNC": "ge"}[name]
+                    if q != f["target"]:
+                        cond = {"eq": "ne", "ne": "eq", "lt": "ge", "ge": "lt"}[cond]
+                    ia, (kb, b) = fact
+                    got = _vrefine(vv[ia], vv[b] if kb == "r" else _vc(b), cond)
+                    if got is None:
+                        continue
+                    vv[ia] = got[0]
+                    if kb == "r" and b != ia:
+                        vv[b] = got[1]
+                        dab = dict(DD).get((ia, b), bound(vv, ia, b))
+                        dba = dict(DD).get((b, ia), bound(vv, b, ia))
+                        if cond == "eq":
+                            DD = dset(DD, ia, b, 0)
+                            DD = DD if DD is None else dset(DD, b, ia, 0)
+                        elif cond == "lt":
+                            DD = dset(DD, ia, b, -1)
+                        elif cond == "ge":
+                            DD = dset(DD, b, ia, 0)
+                        else:                               # ne: <= becomes <
+                            if dab <= 0:
+                                DD = dset(DD, ia, b, -1)
+                            if DD is not None and dba <= 0:
+                                DD = dset(DD, b, ia, -1)
+                        if DD is None:
+                            continue
+                        vv = narrow(vv, DD)
+                        if vv is None:
+                            continue
+                if not 0 <= q < len(words):
+                    continue
+                ns = (tuple(vv), nf, lr, zf, DD)
+                qn = (q, nlc, zf, lr)
+                old = state.get(qn)
+                if old is None:
+                    state[qn] = ns
+                    work.append(qn)
+                    continue
+                ov, nvv = old[0], ns[0]
+                jv = tuple(_vj(ov[i], nvv[i]) for i in range(nv))
+                # relations: those both sides imply (a missing one from the values alone)
+                od, ndd = dict(old[4]), dict(ns[4])
+                jd = []
+                for p in set(od) | set(ndd):
+                    c = max(od.get(p, bound(ov, *p)), ndd.get(p, bound(nvv, *p)))
+                    if c < M32_:
+                        jd.append((p, c))
+                nj = (jv, old[1] if old[1] == ns[1] else None, old[2] | ns[2], old[3],
+                      tuple(sorted(jd)))
+                if nj != old:
+                    cnt = joins.setdefault(qn, [0] * (nv + 1))  # widening, per value: one that
+                    wv = list(jv)                               # grew more than JOIN_LIMIT times
+                    for i in range(nv):                         # at this node is FULL
+                        if jv[i] != ov[i]:
+                            cnt[i] += 1
+                            if cnt[i] > JOIN_LIMIT:
+                                wv[i] = FULL
+                    rel = nj[4]
+                    if nj[4] != old[4]:
+                        cnt[nv] += 1
+                        if cnt[nv] > JOIN_LIMIT:                # relations still loosening: the
+                            rel = tuple((p, c) for p, c in nj[4] if od.get(p) == c)   # stable ones
+                    nj = (tuple(wv), nj[1], nj[2], nj[3], rel)
+                    if nj == old:
+                        continue
+                    state[qn] = nj
+                    work.append(qn)
+        DEBUG_STATES[k] = state
+        return changed_tape
+
+    try:
+        for _ in range(TAPE_ROUNDS):
+            changed = False
+            for k, view in views:
+                changed |= run_ctx(k, view)
+            if not changed:
+                return T, W, sites, True
+    except _TapeBudget:
+        pass
+    return T, W, sites, False
+
+
+class _TapeBudget(Exception):
+    """tape_values ran out of steps (TAPE_STEPS)."""
+
+
+
 def const_tape(image: Image) -> dict:
     """Tape words that keep their image value for the whole run: set by .tape, never the
     target of an STT (every STT's base register must be fixed, so its address is its
     immediate), outside every receive buffer a constant RECV word names, and with no
     capture unit in use. Empty if any of that cannot be shown. The host is assumed not
-    to write the tape during the run."""
+    to write the tape during the run.
+    B6 F1(b): with FIX_F1B, the words whose value over the whole run is one value by
+    tape_values (every store, receive and capture of every context bounded), instead."""
+    if FIX_F1B:
+        T, _ = tape_values(image)
+        return {a: T[a][0][0] for a in image.tape_used if _vone(T[a])}
     written: set = set()
     for k, en in enumerate(image.ctx_enable):
         if not en:
@@ -679,6 +1236,13 @@ def const_tape_before_stores(image: Image, ctx: int) -> tuple:
                 written.add(f["imm"])
     fixed = _fixed_regs(image, ctx)
     pcs = _reach(image, ctx, stop=lambda n, f: n == "STT" and f["rb"] not in fixed)
+    if FIX_F5:
+        # B6 F5: only instructions that no path reaches after such an STT: one inside a loop
+        # is reached before the first STT and again after it
+        stt = [pc for pc in _reach(image, ctx)
+               if (lambda d: d[0] == "STT" and d[1]["rb"] not in fixed)(
+                   _decode(image.words[pc], len(image.words) - 1))]
+        pcs = pcs - _reach(image, ctx, starts=[q for pc in stt for q in _succ_pcs(image, pc)])
     cand = {a: image.tape[a] for a in image.tape_used if a not in written}
     for a, v in list(cand.items()):
         if (v >> 28) == 1:                       # a RECV command: its buffer may change
@@ -733,14 +1297,14 @@ def _lu_wait(s: St) -> list:
     return out
 
 
-def _port_waits(lu: str) -> list:
+def _port_waits(lu: str, fast: bool = False) -> list:
     """(lo, hi, stale) waits of the owner's LDT/STT on line unit tape accesses: CONFIG
     reads in its next two slots, a packet or CRC job reads one word at a time, and a
     reception writes one word per 32 bits received."""
     if lu == "idle":
         return [(0, 0, False)]
     if lu == "armed":
-        return [(0, 0, False), (0, SLOT, True)]
+        return [(0, 0, False), (0, (2 * SLOT if fast and PORT2 else SLOT), True)]
     return [(0, 2 * SLOT, False)]
 
 
@@ -801,6 +1365,9 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
     owned = sum(1 << j for j, p in enumerate(phys)
                 if image.pin_owned[p] and image.pin_owner[p] == ctx)
 
+    rx_bufs: dict = {}                    # B6 F2: tape word -> a RECV whose buffer covers it
+    const_reads: set = set()              # B6 F2: tape words the analysis read as constants
+
     def flag(pc, kind, note=""):
         if not any(f.pc == pc and f.kind == kind for f in cert.findings):
             cert.findings.append(Finding(pc, kind, note))
@@ -817,6 +1384,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
         w2 = image.tape[(a + 2) & 0xFF] if words[2] is None else words[2]
         if (w2 >> 25) & 1:                               # ext: W3 and W4 too
             words += [src.get((a + i) & 0xFF) for i in (3, 4)]
+        const_reads.update((a + i) & 0xFF for i, w in enumerate(words) if w is not None)
         known = None not in words
         c = Cfg(*[image.tape[(a + i) & 0xFF] if w is None else w for i, w in enumerate(words)])
         how = "" if known else " (its image value; the block is not read as constant)"
@@ -828,6 +1396,9 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
         if not c.valid():
             flag(pc, "CONFIG", "the configuration at 0x%02x is invalid (sec. 6.6)%s" % (a, how))
             return True
+        if not known and FIX_F1:
+            flag(pc, "CONFIG", "the configuration at 0x%02x is not read as constant: an STT or a "
+                               "receive may change it (B6 F1)" % a)
         if not known:
             note = (f"CONFIG at pc {pc}: the configuration at 0x{a:02x} is checked at its image "
                     "value (the block is not read as constant)")
@@ -865,7 +1436,8 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             if i not in live and s.reg[i] != ("top",):
                 s.reg[i] = ("top",)
                 s.z.free(R[i])
-        for t in _retire_split(s):
+        strict = FIX_F4 and _decode(words[pc], len(words) - 1)[0] == "GETI"
+        for t in _retire_split(s, strict):
             key = t.key(pc)
             ks = keys_at.setdefault(pc, set())
             if key not in ks and len(ks) >= MAX_KEYS_PER_PC:
@@ -993,11 +1565,15 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             setreg(f["rd"], ("top",))
             s.zf = None
         elif name == "GETM":
-            setreg(f["rd"], ("top",))                # monitor or line unit state; Z is kept
+            setreg(f["rd"], ("top",))                # monitor or line unit state
+            if FIX_F6:                               # B6 F6: Z from the value read (sec. 7.8);
+                s.zf = 1 if (f["imm"] <= 2 and not mons) else None   # an unowned monitor reads 0
         elif name == "LDT":
             base = ("const", 0, 0) if f["rb"] in fixed else s.reg[f["rb"]]
             v = (consts.get((int(base[1]) + f["imm"]) & 0xFF)
                  if base[0] == "const" and base[1] == base[2] else None)
+            if v is not None and f["ra"] in live_at.get(pc + 1, range(4)):   # (a dead load matters not)
+                const_reads.add((int(base[1]) + f["imm"]) & 0xFF)
             setreg(f["ra"], ("top",) if v is None else ("const", v, v))
         elif name in ("WAITP", "RXREADY", "TXREADY"):
             s.zf = None                              # Z is written from an input
@@ -1131,7 +1707,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 t.cf = 2
                 go(t, nxt)
         elif name in ("LDT", "STT") and lu_ctx:
-            for lo, hi, stale in _port_waits(s.lu):
+            for lo, hi, stale in _port_waits(s.lu, s.fast):
                 t = s.copy()
                 t.stale = t.stale or stale
                 go(t, nxt, lo, hi)
@@ -1162,6 +1738,10 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 continue
             for t in _lu_wait(s):
                 _cl_settle(t, True)                      # (it waited for a running CONFIG)
+                if op == 1 and FIX_F2:                   # B6 F2: its buffer, as the unit sizes it
+                    nw = -(-(256 if t.lng else 8) * (((v >> 8) & 0x1F) or 32) // 32)
+                    for i in range(min(nw, 256)):
+                        rx_bufs.setdefault(((v & 0xFF) + i) & 0xFF, pc)
                 if op == 1:                              # RECV
                     t.lu = "armed"
                     t.z.assign(LUA, NOW, 0)
@@ -1182,13 +1762,19 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                     src = consts if consts else (early if pc in early_pcs else {})
                     blk = [src.get((a + i) & 0xFF) for i in range(3)]
                     if None in blk:                      # any pin; tx_pins: the image's W0
-                        t.cp = (0xFFFF, not (image.tape[a] >> 20) & 1)
+                        t.fast = True                    # (B6 prototype: any receiver)
+                        t.lng = True
+                        t.cp = (0xFFFF, (not (image.tape[a] >> 20) & 1) or FIX_F1)
                         t.z.free(LUE)                    # ext unknown: c+9 .. c+17
                         t.z.constrain(LUE, NOW, 17)
                         t.z.constrain(NOW, LUE, -9)
                     else:
                         from esciss.line import Cfg
                         t.cp = (Cfg(*blk).claimed(), not Cfg(*blk).tx_pins)
+                        if (blk[2] >> 25) & 1:           # B6 prototype: ext; W4 [22:21] = rxs
+                            w4 = src.get((a + 4) & 0xFF)
+                            t.fast = t.fast or w4 is None or ((w4 >> 21) & 3) in (1, 2)
+                            t.lng = t.lng or w4 is None or bool((w4 >> 25) & 1)
                         t.z.assign(LUE, NOW, 17 if (blk[2] >> 25) & 1 else 9)
                 else:
                     t.lu = "top"
@@ -1216,7 +1802,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 ext = s.lu != "own"                      # its end comes from the line
                 # a reception stays busy past e until its last word is written, in the
                 # first owner slot after e (sec. 6.6 Finish): up to 4 ticks more
-                tail = SLOT if ext else 0
+                tail = ((2 * SLOT if s.fast and TAIL_ON else SLOT) if ext else 0)   # B6 prototype
                 t = _mark(s.copy())
                 if t.z.constrain(LUE, NOW, -1):          # ended before this GETL
                     _advance(t, 0, tail)                 # (its last write may hold it a slot)
@@ -1366,6 +1952,10 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
 
     # Guard against vacuous proofs: every event site the control-flow graph can reach must
     # have been analysed, otherwise the analysis lost paths (a bug or a precision limit).
+    hit = sorted(a for a in const_reads if a in rx_bufs)
+    if hit:                                       # B6 F2: a receive may change a word read as constant
+        flag(rx_bufs[hit[0]], "TAPE", "the receive buffer covers tape words read as constants: "
+             + ", ".join("0x%02x" % a for a in hit[:6]) + " (B6 F2)")
     missed =sorted(_cfg_events(image, ctx) - visited_events)
     if missed:
         flag(missed[0], "INCOMPLETE", f"event sites never analysed: {missed[:8]}")
