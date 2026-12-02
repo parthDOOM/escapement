@@ -74,6 +74,15 @@ Raising CS_n ends the frame at any point; a partial word is discarded. Bytes aft
 end of a command's payload are ignored (response 0x00). An unknown command sets host
 error and ignores the rest of the frame.
 
+The status byte shows the state in the last core cycle before CS_n falls. "The end of a
+byte", where the commands below decide and act, is the core clock edge after the eighth
+synchronised SCK rise of that byte; a strobe to the core (START, STOP, CTX_STOP, ...) is
+high in the cycle after it. STATUS's bytes 1–3 are each taken at the end of the byte
+before them, so they are not one snapshot. While CS_n is high, SCK is ignored and MISO
+shows status bit 7 (running). In a context mask byte (CTX_STOP, CTX_START, IRQ_CLEAR)
+bits 7:4 are ignored, and a mask of 0 is accepted and does nothing. All configuration
+bytes and host error are 0 after reset.
+
 ## Commands
 
 Multi-byte values are big-endian. "dummy" is a byte the host sends (any value) while
@@ -83,9 +92,9 @@ the chip prepares data; its response is 0x00.
 | --- | --- | --- | --- | --- |
 | 0x00 | STATUS | 3 × dummy | ctx_state, {rx_full[3:0], tx_empty[3:0]}, irq_pending[3:0] | |
 | 0x10 | WRITE_IMEM | addr, then words (4 bytes each) | zeros | Writes addr, addr+1, … in the host's page (v2, IMEM_PAGE; the address wraps inside the page). While stopped as in v1.6; during a run (v1.7) each word is written in a free fetch slot (live reload, below) |
-| 0x11 | READ_IMEM | addr, dummy, then 4 dummy bytes per word | words from addr, addr+1, … in the host's page (v2) | Readback verification of a loaded image; while stopped (during a run the words read are undefined) |
-| 0x12 | WRITE_CFG | ctx_enable, entry0, entry1, entry2, entry3, pin_owned[7:0], pin_owner[15:8], pin_owner[7:0], pin_od, then optionally ctx_bank (bits 3:0) and ctx_pair (bits 7:4, v1.7), pin_owned[12:8], pin_owner[25:24], pin_owner[23:16], then optionally (v2) ctx_page (bits 2k+1:2k: context k's page), then optionally (3.1) ctx_span (bits 3:0) | zeros | 9, 13, 14 or 15 bytes; only while stopped. Takes effect at the next START. Bytes 10–13 (v1.2) configure bank B, and byte 10's high nibble pair mode (v1.7); a 9-byte frame leaves them unchanged (0 after reset), a v1.1 chip ignores them, and a v1.2 to v1.6 chip ignores byte 10 bits 7:4. Byte 14 (v2): a shorter frame leaves it unchanged (0 after reset: every context on page 0), and an older chip ignores it. Byte 15 (3.1): context k spans if bit k is set and context k ^ 2 is not enabled; a shorter frame leaves it unchanged (0 after reset), and an older chip ignores it |
-| 0x13 | WRITE_TAPE | addr, then words (4 bytes each) | zeros | As WRITE_IMEM, into the tape; only while stopped, else host error and no write |
+| 0x11 | READ_IMEM | addr, dummy, then 4 dummy bytes per word | words from addr, addr+1, … in the host's page (v2) | Readback verification of a loaded image; while stopped (during a run the words read are undefined, and host error is not set) |
+| 0x12 | WRITE_CFG | ctx_enable, entry0, entry1, entry2, entry3, pin_owned[7:0], pin_owner[15:8], pin_owner[7:0], pin_od, then optionally ctx_bank (bits 3:0) and ctx_pair (bits 7:4, v1.7), pin_owned[12:8], pin_owner[25:24], pin_owner[23:16], then optionally (v2) ctx_page (bits 2k+1:2k: context k's page), then optionally (3.1) ctx_span (bits 3:0) | zeros | 9, 13, 14 or 15 bytes; only while stopped (during a run: host error at the command byte, nothing written). Each byte is stored as it arrives, so a frame of another length writes the bytes it delivers and leaves the rest. Takes effect at the next START. Bytes 10–13 (v1.2) configure bank B, and byte 10's high nibble pair mode (v1.7); a 9-byte frame leaves them unchanged (0 after reset), a v1.1 chip ignores them, and a v1.2 to v1.6 chip ignores byte 10 bits 7:4. Byte 14 (v2): a shorter frame leaves it unchanged (0 after reset: every context on page 0), and an older chip ignores it. Byte 15 (3.1): context k spans if bit k is set and context k ^ 2 is not enabled; a shorter frame leaves it unchanged (0 after reset), and an older chip ignores it |
+| 0x13 | WRITE_TAPE | addr, then words (4 bytes each) | zeros | As WRITE_IMEM, into the tape; only while stopped, else host error (at the command byte and at every word) and no write |
 | 0x14 | READ_TAPE | addr, dummy, then 4 dummy bytes per word | words from addr, addr+1, … | As READ_IMEM, from the tape, at any time (v1.3; below) |
 | 0x15 | TAPE_ACK | rptr | zeros | v1.3: the host has read the capture records before `rptr`; sets the capture unit's `rptr` at the end of the byte ([11-SEMANTICS](11-SEMANTICS.md) §6.5). Allowed while running or stopped |
 | 0x20 | START | — | — | One-cycle core `start` pulse at the end of the command byte; ignored (host error) while running |
@@ -93,9 +102,9 @@ the chip prepares data; its response is 0x00.
 | 0x22 | CTX_STOP | ctx mask (bits 3:0) | zeros | v1.7: stops the masked contexts at the end of the mask byte; during a run only, else host error |
 | 0x23 | CTX_START | ctx mask (bits 3:0) | zeros | v1.7: restarts the masked contexts from their entry points; during a run only, and each masked context enabled and not RUNNING, else host error and none starts |
 | 0x24 | IMEM_PAGE | page (bits 1:0) | zeros | v2: the program-store page the following WRITE_IMEM and READ_IMEM address (0 after reset). Running or stopped; while a live word waits, host error and no change (as for a new address) |
-| 0x30 | READ_DBG | {1'b0, sel[4], ctx[1:0], sel[3:0]}, dummy, 4 dummy | dbg_rdata (4 bytes) | Captured at the end of the select byte; the map is in 11-SEMANTICS §10 (sel 16 digest, 17 capture status, 18 capture config, 19 overflow tick, 20 capture `rptr`; v1.4: 21 line unit status, 25 its end tick, 26 its owner and mode). Selects 0–8 read during a run show the context's registers as of its last commit slot, at most four cycles old |
+| 0x30 | READ_DBG | {1'b0, sel[4], ctx[1:0], sel[3:0]}, dummy, 4 dummy | dbg_rdata (4 bytes) | Bit 7 of the select byte is ignored. The select is taken at the end of the select byte and the word at the end of the dummy byte; the map is in 11-SEMANTICS §10 (sel 16 digest, 17 capture status, 18 capture config, 19 overflow tick, 20 capture `rptr`; v1.4: 21 line unit status, 25 its end tick, 26 its owner and mode). Selects 0–8 read during a run show the context's registers as of its last commit slot, at most four cycles old |
 | 0x40 | MBX_PUSH | ctx, 4-byte word | zeros | Push to that context's RX mailbox; host error if full (word dropped) |
-| 0x41 | MBX_POP | ctx, dummy, 4 dummy | valid (0x01 or 0x00), word (4 bytes) | Pops the TX mailbox head if nonempty |
+| 0x41 | MBX_POP | ctx, dummy, 4 dummy | valid (0x01 or 0x00), word (4 bytes) | Takes the TX mailbox head as it is at the end of the ctx byte and pops it if the mailbox is nonempty; after valid 0x00 the word is undefined |
 | 0x50 | IRQ_CLEAR | ctx mask (bits 3:0) | zeros | Clears irq_pending for the masked contexts |
 | 0x51 | CLEAR_ERR | — | — | Clears host error |
 
@@ -105,7 +114,8 @@ READ_TAPE fetches each word in a cycle in which none of the core, the line unit 
 capture unit uses the tape port ([11-SEMANTICS](11-SEMANTICS.md) §10, `tape_busy`), so a host read
 never delays an instruction, a line unit access or a capture record. A word's fetch is requested when its
 address is set (the address byte, then each prefetch) and must happen before the word is
-sent, at least one SPI byte later (64 core cycles at the fastest SCK). The port is free
+sent (data that arrives only in the cycle it is sent counts as not fetched), at least one
+SPI byte later (64 core cycles at the fastest SCK). The port is free
 in almost every cycle; only firmware that does nothing but LDT and STT in all four
 contexts for that whole time could keep it busy. If a word was not fetched in time,
 **host error** is set and the word sent is undefined: the host clears the error and
@@ -137,8 +147,11 @@ One context `k` gets a new program while the others run on, untouched:
    not RUNNING, so no running context's fetch is delayed. With `k` stopped that is within 4
    cycles, long before the next word (64 cycles at the fastest SCK). A word can wait longer
    only while every context is RUNNING; then a second word, or a command that moves the
-   address (READ_TAPE, another WRITE_IMEM), sets host error and is not carried out, and the
-   waiting word is still written where it was aimed. WRITE_TAPE stays stopped-only.
+   address (READ_IMEM, READ_TAPE, another WRITE_IMEM), sets host error and is not carried
+   out: the rest of its frame is ignored (response 0x00), as for an unknown command, so no
+   later word of that frame is written. The waiting word is still written where it was
+   aimed, and host error means that nothing else of the refused frame happened: the host
+   clears the error and sends the frame again. WRITE_TAPE stays stopped-only.
 3. CTX_START with bit `k`. The start waits for the edge before `k`'s first slot of a frame
    (slot `k`; a paired context, slot min(k, k^2)): `k` restarts there with its registers
    reset, its timer at the frame's first tick, PC at its entry point. It sees exactly what a

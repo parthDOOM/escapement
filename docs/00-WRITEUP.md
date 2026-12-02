@@ -140,13 +140,18 @@ A **non-interference proof** compares two copies of the chip that see the same i
 everything a context j can observe but differ freely in every command and program word
 aimed at the other contexts, and shows that j's commits, state and pins are the same in
 both. A program can therefore be swapped beside a running one without moving one of its
-edges. The claim has a stated scope: j uses none of the shared units, since another context may
-own them, and no program word is written into a page j fetches from: its own page, and its
-partner's when j spans. The hardware does not enforce this scope; the host software does.
-Its reload planner (`plan_reload` in `sw/eschost/live.py`) refuses any reload outside it:
-one that changes the configuration, pairing and span included; one beside a context that
-can reach an instruction of a shared unit; and one that writes a page another running
-context fetches from, its partner's page included when it spans. A program to be reloaded
+edges. The claim has a stated scope. j may use the line unit and the bus monitor, but
+only a unit no other context can claim: each belongs to its first user in a run, and
+nothing another context does reaches a unit it does not own. j does not use the capture
+unit, whose drain waits for a tape port that every context's loads and stores take, so
+what it shows depends on the others' timing. And no program word is written into a page j
+fetches from: its own page, and its partner's when j spans. The hardware does not enforce
+this scope; the host software does. Its reload planner (`plan_reload` in
+`sw/eschost/live.py`) refuses any reload outside it: one that changes the configuration,
+pairing and span included; one beside a context that can reach a capture instruction, or
+that uses the line unit or the monitor while another context, the reloaded one before or
+after included, can claim it; and one that writes a page another running context fetches
+from, its partner's page included when it spans. A program to be reloaded
 during a run is therefore given a page of its own. The proof gives both copies the same tape
 read data, so the planner also refuses a reload in which the reloaded context, before or
 after, can write the tape while another running context can read it. Tape addresses come
@@ -499,11 +504,17 @@ the timing is proved too: its LINE entry retires on its tick and only from the l
 owner, so the unit starts at that edge, and every boundary of its bits and cells falls on
 the tick the specification gives it, and there the unit writes exactly the levels the
 specification gives. A receive is proved as far as its decoded bits: when it starts, when
-it samples and what bit it decodes. What is simulated is what the receiver does with a
-decoded bit (destuffing, the sync hunt, storing it, its CRC, the end-of-packet cause, the
-tape writes) and the CONFIG and CRC jobs: those are checked by the unit's lockstep test and
-by co-simulation, which compares every pin on every tick, not by a proof. These proofs
-found two places where the RTL departed from the specification, both fixed in version 3.3: the cell
+it samples and what bit it decodes. What the receiver then does with each bit is proved
+against a second reference model written from the specification alone: destuffing, the
+sync hunt, the bits it stores and the tape writes, its CRC, and the end-of-packet cause and
+count. What is simulated is the CONFIG and CRC jobs: those are checked by the unit's
+lockstep test and by co-simulation, which compares every pin on every tick, not by a proof.
+The receive proofs found a bug, fixed in version 3.4: a receive that ended within three
+ticks of a completed word's last bit, before the owner's commit cycle wrote that word, lost
+the word. Only the external clock and a cell decoder with a sample point of 1 or less end a
+receive that soon. Now the receive stays busy until the word is written, and a part word
+after it goes to the next tape word. The transmit and
+decode proofs found two other places where the RTL departed from the specification, both fixed in version 3.3: the cell
 decoder's 12-bit strobe test wrapped once its timer had passed 4,093 (with a sample point
 of 4,094 or more, or with both-edge decoding after about 2,046 ticks without an edge), so
 an edge there was not taken as a strobe; and with `ext` a 13-bit prefetch test made one
@@ -517,7 +528,8 @@ seen, as on any synchronous design. Every input sees the same delay and each edg
 on the first tick that samples it, so an interval between two input edges is measured to
 within one tick. Deadlines are exact in ticks; in seconds they are as accurate as the clock
 the board supplies, and its jitter moves each edge by as much. The non-interference result
-holds within its stated scope, for a context that uses none of the shared units.
+holds within its stated scope, for a context that does not use the capture unit and is the
+only one that can claim any other unit it uses.
 Certificates cover the programs they were computed for, and a program without one is still
 never late, only possibly refused. The FPGA bench tests the design, its firmware and its
 host interface on real pins; the hardened netlist, and the clock gates, latch banks and

@@ -157,13 +157,15 @@ context's queue (four entries) is full.
 
 | Op | Instruction | Format | Effect |
 | --- | --- | --- | --- |
-| 34 | `LDT ra, rb, imm8` | TM | ra = tape[(rb[7:0] + imm) mod 256] |
-| 35 | `STT ra, rb, imm8` | TM | tape[(rb[7:0] + imm) mod 256] = ra |
+| 34 | `LDT ra, rb, imm8` **W** | TM | ra = tape[(rb[7:0] + imm) mod 256] |
+| 35 | `STT ra, rb, imm8` **W** | TM | tape[(rb[7:0] + imm) mod 256] = ra |
 | 36 | `CAPT rs` | RS | configure the capture unit from rs: [31] enable, [26] stream, [25] watch bank B, [24] ring, [23:16] watched pins, [15:8] limit, [7:0] base |
 | 37 | `GETC rd` | RD | rd = capture status: [31] enabled, [30] overflow, [29] full, [28] wrapped, [9:8] records staged, [7:0] write pointer (Z) |
 
 The tape address is a register plus a constant, so a loop can walk a buffer with one
-register while the constant picks a field.
+register while the constant picks a field. LDT and STT wait only in a cycle in which the
+context's own line unit uses the tape port, so a program that owns no line unit never
+sees them wait.
 
 ### Host mailboxes
 

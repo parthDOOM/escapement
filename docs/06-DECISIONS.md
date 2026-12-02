@@ -379,7 +379,8 @@ writes a page another enabled context fetches from, runs beside a context that c
 instruction of a shared unit, or is not certified by escert. Until version 3.2 it refused
 only words another context could reach; the version 3.2 proof assumes a write never lands
 in a page j fetches from, because a write into a page clears the park of every context
-waiting in it (D-73), so the host now keeps to the page.
+waiting in it (D-73), so the host now keeps to the page. Since version 3.4 a context may also
+use the line unit or the monitor when no other context can claim it (D-81).
 
 ## Power and timing margin
 
@@ -941,6 +942,71 @@ RTL and the simulator both do (it counts only while below 4,093). The new layout
 with 2.8 ns in hand at the slow corner ([03-PHYSICAL-DESIGN](03-PHYSICAL-DESIGN.md)), its
 netlist is proved equivalent to the RTL, and the proofs, the tests and the 90-program bench
 were repeated on it.
+
+## Version 3.4: a receive's last words, and units used alone
+
+**D-80 A receive ends after its words are written (3.4).** A received word is handed over
+when its 32nd bit arrives and written in the owner's next commit cycle, so the bits after it
+can go into a fresh word. Nothing stopped the receive from ending before that write, and the
+RTL lost the word then: with no bit after it, the unit went idle with the write still
+requested, and with a part word after it, the part word's hand-over replaced the waiting one.
+The receive proof T5 found it, against a model written from the specification alone; the
+lockstep test and co-simulation never reached it, because no profile ended a receive within
+three ticks of a word's last bit. (The co-simulation's corner seeds, added later, reach it
+once more, with `diff`, a length limit on a word boundary and SE0 just after.) Only the
+external clock and a cell decoder with a sample point of 1 or less can end a receive that
+soon. Two fixes were possible. The end could wait until the word was written, or the unit
+could write both words. The first alone would still have dropped the part word, so the unit
+does both: it stays in RX until the waiting word's write, keeps a part word in its stream
+buffer, and hands that over at the write, to the next tape word, for the owner's following
+commit cycle. That costs one flip-flop and no new user of the tape port: the second write
+takes the next owner slot, as any receive write does, and the unit is busy at most one slot
+longer than before. §6.6 had named only one word in this case; its Finish now lists both, in
+order, and the ISS, which stopped on an assertion here, writes both.
+
+**D-81 Non-interference for a unit its context uses alone (3.4).** Until 3.4 the proof
+covered only a context that used none of the shared units, so the reload planner refused any
+reload beside a program that used the line unit or the monitor: beside any of the packet
+protocols (USB, CAN, Ethernet, UDP, MIL-STD-1553, S/PDIF, among eleven programs that use the
+line unit) or the I2C timing monitor. The question was whether the scope could grow without a hardware change.
+The line unit and the monitor each belong to their first user in a run, and the core already
+refuses every operation on a unit from a context that does not own it (a SEND, a LINE other
+than a claiming CONFIG, a GETL or a MON faults), so once a context owns a unit nothing
+another context does can reach it. The only way in is the claim. The proof was widened to a
+context j that uses either unit while no other context can claim it: no other context has
+LINE, or MON, in its commit stage during the run, in either copy. The invariant gains one
+clause per unit: its whole state, and the core registers that belong to it, are the same in
+both copies. That state is listed by a script from the flattened design rather than by new
+debug ports, so the RTL is unchanged. The capture unit stays outside the scope, by its
+design and not for want of proof: its drain waits for a free tape port, and every context's
+LDT and STT makes the port busy, so the pointer it reports and whether it overflows depend
+on the other contexts' timing. A tooth that drops the assumption about the other contexts
+fails the induction. The planner now refuses a reload beside a context that can reach a
+capture instruction, or that uses the line unit or the monitor while another context, the
+reloaded one before or after included, can reach LINE or MON.
+
+**D-82 A refused host command ignores the rest of its frame (3.4).** The host protocol says
+that a command refused during live reload sets host error and is not carried out. A reference
+model of the host interface, written from [12-HOST-PROTOCOL](12-HOST-PROTOCOL.md) alone and
+proved against the RTL (X1 to X10, [04-VERIFICATION](04-VERIFICATION.md)), found that the RTL
+refused only the byte. A WRITE_IMEM whose address byte was refused while an earlier word
+waited still wrote its later words, from the address after the waiting word, as soon as a
+fetch slot freed. A word of a running program could be overwritten, and the host, which cannot
+read the program store during a run, could not see it. The shipped host software never
+reaches this, because it stops a context before reloading it, so a word never waits across a
+frame; a host that streams writes into a running chip can. Three fixes were weighed: refuse
+the rest of the frame, add a flip-flop that marks the frame refused, or document the
+behaviour, which no host could use because it cannot know when a slot frees. The first was
+chosen. At each of the three refusals (the address byte of a WRITE_IMEM or WRITE_TAPE, a
+refused word, and the address byte of a READ_IMEM or READ_TAPE) the command becomes the one an
+unknown command gets, so the rest of the frame is ignored and answered with 0x00. That needs
+no new state (41 more generic cells on a host of 1,564), leaves every correct use as it was, so
+the protocol version stays 11, and closes a related case: a frame now stops at its first
+refused word, where before its later words shifted by one address. The protocol now states
+the host's rule: host error means nothing else of the refused frame happened, so clear it and
+send the frame again. The same model found that READ_DBG takes its word at the end of the
+dummy byte, not of the select byte as the protocol said; that was the document's slip, and
+only the document changed.
 
 ## The DOOM console
 

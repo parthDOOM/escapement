@@ -42,7 +42,8 @@ do what the specification says, against a checker written from the specification
 which found one error, in the specification. Four hardware contexts share a
 fixed-slot barrel pipeline, so the timing of each program depends on that program alone,
 and a non-interference proof shows that one program can be replaced while the others run
-without moving any edge of a program that uses none of the shared units. A line unit, a
+without moving any edge of a program that shares no unit with them and does not use the
+capture unit. A line unit, a
 capture unit and a bus timing monitor supply the per-bit work and the observation that
 firmware cannot do itself. The design occupies $1724\times711\,\mu$m, is signed off at
 20\,ns at all three corners with every electrical rule met, and in gate-level simulation
@@ -465,6 +466,7 @@ R2 & A LINE entry retires only from the line unit's owner, so the unit sees it a
 T1 & Every transmit boundary falls on the tick $B_k = d + k P_{\mathrm{int}} + \lfloor k P_{\mathrm{frac}}/256 \rfloor$ the specification defines ($k$ counting cells), and on no other & k-induction \\
 T2 & At each of those boundaries the unit writes each claimed pin with exactly the level and enable the specification gives, and between them no pin & k-induction \\
 T3 & A receive starts, samples and decodes each bit where the specification says & k-induction \\
+C1--C5, C7--C13 & The capture unit writes only inside its region and never over an unread record; each record, when it is generated and drained, and how the region ends, wraps or overflows are those the specification defines & PDR; k-induction \\
 S1 & The configuration never changes during a run & PDR \\
 C6 & A live program write never meets a running context's fetch & induction, PDR \\
 NI & Context $j$'s commits, state and pins do not depend on what is sent to the others & k-induction \\
@@ -517,15 +519,19 @@ everything a context $j$ can observe, but differs freely in every host command a
 program word aimed at the other contexts. The proof, in the sense of Goguen and Meseguer
 \cite{noninterference}, shows that $j$'s commits, architectural state and pins are equal
 in both copies at every cycle. It is unbounded, by induction over an inductive invariant
-that relates the two copies' state. The claim has a stated scope: $j$ uses none of the shared units,
-since another context may own them, and no program word is written into a page $j$
-fetches from: its own page, and its partner's when $j$ spans. Both copies see the same
-pins, and the capture unit, the line unit and the monitor are excluded, since $j$ uses
-none of them. The hardware
-does not enforce this scope; the host software does. Its reload planner refuses any
-reload outside it: one that changes the configuration, pairing and span included; one
-beside a context that can reach an instruction of a shared unit; and one that writes a
-page another running context fetches from, its partner's page included when it spans. A
+that relates the two copies' state. The claim has a stated scope. $j$ may use the line
+unit and the monitor, but only a unit that no other context can claim: each belongs to its
+first user in a run, and the core refuses every operation on a unit from a context that
+does not own it, so the invariant can state that the unit's whole state is the same in both
+copies. $j$ does not use the capture unit: its drain waits for a free tape port, which every
+context's loads and stores take, so what it reports depends on the others' timing. And no
+program word is written into a page $j$ fetches from: its own page, and its partner's when
+$j$ spans. Both copies see the same pins. The hardware does not enforce this scope; the
+host software does. Its reload planner refuses any reload outside it: one that changes the
+configuration, pairing and span included; one beside a context that can reach a capture
+instruction, or that uses the line unit or the monitor while another context can claim it;
+and one that writes a page another running context fetches from, its partner's page
+included when it spans. A
 program to be reloaded during a run is therefore given a page of its own. The proof gives
 both copies the same tape read data, so the planner also refuses a reload in which the
 reloaded context, before or after, can write the tape while another running context can
@@ -578,7 +584,9 @@ That is covered partly by the units' own proofs and partly by simulation: L1 and
 prove which pins the line unit may claim and that its registered pin writes equal their
 definitions, T1 and T2 that it transmits each packet's levels on the ticks the
 specification gives them, T3 that it starts, samples and decodes a received bit where the
-specification says, and the capture unit and the monitor have proofs of their own; what
+specification says, C5 and C7 to C13 that the capture unit's records, drains and end
+conditions are those of a model written from the specification alone, and the monitor has
+proofs of its own; what
 the line unit does with a received bit after decoding it is checked by its lockstep test
 against a model of the unit, not proved. The proof found one error, and it was in the
 specification: GETM sets the Z flag in the RTL and in the simulator, like every other
@@ -1117,10 +1125,16 @@ a packet the timing is proved too: its LINE entry retires on its tick (D1) and o
 line unit's owner, so the unit starts at that edge (R2), every boundary of its bits and
 cells falls on the tick the specification gives it (T1), and there the unit writes
 exactly the levels the specification gives (T2). A receive is proved as far as its
-decoded bits (T3). What is simulated is what the receiver does with a decoded bit
-(destuffing, the sync hunt, storing it, its CRC, the end-of-packet cause, the tape writes)
-and the CONFIG and CRC jobs: those are checked by the unit's lockstep test and by
-co-simulation, which compares every pin on every tick, not by a proof. T2 and T3 found
+decoded bits (T3), and what the receiver then does with each bit is proved against a
+second reference model written from the specification alone: destuffing and the sync hunt
+(T4), the bits it stores and the tape writes (T5), and its CRC and the end-of-packet cause
+and count (T6). What is simulated is the CONFIG and CRC jobs: those are checked by the
+unit's lockstep test and by co-simulation, which compares every pin on every tick, not by
+a proof. T5 and T6 found a bug, fixed in version 3.4: a receive that ended within three
+ticks of a completed word's last bit, before the owner's commit cycle wrote that word, lost
+the word, which only the external clock and a cell decoder with a sample point of 1 or less
+can reach. Now the receive stays busy until the word is written, and a part word after it
+goes to the next tape word. T2 and T3 found
 two places where the RTL departed from the specification, both fixed in version 3.3: the cell
 decoder's 12-bit strobe test wrapped once its timer had passed 4{,}093 (with a sample
 point of 4{,}094 or more, or with both-edge decoding after about 2{,}046 ticks without an
@@ -1133,10 +1147,15 @@ seen at all, as on any synchronous design. Every input sees the same delay and e
 is seen on the first tick that samples it, so an interval between two input edges is
 measured to within one tick. Deadlines are exact in ticks; in seconds they are as accurate
 as the clock the board supplies, and its jitter moves each edge by as much. The non-interference result holds within its stated scope, for a
-context that uses none of the shared units. The instruction proof covers what an
-instruction hands a shared unit and reads back from it; what the line unit, capture unit
-and monitor then do rests on their own proofs and lockstep tests, and the tape's contents
-on the memory outside the core. Certificates cover the programs they were
+context that does not use the capture unit and is the only one that can claim any other
+unit it uses. The instruction proof covers what an
+instruction hands a shared unit and reads back from it; what the line unit then does
+rests on its own proofs and lockstep tests, while the bus monitor's rules are proved
+against a model of their specification (M8--M13), as is what the core hands the monitor
+(M14, M15). The capture unit's records are proved
+against a model of the specification: what each holds, when it is generated and drained,
+and how the region ends, wraps or overflows (C5, C7--C13). That a word written to the tape
+reads back rests on the memory outside the core. Certificates cover the programs they were
 computed for, and a program without one is still never late, only possibly refused. The
 FPGA bench tests the design, its firmware and its host interface on real pins; the
 hardened netlist, and the clock gates, latch banks and SRAM macros that the FPGA build

@@ -103,7 +103,8 @@ The digest is useful in three ways:
   capture records those inputs. Capture, the simulator and the digest together therefore
   make a run of the chip fully observable without a debug port: replay the captured inputs in
   the simulator, and the digest confirms the replay matches what the chip did.
-- **It is cheap**: 48 flip-flops, 32 for the signature and 16 for the previous outputs.
+- **It is cheap**: 53 flip-flops, 32 for the signature and 21 for the previous outputs
+  (16 for `uio_out` and `uio_oe`, 5 since v1.2 for bank B).
 
 The digest changes only on edges where something happens, so it stops changing once
 every context has stopped. A host STOP that arrives at an unpredictable moment of an SPI
@@ -125,7 +126,7 @@ one OR over the queue's four entry kinds.
 | --- | ---: | --- |
 | Tape macro | – | 49,488 µm² (top right, [03-PHYSICAL-DESIGN](03-PHYSICAL-DESIGN.md)) |
 | Capture unit (`esc_cap.v`) | about 150 | mostly the staging buffer (64) and the overflow tick (32) |
-| Digest | 48 | |
+| Digest | 53 (48 before bank B) | |
 | LDT write-back, GETI wait | 5 | |
 | Host tape commands | 1 | |
 

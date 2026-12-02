@@ -406,13 +406,15 @@ the chip that receive the same inputs on everything a context j can see, but dif
 freely in every command aimed at the other contexts and in the program words only those
 contexts fetch, and it shows that j's commits, state and pins are identical in both. So a
 program can be swapped next to a running one without moving a single edge of it. The
-claim has a stated scope: j itself uses none of the shared units (the capture unit, the
-line unit and the monitor), since another context may own or configure those, and the
-global digest and first-fault record are not compared. The proof also assumes that no
-program word is written into a page j fetches from. The host software refuses a reload
-outside this scope: one that changes the configuration, writes a page another running
-context fetches from (its own page, or a spanning context's two), or runs beside a context
-that can reach an instruction of a shared unit. A program to be reloaded during a run is
+claim has a stated scope: j may use the line unit and the monitor only when no other
+context can claim them (each belongs to its first user in a run, and no other context can
+touch a unit it does not own), j does not use the capture unit (its drain shares the tape
+port with every context's loads and stores), and the global digest and first-fault record
+are not compared. The proof also assumes that no program word is written into a page j
+fetches from. The host software refuses a reload outside this scope: one that changes the
+configuration, writes a page another running context fetches from (its own page, or a
+spanning context's two), or runs beside a context that can reach a capture instruction, or
+that uses the line unit or the monitor while another context can claim it. A program to be reloaded during a run is
 therefore given a page of its own.
 
 ## Paying only for work

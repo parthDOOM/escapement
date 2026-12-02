@@ -144,11 +144,23 @@ with the rule settings in ordinary flip-flops took 31,200.
   violations, records, clears or saturated counts never happens, so a quiet run cannot
   pass by accident. Three planted bugs (the MIN boundary, MAX off by one, a clear
   ignored) each make it fail.
-- **Formally.** `formal/esc_mon.sby` proves seven properties for all time: an armed rule
-  has counted at least one tick; a count never wraps; a keep write changes no rule; the
-  counter counts; a record holds until a start or a clear; every violation with no record
-  is recorded, lowest rule first; and the latch banks hold what was written. Planted
-  faults in `formal/teeth.sh` check that the proofs can fail.
+- **Formally.** `formal/esc_mon.sby` proves thirteen properties for all time, by
+  k-induction in a few seconds. Seven are the unit's own bookkeeping: an armed rule has
+  counted at least one tick; a count never wraps; a keep write changes no rule; the
+  counter counts; a record holds until a start or a clear; every violation with no
+  record is recorded, lowest rule first; and the latch banks hold what was written. Six
+  (M8–M13) compare the unit, in every cycle, with a second statement of section 6.7
+  written from the specification alone (`formal/esc_mon_ref.v`): the edges, pins 13 to 15
+  included, the early and late rules against MIN and MAX, each rule's state, the counts,
+  the record with its tick and interval, a clear at the edge of a violation, and what
+  GETM reads. Two more (M14, M15), in the core's own proof, check what the core hands the
+  unit: it evaluates at every edge of a run but the stop edge, and the record's tick,
+  which the core keeps beside its tick counter, is the violation's tick until the next
+  record. Planted faults in `formal/teeth.sh` check that each can fail: among them a rise
+  on pin 13, early at MIN, late one tick after MAX, no disarm after a late violation,
+  uncounted late violations, the interval from the wrong rule, a clear that loses to a
+  violation, the record word's bits swapped, an evaluation at the stop edge, and the
+  record's tick loaded late or reloaded.
 - **Against the waveform.** [`sw/tests/test_i2c_timing.py`](../sw/tests/test_i2c_timing.py)
   runs `i2c_timing.asm` on I2C traffic from a model that plants timing faults at chosen
   clock pulses: a short high phase, a short low phase, a data change too close to the
