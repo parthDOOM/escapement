@@ -141,12 +141,13 @@ formal-props:
 # v2: the tripwire proof, the line unit bounded from reset (depth 40), and non-interference
 # for live reload, by induction (kind) and bounded from reset (base); the tape macro (Y9,
 # bounded only), the tape path from reset (tape_bmc, about 2 minutes) and the digest from
-# reset (dg_bmc, about 9 minutes). export_widths.sh
+# reset (dg_bmc, about 9 minutes), and the monitor from reset (esc_mon bmc, about 3 minutes;
+# monh_bmc, seconds). export_widths.sh
 # first: the NI environment unpacks the core's formal exports by field width (v3)
 formal-v2:
 	bash formal/export_widths.sh
 	cd formal && $(PYTHON) fcache.py $(SKIP_FLAG) esc_core.sby:tw esc_line.sby:bmc esc_cap.sby:bmc esc_ni_ind.sby:kind esc_ni_ind.sby:base \
-	  esc_ni_units.sby:kind esc_ni_units.sby:base esc_tape_macro.sby:bmc esc_core.sby:tape_bmc esc_core.sby:dg_bmc
+	  esc_ni_units.sby:kind esc_ni_units.sby:base esc_tape_macro.sby:bmc esc_core.sby:tape_bmc esc_core.sby:dg_bmc \n	  esc_mon.sby:bmc esc_core.sby:monh_bmc
 
 formal-teeth:
 	bash formal/teeth.sh
