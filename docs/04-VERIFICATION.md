@@ -171,11 +171,13 @@ another part proves.
 | T4 | What the receiver does with a decoded bit before it stores it: destuffing and the sync hunt. Once a run has reached N bits (N 1s, or with `any` N equal bits), the next bit must be the stuff bit (0, or the run's complement): it is dropped and the run goes on as in transmission, or it is a stuffing violation, which ends the receive with cause VIOL or, with `diff`, notes STUFF and stops storing. In the hunt, a 1 ends the sync pattern (with the cell decoder, a 1 after a decoded 1) and is not stored. A second reference model, written from §6.6 alone before the RTL was read (`formal/esc_line_rx_ref.v`), takes T3's sample and decoded bit and must agree with the unit, at every sample, on which bits are stored and which are violations, and on the hunt | k-induction (`esc_line.sby kind`, with T3) |
 | T5 | The bits a receive stores and its tape writes: bit `count` of the buffer word in the order `lsb` gives, the count, and every write. A word is handed over when its 32nd bit arrives and written to T[a + count/32 − 1] in the owner's first commit cycle after that bit; at the end a word still waiting is written first, in the first owner commit cycle after e, then the part word in the owner's next commit cycle, to T[a + ⌊(count − 1)/32⌋]; the limit `L_max` ends the receive (FULL). The unit's tape write strobe, address and word must equal the model's in every cycle, and so must its count | k-induction (`esc_line.sby kind`) |
 | T6 | A receive's CRC and its end: the CRC register from its start value at t0, with each stored bit after the header a CRC bit; the end edge (a violation or the limit without `diff`, the end of SE0 or s + 255 with it, silence with the cell decoder or the external clock), the cause (OK, VIOL, SE0, STUFF, FULL, NOSYNC) and count, and mode RX until the last write | k-induction (`esc_line.sby kind`) |
+| T7–T9 | The CONFIG and CRC jobs, against a reference model of §6.6 written from the specification alone (`formal/esc_line_job_ref.v`), fed the job commits, the tape words the unit read and the owner's pins: the owner, mode CFG, a CONFIG's reads and its completion (T7); the faults, the configuration in force, the claimed pins, the completion's pin writes, the CRC register and the status (T8); and a CRC job's reads, its CRC register, its end and its wire-flag result (T9) | k-induction and bounded from reset, with T1–T6 (`esc_line.sby` kind and bmc) |
 | T1 | Every timed transmit boundary, of bits and of cells, falls on the tick §6.6 gives it and on no other: the first at the LINE entry's retirement edge d with α = 0, and each next one at B + `P_int` + carry with α' = (α + `P_frac`) mod 256, so B_k = d + k·`P_int` + ⌊k·`P_frac`/256⌋. A reference model counts ticks itself and keeps the next boundary as a tick; the unit counts `el` up from 1 and carries the fraction in `acc` and `ext` | k-induction (`esc_line.sby kind`, with L2) |
 | G1–G3 | A clock-gated register bank equals a flip-flop with an enable at every instant; the gated clock is never high while the clock is low, and rises only on a clock edge | k-induction, with an unconstrained clock |
 | G4–G5 | A latch bank equals a flip-flop with an enable at every instant, because its input is always the value registered at the write edge | k-induction and PDR (below) |
 | S1 | The configuration the core runs with (enabled contexts, entry points, pin ownership, open-drain pins, pin banks) never changes during a run | PDR, on the host interface |
 | C6 | A program word written during a run (live reload) reaches the store intact and never meets a running context's fetch, and a free slot comes within four cycles | induction and PDR (below) |
+| Y1–Y9 | The tape memory path, against a model of the specification's four users of its one port (`formal/esc_tape_ref.v`), following one address, any address, and its word: every read of it, by an LDT, the line unit or the host, returns the last value written (Y1); no write is lost or reordered, and the port serves one user per cycle (Y2); every access the specification makes is the port's access in the same cycle, and nothing else writes (Y3); a user denied the port waits as the specification says: a capture drain exactly as §6.5 decides, an owner's LDT or STT only in its line unit's access cycles, a host write only while stopped and a host read only where `tape_busy` is low (Y4); `tape_busy` is the set §10 lists (Y5); the line unit's accesses fall in its owner's commit cycles (Y6), with a lemma that a CONFIG or CRC job keeps the slot of the LINE that started it (Y7); the host takes the fetched word in the cycle after its grant and holds it otherwise (Y8); and the memory macro, around the vendor's model, returns the word last written (Y9) | k-induction (`esc_core.sby tape`, k = 4, seconds; every other assertion assumed), PDR on the host side (`esc_host.sby tape`), bounded for the macro (`esc_tape_macro.sby bmc`, 10 cycles, about 3 minutes); covers `tape_cover` and `esc_tape_macro.sby cover` |
 | X1–X10 | The host interface against a reference model of the host protocol (`formal/esc_host_ref.v`), written from [12-HOST-PROTOCOL](12-HOST-PROTOCOL.md) alone before the RTL was read, and bound beside it with every SPI pin and every core-side input free: MISO wherever the protocol defines it, in every cycle the host may sample it (X1); start and stop (X2); a context's stop and start (X3); the interrupt clear (X4); the mailbox push with its word, and the pop (X5); the tape acknowledge (X6); every program store write, with its page, address and word (X7); every tape write (X8); the configuration at the start edge and through the run (X9); and how long a live word waits (X10). A refused command's frame does nothing more (D-82) | k-induction (`formal/esc_host_check.sby kind`, depth 3, about 20 s, in `make formal-props`), with the pins held to the host timing of 12-HOST-PROTOCOL as written; beside it two covers, `cover_spec` (a run starts, and X1 compares a MISO bit, at that timing) and `cover` (every strobe and write reached). The planted bugs (`make formal-teeth`) run against PDR tasks `x1` to `x10`, one property each, which shorten the SCK phases to reach long frames sooner (two clocks for `x1`, one for the others). The timing rules are lower bounds, so with shorter phases a host may still hold one for four clocks and X1's window still opens; `kind` also passes with one-clock phases |
 | NI | Two chips that differ in every command and program word aimed at other contexts give context j the same commits, state and pins | k-induction with an invariant, and bounded from reset (below) |
 | M1–M7 | The bus monitor's counts never wrap, a rule write that keeps the rules changes none, its record holds until a start or a clear, a violation with no record yet is recorded, and its latch banks hold what was written | k-induction (`formal/esc_mon.sby`) |
@@ -184,11 +186,15 @@ another part proves.
 | TW | The twelve properties watched by the on-chip tripwires imply that the tripwires stay zero | induction (below) |
 | ISA | Each of the 55 instructions does exactly what section 7 of the specification says to every field it may change, leaves every other field unchanged, and hands the unit it uses what section 7 says | k-induction, assuming the properties above ([below](#what-each-instruction-does)) |
 | F | The word that commits is the program store's word at the committing context's own page and PC, as fetched | k-induction (park task) |
+| DG1–DG3 | The execution digest against a model of §10.1 written from the specification alone (`formal/esc_digest_check.v`), fed only the core's observation records, outputs, start, stop and run flag, every other assertion assumed: after every start, in every cycle, `dg` is the model's. An edge of a run folds exactly when it is active (a commit observed, an LDT completed at the edge before, or the outputs changed, cycle 0 compared with released outputs), never at a start or stop edge, with the CRC-32 step and `x_t` built bit for bit as §10.1 gives it (pins with bank B as `ob` XOR 0x1F, the commit's outcome, context and 9-bit PC, every value written to r0–r3, GETM's included, and an LDT's loaded value one edge later), and 0xFFFFFFFF at a start (DG1); READ_DBG select 16 returns it (DG2); between reset and the first start it does not change (DG3) | k-induction (`esc_core.sby dg`, depth 4, seconds); bounded from reset to depth 12 (`dg_bmc`, about 9 minutes); every kind of active edge reached (`dg_cover`) |
 
 Every assertion of the core is also checked **bounded from reset**: from a real reset,
 with every input free, no assertion fails in the first 20 steps. This catches a property
 that holds in theory but is stated about states the chip never starts from, and it gives a
-short counterexample when an edit breaks something.
+short counterexample when an edit breaks something. The digest's and the tape path's
+assertions live in builds of their own, so they are bounded separately: DG1–DG3 from reset
+to depth 12 (`esc_core.sby dg_bmc`), where each step past 9 about doubles the solver's time,
+and Y1–Y8 to depth 18 (`tape_bmc`), past which the solver needs more than 2.5 GB.
 
 **Assumptions.** The core proofs assume two things about their environment: a reset at the
 first step, and S1. S1 is itself proved on the host interface (`formal/esc_host.sby`),
@@ -625,6 +631,24 @@ in their own run the nine capture unit bugs added with C5 to C13:
 | T6: the receive CRC with polynomial bit 31 flipped | `esc_line.sby` | step 19 |
 | T6: SE0 and NOSYNC swapped in the end-of-packet cause | `esc_line.sby` | step 20 |
 | T5/T6: the v3.4 fix undone, so a receive that ends before a word's write goes idle | `esc_line.sby` kind | induction fails |
+| T7: a CONFIG reading W2 a cycle early | `esc_line.sby` bmc | step 9 |
+| T8: a CONFIG's completion driving the claimed pins with oe = 1, ignoring `idle_drive` | `esc_line.sby` bmc | step 11 |
+| T9: the CRC job's wire-flag result taken from the CRC before its last bit | `esc_line.sby` bmc | step 14 |
+| Y3: the tape port's address mux putting an LDT or STT before the line unit | `esc_core.sby` tape_bmc | step 11 |
+| Y3/Y4: a capture drain not waiting for an LDT or STT, so its record is lost | `esc_core.sby` tape_bmc | step 9 |
+| Y3/Y4: a capture drain not waiting for a host write, so the write is lost | `esc_core.sby` tape_bmc | step 10 |
+| Y8: the host taking a fetched tape word in its grant cycle, a cycle early | `esc_host.sby` tape | step 5 |
+| DG1: a polynomial tap dropped | `esc_core.sby` dg_bmc | step 6 |
+| DG1: the digest folded at the stop edge | `esc_core.sby` dg_bmc | step 7 |
+| DG1: an LDT's loaded value not folded | `esc_core.sby` dg_bmc | step 7 |
+| DG1: the commit's outcome not folded | `esc_core.sby` dg_bmc | step 6 |
+| DG1: `uio_oe` and `uio_out` swapped in `x_t` | `esc_core.sby` dg_bmc | step 8 |
+| DG1: PC bit 8 not folded (a spanning context's upper page) | `esc_core.sby` dg_bmc | step 8 |
+| DG1: bank B folded raw, not as `ob` XOR 0x1F | `esc_core.sby` dg_bmc | step 3 |
+| DG1: only `uio` compared for an output change (16 flip-flops) | `esc_core.sby` dg_bmc | step 8 |
+| DG1: the previous outputs kept over a start | `esc_core.sby` dg_bmc | step 9 |
+| DG1: every edge folded | `esc_core.sby` dg_bmc | step 3 |
+| DG2: READ_DBG select 16 a cycle off | `esc_core.sby` dg_bmc | step 2 |
 | C5: a record's levels taken from `prev` instead of the record's own tick | `esc_cap.sby` | step 4 |
 | C7: the epoch marker at tick mod 2^24 = 1 | `esc_cap.sby` | step 5 |
 | C8: the drain ignoring a busy port | `esc_cap.sby` | step 4 |
@@ -880,9 +904,23 @@ Most exclusions change a reset or start value that nothing reads before it is lo
 such as the core's operand registers, line unit fields read only in a mode whose entry sets
 them, and the host engine's data and address registers. The rest change logic that acts only
 when a queue head is past its deadline, which P2 proves never happens, tape reads whose data
-nothing takes, and tie-offs of the SRAM macros' configuration pins that have no function in
-any model. The CI campaign runs in 40 shards, dealt by each mutant's time in earlier runs
-(`test/mutation/costs.json`) so that no shard reaches the job's time limit.
+nothing takes, and tie-offs of the SRAM macros' configuration pins. The CI campaign runs in
+40 shards, dealt by each mutant's time in earlier runs (`test/mutation/costs.json`) so that
+no shard reaches the job's time limit.
+
+**The exclusions audited (3.4).** Each of the 60 exclusions was read again against the RTL
+and, where possible, proved: 34 by a miter of the unit with and without the mutant
+(`formal/xaudit/xaudit.sh`, ABC's signal correspondence and PDR), 11 by a proof that the
+mutated register's difference is never read (`formal/xaudit/deadval.sh`, k-induction), 3 by
+the tape proof (Y1–Y9) run on the mutant, and 2 by P2. Two arguments were wrong: two
+tie-offs of the SRAM macros' delay pins matter after all, and no suite checked them; a new
+test, `test_sram_macro_ties`, now pins them. Seven hold but are not proved: three core
+mutants checked bounded to 22 cycles, and four BIST tie-offs pinned by the same test. The
+last, the host's `dbg_ctx` reset value, is visible only in a READ_DBG word the
+specification leaves undefined (a context with no slot, read during a run). Each excluded
+entry in `run_mutants.py` now carries its verdict and the command that reproduces it. Of
+the new mutants in version 3.4's line unit, 13 are killed, two of them only by the
+directed receive tests (`test/line/tb_line_b1.v`), and 1 is proved and excluded.
 
 ### What earlier campaigns found
 
@@ -1717,9 +1755,9 @@ and the SDF-annotated runs replay the chip tests with those delays.
   What the receiver then does with each bit is proved against a second reference model,
   written from §6.6 alone before the RTL was read: destuffing and the sync hunt (T4), the
   bits it stores, the count and every tape write (T5), and the CRC, the end of the receive,
-  its cause and its count (T6). The CONFIG and CRC jobs
-  are checked by the line unit lockstep (`make line-test`) and the lockstep co-simulation,
-  not by a proof.
+  its cause and its count (T6). The CONFIG and CRC jobs are proved against a third model
+  (`formal/esc_line_job_ref.v`, T7–T9), and the line unit lockstep (`make line-test`) and
+  the lockstep co-simulation check all of it again.
 - **A third RTL bug, found by T5 and T6, and fixed** (2026-11-29, version 3.4, D-80; no
   program here reached it). A received word is handed over when its 32nd bit arrives and
   written in the owner's next commit cycle, up to four ticks later. A receive that ended
@@ -1791,7 +1829,7 @@ workflow on master, with its commit and log, failures included.
 | Workflow | Runs on | Checks |
 | --- | --- | --- |
 | `test` | every push | chip tests on the RTL; software tests, timing certificates, lockstep co-simulation with the instruction checker, the certificates against the RTL's measured leads (`proof_table.py`), the outside judges and the pad audit, firmware through the pins; the co-simulation and the line unit lockstep again on the standard-cell models (Icarus Verilog 13) |
-| `formal` | a change to `src/` or `formal/` | three jobs: the properties and covers, the instruction proof among them, with the unbounded core proof as one PDR task per assertion group; the bounded check from reset, one task per assertion group (`make formal-bmc`); the tripwire, line unit and non-interference proofs, then the planted bugs that must make each fail (`make formal-v2 formal-teeth`) |
+| `formal` | a change to `src/` or `formal/` | three jobs: the properties and covers, the instruction proof among them, with the unbounded core proof as one PDR task per assertion group; the bounded check from reset, one task per assertion group (`make formal-bmc`); the tripwire, line unit, non-interference, tape macro and digest-from-reset proofs, then the planted bugs that must make each fail (`make formal-v2 formal-teeth`) |
 | `mutation` | a change to `src/`, `test/` or the simulator | the whole mutation campaign in 40 shards on the standard-cell models (Icarus Verilog 13), after a baseline of every suite, with the equivalence check of survivors; the shards are dealt by each mutant's time in earlier runs (`test/mutation/costs.json`), the canaries run once beside them, and the summary requires the canaries and exactly one result per mutant |
 | `fw-mutants` | a push to any branch that changes the firmware, `escert`, the simulator, the assembler or the bus models | the firmware mutation campaign (`make fw-mutants`) in 24 shards: every planted timing bug against `escert`, and each certified one attacked on the simulator |
 | `gds` | a change to the RTL or flow | LibreLane layout, then in the same job the Tiny Tapeout precheck, chip tests on the gate-level netlist, and that netlist against the RTL of its commit (`formal/equiv.sh`) |
@@ -1819,10 +1857,10 @@ make judges pad-audit                                            # sigrok's deco
 make pin-test bringup-test                                       # newer firmware through the pins; bring-up script
 make gl-test gl-pin-test                                         # the same chip-level checks on the gate-level netlist
 CELLS=yes make test cosim-parallel                               # the RTL with the real clock-gate and latch cells
-make formal-quick                                                # bounded core check, covers, ahead, never-late, clock gate, latch bank, host and X1-X10, monitor, instructions
+make formal-quick                                                # bounded core check, covers, ahead, never-late, clock gate, latch bank, host and X1-X10, monitor, instructions, tape, digest
 ISA=no make cosim-parallel                                       # the co-simulation without the instruction checker (a quarter faster)
 make formal JOBS=8                                               # adds the unbounded core proof (CI's first formal job)
-make formal-v2 formal-teeth                                      # tripwires, line unit from reset, non-interference; planted bugs
+make formal-v2 formal-teeth                                      # tripwires, line unit from reset, non-interference, tape macro, digest from reset; planted bugs
 make formal SKIP=1                                               # while iterating: skip proofs whose inputs match their last PASS (never for a release)
 make equiv                                                       # final netlist equals the RTL (~6 min)
 CELLS=yes make mutation JOBS=8                                   # mutation campaign, 8 mutants at a time (hours; CI: 40 shards dealt by cost)

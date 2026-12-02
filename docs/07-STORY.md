@@ -234,6 +234,42 @@ specification, and version 3.3 is that fix, hardened again: the same storage cel
 corner margin given up to a fresh placement, and every proof, the tests and the 90-program
 bench repeated on it (D-79).
 
+## Version 3.4: looking for what was left
+
+With version 3.3 released, the question changed from whether the chip worked to where a
+bug could still be hiding. Every part of the design that no proof yet held to the
+specification was listed, and each got a search of its own in the same form: a second
+statement of that part, written from the specification alone before the RTL was read,
+proved against the design in every cycle, with planted bugs to show the proof could fail.
+What a receive does after decoding a bit, the line unit's CONFIG and CRC jobs, the capture
+unit, the bus monitor and what the core hands it, the tape port, the execution digest and
+the host interface were each covered this way.
+
+Two searches found bugs in the chip. The receive proofs found that a receive ending within
+three ticks of a word's last bit, before the owner's commit cycle wrote that word, lost it;
+only the external clock and a cell decoder with an early sample point end a receive that
+soon, and no program here did. The fix keeps the receive busy until the word is written and
+costs one flip-flop (D-80). The host proof found that a command refused during live reload
+refused only its byte, so later words of the same frame could still be written into a
+running program; now a refused command ignores the rest of its frame, with no new state
+(D-82). The other searches found no bug in the chip, only two slips in the documents: the
+digest's list of folded values left out GETM, and the host protocol gave READ_DBG's capture
+point a byte early. Questions the specification had left open, such as what a stop pulse
+does outside a run, were answered in its text as both implementations already behaved.
+
+Three more searches looked at the checks rather than the chip. A new generator for the
+co-simulation aims at the specification's corners, and reaches the receive bug that the
+existing random programs never had. A differential campaign ran 15,174 random programs
+through the timing certifier and then the simulator, and found six ways escert could
+certify a bound the simulator then broke; it certifies none of them now, and two shipped
+programs, the Ethernet and UDP transmitters, now refuse a length their certificate did not
+cover. The sixty mutants excluded from the mutation campaign were audited one by one: 50
+are now proved harmless, 2 are killed by a new test, 7 hold but are not proved, and 1
+changes a word the specification leaves undefined. The non-interference proof was widened
+as well, so a context may be reloaded beside a neighbour that uses the line unit or the
+monitor, as long as only one context can claim each (D-81). Version 3.4 is version 3.3 with
+the two fixes, hardened again.
+
 ## What stayed the same
 
 Through all of this the central promise did not change, and neither did the working

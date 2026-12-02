@@ -52,7 +52,7 @@ flowchart LR
 | [The write-up](docs/00-WRITEUP.md) | The design, why it is built this way, and how each claim is checked |
 | [The site](https://parthdoom.github.io/escapement/) | The firmware running in your browser, the die, the proofs' latest runs and the FPGA bench |
 | [Verification](docs/04-VERIFICATION.md) | Every method, every result, and how to rerun them |
-| [How it was built](docs/07-STORY.md) | The project's history, from the first question to version 3.3 |
+| [How it was built](docs/07-STORY.md) | The project's history, from the first question to version 3.4 |
 
 The rest of the documentation is in [docs/](docs/): architecture, instruction set, the
 normative machine semantics, host protocol, physical design, power, bring-up, the line

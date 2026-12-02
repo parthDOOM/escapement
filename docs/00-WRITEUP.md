@@ -228,12 +228,20 @@ packet's bits and cells falls on the tick the specification gives it and on no o
 same model goes on to what is sent: at every boundary the unit writes exactly the levels
 the specification gives, from the configuration words, the stream words it read and its
 own CRC, stuffing, NRZI and end of packet. A receive is held to a model of its own: it
-starts, samples and decodes each bit where the specification says.
+starts, samples and decodes each bit where the specification says, and a second model,
+also written from the specification alone, takes each decoded bit on through destuffing,
+the sync hunt, the stored bits and tape writes, the CRC and the end of the receive. The
+same approach covers the two other interfaces whose behaviour the specification defines
+cycle by cycle: the bus timing monitor is compared in every cycle with a model of its
+specification, and the host interface with a model of the host protocol, written from the
+protocol document alone, at every point the chip or the host can observe.
 Every property and its method is listed in
 [04-VERIFICATION](04-VERIFICATION.md#formal-proofs). Around it sit the other properties the guarantee needs, among them that an
 open-drain pin is never driven high, a faulted context drives none of its pins, a live
-program write never touches a running context's fetch, and every decision made a cycle
-early equals the one made on time.
+program write never touches a running context's fetch, every decision made a cycle
+early equals the one made on time, every user of the shared tape port reads the word last
+written and waits for the port as the specification says, and the execution digest is the
+one the specification defines.
 
 **Every instruction does what the specification says.** Never late says what the chip
 never does; it does not say that ADD adds. A separate checker restates each of the 55
@@ -507,8 +515,9 @@ specification gives. A receive is proved as far as its decoded bits: when it sta
 it samples and what bit it decodes. What the receiver then does with each bit is proved
 against a second reference model written from the specification alone: destuffing, the
 sync hunt, the bits it stores and the tape writes, its CRC, and the end-of-packet cause and
-count. What is simulated is the CONFIG and CRC jobs: those are checked by the unit's
-lockstep test and by co-simulation, which compares every pin on every tick, not by a proof.
+count. The CONFIG and CRC jobs are proved against a third model of the specification, and
+the unit's lockstep test and the co-simulation, which compares every pin on every tick,
+check all of it again.
 The receive proofs found a bug, fixed in version 3.4: a receive that ended within three
 ticks of a completed word's last bit, before the owner's commit cycle wrote that word, lost
 the word. Only the external clock and a cell decoder with a sample point of 1 or less end a

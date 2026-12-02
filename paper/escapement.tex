@@ -535,12 +535,18 @@ R2 & A LINE entry retires only from the line unit's owner, so the unit sees it a
 T1 & Every transmit boundary falls on the tick $B_k = d + k P_{\mathrm{int}} + \lfloor k P_{\mathrm{frac}}/256 \rfloor$ the specification defines ($k$ counting cells), and on no other & k-induction \\
 T2 & At each of those boundaries the unit writes each claimed pin with exactly the level and enable the specification gives, and between them no pin & k-induction \\
 T3 & A receive starts, samples and decodes each bit where the specification says & k-induction \\
+T4--T6 & What a receive does with each decoded bit, its destuffing and sync hunt, the bits it stores and its tape writes, its CRC and its end, cause and count, equal those of a second model of the specification & k-induction \\
+T7--T9 & A CONFIG's reads, faults, configuration in force, claimed pins and pin writes, and a CRC job's reads, register and result, equal those of a third model of the specification & k-induction \\
 C1--C5, C7--C13 & The capture unit writes only inside its region and never over an unread record; each record, when it is generated and drained, and how the region ends, wraps or overflows are those the specification defines & PDR; k-induction \\
+M1--M15 & The monitor's counts never wrap, its record holds until a start or a clear, and its latch banks hold what was written; in every cycle it equals a model of its specification; the core evaluates it at every edge of a run but the stop edge and keeps its record's tick & k-induction \\
+X1--X10 & The host interface equals a model of the host protocol, written from the protocol document alone, at every point the chip or the host observes: MISO, every strobe, every mailbox, tape and program write, the configuration & k-induction \\
 S1 & The configuration never changes during a run & PDR \\
 C6 & A live program write never meets a running context's fetch & induction, PDR \\
+Y1--Y9 & Every user of the tape port reads the word last written; no write is lost or reordered; a user denied the port waits as the specification says; the memory macro returns the word last written & k-induction, PDR; bounded (macro) \\
 NI & Context $j$'s commits, state and pins do not depend on what is sent to the others & k-induction \\
 G1--G5 & Clock-gated and latch banks equal enabled flip-flops; no gated clock glitches & k-induction, PDR \\
 ISA, F & Each instruction has the specified effect; the word committed is the word fetched & k-induction \\
+DG1--DG3 & The execution digest equals a model of its specification in every cycle after a start, and the host reads that value & k-induction \\
 TW & No tripwire ever sets & induction \\
 \bottomrule
 \end{tabular}
@@ -574,9 +580,13 @@ takes each stream word from the unit's read of its tape address; at every bounda
 unit's pin write must equal the model's levels, and between boundaries there is none. A
 receive is held to a model of its own (T3): it starts on the tick the specification
 gives, samples on the ticks its bit timer, cell decoder or external clock gives, and
-decodes the bit the specification gives. These two models found two bugs in the RTL, both
-in 12- and 13-bit arithmetic near its limits and reached by no program here, and both are
-fixed (Section~\ref{sec:limits}). Around this property sit the others the
+decodes the bit the specification gives. A second model, also written from the
+specification alone, takes each decoded bit on: it destuffs and hunts for the sync
+pattern (T4), stores the bits and writes the tape words (T5), and keeps the CRC and ends
+the receive with the specification's cause and count (T6). These models found three bugs
+in the RTL, none reached by any program here and all fixed: two in 12- and 13-bit
+arithmetic near its limits, and a receive that could lose its last word
+(Section~\ref{sec:limits}). Around this property sit the others the
 guarantee needs: an open-drain pin is never driven high, an unowned pin is never driven,
 a faulted context drives none of its pins, a commit always belongs to the context that
 owns the slot, the configuration never changes during a run, a live program write never
@@ -649,15 +659,18 @@ instructions that use the pins, mailboxes, tape, capture unit, line unit or moni
 (GETP, WAITP, GETI, GETX, POP, PUSH, RXREADY, TXREADY, LDT, STT, CAPT, GETC, LINE, GETL,
 MON and GETM), it
 checks what the instruction hands the unit and reads back, not what the unit does next.
-That is covered partly by the units' own proofs and partly by simulation: L1 and L2
-prove which pins the line unit may claim and that its registered pin writes equal their
+That is covered by the units' own proofs, and by simulation besides: L1 and L2 prove
+which pins the line unit may claim and that its registered pin writes equal their
 definitions, T1 and T2 that it transmits each packet's levels on the ticks the
 specification gives them, T3 that it starts, samples and decodes a received bit where the
-specification says, C5 and C7 to C13 that the capture unit's records, drains and end
-conditions are those of a model written from the specification alone, and the monitor has
-proofs of its own; what
-the line unit does with a received bit after decoding it is checked by its lockstep test
-against a model of the unit, not proved. The proof found one error, and it was in the
+specification says, T4 to T6 that what it then does with each bit is what a second model
+of the specification does, and T7 to T9 that its CONFIG and CRC jobs are those of a
+third; C5 and C7 to C13 that the capture unit's records, drains and end conditions are
+those of a model written from the specification alone; M8 to M13 that the monitor equals
+a model of its specification in every cycle, with M14 and M15 checking what the core
+hands it; and Y1 to Y9 that every user of the tape port reads the word last written and
+waits for the port exactly as the specification says.
+The proof found one error, and it was in the
 specification: GETM sets the Z flag in the RTL and in the simulator, like every other
 read of a unit's state, but the specification listed no flag for it. The co-simulation
 could not see this, because its two models agree.
@@ -1169,6 +1182,7 @@ Ver. & Added & Cells & Util. \\
 3.1 & span, reset synchroniser, electrical rules & 38{,}514 & 62.6\% \\
 3.2 & registers clocked only when written; parked waits & 39{,}588 & 64.4\% \\
 3.3 & the line unit's two fixes & 39{,}638 & 64.5\% \\
+3.4 & a receive's last word; a refused host frame & 39{,}699 & 64.8\% \\
 \bottomrule
 \end{tabular}
 
@@ -1196,7 +1210,15 @@ what each instruction does, against a checker written from the specification alo
 found no error in the chip and one in the specification, a flag left out of GETM's row.
 The line unit's proofs that followed found two corners where the RTL had departed from the
 specification (Section~\ref{sec:limits}); version 3.3 is the fix, hardened again with
-2.8\,ns still in hand at the slow corner.
+2.8\,ns still in hand at the slow corner. Version 3.4 came from a search for what was
+left: every part no proof yet held to the specification, from what a receive does after
+decoding a bit to the tape port, the digest and the host interface, was restated from the
+specification alone and proved against the design. Two of those proofs found bugs: a
+receive that ended just after a word could lose it, and a command refused during live
+reload could still write the rest of its frame. Version 3.4 fixes both; its layout has 61
+more standard cells than version 3.3. The same search found six ways the timing certifier could be
+wrong, now closed, and two shipped programs whose certificates did not cover every
+length they accepted, which now refuse those lengths.
 
 % =====================================================================================
 \section{Limits}
@@ -1212,9 +1234,9 @@ exactly the levels the specification gives (T2). A receive is proved as far as i
 decoded bits (T3), and what the receiver then does with each bit is proved against a
 second reference model written from the specification alone: destuffing and the sync hunt
 (T4), the bits it stores and the tape writes (T5), and its CRC and the end-of-packet cause
-and count (T6). What is simulated is the CONFIG and CRC jobs: those are checked by the
-unit's lockstep test and by co-simulation, which compares every pin on every tick, not by
-a proof. T5 and T6 found a bug, fixed in version 3.4: a receive that ended within three
+and count (T6). The CONFIG and CRC jobs are proved against a third model of the
+specification (T7--T9), and the unit's lockstep test and the co-simulation, which
+compares every pin on every tick, check all of it again. T5 and T6 found a bug, fixed in version 3.4: a receive that ended within three
 ticks of a completed word's last bit, before the owner's commit cycle wrote that word, lost
 the word, which only the external clock and a cell decoder with a sample point of 1 or less
 can reach. Now the receive stays busy until the word is written, and a part word after it

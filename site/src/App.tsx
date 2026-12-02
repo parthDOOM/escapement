@@ -84,9 +84,9 @@ export default function App() {
                 <a className="icon-btn" href="#inside">How it works</a>
               </div>
               <p className="hero-hw"><a href={asset("fpga/")}>Runs on hardware: on an FPGA, driven by a Pico W, version
-                3.2 runs all 90 programs, each matching the model and its certificate, refuses a late edge where its
-                certificate said, and learns a remote's protocol from its own capture of the remote's recorded frames; version 3.1 answers a laptop's ping,
-                types into it as a USB keyboard, and plays DOOM on an OLED with the Pico as its host →</a></p>
+                3.3 runs all 90 programs, each matching the model and its certificate, refuses a late edge where its
+                certificate said, and learns a remote's protocol from its own capture of the remote's recorded frames; version 3.1 answers a laptop's ping;
+                and versions 3.1 and 3.3 type into it as a USB keyboard and play DOOM on an OLED with the Pico as its host →</a></p>
               <p className="hero-hw"><a href="#heldout">Protocols it was not designed for: eight drawn at random from a public
                 pool by a sealed draw and written on version 3.1 as tagged, and all eight fit →</a></p>
               <div className="facts">
