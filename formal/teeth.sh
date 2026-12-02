@@ -86,6 +86,12 @@
 #                driven, ORDER skipped for a single entry, OVERLAP before any EXPECT, PAST's
 #                subcode, EMITX's C and shift, EMITR's byte, a DRIVE's oe bit 0, last_expect_end
 #                without the window, a dropped SEND's Z, wait_full and min_lead  esc_core.sby isa
+#   dg-poly .. dg-rd16  D: the execution digest against sec. 10.1 (formal/esc_digest_check.v): a
+#                wrong polynomial tap, a fold at the stop edge, a field dropped (the LDT value,
+#                the outcome), oe and out swapped, pc[8] dropped (span), bank B folded raw
+#                (released = 0x1F), only uio compared for an output change (16 flops), the
+#                previous outputs kept over a start, every edge folded, select 16 off by an
+#                edge  esc_core.sby dg_bmc (a failure from reset, depth 12)
 # Prints one line per tooth; exit status 1 if any tooth did not bite.
 set -u
 cd "$(dirname "$0")/.."
@@ -580,6 +586,48 @@ isa_tooth i-jnz      "s/d_op\[I_JNZ\]: if (!cs_z) begin/d_op[I_JNZ]: if (cs_z) b
 isa_tooth i-jc       "s/d_op\[I_JC\]:  if (cs_c)  begin/d_op[I_JC]:  if (cs_z)  begin/" "d_op\[I_JC\]:  if (cs_z)  begin" 'isa_(pc|out|state)'
 isa_tooth i-addtr    "s/d_op\[I_ADDTR\] ? opb : {25'd0, f_win};/d_op[I_ADDTR] ? opa : {25'd0, f_win};/" "d_op\[I_ADDTR\] ? opa :" 'isa_tmr'
 isa_tooth i-sample   "s/end else if (ev_kind != K_SAMPLE \&\& f_mask == 8'd0) begin/end else if (f_mask == 8'd0) begin/" "end else if (f_mask == 8'd0) begin" 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|tel_[a-z_]+)'
+
+# D: the digest teeth, scored on the bounded run from reset (dg_bmc, depth 12): each bites when
+# that run FAILS, a real trace from reset, on a dg_* assertion matching WANT. The unmutated design
+# passes dg_bmc and the unbounded dg. (An induction failure alone is not scored: its start state
+# need not be reachable.) Every tooth fails by step 9, each in under a minute.
+# dg_tooth NAME SED PLANTED_REGEX WANT
+dg_tooth() {
+  local name=$1 expr=$2 pat=$3 want=$4 d="$W/$1"
+  if [ -n "$SEL" ] && ! [[ " $SEL " == *" $name "* ]]; then return; fi
+  mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
+  local before after
+  before=$(grep -c -- "$pat" "$d/src/esc_core.v")
+  sed -i "$expr" "$d/src/esc_core.v"
+  after=$(grep -c -- "$pat" "$d/src/esc_core.v")
+  if [ $((after - before)) -ne 1 ]; then
+    printf "NO-BITE %-10s the edit applied %d times (expected once): %s\n" "$name" $((after - before)) "$expr"
+    fail=1; return
+  fi
+  local s; s=$(date +%s)
+  (cd "$d/formal" && timeout 3600 sby -f esc_core.sby dg_bmc) > "$d/sby.log" 2>&1
+  local done; done=$(grep -E 'DONE \(' "$d/sby.log" | tail -1 | sed 's/.*DONE/DONE/')
+  local got; got=$(grep -oE 'failed assertion esc_core\.u_dg\.dg_[a-z0-9_]+' "$d/sby.log" | sed 's/.*u_dg\.//' | sort -u)
+  local step; step=$(grep -oE 'Assert failed in step [0-9]+|Checking assertions in step [0-9]+' "$d/sby.log" | grep -oE '[0-9]+$' | tail -1)
+  if [[ "$done" == "DONE (FAIL"* ]] && printf '%s\n' "$got" | grep -qxE "$want"; then
+    printf "BITES   %-10s %s in %ss: step %s, fails on %s\n" "$name" "$done" $(( $(date +%s) - s )) "${step:-?}" "$(echo $got)"
+  else
+    printf "NO-BITE %-10s %s in %ss (failed: %s; wanted %s)\n" "$name" "${done:-no verdict}" \
+      $(( $(date +%s) - s )) "$(echo ${got:-none})" "$want"
+    tail -5 "$d/sby.log"; fail=1
+  fi
+}
+dg_tooth dg-poly   "s/DG_POLY = 32'h04C11DB7;/DG_POLY = 32'h04C11DB6;/" "DG_POLY = 32'h04C11DB6;" 'dg_(eq|rd16)'
+dg_tooth dg-stop   "/dg <= 32'hFFFF_FFFF; dg_prev <= 21'd0;/,/if (dg_act) dg <= dg_n;/ s/end else if (run \&\& !stop) begin/end else if (run) begin/" "end else if (run) begin" 'dg_(eq|rd16)'
+dg_tooth dg-ldt    "s/ ^ (ld_v ? tape_rdata : 32'd0);/;/" "w_rd_data : 32'd0);$" 'dg_(eq|rd16)'
+dg_tooth dg-oc     "s/{16'd0, outcome, cctx, 3'd0, cs_pc}/{18'd0, cctx, 3'd0, cs_pc}/" "{18'd0, cctx, 3'd0, cs_pc}" 'dg_(eq|rd16)'
+dg_tooth dg-order  "s/{uio_oe, uio_out, 3'd0, ob_low, 8'd0}/{uio_out, uio_oe, 3'd0, ob_low, 8'd0}/" "{uio_out, uio_oe, 3'd0, ob_low, 8'd0}" 'dg_eq'
+dg_tooth dg-span   "s/{16'd0, outcome, cctx, 3'd0, cs_pc}/{16'd0, outcome, cctx, 4'd0, cs_pc[7:0]}/" "cctx, 4'd0, cs_pc\[7:0\]}" 'dg_(eq|rd16)'
+dg_tooth dg-bankb  "s/wire \[4:0\]  ob_low = ~ob_out;/wire [4:0]  ob_low = ob_out;/" "ob_low = ob_out;" 'dg_(eq|l_prev)'
+dg_tooth dg-act16  "s/({ob_low, uio_oe, uio_out} != dg_prev)/({uio_oe, uio_out} != dg_prev[15:0])/" "!= dg_prev\[15:0\])" 'dg_(eq|rd16)'
+dg_tooth dg-start0 "/^      if (start) begin$/{n;s/dg <= 32'hFFFF_FFFF; dg_prev <= 21'd0;/dg <= 32'hFFFF_FFFF;/}" "dg <= 32'hFFFF_FFFF;$" 'dg_l_prev'
+dg_tooth dg-act    "s/if (dg_act) dg <= dg_n;/if (1'b1) dg <= dg_n;/" "if (1'b1) dg <= dg_n;" 'dg_(eq|rd16)'
+dg_tooth dg-rd16   "s/5'd16: dbg_rdata = dg;/5'd16: dbg_rdata = dg_n;/" "dbg_rdata = dg_n;" 'dg_rd16'
 
 [ $fail = 0 ] && echo "every tooth bites" || echo "a tooth did not bite: the proof it stands for cannot be trusted"
 exit $fail

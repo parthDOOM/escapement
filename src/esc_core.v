@@ -2098,6 +2098,20 @@ module esc_core #(
     monh_cv_cnt:  cover ($past(stop) && $past(f_mh_r) && f_mh_words[7:0] != 8'd0);
   end
 `endif
+`ifdef ESC_DG_CHECK
+  // The digest checker (formal/esc_digest_check.v): dg against a model of
+  // docs/11-SEMANTICS.md section 10.1 written from the specification alone, fed by the
+  // core's ports (the observation records, the outputs, start, stop, running).
+  esc_digest_check u_dg (
+    .clk(clk), .rst_n(rst_n), .start(start), .stop(stop), .running(running),
+    .uio_out(uio_out), .uio_oe(uio_oe), .ob_out(ob_out),
+    .dbg_commit_valid(dbg_commit_valid), .dbg_commit_ctx(dbg_commit_ctx),
+    .dbg_commit_pc(dbg_commit_pc), .dbg_commit_insn(dbg_commit_insn),
+    .dbg_commit_outcome(dbg_commit_outcome),
+    .dbg_post_r0(dbg_post_r0), .dbg_post_r1(dbg_post_r1),
+    .dbg_post_r2(dbg_post_r2), .dbg_post_r3(dbg_post_r3),
+    .dbg_sel(dbg_sel), .dbg_rdata(dbg_rdata), .dg(dg), .dg_prev(dg_prev));
+`endif
 
 endmodule
 `default_nettype wire

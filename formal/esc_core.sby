@@ -40,6 +40,14 @@
 #   tape_bmc : the Y properties bounded from reset (boolector, depth 18: step 19 needs over
 #           2.5 GB), the teeth's task (teeth.sh y-*)
 #   tape_cover : reachability of the tape cases (tape_cv*), under the tape task's assumptions
+#   dg    : UNBOUNDED, by k-induction: the digest register and READ_DBG select 16 equal a
+#           model of docs/11-SEMANTICS.md sec. 10.1 written from the specification alone
+#           (formal/esc_digest_check.v, its dg_* assertions); every other assertion assumed
+#   dg_bmc : the dg assertions bounded from reset (depth 12: commits from step 6, an output
+#           change folded at step 8; step 10 alone takes 5 minutes, and each step about doubles)
+#   dg_cover : reachability of each kind of active edge (dg_cv_*), under the same assumptions
+#   dg_lit : as dg, with the wv list as sec. 10.1 printed it up to v3.3 (no GETM): FAILS,
+#           because the RTL folds GETM's result (as the ISS does); kept to show the difference
 [tasks]
 bmc
 cover
@@ -60,6 +68,10 @@ monh_bmc
 tape
 tape_bmc
 tape_cover
+dg
+dg_bmc
+dg_cover
+dg_lit
 
 [options]
 bmc: mode bmc
@@ -99,6 +111,14 @@ tape_bmc: mode bmc
 tape_bmc: depth 18
 tape_cover: mode cover
 tape_cover: depth 40
+dg: mode prove
+dg: depth 4
+dg_bmc: mode bmc
+dg_bmc: depth 12
+dg_cover: mode cover
+dg_cover: depth 20
+dg_lit: mode prove
+dg_lit: depth 4
 
 [engines]
 bmc: smtbmc yices
@@ -120,6 +140,10 @@ monh_bmc: smtbmc yices
 tape: smtbmc boolector
 tape_bmc: smtbmc boolector
 tape_cover: smtbmc boolector
+dg: smtbmc yices
+dg_bmc: smtbmc yices
+dg_cover: smtbmc yices
+dg_lit: smtbmc yices
 
 [script]
 ahead: read -define ESC_AHEAD_CHECK
@@ -144,6 +168,15 @@ isa_grid: read -formal esc_isa_check.v
 tape: read -formal esc_tape_ref.v
 tape_bmc: read -formal esc_tape_ref.v
 tape_cover: read -formal esc_tape_ref.v
+dg: read -define ESC_DG_CHECK
+dg_bmc: read -define ESC_DG_CHECK
+dg_cover: read -define ESC_DG_CHECK
+dg_lit: read -define ESC_DG_CHECK
+dg_lit: read -define ESC_DG_LITERAL
+dg: read -formal esc_digest_check.v
+dg_bmc: read -formal esc_digest_check.v
+dg_cover: read -formal esc_digest_check.v
+dg_lit: read -formal esc_digest_check.v
 ~pdr: read -formal -DFORMAL -DFORMAL_ANYNOW esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v
 pdr: read -formal -DFORMAL -DESC_CORE_PDR esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v
 prep -top esc_core
@@ -176,6 +209,11 @@ tape_bmc: chformal -assert -remove c:* c:Y* %d
 tape_cover: chformal -assert2assume
 tape_cover: chformal -cover -remove c:* c:tape_cv* %d
 park_cover: chformal -assert -remove
+dg: chformal -assert2assume c:* c:dg_* %d
+dg_bmc: chformal -assert -remove c:* c:dg_* %d
+dg_lit: chformal -assert2assume c:* c:dg_* %d
+dg_cover: chformal -assert2assume
+dg_cover: chformal -cover -remove c:* c:dg_cv* %d
 park_cover: chformal -cover -remove c:* c:park_cv* %d
 # PDR needs defined initial values: every flop is async-reset and step 0 is assumed to be
 # in reset, so the pre-reset contents are irrelevant; the unbounded run reaches the 2^32
@@ -198,3 +236,4 @@ pdr: setundef -init -zero
 esc_isa_check.v
 esc_isa_enc.vh
 esc_tape_ref.v
+esc_digest_check.v
