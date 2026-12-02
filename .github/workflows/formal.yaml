@@ -1,8 +1,9 @@
 name: formal
 
 # Every SymbiYosys proof (docs/04-VERIFICATION.md), in three jobs side by side: formal-props
-# (cover, ahead, never late per context, clock gates, latches, configuration, line unit) and the
-# unbounded core proof with one PDR task per assertion (its result goes to the results page);
+# (cover, ahead, never late per context, clock gates, latches, configuration, line unit, capture
+# unit) and the unbounded core proof with one PDR task per assertion (its result goes to the
+# results page);
 # the bounded core check split per assertion group (formal-bmc); the v2 proofs (formal-v2) and
 # the teeth (formal-teeth).
 

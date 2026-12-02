@@ -1753,6 +1753,34 @@ module esc_core #(
     if (f_past_valid && rst_n && $past(rst_n) && lu_mode == 3'd1 && $past(lu_mode) == 3'd1)
       assert ($stable(owned_by[8*lu_owner +: 8]));  // lemma-group: lineio
 
+  // C13 (B3): what formal/esc_cap_env.v assumes about the capture unit's inputs, and its
+  // port. A CAPT completes only during a run, never at a start or stop edge. A drain's write
+  // is the tape port's write. And the drain in cycle t happens exactly when sec. 6.5 says,
+  // seen from outside the unit: records staged, not held (the successor of ptr against
+  // rptr, from the unit's status and configuration), E_t no start or stop edge, no host
+  // write and no line unit access in t, and no LDT, STT, SEND or LINE commit observed at
+  // E_t (the observation ports during t+1, whatever its outcome).
+  wire [7:0] f_cptr  = cap_status[7:0];
+  wire [7:0] f_cinc  = f_cptr + 8'd1;
+  wire [7:0] f_csucc = (f_cinc == cap_cfg[15:8] && (cap_cfg[24] || cap_cfg[26])) ? cap_cfg[7:0] : f_cinc;
+  wire       f_cdue  = cap_status[9:8] != 2'd0 && !(cap_cfg[26] && f_csucc == cap_rptr)
+                       && !start && !stop && !tape_host_we && !lu_port;
+  wire [54:0] f_obs_d = onehot(dbg_commit_insn[31:24]);
+  wire       f_obs_tp = dbg_commit_valid && (f_obs_d[I_LDT] || f_obs_d[I_STT] || f_obs_d[I_SEND]
+                                             || f_obs_d[I_LINE]);
+  reg        f_cdue_q, f_cdrain_q;
+  always @(posedge clk) begin
+    f_cdue_q <= f_cdue; f_cdrain_q <= cap_drain;
+  end
+  always @(*)
+    if (f_past_valid && rst_n) begin
+      if (cm_ok && d_op[I_CAPT]) assert (run && !start && !stop);  // lemma-group: capio
+      if (cap_drain) assert (tape_we && tape_addr == cap_ptr && tape_wdata == cap_head && tape_busy);  // lemma-group: capio
+    end
+  always @(posedge clk)
+    if (f_past_valid && rst_n && $past(rst_n))
+      assert (f_cdrain_q == (f_cdue_q && !f_obs_tp));  // lemma-group: capio
+
   // P7 fixed slot timing: a commit observed during cycle c+1 belongs to the owner of slot
   // (c+1) mod 4 (context (c+1) mod 4, or its partner when that one is paired and
   // it is off), and only enabled contexts ever commit (§3).

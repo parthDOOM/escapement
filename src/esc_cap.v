@@ -41,6 +41,12 @@ module esc_cap (
     output wire [31:0] cfg,         // dbg sel 18
     output wire [7:0]  rptr,        // dbg sel 20
     output wire [31:0] ovf_tick     // dbg sel 19
+`ifdef ESC_CAP_CHECK
+    // verification only (formal/esc_cap_env.v binds the spec model to these, C5 and C7-C12)
+  , output wire [31:0] f_st1,
+    output wire [7:0]  f_prev,
+    output wire        f_snap
+`endif
 );
   reg       en, snap, ovf, full, wrapped;
   reg [1:0] n;
@@ -98,6 +104,11 @@ module esc_cap (
   assign status = {en, ovf, full, wrapped, 18'd0, n, ptr};
   assign cfg    = {5'd0, stream, bank, ring, mask, lim, base};
   wire   _unused = &{1'b0, capt_v[30:27]};   // CAPT operand bits 30:27 are ignored (sec. 7.6)
+`ifdef ESC_CAP_CHECK
+  assign f_st1  = st1;
+  assign f_prev = prev;
+  assign f_snap = snap;
+`endif
 
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin

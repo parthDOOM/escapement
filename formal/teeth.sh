@@ -44,7 +44,16 @@
 #   m-keep       v3 M3: MON's keep bit ignored (a clear rewrites a rule)      esc_mon.sby kind
 #   m-count      v3 M1: the interval counter starts at 0 (the off-by-one)    esc_mon.sby kind
 #   m-dq         v3 M7: the rule latches' shared write word drops a bit      esc_mon.sby kind
-#   m-own-read   v3: GETM 0/1 read the monitor for any context                esc_ni_ind.sby kind (scored on the induction failure, below)
+#   c5-level     C5: a record's levels from prev, not the record's tick        esc_cap.sby bmc
+#   c7-epoch     C7: the epoch marker at tick mod 2^24 == 1                   esc_cap.sby bmc
+#   c8-busy      C8: the drain ignores a busy port                            esc_cap.sby bmc
+#   c9-ovt       C9: ovf_tick a tick late                                     esc_cap.sby bmc
+#   c10-hold     C10: the stream hold tests ptr + 1, not the successor        esc_cap.sby bmc
+#   c10-ack      C10: the host's acknowledge wins over an arming CAPT          esc_cap.sby bmc
+#   c11-supp     C11: a CAPT does not suppress generation at its edge         esc_cap.sby bmc
+#   c12-stop     C12: no drain after stop                                     esc_cap.sby bmc
+#   c13-host     C13: the core's busy input to the unit misses the host write  split_bmc.py capio, depth 16
+#   m-own-read   v3: GETM 0/1 read the monitor for any context               esc_ni_ind.sby kind (scored on the induction failure, below)
 #   m-own-mon    v3: a MON of another context than the monitor's owner completes  split_bmc.py, depth 12
 #   r1-bankb     R1: bank B's logical pins mapped one physical pin up        split_bmc.py, depth 12
 #   r2-send      R2: SEND admitted from a context that does not own the line unit  split_bmc.py, depth 24
@@ -148,6 +157,15 @@ tooth m-keep    esc_mon.v 's/wr    = ~start \& mon_we \& ~mon_a\[16\];/wr    = ~
 # proofs model each bank as the enable flip-flop it replaces)
 tooth m-dq      esc_mon.v "s/\.d(cfg_d), \.q(cfg_q)/.d({cfg_d[CW-1:1], 1'b0}), .q(cfg_q)/" "cfg_d\[CW-1:1\], 1'b0" esc_mon.sby kind 600
 tooth m-count   esc_mon.v "s/cnt_d = {{(W-1){1'b0}}, 1'b1}; end/cnt_d = {W{1'b0}}; end/" 'cnt_d = {W{1.b0}}; end' esc_mon.sby kind 600
+# B3: the capture unit against its spec model (esc_cap.sby: C5, C7-C12; C6 is live reload's)
+tooth c5-level  esc_cap.v 's/wire \[31:0\] rec     = {sync, now\[23:0\]};/wire [31:0] rec     = {prev, now[23:0]};/' 'rec     = {prev, now' esc_cap.sby bmc 600
+tooth c7-epoch  esc_cap.v "s/epoch    = (now\[23:0\] == 24'd0);/epoch    = (now[23:0] == 24'd1);/" "(now\[23:0\] == 24'd1)" esc_cap.sby bmc 600
+tooth c8-busy   esc_cap.v "s/(n != 2'd0) \& ~busy \& ~start/(n != 2'd0) \& ~start/" "(n != 2'd0) & ~start" esc_cap.sby bmc 600
+tooth c9-ovt    esc_cap.v "s/? 32'd0 : now), .q(ovf_tick)/? 32'd0 : now + 32'd1), .q(ovf_tick)/" "now + 32'd1), .q(ovf_tick)" esc_cap.sby bmc 600
+tooth c10-hold  esc_cap.v "s/held     = stream \& (ptr_nxt == rptr)/held     = stream \& (ptr_inc == rptr)/" "stream & (ptr_inc == rptr)" esc_cap.sby bmc 600
+tooth c10-ack   esc_cap.v "s/.d(start ? 8'd0 : arm ? capt_v\[7:0\] : ack_v), .q(rptr)/.d(start ? 8'd0 : ack ? ack_v : capt_v[7:0]), .q(rptr)/" "ack ? ack_v : capt_v\[7:0\]" esc_cap.sby bmc 600
+tooth c11-supp  esc_cap.v "s/~set_full \& ~capt_we \&/~set_full \&/" "~stop & ~set_full &$" esc_cap.sby bmc 600
+tooth c12-stop  esc_cap.v "s/~stop \& ~held;/~stop \& ~held \& run;/" "~held & run;" esc_cap.sby bmc 600
 tooth p-guard   esc_core.v 's/cm_wait & cm_sel\[gk\] & ~(wr_hit\[gk\] | wq0\[gk\] | wq1\[gk\]);/cm_wait \& cm_sel[gk] \& ~(wr_hit[gk] | wq0[gk]);/' 'cm_sel\[gk\] & ~(wr_hit\[gk\] | wq0\[gk\]);' esc_core.sby park_bmc 3600
 tooth e-stage   esc_core.v 's/if (p1v) nq_e <= own(sq + 2.d2, pair_on);/if (p2v) nq_e <= own(sq + 2'"'"'d2, pair_on);/' 'if (p2v) nq_e <= own' esc_core.sby ahead 3600
 # D-75: each gated bank of esc_ctx loses one term of its enable; the shadow proof must fail
@@ -202,6 +220,28 @@ if [ -z "$SEL" ] || [[ " $SEL " == *" c6-wait "* ]]; then
         "$(grep -E '^FAIL' "$d/split.log" | sed -E 's/ +/ /g; s/^FAIL [0-9]+ s //' | cut -c1-60)"
     else
       printf "NO-BITE %-10s esc_core.v:%s did not fail\n" c6-wait "$l"; cat "$d/split.log"; fail=1
+    fi
+  fi
+fi
+
+# c13-host: C13, the drain happens exactly when sec. 6.5 says the port is free (the core's
+# capio group, bounded from reset by split_bmc.py at depth 16): with the host's write left out of the
+# unit's busy input, a staged record drains in a cycle the host writes the tape.
+# Measured 11-29: fails at step 11 in 15 s (PDR had not found it after 10 minutes).
+if [ -z "$SEL" ] || [[ " $SEL " == *" c13-host "* ]]; then
+  d="$W/c13-host"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
+  sed -i 's/\.busy(tp_busy | lu_tb | tape_host_we)/.busy(tp_busy | lu_tb)/' "$d/src/esc_core.v"
+  n=$(grep -c '\.busy(tp_busy | lu_tb),' "$d/src/esc_core.v")
+  if [ "$n" != 1 ]; then
+    echo "NO-BITE c13-host   the edit applied $n times (expected once)"; fail=1
+  else
+    s=$(date +%s)
+    (cd "$d/formal" && timeout 3600 python3 split_bmc.py --depth 16 capio) > "$d/split.log" 2>&1
+    if grep -qE "^FAIL .*group capio" "$d/split.log"; then
+      printf "BITES   %-10s FAIL in %ss: %s\n" c13-host $(( $(date +%s) - s )) \
+        "$(grep -E '^FAIL' "$d/split.log" | sed -E 's/ +/ /g; s/^FAIL [0-9]+ s //' | cut -c1-60)"
+    else
+      printf "NO-BITE %-10s the capio group did not fail\n" c13-host; cat "$d/split.log"; fail=1
     fi
   fi
 fi

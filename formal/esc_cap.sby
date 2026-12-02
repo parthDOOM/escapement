@@ -1,0 +1,36 @@
+# The capture unit against a reference model of docs/11-SEMANTICS.md sec. 6.5 (B3):
+# formal/esc_cap_ref.v, written from the spec alone, bound to src/esc_cap.v by
+# formal/esc_cap_env.v, which proves C5 and C7-C12 (and the unit's own C1-C4) from the input rules
+# esc_core proves (its capio assertions). ESC_CAP_CHECK adds the unit's verification ports;
+# esc_core's proofs leave them out.
+#   kind  : UNBOUNDED, by k-induction
+#   bmc   : bounded from reset (the check that a weakened copy fails, docs/04)
+#   cover : reachability of each behaviour (cv_*)
+# Run: sby -f esc_cap.sby kind | bmc | cover
+[tasks]
+kind
+bmc
+cover
+
+[options]
+kind: mode prove
+kind: depth 4
+bmc: mode bmc
+bmc: depth 24
+cover: mode cover
+cover: depth 24
+
+[engines]
+kind: smtbmc yices
+bmc: smtbmc boolector
+cover: smtbmc yices
+
+[script]
+read -formal -DFORMAL -DESC_CAP_CHECK esc_greg.v esc_cap.v esc_cap_ref.v esc_cap_env.v
+prep -top esc_cap_env
+
+[files]
+../src/esc_cap.v
+../src/esc_greg.v
+esc_cap_ref.v
+esc_cap_env.v
