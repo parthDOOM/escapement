@@ -134,6 +134,8 @@ module esc_line (
   reg         req;                         // TX read or RX write waiting for an owner cycle
   reg         reqn;                        // ... a TX read for the next-word buffer (ext)
   reg         fin;                         // RX: ended; a last word waits for its write
+  reg         prt;                         // RX, ended: a part word waits in buf_q behind the
+                                           //   word in nxt_q, and is written after it (v3.4)
   reg         eopw;                        // RX: waiting for the end of SE0
   reg         hunt, dec, stor;             // RX: in sync hunt; decoded a bit; storing
   reg         nkp, pb;                     // RX: n in the previous cycle; the last bit
@@ -402,11 +404,16 @@ module esc_line (
   // word with this edge's bit goes to nxt_q (unused while receiving) and its tape index to
   // wa_q, and buf_q starts the next word. The write in the owner's slot takes nxt_q, so a bit
   // that arrives first (the cell decoder and the external clock can strobe every 2 ticks)
-  // lands in the next word. The next handover needs 8 more bits or 1.5 bit times of silence,
-  // so it never meets an unwritten word (the ISS asserts it).
+  // lands in the next word. The next completed word needs 32 more bits, so it never meets an
+  // unwritten one. The end can (v3.4, D-80, found by T5/T6): a receive may end within three
+  // ticks of a word's last bit, before the owner's slot writes it (rx_wt). Then the unit stays
+  // in RX (fin) until that write, and a part word stays in buf_q (prt) and is handed over at
+  // that write, to the next tape word, and written in the owner's next slot.
+  wire        rx_wt  = req & ~rx_wr;                           // a word still waits after this cycle
   wire [4:0]  bidx   = count[4:0] ^ {5{~c_lsb}};
   wire [31:0] buf_b  = s_store ? ((buf_q & ~(32'd1 << bidx)) | ({31'd0, db} << bidx)) : buf_q;
-  wire        rx_hand = live & rx_go & ((s_store & (cnt1[4:0] == 5'd0)) | (rx_fin & rx_lastw));
+  wire        rx_hand = live & rx_go & ((s_store & (cnt1[4:0] == 5'd0)) | (rx_fin & rx_lastw & ~rx_wt));
+  wire        rx_part = live & rx_wr & prt;                    // the part word follows (v3.4)
   wire [13:0] n_aft  = s_store ? cnt1 : count;
   wire [8:0]  rx_wi9 = n_aft[13:5] - {8'd0, n_aft[4:0] == 5'd0};
   wire        _unused_wi = &{1'b0, rx_wi9[8]};      // count <= 8192: the index is <= 255
@@ -555,6 +562,7 @@ module esc_line (
     if (!rst_n)                  nxt_q <= 32'd0;
     else if (!lu_hold && nx_we)  nxt_q <= rdata;
     else if (!lu_hold && rx_hand) nxt_q <= buf_b;
+    else if (!lu_hold && rx_part) nxt_q <= buf_q;
   end
   always @(posedge lclk or negedge rst_n)
     if (!rst_n)        {own_bad_q, v_norm_q, v_ext_q, w3x_q} <= 4'd0;
@@ -567,7 +575,7 @@ module esc_line (
       job <= 3'd0; cause <= 3'd0; count <= 14'd0;
       el <= 12'd0; acc <= 9'd0; ext <= 1'b0; rn <= 4'd0; rb <= 1'b0; kc <= 9'd0;
       pos <= 13'd0; cel <= 3'd0; sk <= 2'd0; seg <= 3'd0; lv <= 1'b1; xp <= 1'b1;
-      req <= 1'b0; reqn <= 1'b0; fin <= 1'b0;
+      req <= 1'b0; reqn <= 1'b0; fin <= 1'b0; prt <= 1'b0;
       eopw <= 1'b0; hunt <= 1'b0; dec <= 1'b0; stor <= 1'b0; noted <= 2'd0;
       nkp <= 1'b0; pb <= 1'b0; wa_q <= 8'd0;
       mon <= 1'b0; abt <= 1'b0; es_q <= 3'd5; pb_q <= 1'b0; sl_q <= 1'b0;
@@ -689,7 +697,7 @@ module esc_line (
             el <= cel_rx ? c_S : 12'd1; acc <= acc_go; ext <= 1'b0; xp <= x; lv <= 1'b1;
             nkp <= view[c_n]; pb <= 1'b0;
             rn <= 4'd0; rb <= 1'b0; hunt <= c_skip; dec <= 1'b0; stor <= 1'b1;
-            noted <= 2'd0; eopw <= 1'b0; fin <= 1'b0; req <= 1'b0; buf_q <= 32'd0;
+            noted <= 2'd0; eopw <= 1'b0; fin <= 1'b0; prt <= 1'b0; req <= 1'b0; buf_q <= 32'd0;
             kc <= 9'd1;
           end else if (idle_t) begin
             if (el == c_P) begin el <= 12'd1; if (rn != 4'hF) rn <= rn + 4'd1; end
@@ -700,8 +708,12 @@ module esc_line (
         end
         // ---------------------------------------------------------- RX
         if (rx_wr) begin
-          req <= 1'b0;                                 // (v3: buf_q was cleared at the handover)
-          if (fin) begin mode <= IDLE; fin <= 1'b0; end
+          if (prt) begin                               // v3.4: the part word, next
+            prt <= 1'b0; wa_q <= wa_q + 8'd1;
+          end else begin
+            req <= 1'b0;                               // (v3: buf_q was cleared at the handover)
+            if (fin) begin mode <= IDLE; fin <= 1'b0; end
+          end
         end
         if (rx_go) begin
           if (kc[7:0] != 8'hFF) kc <= kc + 9'd1;
@@ -740,7 +752,8 @@ module esc_line (
             if (f_viol)      begin cause <= VIOL; count <= count; end
             else if (f_full) begin cause <= FULL; count <= cnt1; end
             else             begin cause <= eop_cause; count <= eop_count; end
-            if (rx_lastw) begin req <= 1'b1; fin <= 1'b1; end
+            // the last word, or (v3.4) a word still waiting, then a part word after it
+            if (rx_lastw | rx_wt) begin req <= 1'b1; fin <= 1'b1; prt <= rx_lastw & rx_wt; end
             else mode <= IDLE;
           end
           if (rx_hand) begin buf_q <= 32'd0; wa_q <= rx_wi9[7:0]; end
@@ -1128,6 +1141,165 @@ module esc_line (
                               - (ext ? {20'd0, w1[11:0]} + 32'd1 : {20'd0, el}));
       end
     end
+  end
+
+  // T4, T5, T6 (11-29): what the receiver does with a decoded bit, against a reference model
+  // written from section 6.6 alone (formal/esc_line_rx_ref.v, written before this file was
+  // read). The model starts where T3's stops: it takes T3's sample strobe and decoded bit
+  // (h_smp, h_b), the early-edge flag and the spec's se0, the configuration from the field
+  // table, the RECV operand, the start t0 (T3's h_go), the owner's commit cycles and the job
+  // events, and says what follows: T4 destuffing and the sync hunt, T5 the bits stored, the
+  // count and the tape writes (cycle, address, word), T6 the CRC register and the job's end
+  // (its edge, cause and count, and the mode until the last write).
+  wire        j_rx, j_act, j_ended, j_own, j_ocrc, j_hunt, j_stopd, j_dec, j_prev1, j_runb;
+  wire        j_pend, j_fin, j_sw, j_wr, j_eedge, j_store, j_viol;
+  wire [2:0]  j_cause, j_run, j_noted;
+  wire [13:0] j_count, j_cnt;
+  wire [31:0] j_crc, j_buf, j_pend_w, j_fin_w, j_wdata;
+  wire [7:0]  j_pend_a, j_fin_a, j_swc, j_tk, j_ra, j_waddr;
+  wire [11:0] j_el;
+  wire [4:0]  j_rlim;
+  wire [13:0] j_lmax;
+  wire        j_t0   = live & arm_on & ~halt_done & h_go;
+  esc_line_rx_ref j_ref (
+      .clk(clk), .rst(~rst_n | start), .abort(kill | op_off), .recv(op_recv),
+      .v({2'd0, op_v}), .start(j_t0), .other_job(op_send | op_crc | op_cfg),
+      .w0(g_W0), .w1(w1), .w2({6'd0, w2}), .w3({3'd0, w3}), .w4({6'd0, w4}),
+      .oslot(owned & (now[1:0] == owner + 2'd3)),
+      .smp(h_smp), .early(h_e1 & (h_rxs == 2'd1)), .b(h_b), .se0(h_se0),
+      .wr(j_wr), .waddr(j_waddr), .wdata(j_wdata),
+      .rx(j_rx), .act(j_act), .ended(j_ended), .st_cause(j_cause), .st_count(j_count),
+      .crc(j_crc), .own(j_own), .own_crc(j_ocrc), .hunt(j_hunt), .stopd(j_stopd), .dec_any(j_dec),
+      .prev1(j_prev1), .run(j_run), .runb(j_runb), .cnt(j_cnt), .buf_w(j_buf),
+      .pend(j_pend), .pend_w(j_pend_w), .pend_a(j_pend_a), .fin(j_fin), .fin_w(j_fin_w),
+      .fin_a(j_fin_a), .noted(j_noted), .sw(j_sw), .swc(j_swc), .tk(j_tk), .el(j_el),
+      .ra(j_ra), .rlim(j_rlim), .e_edge(j_eedge),
+      .store_ev(j_store), .viol_ev(j_viol), .lmax(j_lmax));
+  wire        j_strobed = (h_rxs == 2'd1) | (h_rxs == 2'd2);
+  always @(*) if (rst_n && !start) begin
+    // T4: the bits destuffing drops and the violations it finds, and the sync hunt
+    if (j_act && !kill && !op_off) assert (s_store == j_store && s_viol == j_viol);  // T4
+    if (j_act) assert (hunt == j_hunt);                                                // T4
+    // T5: the tape writes (cycle, address, word) and the stored bit count
+    assert (port_we == j_wr);                                                          // T5
+    if (j_wr) assert (port_addr == j_waddr && port_wdata == j_wdata);                  // T5
+    if (j_own) assert (count == j_count);                                              // T5
+    // T6: the CRC register, the end edge, the cause, and the mode until the last write
+    if (j_own) assert (cause == j_cause);                                              // T6
+    if (j_ocrc) assert (crc == j_crc);                                                 // T6
+    if (j_act || op_recv) assert (e_ld == j_eedge);                                    // T6
+    assert ((mode == RX) == j_rx);                                                     // T6
+  end
+  // T4-T6 lemmas: the model's state is the unit's
+  always @(*) if (rst_n) begin
+    // the model's own consistency: it samples, or waits for its last write, only in RX
+    assert (!(j_act && j_fin) && (j_rx == (j_act || j_fin || j_pend)));
+    if (j_sw) assert (j_act);
+    if (j_act && j_stopd) assert (c_diff);
+    // the model's status is the last job's: no other job has started since
+    if (j_own) assert (mode == IDLE || mode == RX);
+    if (j_ocrc) assert (j_own);
+    if (j_rx) assert (j_act == ~fin);
+    // after the end (v3.4): a write requested for each word the model still holds, and prt
+    // when a part word waits behind a full one
+    if (j_act) assert (!prt);
+    if (j_rx && !j_act) assert (req == (j_pend || j_fin) && prt == (j_pend && j_fin));
+    if (j_act) begin
+      assert (eopw == j_sw && stor == ~j_stopd && dec == j_dec && pb == j_prev1);
+      assert (count == j_cnt && buf_q == j_buf && req == j_pend && kc == {1'b0, j_tk});
+      // the count stays within the limit, and reaches it only once storing has stopped
+      assert (j_cnt < j_lmax || (j_cnt == j_lmax && j_stopd));
+      // the buffer word's bits not yet stored are 0
+      assert ((j_buf & ~(c_lsb ? (32'd1 << count[4:0]) - 32'd1
+                               : ~(32'hFFFFFFFF >> count[4:0]))) == 32'd0);
+      assert (noted == ((j_noted == 3'd3) ? 2'd1 : (j_noted == 3'd4) ? 2'd2 : 2'd0));
+      assert (j_noted == 3'd0 || j_noted == 3'd3 || j_noted == 3'd4);
+      if (c_stf != 3'd0) assert (rn == {1'b0, j_run} && j_run <= c_stf && (!c_any || rb == j_runb));
+      if (j_sw) assert (el == {4'd0, j_swc} + 12'd1);
+      else if (j_strobed) assert (el == j_el);
+    end
+    if (j_pend) assert (nxt_q == j_pend_w && cmd[7:0] + wa_q == j_pend_a);
+    // a handed-over word is written within 4 cycles (at the owner's next commit cycle), and
+    // a bit takes a cycle at least, so at most 3 bits follow it, fewer the later the cycle
+    if (j_pend) assert (count[13:5] != 9'd0 && {1'b0, count[4:0]} + {4'd0, owner + 2'd3 - now[1:0]} <= 6'd3);
+    if (j_fin && !j_pend) assert (req && nxt_q == j_fin_w && cmd[7:0] + wa_q == j_fin_a);
+    if (j_fin && j_pend) assert (buf_q == j_fin_w && cmd[7:0] + wa_q + 8'd1 == j_fin_a);
+    if (mode == ARM || j_rx) assert (j_ra == cmd[7:0] && j_rlim == cmd[12:8]);
+  end
+
+  // T7, T8, T9 (11-30, B2): the CONFIG and CRC jobs, against a reference model written from
+  // section 6.6 (formal/esc_line_job_ref.v; the rules it uses are listed in its header). It
+  // takes the job commits, the tape data the unit (or the core, in the commit cycle) read in
+  // the previous cycle, and the owner's pins, and says: T7 the owner, mode CFG and the CONFIG's
+  // reads and completion; T8 the faults, the configuration in force, the claimed pins and the
+  // completion's pin writes, crc and the status; T9 the CRC job's reads, CRC register, end and
+  // wire-flag result.
+  wire        k_owned, k_conf, k_cfg, k_crc, k_rd, k_done, k_fown, k_fcfg, k_eedge, k_poe;
+  wire        k_own, k_ocrc, k_kw;
+  wire [1:0]  k_owner;
+  wire [7:0]  k_claimed, k_rdaddr, k_prel, k_pdrv, k_pval, k_ca, k_kj, k_knb, k_ka;
+  wire [31:0] k_c0, k_c1, k_c2, k_c3, k_c4, k_crcv, k_n0, k_n1, k_n2, k_n3, k_kb;
+  wire [2:0]  k_job, k_cause;
+  wire [13:0] k_count;
+  wire [4:0]  k_cc;
+  esc_line_job_ref k_ref (
+      .clk(clk), .rst(~rst_n | start), .abort(kill | op_off), .op_cfg(op_cfg), .op_crc(op_crc),
+      .op_other(op_send | op_recv), .op_ctx(op_ctx), .v(op_v), .rdata(rdata), .owns(owns),
+      .owned(k_owned), .owner(k_owner), .conf(k_conf), .c0(k_c0), .c1(k_c1), .c2(k_c2),
+      .c3(k_c3), .c4(k_c4), .claimed(k_claimed), .cfg_on(k_cfg), .crc_on(k_crc), .rd(k_rd),
+      .rd_addr(k_rdaddr), .done_cfg(k_done), .f_owner(k_fown), .f_config(k_fcfg),
+      .e_edge(k_eedge), .p_rel(k_prel), .p_drv(k_pdrv), .p_val(k_pval), .p_oe(k_poe),
+      .own(k_own), .own_crc(k_ocrc), .st_job(k_job), .st_cause(k_cause), .st_count(k_count),
+      .crc(k_crcv), .cc(k_cc), .ca(k_ca), .n0(k_n0), .n1(k_n1), .n2(k_n2), .n3(k_n3),
+      .kj(k_kj), .knb(k_knb), .ka(k_ka), .kw(k_kw), .kb(k_kb));
+  always @(*) if (rst_n && !start) begin
+    // T7: the owner, mode CFG, the CONFIG's reads and its completion
+    assert (owned == k_owned && (!owned || owner == k_owner));                       // T7
+    assert ((mode == CFG) == k_cfg);                                                 // T7
+    if (k_cfg) assert (port == k_rd && !port_we && (!k_rd || port_addr == k_rdaddr)); // T7
+    if (k_cfg) assert (cfg_done == k_done);                                          // T7
+    // T8: the faults, the configuration in force, the claimed pins, the pin writes
+    assert (flt_owner == k_fown && flt_config == k_fcfg);                            // T8
+    assert (conf == k_conf && claimed == k_claimed);                                 // T8
+    if (k_conf) assert (w0 == {k_c0[31:24], k_c0[20:0]});                            // T8
+    if (k_conf && !k_cfg) begin
+      assert (w1 == k_c1 && w2 == k_c2[25:0]);                                       // T8
+      if (k_c2[25]) assert (w3 == k_c3[28:0] && w4 == k_c4[25:0]);                   // T8
+    end
+    if (k_cfg && !kill && !anyop)
+      assert (rel_m == k_prel && drv_m == k_pdrv
+              && (k_pdrv == 8'd0 || ((drv_val & drv_m) == k_pval && drv_oe == k_poe)));  // T8
+    if (k_own) assert (job == k_job && cause == k_cause && count == k_count);       // T8, T9
+    if (k_ocrc) assert (crc == k_crcv);                                              // T8, T9
+    if (k_cfg || k_crc || op_crc) assert (e_ld == k_eedge);                          // T7, T9
+    // T9: the CRC job's mode and reads
+    assert ((mode == CRCM) == k_crc);                                                // T9
+    if (k_crc) assert (port == k_rd && !port_we && (!k_rd || port_addr == k_rdaddr)); // T9
+  end
+  // T7-T9 lemmas: the model's job state is the unit's
+  always @(*) if (rst_n) begin
+    if (k_cfg) begin
+      assert ({7'd0, k_cc} == el + 12'd1 && k_ca == cmd[7:0] && k_cc >= 5'd1 && k_cc <= 5'd17);
+      assert (ld == (k_cc == 5'd1 || k_cc == 5'd5 || k_cc == 5'd9
+                     || (k_n2[25] && (k_cc == 5'd13 || k_cc == 5'd17))) && !ldn);
+      if (k_cc >= 5'd2)  assert (buf_q == k_n0);
+      if (k_cc >= 5'd6)  assert (w1 == k_n1);
+      if (k_cc >= 5'd10) assert (w2 == k_n2[25:0] && k_n2[25]);
+      if (k_cc >= 5'd14) assert (w3 == k_n3[28:0]);
+      assert (owned && k_own && k_job == 3'd3);
+    end
+    if (k_crc) begin
+      assert (el[7:0] == k_kj && el[11:8] == 4'd0 && k_kj < k_knb);
+      assert (cmd[15:8] == k_knb && cmd[7:0] == k_ka && cmd[16] == k_kw);
+      assert (ld == (k_kj[4:0] == 5'd0) && !ldn);
+      if (k_kj[4:0] != 5'd0) assert (buf_q == k_kb);
+      assert (k_conf && k_own && k_ocrc && k_job == 3'd2);
+    end
+    assert (!(k_cfg && k_crc));
+    if (k_cfg || k_crc) assert (k_cause == 3'd0 && k_count == 14'd0);
+    if (k_conf) assert (owned);
+    if (k_ocrc) assert (k_own);
+    if (k_own) assert (mode == IDLE || mode == CFG || mode == CRCM);    // (a RECV or SEND ends it)
   end
 `endif
 `ifdef FORMAL

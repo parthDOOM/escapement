@@ -285,6 +285,7 @@ class LineUnit:
     noted: int = OK
     eop_s: Optional[int] = None
     finishing: bool = False
+    req2: Optional[Request] = None   # v3.4: a part word written after the waiting full word
 
     # ------------------------------------------------------------------ views
 
@@ -355,6 +356,7 @@ class LineUnit:
         """End any job and any armed receiver at once; no pending access happens."""
         self.mode = IDLE
         self.req = None
+        self.req2 = None
         self.finishing = False
 
     def _scheduled_write(self, t: int) -> Optional[tuple[int, int]]:
@@ -683,6 +685,7 @@ class LineUnit:
         self.rx_stf = Stuffer()
         self.hunt, self.decoded, self.storing = bool(c.sync_skip), False, True
         self.noted, self.eop_s, self.finishing, self.req = OK, None, False, None
+        self.req2 = None
         self.buf = 0
 
     def _rx_edge(self, t: int, sync: int, sync_h: int) -> tuple[Optional[tuple[int, int]], bool]:
@@ -692,6 +695,11 @@ class LineUnit:
         if self.req is not None and owner_cycle(t, self.owner) and t >= self.req.earliest:
             tw, used = (self.req.addr, self.req.data), True   # the handed-over word
             self.req = None
+            if self.req2 is not None:            # v3.4: then the part word, in the next slot
+                self.req, self.req2 = self.req2, None
+                self.req.earliest = max(self.req.earliest, t + 1)
+                self.nxt = self.req.data         # (the RTL hands it to its next-word register)
+                return tw, used
             if self.finishing:
                 self.mode, self.finishing = IDLE, False
                 return tw, used
@@ -805,10 +813,15 @@ class LineUnit:
         self.eop_s = None
         self.rx_sample = None
         if cause not in (SE0, NOSYNC) and self.count % 32:
-            assert self.req is None, "a last word while the previous one is unwritten"
-            self.req = Request(e + 1, (self.rx_addr + (self.count - 1) // 32) & 0xFF, True,
-                               data=self.buf)
-            self.nxt, self.buf = self.buf, 0
+            part = Request(e + 1, (self.rx_addr + (self.count - 1) // 32) & 0xFF, True,
+                           data=self.buf)
+            if self.req is None:
+                self.req = part
+                self.nxt, self.buf = self.buf, 0
+            else:
+                # v3.4 (§6.6 Finish): the receive ended before a completed word's write; that
+                # word goes first, and the part word after it, in the owner's next slot
+                self.req2 = part
         if self.req is not None:
             self.req.earliest = max(self.req.earliest, e + 1)
             self.finishing = True

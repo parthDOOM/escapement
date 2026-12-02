@@ -15,6 +15,15 @@
 #   t3-sample    T3: the bit timer samples at B + S + 1                       esc_line.sby bmc
 #   t3-nrzi      T3: NRZI decoding inverted                                   esc_line.sby bmc
 #   t3-wrap      T3: the cell decoder's strobe test back in 12 bits (the 11-29 fix undone)  esc_line.sby bmc
+#   t4-stuff     T4: a receive's stuffing run starts at 1, so the first stuff bit is expected a bit early  esc_line.sby bmc
+#   t4-hunt      T4: the sync hunt needs two 1s in a row for every strobe, not only the cell decoder  esc_line.sby bmc
+#   t5-addr      T5: a received word written one tape word too far                  esc_line.sby bmc
+#   t6-crc       T6: the receive CRC with polynomial bit 31 flipped                 esc_line.sby bmc
+#   t6-cause     T6: SE0 and NOSYNC swapped in the end-of-packet cause             esc_line.sby bmc
+#   t7-read      T7: a CONFIG reads W2 a cycle early (c+7, not c+8)               esc_line.sby bmc
+#   t8-idle      T8: a CONFIG's completion drives the claimed pins with oe = 1, ignoring idle_drive  esc_line.sby bmc
+#   t9-wire      T9: the CRC job's wire-flag result taken from the CRC before its last bit  esc_line.sby bmc
+#   t5-wait      T5/T6: the v3.4 fix undone: a receive ending before a word's write goes idle  esc_line.sby kind (scored on the induction failure, below)
 #   cfg-sel      v2 sel_def: the one-hot owner register stuck at context 0    esc_line.sby bmc
 #   cfg-early    v2 cfg_pre: the CONFIG fault terms sampled at step 0 only    esc_line.sby bmc
 #   ni-stop      v1.7 NI: any context's CTX_STOP holds every context's commit  esc_ni_ind.sby base
@@ -93,6 +102,14 @@ tooth t2-crc    esc_line.v "s/wire        b_crc  = crcx\[~pos\[4:0\]\];/wire    
 tooth t3-sample esc_line.v "s/: (~(rs | tb_hit) \& (el == c_S)));/: (~(rs | tb_hit) \& (el == c_S + 12'd1)));/" "(el == c_S + 12'd1)));" esc_line.sby bmc 3600
 tooth t3-nrzi   esc_line.v "s/c_nrzi ? (x == lv) : x;/c_nrzi ? (x != lv) : x;/" "c_nrzi ? (x != lv) : x;" esc_line.sby bmc 3600
 tooth t3-wrap   esc_line.v "s/wire \[12:0\] t_edge = {1'b0, el} + ((e1 | ~c_both) ? 13'd1 : 13'd2);/wire [12:0] t_edge = {1'b0, el + ((e1 | ~c_both) ? 12'd1 : 12'd2)};/" "t_edge = {1'b0, el + ((e1" esc_line.sby bmc 3600
+tooth t4-stuff  esc_line.v "s/rn <= 4'd0; rb <= 1'b0; hunt <= c_skip;/rn <= 4'd1; rb <= 1'b0; hunt <= c_skip;/" "rn <= 4'd1; rb <= 1'b0; hunt <= c_skip;" esc_line.sby bmc 3600
+tooth t4-hunt   esc_line.v "s/hunt \&\& db \&\& (!cel_rx || pb)) hunt <= 1'b0;/hunt \&\& db \&\& pb) hunt <= 1'b0;/" "hunt && db && pb) hunt" esc_line.sby bmc 3600
+tooth t5-addr   esc_line.v "s/wa_q <= rx_wi9\[7:0\]; end/wa_q <= rx_wi9[7:0] + 8'd1; end/" "wa_q <= rx_wi9\[7:0\] + 8'd1; end" esc_line.sby bmc 3600
+tooth t6-crc    esc_line.v "s/crc <= crc_nx(crc, db, c_poly);/crc <= crc_nx(crc, db, c_poly ^ 32'h80000000);/" "crc_nx(crc, db, c_poly ^ 32'h80000000)" esc_line.sby bmc 3600
+tooth t6-cause  esc_line.v "s/eop_cause = (hunt \& ~dec) ? SE0 : hunt ? NOSYNC/eop_cause = (hunt \& ~dec) ? NOSYNC : hunt ? SE0/" "(hunt & ~dec) ? NOSYNC : hunt ? SE0" esc_line.sby bmc 3600
+tooth t7-read   esc_line.v "s/wire        cfg_rd   = cfg_on \& ((el == 12'd3) | (el == 12'd7)/wire        cfg_rd   = cfg_on \& ((el == 12'd3) | (el == 12'd6)/" "(el == 12'd3) | (el == 12'd6)" esc_line.sby bmc 3600
+tooth t8-idle   esc_line.v "s/\& n_cl; drv_oe = buf_q\[18\];/\& n_cl; drv_oe = 1'b1;/" "n_cl; drv_oe = 1'b1;" esc_line.sby bmc 3600
+tooth t9-wire   esc_line.v "s/crc_xw   = crc_on ? crc_b\[31:16\] : crc_start/crc_xw   = crc_on ? crc[31:16] : crc_start/" "crc_on ? crc\[31:16\] : crc_start" esc_line.sby bmc 3600
 tooth cfg-sel   esc_line.v "s/sel <= 4'd1 << op_ctx;/sel <= 4'd1;/" "sel <= 4'd1; end" esc_line.sby bmc 3600
 tooth cfg-early esc_line.v "s/    else if (!lu_hold) {own_bad_q, v_norm_q, v_ext_q, w3x_q} <=/    else if (!lu_hold \&\& el == 12'd0) {own_bad_q, v_norm_q, v_ext_q, w3x_q} <=/" "!lu_hold && el == 12'd0) {own_bad_q" esc_line.sby bmc 3600
 tooth ni-stop   esc_core.v 's/& ~ctx_stop\[cctx\];/\& ~(|ctx_stop);/' '& ~(|ctx_stop);' esc_ni_ind.sby base 10800
@@ -254,6 +271,37 @@ if [ -z "$SEL" ] || [[ " $SEL " == *" m-own-read "* ]]; then
         $(( $(date +%s) - s )) "${why#Assert failed in }"
     else
       printf "NO-BITE %-10s %s in %ss (the proof did not fail on the planted bug)\n" m-own-read \
+        "${done:-no verdict}" $(( $(date +%s) - s ))
+      tail -5 "$d/sby.log"; fail=1
+    fi
+  fi
+fi
+
+# t5-wait: the v3.4 fix (D-80) undone for its first case: a receive that ends while a completed
+# word still waits for the owner's commit cycle goes idle at its end and never writes the word.
+# The bounded check from reset (depth 40) cannot reach it: a word needs 32 stored bits, about 55
+# cycles from reset with the fastest strobe. So it is scored, as m-own-read is, on the induction
+# of esc_line.sby kind: the basecase passed, temporal induction failed on an assertion, and the
+# proof did not pass. The unmutated design passes the same task.
+if [ -z "$SEL" ] || [[ " $SEL " == *" t5-wait "* ]]; then
+  d="$W/t5-wait"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
+  pat="if (rx_lastw) begin req <= 1'b1; fin <= 1'b1;"
+  before=$(grep -c -- "$pat" "$d/src/esc_line.v")
+  sed -i "s/if (rx_lastw | rx_wt) begin req <= 1'b1; fin <= 1'b1;/if (rx_lastw) begin req <= 1'b1; fin <= 1'b1;/" "$d/src/esc_line.v"
+  after=$(grep -c -- "$pat" "$d/src/esc_line.v")
+  if [ $((after - before)) -ne 1 ]; then
+    printf "NO-BITE %-10s the edit applied %d times (expected once)\n" t5-wait $((after - before)); fail=1
+  else
+    s=$(date +%s)
+    (cd "$d/formal" && timeout 7200 sby -f esc_line.sby kind) > "$d/sby.log" 2>&1
+    done=$(grep -E 'DONE \(' "$d/sby.log" | tail -1 | sed 's/.*DONE/DONE/')
+    why=$(grep -oE 'Assert failed in [^ ]+ [^ ]+' "$d/sby.log" | head -1)
+    if grep -q 'returned pass for basecase' "$d/sby.log" && grep -q 'Temporal induction failed' "$d/sby.log" \
+       && [ -n "$why" ] && [[ "$done" != "DONE (PASS"* ]]; then
+      printf "BITES   %-10s %s in %ss: basecase passed, induction failed, %s\n" t5-wait "$done" \
+        $(( $(date +%s) - s )) "${why#Assert failed in }"
+    else
+      printf "NO-BITE %-10s %s in %ss (the proof did not fail on the planted bug)\n" t5-wait \
         "${done:-no verdict}" $(( $(date +%s) - s ))
       tail -5 "$d/sby.log"; fail=1
     fi
