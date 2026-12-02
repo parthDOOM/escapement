@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Run the ISS vs RTL co-simulation on several cores (make cosim-parallel).
 
-    python3 test/cosim/run_parallel.py [--jobs N] [--seeds S] [--seed0 K]
+    python3 test/cosim/run_parallel.py [--jobs N] [--seeds S] [--seed0 K] [--corner-seeds C]
 
 The random programs are split into N seed ranges and the bus-model test into one run per
 firmware; the directed tests run once. The testbench is compiled once (SIM=icarus or
 SIM=verilator) and every job runs from that build. The result is the same set of
 comparisons as `make cosim` with COSIM_SEEDS=S, in roughly 1/N of the time.
+--corner-seeds C (or COSIM_CORNER_SEEDS; default 100, 0 turns them off) also runs C
+corner-biased programs (progen.corner_case, v3.4 bug hunt item K) from --corner-seed0, split
+over the N jobs. About 1 in 7 of them ends a receive within the write latency of a completed
+word, the case the v3.4 line unit fix (B1) corrects: on the v3.3 line unit they fail.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ from isa_fail import failures as isa_failures  # noqa: E402  (the instruction ch
 # firmware (COSIM_FIRMWARE), since it is the longest.
 BUS = "test_firmware_with_bus_models"
 RANDOM = "test_random_programs"
+CORNER = "test_k_corner_programs"
 
 
 def cocotb_tests() -> list[str]:
@@ -42,7 +47,7 @@ def cocotb_tests() -> list[str]:
     return found
 
 
-FIXED = [t for t in cocotb_tests() if t not in (BUS, RANDOM)]
+FIXED = [t for t in cocotb_tests() if t not in (BUS, RANDOM, CORNER)]
 
 
 def firmware_cases() -> list[str]:
@@ -80,6 +85,8 @@ def run(job: str, test_filter: str, seed0: int, seeds: int,
     env = dict(os.environ, PWD=str(HERE), COCOTB_TEST_FILTER=test_filter,
                COCOTB_PLUSARGS="+nodump", COSIM_SEED0=str(seed0), COSIM_SEEDS=str(seeds),
                COSIM_FIRMWARE=firmware, COSIM_OUT=str(HERE / "cosim_failures" / job))
+    if test_filter == CORNER:
+        env.update(COSIM_CORNER_SEED0=str(seed0), COSIM_CORNER_SEEDS=str(seeds))
     sim_build = BUILD if BUILD_TARGET else f"sim_build/{job}"
     cmd = ["make", "-s", f"SIM_BUILD={sim_build}", f"COCOTB_RESULTS_FILE=results_{job}.xml"]
     r = subprocess.run(cmd, cwd=HERE, env=env, capture_output=True, text=True)
@@ -87,15 +94,17 @@ def run(job: str, test_filter: str, seed0: int, seeds: int,
     m = re.search(r"TESTS=(\d+) PASS=(\d+) FAIL=(\d+)", out)
     s = re.search(r"random: (\d+) programs, (\d+) commits, (\d+) cycles, (\d+) skipped", out)
     summary = s.group(0) if s else ""
+    k = re.search(r"corner: \d+ programs, \d+ commits, \d+ cycles, \d+ stopped", out)
+    cs = k.group(0) if k else ""
     isa = isa_failures(out)
     if not m:
-        return job, 0, 1, out[-3000:], summary
+        return job, 0, 1, out[-3000:], summary or cs
     fails = int(m.group(3)) + (1 if isa else 0)
     tail = out[-3000:]
     if isa:
         tail = (f"ISA checker: {len(isa)} failed checks; the first:\n" + "\n".join(isa[:10])
                 + "\n" + tail)
-    return job, int(m.group(2)), fails, tail if fails else "", summary
+    return job, int(m.group(2)), fails, tail if fails else "", summary or cs
 
 
 def main() -> int:
@@ -103,6 +112,9 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1))
     ap.add_argument("--seeds", type=int, default=int(os.environ.get("COSIM_SEEDS", "200")))
     ap.add_argument("--seed0", type=int, default=int(os.environ.get("COSIM_SEED0", "1")))
+    ap.add_argument("--corner-seeds", type=int, default=int(os.environ.get("COSIM_CORNER_SEEDS", "100")))
+    ap.add_argument("--corner-seed0", type=int, default=int(os.environ.get("COSIM_CORNER_SEED0", "1000000")))
+    ap.add_argument("--only-corner", action="store_true", help="the corner programs alone")
     args = ap.parse_args()
 
     n = max(1, min(args.jobs, args.seeds))
@@ -115,6 +127,16 @@ def main() -> int:
         if count:
             work.append((f"rand{k}", RANDOM, s, count))
             s += count
+    if args.only_corner:
+        work = []
+    nc = max(1, min(args.jobs, args.corner_seeds))
+    base, extra = divmod(args.corner_seeds, nc)
+    s = args.corner_seed0
+    for k in range(nc):
+        count = base + (k < extra)
+        if count:
+            work.append((f"corner{k}", CORNER, s, count))
+            s += count
 
     err = build()
     if err:
@@ -126,14 +148,16 @@ def main() -> int:
     failed, total = 0, [0, 0, 0, 0]
     for job, passed, fails, tail, summary in results:
         print(f"{job:28s} pass={passed} fail={fails}" + (f"  ({summary})" if summary else ""))
-        for i, v in enumerate(re.findall(r"\d+", summary)):
-            total[i] += int(v)
+        if summary.startswith("random"):
+            for i, v in enumerate(re.findall(r"\d+", summary)):
+                total[i] += int(v)
         if fails:
             failed += fails
             print(tail)
     print(f"\nrandom test: {total[0]} programs, {total[1]} commits, {total[2]} cycles, "
           f"{total[3]} skipped (longer than the 256-word program memory)")
-    print(f"{args.seeds} random programs in {n} jobs + directed and firmware tests, ISA checker "
+    print(f"{args.seeds} random programs in {n} jobs + directed and firmware tests + "
+          f"{args.corner_seeds} corner programs, ISA checker "
           f"{'on' if ISA else 'off'}: {'PASS' if not failed else 'FAIL'}")
     return 1 if failed else 0
 

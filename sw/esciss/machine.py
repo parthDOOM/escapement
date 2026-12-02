@@ -32,6 +32,7 @@ from typing import Callable, Optional
 
 from escasm import Image
 
+from . import cover
 from .decode import ADMIT_SUB, EVENT_KIND, FAULT_CAUSE, ISA, decode
 from .line import IDLE as LU_IDLE, LineUnit, OP_CONFIG, OP_OFF, OP_RECV, OP_CRC
 from .monitor import Monitor
@@ -631,6 +632,7 @@ class Machine:
         pins_in = self._inputs(t, out, oe, ob)                 # inputs during t
         psync = self.s2                                        # §5 psync during t
         idle = self._is_idle()
+        cov = cover.pre(self, t) if cover.ON else None         # (corner counting only)
 
         commit = None
         self._restarted = 0
@@ -656,6 +658,8 @@ class Machine:
             self._digest_edge(out, oe, ob, commit)             # §10.1
         self._apply_mailboxes(commit)                          # §7.5, §10 host ports
         self._apply_irq_clear(commit)                          # §10 irq_clear
+        if cov is not None:
+            cover.post(self, t, cov, commit)
         self._sync_shift(pins_in, t)                           # §5
         self.now = t + 1                                       # §2
         return idle
@@ -686,6 +690,7 @@ class Machine:
             info = ISA.by_op.get((word >> 24) & 0xFF)
             name = info.name if info is not None else ""
             if name == "LDT":
+                cover.hit("PM03_paired_ldt_skip")
                 return
             if (name in ("JMP", "CALL") or (name == "JZ" and x.z) or (name == "JNZ" and not x.z)
                     or (name == "JC" and x.c) or (name == "JNC" and not x.c)
@@ -737,6 +742,8 @@ class Machine:
             # and one whose context a CTX_STOP stops at E_t.
             if xj.state == RUNNING and fl.pc == xj.pc and not raw_stop >> j & 1:
                 commit = self._commit(j, fl, tm, views[j], plans[j])
+            elif cover.ON:
+                cover.discard(self, j)
 
         # ---- apply
         new_val, new_oe = self.val, self.oe

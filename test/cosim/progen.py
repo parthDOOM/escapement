@@ -8,6 +8,8 @@ needs code at PC 255: the directed case stt_faults_do_not_write in test_cosim.py
 v1.6: a third of the seeds also call subroutines and use the host mailboxes (PUSH, POP,
 RXREADY, TXREADY), from a third generator, with a host (make_host) that pushes and drains;
 every other seed keeps its earlier program.
+v3.4 (bug hunt item K): gen_corner_program / corner_case, corner-biased programs in a seed range
+of their own (CORNER_SEED0 on); every seed below it keeps its program.
 v1.2: some contexts use pin bank B, and capture may watch it. Those choices come from a
 second generator, so a seed that picks no bank B context yields its v1.1 program.
 """
@@ -564,3 +566,641 @@ def loopback_board(t: int, uio_out: int, uio_oe: int) -> int:
     if t < 0:
         return 0
     return ((uio_oe & uio_out) | (~uio_oe & 0xFF)) & 0xFF
+
+
+# --------------------------------------------------------------------------- v3.4 corners
+# Corner-biased programs (bug hunt item K, escapement-private/K-CORNERS-2026-11-30.md): a seed
+# range of its own (CORNER_SEED0 on), so every seed below it keeps its program. Each seed is
+# one of three kinds:
+#   rx    the line unit receiving fast: the cell decoder with S <= 1 (two cells, P_int 2 or
+#         3, with or without both-edge decoding) or an external clock 2 to 4 ticks a bit,
+#         packets whose end (a stuffing violation, an SE0, silence, the limit) falls 0 to 2
+#         bits after a completed 32-bit word, at every phase of the owner's write slot; and
+#         now and then one long receive of 8,176 bits or more. Every received word is read
+#         back with LDT, so a word the RTL loses shows in the commit records at once.
+#   tx    the line unit sending: streams of 8,176 bits or more that wrap the tape, a stuff
+#         bit after the last packet bit, a 32-bit CRC, OFF while a SEND is pending, CRC jobs
+#         whose words wrap.
+#   core  machine corners: FIFO full against a mask fault, leads of 2^30 and more, the
+#         half-range horizon, tmr wrapping, the checker passing and saturating, the monitor
+#         saturating and cleared at a violation, an instruction waiting at the last address,
+#         capture regions of one word with the port busy, mailbox pops on empty.
+# and a third of the seeds of every kind get host events (HostEvents): a run stop, irq_clear,
+# TAPE_ACK and TX pops, placed from a dry run of the ISS on the cycles where they meet
+# something (an entry due, the line unit busy, records staged, an IRQ or CAPT committing).
+
+CORNER_SEED0 = 1_000_000
+CORNER_KINDS = ("rx", "rx", "rx", "tx", "core", "core")
+
+
+class HostEvents:
+    """Host strobes beside the program, the same for both models: `stop_at` (STOP during
+    that cycle: the run stops at its edge), `irq` {t: mask} (irq_clear), `acks` {t: rptr}
+    (TAPE_ACK), `pops` {t: [ctx]} (a TX pop strobe whether or not the mailbox holds a word;
+    the chip ignores one on an empty mailbox). `popped` collects (t, ctx, word)."""
+
+    def __init__(self, stop_at=None, irq=None, acks=None, pops=None, cstop=None, cstart=None):
+        self.stop_at = stop_at
+        self.irq = dict(irq or {})
+        self.acks = dict(acks or {})
+        self.pops = {t: list(k) for t, k in (pops or {}).items()}
+        self.cstop, self.cstart = dict(cstop or {}), dict(cstart or {})
+        self.popped: list[tuple[int, int, int]] = []
+
+    def iss_cycle(self, m, t: int) -> None:
+        """Called from the ISS's board during cycle t (before its edge)."""
+        if t in self.irq:
+            m.host_irq_clear(self.irq[t])
+        if t in self.acks:
+            m.host_tape_ack(self.acks[t])
+        if t in self.cstop:
+            m.host_ctx_stop(self.cstop[t])
+        if t in self.cstart:
+            m.host_ctx_start(self.cstart[t])
+        for k in self.pops.get(t, ()):
+            w = m.host_tx_pop(k)
+            if w is None:
+                from esciss import cover
+                cover.hit("HS11_host_pop_tx_empty")
+            else:
+                self.popped.append((t, k, w))
+        if t == self.stop_at:
+            m.stop()
+
+    def rtl_cycle(self, dut, t: int, n: int) -> None:
+        """The same strobes on the RTL's host ports during cycle t (mid-cycle)."""
+        live = t < n
+        dut.stop.value = int(live and t == self.stop_at)
+        dut.irq_clear.value = self.irq.get(t, 0) if live else 0
+        ack = self.acks.get(t) if live else None
+        dut.tape_ack.value = int(ack is not None)
+        dut.tape_ack_v.value = ack or 0
+        dut.ctx_stop.value = self.cstop.get(t, 0) if live else 0
+        dut.ctx_start.value = self.cstart.get(t, 0) if live else 0
+        pm = 0
+        if live and t in self.pops:
+            empty, data = int(dut.mbx_tx_empty.value), int(dut.mbx_tx_data.value)
+            for k in self.pops[t]:
+                pm |= 1 << k
+                if not (empty >> k) & 1:
+                    self.popped.append((t, k, (data >> (32 * k)) & 0xFFFFFFFF))
+        dut.mbx_tx_pop.value = pm
+
+
+def _lu_words(**f) -> list[int]:
+    """W0..W4 of an ext configuration from named fields (§6.6)."""
+    g = f.get
+    w0 = (g("d", 0) | g("n", 0) << 3 | g("r", 0) << 6 | g("diff", 0) << 9 | g("nrzi", 0) << 10
+          | g("lsb", 1) << 11 | g("N", 0) << 12 | g("any", 0) << 15 | g("eop", 0) << 16
+          | g("idle_drive", 0) << 18 | g("sync_skip", 0) << 19 | g("tx_pins", 0) << 20
+          | g("prefix", 0) << 24)
+    w1 = g("P", 2) | g("frac", 0) << 12 | g("S", 1) << 20
+    w2 = (g("poly", 0) | g("init_ones", 0) << 16 | g("inv", 0) << 17 | g("hdr", 0) << 18
+          | g("fall", 0) << 19 | g("abort", 0) << 20 | g("idle_min", 0) << 21 | 1 << 25)
+    w3 = ((g("cells", 1) - 1) | g("p0", 0b01) << 3 | g("p1", 0b10) << 11 | g("clk", 0) << 19
+          | g("pc", 0) << 20 | g("cidle", 0) << 28)
+    w4 = (g("poly_hi", 0) | g("prep", 0) << 16 | g("eopl", 0) << 19 | g("ilow", 0) << 20
+          | g("rxs", 0) << 21 | g("rxpol", 0) << 23 | g("both", 0) << 24 | g("long", 0) << 25)
+    return [w0, w1, w2, w3, w4]
+
+
+class LineWorld:
+    """The rx corners' board: the owner's line pins follow a waveform in half ticks, W[2t]
+    at the falling edge inside cycle t (the half-tick sample, §5) and W[2t+1] during cycle
+    t; every other bank A pin reads back the chip's drive, or floats high."""
+
+    def __init__(self, mask: int, idle: int):
+        self.mask, self.idle = mask, idle
+        self.W: list[int] = []
+
+    def add(self, v: int, halves: int = 1) -> None:
+        self.W += [v & self.mask] * halves
+
+    def ticks(self, v: int, n: int) -> None:
+        self.add(v, 2 * n)
+
+    def board(self, t: int, uio_out: int, uio_oe: int) -> int:
+        if t < 0:
+            return 0
+        lv = self.W[2 * t + 1] if 2 * t + 1 < len(self.W) else self.idle
+        return ((((uio_oe & uio_out) | (~uio_oe & 0xFF)) & ~self.mask) | lv) & 0xFF
+
+    def half(self, t: int, before: int, cur: int) -> int:
+        if t < 0:
+            return 0
+        lv = self.W[2 * t] if 2 * t < len(self.W) else self.idle
+        return ((before & ~self.mask) | lv) & 0x1FFF
+
+
+def _stuffed(rng, K: int, cfg, first=None, tail=False):
+    """K stored bits with stuffing as the receiver expects it (esciss.line.Stuffer): the line
+    bits, whether a stuff bit is due after the last one, and that stuff bit. `first` forces
+    stored bit 0; `tail` makes the last N stored bits a run that makes a stuff bit due."""
+    from esciss.line import Stuffer
+    data = [rng.getrandbits(1) for _ in range(K)]
+    if first is not None and K:
+        data[0] = first
+    N = cfg.N
+    if tail and N and K > N + 1:
+        c = rng.getrandbits(1) if cfg.any else 1
+        data[K - N - 1] = c ^ 1
+        data[K - N:] = [c] * N
+    st, line = Stuffer(), []
+    for b in data:
+        if st.due(cfg):
+            sb = st.stuff_bit(cfg)
+            line.append(sb)
+            st.push(sb, cfg)
+        line.append(b)
+        st.push(b, cfg)
+    return line, st.due(cfg), st.stuff_bit(cfg)
+
+
+_RX_K = [32, 32, 32, 32, 64, 64, 64, 96, 96, 128, 33, 34, 65, 31, 30, 63, 40, 7, 0]
+
+
+def _rx_world(rng, cfg, prof: str, pins: dict, ticks: int, long_k: int = 0) -> LineWorld:
+    """Bursts on the line until `ticks`, each ending 0 to 2 stored bits after a word or
+    elsewhere, at random gaps (so at every phase of the owner's slot)."""
+    from esciss.line import Stuffer
+    r, d, n = pins["r"], pins["d"], pins["n"]
+    if prof in ("r2v", "r2s"):                   # the external clock on n
+        dp = d if cfg.diff else r
+        act = cfg.rxpol ^ 1
+        rest = act ^ 1
+        w = LineWorld((1 << dp) | (1 << n), (1 << dp) | (rest << n))
+
+        def lv(L, ck):
+            return (L << dp) | (ck << n)
+    else:                                        # the cell decoder on d (diff) or r
+        dp = d if cfg.diff else r
+        idle = (1 << dp) if not cfg.diff else (1 << dp)        # diff: d = 1, n = 0
+        w = LineWorld((1 << dp) | ((1 << n) if cfg.diff else 0), idle)
+
+        def lv(L, se0=False):
+            if cfg.diff:
+                return 0 if se0 else (L << dp) | ((L ^ 1) << n)
+            return L << dp
+    w.ticks(w.idle, 150 if long_k else rng.randrange(30, 120))
+    first_long = bool(long_k)
+    gap0 = 120                                   # (the program re-arms within it)
+    while len(w.W) < 2 * ticks:
+        K = long_k if first_long else rng.choice(_RX_K)
+        first_long = False
+        fast = K > 1000                          # a long burst: the fastest strobes
+        delta = rng.choice([0, 0, 0, 0, 1, 2])       # stored bits after the word
+        K += delta if K % 32 == 0 else 0
+        se0_len = rng.choice([1, 1, 1, 2, 3, 260]) if cfg.diff else 0
+        if prof == "r2v":                        # stuffing violation or silence
+            h = 1 if fast else rng.choice([1, 1, 1, 2])
+            end = "viol" if (cfg.N and rng.random() < 0.8) else "sil"
+            bits, due, sb = _stuffed(rng, K, cfg, tail=end == "viol")
+            if end == "viol" and due:
+                bits.append(sb ^ 1)
+            ref = 1
+            for b in bits:
+                L = (ref if b else ref ^ 1) if cfg.nrzi else b
+                ref = L
+                w.ticks(lv(L, rest), h)
+                w.ticks(lv(L, act), h)
+            w.ticks(lv(1, rest), rng.randrange(gap0, gap0 + 200))
+        elif prof == "r2s":                      # diff, falling strobes, all ones, SE0
+            h = 1 if fast else rng.choice([1, 1, 2])
+            for _ in range(K):
+                w.ticks(lv(1, rest), h)
+                w.ticks(lv(1, act), h)
+            w.ticks(lv(0, rest), h)              # d low, n high: not yet SE0
+            w.ticks(0, se0_len)                  # n falls: the strobe samples SE0
+            w.ticks(lv(1, act), 1)               # d high: SE0 ends
+            w.ticks(lv(1, rest), rng.randrange(gap0, gap0 + 200))
+        elif prof == "r1d":                      # cell decoder, diff, every edge a strobe
+            st, stored, cur = Stuffer(), 0, 0
+            w.ticks(lv(0), rng.choice([1, 2]))   # the start: d falls
+
+            def edge():
+                nonlocal cur, stored
+                cur ^= 1
+                b = cur ^ cfg.rxpol
+                due = st.due(cfg)                # alternating bits: a due bit is the stuff bit
+                st.push(b, cfg)
+                stored += not due
+                w.ticks(lv(cur), rng.choice([1, 1, 1, 2]))
+            while stored < K:
+                edge()
+            if cur == 0:                         # the edge into SE0 must be a fall of d
+                edge()
+            w.ticks(lv(0, se0=True), se0_len)    # the edge into SE0 is a strobe
+            w.ticks(lv(1), rng.randrange(gap0, gap0 + 200))
+        else:                                    # r1b: both-edge decoding, no diff
+            end = "viol" if (cfg.N and rng.random() < 0.6) else "sil"
+            bits, due, sb = _stuffed(rng, K, cfg, first=1 ^ cfg.rxpol, tail=end == "viol")
+            if end == "viol" and due:
+                bits.append(sb ^ 1)
+            seq = [b ^ cfg.rxpol for b in bits]  # the level after each accepted edge
+            ell = 0
+            w.ticks(lv(0), 1)                    # the start: the line falls
+            for i, v in enumerate(seq):
+                nxt = seq[i + 1] if i + 1 < len(seq) else None
+                if nxt == v:                     # a half-tick pulse: decodes v, line stays
+                    w.add(lv(v))
+                    w.add(lv(ell))
+                else:                            # an edge into v
+                    w.add(lv(ell))
+                    w.add(lv(v))
+                    ell = v
+                if rng.random() < 0.15:
+                    w.ticks(lv(ell), 1)          # (a tick with no edge)
+            w.ticks(lv(ell), 8)                  # silence (or after the violation)
+            w.ticks(lv(1), rng.randrange(gap0, gap0 + 200))
+    return w
+
+
+def _gen_rx(rng, seed: int):
+    """An rx corner program and its LineWorld (see the section comment)."""
+    from esciss.line import Cfg
+    prof = rng.choice(["r1b", "r1b", "r1d", "r1d", "r2v", "r2v", "r2s"])
+    owner = rng.randrange(4)
+    pins = rng.sample(range(8), 3)
+    pin = {"r": pins[0], "d": pins[0], "n": pins[1]}
+    longrx = rng.random() < 0.15
+    f = dict(lsb=rng.randrange(2), rxpol=rng.randrange(2), idle_min=rng.choice([0, 0, 1, 2]),
+             poly=rng.choice([0, 0x8005, 0x1DB7]), poly_hi=rng.choice([0, 0x04C1]),
+             init_ones=rng.randrange(2), long=int(longrx))
+    if prof in ("r1b", "r1d"):
+        f.update(rxs=1, cells=2, P=rng.choice([2, 2, 2, 3]), S=rng.choice([0, 1, 1]),
+                 sync_skip=int(prof == "r1d" and rng.random() < 0.2),
+                 both=int(prof == "r1b"), diff=int(prof == "r1d"), r=pin["r"], d=pin["d"],
+                 n=pin["n"], N=rng.choice([0, 1, 2, 3, 5]) if prof == "r1b" else rng.choice([0, 1, 2]))
+        f["any"] = rng.randrange(2) if (prof == "r1b" and f["N"] > 1) else 0
+    else:
+        P = rng.choice([8, 9, 12])
+        f.update(rxs=2, cells=1, P=P, S=rng.randrange(4, P), r=pin["r"], d=pin["d"], n=pin["n"],
+                 diff=int(prof == "r2s"), nrzi=rng.randrange(2) if prof == "r2v" else 0,
+                 N=rng.choice([1, 2, 3, 5, 6]) if prof == "r2v" else 0)
+        f["any"] = rng.randrange(2) if prof == "r2v" else 0
+        if prof == "r2s":
+            f["rxpol"] = 1                       # falling strobes: SE0 is sampled at one
+            f["N"] = rng.choice([0, 0, 3])       # all ones: N > 0 is a violation (STUFF)
+            f["sync_skip"] = int(rng.random() < 0.3)
+    words = _lu_words(**f)
+    cfg = Cfg(*words)
+    assert cfg.valid(), (prof, f)
+    ticks = 6000
+    long_k = 0
+    if longrx:
+        long_k = rng.choice([8176, 8180, 8191, 8192, 8200])
+        ticks = 22000 if prof in ("r2v", "r2s") else 12000
+    world = _rx_world(rng, cfg, prof, pin, ticks, long_k)
+    out = [f"; generated by progen gen_corner_program seed {seed}: rx {prof}"]
+    pair = rng.random() < 0.3
+    other = rng.choice([k for k in range(4) if k not in (owner, owner ^ 2)] if pair else
+                       [k for k in range(4) if k != owner])
+    if pair:
+        out.append(f".pair {owner}")
+    free = [p for p in range(8) if p not in pins[:2]]
+    oth_pins = rng.sample(free, 2)
+    out += [f".own {p}, {other}" for p in oth_pins]
+    out.append(f".tape {LU_CFG}, " + ", ".join(f"0x{x:08x}" for x in words))
+    for a in range(0x10, 0x90, 16):              # the receive buffers, preset
+        out.append(f".tape {a}, " + ", ".join(f"0x{rng.randrange(1 << 32):08x}" for _ in range(16)))
+    out += [f".entry {owner}, own", f".entry {other}, oth"]
+    body = ["own:", f"    MOVI r3, {LU_CFG}", "    MOVHI r3, 0x3000", "    LINE r3", "    ADDT 40",
+            "    GETL r0", "loop:"]
+    iters = 1 if longrx else rng.randrange(4, 7)
+    abort = rng.random() < 0.35                  # OFF or a fault mid-receive
+    for i in range(iters):
+        if longrx:
+            buf, lim = rng.choice([0x80, 0x10, 0xF0]), 0
+        else:
+            buf, lim = 0x10 + 16 * i, rng.choice([0, 0, 0, 4, 8, 12, 2, 16])
+        tmo = (rng.choice([rng.randrange(60, 400), rng.randrange(120, 300), 1500]) if abort
+               else rng.choice([1500, 1500, 3000]))
+        if longrx:
+            tmo = 2 * ticks
+        lbl = f"ok{i}"
+        body += [f"    MOVI r1, {lim << 8 | buf}", "    MOVHI r1, 0x1000", "    LINE r1"]
+        if abort and rng.random() < 0.5:
+            # poll the bit count (GETM 3) and stop the receive just after it passes a
+            # threshold near a word boundary: OFF (or a fault) meets the word's write slot
+            thr = rng.randrange(4, 30) + 32 * rng.randrange(2)
+            body += ["    MOVI r2, 0", "    LDLC 100", f"pa{i}:", "    GETM r0, 3", "    CMPI r0, 8",
+                     f"    JC pb{i}", f"    DJNZ pa{i}",      # (the count restarts when it starts)
+                     f"pb{i}:", "    LDLC 80", f"pl{i}:", "    GETM r0, 3", f"    CMPI r0, {thr}",
+                     f"    JNC go{i}", f"    DJNZ pl{i}", f"go{i}:"]
+            body += ["    .word 0xFF000000"] if rng.random() < 0.3 else ["    LINE r2"]
+            body += ["    ADDT 1", "    GETL r0"]
+        else:
+            body += ["    RDTIME r2", f"    MOVI r0, {tmo & 0xFFFF}", f"    MOVHI r0, {tmo >> 16}",
+                     "    ADD r2, r0", "    SETT r2", "    GETL r0", f"    JZ {lbl}"]
+            if abort and rng.random() < 0.2:
+                body += ["    .word 0xFF000000"]   # the owner faults mid-receive (§8)
+            body += ["    MOVI r2, 0", "    LINE r2"]
+        body += [f"{lbl}:"]
+        nw = 3 if longrx else rng.choice([4, 5, 6])
+        offs = list(range(nw)) + ([254, 255] if longrx else [])
+        body += [f"    LDT r2, r1, {j}" for j in offs] + ["    GETM r2, 3"]
+    body += ["    JMP loop" if not longrx else "    HALT"]
+    body += ["oth:"]
+    for _ in range(rng.randrange(3, 8)):         # tape traffic and stray SENDs
+        x = rng.random()
+        m = sum(1 << p for p in oth_pins)
+        if x < 0.4:
+            body += [f"    {rng.choice(['LDT', 'STT'])} r1, r0, {rng.randrange(0x90, 0xF0)}"]
+        elif x < 0.7:
+            body += [f"    ADDT {rng.choice([3, 17, 60])}", f"    EMIT 0x{m:02x}, 0x{rng.randrange(256) & m:02x}, 0x{m:02x}"]
+        elif x < 0.8:
+            body += ["    SEND r0"]              # not the owner: ADMIT/OWNER, engaged or not
+        else:
+            body += [f"    ADDT {rng.choice([40, 200])}", "    WAITT"]
+    body += ["    ADDT 5", "    WAITT", "    JMP oth"]
+    return "\n".join(out + body) + "\n", world.board, world.half, ticks
+
+
+def _gen_tx(rng, seed: int):
+    """A tx corner program (see the section comment); the board reads the drive back."""
+    owner = rng.randrange(4)
+    d, n = rng.sample(range(8), 2)
+    diff = rng.randrange(2)
+    longtx = rng.random() < 0.3
+    N = rng.choice([0, 6]) if longtx else rng.choice([0, 3, 4, 6])
+    f = dict(d=d, n=n, r=d, diff=diff, tx_pins=1, nrzi=rng.randrange(2), lsb=rng.randrange(2), N=N,
+             any=rng.randrange(2) if N else 0, eop=rng.choice([0, 1, 2]) if diff else 0,
+             idle_drive=rng.randrange(2), prefix=rng.choice([0, 0x55, 0x80]), prep=rng.randrange(3),
+             P=2, S=1, cells=2, p0=0b01, p1=0b10, poly=0x1DB7, poly_hi=0x04C1,
+             init_ones=rng.randrange(2), inv=rng.randrange(2), hdr=rng.randrange(2))
+    words = _lu_words(**f)
+    out = [f"; generated by progen gen_corner_program seed {seed}: tx",
+           f".own {d}, {owner}"] + ([f".own {n}, {owner}"] if diff else [])
+    out.append(f".tape {LU_CFG}, " + ", ".join(f"0x{x:08x}" for x in words))
+    out.append(".tape 0x40, " + ", ".join(["0xffffffff"] * 4 + [f"0x{rng.randrange(1 << 32):08x}" for _ in range(12)]))
+    out.append(f".entry {owner}, own")
+    body = ["own:", f"    MOVI r3, {LU_CFG}", "    MOVHI r3, 0x3000", "    LINE r3", "    ADDT 40",
+            "    GETL r0"]
+    ticks = 6000
+
+    def send(v, lead, tmo):
+        return [f"    MOVI r1, {v & 0xFFFF}", f"    MOVHI r1, {v >> 16}", "    RDTIME r2",
+                f"    ADDI r2, {lead + 16}", "    SETT r2", "    SEND r1", "    RDTIME r2",
+                f"    MOVI r0, {tmo & 0xFFFF}",
+                f"    MOVHI r0, {tmo >> 16}", "    ADD r2, r0", "    SETT r2", "    GETL r0"]
+    if longtx:
+        nb = rng.choice([8176, 8180, 8191])
+        a = rng.randrange(256)
+        v = a | (nb & 0x7F) << 8 | rng.randrange(2) << 15 | rng.randrange(256) << 16 | (nb >> 7) << 24
+        body += send(v, rng.choice([2, 20]), 60000)
+        ticks = int(4 * (nb + 40) * (1 + (1 / N if N else 0))) + 4000
+    steps = ["stuff", "crc", "offpend", "crcjob", "wrap"]
+    rng.shuffle(steps)
+    for s in steps[:rng.randrange(2, 6)]:
+        if s == "stuff":                         # data of ones: a stuff bit after the last bit
+            nb = rng.choice([8, 16, 31, 32, 40])
+            body += send(0x40 | nb << 8, rng.choice([3, 30]), 1500)
+        elif s == "crc":                         # a 32-bit CRC appended
+            body += send(0x44 | rng.choice([16, 33]) << 8 | 1 << 15, 10, 1500)
+        elif s == "offpend":                     # OFF while the SEND waits for its deadline
+            body += ["    RDTIME r2", "    ADDI r2, 200", "    SETT r2", "    MOVI r1, 0x1044",
+                     "    SEND r1", "    MOVI r2, 0", "    LINE r2", "    ADDT 300", "    WAITT",
+                     "    LINE r3", "    ADDT 40", "    GETL r0"]
+        elif s == "crcjob":                      # a CRC job whose words wrap past 255
+            body += [f"    MOVI r1, {rng.choice([100, 255]) << 8 | rng.randrange(0xF9, 0x100)}",
+                     f"    MOVHI r1, {0x2000 | rng.randrange(2)}", "    LINE r1", "    ADDT 600",
+                     "    GETL r0", "    GETM r2, 4"]
+        else:                                    # a stream whose words wrap past 255
+            body += send(rng.randrange(0xFD, 0x100) | rng.choice([70, 100]) << 8, 5, 3000)
+    body += ["    HALT"]
+    return "\n".join(out + body) + "\n", loopback_board, None, ticks
+
+
+def core_board(seed: int):
+    """The core corners' board: pins 0..3 read the chip's drive back (each context owns one),
+    pins 4..7 are driven from outside: pin 4 toggles every tick, 5..7 slower."""
+    rng = random.Random(seed ^ 0xC0DE)
+    per = {4: 1, 5: rng.choice([2, 3]), 6: rng.choice([5, 9, 13]), 7: rng.choice([50, 211])}
+
+    def board(t: int, uio_out: int, uio_oe: int) -> int:
+        if t < 0:
+            return 0
+        ext = 0x0F
+        for p, q in per.items():
+            ext |= ((t // q) & 1) << p
+        return ((uio_oe & uio_out) | (~uio_oe & ext)) & 0xFF
+    return board
+
+
+def _core_recipes(rng, k: int, longrun: bool) -> tuple[list[str], list[str]]:
+    """(recipes, terminal recipe) for context k, which owns pin k."""
+    m = 1 << k
+    fresh = ["    RDTIME r2", f"    ADDI r2, {rng.choice([6, 12, 30])}", "    SETT r2"]
+
+    def hi_tmr(hi, lo):
+        return ["    RDTIME r2", f"    MOVI r1, {lo}", f"    MOVHI r1, {hi}", "    ADD r2, r1",
+                "    SETT r2"]
+    rec = {
+        "checker": fresh + [f"    EMIT 0x{m:02x}, 0x{m:02x}, 0x{m:02x}", "    ADDT 10",
+                            f"    EXPECT 0x{m:02x}, 0x{m:02x}, HOLD, {rng.choice([0, 3, 9])}",
+                            "    ADDT 20", f"    EXPECT 0x{m:02x}, 0x{m:02x}, ARRIVE, 3", "    ADDT 10",
+                            f"    EXPECT 0x{m:02x}, 0x00, ARRIVE, 2", "    ADDT 10", "    WAITT"],
+        "fail_sat": fresh + [f"    EMIT 0x{m:02x}, 0x{m:02x}, 0x{m:02x}", "    ADDT 8",
+                             f"    LDLC {rng.choice([258, 300])}", f"fs{k}:", "    ADDT 16",
+                             f"    EXPECT 0x{m:02x}, 0x00, HOLD, 0", f"    DJNZ fs{k}", "    GETX r0"],
+        "half_reached": hi_tmr(0x8000, rng.randrange(1, 50)) + ["    WAITT", "    WAITP 0x10, 0x10"],
+        "tmr_wrap": ["    MOVI r2, 0xFFF0", "    MOVHI r2, 0xFFFF", "    SETT r2",
+                     f"    ADDT {rng.choice([0x10, 0x40, 0x1000])}", "    WAITT"],
+        "mon": ["    MOVI r1, 0x0032", f"    MOVHI r1, {0x8000 | 4 << 9 | 1 << 7 | 4 << 3 | 2 << 1}",
+                "    MOVI r2, 0", "    MON r1, r2"] + fresh + ["    ADDT 700", "    WAITT", "    GETM r0, 0"]
+               + ["    MOVI r1, 0", "    MOVHI r1, 1", "    MOVI r2, 0", "    MOVHI r2, 0x8000",
+                  "    MON r1, r2", "    NOP", "    MON r1, r2", "    GETM r0, 1"],
+        "irq": [f"    IRQ {rng.randrange(256)}", "    NOP", f"    IRQ {rng.randrange(256)}"],
+        "capt_stream": ["    MOVI r1, " + str((rng.randrange(1, 6) + 0xC0) << 8 | 0xC0),
+                        f"    MOVHI r1, {0x8400 | 0xF0}", "    CAPT r1", "    ADDT 50", "    GETC r0"],
+        "capt_one": ["    MOVI r1, 0xC1C0", f"    MOVHI r1, {0x8000 | rng.choice([0x10, 0xF0])}",
+                     "    CAPT r1"] + ["    LDT r0, r3, 1"] * 4 + ["    GETC r0"],
+        "ldt_storm": [f"    {rng.choice(['LDT', 'STT'])} r0, r3, {rng.randrange(0x90, 0xB0)}"
+                      for _ in range(rng.randrange(4, 9))],
+        "mbx": ["    PUSH r0", "    PUSH r1", "    PUSH r2", "    TXREADY"],
+    }
+    if longrun:                                   # a rule armed for 65,535 ticks and more
+        rec["mon"] = ([f"    MOVI r1, 0", f"    MOVHI r1, {0x8000 | k << 9 | 1 << 7 | 15 << 3 | 1 << 1}",
+                       "    MOVI r2, 0", "    MON r1, r2"] + fresh
+                      + [f"    EMIT 0x{m:02x}, 0x00, 0x{m:02x}", "    ADDT 4", f"    EMIT 0x{m:02x}, 0x{m:02x}, 0x{m:02x}",
+                         "    MOVI r1, 0", "    MOVHI r1, 1", "    ADDTR r1", "    ADDT 600", "    WAITT",
+                         "    GETM r0, 1"])
+    term = {
+        "full_mask": fresh + ["    ADDT 300"] + ["    SAMPLE 4, LSB", "    ADDT 1"] * 4
+                     + ["    EMIT 0x00, 0x00, 0x00"],
+        "lead_far": fresh + ["    MOVI r2, 0", "    MOVHI r2, 0x4000", "    ADDTR r2", "    SAMPLE 5, LSB", "    WAITT"],
+        "lead_max": hi_tmr(0x7FFF, 0xFFFF) + ["    SAMPLE 5, LSB", "    HALT"],
+        "past_half": hi_tmr(0x8000, rng.randrange(0, 50)) + [f"    EMIT 0x{m:02x}, 0x00, 0x{m:02x}"],
+        "illegal_wait": [f"    .word 0x{_illegal_wait(rng):08x}"],
+    }
+    names = list(rec)
+    rng.shuffle(names)
+    chosen = [rec[x] for x in names[:rng.randrange(2, 5)]]
+    if longrun:
+        chosen = [rec["mon"]]
+    t = rng.choice(list(term) + [None, None])
+    return chosen, term[t] if t else ["    HALT"]
+
+
+def _illegal_wait(rng) -> int:
+    """A wait-class opcode with one of its reserved bits set (§7: FAULT ILLEGAL, not WAIT)."""
+    from esciss.decode import ISA, _RESERVED
+    ops = [ISA.by_name[n].op for n in ("HALT", "WAITT", "WAITP", "GETI", "POP", "PUSH", "LINE",
+                                       "GETL", "LDT", "STT", "EMIT", "EMITR", "EMITX", "EXPECT",
+                                       "SAMPLE", "SEND")]
+    ops = [o for o in ops if _RESERVED[o]]
+    op = rng.choice(ops)
+    bits = [b for b in range(24) if _RESERVED[op] >> b & 1]
+    return op << 24 | 1 << rng.choice(bits)
+
+
+def _gen_core(rng, seed: int):
+    """A core corner program (see the section comment)."""
+    longrun = rng.random() < 0.06
+    n_ctx = rng.choice([2, 3, 4, 4])
+    ctxs = sorted(rng.sample(range(4), n_ctx))
+    last = rng.choice(ctxs) if (rng.random() < 0.35 and n_ctx > 1 and not longrun) else None
+    pair = [k for k in ctxs if (k ^ 2) not in ctxs and rng.random() < 0.4]
+    rngf = random.Random(seed * 31 + 0xF1)
+    for attempt in range(6):
+        out = [f"; generated by progen gen_corner_program seed {seed}: core"]
+        out += [f".pair {k}" for k in pair]
+        out += [f".own {k}, {k}" for k in ctxs]
+        out += [f".tape 0x90, " + ", ".join(f"0x{rng.randrange(1 << 32):08x}" for _ in range(16))]
+        out += [f".entry {k}, {'last%d' % k if k == last else 'c%d_go' % k}" for k in ctxs]
+        body, nfill = [], 0
+        for k in ctxs:
+            if k == last:
+                continue
+            recs, term = _core_recipes(rng, k, longrun)
+            body += [f"c{k}_go:", "    MOVI r3, 0x90"]
+            for r in recs:
+                body += r
+                if rng.random() < 0.5 and not longrun:   # some ordinary traffic between
+                    fill = gen_context(rngf, k, [k], rngf.randrange(2, 6), nasty=False)[2:-1]
+                    nfill += 1
+                    body += [ln.replace(f"c{k}_L", f"c{k}f{nfill}_L") for ln in fill]
+            body += term
+        if last is not None:
+            tail = rng.choice([["    WAITT"], ["    WAITP 0x10, 0x10"], ["    SAMPLE 4, LSB", "    GETI r0"]])
+            pad = 6 - len(tail) - 3
+            body += [".org 250", f"last{last}:", "    RDTIME r2", "    ADDI r2, 40", "    SETT r2"]
+            body += ["    NOP"] * pad + tail
+        src = "\n".join(out + body) + "\n"
+        try:
+            from escasm import assemble
+            assemble(src)
+            break
+        except Exception:
+            ctxs = ctxs[:-1] if len(ctxs) > 1 else ctxs
+            if last not in ctxs:
+                last = None
+    ticks = 70000 if longrun else 8000
+    return src, core_board(seed), None, ticks
+
+
+def gen_corner_program(seed: int):
+    """Corner-biased program for a seed of CORNER_SEED0 on: (source, board, half, ticks)."""
+    rng = random.Random(seed * 2246822519 + 0x34)
+    kind = CORNER_KINDS[seed % len(CORNER_KINDS)]
+    return {"rx": _gen_rx, "tx": _gen_tx, "core": _gen_core}[kind](rng, seed)
+
+
+def _dry(image, board, half, ticks, ev=None, watch=None):
+    """An ISS run with host events `ev`; watch(m, t) is called in every cycle before its edge."""
+    from esciss import Machine
+
+    def b(t, o, oe):
+        if t >= 0 and ev is not None:
+            ev.iss_cycle(m, t)
+        return board(t, o, oe)
+    m = Machine(image, board=b, half=half)
+    for t in range(ticks):
+        if not m.run_flag:
+            break
+        if watch is not None:
+            watch(m, t)
+        try:
+            m.run(1, stop_when_idle=False)
+        except AssertionError:                   # (the ISS's own checks: the real run reports it)
+            break
+    return m
+
+
+def corner_case(seed: int) -> dict:
+    """Everything a corner seed runs: the program (src, image), its board and half-tick
+    sample, the run length and a factory of HostEvents (one per model). The host events are
+    placed from dry runs of the ISS, which is deterministic: an irq_clear on cycles where an
+    IRQ commits, a TAPE_ACK where a CAPT enables (and rptr values outside the region), TX
+    pops on random cycles, and a run stop on a cycle with an entry due, the line unit busy,
+    capture records staged, an LDT's register write pending or a monitor violation."""
+    from escasm import assemble
+    from esciss import cover
+    src, board, half, ticks = gen_corner_program(seed)
+    image = assemble(src)
+    rng = random.Random(seed * 40503 + 0xE7)
+    if rng.random() >= 0.35:
+        return {"src": src, "image": image, "board": board, "half": half, "ticks": ticks,
+                "events": lambda: HostEvents()}
+    was, cover.ON = cover.ON, False             # (the dry runs count nothing)
+    try:
+        m = _dry(image, board, half, ticks)
+        irq, acks, pops = {}, {}, {}
+        for c in m.commits:
+            name = _op_name(c["insn"])
+            if name == "IRQ" and c["outcome"] == "C" and rng.random() < 0.7:
+                irq[c["t"]] = 1 << c["ctx"]
+            if name == "CAPT" and c["outcome"] == "C" and rng.random() < 0.8:
+                acks[c["t"]] = rng.choice([0xC0, 0xC2, 0x10, 0xFF])
+                acks[c["t"] + rng.randrange(1, 60)] = rng.choice([0x10, 0xFF, 0x00])
+        n = len(m.pins)
+        for _ in range(rng.randrange(0, 6)):
+            irq[rng.randrange(1, max(2, n))] = rng.randrange(16)
+        for _ in range(rng.randrange(0, 8)):
+            acks[rng.randrange(1, max(2, n))] = rng.choice([0xC0, 0xC1, 0xC3, 0x00, 0xEE])
+        for _ in range(rng.randrange(0, 30)):
+            pops.setdefault(rng.randrange(1, max(2, n)), set()).add(rng.randrange(4))
+        cands: dict[str, list[int]] = {}
+
+        def watch(mm, t):
+            if t < 8:
+                return
+            for x in mm.ctx:
+                if x.fifo and x.fifo[0].deadline == t:
+                    cands.setdefault("due", []).append(t)
+                    break
+            if mm.lu.mode != 0:
+                cands.setdefault("lu", []).append(t)
+            if mm.lu.access_scheduled(t):
+                cands.setdefault("lu_acc", []).append(t)
+            if mm.cap.stage:
+                cands.setdefault("cap", []).append(t)
+            if mm._ld_dg is not None:
+                cands.setdefault("ld", []).append(t)
+            e, l = cover._mon_viol(mm.mon, mm.s2 & 0x1FFF)
+            if any(e) or any(l):
+                cands.setdefault("mon", []).append(t)
+            if any(x.state == 1 for x in mm.ctx):
+                cands.setdefault("run", []).append(t)
+        cstop, cstart = {}, {}
+        if rng.random() < 0.3:                   # a context stopped, maybe restarted
+            ts = rng.randrange(8, max(9, n))
+            cstop[ts] = 1 << rng.randrange(4)
+            if rng.random() < 0.7:
+                cstart[ts + rng.randrange(2, 400)] = cstop[ts]
+        ev = HostEvents(None, irq, acks, pops, cstop, cstart)
+        _dry(image, board, half, ticks, ev, watch)
+        stop_at = None
+        if cands and rng.random() < 0.8:
+            stop_at = rng.choice(cands[rng.choice(sorted(cands))])
+    finally:
+        cover.ON = was
+    return {"src": src, "image": image, "board": board, "half": half, "ticks": ticks,
+            "events": lambda: HostEvents(stop_at, irq, acks, {t: sorted(k) for t, k in pops.items()},
+                                         cstop, cstart)}
+
+
+def _op_name(insn: int):
+    from esciss.decode import ISA
+    o = ISA.by_op.get((insn >> 24) & 0xFF)
+    return o.name if o is not None else None

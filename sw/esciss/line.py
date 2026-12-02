@@ -18,6 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
+from . import cover
+
 M32 = 0xFFFFFFFF
 
 IDLE, CFG, PEND, TX, ARM, RX, CRC = 0, 1, 2, 3, 4, 5, 6     # §10 sel 26 mode encoding
@@ -345,8 +347,10 @@ class LineUnit:
         new = Cfg(*self.cfg_words)
         if new.tx_pins and (not owns(new.d) or (new.diff and (not owns(new.n)
                                                                 or new.d == new.n))):
+            cover.hit("LU14a_config_fault_owner")
             return "OWNER"
         if not new.valid():
+            cover.hit("LU14b_config_fault_invalid")
             return "CONFIG"
         return None
 
@@ -416,12 +420,22 @@ class LineUnit:
         """
         if owner_faulted:                        # §8: as OFF; the fault releases the pins
             tw = self._scheduled_write(t)
+            if cover.ON:
+                if self.mode != IDLE:
+                    cover.hit(f"LU16a_owner_kill_mode{self.mode}")
+                if tw is not None:
+                    cover.hit("LU16b_owner_kill_scheduled_write")
             self._abort()
             self._unconfigure()
             return [], tw, tw is not None
 
         if halt_completed and self.mode == ARM:  # §7.2
+            cover.hit("LU10b_halt_cancels_arm")
             self.mode = IDLE
+        if op is not None and self.mode == ARM:
+            cover.hit("LU10a_op_cancels_arm")
+        if line_retired and self.mode != PEND:
+            cover.hit("LU11_line_entry_not_pend")
 
         if op is not None:
             return self._op(t, tape, op)
@@ -454,6 +468,10 @@ class LineUnit:
         o = (v >> 28) & 0xF
         if o == OP_OFF:
             tw = self._scheduled_write(t)        # an access scheduled in cycle c happens
+            if cover.ON:
+                cover.hit(f"LU16c_off_mode{self.mode}")
+                if tw is not None:
+                    cover.hit("LU16d_off_scheduled_write")
             self._abort()
             pins = [PinWrite(self.claimed, None, 0)] if self.claimed else []
             self._unconfigure()
@@ -463,11 +481,14 @@ class LineUnit:
                 self.owner = k
             self.mode, self.last_job, self.cause, self.count = CFG, JOB_CONFIG, 0, 0
             self.cfg_c, self.cfg_addr = t, v & 0xFF
+            if self.cfg_addr > 0xFB:
+                cover.hit("TP10a_config_block_wraps")
             self.cfg_words = [tape[self.cfg_addr]]
             return [], None, True
         if o == OP_RECV:
             # no receiver for a symbol coding, except two cells with the decoder
             if self.cfg.cells > 1 and not (self.cfg.rxs == 1 and self.cfg.cells == 2):
+                cover.hit("LU05_recv_refused_coding")
                 self.last_job, self.mode = JOB_RECV, IDLE
                 self._end(VIOL, 0, t)
                 return [], None, False
@@ -481,6 +502,18 @@ class LineUnit:
             self.crc = self.cfg.crc_start()
             self.crc_c, self.crc_addr, self.crc_nb = t, v & 0xFF, (v >> 8) & 0xFF
             self.crc_wire = bool((v >> 16) & 1)
+            if cover.ON:
+                cover.hit("LU06a_crc_job")
+                if self.crc_nb == 0:
+                    cover.hit("LU06b_crc_nb0")
+                if self.crc_nb > 32:
+                    cover.hit("LU06c_crc_multiword")
+                if self.crc_wire:
+                    cover.hit("LU06d_crc_wire")
+                if self.cfg.width() == 32:
+                    cover.hit("LU06e_crc_width32")
+                if self.crc_nb and self.crc_addr + (self.crc_nb - 1) // 32 > 255:
+                    cover.hit("TP10b_crc_words_wrap")
             if self.crc_nb == 0:
                 self._crc_done(t)
                 return [], None, False
@@ -508,6 +541,10 @@ class LineUnit:
         self.crc = new.crc_start()
         self._end(OK, 0, t)
         self.mode = IDLE
+        if cover.ON:
+            cover.hit("LU02a_config_ok")
+            if new.ext:
+                cover.hit("LU02b_config_ext")
         return pins, None, False
 
     def _crc_edge(self, t: int, tape: list[int]) -> bool:
@@ -549,6 +586,17 @@ class LineUnit:
         if (v >> 15) & 1 and c.poly32:
             segs.append(("crc", c.width()))
         self.tx_segs, self.tx_seg, self.tx_pos = segs, 0, 0
+        if cover.ON:
+            nb = c.stream_bits(v)
+            cover.hit("LU_send_start")
+            if (v >> 15) & 1 and c.poly32:
+                cover.hit("LU06f_send_crc_appended")
+            if nb >= 8176:
+                cover.hit("LU08a_send_ge_8176")
+            if nb and (v & 0xFF) + (nb - 1) // 32 > 255:
+                cover.hit("TP10c_send_words_wrap")
+            if c.ext:
+                cover.hit("LU02c_send_ext")
         if c.diff and c.eop:                     # eopl sends L = 1 and no J after it
             self.tx_tail = ["pos"] * c.eop if c.eopl else ["se0"] * c.eop + ["j"]
         else:
@@ -584,6 +632,11 @@ class LineUnit:
         b: Optional[int] = None
         if self.tx_stf.due(c):
             b = self.tx_stf.stuff_bit(c)
+            if cover.ON:
+                cover.hit("LU07c_tx_stuff_bit")
+                left = self.tx_segs[self.tx_seg:]
+                if not left or (len(left) == 1 and self.tx_pos == left[0][1]):
+                    cover.hit("LU07d_tx_stuff_after_last_bit")
         else:
             pb = self._packet_bit()
             if pb is not None:
@@ -641,8 +694,10 @@ class LineUnit:
                     pins.append(idle)
                 if self.tx_abort:
                     self._end(MISMATCH, min(self.mon_k, 511), t)
+                    cover.hit("LU05_send_MISMATCH")
                 else:
                     self._end(OK, 0, t)
+                    cover.hit("LU05_send_OK")
                 self.mode, self.req, self.mon_at = IDLE, None, None
                 return False
             pins.append(sym)
@@ -675,6 +730,21 @@ class LineUnit:
 
     def _rx_start(self, t0: int, x: int, nl: int = 0) -> None:
         c = self.cfg
+        if cover.ON:
+            if c.rxs == 1:
+                cover.hit("LU03a_rx_cell_decoder")
+                if c.S <= 1:
+                    cover.hit("LU03s_rx_cell_S_le_1")
+                if c.both:
+                    cover.hit("LU03b_rx_cell_both")
+            elif c.rxs == 2:
+                cover.hit("LU04a_rx_ext_clock")
+                if c.rxpol:
+                    cover.hit("LU04p_rx_ext_clock_falling")
+            else:
+                cover.hit("LU_rx_bit_timer")
+            if c.long:
+                cover.hit("LU08c_rx_long")
         self.rx_el, self.k_prev, self.pb = (c.S if c.rxs == 1 else 1), nl, 0
         self.mode, self.last_job, self.cause, self.count = RX, JOB_RECV, 0, 0
         self.crc = c.crc_start()
@@ -708,6 +778,8 @@ class LineUnit:
         x, se0 = self._line(sync)
         nl = (sync >> c.n) & 1
         if self.eop_s is not None:               # waiting for the end of SE0
+            if se0 and t == self.eop_s + 255:
+                cover.hit("LU09_eop_wait_255")
             if not se0 or t == self.eop_s + 255:
                 self._eop_end(t)
             self.x_prev, self.k_prev = x, nl
@@ -730,10 +802,14 @@ class LineUnit:
             self.x_prev, self.k_prev = x, nl
             lvl = xh if e1 else x                # the level after the accepted edge
             if strobe:                           # (may meet a buffer write: it takes the full
-                self._sample(t, lvl, se0)        #  word, then the bit starts the next one)
+                if used:                         #  word, then the bit starts the next one)
+                    cover.hit("LU17_strobe_meets_write")
+                self._sample(t, lvl, se0)
             elif silent:
+                cover.hit("LU_rx_silence_end")
                 if self.rx_el < c.sil:
                     self.cap_ends += 1           # (coverage only: test/line counts these)
+                    cover.hit("LU15_silence_at_el_cap")
                 self._eop_end(t)
             return tw, used
         if x != self.x_prev and (not c.fall or x == 0):          # resync boundary
@@ -770,7 +846,9 @@ class LineUnit:
         if self.rx_stf.due(c):                   # 3. destuff
             if b == self.rx_stf.stuff_bit(c):
                 self.rx_stf.push(b, c)
+                cover.hit("LU07a_rx_stuff_dropped")
                 return
+            cover.hit("LU07b_rx_stuff_violation")
             if c.diff:
                 self.noted, self.storing = STUFF, False
             else:
@@ -790,6 +868,8 @@ class LineUnit:
             # The word and its address are handed over now and the buffer starts the next
             # word, so a bit that arrives before the owner's write slot cannot touch it
             assert self.req is None, "a receive word completes while the last one is unwritten"
+            if cover.ON and self.rx_addr + self.count // 32 - 1 > 255:
+                cover.hit("TP10d_recv_words_wrap")
             self.req = Request(t + 1, (self.rx_addr + self.count // 32 - 1) & 0xFF, True,
                                data=self.buf)
             self.nxt, self.buf = self.buf, 0     # (the RTL holds it in the next-word register)
@@ -809,6 +889,18 @@ class LineUnit:
 
     def _finish(self, cause: int, count: int, e: int) -> None:
         """The job ends at E_e; a last word, if any, goes in the first owner cycle > e."""
+        if cover.ON:
+            cover.hit(f"LU05_recv_{('OK', 'VIOL', 'SE0', 'STUFF', 'FULL', 'NOSYNC')[cause]}")
+            if self.req is not None and cause == FULL and not self.cfg.diff:
+                cover.hit("LU01f_limit_at_handover")     # the word completes the limit
+            elif self.req is not None:           # B1 (j_wx): a handed-over word still unwritten
+                cover.hit("LU01_end_within_write_latency")
+                last = cause not in (SE0, NOSYNC) and self.count % 32
+                cover.hit("LU01b_two_words_due" if last else "LU01a_no_bit_after_word")
+            if self.count >= 8176:
+                cover.hit("LU08b_recv_ge_8176")
+            if self.cfg.rxs:
+                cover.hit(f"LU_recv_end_rxs{self.cfg.rxs}")
         self._end(cause, count, e)
         self.eop_s = None
         self.rx_sample = None

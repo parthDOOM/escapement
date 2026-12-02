@@ -7,7 +7,9 @@ first diverging record and its disassembly.
 
 Environment: COSIM_SEEDS (default 200), COSIM_SEED0 (default 1), COSIM_MAX_TICKS,
 COSIM_FIRMWARE (restrict the bus-model test to the named firmware), COSIM_HOST_SEEDS
-(default 60: random programs with host tape reads and acknowledgements during the run).
+(default 60: random programs with host tape reads and acknowledgements during the run),
+COSIM_CORNER_SEEDS (default 0: off) and COSIM_CORNER_SEED0 (default progen.CORNER_SEED0),
+the corner-biased programs (v3.4 bug hunt item K).
 """
 
 from __future__ import annotations
@@ -28,8 +30,8 @@ from esciss.machine import no_board_b
 
 from escmodels import Board, HostScript
 from fw_cases import FIRMWARE_CASES, fw_image
-from progen import (gen_lu_program, gen_program, loopback_board, lu_board, lu_board_b, make_board,
-                    make_board_b, make_host)
+from progen import (CORNER_SEED0, corner_case, gen_lu_program, gen_program, loopback_board, lu_board,
+                    lu_board_b, make_board, make_board_b, make_host)
 
 REPO = Path(__file__).resolve().parents[2]
 MAX_TICKS = int(os.environ.get("COSIM_MAX_TICKS", "4000"))
@@ -152,11 +154,13 @@ class TapeHost:
 
 
 async def run_rtl(dut, image, board, n_cycles, host=None, board_b=no_board_b, tape_host=None,
-                  reload=None, half=None):
+                  reload=None, half=None, events=None, settle=0):
     """Returns (commits, commits<n, pins, final) using the RTL. Cycle numbering per §2.
     `host` (an escmodels.HostScript, never attached to a machine) gives the mailbox
     schedule; pops are recorded into host.received like the ISS run does. `tape_host`
-    (a TapeHost) reads the tape and acknowledges records during the run (v1.3)."""
+    (a TapeHost) reads the tape and acknowledges records during the run (v1.3). `events`
+    (a progen.HostEvents, v3.4 K) drives stop, irq_clear, TAPE_ACK and TX pops; `settle`
+    more cycles run before the final reads (after a stop: the staged records drain)."""
     await reset_and_load(dut, image)
     pushes = sorted(host.pushes) if host else []
     # Falling edge of cycle -1: assert start, sampled at E_-1.
@@ -196,6 +200,8 @@ async def run_rtl(dut, image, board, n_cycles, host=None, board_b=no_board_b, ta
             else:
                 dut.hrd_req.value = 0
                 dut.tape_ack.value = 0
+        if events is not None:
+            events.rtl_cycle(dut, t, n_cycles)
         out, oe, ob = int(dut.uio_out.value), int(dut.uio_oe.value), int(dut.ob_out.value)
         if t < n_cycles:
             pins.append({"t": t, "uio_out": out, "uio_oe": oe, "ob": ob})
@@ -211,6 +217,8 @@ async def run_rtl(dut, image, board, n_cycles, host=None, board_b=no_board_b, ta
         dut.ib_in.value = cur >> 8
         dut.pin_h.value = half(t, before, cur) & 0x1FFF if half else before
         before = cur
+    for _ in range(settle):
+        await FallingEdge(dut.clk)
     # Now in cycle n_cycles: state after E_(n_cycles-1).
     # Selects 0-8 come from the contexts themselves: the debug port shows them as of each
     # context's last commit slot (D-41), which the core unit tests check.
@@ -1165,3 +1173,55 @@ async def test_v31_span_directed(dut):
                         failures.append(f"{name} k{k} {pair} page {p}")
     dut._log.info(f"span directed: {n} runs, {len(failures)} mismatching")
     assert not failures, failures
+
+
+# ---------------------------------------------------------------------- v3.4 K corners
+
+
+@cocotb.test()
+async def test_k_corner_programs(dut):
+    """v3.4 bug hunt item K: corner-biased programs (progen.corner_case): the line unit
+    receiving with strobes a tick or two apart and packets that end within the write
+    latency of a completed word, long and wrapping streams, machine corners, and host
+    events (run stop, irq_clear, TAPE_ACK, TX pops on empty), compared tick by tick with the
+    ISS. COSIM_CORNER_SEEDS programs from COSIM_CORNER_SEED0 (default 0: the test is off). An
+    assertion inside the ISS is reported as a failure of the seed."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    seeds = int(os.environ.get("COSIM_CORNER_SEEDS", "0"))
+    seed0 = int(os.environ.get("COSIM_CORNER_SEED0", str(CORNER_SEED0)))
+    out_dir = Path(os.environ.get("COSIM_OUT", "cosim_failures"))
+    failures, commits, cycles, stops = [], 0, 0, 0
+    for seed in range(seed0, seed0 + seeds):
+        c = corner_case(seed)
+        ev_i, ev_r = c["events"](), c["events"]()
+
+        def board(t, o, oe, b=c["board"], ev=ev_i):
+            if t >= 0:
+                ev.iss_cycle(m, t)
+            return b(t, o, oe)
+        m = Machine(c["image"], board=board, half=c["half"])
+        try:
+            m.run(c["ticks"], stop_when_idle=False)
+            errs = []
+        except AssertionError as e:
+            errs = [f"ISS assertion: {e} (at t={m.now})"]
+            dut._log.error(f"[corner{seed}] {errs[0]}")
+        n = len(m.pins)
+        stopped = ev_r.stop_at is not None and ev_r.stop_at < n
+        _, rtl_commits, rtl_pins, rtl_final = await run_rtl(
+            dut, c["image"], c["board"], n, half=c["half"], events=ev_r, settle=8 if stopped else 0)
+        errs += compare(f"corner{seed}", c["image"], m, rtl_commits, rtl_pins, rtl_final, dut._log)
+        if ev_i.popped != ev_r.popped:
+            errs.append(f"host TX pops differ: ISS {ev_i.popped[:4]} RTL {ev_r.popped[:4]}")
+            dut._log.error(f"[corner{seed}] {errs[-1]}")
+        commits += len(m.commits)
+        cycles += n
+        stops += stopped
+        if errs:
+            failures.append(seed)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / f"corner{seed}.asm").write_text(c["src"])
+            (out_dir / f"corner{seed}.txt").write_text("\n".join(errs))
+    dut._log.info(f"corner: {seeds} programs, {commits} commits, {cycles} cycles, {stops} stopped "
+                  f"by the host, {len(failures)} mismatching {failures}")
+    assert not failures, f"mismatching corner seeds: {failures} (see {out_dir}/)"
