@@ -612,3 +612,27 @@ async def test_imem_page_while_a_word_waits(dut):
     for p, want in ((3, 0xCAFEF00D), (1, 0x20202020), (2, 0x30303030), (0, 0x10101010)):
         await host.imem_page(p)
         assert await host.read_imem(7, 1) == [want], p
+
+
+@cocotb.test()
+async def test_sram_macro_ties(dut):
+    """Every SRAM macro is tied as its datasheet requires: A_DLY high (the delay select; the
+    vendor model only reports another value, with $display and $stop, which no test saw) and
+    the BIST port off (A_BIST_EN low). No model gives A_DLY a function, so only its tie shows
+    it. (X audit, 12-01: escapement_sram_const_6c8bc178 and escapement_sram_big_const_1c5ab090
+    survived every suite and were excluded.)"""
+    await setup(dut)
+    macros = {"tape": dut.u_tape.sram}
+    for name in ("g_whole.u0", "g_half.u_h0", "g_half.u_h1", "g_pages.u_p0", "g_pages.u_p1",
+                 "g_pages.u_p2", "g_pages.u_p3", "g_one.u0"):
+        h = dut.u_sram
+        try:
+            for part in name.split("."):
+                h = getattr(h, part)
+            macros[f"store {name}"] = h.sram
+        except AttributeError:
+            continue
+    assert len(macros) >= 2, macros                    # the tape and at least one store macro
+    for name, m in macros.items():
+        assert int(m.A_DLY.value) == 1, f"{name}: A_DLY must be tied high"
+        assert int(m.A_BIST_EN.value) == 0, f"{name}: the BIST port must be off"
