@@ -61,6 +61,7 @@
 #                a second violation at a clear's edge, deeper than kind's base case)
 #   m-own-read   v3: GETM 0/1 read the monitor for any context                esc_ni_ind.sby kind (scored on the induction failure, below)
 #   m-own-mon    v3: a MON of another context than the monitor's owner completes  split_bmc.py, depth 12
+#   ni-units     3.4 (D-81): the unit NI proof without its claim assumption    esc_ni_units.sby tooth (scored on the induction failure, as m-own-read)
 #   r1-bankb     R1: bank B's logical pins mapped one physical pin up        split_bmc.py, depth 12
 #   r2-send      R2: SEND admitted from a context that does not own the line unit  split_bmc.py, depth 24
 #   p-guard      D-73: a context parked while a live write may be in flight  esc_core.sby park_bmc
@@ -421,6 +422,29 @@ if [ -z "$SEL" ] || [[ " $SEL " == *" t5-wait "* ]]; then
         "${done:-no verdict}" $(( $(date +%s) - s ))
       tail -5 "$d/sby.log"; fail=1
     fi
+  fi
+fi
+
+# ni-units: the non-interference proof for a unit its context uses alone (3.4, D-81) without its
+# assumption that no other context can claim the unit (esc_ni_units.sby tooth, -DESC_NI_UNITS_TOOTH).
+# No source is edited: the proof's own environment drops the assumption, so a second context may
+# claim the line unit or the monitor in one copy, and the copies' unit states differ. Scored as
+# m-own-read is: the basecase passed, temporal induction failed on an NI assertion, and the proof
+# did not pass. The kind task with the assumption passes (make formal-v2).
+if [ -z "$SEL" ] || [[ " $SEL " == *" ni-units "* ]]; then
+  d="$W/ni-units"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
+  s=$(date +%s)
+  (cd "$d/formal" && timeout 7200 sby -f esc_ni_units.sby tooth) > "$d/sby.log" 2>&1
+  done=$(grep -E 'DONE \(' "$d/sby.log" | tail -1 | sed 's/.*DONE/DONE/')
+  why=$(grep -oE 'Assert failed in esc_ni_env: [a-z_0-9]+' "$d/sby.log" | head -1)
+  if grep -q 'returned pass for basecase' "$d/sby.log" && grep -q 'Temporal induction failed' "$d/sby.log" \
+     && [ -n "$why" ] && [[ "$done" != "DONE (PASS"* ]]; then
+    printf "BITES   %-10s %s in %ss: basecase passed, induction failed, %s\n" ni-units "$done" \
+      $(( $(date +%s) - s )) "${why#Assert failed in }"
+  else
+    printf "NO-BITE %-10s %s in %ss (the proof did not fail without its assumption)\n" ni-units \
+      "${done:-no verdict}" $(( $(date +%s) - s ))
+    tail -5 "$d/sby.log"; fail=1
   fi
 fi
 

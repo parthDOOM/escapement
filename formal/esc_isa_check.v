@@ -217,7 +217,8 @@ module esc_isa_check (
     isa_cv_commit: cover (dbg_commit_valid);
   end
 
-  // ---- the instructions, from docs/11-SEMANTICS.md (written separately; see the brief)
+  // ---- the instructions, from docs/11-SEMANTICS.md (written separately from the RTL, by an author
+  // who had not read it: docs/07-STORY.md)
   // TIER 1: all of 7.1; all of 7.2 but HALT; PC_RANGE; ILLEGAL for every opcode word; the
   // first-fault record (8); irq_pending / irq_code with the host's clear (10, "IRQ clear").
   //
@@ -322,13 +323,15 @@ module esc_isa_check (
   wire d_mbxop  = d_pop | d_push | d_rxrdy | d_txrdy;
   wire d_t4     = d_getp | d_waitp | d_geti | d_getx | d_mbxop | d_ldt | d_stt | d_capt |
                   d_getc | d_line | d_getl | d_mon | d_getm;
-  // the mailboxes during cycle c (two words each, 7.5): a count of 3 is not a mailbox state,
-  // so a mailbox instruction seen with one is not checked, and no commit's mailboxes are
+  // the mailboxes during cycle c (two words each, 7.5). A count of 3 is not a mailbox state:
+  // src/esc_ctx.v asserts that no count reaches 3 (proved in the core's PDR task, its own
+  // group in formal/split_core.py), and this task assumes it with the design's other
+  // assertions, so every mailbox instruction and every commit's mailboxes are checked.
+  // Before 3.4 the checker skipped them in such a state, which no proof excluded (R-038).
   wire [1:0]  p_rxn = pre_mbx[65:64];
   wire [1:0]  p_txn = pre_mbx[131:130];
   wire [31:0] p_rx0 = pre_mbx[31:0],  p_rx1 = pre_mbx[63:32];
   wire [31:0] p_tx0 = pre_mbx[97:66], p_tx1 = pre_mbx[129:98];
-  wire        d_msane = (p_rxn != 2'd3) & (p_txn != 2'd3);
 
   // 6.1 kinds; an entry on the FIFO ports is {kind [57:56], deadline [55:24], payload [23:0]}
   localparam [1:0] K_LINE = 2'd0, K_DRIVE = 2'd1, K_EXPECT = 2'd2, K_SAMPLE = 2'd3;
@@ -365,7 +368,7 @@ module esc_isa_check (
   wire        d_rsv_bad = d_listed & (|(d_pl & ~d_used));
   wire        d_b8_bad  = d_fmt_b & d_pl[8] & ~cm_span;
   wire        d_illegal = d_unl | d_rsv_bad | d_b8_bad;
-  wire        d_chk     = (d_illegal | d_t1 | d_t2 | d_t3 | d_t4) & d_qsane & (d_msane | ~d_mbxop);
+  wire        d_chk     = (d_illegal | d_t1 | d_t2 | d_t3 | d_t4) & d_qsane;
 
   // fields (isa.yaml)
   wire [1:0]  d_rd   = d_pl[23:22];
@@ -902,7 +905,7 @@ module esc_isa_check (
   wire ff_ours = (post_ff_ctx == q_ctx);
 
   // ---- tier 4, registered at E_c
-  reg        e_ldt, q_msane, q_sret, e_luo, e_cap_en, e_cap_dis, q_tack;
+  reg        e_ldt, q_sret, e_luo, e_cap_en, e_cap_dis, q_tack;
   reg [1:0]  e_luown, e_rxn, e_txn;
   reg [3:0]  e_mono;
   reg [31:0] e_ish, e_rx0, e_rx1, e_tx0, e_tx1, q_cap_status, q_cap_cfg;
@@ -920,7 +923,6 @@ module esc_isa_check (
     // (a fault retires nothing, 8)
     e_ish   <= (d_geti & d_t4c) ? 32'd0 : pre_ish;
     q_sret  <= d_sret & ~d_fault;
-    q_msane <= d_msane;
     e_rxn <= s_rxn; e_rx0 <= s_rx0; e_rx1 <= s_rx1;
     e_txn <= s_txn; e_tx0 <= s_tx0; e_tx1 <= s_tx1;
     // 7.7: a CONFIG with no owner makes this context the owner at E_c; nothing else in a
@@ -1032,14 +1034,12 @@ module esc_isa_check (
     // ish (6.4, 7.3 GETI)
     isa_ish:      assert (q_sret || post_ish == e_ish);
     // 7.5 the mailboxes after E_c, with the host's same-edge push and pop
-    if (q_msane) begin
-      isa_mbx_rx_cnt: assert (post_mbx[65:64] == e_rxn);
-      isa_mbx_rx0:    assert (e_rxn < 2'd1 || post_mbx[31:0]   == e_rx0);
-      isa_mbx_rx1:    assert (e_rxn < 2'd2 || post_mbx[63:32]  == e_rx1);
-      isa_mbx_tx_cnt: assert (post_mbx[131:130] == e_txn);
-      isa_mbx_tx0:    assert (e_txn < 2'd1 || post_mbx[97:66]  == e_tx0);
-      isa_mbx_tx1:    assert (e_txn < 2'd2 || post_mbx[129:98] == e_tx1);
-    end
+    isa_mbx_rx_cnt: assert (post_mbx[65:64] == e_rxn);
+    isa_mbx_rx0:    assert (e_rxn < 2'd1 || post_mbx[31:0]   == e_rx0);
+    isa_mbx_rx1:    assert (e_rxn < 2'd2 || post_mbx[63:32]  == e_rx1);
+    isa_mbx_tx_cnt: assert (post_mbx[131:130] == e_txn);
+    isa_mbx_tx0:    assert (e_txn < 2'd1 || post_mbx[97:66]  == e_tx0);
+    isa_mbx_tx1:    assert (e_txn < 2'd2 || post_mbx[129:98] == e_tx1);
     // 7.7 the line unit's owner, 7.8 the monitor's owner
     isa_lu_owned: assert (post_lu_owned == e_luo);
     isa_lu_owner: assert (!e_luo || post_lu_owner == e_luown);

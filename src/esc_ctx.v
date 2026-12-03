@@ -531,6 +531,12 @@ module esc_ctx (
       if ($past(ent_w))  assert (q_entry == $past(w_entry));
       if ($past(en_tx))  assert (q_wr == $past(w_tx_data));
     end
+  // 7.5: each mailbox holds at most two words. A host push is ignored when the mailbox is
+  // full, and the core commits a POP only when the context's RX is not empty, so a count
+  // never reaches 3 (here, not in formal/esc_ctx.sby, which drives w_rx_pop freely). The
+  // instruction proof (formal/esc_isa_check.v) assumes it, like every assertion proved here,
+  // and so checks the mailbox instructions in every state (review R-038, 3.4).
+  always @(*) if (rst_n) assert (rx_cnt != 2'd3 && tx_cnt != 2'd3);
 `endif
 `endif
 

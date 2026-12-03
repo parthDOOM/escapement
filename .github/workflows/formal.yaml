@@ -116,7 +116,7 @@ jobs:
             formal/*/logfile.txt
             formal/*/status
 
-  # the teeth: each planted bug must make its proof fail (formal/teeth.sh). 168 of them took about
+  # the teeth: each planted bug must make its proof fail (formal/teeth.sh). 169 of them took about
   # four hours one after another on v3.4, so two jobs take every other one (TEETH_SHARD)
   formal-teeth:
     runs-on: ubuntu-24.04
