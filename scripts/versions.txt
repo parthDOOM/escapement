@@ -4,10 +4,10 @@
 tt-template-repo = https://github.com/TinyTapeout/ttihp-verilog-template
 tt-template-branch = main (the ttihp27a shuttle's template)
 tt-template-commit = 4b1204ab387b5ab94db1d57067051d8d89a2f83c
-tt-gds-action-ref = TinyTapeout/tt-gds-action@ttihp27a (tag, as it was when pinned; it moved to df73a1e on 2026-11-24: docs/05-TOOLCHAIN.md)
-tt-gds-action-commit = e7a50f8f46f9f8df4b2c9935bfeb1cbc6b6ae4f6
+tt-gds-action-ref = TinyTapeout/tt-gds-action@ttihp27a (tag, df73a1e since 2026-11-24; version 3.4 was signed off on e7a50f8: docs/05-TOOLCHAIN.md)
+tt-gds-action-commit = df73a1e7b52e940423ff55f9354b2b8140d38cb7
 tt-support-tools-branch = main (the action's default tools-ref)
-tt-support-tools-commit = 0922544e6c7f6126047c3fba720b0437fa32a1b8
+tt-support-tools-commit = bd9a8196a1fbf380955e639ff566b0218d6208c7 (main on 2026-12-03; version 3.4 was signed off on 0922544)
 pdk-name = ihp-sg13cmos5l
 pdk-repo = https://github.com/IHP-GmbH/IHP-Open-PDK
 pdk-commit = 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008 (fetched by ciel; LibreLane 3.1.0.dev4's pdk_hashes.yaml, the action's precheck and GL test)

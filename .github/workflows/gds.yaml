@@ -1,11 +1,11 @@
 name: gds
 
 # Pinned to the exact revisions in scripts/versions.txt (docs/05-TOOLCHAIN.md).
-# The ttihp27a shuttle's release (v2.0 on): tt-gds-action e7a50f8, its ttihp27a tag when pinned
+# The ttihp27a shuttle's release (v2.0 on): tt-gds-action df73a1e, its ttihp27a tag (3.4: from e7a50f8)
 # (the tag moved to df73a1e on 2026-11-24, changing only the docs, custom_gds and viewer
 # sub-actions: docs/05-TOOLCHAIN.md), which installs
 # LibreLane 3.1.0.dev4 for ihp-sg13cmos5l (given explicitly below) and whose precheck and GL test
-# use IHP-Open-PDK 89d42ee; tt-support-tools 0922544 (the action's default, main, pinned; v3.0: 9d13ff3).
+# use IHP-Open-PDK 89d42ee; tt-support-tools bd9a819 (the action's default, main, pinned; 3.4 was signed off on 0922544, v3.0 on 9d13ff3).
 # v1.2-v1.6 were signed off on the pre-release pins (action 3412659, tools d66cf17, LibreLane
 # 3.1.0.dev3, PDK 2bbec755): docs/05-TOOLCHAIN.md.
 # The template's `viewer` job (GDS viewer on GitHub Pages) is not used.
@@ -62,10 +62,10 @@ jobs:
       - name: Build GDS, attempt 1
         id: build1
         continue-on-error: true
-        uses: TinyTapeout/tt-gds-action@e7a50f8f46f9f8df4b2c9935bfeb1cbc6b6ae4f6
+        uses: TinyTapeout/tt-gds-action@df73a1e7b52e940423ff55f9354b2b8140d38cb7
         with:
           pdk: ihp-sg13cmos5l
-          tools-ref: 0922544e6c7f6126047c3fba720b0437fa32a1b8
+          tools-ref: bd9a8196a1fbf380955e639ff566b0218d6208c7
           librelane-version: 3.1.0.dev4
 
       - name: Placement crash after attempt 1?
@@ -90,10 +90,10 @@ jobs:
         id: build2
         if: ${{ !cancelled() && steps.retry1.outputs.retry == 'true' }}
         continue-on-error: true
-        uses: TinyTapeout/tt-gds-action@e7a50f8f46f9f8df4b2c9935bfeb1cbc6b6ae4f6
+        uses: TinyTapeout/tt-gds-action@df73a1e7b52e940423ff55f9354b2b8140d38cb7
         with:
           pdk: ihp-sg13cmos5l
-          tools-ref: 0922544e6c7f6126047c3fba720b0437fa32a1b8
+          tools-ref: bd9a8196a1fbf380955e639ff566b0218d6208c7
           librelane-version: 3.1.0.dev4
 
       - name: Placement crash after attempt 2?
@@ -118,10 +118,10 @@ jobs:
         id: build3
         if: ${{ !cancelled() && steps.retry2.outputs.retry == 'true' }}
         continue-on-error: true
-        uses: TinyTapeout/tt-gds-action@e7a50f8f46f9f8df4b2c9935bfeb1cbc6b6ae4f6
+        uses: TinyTapeout/tt-gds-action@df73a1e7b52e940423ff55f9354b2b8140d38cb7
         with:
           pdk: ihp-sg13cmos5l
-          tools-ref: 0922544e6c7f6126047c3fba720b0437fa32a1b8
+          tools-ref: bd9a8196a1fbf380955e639ff566b0218d6208c7
           librelane-version: 3.1.0.dev4
 
       - name: Build GDS
@@ -136,13 +136,13 @@ jobs:
 
       - name: Precheck
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        uses: TinyTapeout/tt-gds-action/precheck@e7a50f8f46f9f8df4b2c9935bfeb1cbc6b6ae4f6
+        uses: TinyTapeout/tt-gds-action/precheck@df73a1e7b52e940423ff55f9354b2b8140d38cb7
         with:
-          tools-ref: 0922544e6c7f6126047c3fba720b0437fa32a1b8
+          tools-ref: bd9a8196a1fbf380955e639ff566b0218d6208c7
 
       - name: GL test
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        uses: TinyTapeout/tt-gds-action/gl_test@e7a50f8f46f9f8df4b2c9935bfeb1cbc6b6ae4f6
+        uses: TinyTapeout/tt-gds-action/gl_test@df73a1e7b52e940423ff55f9354b2b8140d38cb7
 
       - name: Standard-cell liberty at the pinned PDK commit
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
