@@ -170,6 +170,11 @@ jobs:
           mkdir -p results
           make sw-test PYTEST_ARGS="--junitxml=$PWD/results/sw.xml"
 
+      # the FPGA bench's own scripts (bring-up through barepico, pinid, and the Ethernet, USB,
+      # SWD, refusal, learning and held-out benches) against the simulated chip
+      - name: Bench tests
+        run: make bench-test PYTEST_ARGS="--junitxml=$PWD/results/bench.xml"
+
       - name: Timing certificates
         run: |
           set -o pipefail

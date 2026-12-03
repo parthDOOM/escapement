@@ -46,7 +46,11 @@ def session(telegrams, khz=4000, baud=2400, addr=ADDR, host=(), patch=(), ms=Non
     kw.setdefault("slave_address", addr)
     kw.setdefault("start_ms", 2.0)
     master = MbusMaster(0, 1, tick_ns=1e6 / khz, baud=baud, telegrams=telegrams, **kw)
-    m = Machine(image(khz, baud, addr, patch), board=Board(master, feed))
+    # no per-cycle records: a 300-baud session runs about 24 million ticks, and the
+    # simulator's pin and commit records (a dict a cycle) peaked at 8.5 GB; nothing here
+    # reads them, the master model judges the line itself
+    m = Machine(image(khz, baud, addr, patch), board=Board(master, feed, record=False),
+                record=False)
     feed.machine = m
     if ms is None:
         bits = sum(11 * (len(t) + 3 + len(RSP) + 10) + 400 for t in telegrams)

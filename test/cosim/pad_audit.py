@@ -164,9 +164,13 @@ def main() -> int:
         for k in range(args.max + 1):
             if by[name][k][0]:
                 print(f"- {name} k={k}: {'; '.join(by[name][k][0][:2])[:240]}")
+    late = [n for n in names if any(by[n][k][0] for k in range(args.max + 1))]
     print(f"\n{len(names)} cases; fail without delay: {broken or 'none'}; "
-          f"fail with 1 tick each way: {flagged or 'none'}")
-    return 1 if broken or flagged else 0
+          f"fail with 1 tick each way: {flagged or 'none'}; "
+          f"fail at any delay up to {args.max} ticks each way: {late or 'none'}")
+    # every case must pass at every k up to --max (the docs' "pass with three ticks each
+    # way"), not only at k <= 1: a regression at 2 or 3 ticks fails the job (R-039, 3.4)
+    return 1 if late else 0
 
 
 if __name__ == "__main__":
