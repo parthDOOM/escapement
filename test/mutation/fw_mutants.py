@@ -432,6 +432,10 @@ def _run_one(job):
         image = build(fw, "\n".join(src))
     except AsmError as e:
         return {"fw": fw, "op": op, "line": line, "result": "INVALID", "detail": str(e)[:120]}
+    if image.words == build(fw, (FW / fw).read_text()).words:
+        # a line inside an .if branch the build does not take (3.4): nothing was planted
+        return {"fw": fw, "op": op, "line": line, "result": "INVALID",
+                "detail": "the image is unchanged (a line the build does not assemble)"}
     certs = certify(image, witness_trials=trials)
     bad = [c for c in certs if c.status != "CHECKED"]
     if bad:

@@ -22,6 +22,10 @@ Syntax (one statement per line; `;` or `#` starts a comment):
                                 must not be enabled. One per source; the image is then
                                 paged (1,024 words): page 0 holds words 0..255 for every
                                 context of the source, page 1 words 256..511
+    .if expr / .else / .endif   (3.4) assemble the lines up to .else or .endif only if expr
+                                is non-zero, else those after .else; nestable. expr may use
+                                only names defined above it, and the lines not taken define
+                                nothing (no labels, no constants)
 
 Operands: registers r0..r3; integers (123, 0x7B, 0b1111011); labels and .equ names;
 `LSB`/`MSB` for dir; `HOLD`/`ARRIVE` for mode; `+ - * << >> | & ~ ( )` expressions.
@@ -386,7 +390,10 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
 
     symbols: dict[str, int] = {}
     span_ctx: int | None = None         # .span (3.1), from the first pass
+    decided: list[bool] = []            # each .if's value in the first pass (3.4)
     for final in (False, True):
+        conds: list[list] = []          # open .if blocks: [taken now, where, .else seen]
+        n_if = 0
         pc = 0
         over: str | None = None         # where the program first went past word 255
         span_seen: int | None = None
@@ -403,6 +410,35 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
         listing: list[str] = []
         labels_seen: set[str] = set()
         for ns, where, raw, kind, head, rest in statements():
+            cd = head.lower() if kind == "stmt" else ""
+            if cd in (".if", ".else", ".endif"):
+                live = all(c[0] for c in conds)
+                if cd == ".if":
+                    if not rest:
+                        raise AsmError(f"{where}: .if EXPR")
+                    # evaluated only where it is reached, from names already defined, so
+                    # both passes see the same value; checked below all the same
+                    v = live and bool(_eval(rest, scope(ns), where, allow_undefined=False))
+                    if final:
+                        if n_if >= len(decided) or decided[n_if] != v:
+                            raise AsmError(f"{where}: .if decided differently in the two passes "
+                                           f"(it may use only names defined above it)")
+                    else:
+                        decided.append(v)
+                    n_if += 1
+                    conds.append([v, where, False, live])
+                elif not conds:
+                    raise AsmError(f"{where}: {head} without .if")
+                elif cd == ".else":
+                    if conds[-1][2]:
+                        raise AsmError(f"{where}: a second .else for the .if at {conds[-1][1]}")
+                    conds[-1][2] = True
+                    conds[-1][0] = conds[-1][3] and not conds[-1][0]
+                else:
+                    conds.pop()
+                continue
+            if conds and not all(c[0] for c in conds):
+                continue                # inside a block not taken: defines nothing
             if kind == "label":
                 _not_keyword(head, where)
                 q = qual(ns, head)
@@ -539,6 +575,8 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                 raise AsmError(f"{where}: program exceeds {2 * isa.imem_words} words")
             if pc > isa.imem_words and over is None:
                 over = where
+        if conds:
+            raise AsmError(f"{conds[-1][1]}: .if without .endif")
         if (span_seen if not final else span_ctx) is None and over is not None:
             raise AsmError(f"{over}: program exceeds {isa.imem_words} words "
                            f"(.span gives a context 512)")

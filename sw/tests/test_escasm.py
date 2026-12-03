@@ -93,6 +93,49 @@ def test_keyword_is_not_a_name(src):
         assemble(src)
 
 
+@pytest.mark.parametrize("mode, expected", [(0, [0x01000000, 0x02000000]),
+                                            (1, [0x03000001, 0x02000000]),
+                                            (2, [0x03000002, 0x03000003, 0x02000000])])
+def test_if_else_endif_takes_one_branch_and_nests(mode, expected):
+    src = (f".equ MODE, {mode}\n"
+           ".if MODE == 0\n    NOP\n"
+           ".else\n"
+           "  .if MODE == 1\n    IRQ 1\n  .else\n    IRQ 2\n    IRQ 3\n  .endif\n"
+           ".endif\nHALT\n")
+    img = assemble(src)
+    assert img.words[:len(expected)] == expected and img.used_words == len(expected)
+
+
+def test_lines_not_taken_define_nothing():
+    """A label or constant inside a block not taken does not exist, so a later use of it
+    fails, and a name defined in both branches is defined once."""
+    src = ".equ F, 0\n.if F\nskip:\n.equ K, 1\n.else\n.equ K, 2\n.endif\nIRQ K\n"
+    assert assemble(src).words[0] == 0x03000002
+    with pytest.raises(AsmError, match="undefined symbol 'skip'"):
+        assemble(".if 0\nskip: NOP\n.endif\nJMP skip\n")
+
+
+def test_if_overrides_a_module_default(tmp_path):
+    (tmp_path / "mod.asm").write_text(".default FALL, 0\n.entry 0, top\ntop:\n"
+                                      ".if FALL\n    IRQ 0xF\n.else\n    IRQ 0xA\n.endif\n")
+    (tmp_path / "main.asm").write_text('.equ mod.FALL, 1\n.include "mod.asm"\n')
+    from escasm import assemble_file
+    assert assemble_file(tmp_path / "main.asm").words[0] == 0x0300000F
+
+
+@pytest.mark.parametrize("src, msg", [
+    (".if 1\nNOP\n", ".if without .endif"),
+    ("NOP\n.endif\n", ".endif without .if"),
+    ("NOP\n.else\n", ".else without .if"),
+    (".if 1\n.else\n.else\n.endif\n", "a second .else"),
+    (".if LATER\nNOP\n.endif\nLATER: HALT\n", "undefined symbol 'LATER'"),
+    (".if\n.endif\n", ".if EXPR"),
+])
+def test_if_errors(src, msg):
+    with pytest.raises(AsmError, match=msg):
+        assemble(src)
+
+
 def test_include_namespaces_and_defaults(tmp_path):
     (tmp_path / "mod.asm").write_text(
         ".default CTX, 1\n.default PIN, 4\n.equ M, 1 << PIN\n.entry CTX, top\n"
