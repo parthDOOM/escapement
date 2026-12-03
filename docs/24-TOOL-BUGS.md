@@ -129,7 +129,8 @@ small reproducer, and it is not reported upstream.
 The SDF-annotated gate-level runs found five places where the harden's SDF (written by
 OpenSTA) and Icarus 13's `$sdf_annotate` disagree. The first four are changed in copies of
 the netlist and SDF by [`test/sdf_prep.py`](../test/sdf_prep.py), which has a self-test that
-fails if any one step is left out; the fifth leaves out five delays of a few picoseconds.
+fails if any one step is left out; the fifth leaves out a few delays of a few picoseconds (five
+on versions 3.2 and 3.3, two on 3.4).
 
 - **Escaped dotted names abort the run.** The flattened netlist keeps the RTL path of each
   hand-placed cell (clock-gate latches, gated-clock buffers, the memories) as one escaped
@@ -152,8 +153,10 @@ fails if any one step is left out; the fifth leaves out five delays of a few pic
   each buffer to the port. Those five delays, 6 to 14 ps each on version 3.2 and 3 to 6 ps on
   3.3 (typical corner), are left out; the other 19 interconnects to ports, which connect
   directly, and the rest of the file's 86,844 (86,702 on 3.2) are applied. Which outputs go through an `assign` depends on the layout: version 3.1 had four,
-  without `uo_out[4]`. Each SDF-annotated run of versions 3.2 and 3.3 prints exactly these five errors
-  and no other, which the runs check, since an error of any other kind may mean part of the
+  without `uo_out[4]`, and version 3.4 has two, `uo_out[3]` and `uo_out[5]`, 3 ps each. Each
+  SDF-annotated run of versions 3.2 and 3.3 prints exactly these five errors, and of version 3.4
+  these two, and no other, which the runs check (Icarus names only the SDF line, so each is
+  mapped to its net in the prepared file), since an error of any other kind may mean part of the
   file went unread.
 
 An empty typical voltage or temperature in the SDF header also fails, but Icarus is asking

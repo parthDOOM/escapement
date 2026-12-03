@@ -268,7 +268,9 @@ are now proved harmless, 2 are killed by a new test, 7 hold but are not proved, 
 changes a word the specification leaves undefined. The non-interference proof was widened
 as well, so a context may be reloaded beside a neighbour that uses the line unit or the
 monitor, as long as only one context can claim each (D-81). Version 3.4 is version 3.3 with
-the two fixes, hardened again.
+the two fixes, hardened again: 39,699 cells, signed off at 20 ns with 2.6 ns in hand at the
+slow corner, the same power at 25 MHz within 0.04 mW, all 146 proof tasks passing and each of 168
+planted bugs caught by its proof.
 
 ## What stayed the same
 

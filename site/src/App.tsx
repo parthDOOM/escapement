@@ -321,14 +321,14 @@ export default function App() {
             </div>
             <Later h={520}><DieZoom /></Later>
 
-            <p className="more"><a href={asset("silicon/")}>Down to the transistors, and the ten layouts that led
+            <p className="more"><a href={asset("silicon/")}>Down to the transistors, and the eleven layouts that led
               here →</a></p>
             <div className="stats" style={{ marginTop: "3rem" }} aria-label="Sign-off results">
-              <div><b>39,638</b><span>standard cells</span></div>
-              <div><b>64.5%</b><span>utilisation</span></div>
-              <div><b>2.39 m</b><span>of wire</span></div>
-              <div><b>17.2 ns</b><span>shortest clock the slow corner passes (signed off at 20 ns, rated 50 MHz)</span></div>
-              <div><b>+0.207 ns</b><span>worst hold slack, fast corner</span></div>
+              <div><b>39,699</b><span>standard cells</span></div>
+              <div><b>64.8%</b><span>utilisation</span></div>
+              <div><b>2.33 m</b><span>of wire</span></div>
+              <div><b>17.4 ns</b><span>shortest clock the slow corner passes (signed off at 20 ns, rated 50 MHz)</span></div>
+              <div><b>+0.128 ns</b><span>worst hold slack, fast corner</span></div>
               <div><b>0</b><span>slew, capacitance, DRC, LVS and antenna errors</span></div>
             </div>
 
@@ -338,9 +338,9 @@ export default function App() {
                 <p>The first netlist used 93% of its busy power while doing nothing, all of it clocking flip-flops and
                   reading memories every cycle. Clock gating, on-demand memory selects and a split hold margin removed
                   most of it, and version 3.2 gated almost every register that was left and parked waiting contexts.
-                  On its signed-off layout, with the wiring extracted from its routes, version 3.3 uses 2.15 mW sending
-                  a UART and 1.41 mW stopped. Measured the way every earlier version was, after clock-tree synthesis with
-                  the wiring estimated from placement, version 3.2, whose clock gating 3.3 keeps, uses 1.85 and 1.27 mW, against 8.61 and 7.99 mW for that first
+                  On its signed-off layout, with the wiring extracted from its routes, version 3.4 uses 2.15 mW sending
+                  a UART and 1.38 mW stopped. Measured the way every earlier version was, after clock-tree synthesis with
+                  the wiring estimated from placement, version 3.2, whose clock gating 3.3 and 3.4 keep, uses 1.85 and 1.27 mW, against 8.61 and 7.99 mW for that first
                   netlist and 4.42 and 3.36 mW for version 3.1.</p>
                 <p>Figures are from gate-level simulation at the typical corner, with the memory energy counted edge by
                   edge.</p>

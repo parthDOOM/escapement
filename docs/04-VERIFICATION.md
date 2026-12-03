@@ -28,23 +28,26 @@ check, each able to catch what the others miss:
 | Equivalence checking | The hardened netlist equals the RTL for every input sequence | `formal/equiv.sh` |
 | Continuous integration | Every check above reruns on each change it depends on | `.github/workflows`, [results page](https://parthdoom.github.io/escapement/#results) |
 
-The numbers in this chapter come from the final continuous-integration runs on version 3.3
-(commit `798c8b7`) unless a section says otherwise; the
-instruction proof, the checker inside the co-simulation and the planted bugs added with them
-come from the runs on commit `b851a8b`. The final runs at a glance:
+The numbers in this chapter come from the version 3.4 chain unless a section says otherwise:
+every check CI runs, run one after another on the laptop on commit `2ba49c9`, the merged
+version 3.4, with the proof tasks changed after it run again on the release commit
+(continuous integration on the release commit: PENDING-CI). The checks the chain does not run,
+because they belong to CI or to the bench (mutation testing, the outside judges, the planted
+firmware bugs, the held-out round and the pad audit), give the final CI runs on version 3.3
+(commit `798c8b7`), and the rows below say so. The final runs at a glance:
 
 | Check | Result |
 | --- | --- |
-| Formal proofs | 123 of 123 tasks pass, the proof of all 55 instructions against the specification among them; 108 planted bugs each make their proof fail |
+| Formal proofs | 146 of 146 tasks pass, the proof of all 55 instructions against the specification among them; 168 planted bugs each make their proof fail |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
-| Lockstep co-simulation | 191 random programs and 84 firmware cases, on two builds of the RTL: no difference, and the instruction checker satisfied on every commit (`b851a8b`) |
-| Timing certificates | 90 of 90 programs certified; the measured lead equals the bound in 64 of 84 contexts and is never below it |
-| Mutation testing | 1,039 planted RTL faults: 925 caught, 54 proved harmless, 60 argued harmless, none surviving |
-| Outside judges | decoders written by other people agree with all 80 of the 90 programs they can read (the other ten have no outside decoder or nothing for one to read); every control fails |
-| Planted firmware bugs | 823 timing bugs in 87 programs: 196 refuted with a reproducer, 23 not proven, 604 certified, none certified that can fault |
-| Held-out round | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
-| Pads and board | every firmware case still passes with its pins up to three ticks slower each way |
-| Test suites | 1,876 software tests (5 skipped by design: functions only `modbus_full` has, not run against `modbus_rtu`); 12 chip tests on the RTL and on the netlist; 9 firmware tests through the pins |
+| Lockstep co-simulation | 191 random programs, 100 corner programs and 84 firmware cases: no difference, and the instruction checker satisfied on every commit (on two builds of the RTL in CI on version 3.3) |
+| Timing certificates | 90 of 90 programs certified, 103 checked lines and none possible, unknown or refused; on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
+| Mutation testing (3.3) | 1,039 planted RTL faults: 925 caught, 54 proved harmless, 60 argued harmless, none surviving |
+| Outside judges (3.3) | decoders written by other people agree with all 80 of the 90 programs they can read (the other ten have no outside decoder or nothing for one to read); every control fails |
+| Planted firmware bugs (3.3) | 823 timing bugs in 87 programs: 196 refuted with a reproducer, 23 not proven, 604 certified, none certified that can fault |
+| Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
+| Pads and board (3.3) | every firmware case still passes with its pins up to three ticks slower each way |
+| Test suites | 1,879 software tests (5 skipped by design: functions only `modbus_full` has, not run against `modbus_rtu`); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
 
 ## How the checks grew
 
@@ -574,9 +577,11 @@ hold vacuously, and its cover would fail.
 **Planted bugs.** `formal/teeth.sh` (`make formal-teeth`) plants known bugs, one at a time,
 in a copy of `src/`, and runs the proof that must catch each. A planted bug counts only if
 its edit applied exactly once and the proof fails. The ISA proof's seventy-six are listed with
-it [above](#what-each-instruction-does); in the final run all thirty-two others were caught,
-the six T4 to T6 teeth (the last six line unit rows) bite in a local run (PENDING-CI), and
-in their own run the nine capture unit bugs added with C5 to C13:
+it [above](#what-each-instruction-does). In the version 3.4 chain all 168 bite: those
+seventy-six and the ninety-two below, among them the host interface's sixteen (X1 to X10), the
+monitor's fourteen (M1, M3, M7 to M15), the line unit's CONFIG and CRC jobs (T7 to T9), the
+tape path's four (Y3, Y4, Y8), the digest's eleven (DG1, DG2) and the capture unit's nine (C5
+to C13):
 
 | Planted bug | Proof | Caught |
 | --- | --- | --- |
@@ -687,26 +692,36 @@ therefore proved in one task. The output-enable parts of P3 and P5 both rest on 
 example, and together with H3 and H4 they prove in two minutes, while alone P5's part did
 not finish in two hours and P3's ran past the three-hour limit on a CI runner.
 
-In CI, on 4-vCPU runners, the 46 core tasks and the 19 other proofs and covers, the
-instruction proof among them, pass in one job, which took 169 minutes on `6f2a136`, before
-R1 and R2 added their tasks (8 s and 478 s locally). The bounded check from reset, split
-into 54 tasks covering 74 assertion lines to depth 20 (`formal/split_bmc.py`, the boolector
-solver, three at a time), passes in a second job, which took 94 minutes on `6f2a136` (R1's
-and R2's tasks: 146 s and 235 s locally); as one task it had not finished after 16.8 hours. A third job runs the tripwire, line unit and non-interference proofs (four
-tasks) and then the planted bugs. T4 to T6 made the line unit's proof longer: locally, on the laptop, `esc_line.sby
+In CI, on 4-vCPU runners, the 47 core tasks and the 32 other proofs and covers, the
+instruction proof among them, pass in one job; on version 3.3, with 46 and 19, it took 3 hours
+56 minutes (`798c8b7`). In the version 3.4 chain on the laptop the 47 core tasks took 77
+minutes three at a time, beside the planted bugs (R2's task, which ran past the chain's
+one-hour limit there, proved alone in 21 minutes), and the chain tree's 24 other proofs and
+covers 89 minutes one after another. The bounded check from reset, split into 55 tasks
+covering 77 assertion lines to depth 20 (`formal/split_bmc.py`, the boolector solver, three at
+a time), passes in a second job, which took 2 hours 9 minutes on version 3.3 (2 hours 39
+minutes one at a time in the chain); as one task it had not finished after 16.8 hours. A
+third job runs the twelve proofs of `make formal-v2`: the tripwire, the line unit and the
+capture unit from reset, non-interference by induction and from reset for both of its scopes
+(D-81), and the tape macro, the tape path, the digest and the monitor from reset. On version
+3.3 that job also ran the planted bugs, and with its four proofs then took 4 hours 12 minutes
+of its 5-hour limit, so version 3.4's 168 run in two jobs of their own, every other tooth each
+(`TEETH_SHARD`); in the chain they took 63 minutes on four workers, 3.96 hours added up. T4 to T6 made the line unit's proof longer: locally, on the laptop, `esc_line.sby
 kind` takes 493 s (141 s with T1 to T3 alone), its bounded check to depth 40 takes 1,037 s
 (584 s), and the seventeen bounded line unit teeth take 453 s (191 s for the twelve before
-them), with `t5-wait`'s induction 16 s more. The core proof has grown with the design, from 27 tasks
-in version 1.4 to 39 in version 3, 44 in version 3.1 and 46 with R1 and R2; as one task (`sby -f esc_core.sby pdr`) it took 34
+them), with `t5-wait`'s induction 16 s more. With T7 to T9, in the version 3.4 chain
+and beside nothing else, `esc_line.sby kind` took 171 s and its bounded check 2,105 s. The core proof has grown with the design, from 27 tasks
+in version 1.4 to 39 in version 3, 44 in version 3.1, 46 with R1 and R2 and 47 in version 3.4; as one task (`sby -f esc_core.sby pdr`) it took 34
 minutes on one core for version 1.3.
 
 ## RTL to netlist equivalence
 
 The proofs above are about the RTL, but the chip is built from the netlist that synthesis,
 placement and routing produce. `make equiv` proves that the two are the same machine: the
-signed-off netlist of version 3.3 (SHA-256 `c7710a8f6e276158…`, the same from the CI harden
-of `798c8b7` and the local one) is sequentially equivalent to the RTL in `src/` for every
-input sequence after reset, in CI and locally; so was version 3.2's (`90aa97b297b9515a…`).
+signed-off netlist of version 3.4 (SHA-256 `944a77f442b08c67…`, from the local harden of
+`2ba49c9`; CI: PENDING-CI) is sequentially equivalent to the RTL in `src/` for every input
+sequence after reset; so were version 3.3's (`c7710a8f6e276158…`, the same from its CI harden
+and the local one), in CI and locally, and version 3.2's (`90aa97b297b9515a…`).
 
 Both designs are flattened and placed side by side in a **miter**, a circuit that feeds
 them the same pins, the same SRAM read data and the same clock, and compares every chip
@@ -1719,12 +1734,12 @@ inputs it samples are its buttons.
 
 | Suite | Tests | Result |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | 1,876 | Pass, 5 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu` (without `sigrok-cli` the sigrok tests skip as well; CI installs it) |
+| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | 1,879 | Pass, 5 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu` (without `sigrok-cli` the sigrok tests skip as well; CI installs it) |
 | Chip level on the RTL (`make test`) | 12 | Pass |
 | Chip level on the final gate-level netlist (`make gl-test`) | 12 | Pass; with SDF timing at 20 ns at the three corners, 12 each |
 | Co-simulation and line unit lockstep on the RTL with the standard-cell clock gates and latch banks (`CELLS=yes make cosim-parallel line-test`) | all | Pass |
-| Co-simulation (`make cosim`): 200 random programs (191 fit a page), 84 firmware cases with bus models, directed tests | all | Pass |
-| Host interface (`make host-test`) | 26 | Pass |
+| Co-simulation (`make cosim`): 200 random programs (191 fit a page), 100 corner programs (3.4), 84 firmware cases with bus models, directed tests | all | Pass |
+| Host interface (`make host-test`) | 29 | Pass |
 | Core unit tests (`make unit-test`) | 43 | Pass |
 | Bus monitor (`make mon-test`) | 1 | Pass |
 | Line unit lockstep (`make line-test`) | 19 runs, 3.8 million edges | Pass |
@@ -1830,7 +1845,7 @@ workflow on master, with its commit and log, failures included.
 | Workflow | Runs on | Checks |
 | --- | --- | --- |
 | `test` | every push | chip tests on the RTL; software tests, timing certificates, lockstep co-simulation with the instruction checker, the certificates against the RTL's measured leads (`proof_table.py`), the outside judges and the pad audit, firmware through the pins; the co-simulation and the line unit lockstep again on the standard-cell models (Icarus Verilog 13) |
-| `formal` | a change to `src/` or `formal/` | three jobs: the properties and covers, the instruction proof among them, with the unbounded core proof as one PDR task per assertion group; the bounded check from reset, one task per assertion group (`make formal-bmc`); the tripwire, line unit, non-interference, tape macro and digest-from-reset proofs, then the planted bugs that must make each fail (`make formal-v2 formal-teeth`) |
+| `formal` | a change to `src/` or `formal/` | five jobs: the properties and covers, the instruction proof among them, with the unbounded core proof as one PDR task per assertion group; the bounded check from reset, one task per assertion group (`make formal-bmc`); the tripwire, line unit, non-interference, tape and digest-from-reset proofs and the monitor's checks from reset (`make formal-v2`); and the planted bugs that must make each fail, in two jobs that take every other one (`make formal-teeth` with `TEETH_SHARD=1/2` and `2/2`) |
 | `mutation` | a change to `src/`, `test/` or the simulator | the whole mutation campaign in 40 shards on the standard-cell models (Icarus Verilog 13), after a baseline of every suite, with the equivalence check of survivors; the shards are dealt by each mutant's time in earlier runs (`test/mutation/costs.json`), the canaries run once beside them, and the summary requires the canaries and exactly one result per mutant |
 | `fw-mutants` | a push to any branch that changes the firmware, `escert`, the simulator, the assembler or the bus models | the firmware mutation campaign (`make fw-mutants`) in 24 shards: every planted timing bug against `escert`, and each certified one attacked on the simulator |
 | `gds` | a change to the RTL or flow | LibreLane layout, then in the same job the Tiny Tapeout precheck, chip tests on the gate-level netlist, and that netlist against the RTL of its commit (`formal/equiv.sh`) |
@@ -1861,7 +1876,7 @@ CELLS=yes make test cosim-parallel                               # the RTL with 
 make formal-quick                                                # bounded core check, covers, ahead, never-late, clock gate, latch bank, host and X1-X10, monitor, instructions, tape, digest
 ISA=no make cosim-parallel                                       # the co-simulation without the instruction checker (a quarter faster)
 make formal JOBS=8                                               # adds the unbounded core proof (CI's first formal job)
-make formal-v2 formal-teeth                                      # tripwires, line unit from reset, non-interference, tape macro, digest from reset; planted bugs
+make formal-v2 formal-teeth                                      # tripwires, line unit from reset, non-interference, tape, digest and monitor from reset; planted bugs (TEETH_SHARD=1/2: every other one)
 make formal SKIP=1                                               # while iterating: skip proofs whose inputs match their last PASS (never for a release)
 make equiv                                                       # final netlist equals the RTL (~6 min)
 CELLS=yes make mutation JOBS=8                                   # mutation campaign, 8 mutants at a time (hours; CI: 40 shards dealt by cost)

@@ -279,8 +279,8 @@ this way.
 
 Every proof runs in continuous integration on each change it depends on, and planted
 faults show that the proofs can fail, since a proof that passes whatever the design does
-proves nothing. In the final run all 123 proof tasks pass, and each of 108
-planted bugs makes its proof fail.
+proves nothing. In the final run, version 3.4's chain, all 146 proof tasks pass, and each of
+168 planted bugs makes its proof fail.
 
 ## 6. Checking the checks
 
@@ -359,29 +359,30 @@ characterised, and every protocol still works.
 
 ## 7. The layout
 
-Version 3.3 occupies 8 × 4 Tiny Tapeout tiles, 1724.16 × 710.64 µm, with 39,638 standard
-cells, a 1,024 × 32 program store and a 256 × 32 tape, at 64.5% utilisation. It is limited
+Version 3.4 occupies 8 × 4 Tiny Tapeout tiles, 1724.16 × 710.64 µm, with 39,699 standard
+cells, a 1,024 × 32 program store and a 256 × 32 tape, at 64.8% utilisation. It is limited
 by wiring, not cell area: four metal layers carry signals, only one of them horizontally,
 and each SRAM blocks three of them over its footprint, so the floorplan puts both memories
 in one column on the east side and leaves the logic a single rectangle.
 
 The layout is signed off at 20 ns at all three corners, so the chip is rated for clocks up
-to 50 MHz. The slow corner passes setup down to 17.2 ns, and the worst hold slack, at the
-fast corner, is +0.207 ns. Every electrical rule is met at every corner, LVS, DRC and
-antenna checks are clean, the shuttle's precheck passes, and the CI harden and the local
-one produce the same netlist bit for bit.
+to 50 MHz. The slow corner passes setup down to 17.4 ns, and the worst hold slack, at the
+fast corner, is +0.128 ns. Every electrical rule is met at every corner, LVS, DRC and
+antenna checks are clean and the shuttle's precheck passes; for version 3.3 the CI harden
+and the local one produced the same netlist bit for bit (version 3.4's CI harden:
+PENDING-CI).
 
 Power follows one rule: pay only for work. A register that is not being written does not
 see the clock, most of the large banks are latches, 44% smaller in area than flip-flops,
 each memory is selected only in the cycles that read it, and a context waiting on a `WAIT`
 reissues its held instruction instead of reading the program store again. The first
 netlist spent 93% of its busy power doing nothing. In gate-level simulation of its signed-off
-layout, with the wiring extracted from its routes, version 3.3 uses 2.15 mW sending a UART
-and 1.41 mW stopped, at 25 MHz and the typical corner, and 4.27 and 2.81 mW at the rated
+layout, with the wiring extracted from its routes, version 3.4 uses 2.15 mW sending a UART
+and 1.38 mW stopped, at 25 MHz and the typical corner, and 4.27 and 2.75 mW at the rated
 50 MHz; sending a 10BASE-T frame through the line unit, at the 40 MHz it needs, takes
 4.47 mW. Measured the way every earlier
 version was, after clock-tree synthesis with the wiring estimated from placement, version 3.2,
-whose clock gating 3.3 keeps, uses 1.85 and 1.27 mW against 4.42 and 3.36 mW for version 3.1; what a stopped chip still spends goes to the registers that must keep running,
+whose clock gating 3.3 and 3.4 keep, uses 1.85 and 1.27 mW against 4.42 and 3.36 mW for version 3.1; what a stopped chip still spends goes to the registers that must keep running,
 such as the pin synchronisers and the host link, and to the clock tree and its gates
 ([power](15-POWER.md)).
 
@@ -566,7 +567,7 @@ and can be rerun:
 | --- | --- | --- |
 | No edge is ever late, for every program | the unbounded core proof, one PDR task per assertion group (`formal/esc_core.sby`) | `make formal` |
 | Every instruction does what the specification says | the instruction checker, proved at every commit (`formal/esc_isa_check.v`, `esc_core.sby` isa) | `make formal-props` |
-| The proofs can fail | 108 planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
+| The proofs can fail | 168 planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
 | The signed-off netlist is the design | sequential equivalence of the sign-off netlist and the RTL (`formal/equiv.sh`) | `make equiv` |
 | A program can be swapped beside a running one | the non-interference proof (`formal/esc_ni_ind.sby`) | `make formal-v2` |
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |

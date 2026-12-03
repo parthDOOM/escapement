@@ -19,7 +19,7 @@ class Guard extends Component<{ children: React.ReactNode }, { err: string | nul
 }
 
 // The layout in depth, moved here from the chip's page: the transistor close-up and the ten
-// adopted layouts from v1.0 to v3.3. The chip's page keeps the die, its sign-off numbers and power.
+// adopted layouts from v1.0 to v3.4. The chip's page keeps the die, its sign-off numbers and power.
 export default function SiliconApp() {
   return (
     <>
@@ -27,9 +27,9 @@ export default function SiliconApp() {
       <main id="top">
         <section className="hero page-hero">
           <div className="wrap">
-            <p className="eyebrow">Physical design · v3.3 · IHP SG13CMOS5L 130 nm · 8×4 tiles</p>
+            <p className="eyebrow">Physical design · v3.4 · IHP SG13CMOS5L 130 nm · 8×4 tiles</p>
             <h1>The <em>layout</em></h1>
-            <p className="lede">The die as it goes to silicon, cut down to its transistors, and the ten layouts that
+            <p className="lede">The die as it goes to silicon, cut down to its transistors, and the eleven layouts that
               led to it. The whole die, its sign-off numbers and its power are on <a href={asset("#silicon")}>the
               chip's page</a>.</p>
           </div>
@@ -59,9 +59,11 @@ export default function SiliconApp() {
                   slow corner, and meets every electrical rule at every corner. Version 3.2 gates almost every
                   remaining register; its first layouts lost timing margin to a latch on the TX pin claim and to a
                   97-buffer chain built by a repair step, and a flip-flop and one flow setting won it back. Version 3.3
-                  widens two comparisons in the line unit by a bit, the fix for two corners its proofs found.</p>
+                  widens two comparisons in the line unit by a bit, the fix for two corners its proofs found, and
+                  version 3.4 adds a flip-flop to the line unit and a whole-frame refusal to the host, the fixes for two
+                  bugs found by proofs against the specification.</p>
                 <p>To save power, registers that are not being written do not see the clock: 128 clock gates stand in
-                  front of the banks among the 5,619 storage cells, a waiting context reissues its held instruction
+                  front of the banks among the 5,621 storage cells, a waiting context reissues its held instruction
                   instead of reading the program store, and each memory is selected only on the cycles that read
                   it.</p>
               </div>

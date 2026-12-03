@@ -676,7 +676,7 @@ read of a unit's state, but the specification listed no flag for it. The co-simu
 could not see this, because its two models agree.
 
 Every proof runs in continuous integration on each change it depends on, and planted
-faults show that the proofs can fail. In the final run all 123 tasks pass: the 46 unbounded core proofs and 19 more proofs and cover checks in one job, the bounded check from reset as 54 tasks covering 74 assertion lines to depth 20 in a second, and the tripwire, line unit and non-interference proofs in a third; 108 planted bugs each make their proof fail.
+faults show that the proofs can fail. In the final run, version 3.4's, all 146 tasks pass: the 47 unbounded core proofs and 32 more proofs and cover checks in one job, the bounded check from reset as 55 tasks covering 77 assertion lines to depth 20 in a second, and in a third twelve proofs: the tripwire, the line unit and capture unit from reset, non-interference, and the tape, digest and monitor from reset; 168 planted bugs each make their proof fail, in two more jobs.
 
 \subsection{Two implementations of one specification}
 
@@ -771,16 +771,16 @@ by hand.}
 \toprule
 Method & Result \\
 \midrule
-Formal properties & 123 of 123 tasks pass: every assertion unbounded, and 54 tasks checking them from reset to depth 20; 108 planted bugs caught \\
+Formal properties & 146 of 146 tasks pass: every assertion unbounded, and 55 tasks checking them from reset to depth 20; 168 planted bugs caught \\
 Instructions & all 55 proved against the specification; 253 of 253 covers; 76 planted bugs caught; one specification error found \\
 Netlist vs.\ RTL & Sequentially equivalent (337 output bits) \\
-Lockstep co-simulation & 191 random programs, 84 firmware cases, two builds: no difference; the instruction checker satisfied on every commit \\
-Timing certificates & 90 of 90 certified; measured lead equals the bound in 64 of 84 contexts, never below \\
-Mutation testing & 1,039 faults: 925 caught, 54 proved harmless, 60 argued, 0 surviving \\
-Outside judges & decoders by others agree with 80 of 90 programs, every one they can read; every control fails \\
-Planted firmware bugs & 823 timing bugs: 196 refuted, 23 not proven, 604 certified, 0 certified that fault \\
-Slower pins & every firmware case passes with up to three ticks of delay each way \\
-Test suites & 1,876 software, 12 chip (RTL and netlist), 9 through the pins \\
+Lockstep co-simulation & 191 random programs, 100 corner programs, 84 firmware cases: no difference; the instruction checker satisfied on every commit \\
+Timing certificates & 90 of 90 certified; on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
+Mutation testing (v3.3) & 1,039 faults: 925 caught, 54 proved harmless, 60 argued, 0 surviving \\
+Outside judges (v3.3) & decoders by others agree with 80 of 90 programs, every one they can read; every control fails \\
+Planted firmware bugs (v3.3) & 823 timing bugs: 196 refuted, 23 not proven, 604 certified, 0 certified that fault \\
+Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
+Test suites & 1,879 software, 12 chip (RTL and netlist), 9 through the pins \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
 FPGA bench & 90 of 90 programs match the model and their certificates (version 3.3, 29 Nov.\ 2026; version 3.2, 26 and 28 Nov.; version 3.1, 21 to 25 Nov., all but the 16\,s chime); on versions 3.1 to 3.3, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip; on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on versions 3.1 and 3.3, a USB keyboard on a laptop and DOOM, with no word lost on the host link \\
 \bottomrule
@@ -806,12 +806,12 @@ version 3.2 with the line unit's two fixes, and Fig.~\ref{fig:die} the layout, r
 \begin{tabular}{@{}ll@{}}
 \toprule
 Tiles, die & $8\times4$, $1724.16\times710.64\,\mu$m \\
-Standard cells & 39{,}638, 64.5\% utilisation \\
+Standard cells & 39{,}699, 64.8\% utilisation \\
 Memories & SRAM $1024\times32$ and $256\times32$ \\
-Wire & 2.39\,m \\
+Wire & 2.33\,m \\
 Clock & signed off at 20\,ns, rated 50\,MHz \\
-Setup (slow, 1.08\,V, 125\,$^\circ$C) & passes down to 17.2\,ns \\
-Hold slack (fast, 1.32\,V, $-40\,^\circ$C) & $+0.207$\,ns \\
+Setup (slow, 1.08\,V, 125\,$^\circ$C) & passes down to 17.4\,ns \\
+Hold slack (fast, 1.32\,V, $-40\,^\circ$C) & $+0.128$\,ns \\
 Slew, capacitance & no violation at any corner \\
 LVS, DRC, antenna & clean \\
 \bottomrule
@@ -842,7 +842,7 @@ layouts traced them to the repair step, which took wire capacitance at about hal
 extraction measured and judged slew only at the fast corner. With wire loads from
 extraction, margins for the detours of detailed routing, a tighter slew limit for repair
 and buffers before the memories' inputs, version 3.1 had no pin outside its library limits
-at any corner, and versions 3.2 and 3.3 keep it so.
+at any corner, and versions 3.2 to 3.4 keep it so.
 
 \begin{figure}[t]
 \centering
@@ -858,7 +858,7 @@ a block.}
 Static timing analysis (OpenSTA~\cite{opensta}) of the signed-off netlist with its
 extracted parasitics, with the clock period shortened until setup fails, gives each corner's limit
 (Table~\ref{tab:headroom}). The chip is rated at 50\,MHz because it is placed, routed and
-signed off at 20\,ns; the slow corner has 2.8\,ns of slack, so 58.1\,MHz is possible but
+signed off at 20\,ns; the slow corner has 2.6\,ns of slack, so 57.5\,MHz is possible but
 not rated. A clock high for 40\% or 60\% of the period also passes at every corner.
 
 The half-tick sampler is the design's only falling-edge logic: one bank of 13
@@ -868,7 +868,7 @@ Static timing of the one clock treats the path from a pin into the falling-edge 
 a half-period path, after the input delay the flow assumes at every pin (20\% of the
 period), which leaves 30\% of the period for it, and treats the step from that bank to
 the first rising-edge stage as the other half period. At the typical and fast corners the
-input path is the worst setup path into a flip-flop at 20\,ns ($+6.3$ and $+6.1$\,ns of
+input path is the worst setup path into a flip-flop at 20\,ns ($+6.5$ and $+6.3$\,ns of
 slack), but it loses only 0.3\,ns for each nanosecond taken off the period, so in the
 headroom sweep, which shortens the period and the input delays together, a path from a
 memory fails first at every corner. The 40\% and 60\% duty-cycle checks, which
@@ -885,9 +885,9 @@ the line unit reads it, half a period more than the rising-edge view of the same
 \toprule
 Corner & Shortest period & Clock & Fails at \\
 \midrule
-Slow, 1.08\,V, 125\,$^\circ$C & 17.2\,ns & 58.1\,MHz & 17.1\,ns \\
-Typical, 1.20\,V, 25\,$^\circ$C & 10.8\,ns & 92.6\,MHz & 10.7\,ns \\
-Fast, 1.32\,V, $-40\,^\circ$C & 7.1\,ns & 140.8\,MHz & 7.0\,ns \\
+Slow, 1.08\,V, 125\,$^\circ$C & 17.4\,ns & 57.5\,MHz & 17.3\,ns \\
+Typical, 1.20\,V, 25\,$^\circ$C & 10.9\,ns & 91.7\,MHz & 10.8\,ns \\
+Fast, 1.32\,V, $-40\,^\circ$C & 7.2\,ns & 138.9\,MHz & 7.1\,ns \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -915,23 +915,23 @@ signed-off layout, with the wiring extracted from its routes, at 25\,MHz and at 
 \footnotesize
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
- & \multicolumn{2}{c}{Estimated, 25\,MHz} & \multicolumn{2}{c}{v3.3, signed off} \\
+ & \multicolumn{2}{c}{Estimated, 25\,MHz} & \multicolumn{2}{c}{v3.4, signed off} \\
 \cmidrule(lr){2-3}\cmidrule(l){4-5}
 Workload & v1.1, ungated & v3.2 & 25\,MHz & 50\,MHz \\
 \midrule
 Sending a UART & 8.61 & 1.85 & 2.15 & 4.27 \\
-Logic analyser capturing & 8.45 & 1.54 & 1.78 & 3.54 \\
-Stopped & 7.99 & 1.27 & 1.41 & 2.81 \\
+Logic analyser capturing & 8.45 & 1.54 & 1.77 & 3.52 \\
+Stopped & 7.99 & 1.27 & 1.38 & 2.75 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 What a stopped chip still spends is the clocked storage that must keep running and the
-clock tree. On the signed-off layout at 25\,MHz, a stopped chip's 1.41\,mW is 0.71\,mW in
-flip-flops and latches and 0.70\,mW in the clock tree, with 0.005\,mW in logic; sending a
-UART adds logic (0.44\,mW) and program-store reads (0.02\,mW). Leakage is about 0.01\,mW
+clock tree. On the signed-off layout at 25\,MHz, a stopped chip's 1.38\,mW is 0.71\,mW in
+flip-flops and latches and 0.66\,mW in the clock tree, with 0.005\,mW in logic; sending a
+UART adds logic (0.47\,mW) and program-store reads (0.02\,mW). Leakage is about 0.01\,mW
 in every workload. At 50\,MHz each workload, with its UART at the same baud rate and the
-same 320\,$\mu$s window, costs 1.98 to 1.99 times as much: nearly all of the power is
+same 320\,$\mu$s window, costs 1.98 to 2.00 times as much: nearly all of the power is
 switching and internal power, which scale with the clock. The busiest unit is the line
 unit. Sending one 60-byte 10BASE-T frame, at the 40\,MHz that \texttt{eth\_tx} needs, the
 chip draws 4.47\,mW: 1.89\,mW in flip-flops and latches, 1.52\,mW in the clock tree,
@@ -1210,7 +1210,7 @@ what each instruction does, against a checker written from the specification alo
 found no error in the chip and one in the specification, a flag left out of GETM's row.
 The line unit's proofs that followed found two corners where the RTL had departed from the
 specification (Section~\ref{sec:limits}); version 3.3 is the fix, hardened again with
-2.8\,ns still in hand at the slow corner. Version 3.4 came from a search for what was
+2.8\,ns still in hand at the slow corner (2.6\,ns for version 3.4). Version 3.4 came from a search for what was
 left: every part no proof yet held to the specification, from what a receive does after
 decoding a bit to the tape port, the digest and the host interface, was restated from the
 specification alone and proved against the design. Two of those proofs found bugs: a

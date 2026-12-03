@@ -22,7 +22,7 @@ export function Power() {
           </div>
         ))}
       </div>
-      <figcaption>Grey: the first netlist, version 1.1 before clock gating. Brass: version 3.2. Both after clock-tree synthesis, with the wiring estimated from placement; on its signed-off layout, with the wiring extracted from its routes, version 3.3 uses 2.15, 1.78 and 1.41 mW.</figcaption>
+      <figcaption>Grey: the first netlist, version 1.1 before clock gating. Brass: version 3.2. Both after clock-tree synthesis, with the wiring estimated from placement; on its signed-off layout, with the wiring extracted from its routes, version 3.4 uses 2.15, 1.77 and 1.38 mW.</figcaption>
     </figure>
   );
 }
@@ -51,6 +51,8 @@ const VERSIONS = [
     what: "Power: almost every register sees the clock only when it is written, and a waiting context reissues its held instruction instead of reading the program store. A stopped chip goes from 3.36 to 1.27 mW. Signed off at 20 ns; the slow corner passes down to 17.0 ns." },
   { v: "v3.3", date: "29 Nov", cells: 39638, util: 64.5,
     what: "The line unit's proofs found two corners where the RTL departed from the specification: a cell decoder sum that wrapped after a long silence, and a prefetch that read one word past a very long stream. Both comparisons are a bit wider. Signed off at 20 ns; the slow corner passes down to 17.2 ns." },
+  { v: "v3.4", date: "2 Dec", cells: 39699, util: 64.8,
+    what: "Every part no proof yet held to the specification was restated from it and proved. Two proofs found bugs: a receive that ended just after a word's last bit lost the word, and a refused host command still wrote the rest of its frame. One flip-flop and about 40 cells fix them. Signed off at 20 ns; the slow corner passes down to 17.4 ns." },
 ];
 
 /** Cells of each adopted layout on a labelled axis (the changes are a few thousand cells on
@@ -144,7 +146,7 @@ export function History() {
       </div>
       <figcaption>Standard cells and utilisation of each adopted layout; the axis starts at 22,000 cells. Point
         at a version to read its story. Every 6 × 4 run, adopted or rejected, is logged with its reason in{" "}
-        <code>asic/reports/area.csv</code>, and version 3.3's adopted layout is its last row.</figcaption>
+        <code>asic/reports/area.csv</code>, and version 3.4's adopted layout is its last row.</figcaption>
     </figure>
   );
 }
