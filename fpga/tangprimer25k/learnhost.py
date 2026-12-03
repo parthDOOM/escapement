@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -138,19 +139,26 @@ def judge(capture: Path, sent: Path, word: int, src: int = SRC) -> bool:
         "the word sent, 0x%x" % word if ok else "NOT 0x%x" % word))
     rc = rcswitch_line(marks)
     if rc is not None:
-        print("judge: rc-switch (outside decoder) reads: %s" % (rc or "nothing"))
+        # rc-switch shifts bits in first to last (MSB first), the learned model LSB first
+        vals = [(int(v), int(b)) for v, b in re.findall(r"value=(\d+) bits=(\d+)", rc)]
+        same = [v for v, b in vals if v == int(format(word, "0%db" % b)[::-1], 2)]
+        print("judge: rc-switch (outside decoder) reads: %s%s" % (
+            ", ".join("0x%x (%d bits)" % vb for vb in vals) or "nothing",
+            ": the word sent, bits in rc-switch's order" if same else ""))
     return ok
 
 
 def rcswitch_line(marks):
     """rc-switch's receiver (test/cosim/rcswitch_rx.cpp, built by outside_decoders.sh) on the
-    edges in microseconds, closed by one more edge a sync gap later; None if not built here."""
+    edges in microseconds, closed by one more edge a sync gap later (the longest space
+    between marks, the gap between frames: rc-switch decodes a frame only at the sync gap
+    after it); None if not built here."""
     exe = Path(os.environ.get("OUTSIDE_PD", ROOT / "build" / "outside-decoders")) / "bin" / "rcswitch_rx"
     if not exe.exists() and not shutil.which("rcswitch_rx"):
         return None
     t0 = marks[0][0]
     edges = [e - t0 for r, f in marks for e in (r, f)]
-    edges.append(edges[-1] + (edges[2] - edges[1]))
+    edges.append(edges[-1] + max(b[0] - a[1] for a, b in zip(marks, marks[1:])))
     r = subprocess.run([str(exe if exe.exists() else "rcswitch_rx")],
                        input="".join("%d\n" % e for e in edges), capture_output=True, text=True, timeout=60)
     return r.stdout.strip()
