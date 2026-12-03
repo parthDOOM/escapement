@@ -392,7 +392,7 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
     span_ctx: int | None = None         # .span (3.1), from the first pass
     decided: list[bool] = []            # each .if's value in the first pass (3.4)
     for final in (False, True):
-        conds: list[list] = []          # open .if blocks: [taken now, where, .else seen]
+        conds: list[list] = []          # open .if blocks: [taken now, where, .else seen, enclosing block taken]
         n_if = 0
         pc = 0
         over: str | None = None         # where the program first went past word 255
