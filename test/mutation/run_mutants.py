@@ -81,7 +81,7 @@ MUTANTS = {
                          "wire [7:0] sync = psync[7:0];",
                          "capture ignores the CAPT bank bit"),
     # ---- v1.1 tape port and LDT/STT (sec. 7.6)
-    "tape_no_imm": ("esc_core.v", "(opb[7:0] + f_imm16[7:0])", "opb[7:0]",
+    "tape_no_imm": ("esc_core.v", "tp_busy ? (opb[7:0] + f_imm16[7:0])", "tp_busy ? opb[7:0]",
                     "tape address ignores imm8"),
     "stt_ignores_outcome": ("esc_core.v", "(cm_ok & d_op[I_STT])", "(commit_valid & d_op[I_STT])",
                             "STT writes even when it faults (ILLEGAL/PC_RANGE)"),
