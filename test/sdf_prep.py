@@ -26,7 +26,7 @@ annotation early or abort the run, and each is changed here in copies of the two
 
 The Makefile compiles with -ginterconnect: without it Icarus drops every INTERCONNECT (the wire
 delays, 75,856 in the 8x4's SDF) with an error line each. With all four steps the chip's run must
-print no SDF ERROR and no SDF WARNING (v17 campaign check 20). OUT_DIR gets gate_level_netlist.v
+print no SDF ERROR and no SDF WARNING (a check kept since version 1.7). OUT_DIR gets gate_level_netlist.v
 and the SDF under the input's file name.
 
 python3 sdf_prep.py --self-test: a small design with each case (an escaped buffer, a wire, an

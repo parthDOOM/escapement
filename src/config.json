@@ -90,7 +90,7 @@
 
   "//": "================= SRAM macro integration (docs/05-TOOLCHAIN.md) =================",
   "//": "Recipe adapted from Loom (github.com/thomasgilbert481/tt_um_loom, Apache-2.0,",
-  "//": "docs/tt_cmos5l_facts.md section 11) from its 512x16 macro to our 256x32 macro.",
+  "//": "Loom's docs/tt_cmos5l_facts.md section 11) from its 512x16 macro to our 256x32 macro.",
   "//": "Macro views vendored from IHP-Open-PDK 2bbec755 (macro/RM_IHPSG13_1P_256x32_c2_bm_bist/README.md).",
   "//": "instances: key = FLATTENED instance path (tt_um_escapement.u_sram.sram).",
   "//": "v2 floorplan (8x4, 11-12; v17/G0.md failure analysis and floorplan screens): the tape",

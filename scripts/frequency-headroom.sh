@@ -13,18 +13,20 @@
 # parasitics with the sign-off constraints (src/escapement.sdc: latches modelled, time
 # borrowing allowed), the period shortened and the 20% I/O delays scaled with it. Setup
 # holds when the worst slack is >= 0; a latch input that borrows reports exactly 0 (printed
-# as 0.000 or -0.000). On the signed-off version 3 run (netlist fa1f6601eb894419) this gives
-# the docs/03 table: setup holds at 18.6, 11.6 and 7.7 ns and fails at 18.5, 11.5 and 7.6 ns
-# (v1.6, v16s: holds at 19.7, 12.4 and 8.3 ns; v1.5, v15c: 25.9, 16.3 and 10.6 ns).
+# as 0.000 or -0.000). On the signed-off version 3.4 run (netlist 944a77f442b08c67) this gives
+# the docs/03 table: setup holds at 17.4, 10.9 and 7.2 ns and fails at 17.3, 10.8 and 7.1 ns
+# (version 3: holds at 18.6, 11.6 and 7.7 ns; v1.6, v16s: 19.7, 12.4 and 8.3 ns; v1.5, v15c:
+# 25.9, 16.3 and 10.6 ns). The default points bracket version 3.4's limits; another layout
+# needs its own points, a step either side of where its limit is expected.
 # Prints one RESULT line per corner and period, with the number of minimum pulse width
 # violators; reports go to RUN_DIR/frequency/.
 set -euo pipefail
 
 RUN=$(realpath "$1"); shift
 POINTS=("$@")
-[[ ${#POINTS[@]} -eq 0 ]] && POINTS=(slow:18.7 slow:18.6 slow:18.5
-                                      typ:11.7 typ:11.6 typ:11.5
-                                      fast:7.8 fast:7.7 fast:7.6)
+[[ ${#POINTS[@]} -eq 0 ]] && POINTS=(slow:17.5 slow:17.4 slow:17.3
+                                      typ:11.0 typ:10.9 typ:10.8
+                                      fast:7.3 fast:7.2 fast:7.1)
 DUTY=${DUTY:-50}
 
 REPO=$(realpath "$(dirname "$0")/..")

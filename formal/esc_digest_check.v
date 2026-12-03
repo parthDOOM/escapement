@@ -18,7 +18,7 @@
 //   dg = 0xFFFFFFFF at start; it does not change while stopped. A run that never drives
 //   bank B (ob stays 0x1F) produces the same digest as on 1.1.0.
 //
-// Readings taken (each is a spec ambiguity, logged as A<n> in the log):
+// Readings taken (each is a spec ambiguity the text left open; R<n> below):
 //   R1 "outputs during cycle 0 are compared with 0": compared in the folded form, i.e. with
 //      released outputs (uio_out = uio_oe = 0, ob = 0x1F). The literal reading (raw ob
 //      against 0) makes E_0 always active, so no run would keep its 1.1.0 digest, which

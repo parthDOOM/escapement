@@ -1,6 +1,7 @@
 # escapement.sdc - Escapement timing constraints (PNR_SDC_FILE and SIGNOFF_SDC_FILE).
 #
-# This is LibreLane 3.1.0.dev3's scripts/base.sdc (Apache-2.0, LibreLane contributors;
+# This is LibreLane 3.1.0.dev3's scripts/base.sdc, identical in 3.1.0.dev4, the version the
+# flow uses (Apache-2.0, LibreLane contributors;
 # adapted from OpenLane 2, Efabless) with ONE change, D-28 in docs/06-DECISIONS.md:
 # the clock uncertainty is split into setup and hold.
 #

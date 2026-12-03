@@ -1,5 +1,8 @@
 # Non-interference between contexts (v1.7, S3: live reload): formal/esc_ni_env.v, two cores
 # that differ only in what is aimed at contexts other than j. Run: sby -f esc_ni.sby TASK
+# Exploratory (v1.7): no make target or workflow runs this file. The counted
+# non-interference proofs are esc_ni_ind.sby kind and base, and esc_ni_units.sby
+# kind and base (make formal-v2, docs/04-VERIFICATION.md).
 # The cores' own assertions are removed (formal/esc_core.sby, esc_ctx.sby prove them); from
 # reset that only drops checks, so every task here is sound. bmc3 and pdr (ABC, bit-level) are
 # the ones that scale: smtbmc reached step 10 of 40 in 2.6 h on two full cores.

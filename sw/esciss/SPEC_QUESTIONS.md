@@ -1,5 +1,9 @@
 # Spec questions found while writing the ISS (docs/11-SEMANTICS.md v1.0.1)
 
+These are the questions of the ISS's first version, against v1.0.1. The ISS now implements
+version 3.4; the questions later versions settled are in docs/11's version table and in
+docs/06-DECISIONS.md.
+
 Each entry lists the section, the question, and what the ISS does. The ISS uses the most
 literal reading. The code marks the reachable cases as `SPEC-Q n`. The RTL must make the
 same choice, or the spec must be amended, before the per-tick comparison can be trusted.

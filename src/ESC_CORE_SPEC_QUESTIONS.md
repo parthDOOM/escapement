@@ -1,6 +1,9 @@
 # esc_core: spec questions and the choices the RTL makes
 
-Against `docs/11-SEMANTICS.md` v1.0.1. For each question the RTL takes the most literal
+Against `docs/11-SEMANTICS.md` v1.0.1, the version the RTL was first written to; the
+questions later versions settled are in that document's version table and in
+[docs/06-DECISIONS.md](../docs/06-DECISIONS.md), and the entries below describe the v1.0.1
+machine (one page, no pair mode or span). For each question the RTL takes the most literal
 reading it can find and records the choice here. **Reachable** means a legal program
 (or host stimulus) can tell the difference, so the ISS must make the same choice for the
 per-tick comparison to agree. "Test" names the case in `test/rtl_unit/test_core.py` that
@@ -28,7 +31,7 @@ pins the behaviour.
 | --- | --- | --- | --- |
 | Q6 | §9 | Does `now` advance at the stop edge? | No. `now` keeps its cycle-t value. No port exposes `now` after a stop. |
 | Q8 | §9 Reset | Reset values for state that §9 does not list: r0–r3, sh, lc, tmr, PC, lr, flags, ish, telemetry, checker counts and record, EXPECT history, mailbox data. | All 0, except `min_lead` = 0xFFFF (its start value) and PC = 0 (`entry_pcs` may be invalid at reset). Every flop has an asynchronous reset. |
-| Q13 | §3 | `imem_addr` in cycles with no fetch (empty slot, or run = 0). | Always the PC of context `now mod 4`. The value is irrelevant because no commit uses it. |
+| Q13 | §3 | `imem_addr` in cycles with no fetch (empty slot, or run = 0). | Always the PC of context `now mod 4` (v1.0.1; pages, pair mode and span later added the page bits). The value is irrelevant because no commit uses it. |
 | Q20 | §10 | `dbg_commit_ctx/pc/insn/outcome` while `dbg_commit_valid` = 0. | They are re-registered every cycle and are meaningful only when valid = 1. |
 
 ## Unreachable by construction (admission makes LATE_HEAD impossible)

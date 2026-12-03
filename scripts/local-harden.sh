@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Local harden that reproduces the CI gds job (tt-gds-action@ttihp27a = e7a50f8) inside WSL/Linux,
-# using every local core instead of a 2-vCPU runner (docs/05-TOOLCHAIN.md, D-23).
+# using every local core instead of a CI runner's (4 vCPU on a public repository, 2 on a
+# private one: scripts/ci_budget.py; docs/05-TOOLCHAIN.md, D-23).
 #
 #   scripts/local-harden.sh [--tag NAME] [--to STEP_ID] [KEY=JSON_VALUE ...]
 #

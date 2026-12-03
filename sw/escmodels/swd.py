@@ -1,4 +1,5 @@
-"""ARM Serial Wire Debug target: an SW-DP (SWD protocol version 1, DPv1 register map)
+"""ARM Serial Wire Debug target: an SW-DP (SWD protocol version 1, DPv1 register map, by
+default; version 2 with `targetsel`, below)
 behind an SWJ-DP, from the Arm Debug Interface Architecture Specification ADIv5.0 to
 ADIv5.2, ARM IHI 0031G:
 

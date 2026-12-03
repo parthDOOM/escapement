@@ -1,6 +1,6 @@
 # esciss: Escapement instruction-set simulator
 
-This is a cycle-by-cycle Python model of `docs/11-SEMANTICS.md` (version 3.0). It was
+This is a cycle-by-cycle Python model of `docs/11-SEMANTICS.md` (version 3.4). It was
 written independently of the RTL, so that the two can be compared in lockstep. Only the encoding tables are
 shared, via `escasm.load_isa()` reading `isa/isa.yaml`. All behaviour is hand-written
 from the semantics document.

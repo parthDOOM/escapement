@@ -86,7 +86,7 @@
 .assert DEND - RSP_MAX - 6 >= RXB + RX_MAX, the response and the receive buffer apart
 
 .entry CTX, main
-.span CTX                          ; 308 words: context 0 also takes context 2's page
+.span CTX                          ; 313 words: context 0 also takes context 2's page
 .own TX_PIN, CTX
 .tape ADDRW, ADDR
 .tape RSPNW, 13

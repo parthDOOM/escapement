@@ -18,9 +18,12 @@
 #
 # ---------------------------------------------------------------------------
 # Escapement PDN configuration for RM_IHPSG13_1P_256x32_c2_bm_bist on IHP
-# sg13cmos5l, 6x4 tiles. SPDX-License-Identifier: Apache-2.0
+# sg13cmos5l. SPDX-License-Identifier: Apache-2.0
+# Written for version 1.1 (6x4 tiles) and unchanged since, through the 8x4-tile chip of
+# version 3 on.
 #
-# Below the header: LibreLane 3.1.0.dev3's default
+# Below the header: LibreLane 3.1.0.dev3's default (identical in 3.1.0.dev4, the flow's
+# version)
 # scripts/openroad/common/pdn_cfg.tcl with its macro grid replaced by a pdngen
 # wrapper. The wrapper and stripe checker are adapted, with symbols renamed,
 # from Loom (https://github.com/thomasgilbert481/tt_um_loom, src/pdn_cfg.tcl,

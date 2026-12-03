@@ -6,7 +6,7 @@
  *
  * One line unit, owned by the first context whose LINE CONFIG commits. It moves packets
  * between the tape and the owner's pins with NRZI, bit stuffing, a sync prefix, a CRC of
- * any width up to 16 and an end-of-packet, and recovers the clock on receive. esc_core
+ * any width up to 32 and an end-of-packet, and recovers the clock on receive. esc_core
  * decodes SEND, LINE and GETL, routes the unit's tape accesses and pin writes, and turns
  * a failed CONFIG into a fault of the owner.
  *

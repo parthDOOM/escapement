@@ -8,9 +8,10 @@
  * low clears q asynchronously. Exactly an enable flip-flop, so every proof and every
  * model of the chip is unchanged by it (formal/esc_greg.sby proves the equivalence).
  *
- * Why: post-CTS power analysis of the first, ungated chip (asic/reports, docs/06 D-29) put 72%
- * of total power in flip-flop internal power and 22% in the clock tree, against 1.5%
- * in logic; nearly all of it is clock pins toggling on registers that are written
+ * Why: power analysis of the first, ungated chip (version 1.1, docs/15-POWER.md, docs/06
+ * D-29) put 59% of a busy chip's power in flip-flop internal power and 19% in the clock
+ * tree, against 6.6% in logic (63%, 21% and 0% stopped); nearly all of the first two is
+ * clock pins toggling on registers that are written
  * rarely (a context's FIFO entry is written at most once per 4 ticks, a mailbox word
  * once per host transfer). Gating stops their clock instead of recirculating q through
  * a multiplexer, which also removes the mux and the hold-critical q->d self-loop.
@@ -21,8 +22,10 @@
  * synthesis and PnR exclusion lists, so in the flow the gate is built from two allowed
  * cells, instantiated by name so that synthesis cannot restructure the clock path:
  * sg13cmos5l_dllrq_1 (latch, transparent while GATE_N is low) and sg13cmos5l_and2_1.
- * Simulation and formal use the behavioural model below. ESC_NO_CG turns every bank
- * back into enable flip-flops (one VERILOG_DEFINES line in src/config.json).
+ * The RTL simulations use the behavioural model below; the formal proofs of the logic see
+ * plain enable flip-flops (FORMAL, below), and formal/esc_greg.sby proves the gate equal to
+ * them. ESC_NO_CG turns every bank back into enable flip-flops (one VERILOG_DEFINES line
+ * in src/config.json), the build the FPGA uses.
  */
 `default_nettype none
 
