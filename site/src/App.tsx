@@ -84,9 +84,10 @@ export default function App() {
                 <a className="icon-btn" href="#inside">How it works</a>
               </div>
               <p className="hero-hw"><a href={asset("fpga/")}>Runs on hardware: on an FPGA, driven by a Pico W, version
-                3.3 runs all 90 programs, each matching the model and its certificate, refuses a late edge where its
-                certificate said, and learns a remote's protocol from its own capture of the remote's recorded frames; version 3.1 answers a laptop's ping;
-                and versions 3.1 and 3.3 type into it as a USB keyboard and play DOOM on an OLED with the Pico as its host →</a></p>
+                3.4 runs all 90 programs, each matching the model and its certificate, refuses a late edge where its
+                certificate said, learns a remote's protocol from its own capture of the remote's recorded frames, and
+                plays DOOM on an OLED with the Pico as its host; version 3.1 answers a laptop's ping and types into it as a
+                USB keyboard →</a></p>
               <p className="hero-hw"><a href="#heldout">Protocols it was not designed for: eight drawn at random from a public
                 pool by a sealed draw and written on version 3.1 as tagged, and all eight fit →</a></p>
               <div className="facts">
@@ -120,7 +121,8 @@ export default function App() {
                   applies the event on the clock edge whose tick equals that deadline, to the tick.</p>
                 <p>The check happens when the event is queued. The deadline must be strictly after the commit tick and
                   strictly after the last event already queued. If it is not, the event is refused, the context stops
-                  with a fault that names the reason, its pins are released, and the other contexts carry on. A late
+                  with a fault that names the reason, its pins are released, and the other contexts carry on. A whole
+                  packet for the line unit that cannot start on time is dropped instead, and the program is told. A late
                   edge cannot happen, and that is proved formally.</p>
                 <p>The check is on each edge, at run time, not on the program before it starts: it holds whatever the
                   data, the host's timing or the other contexts do, for a program no tool has ever looked at.</p>
@@ -276,16 +278,18 @@ export default function App() {
             <Proof />
             <div className="sub-head" id="results">
               <h3>Checked on every change</h3>
-              <p>Each proof and test runs in GitHub Actions on every change it depends on. These are the latest runs on
-                master, with their commits and logs.</p>
+              <p>Each proof and test runs in GitHub Actions on every change it depends on, except three run on the
+                laptop: the bring-up script on the chip RTL and the gate-level runs through the pins and with SDF
+                timing. These are the latest runs on master, with their commits and logs.</p>
             </div>
             <CiResults />
             <div className="cols" style={{ marginTop: "3rem" }}>
               <div className="prose">
                 <h3>Two models in lockstep</h3>
                 <p>The RTL and an independent Python model of the machine run side by side and are compared on every
-                  tick: each commit, every register, every pin, the queues and the memories. Thousands of random
-                  programs and every firmware agree with zero mismatches. That Python model is the simulator in the
+                  tick: each commit, every register, every pin, the queues and the memories. In the final run 191 random
+                  programs, 100 aimed at the specification's corners and 84 firmware cases (86 of the 90 programs) agree
+                  with zero mismatches, after thousands more in earlier runs. That Python model is the simulator in the
                   playground above.</p>
                 <p>Two models that agree can still share a misreading of the specification, so a third reading checks
                   both: a checker of every instruction, written from the specification alone, proved against the RTL
@@ -322,7 +326,7 @@ export default function App() {
             </div>
             <Later h={520}><DieZoom /></Later>
 
-            <p className="more"><a href={asset("silicon/")}>Down to the transistors, and the eleven layouts that led
+            <p className="more"><a href={asset("silicon/")}>Down to the transistors, and the twelve layouts that led
               here →</a></p>
             <div className="stats" style={{ marginTop: "3rem" }} aria-label="Sign-off results">
               <div><b>39,699</b><span>standard cells</span></div>

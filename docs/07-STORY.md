@@ -190,7 +190,7 @@ mailbox while the Pico drew the next ([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)).
 The last bench runs closed two gaps between what the simulator had shown and what the pins
 had. The refusal, the idea the chip started from, had only ever been seen in simulation;
 on 24 November two programs that ask for a late edge and an unowned pin were refused on the
-FPGA build, and on 27 and 29 November on versions 3.2's and 3.3's, where the certificate checker had said they would be. And learning, until then
+FPGA build, and on 27 and 29 November and 3 December on versions 3.2's, 3.3's and 3.4's, where the certificate checker had said they would be. And learning, until then
 checked against recordings in software, ran on the chip's own capture: a Pico played a 433 MHz remote's recorded frames into a
 pin, the chip captured them, and the transmitter and receiver generated from what it learned
 ran on the same chip.
@@ -205,7 +205,7 @@ pad reader and an M-Bus slave. All eight fit. The chip had no bug to show; the c
 checker had one, a `CONFIG` it never checked the way the chip does, and it was fixed
 ([heldout/RESULTS](../heldout/RESULTS.md)).
 
-The last version was for power alone. Version 3.1 still clocked 1,738 flip-flops at every
+Version 3.2 was for power alone. Version 3.1 still clocked 1,738 flip-flops at every
 edge, whether or not anything wrote them, and a waiting context read its `WAIT` from the
 program store again in every slot. Version 3.2 put those registers behind clock gates that
 open only when the register is written, and parked a waiting context on the word it already
@@ -269,7 +269,7 @@ changes a word the specification leaves undefined. The non-interference proof wa
 as well, so a context may be reloaded beside a neighbour that uses the line unit or the
 monitor, as long as only one context can claim each (D-81). Version 3.4 is version 3.3 with
 the two fixes, hardened again: 39,699 cells, signed off at 20 ns with 2.6 ns in hand at the
-slow corner, the same power at 25 MHz within 0.04 mW, all 146 proof tasks passing and each of 168
+slow corner, the same power at 25 MHz within 0.04 mW, all 146 proof tasks passing and each of 169
 planted bugs caught by its proof.
 
 ## What stayed the same

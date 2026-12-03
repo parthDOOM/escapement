@@ -44,7 +44,7 @@ three predictions:
 | --- | --- | --- |
 | `halt` | Every context halts or faults | The digest (`READ_DBG` sel 16), context states, PCs, r0–r3, the first-fault register and the uio levels |
 | `steady` | The program settles into a repeating pattern, usually waiting for a mailbox word or an input edge | The same state while it waits; then STOP, and the digest must lie on the model's orbit (below) |
-| `none` | Neither within 2,000,000 ticks | State and first fault only |
+| `replay` | Neither within 2,000,000 ticks, or a pattern too long for the board to hold | Nothing on the board: it runs the program for 1,000,000 ticks (40 ms), stops it and records the digest, the state, the registers, the pins and the first fault in `proof.json`; `replay_check.py` judges the record afterwards on the PC (below) |
 
 A waiting context commits a WAIT outcome every 4 ticks (a paired context's waiting HALT
 every 2), and each one folds into the
@@ -57,16 +57,42 @@ it was stopped.
 
 For example, `uart_tx` and `logic_analyzer` halt, and firmware that waits for host
 commands or for a bus peer (`i2c_ctrl`, `spi_ctrl`, `i2c_eeprom`, `uart_rx`, `usb_hid`,
-...) is `steady`. Thirteen never settle into a short repeating pattern and are `none`:
-the generated transmitters `dmx512_tx` and `ws2812_gen` re-anchor every packet,
-`seven_seg` waits 160 ms between frames, `dshot_tx` and `sent_tx` repeat over more than
-8,192 ticks, `cec`, `dali` and `modbus_rtu` look at the host every millisecond while the
-bus is idle, `vga_pong` changes its picture every frame, `eth_tx` and `udp_tx` send a link
-pulse every 16 ms, `servo` frames are 22 ms apart, and `sbus_rx`, whose input idles low,
-keeps receiving bad frames from the board's pulled-up pins. `westminster` (a 16 s tune)
-is too long for `make_bundle.py`, whose prediction runs out of memory over its 391 million
-ticks; its bundle comes from the halt branch of that prediction alone
-([the run](../fpga/tangprimer25k/results/2026-11-28-westminster/README.md)). The `replay` template is not bundled. `make_bundle.py` prints the kind and the predicted digest for each.
+...) is `steady`. Twenty-one never settle into a pattern the board can hold and are
+`replay`: the generated transmitters `dmx512_tx`, `ws2812_gen` and `ws2801_tx` re-anchor
+every packet, `seven_seg` waits 160 ms between frames, `dshot_tx` and `sent_tx` repeat
+over more than 8,192 ticks, `cec`, `dali`, `modbus_rtu`, `modbus_full`, `lin_resp` and
+`onewire_dev` look at the host every millisecond while the bus is idle, `vga_pong`
+changes its picture every frame, `eth_tx` and `udp_tx` send a link pulse every 16 ms,
+`servo` frames are 22 ms apart, `sbus_rx`, whose input idles low, keeps receiving bad
+frames from the board's pulled-up pins, `pwm_audio` counts every silent sample, and the
+held-out round's `spdif_tx`, `ps2_host` and `mbus_slave` repeat over 192 frames or look
+at their mailbox on a timer (the comment above `NO_PREDICT` in `make_bundle.py` gives
+each period). `westminster` (a 16 s tune) is too long for `make_bundle.py`, whose
+prediction runs out of memory over its 391 million ticks; its bundle comes from the halt
+branch of that prediction alone
+([the run](../fpga/tangprimer25k/results/2026-11-28-westminster/README.md)). The `replay`
+template is not bundled. `make_bundle.py` prints the kind and the predicted digest for each.
+
+A `replay` program is judged after the run. Every commit and every pin change folds into
+the digest, so between two such edges the digest and the architectural state stay
+constant, and the digest the chip holds after STOP names the stretch of the run in which
+it stopped. `replay_check.py` runs the ISS from the start of the same image to the end of
+the window of ticks in which the STOP landed (the board measures it from the START and STOP
+frame times and the clock rate), and at each stretch where the model's digest is the chip's
+and that overlaps the window it compares everything the board recorded. A 32-bit digest can
+meet the chip's by chance earlier in the run: on 3 December `vga_pong`'s model held the
+chip's digest for three ticks at tick 201,997, long before the STOP, and again from tick
+1,055,605, inside the window, where the record matched. A stretch outside the window is
+reported, not judged. The fields compared are every context's state (RUNNING reads as
+HALTED after STOP), PC and r0–r3, the first fault and its tick, and the pins, which may
+show any level the model drove in the time the board took to read them. A match means
+that the chip made every commit, register write and pin change the model made, in order
+and with the same values, for the whole 40 ms, as far as a 32-bit digest can tell: the
+same strength as the `halt` and `steady` checks. The digest holds no tick numbers, so
+timing is checked through what the run folds in (a RDTIME result, a WAIT outcome every
+few ticks while a context waits) and through the STOP window. The ISS replays about 50,000 ticks
+a second, so each program takes some 20 seconds and all 21 about seven minutes.
+
 Rebuild the bundles whenever a firmware, the assembler or the ISS changes: a stale
 bundle fails stage 5, as it should.
 
@@ -291,8 +317,21 @@ and START. Then, by kind:
   registers after STOP (when a running context reads as halted) and compares them with
   the state at the fold where the orbit search matched, and the pins with those read
   before STOP.
+- `replay`: wait the bundle's tick count, read the pins, STOP, and read the digest, the
+  state, the registers and the first fault. The board writes them to `proof.json` with
+  the STOP's tick window and prints `rec`; the leads are still checked against their
+  certificates on the board.
 
-Each firmware prints one line; the stage fails if any firmware differs.
+Each firmware prints one line; the stage fails if any firmware differs. Then, on the PC,
+with `proof.json` copied off the board:
+
+```sh
+python sw/rp2350/replay_check.py proof.json bundles --out replay.log --proof-out proof.json
+```
+
+prints one `replay ok` or `replay FAIL` line per `replay` program, in the stage's
+format, marks each record judged in `proof.json`, and exits nonzero if any differs.
+`proof_table.py` shows a `replay` program as not judged until this has run.
 
 Every bundle also carries escert's certificate for each context: a lower bound on the
 chip's own `min_lead` telemetry (`READ_DBG` sel 9 [31:16], the least time between
@@ -310,6 +349,8 @@ simulators' measurements ([verification](04-VERIFICATION.md#certificates-against
 | chip and model differ at the end: ctx k PC / rN / state / first fault / uio levels | The run diverged | Capture uio[7:0] from START with the logic analyser and compare it with `traces/<name>.pins.csv` (ticks are 40 ns): the first differing edge shows where |
 | same end state, different history | A commit, register value or pin change differed during the run but the end state agrees, or the digest path itself is faulty | Same capture; if the pins agree everywhere, suspect the digest logic |
 | not on the model orbit | A steady firmware's digest never matched within the measured run length | As above; also check the clock rate from stage 4, since the search window depends on it |
+| `replay FAIL digest ... not reached by the model` | `replay_check.py` ran the model past the STOP window without meeting the chip's digest | The run diverged: capture uio from START and compare with `traces/<name>.pins.csv` |
+| `replay FAIL` with a state, PC, register, fault or pin, or `leaves digest ... before the STOP` | The digest matched but a register, state, fault or pin differs, or the match fell outside the STOP window | Same capture; a match outside the window means the clock rate or the frame times are wrong |
 | uio levels ..., model ... | The chip's registers agree but a pad does not | Stage 4's pin results; a load on the pin |
 | ctx k min_lead m below the certified b | The chip queued an event closer to its deadline than escert proved possible | Report it with the firmware name and the bundle: the certificate or the admission logic is wrong |
 
@@ -369,7 +410,11 @@ passed on 21 November. The run was repeated on 22 November with the reset synchr
 stage with 94 of 94, the 85 with `pwm_audio` and the eight held-out programs added; its
 clock gates are plain enables in the FPGA build, so the run checks the logic of the parked
 fetch and the gated banks, not their power. On 29 November version 3.3 passed every stage
-with the same 94 of 94, twice. The same bench also runs programs against real
+with the same 94 of 94, twice. In those runs stage 5 compared 22 bundles only by their first
+fault: 21 programs with no prediction the board could hold, and the bench program `eth_trx`.
+On 3 December version 3.4 passed every stage twice with the 21 bundled as `replay`, and
+`replay_check.py` found every one of them equal to the model, so all 90 programs matched it
+([the run](../fpga/tangprimer25k/README.md#result-2026-12-03-version-34)). The same bench also runs programs against real
 equipment: 10BASE-T Ethernet with a laptop in both directions, answering its ARP requests
 and pings; Arm SWD reading the debug ports of an RP2040; and a USB keyboard that the laptop
 enumerates and that types a line into it, six times out of six. The README there has these

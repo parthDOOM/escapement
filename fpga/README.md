@@ -5,8 +5,11 @@ against real devices on real pins. Two substitutions turn the chip's design into
 an FPGA design, and both keep the chip's behaviour:
 
 - `ESC_NO_CG` builds plain flip-flops in place of the clock gates and latch banks (D-29a,
-  D-40). It is the same build the RTL simulations and the formal proofs use, so the FPGA runs
-  the logic that is proved.
+  D-40). The formal proofs of the logic see the same plain flip-flops (their `FORMAL`
+  build selects them), so the FPGA runs the logic that is proved; the RTL simulations keep
+  the behavioural clock gates and latches (`test/line/run.py --no-cg` runs the line unit's
+  tests on this build too), and `formal/esc_greg.sby` proves a gate equal to its enable
+  flip-flop.
 - `escapement_sram_fpga.v` infers block RAM in place of the IHP SRAM macros (the 1,024-word
   program store and the 256-word tape), with the macro wrapper's timing contract: a read
   gives its word from the next cycle and holds it, a write cycle reads nothing, and a write

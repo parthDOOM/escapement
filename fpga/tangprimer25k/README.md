@@ -11,7 +11,61 @@ so the script runs unchanged.
 | Chip | Sipeed Tang Primer 25K Dock (GW5A-LV25MG121NC1/I0), loaded over its onboard USB debugger |
 | Build | `fpga/escapement_board.v` with `ESC_NO_CG` and `fpga/escapement_sram_fpga.v`, as in `fpga/README.md` |
 
-## Result, 2026-11-29 (version 3.3)
+## Result, 2026-12-03 (version 3.4)
+
+Version 3.4 is version 3.3 with two fixes, each found by a proof against the specification: a
+receive that ended just after a word was written lost that word (D-80, one more flip-flop),
+and a refused host command still wrote the rest of its frame (D-82). The bitstream is the one
+the version 3.4 chain built (`chip.fs` sha256 `fb1d4f11…`), from `27b6e49`, which its MANIFEST
+names. The 94 bundles were built from the same commit with the bench's new `replay` kind
+(below), so their MANIFEST says "sw modified"; their program words are those of `27b6e49`, which
+`replay_check.py` checks for each one it judges.
+
+| Step | Result | Evidence |
+| --- | --- | --- |
+| wiring (`pinid.fs`) | PASS: all 26 signals on the expected GPIOs | `results/2026-12-03/pinid.log` |
+| 0 board and project | PASS | `results/2026-12-03/bringup.log` |
+| 1 clock and reset | PASS: 25 MHz from the Pico, outputs correct in and after reset | same |
+| 2 host link | PASS: STATUS reports protocol version 11, fast and slow SCK | same |
+| 3 memories | PASS: 4 patterns x 256 words in each of the four program pages and the tape, tape reads during a run | same |
+| 4 pins and clock rate | PASS: every uio, input and bank B pin; chip clock 25.0094 MHz | same |
+| 5 firmware | PASS: 72 of 94 bundles match the model's digest on the board; 21 are within their certificates and recorded; `eth_trx`, a bench program bundled without a prediction, runs without a fault within its certificate | same, and `proof.json` |
+| replay check | PASS: all 21 recorded programs match the model at the point where the chip stopped | `results/2026-12-03/replay.log` |
+| `westminster` | PASS: it halts with the model's digest, `0x6531100e`, and lead 57, its certificate's bound | `results/2026-12-03/westminster.log` |
+| refusal bench | PASS: both programs refused where escert and the model said; no late or unowned edge reached a pin | `results/2026-12-03/late.log` |
+| learning bench | PASS: the receiver learned from the chip's own capture read all 8 frames as the recording's words; rc-switch, an outside decoder, reads the learned transmitter's word | `results/2026-12-03/learn.log`, `learn/` |
+
+So on version 3.4 all 90 of the library's programs matched the model, in two bring-up runs:
+68 by their digest on the board, 21 by replay, and `westminster` by its digest. Of the five
+bench programs and variants among the 94 bundles, four matched by digest and `eth_trx`, which
+answers pings and has no prediction, ran without a fault (the Ethernet bench judges it) (`bringup-1.log` and `replay-1.log` are the
+first). Until this run 21 programs had no prediction the Pico could hold: they neither halt
+nor settle into a pattern it can store, and the board compared only their first fault
+(versions 3.3 and before, below). They are now bundled as `replay`: the board runs each for
+1,000,000 ticks, stops it, and records the digest, every context's state, PC and r0 to r3, the
+pins, the first fault and the window of ticks in which the STOP landed; on the laptop
+`replay_check.py` runs the model to the point where its digest is the chip's and compares the
+whole record there ([bring-up, section 2](../../docs/16-BRING-UP.md#2-build-the-bundles-on-the-pc)).
+Each of the 21 matched at about tick 1,055,000 in both runs. In the second run the model also
+held `vga_pong`'s digest by chance for three ticks at tick 201,997, long before the STOP; the
+first version of `replay_check.py` judged that stretch and failed, and the fixed one judges the
+stretch inside the STOP's window, from tick 1,055,605, where every field matched.
+
+The learning bench's transmitter was judged until now only by the learned model that made it.
+Now rc-switch reads it too: it decodes `0x111150` (24 bits) for the word sent, `0xa8888`, the
+same bits in rc-switch's order (most significant first, where the learned model reads least
+significant first).
+
+The bitstream was built by `build.sh` with every check passing: the clock is on the global
+network to all 5,267 of its clock pins with no measured skew, setup passes at 25 MHz
+(51.03 MHz possible, 59.23 on version 3.3), and nextpnr flags no hold path. The build uses
+15,603 LUTs (16,536 on version 3.3), 5,263 flip-flops (one more, D-80) and 3 block RAMs.
+OLED Pong was played on this bitstream from the laptop's keyboard, and the DOOM console ran
+for three minutes: 2,488 frames and 557,287 sound words over the host link, none lost or
+dropped (`results/2026-12-03/doom-console.txt`, [below](#doom-console-2026-11-23)). USB and Ethernet
+were not rerun on version 3.4. `results/2026-12-03/RUNLOG.md` gives the day's runs in order.
+
+## Earlier result, 2026-11-29 (version 3.3)
 
 Version 3.3 is version 3.2 with two fixes in the line unit, both found by its proofs T2 and T3:
 the cell decoder's strobe test no longer wraps once its timer has passed 4,093, and with `ext`
@@ -27,12 +81,15 @@ the 94 bundles are byte for byte those of 26 November.
 | 2 host link | PASS: STATUS reports protocol version 11, fast and slow SCK | same |
 | 3 memories | PASS: 4 patterns x 256 words in each of the four program pages and the tape, tape reads during a run | same |
 | 4 pins and clock rate | PASS: every uio, input and bank B pin; chip clock 25.0156 MHz | same |
-| 5 firmware | PASS: 94 of 94 bundles match the model's digest or final state and their certificates | same, and `proof.json` |
+| 5 firmware | PASS: 72 of 94 bundles match the model's digest, and 22 with no prediction (21 that neither halt nor settle, and `eth_trx`) are compared only on their first fault (no fault, as the model); all are within their certificates | same, and `proof.json` |
 | `westminster` | PASS: it halts with the model's digest, `0x6531100e`, and the smallest lead its certificate proves, 57, as on version 3.2 | `results/2026-11-29/westminster.log` |
 
-So all 90 of the library's programs have matched on version 3.3. Bring-up ran twice with the
-same result (`bringup-1.log` is the first run); the three programs that halt gave the same
-digests as on version 3.2, and each of the others matched the model at the tick it was sampled.
+So 69 of the library's 90 programs matched the model on version 3.3, and the other 21 ran
+without a fault and within their certificates; the log's "state compared" for those 21 (and
+`eth_trx`) overstated it, since the board compared only the first fault (judged in full since
+version 3.4, above). Bring-up ran twice with the same result (`bringup-1.log` is the first
+run); the three programs that halt gave the same digests as on version 3.2, and each
+steady one matched the model at the tick it was sampled.
 The bitstream was built by `build.sh` with every check passing: the clock is on the global
 network to all 5,266 of its clock pins with no measured skew, setup passes at 25 MHz
 (59.23 MHz possible), and nextpnr flags no hold path. The build uses 16,536 LUTs (15,251 on
@@ -258,6 +315,7 @@ input. `chip-pnr.log` is the place-and-route log of that bitstream.
 | `learnhost.py`, `learnbench.py`, `test_learnbench.py` | the learning bench (Learned on the bench, below): the laptop's steps, the Pico's steps, and the whole loop on the simulated chip |
 | `bench.ps1` | Windows helper: build, deploy, load, run (the Dock's USB goes to WSL with usbipd-win) |
 | `hierarchy.sh`, `hierarchy.py` | block-level LUT, flip-flop and bus counts of the FPGA build |
+| `results/2026-12-03/` | version 3.4, the day's runs in order in `RUNLOG.md`: the wiring check (`pinid.txt`), two bring-up runs (`bringup.log`, the second, with `proof-raw.json` as the board wrote it and `proof.json` with the replay verdicts; `bringup-1.log` and `proof-1.json`), the replay checks of both (`replay.log`, `replay-1.log`), `westminster` (`westminster.log`), the refusal bench (`late.log`), the learning bench (`learn.log` and `learn/`), OLED Pong (`oled-pong.log`), the DOOM console (`doom-console.txt`), the deploy and bitstream loads, the three MANIFESTs, the place-and-route log, the clock skew report and the block hierarchy (`hierarchy.json`) |
 | `results/2026-11-29/` | version 3.3: two bring-up runs (`bringup.log`, the second, with its telemetry `proof.json`; `bringup-1.log`), `westminster` (`westminster.log`), the refusal bench (`late.log`) and the learning bench (`learn.log` and `learn/`), the bitstream's and bundles' MANIFESTs, the place-and-route log, the clock skew report and the block hierarchy (`hierarchy.json`) |
 | `results/2026-11-27/` | version 3.2: the refusal bench (`late.log`) and the learning bench (`learn.log` and `learn/`, as on 24 November), on the bitstream of 26 November (`chip.MANIFEST`) |
 | `results/2026-11-28-westminster/` | version 3.2: `westminster` through bring-up (`westminster.log`), its bundle and the halt-only prediction that made it ([its README](results/2026-11-28-westminster/README.md)) |
@@ -290,7 +348,13 @@ of `python3` and the virtual environments in your home folder that has it.
 4. `openFPGALoader -b tangprimer25k build/chip/chip.fs`, then
    `import barepico, bringup; bringup.run(io=barepico.open_io(), keep_going=True)`.
    Never run bring-up with pinid loaded: both drive pins.
-5. Stage 5 leaves its telemetry in `proof.json` on the Pico.
+5. Stage 5 leaves its telemetry in `proof.json` on the Pico, and with it the record of each
+   program bundled as `replay` (the 21 that neither halt nor settle into a pattern the Pico
+   can hold), which stage 5 prints as `rec`. Copy `proof.json` off the Pico and judge those
+   on the laptop:
+   `python sw/rp2350/replay_check.py proof.json build/bundles --out replay.log --proof-out proof.json`
+   runs the model to the chip's digest and compares the whole record there
+   ([bring-up, section 2](../../docs/16-BRING-UP.md#2-build-the-bundles-on-the-pc)).
 
 Bitstreams load into the FPGA's SRAM: a power cycle clears them.
 
@@ -732,13 +796,14 @@ limit), and the 32 jumpers of the bring-up wiring stay as they are.
 | --- | --- |
 | Host link alone, the Pico at 250 MHz | 35,413 words a second pushed, 400 blocks of 256 words summed back by the chip, none lost and no host error |
 | Panel | 12.4 frames a second, every I2C transaction acknowledged |
-| Sound | 11,040 samples a second; the Pico, reading the pin, sees the 88 kHz carrier, its duty moving with the sound |
-| Host link, in play | 2,760 words a second; 2,342 frames and 523,797 words in a three-minute run, none lost or dropped |
+| Sound | 11,023 samples a second, set by `pwm_audio`'s timing (2,268 ticks a sample at 25 MHz); the Pico, reading the pin, sees the 88 kHz carrier, its duty moving with the sound |
+| Host link, in play | 2,791 words a second; 2,488 frames and 557,287 words in a three-minute run on version 3.4, none lost or dropped (version 3.1: 2,760 a second; 2,342 frames and 523,797 words) |
+| Memory | the game's zone never below 24,236 of its 54,404 bytes free, in both logged runs |
 
-The game ran its demo loop and was played from the laptop's keyboard and mouse. Log:
-`results/2026-11-23/doom-console.txt`, the Pico's status lines over 60 s of the run. The run
-was on version 3.1 and was repeated on version 3.3 with the same result; the log here is
-from the version 3.1 run.
+The game ran its demo loop and was played from the laptop's keyboard and mouse. Logs:
+`results/2026-12-03/doom-console.txt`, version 3.4, the Pico's status lines over the whole
+three-minute run; `results/2026-11-23/doom-console.txt`, version 3.1, 60 s of its run. It was
+also played on version 3.3, unlogged.
 
 **The circuit.** Everything taps the breadboard rows of the bring-up wiring, so no jumper
 moves: the Pico leaves its own pins on those rows as inputs without pulls.
@@ -815,6 +880,10 @@ event takes, so this run showed the refusal on the new fetch path. Log:
 one that passed bring-up with 94 of 94 that day) the log is byte for byte that of
 27 November. Log: `results/2026-11-29/late.log`.
 
+**Rerun on version 3.4, 2026-12-03.** On the version 3.4 bitstream (the chain's, from
+`27b6e49`) the log is again byte for byte that of 27 November. Log:
+`results/2026-12-03/late.log`.
+
 ## Learned on the bench
 
 `esclearn` learns a protocol from a recording, and `escgen` turns what it learned into a
@@ -869,6 +938,13 @@ playback as the chip captured it; the generated programs differ only in that con
 its log the same as on 27 November but for the measured gap (9,840 µs against 9,843), which
 moves `GAP` in the generated programs by 75 ticks. Files: `results/2026-11-29/`, laid out as
 above.
+
+**Rerun on version 3.4, 2026-12-03.** On the version 3.4 bitstream the loop passed again,
+the measured gap 9,806 µs (`GAP` 850 ticks shorter than on 29 November), and the receiver read
+8 of 8 frames. The transmitter's word now has a judge besides the learned model: rc-switch's
+receiver, built by `outside_decoders.sh`, decodes the Pico's timing of the pin as `0x111150`
+(24 bits), the word sent, `0xa8888`, in rc-switch's bit order. Files: `results/2026-12-03/`,
+laid out as above.
 
 ## Held-out round on the bench, 2026-11-25
 

@@ -162,9 +162,12 @@ Pins, bank and pairing stay as configured: the new program must use the same con
 (WRITE_CFG stays stopped-only). The program words of running contexts must not change
 (both pages of a spanning one, 3.1).
 `sw/eschost` checks both before sending anything (`eschost.live.plan_reload`: no changed
-word is in a page another enabled context fetches from, no other enabled context can reach
-an instruction of the capture unit, the line unit or the monitor, and escert certifies the
-new program),
+word is in a page another enabled context fetches from; no other enabled context can reach
+an instruction of the capture unit, or uses the line unit or the monitor while the reloaded
+context, before or after, can claim it; none reads the tape, with LDT or through the line
+unit, while the reloaded context can write it; none reads pins while the reloaded context
+owns a bank A pin; and escert certifies the new program; the module's docstring gives the
+reasons),
 and `Host.reload` sends steps 1 to 4. READ_IMEM cannot verify the words during the run; the
 host checks host error instead, and can READ_IMEM after the next STOP. The execution digest
 folds every commit, so it depends on when the reload happened.

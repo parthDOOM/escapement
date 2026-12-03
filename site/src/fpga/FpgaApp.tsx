@@ -81,7 +81,7 @@ function Page({ d }: { d: Fpga }) {
       <section className="hero fpga-hero">
         <div className="wrap hero-grid">
           <div>
-            <p className="eyebrow">Hardware bench · v3.3 · {d.date}</p>
+            <p className="eyebrow">Hardware bench · v3.4 · {d.date}</p>
             <h1>On the <em>bench</em></h1>
             <p className="claim">The chip's RTL on an FPGA, driven pin for pin by the bring-up script it was written
               for. {d.verdict === "PASSED" ? "Every stage passes." : unc.length && ok + unc.length === d.firmware.length
@@ -89,7 +89,7 @@ function Page({ d }: { d: Fpga }) {
                   "an unfinished bench program with no timing certificate, is the one stage 5 refuses to pass."
                 : "See the results below."}</p>
             <p className="lede">A Raspberry Pi Pico W plays the Tiny Tapeout demo board and a Sipeed Tang Primer 25K
-              plays the chip. Version 3.3 of the RTL, the Verilog hardened for silicon as version 3.4 less its two fixes, runs through
+              plays the chip. Version 3.4 of the RTL, the Verilog hardened for silicon, runs through
               six bring-up stages and all {d.firmware.length} firmware runs, each compared with the reference
               model.</p>
             <div className="facts">
@@ -207,7 +207,7 @@ function Page({ d }: { d: Fpga }) {
           <div className="cols" style={{ marginTop: "3rem" }}>
             <div className="prose">
               <h3>One design, two forms</h3>
-              <p>The RTL as a GW5A bitstream (version 3.3) and as the IHP SG13CMOS5L layout (3.4). The FPGA column counts each block
+              <p>The RTL as a GW5A bitstream and as the IHP SG13CMOS5L layout, both version 3.4. The FPGA column counts each block
                 with its boundaries kept ({n(d.hierarchy.total.lut4)} LUT4 in all); the bitstream itself, flattened
                 and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off version 3.4 layout, which adds the two fixes of 3.4 to the bench's 3.3.</p>
               <p>A full gate-level drawing of either is a wall of boxes: tens of thousands of cells. The die views on
@@ -534,7 +534,7 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <p className="note" style={{ marginTop: "1.5rem" }}>Low speed (1.5 Mb/s) is what keyboards and mice use;
             full speed has not been tried. VID:PID 1209:0001 is the pid.codes test ID. The runs above are version
-            3.1's; rerun on version 3.3, the result was the same. The circuit, the log and the
+            3.1's; rerun on version 3.3, unlogged, the result was the same. The circuit, the log and the
             commands are in <a href={`${REPO}/tree/master/fpga/tangprimer25k#usb-keyboard-2026-11-22`}>fpga/tangprimer25k</a>.</p>
         </div>
       </section>
@@ -544,7 +544,7 @@ function Page({ d }: { d: Fpga }) {
       <section id="doom">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">DOOM · version 3.1, 2026-11-23 · rerun on version 3.3</p>
+            <p className="eyebrow">DOOM · version 3.4, 2026-12-03 · first on version 3.1, 2026-11-23</p>
             <h2>DOOM, with the chip as its input/output processor</h2>
             <p className="lede">A Pico W runs the shareware DOOM and sends every frame and every sound to the chip as words
               on the host link. One context streams the frames to an OLED over I2C, a second plays the sound as PWM into a
@@ -554,9 +554,9 @@ function Page({ d }: { d: Fpga }) {
               compute, from MS-DOS PCs to lab-grown neurons. Once the bench worked, the chip had to have its turn.</em></p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
-            <div><b>0 of 523,797</b><span>words lost on the host link in a three-minute run</span></div>
+            <div><b>0 of 557,287</b><span>sound words lost on the host link in a three-minute run, and 0 of 2,488 frames</span></div>
             <div><b>12.4</b><span>frames a second on the 128×64 panel, 1,025 bytes each at 400 kHz</span></div>
-            <div><b>11,040</b><span>samples a second played by <code>pwm_audio</code>, 8 bits on an 88 kHz carrier</span></div>
+            <div><b>11,023</b><span>samples a second played by <code>pwm_audio</code> (2,268 ticks each at 25 MHz), 8 bits on an 88 kHz carrier</span></div>
             <div><b>3.0×</b><span>the link's measured capacity over what the game needs at full speed</span></div>
           </div>
           <div className="cols">
@@ -602,7 +602,7 @@ function Page({ d }: { d: Fpga }) {
       <section id="refuse" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Refusal · version 3.1, 2026-11-24 · 3.2, 2026-11-27 · 3.3, 2026-11-29</p>
+            <p className="eyebrow">Refusal · version 3.1, 2026-11-24 · 3.2, 2026-11-27 · 3.3, 2026-11-29 · 3.4, 2026-12-03</p>
             <h2>Asked for the impossible, the chip refuses where it was foretold</h2>
             <p className="lede">Every other run on this bench is a program that works. Here two programs ask for what
               the chip must not do: a UART whose bit is five ticks long, so its second edge cannot be queued before its
@@ -639,7 +639,7 @@ function Page({ d }: { d: Fpga }) {
       <section id="learn">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Learning · version 3.1, 2026-11-24 · 3.2, 2026-11-27 · 3.3, 2026-11-29</p>
+            <p className="eyebrow">Learning · version 3.1, 2026-11-24 · 3.2, 2026-11-27 · 3.3, 2026-11-29 · 3.4, 2026-12-03</p>
             <h2>A remote it was never programmed for, learned from its own capture</h2>
             <p className="lede">The Pico plays the frames of a PT2262 433 MHz socket remote, from a sigrok recording,
               onto one of the chip's pins. The chip never sees the file, only the pin: its capture unit records the
@@ -663,7 +663,7 @@ function Page({ d }: { d: Fpga }) {
               <p><strong>Sent and judged.</strong> The transmitter sends the new address twice, as a remote repeats its
                 frames, and the Pico times every mark on the pin. The chip starts a frame 2.6 µs after it takes the word,
                 before MicroPython can start timing, so the judge reads the second frame, which the learned model
-                decodes as the address sent. The first run, with one frame, timed 24 of 25 marks, and the judge rightly
+                decodes as the address sent, and on version 3.4 rc-switch, a decoder written by other people, too. The first run, with one frame, timed 24 of 25 marks, and the judge rightly
                 read nothing. Log, capture and generated programs:
                 <a href={`${REPO}/tree/master/fpga/tangprimer25k#learned-on-the-bench`}> fpga/tangprimer25k</a>.</p>
             </div>
@@ -683,7 +683,7 @@ function Page({ d }: { d: Fpga }) {
               second Pico as a two-channel logic analyser, which for M-Bus the Pico W joins as the bus master.</p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
-            <div><b>94 of 94</b><span>bring-up bundles matching the model and their certificates, the eight among them</span></div>
+            <div><b>94 of 94</b><span>bring-up bundles passing within their certificates, the eight among them; on version 3.4 all eight match the model (three by replay)</span></div>
             <div><b>7 of 7</b><span>captured programs passed their judges: the simulator, the protocol's limits, and sigrok where it can</span></div>
             <div><b>0</b><span>controls passed: each judge refused the same capture with one pulse inverted</span></div>
             <div><b>22.0</b><span>bit times from each M-Bus telegram to the slave's reply, live with the Pico W as master</span></div>

@@ -146,7 +146,10 @@ replay.
 - **Formal.** Proved properties: capture never writes outside its region, the staging
   buffer never holds more than two records, and records are generated only during a run.
   Cover goals reach capture overflow, a full region, a ring wrap, and a drain together
-  with a new record while two are staged.
+  with a new record while two are staged. Since version 3.4 the capture records (C5 to
+  C13), the tape path, read-back included (Y1 to Y9), and the digest (DG1 to DG3) are also
+  proved against models written from the specification
+  ([04-VERIFICATION](04-VERIFICATION.md)).
 - **Mutation.** Mutants of the digest, the tape port, the LDT write-back, GETI's wait and
   the capture rules are killed by the suites ([04-VERIFICATION](04-VERIFICATION.md)).
 - **Record and replay** (`sw/tests/test_tape_replay.py`). A UART capture replays with

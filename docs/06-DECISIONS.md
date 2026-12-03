@@ -1016,7 +1016,8 @@ memory than the chip has, so it runs on a host and the chip makes its signals
 portable DOOM and sending frames through the Pico, or the Pico W itself running rp2040-doom.
 The Pico was chosen, because then the bench is self-contained and the chip serves the same
 small host it serves in bring-up; its 264 KB of RAM was the risk, and on the bench the game's
-memory zone never had less than 23,944 bytes free. The keyboard and mouse come from a window
+memory zone never had less than 24,236 bytes free (the low-water mark in the logs of the
+version 3.1 and 3.4 runs). The keyboard and mouse come from a window
 on the laptop over USB serial to the Pico. Reading them through the chip would have needed a
 keyboard and mouse that speak to its pins and a context free to serve them, and all four
 contexts already make the picture and the sound or watch them.
@@ -1028,8 +1029,8 @@ arrive. A word that is late holds SCL low, which only lengthens a low phase (I2C
 maximum), so a slow host costs time and never an edge. The host feeds every context the same
 way: one STATUS read, then at most one word to each context with room, because a mailbox
 holds two words, STATUS shows only whether it is full, and a push into a full mailbox is
-lost. A lost word would raise the host error flag; in the bench run, 523,797 words went over
-the link and none was lost.
+lost. A lost word would raise the host error flag; in the version 3.4 bench run, 557,287 words went
+over the link and none was lost (523,797 on version 3.1).
 
 ## Measured and rejected
 

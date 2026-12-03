@@ -116,4 +116,6 @@ the game with the same Python model that checks VGA Pong. The tests cover:
 
 The tests run with shorter steps than the chip uses, so a run takes seconds; the pictures
 are the same. On the FPGA bench, the game was played on the chip's RTL by hand, through
-the title screen, games to ten points, the winner screen and Esc.
+the title screen, games to ten points, the winner screen and Esc, first on version 3 and
+again on version 3.4 on 3 December 2026
+([the run](../fpga/tangprimer25k/results/2026-12-03/RUNLOG.md)).

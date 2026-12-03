@@ -12,7 +12,7 @@ alternatives that were measured and rejected, are in [06-DECISIONS](06-DECISIONS
 ## What limits this layout
 
 The die is larger than the design needs: the standard cells and the two memories fill
-64.4% of the core. The limit is wiring, not area. A Tiny Tapeout block in
+64.8% of the core. The limit is wiring, not area. A Tiny Tapeout block in
 this process has four signal layers below the top metal. Of Metal2 to Metal4 only Metal3
 runs horizontally, and Metal1, the other horizontal layer, is shared with the cells' own
 pins and power rails ([routing](#routing)). On a die more than twice as wide as it
@@ -87,8 +87,8 @@ so it was removed (D-61).
   non-default routing rule for clock nets: with one subtree per clock gate, double
   spacing would cost more routing than it saves. Each leaf buffer is sized for the load it
   actually drives, which makes most leaves 1× buffers where the tool's default picked 8×.
-  That cut the clock tree's power by 6.6% and leaves 9 fanout flags, all at the roots of
-  gated clocks (Sign-off results, below).
+  That cut the clock tree's power by 6.6% and left 9 fanout flags in version 3.2 (17 in
+  version 3.4), all at the roots of gated clocks (Sign-off results, below).
 
 ## Routing
 
@@ -170,9 +170,9 @@ flip-flop separately.
 
 ## Sign-off results
 
-The figures are for version 3.4, from the local harden of commit `2ba49c9` with
+The figures are for version 3.4, from the local harden of commit `bbe63a8` with
 [`scripts/local-harden.sh`](../scripts/local-harden.sh), the flow CI's harden runs (the CI
-harden of the release commit: PENDING-CI). Version 3.4 is version 3.3 with the line unit's
+harden of `2267b0e`, run 47016971906, which has the same `src/`, produced the same netlist). Version 3.4 is version 3.3 with the line unit's
 receive fix, which costs one flip-flop (D-80), and the host's refusal of a whole frame, about
 40 cells (D-82); the wider non-interference proof (D-81) changes no RTL. The figures in
 brackets are version 3.3's.
@@ -180,7 +180,7 @@ brackets are version 3.3's.
 | Aspect | Result |
 | --- | --- |
 | Die | 1724.16 × 710.64 µm, 8 × 4 tiles; core area 1,208,170 µm² |
-| Standard cells | 39,699 (593,194 µm²; 39,638), of which 5,621 flip-flops, latches and clock-gate latches (2,837, 2,656 and 128; 3.3: 2,835 flip-flops), and 88 buffers before the memories' inputs |
+| Standard cells | 39,699 (593,194 µm²; 39,638), of which 5,621 flip-flops, latches and clock-gate latches (2,837, 2,656 and 128; 3.3: 2,835 flip-flops: the receive fix, D-80, adds one register, and synthesis one more), and 88 buffers before the memories' inputs |
 | Macros | `RM_IHPSG13_1P_1024x32_c2_bm_bist` (program store) and `RM_IHPSG13_1P_256x32_c2_bm_bist` (tape), 189,671 µm² together |
 | Utilisation | 64.8% (64.5%) |
 | Clock | Placed, routed and signed off at 20 ns: rated up to 50 MHz, 25 MHz by default (D-5) |
@@ -194,9 +194,9 @@ brackets are version 3.3's.
 | Antenna | 0 violations (54 diodes: 23 inserted after global routing, 31 after detailed routing; 3.3: 62) |
 | IR drop | 0.29 mV worst, at 20 ns (0.25 mV) |
 | Power | 3.02 mW (the flow's estimate at 20 ns, typical corner; version 3.3 3.08 mW, 3.2 2.99 mW, 3.1 7.36 mW); workload measurements in [15-POWER](15-POWER.md) |
-| Precheck | The `ttihp27a` shuttle's precheck passes, every row (run locally on this layout with [`scripts/local-precheck.sh`](../scripts/local-precheck.sh); CI's precheck job: PENDING-CI) |
+| Precheck | The `ttihp27a` shuttle's precheck passes, every row (run locally on this layout with [`scripts/local-precheck.sh`](../scripts/local-precheck.sh); CI's precheck on `2267b0e`, run 47016971906, passes every row too) |
 | Gate level | The 9 firmware tests through the pins pass on this netlist, and the 12 chip tests pass with SDF timing at 20 ns at all three corners; Icarus leaves out two interconnect delays of 3 ps, the wires into the output pins `uo_out[3]` and `uo_out[5]` (five of 3 to 6 ps on 3.3; [24-TOOL-BUGS](24-TOOL-BUGS.md#sdf-annotation-in-icarus-verilog-13)). As a control, the digest test on the slow-corner SDF at 8 ns fails (the I/O pins go unknown before the program halts), so the delays are live; at 12 ns it still passed on version 3.2, as on version 2, because the simulation exercises only this program's paths and lets the latches borrow time freely, where timing analysis is worst-case. The netlist is proved equivalent to the RTL ([04-VERIFICATION](04-VERIFICATION.md#rtl-to-netlist-equivalence)) |
-| Reproduction | The local harden's netlist has SHA-256 `944a77f442b08c67…` (the CI harden of the release commit: PENDING-CI); version 3.3's (`c7710a8f6e276158…`) was the same from its CI harden of `798c8b7` and the local one, and version 3.2's (`90aa97b297b9515a…`) was the same from both of its CI hardens (`50d1b52` and `1d644e8`) and the local one |
+| Reproduction | The local harden's netlist has SHA-256 `944a77f442b08c67…` (the CI harden of `2267b0e`, run 47016971906, the same, bit for bit); version 3.3's (`c7710a8f6e276158…`) was the same from its CI harden of `798c8b7` and the local one, and version 3.2's (`90aa97b297b9515a…`) was the same from both of its CI hardens (`50d1b52` and `1d644e8`) and the local one |
 
 The corners are `nom_slow_1p08V_125C`, `nom_typ_1p20V_25C` and `nom_fast_1p32V_m40C`.
 
@@ -204,8 +204,9 @@ The corners are `nom_slow_1p08V_125C`, `nom_typ_1p20V_25C` and `nom_fast_1p32V_m
 
 [`scripts/frequency-headroom.sh`](../scripts/frequency-headroom.sh) runs static timing
 analysis on a finished layout with its extracted parasitics, shortening the clock period
-(and the I/O delays with it) until setup fails, latch inputs included. It gives the
-fastest clock each corner supports:
+(and the I/O delays with it) until setup fails, latch inputs included. It checks the periods
+it is given, by default a step either side of version 3.4's limits; another layout needs its
+own points. It gives the fastest clock each corner supports:
 
 | Corner | Shortest passing period | Clock | Fails at | Version 3.3 | Version 3.2 | Version 3.1 | Version 3.0 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -234,7 +235,8 @@ tick length as a constant (`CLK_KHZ` in the timing tables, and the tick counts i
 hand-written programs), so a different board clock needs rebuilt firmware, not a new chip.
 The Tiny Tapeout demo board should run the chip at exactly 50 MHz, which its microcontroller
 (an RP2350 on the current ttDBv3, an RP2040 on earlier boards) makes without jitter
-(100 MHz divided by 2), or 25 MHz; a clock made with a fractional divider
+(100 MHz divided by 2), or 25 or 33 MHz (100 divided by 4, 132 divided by 4); a clock made
+with a fractional divider
 jitters, and a short cycle could fall below the 20 ns the layout is signed off at.
 
 These figures cover the design inside its tiles. The Tiny Tapeout multiplexer and the pads

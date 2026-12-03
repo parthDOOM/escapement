@@ -29,20 +29,27 @@ check, each able to catch what the others miss:
 | Continuous integration | Every check above reruns on each change it depends on | `.github/workflows`, [results page](https://parthdoom.github.io/escapement/#results) |
 
 The numbers in this chapter come from the version 3.4 chain unless a section says otherwise:
-every check CI runs, run one after another on the laptop on commit `2ba49c9`, the merged
-version 3.4, with the proof tasks changed after it run again on the release commit
-(continuous integration on the release commit: PENDING-CI). The checks the chain does not run,
+every check CI runs, run one after another on the laptop on commit `bbe63a8`, the merged
+version 3.4, with the proof tasks changed after it run again on a later commit, `77dc7c0`
+([the chain's record](../asic/reports/v3.4-chain.md): every step, every proof task and planted
+bug with its result and time, the layout's metrics and the power reports; continuous
+integration on `2267b0e` and `27b6e49`, which have the same `src/`: the formal workflow
+(run 47016971952: the core proof, the bounded check, formal-v2 and the planted bugs), the
+harden with its precheck, equivalence and gate-level tests (run 47016971906), the tests
+(run 47017328160: lint and 1,876 software tests passed, 5 skipped), the firmware mutants
+(run 47016971992) passed; the RTL mutants (run 47017327949) were still running, 40 of
+their 42 jobs passed). The checks the chain does not run,
 because they belong to CI or to the bench (mutation testing, the outside judges, the planted
 firmware bugs, the held-out round and the pad audit), give the final CI runs on version 3.3
 (commit `798c8b7`), and the rows below say so. The final runs at a glance:
 
 | Check | Result |
 | --- | --- |
-| Formal proofs | 146 of 146 tasks pass, the proof of all 55 instructions against the specification among them; 168 planted bugs each make their proof fail |
+| Formal proofs | 146 of 146 tasks pass, the proof of all 55 instructions against the specification among them; 169 planted bugs each make their proof fail |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | Lockstep co-simulation | 191 random programs, 100 corner programs and 84 firmware cases: no difference, and the instruction checker satisfied on every commit (on two builds of the RTL in CI on version 3.3) |
 | Timing certificates | 90 of 90 programs certified, 103 checked lines and none possible, unknown or refused; on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
-| Mutation testing (3.3) | 1,039 planted RTL faults: 925 caught, 54 proved harmless, 60 argued harmless, none surviving |
+| Mutation testing (3.3) | 1,039 planted RTL faults: 925 caught, 54 proved harmless, 60 excluded with an argument (two of the arguments wrong, found by the 3.4 audit and now caught by a test), none surviving |
 | Outside judges (3.3) | decoders written by other people agree with all 80 of the 90 programs they can read (the other ten have no outside decoder or nothing for one to read); every control fails |
 | Planted firmware bugs (3.3) | 823 timing bugs in 87 programs: 196 refuted with a reproducer, 23 not proven, 604 certified, none certified that can fault |
 | Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
@@ -174,14 +181,14 @@ another part proves.
 | T4 | What the receiver does with a decoded bit before it stores it: destuffing and the sync hunt. Once a run has reached N bits (N 1s, or with `any` N equal bits), the next bit must be the stuff bit (0, or the run's complement): it is dropped and the run goes on as in transmission, or it is a stuffing violation, which ends the receive with cause VIOL or, with `diff`, notes STUFF and stops storing. In the hunt, a 1 ends the sync pattern (with the cell decoder, a 1 after a decoded 1) and is not stored. A second reference model, written from §6.6 alone before the RTL was read (`formal/esc_line_rx_ref.v`), takes T3's sample and decoded bit and must agree with the unit, at every sample, on which bits are stored and which are violations, and on the hunt | k-induction (`esc_line.sby kind`, with T3) |
 | T5 | The bits a receive stores and its tape writes: bit `count` of the buffer word in the order `lsb` gives, the count, and every write. A word is handed over when its 32nd bit arrives and written to T[a + count/32 − 1] in the owner's first commit cycle after that bit; at the end a word still waiting is written first, in the first owner commit cycle after e, then the part word in the owner's next commit cycle, to T[a + ⌊(count − 1)/32⌋]; the limit `L_max` ends the receive (FULL). The unit's tape write strobe, address and word must equal the model's in every cycle, and so must its count | k-induction (`esc_line.sby kind`) |
 | T6 | A receive's CRC and its end: the CRC register from its start value at t0, with each stored bit after the header a CRC bit; the end edge (a violation or the limit without `diff`, the end of SE0 or s + 255 with it, silence with the cell decoder or the external clock), the cause (OK, VIOL, SE0, STUFF, FULL, NOSYNC) and count, and mode RX until the last write | k-induction (`esc_line.sby kind`) |
-| T7–T9 | The CONFIG and CRC jobs, against a reference model of §6.6 written from the specification alone (`formal/esc_line_job_ref.v`), fed the job commits, the tape words the unit read and the owner's pins: the owner, mode CFG, a CONFIG's reads and its completion (T7); the faults, the configuration in force, the claimed pins, the completion's pin writes, the CRC register and the status (T8); and a CRC job's reads, its CRC register, its end and its wire-flag result (T9) | k-induction and bounded from reset, with T1–T6 (`esc_line.sby` kind and bmc) |
+| T7–T9 | The CONFIG and CRC jobs, against a reference model of §6.6 written from the specification text (`formal/esc_line_job_ref.v`; its header records that its author had read `src/esc_line.v` for T4–T6 the day before, and wrote it from the specification before reopening the job logic), fed the job commits, the tape words the unit read and the owner's pins: the owner, mode CFG, a CONFIG's reads and its completion (T7); the faults, the configuration in force, the claimed pins, the completion's pin writes, the CRC register and the status (T8); and a CRC job's reads, its CRC register, its end and its wire-flag result (T9) | k-induction and bounded from reset, with T1–T6 (`esc_line.sby` kind and bmc) |
 | T1 | Every timed transmit boundary, of bits and of cells, falls on the tick §6.6 gives it and on no other: the first at the LINE entry's retirement edge d with α = 0, and each next one at B + `P_int` + carry with α' = (α + `P_frac`) mod 256, so B_k = d + k·`P_int` + ⌊k·`P_frac`/256⌋. A reference model counts ticks itself and keeps the next boundary as a tick; the unit counts `el` up from 1 and carries the fraction in `acc` and `ext` | k-induction (`esc_line.sby kind`, with L2) |
 | G1–G3 | A clock-gated register bank equals a flip-flop with an enable at every instant; the gated clock is never high while the clock is low, and rises only on a clock edge | k-induction, with an unconstrained clock |
 | G4–G5 | A latch bank equals a flip-flop with an enable at every instant, because its input is always the value registered at the write edge | k-induction and PDR (below) |
 | S1 | The configuration the core runs with (enabled contexts, entry points, pin ownership, open-drain pins, pin banks) never changes during a run | PDR, on the host interface |
 | C6 | A program word written during a run (live reload) reaches the store intact and never meets a running context's fetch, and a free slot comes within four cycles | induction and PDR (below) |
 | Y1–Y9 | The tape memory path, against a model of the specification's four users of its one port (`formal/esc_tape_ref.v`), following one address, any address, and its word: every read of it, by an LDT, the line unit or the host, returns the last value written (Y1); no write is lost or reordered, and the port serves one user per cycle (Y2); every access the specification makes is the port's access in the same cycle, and nothing else writes (Y3); a user denied the port waits as the specification says: a capture drain exactly as §6.5 decides, an owner's LDT or STT only in its line unit's access cycles, a host write only while stopped and a host read only where `tape_busy` is low (Y4); `tape_busy` is the set §10 lists (Y5); the line unit's accesses fall in its owner's commit cycles (Y6), with a lemma that a CONFIG or CRC job keeps the slot of the LINE that started it (Y7); the host takes the fetched word in the cycle after its grant and holds it otherwise (Y8); and the memory macro, around the vendor's model, returns the word last written (Y9) | k-induction (`esc_core.sby tape`, k = 4, seconds; every other assertion assumed), PDR on the host side (`esc_host.sby tape`), bounded for the macro (`esc_tape_macro.sby bmc`, 10 cycles, a few minutes); covers `tape_cover` (to depth 12; a received word written to the tracked address is left to the induction and the line unit's covers, since a 32-bit receive takes hundreds of cycles) and `esc_tape_macro.sby cover` |
-| X1–X10 | The host interface against a reference model of the host protocol (`formal/esc_host_ref.v`), written from [12-HOST-PROTOCOL](12-HOST-PROTOCOL.md) alone before the RTL was read, and bound beside it with every SPI pin and every core-side input free: MISO wherever the protocol defines it, in every cycle the host may sample it (X1); start and stop (X2); a context's stop and start (X3); the interrupt clear (X4); the mailbox push with its word, and the pop (X5); the tape acknowledge (X6); every program store write, with its page, address and word (X7); every tape write (X8); the configuration at the start edge and through the run (X9); and how long a live word waits (X10). A refused command's frame does nothing more (D-82) | k-induction (`formal/esc_host_check.sby kind`, depth 3, about 20 s, in `make formal-props`), with the pins held to the host timing of 12-HOST-PROTOCOL as written; beside it two covers, `cover_spec` (a run starts, and X1 compares a MISO bit, at that timing) and `cover` (every strobe and write reached). The planted bugs (`make formal-teeth`) run against PDR tasks `x1` to `x10`, one property each, which shorten the SCK phases to reach long frames sooner (two clocks for `x1`, one for the others). The timing rules are lower bounds, so with shorter phases a host may still hold one for four clocks and X1's window still opens; `kind` also passes with one-clock phases |
+| X1–X10 | The host interface against a reference model of the host protocol (`formal/esc_host_ref.v`), written from [12-HOST-PROTOCOL](12-HOST-PROTOCOL.md) alone before the RTL was read, then changed in seven places the protocol left open (timing and ambiguities), which it settles as the RTL has them (M1–M7, each marked in the file), with the two places where the RTL differed from the protocol's text as parameters (H1, H2; the proof runs with both at the protocol as it now reads), and bound beside it with every SPI pin and every core-side input free: MISO wherever the protocol defines it, in every cycle the host may sample it (X1); start and stop (X2); a context's stop and start (X3); the interrupt clear (X4); the mailbox push with its word, and the pop (X5); the tape acknowledge (X6); every program store write, with its page, address and word (X7); every tape write (X8); the configuration at the start edge and through the run (X9); and how long a live word waits (X10). A refused command's frame does nothing more (D-82) | k-induction (`formal/esc_host_check.sby kind`, depth 3, about 20 s, in `make formal-props`), with the pins held to the host timing of 12-HOST-PROTOCOL as written; beside it two covers, `cover_spec` (a run starts, and X1 compares a MISO bit, at that timing) and `cover` (every strobe and write reached). The planted bugs (`make formal-teeth`) run against PDR tasks `x1` to `x10`, one property each, which shorten the SCK phases to reach long frames sooner (two clocks for `x1`, one for the others). The timing rules are lower bounds, so with shorter phases a host may still hold one for four clocks and X1's window still opens; `kind` also passes with one-clock phases |
 | NI | Two chips that differ in every command and program word aimed at other contexts give context j the same commits, state and pins | k-induction with an invariant, and bounded from reset (below) |
 | M1–M7 | The bus monitor's counts never wrap, a rule write that keeps the rules changes none, its record holds until a start or a clear, a violation with no record yet is recorded, and its latch banks hold what was written | k-induction (`formal/esc_mon.sby`) |
 | M8–M13 | The bus monitor against a reference model of §6.7 (`formal/esc_mon_ref.v`), written from the specification alone and run beside the unit on the same inputs, every input free. At every cycle after a start: each pin's rise and fall, from `psync` against its value in the cycle before at every edge, and each rule's from-edge and to-edge, pins 13 to 15 never having one (M8); the early and late rules against MIN and MAX, MIN = 0 or MAX = 0 turning its check off (M9); each rule's state: armed with `cnt` = 1 on a from-edge, disarmed on a to-edge or a late violation, otherwise counting up to 65,535, 0 at a write, and an enabled rule's pins, edges and limits as last written (M10); each `nv` counting exactly its rule's violations, saturating at 255, and 0 after a clear even when a violation meets it (M11); the record: valid from the first violation until a start or a clear, a clear winning at its own edge, with the lowest violating rule, its kind, its `cnt` and `now` during the violation's cycle (M12); and GETM's two words (M13). The core gives the unit `run` without the stop edge and keeps the record's tick; the proof restates that register as the core loads it | k-induction (`formal/esc_mon.sby`, with M1–M7; 4 s) |
@@ -266,7 +273,14 @@ word last written there is the tape path's proof (Y1–Y9).
 The proof is by k-induction (`sby -f esc_core.sby isa`, depth 4). It assumes the design's
 other properties, each proved by its own task, so the induction starts only from states
 those proofs allow. A bug that breaks one of them is caught by that property's proof
-rather than this one, and two of the planted bugs below are scored that way. The retry
+rather than this one, and two of the planted bugs below are scored that way. Two states
+the checker skips rest on such proofs: a commit with a late head or with more than four
+queued events, which P2 and the FIFO's bound exclude, and, before version 3.4, a mailbox
+instruction seen with a mailbox count of 3. Nothing proved that count unreachable until an
+outside review found the gap; `src/esc_ctx.v` now asserts that neither mailbox ever holds
+more than two words (its own group in the core's PDR task, proved in seconds; a planted bug
+that lets a host push into a full mailbox breaks it), and the checker no longer skips such
+states, so the four mailbox instructions are checked in every state the proofs allow. The retry
 grid spans four ticks, so it has a deeper induction of its own (`isa_grid`, depth 8),
 which assumes the rest of the checker; the `isa` task proves the rest without the grid, so
 nothing is assumed in a circle. A cover task (`isa_cover`) reaches each of the checker's
@@ -511,8 +525,12 @@ another context (the reloaded one, before or after, included) can reach that uni
 or MON, one that writes a page another
 running context fetches from, its partner's page included when it spans, and one where the
 reloaded context, before or after, can write the tape (STT, CAPT or LINE) while another
-running context can read it (LDT). Tape addresses come from registers, so that last check is
-by instruction, not by address, and refuses some reloads that would be safe. This proof shaped version 3 directly: with a bus
+running context can read it (LDT, or the line unit: a CONFIG reads its configuration words,
+a SEND or a CRC job the words it streams), and one where the reloaded context owns a bank A
+pin while another running context reads pins (GETP, WAITP, SAMPLE, EXPECT, a line-unit
+reception, or the monitor from either bank): a bank A pin is bidirectional, so its drive is
+every bank A context's input. Tape addresses and pin masks come from registers, so those
+checks are by instruction, not by address or pin, and refuse some reloads that would be safe. This proof shaped version 3 directly: with a bus
 monitor that any context could read, the induction failed, and the monitor was given an
 owner ([bus monitor](22-BUS-MONITOR.md)). Span widened what j fetches: a spanning j reads its
 partner's page whenever its program counter's bit 8 is set. The invariant that ties each of
@@ -577,11 +595,15 @@ hold vacuously, and its cover would fail.
 **Planted bugs.** `formal/teeth.sh` (`make formal-teeth`) plants known bugs, one at a time,
 in a copy of `src/`, and runs the proof that must catch each. A planted bug counts only if
 its edit applied exactly once and the proof fails. The ISA proof's seventy-six are listed with
-it [above](#what-each-instruction-does). In the version 3.4 chain all 168 bite: those
-seventy-six and the ninety-two below, among them the host interface's sixteen (X1 to X10), the
+it [above](#what-each-instruction-does). All 169 bite: those seventy-six and the
+ninety-three below (in the version 3.4 chain the non-interference one, `ni-units`, ran as
+its own step before it joined `teeth.sh`; [the chain's record](../asic/reports/v3.4-chain.md)
+lists every one with its result), among them the host interface's sixteen (X1 to X10), the
 monitor's fourteen (M1, M3, M7 to M15), the line unit's CONFIG and CRC jobs (T7 to T9), the
 tape path's four (Y3, Y4, Y8), the digest's eleven (DG1, DG2) and the capture unit's nine (C5
-to C13):
+to C13). Three of them (`m-own-read`, `t5-wait` and `ni-units`) are scored on an induction
+step that no longer closes, not on a counterexample from reset: they show that the proof
+depends on what the bug breaks, not that the bug can be reached from reset.
 
 | Planted bug | Proof | Caught |
 | --- | --- | --- |
@@ -694,7 +716,7 @@ not finish in two hours and P3's ran past the three-hour limit on a CI runner.
 
 In CI, on 4-vCPU runners, the 47 core tasks and the 32 other proofs and covers, the
 instruction proof among them, pass in one job; on version 3.3, with 46 and 19, it took 3 hours
-56 minutes (`798c8b7`). In the version 3.4 chain on the laptop the 47 core tasks took 77
+56 minutes (master `c064c22`, run 46333134687). In the version 3.4 chain on the laptop the 47 core tasks took 77
 minutes three at a time, beside the planted bugs (R2's task, which ran past the chain's
 one-hour limit there, proved alone in 21 minutes), and the chain tree's 24 other proofs and
 covers 89 minutes one after another. The bounded check from reset, split into 55 tasks
@@ -705,8 +727,8 @@ third job runs the twelve proofs of `make formal-v2`: the tripwire, the line uni
 capture unit from reset, non-interference by induction and from reset for both of its scopes
 (D-81), and the tape macro, the tape path, the digest and the monitor from reset. On version
 3.3 that job also ran the planted bugs, and with its four proofs then took 4 hours 12 minutes
-of its 5-hour limit, so version 3.4's 168 run in two jobs of their own, every other tooth each
-(`TEETH_SHARD`); in the chain they took 63 minutes on four workers, 3.96 hours added up. T4 to T6 made the line unit's proof longer: locally, on the laptop, `esc_line.sby
+of its 5-hour limit, so version 3.4's 169 run in two jobs of their own, every other tooth each
+(`TEETH_SHARD`); in the chain the 168 then in `teeth.sh` took 63 minutes on four workers, 3.96 hours added up. T4 to T6 made the line unit's proof longer: locally, on the laptop, `esc_line.sby
 kind` takes 493 s (141 s with T1 to T3 alone), its bounded check to depth 40 takes 1,037 s
 (584 s), and the seventeen bounded line unit teeth take 453 s (191 s for the twelve before
 them), with `t5-wait`'s induction 16 s more. With T7 to T9, in the version 3.4 chain
@@ -719,7 +741,8 @@ minutes on one core for version 1.3.
 The proofs above are about the RTL, but the chip is built from the netlist that synthesis,
 placement and routing produce. `make equiv` proves that the two are the same machine: the
 signed-off netlist of version 3.4 (SHA-256 `944a77f442b08c67…`, from the local harden of
-`2ba49c9`; CI: PENDING-CI) is sequentially equivalent to the RTL in `src/` for every input
+`bbe63a8`, and bit for bit the same from the CI harden of `2267b0e`, run 47016971906, where
+the check also passes, in 13.7 s and 356 s) is sequentially equivalent to the RTL in `src/` for every input
 sequence after reset; so were version 3.3's (`c7710a8f6e276158…`, the same from its CI harden
 and the local one), in CI and locally, and version 3.2's (`90aa97b297b9515a…`).
 
@@ -746,6 +769,10 @@ recoding was the whole cause. The proof therefore takes two steps:
    (the same miter at module level: 22 outputs, 156 bits; 10 s);
 2. the netlist is sequentially equivalent to the RTL with that `esc_line` in place
    (337 bits; 294 s).
+
+Those times are version 3.1's. On version 3.3, in CI, the two steps took 15.5 s and 451 s;
+in the version 3.4 chain the whole check took 4 minutes 47 seconds, its first step closed
+by interpolation in under a second.
 
 A module that is equivalent at every output from reset, for every input sequence, changes
 nothing around it (every flip-flop and latch bank resets asynchronously, so nothing it
@@ -899,8 +926,9 @@ The other 70 are written by hand, each aimed at one feature:
   dropped polynomial term in the digest, a missing GETI wait, broken tape forwarding,
   capture rule changes and clock-gate enable errors.
 
-**Result: 1,039 mutants, none surviving (CI, commit `798c8b7`, run 46235138844).** One mutant
-there outlasted every test and its equivalence proof's 30 minutes: `p1_fq`'s reset value, which
+**Result: 1,039 mutants, none surviving (CI, master `c064c22`, run 46333134727).** On the
+commit before it, `798c8b7` (run 46235138844, the same `src/`), one mutant outlasted every
+test and its equivalence proof's 30 minutes: `p1_fq`'s reset value, which
 is read only when `p1_hit` is set, and `p1_hit` resets to 0. It is excluded with that argument,
 and the run's results were reconciled with it (`run_mutants.py --recheck`).
 
@@ -1183,7 +1211,10 @@ with nothing on the Pmods. That is the environment in which bring-up stage 5 che
 bounds on the chip and writes `proof.json` ([bring-up](16-BRING-UP.md#stage-5-firmware-digests)).
 There, of 103 contexts in 90 programs, 79 queue events; 49 measure exactly their bound and
 none is below it. The other 30 are looser (`i2c_ctrl` 33 against 2, for example), because
-the inputs that produce the worst case, such as a device on the bus, are absent.
+the inputs that produce the worst case, such as a device on the bus, are absent. The chip on
+the FPGA bench gives the same counts: in the version 3.4 bring-up of 3 December
+(`fpga/tangprimer25k/results/2026-12-03/proof.json`, with `westminster` from its own run),
+79 of the 103 contexts queue events, 49 measure exactly their bound and none is below it.
 
 **Certificates compose.** Each context issues in barrel slots fixed by the configuration,
 so another context can reach it only through data: pins, tape and mailboxes, which escert
@@ -1462,7 +1493,9 @@ the model's interface (its pins, parameters and the checks it makes), and withou
 the firmware, the tests or the notes ([its brief](../heldout/BRIEFS.md)); simulator tests against it, each with negative controls (25 planted
 variants, all caught); a certificate; the lockstep co-simulation; an outside judge where
 sigrok has a decoder (six of eight); and the FPGA bench, where bring-up ran 94 of 94
-bundles and seven programs were judged from a logic analyser's capture in up to three ways, against
+bundles without a fault (on version 3.1; three of the eight, `spdif_tx`, `ps2_host` and
+`mbus_slave`, were then compared only on their first fault, and match the model in full
+since version 3.4's replay check) and seven programs were judged from a logic analyser's capture in up to three ways, against
 the simulator, against the protocol's limits and by sigrok where a decoder can judge a run
 with no device, each with a control that must fail; the M-Bus slave ran live, with the Pico W
 as its master. The eighth, the 1553B
@@ -1825,9 +1858,10 @@ and the SDF-annotated runs replay the chip tests with those delays.
   bus) the stretch never outlasted the controller's own low time; its Fast-mode margin is
   measured against our controller model only.
 - **Replay** covers one 2^24-tick epoch (0.67 s at 25 MHz).
-- **The hardware bench is an FPGA.** The runs on real pins are on an FPGA bench (all 90
-  programs matching the model and their certificates, the 16-second `westminster` chime in
-  a run of its own; two programs `escert` refutes are refused there where it and the model
+- **The hardware bench is an FPGA.** The runs on real pins are on an FPGA bench (on version
+  3.4 all 90 programs matching the model and their certificates, 21 of them judged after the
+  run by replaying the chip's record on the model, the 16-second `westminster` chime in a
+  run of its own; two programs `escert` refutes are refused there where it and the model
   said, with no late or unowned edge reaching a pin; [the bench](../fpga/tangprimer25k/README.md)).
   The FPGA has plain flip-flops where the layout has clock gates and latch banks, and block
   RAM where it has the SRAM macros; those parts stay covered by the gate-level suites and
@@ -1836,9 +1870,10 @@ and the SDF-annotated runs replay the chip tests with those delays.
 ## In CI
 
 Every check above runs on GitHub Actions whenever something it depends on changes, except
-four that are run locally: lint, the bring-up script on the chip RTL (`make bringup-test`),
+three that are run locally: the bring-up script on the chip RTL (`make bringup-test`),
 the firmware through the pins on the gate-level netlist (`make gl-pin-test`) and the
-SDF-annotated chip tests. The host, core unit and bus monitor suites run in CI as part of
+SDF-annotated chip tests. Lint (Verilator, every warning, and ruff) runs in CI on every
+change, as the test workflow's first job. The host, core unit and bus monitor suites run in CI as part of
 the mutation workflow's baseline. The
 [results page](https://parthdoom.github.io/escapement/#results) shows the latest run of each
 workflow on master, with its commit and log, failures included.

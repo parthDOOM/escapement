@@ -153,7 +153,7 @@ The RP2040 has 264 KB of RAM, and rp2040-doom uses most of it: two 320×168 fram
 (107,520 bytes, so one can be drawn while the other is shown) and a zone of memory for the
 level's data. The console adds its queues, its picture and the USB serial driver. With the
 music synthesiser left out, the zone has about 54 KB, and while a level was played on the
-bench at least 23,944 bytes of it were always free.
+bench at least 24,236 bytes of it were always free (the low-water mark in both logged runs).
 
 ## Changes to rp2040-doom
 
@@ -193,8 +193,8 @@ instead of starting the game.
 ## On the bench
 
 The bench is the one described under [the FPGA bench](../fpga/tangprimer25k/README.md): the
-chip's RTL, version 3.1 (rerun on version 3.3 with the same result; the log and the figures
-here are from the version 3.1 run), built for the Tang Primer 25K, with the Pico W as the host and the
+chip's RTL, version 3.4 on 3 December 2026 (and version 3.1 on 23 November; its figures are in
+brackets), built for the Tang Primer 25K, with the Pico W as the host and the
 chip's 25 MHz clock coming from a Pico pin. The OLED taps the breadboard rows of the wires to `uio[2]`
 (SCL) and `uio[3]` (SDA), and the sound circuit taps the row of `uio[6]`. The Pico leaves its
 own pins on those rows as inputs without pulls.
@@ -202,10 +202,10 @@ own pins on those rows as inputs without pulls.
 | Measure | Result |
 | --- | --- |
 | Picture | 12.4 frames a second on the panel; every transaction acknowledged |
-| Sound | 11,040 samples a second played; the Pico, sampling the pin, sees the 88 kHz carrier with its duty moving with the sound |
-| Host link | 2,760 words a second, none lost and none dropped, in a three-minute run: 2,342 frames and 523,797 words |
-| Level | 36 of about 2.1 million samples clipped by the gain of four |
-| Memory | at least 23,944 bytes of the zone always free |
+| Sound | 11,023 samples a second, the rate `pwm_audio`'s timing sets (2,268 ticks a sample at 25 MHz); the Pico, sampling the pin, sees the 88 kHz carrier with its duty moving with the sound |
+| Host link | 2,791 words a second, none lost and none dropped, in a three-minute run: 2,488 frames and 557,287 words (2,760 a second; 2,342 frames and 523,797 words) |
+| Level | 9 samples clipped by the gain of four (36 of about 2.1 million) |
+| Memory | at least 24,236 bytes of the zone always free, in both runs |
 
 The panel's rate is set on the Pico's side, not by the chip: the I2C bus is busy for less
 than a third of each second, and the link carries about a sixth of what it can.

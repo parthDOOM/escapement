@@ -257,7 +257,9 @@ sigrok-dumps recording, into a pin; the chip captured them with its own capture 
 esclearn learned the protocol from that capture, and the transmitter and receiver escgen
 built from it ran on the same chip: the receiver took every frame played to it as its own
 word, and the transmitter sent a word the recording never has, which read back correctly (on
-version 3.1 on 24 November 2026, on version 3.2 on 27 November 2026 and on version 3.3 on 29 November 2026;
+version 3.1 on 24 November 2026, on version 3.2 on 27 November 2026, on version 3.3 on 29 November 2026
+and on version 3.4 on 3 December 2026, where rc-switch, a decoder written by other people, read the
+transmitted word too, so the learned model was not its only judge;
 [the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
 
 ## What it will not do

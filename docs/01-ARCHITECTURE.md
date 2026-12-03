@@ -21,8 +21,9 @@ exact clock tick at which that should happen, and hands the event to a small tim
 The timing unit checks the event at the moment it is handed over. If the event can still
 happen on time, it is **admitted** and is applied on exactly that tick. If it cannot,
 because its tick has already passed or is out of order with the events before it, it is
-**refused**, and the program stops with a fault that names the reason. There is no third
-outcome: an admitted event is never late. This property is proved formally, for every
+**refused**, and the program stops with a fault that names the reason; a whole packet for
+the line unit (SEND) is instead dropped, and the program reads Z = 0 and carries on. Either
+way nothing late reaches a pin: an admitted event is never late. This property is proved formally, for every
 program, in [04-VERIFICATION](04-VERIFICATION.md).
 
 The rest of the chip is built around that one idea. Checking an input, sampling a bit,
@@ -156,7 +157,8 @@ the program has 512 words and runs straight on from word 255 to word 256, and br
 targets reach the whole range. Span is enabled per context and is independent of pair
 mode, so a context can take its partner's page, its slots or both. A context that does not
 span behaves exactly as before, its execution digest included (D-64). `modbus_full`, a
-419-word Modbus RTU device, is the library's spanning program.
+419-word Modbus RTU device, was the first of the library's three spanning programs (the
+held-out round's `mil1553_rt` and `mbus_slave` are the others).
 
 The store is a single-port IHP SRAM macro. It is read only in cycles where a running
 context actually fetches, so it costs no read energy while the contexts wait.
@@ -453,10 +455,13 @@ context can claim them (each belongs to its first user in a run, and no other co
 touch a unit it does not own), j does not use the capture unit (its drain shares the tape
 port with every context's loads and stores), and the global digest and first-fault record
 are not compared. The proof also assumes that no program word is written into a page j
-fetches from. The host software refuses a reload outside this scope: one that changes the
-configuration, writes a page another running context fetches from (its own page, or a
-spanning context's two), or runs beside a context that can reach a capture instruction, or
-that uses the line unit or the monitor while another context can claim it. A program to be reloaded during a run is
+fetches from, and it gives both copies the same pins and tape, so j must read no pin and no
+tape word the reloaded context can change. The host software refuses a reload outside this
+scope: one that changes the configuration, writes a page another running context fetches
+from (its own page, or a spanning context's two), or runs beside a context that can reach a
+capture instruction, that uses the line unit or the monitor while another context can claim
+it, that reads the tape (a load or the line unit) while the reloaded context can write it, or
+that reads pins while the reloaded context owns a bank A pin. A program to be reloaded during a run is
 therefore given a page of its own.
 
 ## Paying only for work
@@ -505,7 +510,10 @@ added the line unit's three receive strobes, the half-tick sampler and the bus t
 monitor. Version 3.1 let a program span two pages, released reset through a two-flip-flop
 synchroniser, and met every electrical rule of the layout. Version 3.2 changed nothing a
 program sees: it clocked only the registers being written and parked waiting contexts, and
-a stopped chip's power fell by 62%. [07-STORY](07-STORY.md) tells this story with the reasons behind each step, and
+a stopped chip's power fell by 62%. Versions 3.3 and 3.4 fixed bugs that proofs against the
+specification found: two decode tests in the line unit too narrow for long strobes and
+streams (3.3), a receive that ended just after a word and lost it, and a refused host
+command that let the rest of its frame through (3.4). [07-STORY](07-STORY.md) tells this story with the reasons behind each step, and
 [06-DECISIONS](06-DECISIONS.md) records every decision and the alternatives that were
 rejected.
 

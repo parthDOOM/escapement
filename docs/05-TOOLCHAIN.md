@@ -53,7 +53,7 @@ commit, which the simulation and equivalence jobs check out directly.
 
 | Workflow | Runs |
 | --- | --- |
-| `test.yaml` | The chip-level cocotb tests on the RTL; then, in a second job, `sw-test`, `cert`, `cosim-parallel`, `proof-table` (on the co-simulation's RTL telemetry) and `pin-test`, and the co-simulation and line unit lockstep again on the standard-cell models |
+| `test.yaml` | Lint (`make lint`, Verilator with every warning, and ruff on the Python tools); the chip-level cocotb tests on the RTL; then, in a second job, the quickstart, the outside judges and the pad audit, `sw-test`, `cert`, `cosim-parallel`, `proof-table` (on the co-simulation's RTL telemetry) and `pin-test`, and the co-simulation and line unit lockstep again on the standard-cell models |
 | `formal.yaml` | Five jobs side by side: the property proofs (`make formal-props`) and the unbounded core proof as parallel PDR tasks (`make formal-pdr`); the bounded core check from reset, one task per assertion group (`make formal-bmc`); the v2 proofs (tripwires, the line unit from reset, non-interference, the tape, digest and monitor from reset: `make formal-v2`); and the teeth in two jobs, every other tooth each (`make formal-teeth` with `TEETH_SHARD=1/2` and `2/2`) |
 | `mutation.yaml` | The mutation campaign in 40 shards dealt by each mutant's measured cost, after a baseline of every suite on the unmutated RTL, with the canaries in a job of their own |
 | `gds.yaml` | The Tiny Tapeout harden (LibreLane), then in the same job the precheck, the gate-level test and the hardened netlist against the RTL of its commit (`formal/equiv.sh`) |
@@ -100,8 +100,8 @@ Detailed routing in OpenROAD gives the same result at any thread count, so a loc
 predicts the CI result, and `ci_budget.py` turns its routing CPU time into an estimate of CI
 wall time. The final netlist of a local harden and of the CI harden can be compared
 directly: for the signed-off version 3.1 layout both had SHA-256 `1342fef1bc2f9f99…`, for
-version 3.2 `90aa97b297b9515a…`, and for version 3.3 both have `c7710a8f6e276158…`; version
-3.4's local harden has `944a77f442b08c67…` (its CI harden: PENDING-CI)
+version 3.2 `90aa97b297b9515a…`, for version 3.3 `c7710a8f6e276158…`, and for version 3.4
+`944a77f442b08c67…` (the CI harden of `2267b0e`, run 47016971906)
 ([03-PHYSICAL-DESIGN](03-PHYSICAL-DESIGN.md#sign-off-results)).
 
 Two defects of the flow's OpenROAD (commit `dcf36133`) show up on this design, and neither

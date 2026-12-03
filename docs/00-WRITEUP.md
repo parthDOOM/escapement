@@ -69,6 +69,9 @@ and, for an EXPECT, only if it comes after the window of the previous EXPECT has
 If any rule fails, the event
 is not queued, the context stops with a fault whose subcode (PAST, ORDER, OWNER, MASK or
 OVERLAP) names the rule, its pins are released, and the other three contexts carry on.
+The one exception is a whole packet for the line unit (SEND, section 5): if it cannot
+start on time it is dropped instead, nothing of it reaches a pin, and the program reads
+Z = 0 and carries on ([11-SEMANTICS](11-SEMANTICS.md) §6.2).
 At the other end of the queue, **retirement** applies the head event on the clock edge
 whose tick equals its deadline. Because admission has already refused anything that could
 not be on time, a head event can never be found past due. The chip still checks for that
@@ -144,8 +147,10 @@ edges. The claim has a stated scope. j may use the line unit and the bus monitor
 only a unit no other context can claim: each belongs to its first user in a run, and
 nothing another context does reaches a unit it does not own. j does not use the capture
 unit, whose drain waits for a tape port that every context's loads and stores take, so
-what it shows depends on the others' timing. And no program word is written into a page j
-fetches from: its own page, and its partner's when j spans. The hardware does not enforce
+what it shows depends on the others' timing. No program word is written into a page j
+fetches from: its own page, and its partner's when j spans. And both copies see the same
+pins and the same tape, so j reads no pin and no tape word the reloaded context can change:
+a bank A pin is bidirectional, so one context's drive is another's input. The hardware does not enforce
 this scope; the host software does. Its reload planner (`plan_reload` in
 `sw/eschost/live.py`) refuses any reload outside it: one that changes the configuration,
 pairing and span included; one beside a context that can reach a capture instruction, or
@@ -154,9 +159,14 @@ after included, can claim it; and one that writes a page another running context
 from, its partner's page included when it spans. A program to be reloaded
 during a run is therefore given a page of its own. The proof gives both copies the same tape
 read data, so the planner also refuses a reload in which the reloaded context, before or
-after, can write the tape while another running context can read it. Tape addresses come
-from registers, so that check is by instruction, not by address, and refuses some reloads
-that would be safe.
+after, can write the tape while another running context can read it, with a load or through
+the line unit, which reads its configuration and the words it sends from the tape; and the
+same pins, so it refuses a reload of a context that owns a bank A pin beside a context that
+reads pins (an input instruction, a line-unit reception or the monitor). Tape addresses and
+pin masks come from registers, so those checks are by instruction, not by address or pin,
+and refuse some reloads that would be safe. (Version 3.4's first planner counted only loads
+as tape reads and made no pin check; an outside review built a reload it accepted that
+changed a running WS2812 program's colours.)
 
 ## 4. Work that firmware cannot do bit by bit
 
@@ -223,7 +233,8 @@ context faults or is stopped, and a retiring DRIVE sets the registers of the pin
 at that same edge, apart from a pin the line unit claims or writes then, which the
 specification orders after a DRIVE. A packet is carried the same way: its LINE entry
 retires only from the line unit's owner, so the unit starts on that edge, and a reference
-model that knows only the specification's bit timing shows that every boundary of the
+model that knows only the specification's bit timing (written beside the RTL, inside
+`src/esc_line.v`, but sharing none of its logic) shows that every boundary of the
 packet's bits and cells falls on the tick the specification gives it and on no other. The
 same model goes on to what is sent: at every boundary the unit writes exactly the levels
 the specification gives, from the configuration words, the stream words it read and its
@@ -234,7 +245,11 @@ the sync hunt, the stored bits and tape writes, the CRC and the end of the recei
 same approach covers the two other interfaces whose behaviour the specification defines
 cycle by cycle: the bus timing monitor is compared in every cycle with a model of its
 specification, and the host interface with a model of the host protocol, written from the
-protocol document alone, at every point the chip or the host can observe.
+protocol document alone before the interface's RTL was read, at every point the chip or
+the host can observe. Seven points the document left open, timing among them, were then
+settled as the RTL has them, each marked in the model; the two places where the RTL
+differed from the document's text are switches, and the proof runs with both as the
+document now reads.
 Every property and its method is listed in
 [04-VERIFICATION](04-VERIFICATION.md#formal-proofs). Around it sit the other properties the guarantee needs, among them that an
 open-drain pin is never driven high, a faulted context drives none of its pins, a live
@@ -280,7 +295,7 @@ this way.
 Every proof runs in continuous integration on each change it depends on, and planted
 faults show that the proofs can fail, since a proof that passes whatever the design does
 proves nothing. In the final run, version 3.4's chain, all 146 proof tasks pass, and each of
-168 planted bugs makes its proof fail.
+169 planted bugs makes its proof fail.
 
 ## 6. Checking the checks
 
@@ -292,8 +307,8 @@ cycle, in a normative specification ([11-SEMANTICS](11-SEMANTICS.md)), and imple
 twice: in the RTL and in a Python instruction-set simulator that shares nothing with it but
 the instruction encodings, so the two cannot agree on a bug through shared code. A
 co-simulation runs both side by side and compares every commit, register, pin, queue and
-memory on every tick. In the final run it compared 191 random programs and 84
-firmware cases, each against independent bus models, on both the behavioural RTL and the
+memory on every tick. In the final run it compared 191 random programs, 100 programs aimed
+at the specification's corners and 84 firmware cases, each against independent bus models, on both the behavioural RTL and the
 standard-cell build, and found no difference. The instruction checker of section 5 runs
 inside it as a third opinion on every commit, written from the specification by itself.
 
@@ -307,7 +322,10 @@ comparison rather than replacing it, and it is what a run on a board can be chec
 analysis over every path of a firmware and proves a lower bound on how early each event is
 queued before its deadline. A program whose contexts are all certified can never be refused
 at admission, under any of its five rules, for any input and with no assumption about the
-timing of the devices it talks to, provided that `escert`'s analysis is sound. That has no
+timing of the devices it talks to, provided that `escert`'s analysis is sound; a SEND it
+cannot prove admitted is reported as MAY DROP in the certificate, and seven programs have
+one (the packet is then dropped, never late: `can_tx_lu`, `eth_tx`, `udp_tx`, `spi_tx`,
+`ws2812_lu`, `spdif_tx` and `usb_hid`). That has no
 formal proof. Planted bugs and the leads the chip measures test it without proving it, and
 the held-out round found a gap in it, a line-unit configuration it never checked
 (section 10). It analyses each context alone, as the barrel allows: a commit moves time by
@@ -340,13 +358,17 @@ tests do not notice is a hole in the tests, to be closed with a new test, proved
 no output, or excluded with a written argument. The final campaign planted 1,039 faults:
 925 were caught by a test, 54 were proved to change no output, and 60 are excluded, most
 of them reset or start values that nothing reads before they are reloaded. None survives.
+Version 3.4's audit of the 60 found two of the arguments wrong, tie-offs of the SRAM macros'
+delay pins that no suite checked, and a new test now catches both.
 
 **Real devices as oracles.** Models written from datasheets can share a misreading with the
 firmware they test, so recordings of real hardware, from a USB Power Delivery charger to a
 model railway's command station, serve as oracles too. They found a UART receiver that lost
-a byte sent straight after a stop bit at 460,800 baud, an I2C EEPROM program that faulted
-below 20 MHz, and monitor intervals one tick short in both the RTL and the simulator. All
-three are fixed, and each has a test that fails on the old code.
+a byte sent straight after a stop bit at 460,800 baud and an I2C EEPROM program that faulted
+below 20 MHz. A test that judged I2C timing from the waveform itself, not from the model,
+found monitor intervals one tick short in both the RTL and the simulator, which lockstep
+comparison cannot see because the two agreed. All three are fixed, and each has a test that
+fails on the old code.
 
 **Outside judges.** For every program whose protocol someone else's software can read,
 that software reads the pins of its simulated run and must decode what the test asked for:
@@ -368,9 +390,9 @@ in one column on the east side and leaves the logic a single rectangle.
 The layout is signed off at 20 ns at all three corners, so the chip is rated for clocks up
 to 50 MHz. The slow corner passes setup down to 17.4 ns, and the worst hold slack, at the
 fast corner, is +0.128 ns. Every electrical rule is met at every corner, LVS, DRC and
-antenna checks are clean and the shuttle's precheck passes; for version 3.3 the CI harden
-and the local one produced the same netlist bit for bit (version 3.4's CI harden:
-PENDING-CI).
+antenna checks are clean and the shuttle's precheck passes; for versions 3.3 and 3.4 the CI
+harden and the local one produced the same netlist bit for bit (version 3.4's on `2267b0e`,
+run 47016971906).
 
 Power follows one rule: pay only for work. A register that is not being written does not
 see the clock, most of the large banks are latches, 44% smaller in area than flip-flops,
@@ -397,19 +419,23 @@ prediction and the certificate.
 
 ![The bench: a Raspberry Pi Pico W wired to a Sipeed Tang Primer 25K Dock](img/bench-setup.jpg)
 
-The chip's RTL, the same Verilog that is hardened for silicon, runs all 90 programs, and
-every one matches the reference model and stays within its timing certificate: all but the
-16-second `westminster` chime on version 3.1, all 90 on version 3.2, the chime in a run of
-its own ([its run](../fpga/tangprimer25k/results/2026-11-28-westminster/README.md)), and all 90
-again on version 3.3 ([the run](../fpga/tangprimer25k/README.md#result-2026-11-29-version-33);
-[the bench](https://parthdoom.github.io/escapement/fpga/)). Version 3.4 changes 3.3 only by two
-fixes, in cases that no bench program and not the shipped host software reach (D-80, D-82); its
-bitstream is built, and the bench results here are version 3.3's.
+Version 3.4's RTL, the same Verilog that is hardened for silicon, runs all 90 programs, and
+every one matches the reference model and stays within its timing certificate, in two runs
+on 3 December 2026 ([the run](../fpga/tangprimer25k/README.md#result-2026-12-03-version-34);
+[the bench](https://parthdoom.github.io/escapement/fpga/)). 68 match by the digest the board
+predicts and checks, and `westminster`, a 16-second chime, in a run of its own. The other 21
+neither halt nor settle into a pattern the board can hold: the board runs each for 40 ms,
+stops it and records its digest, state, registers, pins and first fault, and the laptop
+replays the model to the point where its digest is the chip's and finds the whole record
+equal there ([bring-up](16-BRING-UP.md#2-build-the-bundles-on-the-pc)). On versions 3.1 to
+3.3 the board judged those 21 only by their first fault, so the earlier runs showed 69
+programs matching the model and 21 running without a fault within their certificates.
 
-Version 3.1's bitstream talks 10BASE-T Ethernet with a laptop through resistors, capacitors and
-a patch cable cut open at one end: `eth_tx` sent 20 of 20 frames intact, `eth_rx` received
-the laptop's own traffic with a good check sequence on every frame, and `eth_trx` answered
-its pings, with the Pico as the IP stack
+Versions 3 and 3.1 talk 10BASE-T Ethernet with a laptop through resistors, capacitors and
+a patch cable cut open at one end: on version 3.1 `eth_tx` sent 20 of 20 frames intact;
+`eth_rx` received 20 of 20 of the laptop's own frames with a good check sequence on version
+3, and on version 3.1 25 of 25 with the receive threshold's bias at 1.12 V (fewer at a lower
+bias: 41 of 47 at 1.04 V, 13 of 38 at 0.93 V); and `eth_trx` answered its pings, with the Pico as the IP stack
 ([the Ethernet bench](../fpga/tangprimer25k/README.md#ethernet-10base-t-2026-11-16)).
 
 The chip also debugged a real RP2040 over Serial Wire Debug, with sigrok's `swd` decoder
@@ -417,9 +443,9 @@ seeing every access in a third-party analyser's recording exactly as the chip re
 ([the SWD bench](../fpga/tangprimer25k/README.md#swd-the-chip-debugs-an-rp2040-2026-11-17)),
 and, through two resistors, `usb_hid` enumerated on a laptop's USB port and typed the
 number it was given, six runs out of six, on version 3.1
-([the USB bench](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22)). The keyboard and
-the DOOM console below were rerun on version 3.3 with the same result; the logs are from the
-version 3.1 runs.
+([the USB bench](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22)). The keyboard was
+rerun on version 3.3 with the same result, unlogged; its log is from the version 3.1 run. The
+DOOM console below ran on version 3.1 and again, logged, on version 3.4.
 
 The refusal has run on real pins too: two programs that `escert` refutes, one with an edge
 due before it can be queued and one driving a pin it does not own, were refused at the
@@ -435,7 +461,8 @@ messages in that protocol, such as a button the remote never sent. The same tabl
 receiver, which reads frames that were never recorded, and a recording that fits no model
 is refused with the reason ([20-LEARN](20-LEARN.md)). On the bench the chip learned a 433 MHz
 socket remote this way from its own capture of the remote's recorded frames, which the
-Pico played into a pin, then sent an address the remote never had
+Pico played into a pin, then sent an address the remote never had, which rc-switch, a decoder
+written by other people, read back from the pin on version 3.4
 ([the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
 
 **Pong, on two screens.** Two contexts generate VGA at 640 × 480 and 60 Hz: one makes
@@ -451,14 +478,16 @@ the tape ([23-OLED-PONG](23-OLED-PONG.md)).
 **DOOM, with the chip as its input/output processor.** A Raspberry Pi Pico W runs the
 shareware DOOM and hands every frame and sound to the chip over the host link. One context
 streams the frames to the OLED over I2C, a second plays the sound as pulse-width modulation,
-a third checks the I2C bus and a fourth can record the sound pin. In a three-minute run
-523,797 words went over the link with none lost. It needed two pieces of firmware and no
+a third checks the I2C bus and a fourth can record the sound pin. In a three-minute run on
+version 3.4, 557,287 sound words and 2,488 frames went over the link with none lost or
+dropped (523,797 and 2,342 on version 3.1). It needed two pieces of firmware and no
 hardware ([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)).
 
 ![DOOM on the OLED, the chip's RTL on the FPGA bench driving it](img/doom-console.jpg)
 
-**Protocols without new hardware.** Version 3's hardware was complete on 14 November 2026.
-Since then OLED Pong with its I2C burst writer, the DOOM console's sound player and nine more protocols have been
+**Protocols without new hardware.** Version 3's hardware was complete on 14 November 2026;
+the versions since have fixed bugs, added span and cut power, but added no protocol
+hardware. Since then OLED Pong with its I2C burst writer, the DOOM console's sound player and nine more protocols have been
 added with no hardware change, from an XY2-100 laser-scanner link in four cooperating
 contexts to a FlexRay frame with both of its CRCs computed on the chip. Version 3.1's one
 new capability, span, came for a Modbus device with its whole data model, and every earlier
@@ -532,7 +561,7 @@ of 4,094 or more, or with both-edge decoding after about 2,046 ticks without an 
 an edge there was not taken as a strobe; and with `ext` a 13-bit prefetch test made one
 tape read past the last word of a stream of 8,176 bits or more, which changed no pin but
 could make one load or store of the owner wait. Both tests are wider now, and version 3.3
-is version 3.2 with that fix, hardened again ([04-VERIFICATION](04-VERIFICATION.md#limits),
+is version 3.2 with those two fixes, hardened again ([04-VERIFICATION](04-VERIFICATION.md#limits),
 D-79). Its
 inputs pass through two-flop synchronisers, so an input change reaches the logic two ticks
 after the clock edge that first samples it, and a pulse shorter than a tick may not be
@@ -569,7 +598,7 @@ and can be rerun:
 | --- | --- | --- |
 | No edge is ever late, for every program | the unbounded core proof, one PDR task per assertion group (`formal/esc_core.sby`) | `make formal` |
 | Every instruction does what the specification says | the instruction checker, proved at every commit (`formal/esc_isa_check.v`, `esc_core.sby` isa) | `make formal-props` |
-| The proofs can fail | 168 planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
+| The proofs can fail | 169 planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
 | The signed-off netlist is the design | sequential equivalence of the sign-off netlist and the RTL (`formal/equiv.sh`) | `make equiv` |
 | A program can be swapped beside a running one | the non-interference proof (`formal/esc_ni_ind.sby`) | `make formal-v2` |
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |

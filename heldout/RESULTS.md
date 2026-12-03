@@ -86,7 +86,8 @@ or `SAMPLE` names an absolute deadline tick, and the hardware performs it on exa
 however long the program took to get there; `WAITP`, a wait for a pin pattern with a
 deadline, carried every input timed by its own edges (the 1553B sync, DHT22, PS/2, BiSS-C and
 the M-Bus start bits). Each edge was placed where its specification puts it, and escert proved
-every timed event of every program admitted on time.
+every timed event of every program admitted on time, except the S/PDIF transmitter's per-frame
+SEND, which it reports as MAY DROP (below): a packet that would be dropped, never late.
 
 The resources that ran short were registers and program words, not timing. With four
 registers, the M-Bus slave keeps its state in the tape (a context's 256-word data memory) and
