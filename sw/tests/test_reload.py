@@ -212,10 +212,12 @@ def test_plan_reload_allows_a_unit_no_other_context_can_claim(insn, claim):
     from escasm import paged
     from eschost.live import plan_reload
 
+    # (context 1 drives a bank B pin: a bank A one reads back into the unit's inputs, which
+    # the pin check refuses on its own)
     def image(rival=False, up=24, down=24):
         a = assemble(PA.format(first=f"{insn}\n    ", tail=""))
         b = PB.replace("b:  ADDT", f"b:  {claim}\n    ADDT") if rival else PB
-        return paged({0: a, 1: assemble(b.format(up=up, down=down))})
+        return paged({0: a, 1: assemble(".bank 1\n" + b.format(up=up, down=down))})
 
     assert plan_reload(image(), image(up=56, down=12), 1)
     with pytest.raises(ValueError, match="can claim it"):
@@ -243,6 +245,51 @@ def test_plan_reload_refuses_a_tape_writer_beside_a_tape_reader():
         plan_reload(image(reader=True, writer=True), image(reader=True, up=56, down=12), 1)
     assert plan_reload(image(writer=True), image(writer=True, up=56, down=12), 1)
     assert plan_reload(image(reader=True), image(reader=True, up=56, down=12), 1)
+
+
+@pytest.mark.parametrize("insn", ["SEND r0", "LINE r0"])
+def test_plan_reload_counts_the_line_unit_as_a_tape_reader(insn):
+    """The line unit reads the tape: a CONFIG its configuration words, a SEND or a CRC job the
+    words it streams. So a context that uses it is a tape reader, and a reload that can write
+    the tape beside it is refused (an outside review built one the planner let through, in
+    which ws2812_lu's colours changed)."""
+    from escasm import paged
+    from eschost.live import plan_reload
+
+    def image(writer=False, up=24, down=24):
+        a = assemble(PA.format(first=f"{insn}\n    ", tail=""))
+        b = PB.replace("b:  ADDT", "b:  STT r0, r0, 0\n    ADDT") if writer else PB
+        return paged({0: a, 1: assemble(".bank 1\n" + b.format(up=up, down=down))})
+
+    with pytest.raises(ValueError, match="reads the tape"):
+        plan_reload(image(), image(writer=True, up=56, down=12), 1)
+    assert plan_reload(image(), image(up=56, down=12), 1)
+
+
+@pytest.mark.parametrize("insn", ["GETP r0", "WAITP 1, 1", "SAMPLE 0, 0", "EXPECT 1, 1, 0, 8",
+                                  "MON r0, r1"])
+def test_plan_reload_refuses_a_reader_of_pins_the_reloaded_context_drives(insn):
+    """A bank A pin is bidirectional: one context's drive is every bank A context's input,
+    while the non-interference proof gives both copies the same pins. So a reload of a context
+    that owns a bank A pin is refused beside a context that reads pins; a reloaded context on
+    bank B, whose outputs do not read back, is allowed, and so is a reader on bank B (except
+    the monitor, which can watch any pin)."""
+    from escasm import paged
+    from eschost.live import plan_reload
+
+    def image(b_bank=False, a_bank=False, up=24, down=24):
+        a = assemble((".bank 0\n" if a_bank else "") + PA.format(first=f"{insn}\n    ", tail=""))
+        b = assemble((".bank 1\n" if b_bank else "") + PB.format(up=up, down=down))
+        return paged({0: a, 1: b})
+
+    with pytest.raises(ValueError, match="reads pins"):
+        plan_reload(image(), image(up=56, down=12), 1)
+    assert plan_reload(image(b_bank=True), image(b_bank=True, up=56, down=12), 1)
+    if insn.startswith("MON"):
+        with pytest.raises(ValueError, match="reads pins"):
+            plan_reload(image(a_bank=True), image(a_bank=True, up=56, down=12), 1)
+    else:
+        assert plan_reload(image(a_bank=True), image(a_bank=True, up=56, down=12), 1)
 
 
 class _Live:

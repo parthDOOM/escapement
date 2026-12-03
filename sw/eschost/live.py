@@ -17,10 +17,15 @@ other context or break ctx's own timing:
   timing monitor does so alone: no other context, ctx in its old program or its new one
   included, can reach that unit's claiming instruction (LINE, MON). These are the proof's
   other assumptions (3.4: before, any shared unit was refused);
-- no other enabled context reads the tape (LDT) while ctx, in its old program or its new one,
-  can write it (STT, or a capture or line-unit reception into the tape): the proof gives both
-  copies the same tape read data, so a tape word ctx writes must not be one another context
-  reads. Tape addresses come from registers, so this is checked by instruction, not address;
+- no other enabled context reads the tape (LDT, or through the line unit: a CONFIG reads its
+  configuration words, a SEND or a CRC job streams tape words) while ctx, in its old program
+  or its new one, can write it (STT, or a capture or line-unit reception into the tape): the
+  proof gives both copies the same tape read data, so a tape word ctx writes must not be one
+  another context reads. Tape addresses come from registers, so this is checked by
+  instruction, not address;
+- no other enabled context reads pins (GETP, WAITP, SAMPLE, EXPECT, a line-unit reception,
+  the monitor) that can include a bank A pin ctx owns: a bank A pin reads back what drives
+  it, and the proof gives both copies the same pins;
 
 - escert certifies ctx in `new` (CHECKED): a restarted context sees what a run start shows
   it, so the certificate holds for the reloaded program as it would after START.
@@ -49,6 +54,18 @@ UNITS = {"line unit": (frozenset({"SEND", "LINE", "GETL"}), "LINE"),
 # and the line unit's receiver, which write their records and packets there.
 TAPE_WRITE_OPS = frozenset({"STT", "CAPT", "LINE"})
 
+# The instructions by which a context reads the tape: a load, and the line unit, which reads
+# its configuration (W0 to W4) at a CONFIG and streams tape words for a SEND or a CRC job.
+TAPE_READ_OPS = frozenset({"LDT"}) | UNITS["line unit"][0]
+
+# The instructions by which a context reads its pins: GETP, WAITP, SAMPLE and EXPECT read its
+# bank's inputs, the line unit receives from them, and the bus timing monitor watches any
+# physical pin. A bank A pin is bidirectional, so a pin one context drives is an input every
+# other context on bank A reads back, while the proof gives both copies the same pins
+# (formal/esc_ni_env.v). A bank B pin's output and input are separate package pins.
+MON_OPS = frozenset({"MON"})
+PIN_READ_OPS = frozenset({"GETP", "WAITP", "SAMPLE", "EXPECT", "LINE"}) | MON_OPS
+
 
 def _ops(image, k: int) -> set:
     """The instruction names context k can reach in `image`."""
@@ -75,6 +92,7 @@ def plan_reload(running, new, ctx: int) -> list:
     writes = sorted((_ops(running, ctx) | _ops(new, ctx)) & TAPE_WRITE_OPS)
     all_ops = {m: _ops(running, m) if running.ctx_enable[m] else set() for m in range(4)}
     new_ops = _ops(new, ctx)
+    drives_a = [i for i in range(8) if running.pin_owned[i] and running.pin_owner[i] == ctx]
     for k in range(4):
         if k != ctx and running.ctx_enable[k]:
             # the pages k fetches from: its own, and a spanning k's partner's
@@ -99,10 +117,17 @@ def plan_reload(running, new, ctx: int) -> list:
                 if rivals:
                     raise ValueError(f"context {k} uses the {unit} and context {rivals[0]} can "
                                      f"claim it ({claim}); load() it while stopped")
-            if writes and "LDT" in ops:
-                raise ValueError(f"context {k} reads the tape (LDT) and context {ctx} can write "
-                                 f"it ({', '.join(writes)}), so the reload could change what {k} "
-                                 f"reads; load() it while stopped")
+            reads = sorted(ops & TAPE_READ_OPS)
+            if writes and reads:
+                raise ValueError(f"context {k} reads the tape ({', '.join(reads)}) and context "
+                                 f"{ctx} can write it ({', '.join(writes)}), so the reload could "
+                                 f"change what {k} reads; load() it while stopped")
+            pin_reads = sorted(ops & (PIN_READ_OPS if not running.ctx_bank[k] else MON_OPS))
+            if drives_a and pin_reads:
+                raise ValueError(f"context {k} reads pins ({', '.join(pin_reads)}) and context "
+                                 f"{ctx} drives bank A pins {drives_a}, which read back on the "
+                                 f"chip, so the reload could change what {k} reads; load() it "
+                                 f"while stopped")
     cert = analyse(new, ctx)
     if cert.status != "CHECKED":
         raise ValueError(f"context {ctx} of the new image is not certified: {cert.status}")
