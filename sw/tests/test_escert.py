@@ -412,7 +412,7 @@ def test_many_counted_loops_fall_back_to_coarse_keys_within_the_state_limit(monk
     60,000-state limit that way, where coarse keys certify it; certify() then analyses again
     with coarse keys. escert's later precision (constants every key holds, Z in the coarse
     key) brought the long keys down to 17,143 states; the 3.4 soundness fixes (the receive tail,
-    GETI's edge, eth_tx's length check) raise them to 43,718 and the coarse keys to 11,067,
+    GETI's edge, eth_tx's length checks) raise them to 44,396 and the coarse keys to 11,313,
     so the limit is set to 20,000 here, between the two analyses, to keep the fallback
     exercised on the same program."""
     import escert
@@ -425,8 +425,8 @@ def test_many_counted_loops_fall_back_to_coarse_keys_within_the_state_limit(monk
     (first,) = [escert.analyse(image, k) for k, en in enumerate(image.ctx_enable) if en]
     assert [f.kind for f in first.findings] == ["UNBOUNDED"]
     (c,) = escert.certify(image)
-    assert c.status == "CHECKED" and c.states == 11067, str(c)
-    assert real(image, 0).states == 43718                  # the default limit: long keys
+    assert c.status == "CHECKED" and c.states == 11313, str(c)
+    assert real(image, 0).states == 44396                  # the default limit: long keys
 
 
 LOOP_SEEDS = int(os.environ.get("ESCERT_LOOP_SEEDS", "60"))

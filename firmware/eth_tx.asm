@@ -66,6 +66,8 @@ frame:
     POP   r1                 ; length in bytes
     CMPI  r1, 961            ; over 960 (the buffer): refused, the context stops (HALT) before
     JNC   refuse             ; a store can reach the configurations (escert proves it)
+    CMPI  r1, 1              ; 0: refused too (an empty frame is not a frame)
+    JC    refuse
     MOV   r3, r1
     ADDI  r3, 3
     SHR   r3, 2
@@ -76,7 +78,7 @@ store:
     STT   r2, r0, 0
     ADDI  r0, 1
     CMP   r0, r3
-    JC    store              ; while r0 < the end (a length of 0 stores one word)
+    JC    store              ; while r0 < the end
     MOVI  r0, CFGF
     MOVHI r0, 0x3000
     LINE  r0                 ; CONFIG: frames
@@ -105,4 +107,4 @@ store:
     ADDT  GAP
     JMP   pulse
 refuse:
-    HALT                     ; a length over 960: nothing is sent, the host sees the context halted
+    HALT                     ; a length of 0 or over 960: nothing is sent, the host sees the context halted

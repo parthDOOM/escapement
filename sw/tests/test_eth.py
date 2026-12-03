@@ -7,8 +7,11 @@ from __future__ import annotations
 import zlib
 from pathlib import Path
 
+import pytest
+
 from escasm import assemble
 from esciss import Machine
+from esciss.machine import HALTED
 
 from test_line_ext import TD_N, TD_P, levels, to_bytes
 
@@ -81,3 +84,20 @@ def test_eth_tx_link_pulses_and_a_frame():
     assert after and abs(after[0][0] - t_end - 16 * MS) < 200
     assert all(x[1] == 4 for x in after)
     assert not m.ff.valid
+
+
+@pytest.mark.parametrize("length", [0, 961])
+def test_eth_tx_refuses_a_length_outside_1_to_960(length):
+    """A length of 0 or over 960 (the buffer) halts the context before any store: no frame is
+    sent, the tape keeps the line configurations, and only the link pulse before it is on the pins."""
+    m = Machine(assemble((FW / "eth_tx.asm").read_text(), base_dir=FW))
+    m.run(MS // 10, stop_when_idle=False)                        # the first link pulse
+    tape = list(m.tape)
+    m.host_rx_push(0, length)
+    m.run(1, stop_when_idle=False)
+    m.host_rx_push(0, 0x11223344)                                # a word that must not be stored
+    m.run(40 * MS, stop_when_idle=False)
+    assert m.ctx[0].state == HALTED
+    assert m.tape == tape
+    assert [x[1] for x in pulses(m)] == [4]
+    assert m.host_tx_pop(0) is None and not m.ff.valid
