@@ -402,7 +402,9 @@ every one matches the reference model and stays within its timing certificate: a
 16-second `westminster` chime on version 3.1, all 90 on version 3.2, the chime in a run of
 its own ([its run](../fpga/tangprimer25k/results/2026-11-28-westminster/README.md)), and all 90
 again on version 3.3 ([the run](../fpga/tangprimer25k/README.md#result-2026-11-29-version-33);
-[the bench](https://parthdoom.github.io/escapement/fpga/)).
+[the bench](https://parthdoom.github.io/escapement/fpga/)). Version 3.4 changes 3.3 only by two
+fixes, in cases that no bench program and not the shipped host software reach (D-80, D-82); its
+bitstream is built, and the bench results here are version 3.3's.
 
 Version 3.1's bitstream talks 10BASE-T Ethernet with a laptop through resistors, capacitors and
 a patch cable cut open at one end: `eth_tx` sent 20 of 20 frames intact, `eth_rx` received

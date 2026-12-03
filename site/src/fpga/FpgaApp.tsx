@@ -89,7 +89,7 @@ function Page({ d }: { d: Fpga }) {
                   "an unfinished bench program with no timing certificate, is the one stage 5 refuses to pass."
                 : "See the results below."}</p>
             <p className="lede">A Raspberry Pi Pico W plays the Tiny Tapeout demo board and a Sipeed Tang Primer 25K
-              plays the chip. Version 3.3 of the RTL, the same Verilog that is hardened for silicon, runs through
+              plays the chip. Version 3.3 of the RTL, the Verilog hardened for silicon as version 3.4 less its two fixes, runs through
               six bring-up stages and all {d.firmware.length} firmware runs, each compared with the reference
               model.</p>
             <div className="facts">
@@ -207,9 +207,9 @@ function Page({ d }: { d: Fpga }) {
           <div className="cols" style={{ marginTop: "3rem" }}>
             <div className="prose">
               <h3>One design, two forms</h3>
-              <p>The same RTL as a GW5A bitstream and as the IHP SG13CMOS5L layout. The FPGA column counts each block
+              <p>The RTL as a GW5A bitstream (version 3.3) and as the IHP SG13CMOS5L layout (3.4). The FPGA column counts each block
                 with its boundaries kept ({n(d.hierarchy.total.lut4)} LUT4 in all); the bitstream itself, flattened
-                and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off version 3.3 layout.</p>
+                and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off version 3.4 layout, which adds the two fixes of 3.4 to the bench's 3.3.</p>
               <p>A full gate-level drawing of either is a wall of boxes: tens of thousands of cells. The die views on
                 the <a href="../silicon/">layout page</a> show the real layout down to the transistors.</p>
               <p className="note">nextpnr reports {d.pnr.hold_flags} hold flags, all at block RAM address pins. A lone

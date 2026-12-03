@@ -51,8 +51,8 @@ of its signed-off layout draws 2.15\,mW while sending a UART at 25\,MHz. Ninety 
 USB keyboard and 10BASE-T Ethernet, are written for it and certified; eight of them are
 for protocols drawn at random from a public pool of 24, the draw sealed by a hash
 committed before any was written, and written on the tagged design, and all eight fit.
-Every hardware result here is from an FPGA bench. There version 3.3's RTL, the one
-hardened for silicon, passes all 90 programs through the chip's own bring-up script, and
+Every hardware result here is from an FPGA bench. There version 3.3's RTL, which the
+version hardened for silicon, 3.4, changes only by two fixes, passes all 90 programs through the chip's own bring-up script, and
 version 3.1's answers a laptop's ping over 10BASE-T; versions 3.1 and 3.3 enumerate on its
 USB port as a keyboard and drive the display and sound for DOOM running on its host. Versions 3.1 to 3.3 also
 refuse a late edge and an unowned pin exactly where the certificate checker foretold, and
@@ -795,8 +795,8 @@ FPGA bench & 90 of 90 programs match the model and their certificates (version 3
 
 The design is implemented with LibreLane \cite{librelane}, the successor of OpenLane
 \cite{openlane}, on OpenROAD \cite{openroad}, for Tiny Tapeout's $8\times4$ tile slot on
-IHP SG13CMOS5L \cite{ihppdk}. Table~\ref{tab:silicon} gives the result for version 3.3,
-version 3.2 with the line unit's two fixes, and Fig.~\ref{fig:die} the layout, rendered from the final GDS with KLayout \cite{klayout}.
+IHP SG13CMOS5L \cite{ihppdk}. Table~\ref{tab:silicon} gives the result for version 3.4,
+version 3.3 with the fixes for a receive's last word and a refused host frame, and Fig.~\ref{fig:die} the layout, rendered from the final GDS with KLayout \cite{klayout}.
 
 \begin{table}[t]
 \centering
@@ -905,7 +905,7 @@ banks are latches, 44\% smaller in area than flip-flops, each memory is selected
 that read it, and a context waiting on a \texttt{WAIT} reissues its held instruction instead
 of reading the program store. Table~\ref{tab:power} compares the first netlist with
 version 3.2, both measured after clock-tree synthesis with the wiring estimated from
-placement, as every version was, and gives version 3.3, which keeps 3.2's clock gating, on its
+placement, as every version was, and gives version 3.4, which keeps 3.2's clock gating, on its
 signed-off layout, with the wiring extracted from its routes, at 25\,MHz and at the rated 50\,MHz.
 
 \begin{table}[t]
@@ -958,7 +958,7 @@ tests the link, every memory and every pin, then loads every firmware, runs it, 
 compares the chip's digest, state and measured leads with the model's prediction and the
 certificate.
 
-Version 3.3's RTL, the one hardened for silicon, runs all 90 programs through the bring-up
+Version 3.3's RTL, the hardened version 3.4 without its two fixes, runs all 90 programs through the bring-up
 script, as version 3.2's did, and each matches the model and stays within its timing certificate, three programs
 spanning two pages among them. The longest, a chime of 15.6\,s, 391 million ticks at 25\,MHz, runs
 alone: its bundle keeps only the prediction's halt, since the full prediction runs out of
@@ -1261,7 +1261,8 @@ against a model of their specification (M8--M13), as is what the core hands the 
 (M14, M15). The capture unit's records are proved
 against a model of the specification: what each holds, when it is generated and drained,
 and how the region ends, wraps or overflows (C5, C7--C13). That a word written to the tape
-reads back rests on the memory outside the core. Certificates cover the programs they were
+reads back is proved through the port (Y1--Y8) and, for the memory macro around the vendor's
+model, bounded to 10 cycles (Y9). Certificates cover the programs they were
 computed for, and a program without one is still never late, only possibly refused. The
 FPGA bench tests the design, its firmware and its host interface on real pins; the
 hardened netlist, and the clock gates, latch banks and SRAM macros that the FPGA build
