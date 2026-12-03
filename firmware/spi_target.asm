@@ -9,9 +9,13 @@
 ;   0x02 addr d0 d1 ...  WRITE: each complete byte is stored as it arrives; a byte cut
 ;                        short by CS_n rising is dropped
 ;   anything else        ignored until CS_n rises
-; SPI modes 0 and 3, with nothing to configure: MOSI is read on the rising edge, and the
-; next MISO bit goes out just after it, so MISO is ready for the next rising edge
-; whichever level SCK idles at. Modes 1 and 2 (falling-edge sampling) are not supported.
+; SPI modes 0 and 3 by default, with nothing to configure: MOSI is read on the rising edge,
+; and the next MISO bit goes out just after it, so MISO is ready for the next rising edge
+; whichever level SCK idles at. MODE 1 or 2 (3.4) builds the same target for the falling
+; edge (.if FALL below): the chip has no complement of SCK, so each poll tests SCK and CS_n
+; apart, and the limits are SCK high >= 32 ticks, low >= 24, period >= 76 (3.04 us,
+; 328 kHz at 25 MHz; 73 is the shortest period that passes, with a high of 32 to 35).
+; The default build's image is the same as before MODE existed.
 ;
 ; Timing in ticks, from polls alone, so every limit below scales with the clock (40 ns
 ; ticks at 25 MHz: SCK up to 416 kHz; 20 ns at 50 MHz: 833 kHz). SPI has no clock
@@ -39,6 +43,9 @@
 .default MOSI_PIN, 5
 .default MISO_PIN, 6
 .default CS_PIN,   7
+.default MODE,     0        ; SPI mode: 0 and 3 sample on the rising edge, 1 and 2 on the falling
+.assert (MODE >= 0) & (MODE <= 3), MODE is an SPI mode (0 to 3)
+.equ FALL, (MODE == 1) | (MODE == 2)
 .equ SCK,   1 << SCK_PIN
 .equ MOSI,  1 << MOSI_PIN
 .equ MISO,  1 << MISO_PIN
@@ -78,6 +85,23 @@ selwait:
 
 ; ---- lo poll, slow path (shared): entered with r1 showing SCK or CS_n high. Waits for
 ; SCK low with CS_n low and returns to the hi poll that follows the call.
+.if FALL
+lo_wait:                    ; modes 1 and 2: wait for SCK high
+    TSTI  r1, CS
+    JNZ   deselect
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    lo_wait
+    RET
+hi_wait:                    ; modes 1 and 2: wait for SCK low or CS_n high
+    TSTI  r1, CS
+    JNZ   hi_ret
+    GETP  r1
+    TSTI  r1, SCK
+    JNZ   hi_wait
+hi_ret:
+    RET
+.else
 lo_wait:
     TSTI  r1, CS
     JNZ   deselect
@@ -85,8 +109,24 @@ lo_wait:
     TSTI  r1, SCK | CS
     JNZ   lo_wait
     RET
+.endif
 
 ; ---- command bits 7..1 into r0, until the counter bit reaches bit 7
+.if FALL
+cmd_lo:
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   cmd_hi
+    CALL  lo_wait
+cmd_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    cmd_hi_go
+    CALL  hi_wait
+cmd_hi_go:
+.else
 cmd_lo:
     GETP  r1
     TSTI  r1, SCK | CS
@@ -96,6 +136,7 @@ cmd_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    cmd_hi
+.endif
     TSTI  r1, CS
     JNZ   idle
     SHL   r0, 1
@@ -106,6 +147,21 @@ cmd_0:
     TSTI  r0, 0x80
     JZ    cmd_lo
 ; ---- command bit 0: READ (0x03) and WRITE (0x02) differ only here
+.if FALL
+cmd8_lo:
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   cmd8_hi
+    CALL  lo_wait
+cmd8_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    cmd8_hi_go
+    CALL  hi_wait
+cmd8_hi_go:
+.else
 cmd8_lo:
     GETP  r1
     TSTI  r1, SCK | CS
@@ -115,6 +171,7 @@ cmd8_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    cmd8_hi
+.endif
     TSTI  r1, CS
     JNZ   idle
     TSTI  r1, MOSI
@@ -129,6 +186,21 @@ cmd8_hi:
 ; top before its edge, so the first data bit goes out as soon after it as any other bit.
 ; Bits 7..2 loop; bit 1 is unrolled, so that without its DJNZ the loads and shifts still
 ; reach the next low poll within SCK's shortest low phase (24 ticks)
+.if FALL
+ra_lo:
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   ra_hi
+    CALL  lo_wait
+ra_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    ra_hi_go
+    CALL  hi_wait
+ra_hi_go:
+.else
 ra_lo:
     GETP  r1
     TSTI  r1, SCK | CS
@@ -138,12 +210,28 @@ ra_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    ra_hi
+.endif
     SHL   r0, 1
     TSTI  r1, MOSI
     JZ    ra_0
     ADDI  r0, 2
 ra_0:
     DJNZ  ra_lo
+.if FALL
+ra1_lo:                     ; address bit 1
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   ra1_hi
+    CALL  lo_wait
+ra1_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    ra1_hi_go
+    CALL  hi_wait
+ra1_hi_go:
+.else
 ra1_lo:                     ; address bit 1
     GETP  r1
     TSTI  r1, SCK | CS
@@ -153,6 +241,7 @@ ra1_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    ra1_hi
+.endif
     SHL   r0, 1
     TSTI  r1, MOSI
     JZ    ra1_0
@@ -162,6 +251,21 @@ ra1_0:
     LDT   r3, r0, 1         ; and if it is 1
     SHL   r2, 24
     SHL   r3, 24
+.if FALL
+ra8_lo:
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   ra8_hi
+    CALL  lo_wait
+ra8_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    ra8_hi_go
+    CALL  hi_wait
+ra8_hi_go:
+.else
 ra8_lo:
     GETP  r1
     TSTI  r1, SCK | CS
@@ -171,6 +275,7 @@ ra8_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    ra8_hi
+.endif
     TSTI  r1, MOSI
     JNZ   ra8_1
     LDSH  r2
@@ -191,6 +296,21 @@ ra8_1:
 ; After each rising edge the next bit goes out. The per-byte work (fetch the next byte,
 ; load it, count) is split between the byte's first and last bit, so that neither is
 ; longer than the address bit 0 above.
+.if FALL
+rd_b1:                      ; bit 6 out; fetch the next byte
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   rd_b1_hi
+    CALL  lo_wait
+rd_b1_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    rd_b1_hi_go
+    CALL  hi_wait
+rd_b1_hi_go:
+.else
 rd_b1:                      ; bit 6 out; fetch the next byte
     GETP  r1
     TSTI  r1, SCK | CS
@@ -200,6 +320,7 @@ rd_b1_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    rd_b1_hi
+.endif
     TSTI  r1, CS
     JNZ   deselect
     RDTIME r2
@@ -209,6 +330,21 @@ rd_b1_hi:
     LDT   r3, r0, 1
     SHL   r3, 24
     LDLC  6
+.if FALL
+rd_bit:                     ; bits 5..0 out
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   rd_bit_hi
+    CALL  lo_wait
+rd_bit_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    rd_bit_hi_go
+    CALL  hi_wait
+rd_bit_hi_go:
+.else
 rd_bit:                     ; bits 5..0 out
     GETP  r1
     TSTI  r1, SCK | CS
@@ -218,6 +354,7 @@ rd_bit_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    rd_bit_hi
+.endif
     TSTI  r1, CS
     JNZ   deselect
     RDTIME r2
@@ -225,6 +362,21 @@ rd_bit_hi:
     SETT  r2
     EMITX MISO, MSB, MISO
     DJNZ  rd_bit
+.if FALL
+rd_b8:                      ; bit 7 of the next byte out
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   rd_b8_hi
+    CALL  lo_wait
+rd_b8_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    rd_b8_hi_go
+    CALL  hi_wait
+rd_b8_hi_go:
+.else
 rd_b8:                      ; bit 7 of the next byte out
     GETP  r1
     TSTI  r1, SCK | CS
@@ -234,6 +386,7 @@ rd_b8_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    rd_b8_hi
+.endif
     TSTI  r1, CS
     JNZ   deselect
     LDSH  r3
@@ -249,6 +402,21 @@ write:
     CMPI  r0, 0x80 | (WRITE >> 1)
     JNZ   main
     LDLC  8
+.if FALL
+wa_lo:
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   wa_hi
+    CALL  lo_wait
+wa_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    wa_hi_go
+    CALL  hi_wait
+wa_hi_go:
+.else
 wa_lo:
     GETP  r1
     TSTI  r1, SCK | CS
@@ -258,6 +426,7 @@ wa_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    wa_hi
+.endif
     TSTI  r1, CS
     JNZ   idle
     SHL   r0, 1
@@ -267,6 +436,21 @@ wa_hi:
 wa_0:
     DJNZ  wa_lo
     JMP   wd_b1
+.if FALL
+wd_b8:                      ; data bit 0: store the byte, unless CS_n cut it short
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   wd_b8_hi
+    CALL  lo_wait
+wd_b8_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    wd_b8_hi_go
+    CALL  hi_wait
+wd_b8_hi_go:
+.else
 wd_b8:                      ; data bit 0: store the byte, unless CS_n cut it short
     GETP  r1
     TSTI  r1, SCK | CS
@@ -276,6 +460,7 @@ wd_b8_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    wd_b8_hi
+.endif
     TSTI  r1, CS
     JNZ   idle
     SHL   r2, 1
@@ -285,6 +470,21 @@ wd_b8_hi:
 wd_b8_0:
     STT   r2, r0, 0
     ADDI  r0, 1
+.if FALL
+wd_b1:                      ; data bit 7 starts a new byte
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   wd_b1_hi
+    CALL  lo_wait
+wd_b1_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    wd_b1_hi_go
+    CALL  hi_wait
+wd_b1_hi_go:
+.else
 wd_b1:                      ; data bit 7 starts a new byte
     GETP  r1
     TSTI  r1, SCK | CS
@@ -294,6 +494,7 @@ wd_b1_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    wd_b1_hi
+.endif
     TSTI  r1, CS
     JNZ   idle
     MOVI  r2, 0
@@ -302,6 +503,21 @@ wd_b1_hi:
     ADDI  r2, 1
 wd_b1_0:
     LDLC  6
+.if FALL
+wd_bit:                     ; data bits 6..1
+    GETP  r1
+    TSTI  r1, CS
+    JNZ   deselect
+    TSTI  r1, SCK
+    JNZ   wd_bit_hi
+    CALL  lo_wait
+wd_bit_hi:
+    GETP  r1
+    TSTI  r1, SCK
+    JZ    wd_bit_hi_go
+    CALL  hi_wait
+wd_bit_hi_go:
+.else
 wd_bit:                     ; data bits 6..1
     GETP  r1
     TSTI  r1, SCK | CS
@@ -311,6 +527,7 @@ wd_bit_hi:
     GETP  r1
     TSTI  r1, SCK | CS
     JZ    wd_bit_hi
+.endif
     TSTI  r1, CS
     JNZ   idle
     SHL   r2, 1

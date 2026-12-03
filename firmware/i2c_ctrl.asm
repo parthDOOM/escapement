@@ -1,4 +1,5 @@
-; I2C controller, Fast-mode (fSCL <= 400 kHz at any CLK_KHZ from 23 MHz), with clock stretching.
+; I2C controller, Fast-mode (fSCL <= 400 kHz at any CLK_KHZ from 23 MHz) by default, or
+; Standard-mode (fSCL <= 100 kHz) with I2C_KHZ 100, with clock stretching.
 ; Context 0, SCL = pin 2, SDA = pin 3, both open-drain (value 1 = release, 0 = drive low).
 ;
 ; Host protocol (mailboxes): POP a command word, PUSH one result word per command.
@@ -12,6 +13,11 @@
 ;   SCL falls at F; SDA changes at F+T_DAT (10: tHD;DAT 400 ns, tSU;DAT 1.04 us);
 ;   SCL released at F+T_LOW (36: tLOW 1.44 us >= 1.3 us); the high phase is measured
 ;   from the *observed* SCL rise (stretch-safe), >= T_HI (20: tHIGH 0.8 us >= 0.6 us).
+;   Standard-mode (I2C_KHZ 100) uses the same timeline with UM10204's Standard-mode limits
+;   and the same margins: tLOW 5.0 us >= 4.7, tHIGH, tSU;STA and tSU;STO 4.8 us >= 4.7 and
+;   4.0, tHD;STA 4.4 us >= 4.0, tBUF 5.0 us >= 4.7, period >= 10 us, SDA still changed
+;   400 ns after SCL falls (tSU;DAT 4.6 us >= 250 ns), read bits sampled 3.2 us into a
+;   4.8 us high phase.
 ;   Seeing the rise and scheduling the fall adds at least 7 ticks, so the period is at
 ;   least T_LOW + T_HI + 7 (63 at 25 MHz): T_LOW is lengthened where needed to keep that
 ;   at 2.5 us or more (fSCL <= 400 kHz) at any clock, since 7 ticks is less time at a
@@ -35,16 +41,22 @@
 .equ SDA,     1 << SDA_PIN
 .equ BOTH,    SCL | SDA
 .default CLK_KHZ, 25000
-.assert CLK_KHZ >= 23000, Fast-mode at 400 kHz needs about 23 MHz (escert certifies it from 22917 kHz)
-.equ T_DAT,   (400 * CLK_KHZ + 999999) // 1000000     ; 400 ns
-.equ T_HI,    (800 * CLK_KHZ + 999999) // 1000000     ; 0.8 us
-.equ T_LOW0,  (1440 * CLK_KHZ + 999999) // 1000000    ; 1.44 us
-.equ T_PER,   (2500 * CLK_KHZ + 999999) // 1000000    ; 2.5 us: 400 kHz
+.default I2C_KHZ, 400      ; 400: Fast-mode; 100: Standard-mode
+.assert (I2C_KHZ == 400) | (I2C_KHZ == 100), I2C_KHZ is 400 (Fast-mode) or 100 (Standard-mode)
+.equ SM, I2C_KHZ == 100
+.assert SM | (CLK_KHZ >= 23000), Fast-mode at 400 kHz needs about 23 MHz (escert certifies it from 22917 kHz)
+.assert (SM == 0) | (CLK_KHZ >= 5700), Standard-mode needs about 5.7 MHz (escert certifies it from 5626 kHz)
+.equ T_DAT0,  (400 * CLK_KHZ + 999999) // 1000000     ; 400 ns
+.equ T_DAT,   T_DAT0 + (5 - T_DAT0) * (T_DAT0 < 5)     ; at least 5 ticks: the 4 instructions
+                                                       ; from RDTIME to the EMITX after a re-anchor
+.equ T_HI,    ((800 + 4000 * SM) * CLK_KHZ + 999999) // 1000000     ; 0.8 us (4.8)
+.equ T_LOW0,  ((1440 + 3560 * SM) * CLK_KHZ + 999999) // 1000000    ; 1.44 us (5.0)
+.equ T_PER,   ((2500 + 7500 * SM) * CLK_KHZ + 999999) // 1000000    ; 2.5 us: 400 kHz (10 us: 100 kHz)
 .equ T_LOW,   T_LOW0 + (T_PER - T_HI - 7 - T_LOW0) * (T_PER - T_HI - 7 > T_LOW0)
-.equ T_HDSTA, (800 * CLK_KHZ + 999999) // 1000000     ; tHD;STA 0.8 us
-.equ T_BUF,   (1600 * CLK_KHZ + 999999) // 1000000    ; tBUF 1.6 us
-.equ T_SMP,   (640 * CLK_KHZ + 999999) // 1000000     ; read sample, 0.64 us into the high phase
-.equ T_RHI,   (960 * CLK_KHZ + 999999) // 1000000     ; read high phase 0.96 us
+.equ T_HDSTA, ((800 + 3600 * SM) * CLK_KHZ + 999999) // 1000000     ; tHD;STA 0.8 us (4.4)
+.equ T_BUF,   ((1600 + 3400 * SM) * CLK_KHZ + 999999) // 1000000    ; tBUF 1.6 us (5.0)
+.equ T_SMP,   ((640 + 2560 * SM) * CLK_KHZ + 999999) // 1000000     ; read sample, 0.64 us into the high phase (3.2)
+.equ T_RHI,   ((960 + 3840 * SM) * CLK_KHZ + 999999) // 1000000     ; read high phase 0.96 us (4.8)
 .equ TO,      100 * CLK_KHZ // 1000                   ; 100 us stretch/stuck timeout
 .equ RA,      12             ; re-anchor offset (instruction time, in ticks)
 

@@ -70,6 +70,47 @@ def test_i2c_fast_mode_write_then_read(stretch):
     assert m.dbg_read(0, 14) >> 31 == 0
 
 
+def i2c_standard_image(i2c_khz=100):
+    from escasm import assemble
+    return assemble(f'.equ i2c_ctrl.I2C_KHZ, {i2c_khz}\n.include "i2c_ctrl.asm"\n', base_dir=FW)
+
+
+def i2c_standard_run(image, stretch=0):
+    from esciss import Machine
+    target = I2cTarget(scl=2, sda=3, addr7=0x42, regs={5: 0x00, 6: 0x5C}, mode="standard",
+                       tick_ns=TICK_NS, stretch_ticks=stretch)
+    gap = 14000 + 40 * stretch
+    script = HostScript([(50, 0, i2c_cmd(0x42, 5, 0xA5, write=True)),
+                         (50 + gap, 0, i2c_cmd(0x42, 5, read=True)),
+                         (50 + 2 * gap, 0, i2c_cmd(0x42, 6, read=True))], drain=[0], poll=500)
+    board = Board(target, script)
+    m = Machine(image, board=board)
+    script.machine = m
+    m.run(50 + 3 * gap + 2000, stop_when_idle=False)
+    return m, board, target, script
+
+
+@pytest.mark.parametrize("stretch", [0, 400])
+def test_i2c_standard_mode_write_then_read(stretch):
+    """I2C_KHZ 100: the same controller with UM10204's Standard-mode limits, judged by the
+    target model's Standard-mode checker (tLOW >= 4.7 us, tHIGH >= 4.0 us, tSU;STA >= 4.7 us,
+    tHD;STA and tSU;STO >= 4.0 us, tBUF >= 4.7 us, tSU;DAT >= 250 ns, fSCL <= 100 kHz)."""
+    m, board, target, script = i2c_standard_run(i2c_standard_image(), stretch)
+    results = script.received[0]
+    assert results == [0x0000, 0x00A5, 0x005C], [hex(r) if r is not None else r for r in results]
+    assert target.regs[5] == 0xA5
+    assert not board.errors(), board.errors()
+    assert min(scl_periods(board, 2)) * TICK_NS >= 10000
+    assert m.dbg_read(0, 14) >> 31 == 0
+
+
+def test_i2c_fast_mode_fails_the_standard_mode_checker():
+    """The control: the default (Fast-mode) image, judged by the Standard-mode checker, must
+    be caught, so the test above is a check of the Standard-mode timing."""
+    _, board, _, _ = i2c_standard_run(i2c_standard_image(400))
+    assert board.errors()
+
+
 def test_i2c_address_nack():
     target = I2cTarget(scl=2, sda=3, addr7=0x42, mode="fast", tick_ns=TICK_NS)
     script = HostScript([(50, 0, i2c_cmd(0x17, 1, 0x99, write=True))], drain=[0], poll=500)
@@ -862,11 +903,19 @@ SPIT_FRAMES = [
 ]
 
 
-def spit_run(frames, mode, **timing):
-    """spi_target.asm (memory preloaded) against the SPI controller model, to completion."""
+def spit_image(mode):
+    """spi_target built for SPI `mode`: modes 0 and 3 are the default build, 1 and 2 the
+    falling-edge build (MODE 1 or 2, `.if FALL`)."""
+    from escasm import assemble
+    return assemble(f'.equ spi_target.MODE, {mode}\n.include "spi_target.asm"\n', base_dir=FW)
+
+
+def spit_run(frames, mode, build=None, **timing):
+    """spi_target.asm (memory preloaded) against the SPI controller model, to completion.
+    `build`: the SPI mode the firmware is built for (default: the default build)."""
     from escmodels.spi import SpiController
     from esciss import Machine
-    image = assemble_file(FW / "spi_target.asm")
+    image = assemble_file(FW / "spi_target.asm") if build is None else spit_image(build)
     image.tape[:] = SPIT_MEM
     ctl = SpiController(4, 5, 6, 7, frames, mode=mode, **timing)
     board = Board(ctl)
@@ -953,6 +1002,82 @@ def test_spi_target_cs_rises_at_every_bit(mode):
             assert m.tape[0x40:0x42] == want, (cmd, cut, m.tape[0x40:0x42])
             assert ctl.rx[1][2:] == want, (cmd, cut, ctl.rx[1])
             assert not board.errors() and not spit_miso_errors(m, ctl), (cmd, cut, board.errors())
+
+
+# Modes 1 and 2 (3.4): sampling on the falling edge, so each poll tests SCK and CS_n apart
+# (the chip has no complement of SCK); measured limits: SCK high >= 32 ticks, low >= 24,
+# period >= 76 (3.04 us, 328 kHz at 25 MHz).
+SPIT_FALL = dict(t_high=38, t_low=38, t_css=25, t_idle=100)
+
+
+def test_spi_target_falling_edge_build_keeps_the_default_image():
+    """MODE 0 and 3 build the default image word for word; 1 and 2 the falling-edge one."""
+    default = assemble_file(FW / "spi_target.asm").words
+    assert spit_image(0).words == default and spit_image(3).words == default
+    assert spit_image(1).words == spit_image(2).words != default
+
+
+@pytest.mark.parametrize("mode", [1, 2])
+def test_spi_target_memory_modes_1_and_2(mode):
+    m, ctl, board = spit_run(SPIT_FRAMES, mode, build=mode, **SPIT_FALL)
+    assert not board.errors(), board.errors()
+    assert not spit_miso_errors(m, ctl), spit_miso_errors(m, ctl)
+    assert m.tape[0x10:0x14] == [0xDE, 0xAD, 0xBE, 0xEF]
+    assert m.tape[0x20:0x22] == [0x11, SPIT_MEM[0x21]]
+    assert ctl.rx[1][2:] == [0xDE, 0xAD, 0xBE, 0xEF]
+    assert not m.ff.valid and m.ctx[2].min_lead == 1
+
+
+def test_spi_target_falling_edge_build_certifies():
+    from escert import certify
+    assert [(c.ctx, c.status, c.min_lead) for c in certify(spit_image(1))] == [(2, "CHECKED", 1)]
+
+
+@pytest.mark.parametrize("mode", [1, 2])
+@pytest.mark.parametrize("high,low", [(38, 38), (32, 44), (52, 24)])
+def test_spi_target_modes_1_and_2_rated_period_every_phase(mode, high, low):
+    """SCK period 76 ticks with the shortest high (32) and low (24) phases, at every
+    alignment of the controller's edges with the 4-tick slots and the 20-tick wait loops."""
+    for phase in range(20):
+        m, ctl, board = spit_run(SPIT_FRAMES[:4], mode, build=mode, t_high=high, t_low=low,
+                                 t_css=25, t_idle=100, start_at=100 + phase)
+        assert not board.errors(), (phase, board.errors())
+        assert not m.ff.valid
+
+
+@pytest.mark.parametrize("high,low", [(31, 45), (53, 23), (36, 37)])
+def test_spi_target_modes_1_and_2_limits_are_tight(high, low):
+    """Just below the phase limits (high 31, low 23) some alignment fails. The rated period,
+    76, has 3 ticks in hand: 73 is the shortest that passes, and only with a high of 32 to
+    35, so a 73-tick period with a high of 36 fails too."""
+    fails = 0
+    for mode in (1, 2):
+        for phase in range(20):
+            _, _, board = spit_run(SPIT_FRAMES[:2], mode, build=mode, t_high=high, t_low=low,
+                                   t_css=25, t_idle=100, start_at=100 + phase)
+            fails += bool(board.errors())
+    assert fails > 0
+
+
+@pytest.mark.parametrize("mode", [1, 2])
+def test_spi_target_modes_1_and_2_cs_rises_at_every_bit(mode):
+    for cmd in (0x02, 0x03):
+        for cut in range(1, 33):
+            frames = [([cmd, 0x40, 0x5A, 0xA5], None, cut),
+                      ([0x03, 0x40, 0, 0], [None, None, None, None])]
+            m, ctl, board = spit_run(frames, mode, build=mode, **SPIT_FALL)
+            stored = [0x5A, 0xA5] if cmd == 0x02 else []
+            want = [stored[i] if cut >= 24 + 8 * i and i < len(stored) else SPIT_MEM[0x40 + i]
+                    for i in range(2)]
+            assert m.tape[0x40:0x42] == want, (cmd, cut, m.tape[0x40:0x42])
+            assert ctl.rx[1][2:] == want, (cmd, cut, ctl.rx[1])
+            assert not board.errors() and not spit_miso_errors(m, ctl), (cmd, cut, board.errors())
+
+
+def test_spi_target_the_default_build_fails_modes_1_and_2():
+    """The control: the default (rising-edge) build on a mode 1 bus reads the wrong edge."""
+    m, ctl, board = spit_run(SPIT_FRAMES[:2], 1, **SPIT_FALL)
+    assert board.errors() or m.tape[0x10:0x14] != [0xDE, 0xAD, 0xBE, 0xEF]
 
 
 def test_spi_target_irregular_clock():

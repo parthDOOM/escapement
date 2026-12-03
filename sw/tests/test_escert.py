@@ -158,6 +158,21 @@ def test_clock_floor_assert_is_no_looser_than_escert(fw, khz):
         assemble(src.format(khz - 1), base_dir=FW)
 
 
+def test_i2c_ctrl_standard_mode_floor_assert_is_no_looser_than_escert():
+    """I2C_KHZ 100 (Standard-mode): its own floor, 5.7 MHz, certifies, and 1 kHz less does
+    not assemble, as FLOOR_ASSERTS checks for the default build."""
+    src = '.equ i2c_ctrl.I2C_KHZ, 100\n.equ i2c_ctrl.CLK_KHZ, {}\n.include "i2c_ctrl.asm"\n'
+    assert [c.status for c in certify(assemble(src.format(5700), base_dir=FW))] == ["CHECKED"]
+    with pytest.raises(AsmError, match="assertion failed"):
+        assemble(src.format(5699), base_dir=FW)
+
+
+@pytest.mark.parametrize("khz", [25000, 50000])
+def test_i2c_ctrl_standard_mode_certifies_at_the_rated_clocks(khz):
+    src = f'.equ i2c_ctrl.I2C_KHZ, 100\n.equ i2c_ctrl.CLK_KHZ, {khz}\n.include "i2c_ctrl.asm"\n'
+    assert [c.status for c in certify(assemble(src, base_dir=FW))] == ["CHECKED"]
+
+
 @pytest.mark.parametrize("khz", [500, 4000, 18000])
 def test_i2c_eeprom_certifies_below_its_default_clock(khz):
     """i2c_eeprom's SDA setup (320 ns) is under the 7 ticks between its two EMITs below
