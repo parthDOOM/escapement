@@ -1,6 +1,6 @@
 """firmware/eth_rx.asm, the 10BASE-T receiver (v3: the line unit's cell decoder and the
 both-edge pin sampler), on the ISS at 50 MHz: 802.3 frames from escmodels.EthSource with
-the transmitter's clock off by 100 ppm either way and every edge moved by up to 10 ns,
+the transmitter's clock off by 100 or 200 ppm either way and every edge moved by up to 10 ns,
 each received byte for byte with its FCS judged as zlib's CRC-32 judges it. With one
 sample a tick (BOTH = 0) the same jitter puts cell boundaries past the mask point; with
 none it decodes too, so the half-tick sample is what buys the margin. (Measured on these
@@ -63,7 +63,11 @@ def good(h):
     return h >> 31 == 1
 
 
-@pytest.mark.parametrize("ppm", [100.0, -100.0])
+# 802.3 lets each station be 100 ppm off, so two stations can be 200 ppm apart: the chip on a
+# demo board whose clock runs high (Tiny Tapeout measured one at +92 ppm) receiving from a
+# link partner that runs low. The decoder resynchronises at every cell boundary, so the
+# offset only walks the edges through the tick, as 100 ppm does.
+@pytest.mark.parametrize("ppm", [100.0, -100.0, 200.0, -200.0])
 def test_eth_rx_frames_with_offset_and_jitter(ppm):
     fs = frames()
     bad = bytearray(fs[1])
