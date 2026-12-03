@@ -1,6 +1,6 @@
-// tb_line_b1.v - v3.4 (D-80) directed check of the line unit: a receive that ends within three
+// tb_line_rx_tail.v - v3.4 (D-80) directed check of the line unit: a receive that ends within three
 // ticks of a word's last bit, before the owner's commit cycle writes that word. Self-checking;
-// test/line/run.py runs it after the lockstep seeds ("b1 directed: ... errors").
+// test/line/run.py runs it after the lockstep seeds ("rx tail directed: ... errors").
 //
 // From the two reproducers of the receive bug fixed in 3.4 (D-80), which found the
 // loss in v3.3 and printed what was written; here they check what docs/11 sec. 6.6 says must
@@ -15,7 +15,7 @@
 // the random lockstep reaches this window too rarely.)
 `timescale 1ns/1ps
 `default_nettype none
-module tb_line_b1;
+module tb_line_rx_tail;
   reg clk = 0, rst_n = 1;
   reg [31:0] now; reg [7:0] view, owns;
   reg start, kill, op_cfg, op_recv;
@@ -43,7 +43,7 @@ module tb_line_b1;
       #1;
       if (port && port_we && now[1:0] != 2'd3) begin
         errors = errors + 1;
-        $display("b1: write outside the owner's commit cycle, t=%0d", now);
+        $display("rx tail: write outside the owner's commit cycle, t=%0d", now);
       end
       #4 clk = 1;
       if (port && !port_we) rdata <= mem[port_addr];
@@ -57,7 +57,7 @@ module tb_line_b1;
   task check(input ok, input [8*48-1:0] what);
     begin
       checks = checks + 1;
-      if (!ok) begin errors = errors + 1; $display("b1: case %0s, phase %0d: FAILED", what, d); end
+      if (!ok) begin errors = errors + 1; $display("rx tail: case %0s, phase %0d: FAILED", what, d); end
     end
   endtask
   // reset, start, CONFIG at the block 0x10 (owner 0), RECV of word 0x40, then the phase
@@ -116,7 +116,7 @@ module tb_line_b1;
       check(mem[8'h41] == 32'h00000001, "2 part word");
       check(mode == 3'd0 && status[27:25] == 3'd0 && aux_o[13:0] == 14'd33, "2 end");
     end
-    $display("b1 directed: %0d checks, %0d errors", checks, errors);
+    $display("rx tail directed: %0d checks, %0d errors", checks, errors);
     $finish;
   end
 endmodule

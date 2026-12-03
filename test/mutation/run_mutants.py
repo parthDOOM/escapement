@@ -849,7 +849,7 @@ def kill_evidence(suite: str, work: Path) -> str:
     if suite == "line":
         keep = [ln.strip() for ln in text.splitlines()
                 if re.match(r"seed \d+: \d+ errors", ln.strip()) or re.match(r"line \d+ t=", ln.strip())
-                or re.match(r"b1(: case| directed: \d+ checks, [1-9])", ln.strip())]   # tb_line_b1.v (v3.4)
+                or re.match(r"rx tail(: case| directed: \d+ checks, [1-9])", ln.strip())]   # tb_line_rx_tail.v (v3.4)
     else:
         fails = [ln.split()[1] for ln in text.splitlines()
                  if ln.strip().startswith("**") and " FAIL " in ln and "TESTS=" not in ln]

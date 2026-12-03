@@ -88,13 +88,13 @@ def main() -> int:
         runs += [] if a.no_profiled else PROFILED
         with ThreadPoolExecutor(max_workers=a.jobs) as pool:
             res = list(pool.map(lambda r: one(r[0], a.edges, work, vvp, r[1]), runs))
-        # v3.4 (D-80): the directed check of a receive ending just after a word (tb_line_b1.v)
-        b1v = work / "tb_b1.vvp"
-        c = subprocess.run(["iverilog", "-g2012", *defs, "-o", str(b1v), str(HERE / "tb_line_b1.v"),
+        # v3.4 (D-80): the directed check of a receive ending just after a word (tb_line_rx_tail.v)
+        rxtv = work / "tb_rx_tail.vvp"
+        c = subprocess.run(["iverilog", "-g2012", *defs, "-o", str(rxtv), str(HERE / "tb_line_rx_tail.v"),
                             str(a.src / "esc_greg.v"), str(a.src / "esc_line.v"), *cells],
                            capture_output=True, text=True)
-        b1 = subprocess.run(["vvp", "-n", str(b1v)], capture_output=True, text=True) if not c.returncode else c
-        b1m = re.search(r"b1 directed: (\d+) checks, (\d+) errors", b1.stdout)
+        rxt = subprocess.run(["vvp", "-n", str(rxtv)], capture_output=True, text=True) if not c.returncode else c
+        rxtm = re.search(r"rx tail directed: (\d+) checks, (\d+) errors", rxt.stdout)
     total, bad, cov = 0, [], {}
     for seed, n, errs, c, tail in res:
         total += n
@@ -119,11 +119,11 @@ def main() -> int:
     full = {n: cov.get(f"long_full_{n}", 0) for n in (256, 8192)}
     print(f"v3 long receive filled: {cov.get('long_full', 0)} jobs, {full[256]} of them at 256 bits, "
           f"{full[8192]} at 8,192")
-    print(b1m.group(0) if b1m else "b1 directed: did not run\n" + (b1.stdout + b1.stderr)[-2000:])
-    if not b1m or int(b1m.group(2)):
-        if b1m:
-            print(b1.stdout[-2000:])
-        bad.append("b1")
+    print(rxtm.group(0) if rxtm else "rx tail directed: did not run\n" + (rxt.stdout + rxt.stderr)[-2000:])
+    if not rxtm or int(rxtm.group(2)):
+        if rxtm:
+            print(rxt.stdout[-2000:])
+        bad.append("rx tail")
     if not a.no_profiled and not all(full.values()):
         print("a long receive never filled to 256 bits or to 8,192: the rxfull runs cover too little")
         bad.append("rxfull")
