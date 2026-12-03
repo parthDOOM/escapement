@@ -48,6 +48,15 @@ deadline in the future, a branch whose two paths have the same timing): escert t
 certifies it, correctly. Mutants are picked by a hash of the firmware, operator and line
 number, and the input search is seeded, so a run on the same sources gives the same table;
 editing a firmware changes its set.
+
+Every site drawn plants something (3.4): a site whose mutant assembles to the image it
+started from is no mutant and is not drawn, such as a delay of one tick cut to a quarter
+(still one tick) or a line inside an `.if` branch the build does not take. (Before 3.4 the
+first kind was drawn, and certified, as the program itself is.) A program whose parameter
+switches it to other code or other constants is attacked again as that build (VARIANTS:
+spi_target's falling-edge build for SPI modes 1 and 2, i2c_ctrl's Standard-mode build),
+with its own draw of sites, its own benches and its own row in the table, so the code only
+that build assembles is attacked too.
 """
 
 from __future__ import annotations
@@ -69,10 +78,11 @@ from esciss import Machine  # noqa: E402
 from esciss.machine import no_board_b  # noqa: E402
 
 sys.path.insert(0, str(REPO / "test" / "cosim"))
-from escmodels import Board, CecDevice, DaliController, HostScript  # noqa: E402
+from escmodels import Board, CecDevice, DaliController, HostScript, I2cTarget  # noqa: E402
 from escmodels.board import Device  # noqa: E402
 from escmodels.swim import SwimTarget  # noqa: E402
-from fw_cases import FIRMWARE_CASES, FW_EQU, SWIM_MEM, SWIM_UID, TAPE_PREP, fw_image  # noqa: E402
+from fw_cases import (FIRMWARE_CASES, FW_EQU, SWIM_MEM, SWIM_UID, TAPE_PREP,  # noqa: E402
+                      eeprom_tape, fw_image, i2c_cmd, spi_target_case)
 
 FW = REPO / "firmware"
 SKIP = {"replay.asm",                       # a template
@@ -82,13 +92,15 @@ SKIP = {"replay.asm",                       # a template
 PAGED = [{0: "oled_disp.asm", 1: "oled_pong.asm", 2: "oled_text.asm", 3: "oled_menu.asm"}]
 
 
-def build(fw: str, src: str):
-    """The image a mutant of `fw` runs in: alone, or in its paged image."""
+def build(fw: str, src: str, var: str | None = None):
+    """The image a mutant of `fw` runs in: alone, or in its paged image; with `var`, the
+    build of VARIANTS of that name (its parameters set before the source)."""
     for pages in PAGED:
         if fw in pages.values():
             return paged({p: assemble(src if f == fw else (FW / f).read_text(), base_dir=FW, name=f)
                           for p, f in pages.items()})
-    return assemble(src, base_dir=FW, name=fw)
+    pre = "".join(f".equ {k}, {v}\n" for k, v in VARIANTS[var][1].items()) if var else ""
+    return assemble(pre + src, base_dir=FW, name=fw)
 SALT = "escapement-fw-mutation-1"
 BRANCH = {"JZ": "JNZ", "JNZ": "JZ", "JC": "JNC", "JNC": "JC"}
 
@@ -112,6 +124,25 @@ def mutants(src: str):
             yield "short", i + 1, new
         elif op_u in BRANCH:
             yield "branch", i + 1, f"{lead}{BRANCH[op_u]}{sp}{arg}"
+
+
+def sites(fw: str, src: str, var: str | None = None) -> list:
+    """The mutation sites of `fw` that plant something in its image as `var` builds it: a
+    delay of one tick cut to a quarter is still one tick, and a line inside an `.if` branch
+    the build does not take is not assembled, so neither is drawn. A mutant that does not
+    assemble is kept (the run reports it INVALID)."""
+    base = build(fw, src, var).words
+    lines, live = src.split("\n"), []
+    for s in mutants(src):
+        mutant = lines.copy()
+        mutant[s[1] - 1] = s[2]
+        try:
+            if build(fw, "\n".join(mutant), var).words == base:
+                continue
+        except AsmError:
+            pass
+        live.append(s)
+    return live
 
 
 def chosen(key: str, per: int, n_sites: int) -> bool:
@@ -300,9 +331,44 @@ LONG_AIMED = {
 }
 
 
-def benches(fw: str) -> list:
-    """The benches that run `fw`'s own image, from the co-simulation and aimed: (name,
-    ticks, factory)."""
+def _variant_i2c_standard():
+    """i2c_ctrl's Standard-mode build as the co-simulation's case_i2c runs the default one:
+    a write, then a read back, from a target that stretches the clock and checks UM10204's
+    Standard-mode timing."""
+    tgt = I2cTarget(2, 3, 0x42, {5: 0}, mode="standard", stretch_ticks=37)
+    host = HostScript([(50, 0, i2c_cmd(0x42, 5, 0xA5, write=True)),
+                       (14_000, 0, i2c_cmd(0x42, 5, read=True))], drain=[0], poll=500)
+
+    def check(board, h):
+        e = [] if h.received[0] == [0x0000, 0x00A5] else [f"i2c results {h.received[0]}"]
+        return e + board.errors()
+    return Board(tgt, host), host, check
+
+
+# The builds a parameter switches to other code or other constants (3.4), each attacked as
+# a program of its own: name: (firmware, its parameters, its benches: name: (ticks,
+# factory, tape preparation or None)). As for the default builds, a bench that prepares
+# the tape runs another program than the one certified, so only config_benches runs it.
+# MODE 2 builds the same image as MODE 1, and both modes' benches run it.
+VARIANTS = {
+    "MODE 1": ("spi_target.asm", {"MODE": 1}, {
+        "spi_target_mode1": (16_000, spi_target_case(1, 38, 38), eeprom_tape),
+        "spi_target_mode2": (16_000, spi_target_case(2, 38, 38), eeprom_tape)}),
+    "I2C_KHZ 100": ("i2c_ctrl.asm", {"I2C_KHZ": 100}, {
+        "i2c_ctrl_standard": (30_000, _variant_i2c_standard, None)}),
+}
+
+
+def builds_of(fw: str) -> list:
+    """`fw`'s builds the campaign attacks: the default (None), then its VARIANTS."""
+    return [None] + [v for v, (f, _, _) in VARIANTS.items() if f == fw]
+
+
+def benches(fw: str, var: str | None = None) -> list:
+    """The benches that run `fw`'s own image (as `var` builds it), from the co-simulation
+    and aimed: (name, ticks, factory)."""
+    if var:
+        return [(n, t, fac) for n, (t, fac, prep) in VARIANTS[var][2].items() if prep is None]
     return ([(n, t, fac) for n, (f, t, fac) in FIRMWARE_CASES.items()
              if f == fw and n not in FW_EQU and n not in TAPE_PREP]
             + [(n, t, fac) for n, (f, t, fac, equ) in AIMED.items() if f == fw and not equ])
@@ -354,13 +420,13 @@ def bench_witness_one(image, name: str, ticks: int, factory):
     return None, problems
 
 
-def bench_witness(image, fw: str):
-    """Run each bench of `fw` on the ISS with `image` (the mutant). Returns (an ADMIT fault
-    in any context, or None; protocol): protocol is None without a bench, else
-    [[bench, problems]] from each bench's own check (escert proves timing, not that the
-    protocol still works)."""
+def bench_witness(image, fw: str, var: str | None = None):
+    """Run each bench of `fw` (as `var` builds it) on the ISS with `image` (the mutant).
+    Returns (an ADMIT fault in any context, or None; protocol): protocol is None without a
+    bench, else [[bench, problems]] from each bench's own check (escert proves timing, not
+    that the protocol still works)."""
     protocol = []
-    for name, ticks, factory in benches(fw):
+    for name, ticks, factory in benches(fw, var):
         w, problems = bench_witness_one(image, name, ticks, factory)
         if w:
             return w, None
@@ -380,20 +446,29 @@ def long_witness(image, ctx: int):
     return w
 
 
-def config_benches(fw: str, src: str):
+def config_benches(fw: str, src: str, var: str | None = None):
     """A NOT_PROVEN mutant built as each bench that sets parameters builds it (its clock,
     its tape) and run on that bench, then searched at that build with the long search: a
     fault there is reported beside NOT_PROVEN (it is another program, so the default build
     stays unrefuted). If escert certifies that build and it faults, escert is wrong:
     ("UNSOUND", detail). Else ("at", bench) or None. (As fw_cases.fw_image builds a case,
     with the mutant's source; the paged OLED images are left out: their mutants are
-    certified and attacked inside the paged image already.)"""
-    builds = [(name, ticks, factory, lambda name=name: fw_image(name, fw, FW, src=src))
-              for name, (f, ticks, factory) in FIRMWARE_CASES.items()
-              if f == fw and (name in FW_EQU or name in TAPE_PREP)]
-    builds += [(name, ticks, factory, lambda equ=equ: assemble(
-                   "".join(f".equ {k}, {v}\n" for k, v in equ.items()) + src, base_dir=FW, name=fw))
-               for name, (f, ticks, factory, equ) in AIMED.items() if f == fw and equ]
+    certified and attacked inside the paged image already. For a build of VARIANTS, its
+    benches that prepare the tape.)"""
+    def prepared(prep):
+        image = build(fw, src, var)
+        prep(image)
+        return image
+    if var:
+        builds = [(name, ticks, factory, lambda prep=prep: prepared(prep))
+                  for name, (ticks, factory, prep) in VARIANTS[var][2].items() if prep]
+    else:
+        builds = [(name, ticks, factory, lambda name=name: fw_image(name, fw, FW, src=src))
+                  for name, (f, ticks, factory) in FIRMWARE_CASES.items()
+                  if f == fw and (name in FW_EQU or name in TAPE_PREP)]
+        builds += [(name, ticks, factory, lambda equ=equ: assemble(
+                       "".join(f".equ {k}, {v}\n" for k, v in equ.items()) + src, base_dir=FW, name=fw))
+                   for name, (f, ticks, factory, equ) in AIMED.items() if f == fw and equ]
     for name, ticks, factory, make in builds:
         try:
             image = make()
@@ -419,38 +494,38 @@ def run_one(job):
     try:
         return _run_one(job)
     except Exception as e:                    # noqa: BLE001
-        fw, op, line, _, _ = job
-        return {"fw": fw, "op": op, "line": line, "result": "ERROR",
-                "detail": f"{type(e).__name__}: {e}"[:160]}
+        fw, op, line, _, _, var = job
+        return {"fw": fw, "op": op, "line": line, **({"build": var} if var else {}),
+                "result": "ERROR", "detail": f"{type(e).__name__}: {e}"[:160]}
 
 
 def _run_one(job):
-    fw, op, line, new_line, trials = job
+    fw, op, line, new_line, trials, var = job
+    me = {"fw": fw, "op": op, "line": line, **({"build": var} if var else {})}
     src = (FW / fw).read_text().split("\n")
     src[line - 1] = new_line
     try:
-        image = build(fw, "\n".join(src))
+        image = build(fw, "\n".join(src), var)
     except AsmError as e:
-        return {"fw": fw, "op": op, "line": line, "result": "INVALID", "detail": str(e)[:120]}
-    if image.words == build(fw, (FW / fw).read_text()).words:
-        # a line inside an .if branch the build does not take (3.4): nothing was planted
-        return {"fw": fw, "op": op, "line": line, "result": "INVALID",
-                "detail": "the image is unchanged (a line the build does not assemble)"}
+        return {**me, "result": "INVALID", "detail": str(e)[:120]}
+    if image.words == build(fw, (FW / fw).read_text(), var).words:
+        # sites() draws no such site; kept so that nothing unplanted is ever certified
+        return {**me, "result": "INVALID", "detail": "the image is unchanged"}
     certs = certify(image, witness_trials=trials)
     bad = [c for c in certs if c.status != "CHECKED"]
     if bad:
         c = next((b for b in bad if b.status == "REFUTED"), bad[0])   # a refuted context wins
         status, detail = c.status, str(c).split("\n")[0][:160]
-        r = {"fw": fw, "op": op, "line": line, "ctx": c.ctx}
+        r = {**me, "ctx": c.ctx}
         if status == "NOT_PROVEN":            # the program's own benches may reach it
-            w, _ = bench_witness(image, fw)
+            w, _ = bench_witness(image, fw, var)
             if w and w["ctx"] not in {b.ctx for b in bad}:      # a certified context faulted
                 return {**r, "result": "UNSOUND", "ctx": w["ctx"], "detail": json.dumps(w)}
             for b in bad if not w else []:    # a host that never pauses, five times as long
                 w = long_witness(image, b.ctx)
                 if w:
                     break
-            for name, (f, ticks, factory) in LONG_AIMED.items() if not w else []:
+            for name, (f, ticks, factory) in LONG_AIMED.items() if not w and not var else []:
                 if f == fw:                   # the long aimed benches, last
                     w, _ = bench_witness_one(image, name, ticks, factory)
                     if w and w["ctx"] not in {b.ctx for b in bad}:
@@ -461,7 +536,7 @@ def _run_one(job):
                 r["ctx"] = w["ctx"]
                 status, detail = "REFUTED", detail + " " + json.dumps(w)
             else:
-                at = config_benches(fw, "\n".join(src))
+                at = config_benches(fw, "\n".join(src), var)
                 if at and at[0] == "UNSOUND":
                     return {**r, "result": "UNSOUND", "detail": at[1]}
                 if at:
@@ -470,13 +545,11 @@ def _run_one(job):
     for c in certs:                       # certified: attack it on the ISS
         w = witness(image, c.ctx, trials)
         if w:
-            return {"fw": fw, "op": op, "line": line, "result": "UNSOUND", "ctx": c.ctx,
-                    "detail": json.dumps(w)}
-    w, protocol = bench_witness(image, fw)
+            return {**me, "result": "UNSOUND", "ctx": c.ctx, "detail": json.dumps(w)}
+    w, protocol = bench_witness(image, fw, var)
     if w:
-        return {"fw": fw, "op": op, "line": line, "result": "UNSOUND", "ctx": w["ctx"],
-                "detail": json.dumps(w)}
-    r = {"fw": fw, "op": op, "line": line, "result": "CHECKED"}
+        return {**me, "result": "UNSOUND", "ctx": w["ctx"], "detail": json.dumps(w)}
+    r = {**me, "result": "CHECKED"}
     if protocol is not None:                  # timing certified; does the protocol still work?
         r["protocol"] = protocol
     return r
@@ -501,12 +574,15 @@ def main() -> int:
         return report(names, results)
     jobs = []
     for fw in names:
-        sites = list(mutants((FW / fw).read_text()))
-        for op in ("waitt", "addt", "short", "branch"):
-            mine = [s for s in sites if s[0] == op]
-            for _, line, new in mine:
-                if chosen(f"{fw}|{op}|{line}", args.per, len(mine)):
-                    jobs.append((fw, op, line, new, args.trials))
+        src = (FW / fw).read_text()
+        for var in builds_of(fw):
+            live = sites(fw, src, var)
+            for op in ("waitt", "addt", "short", "branch"):
+                mine = [s for s in live if s[0] == op]
+                for _, line, new in mine:
+                    key = f"{fw}|{op}|{line}" if var is None else f"{fw}|{var}|{op}|{line}"
+                    if chosen(key, args.per, len(mine)):
+                        jobs.append((fw, op, line, new, args.trials, var))
     if args.shard:
         k, n = (int(x) for x in args.shard.split("/"))
         jobs = jobs[k::n]
@@ -524,10 +600,10 @@ def report(names: list, results: list) -> int:
     kinds = ["REFUTED", "NOT_PROVEN", "CHECKED", "UNSOUND", "INVALID", "ERROR"]
     print("| Firmware | Mutants | " + " | ".join(kinds) + " |")
     print("| --- | --- |" + " --- |" * len(kinds))
-    for fw in names:
-        rs = [r for r in results if r["fw"] == fw]
+    for fw, var in [(fw, var) for fw in names for var in builds_of(fw)]:
+        rs = [r for r in results if r["fw"] == fw and r.get("build") == var]
         if rs:
-            print(f"| `{fw[:-4]}` | {len(rs)} | "
+            print(f"| `{fw[:-4]}`{f' ({var})' if var else ''} | {len(rs)} | "
                   + " | ".join(str(sum(r['result'] == k for r in rs)) for k in kinds) + " |")
     tot = {k: sum(r["result"] == k for r in results) for k in kinds}
     print(f"| all | {len(results)} | " + " | ".join(str(tot[k]) for k in kinds) + " |")
@@ -549,10 +625,12 @@ def report(names: list, results: list) -> int:
     for r in results:
         if r["result"] in ("UNSOUND", "ERROR", "NOT_PROVEN"):
             at_ = f" [faults at {r['faults_at']}'s parameters]" if r.get("faults_at") else ""
-            print(f"- {r['result']} {r['fw']}:{r['line']} {r['op']}: {r.get('detail', '')}{at_}")
+            b = f" ({r['build']})" if r.get("build") else ""
+            print(f"- {r['result']} {r['fw']}{b}:{r['line']} {r['op']}: {r.get('detail', '')}{at_}")
     for r in broken:
         why = "; ".join(f"{b}: {p[0]}" for b, p in r["protocol"] if p)
-        print(f"- CHECKED, protocol broken {r['fw']}:{r['line']} {r['op']}: {why}")
+        b = f" ({r['build']})" if r.get("build") else ""
+        print(f"- CHECKED, protocol broken {r['fw']}{b}:{r['line']} {r['op']}: {why}")
     return 1 if tot["UNSOUND"] or tot["ERROR"] else 0
 
 

@@ -68,3 +68,61 @@ def test_aimed_bench_faults_its_mutant(name, mutant):
     w, _ = M.bench_witness_one(image, name, ticks, factory)
     assert w is not None, "the mutant runs the bench without a fault"
     assert (w["ctx"], w["pc"], next(k for k, v in SUBCODE.items() if v == w["subcode"])) in flagged
+
+
+VARIANT_BENCHES = [(v, n) for v, (_, _, benches) in M.VARIANTS.items() for n in benches]
+
+
+def _variant_bench(var, name, build):
+    fw, _, benches = M.VARIANTS[var]
+    ticks, factory, prep = benches[name]
+    image = M.build(fw, (M.FW / fw).read_text(), build)
+    if prep:
+        prep(image)
+    return M.bench_witness_one(image, name, ticks, factory)
+
+
+@pytest.mark.parametrize("var,name", VARIANT_BENCHES)
+def test_variant_bench_passes_its_build_unmutated(var, name):
+    """A build of VARIANTS passes each of its benches unmutated, so a protocol failure the
+    campaign records there is the mutant's doing."""
+    w, problems = _variant_bench(var, name, var)
+    assert w is None and problems == [], (w, problems)
+
+
+@pytest.mark.parametrize("var,name", VARIANT_BENCHES)
+def test_variant_bench_fails_the_default_build(var, name):
+    """The control: the default build (rising-edge polls; Fast-mode timing) on a variant's
+    bench fails, so the bench checks what the variant changes."""
+    w, problems = _variant_bench(var, name, None)
+    assert w is not None or problems
+
+
+def test_a_site_that_plants_nothing_is_not_drawn():
+    """A delay of one tick cut to a quarter is still one tick: no mutant, so not a site."""
+    src = (M.FW / "midi_tx.asm").read_text()
+    assert src.split("\n")[18].split(";")[0].strip() == "ADDT  1", "the firmware moved"
+    assert ("short", 19) in {(op, ln) for op, ln, _ in M.mutants(src)}
+    assert ("short", 19) not in {(op, ln) for op, ln, _ in M.sites("midi_tx.asm", src)}
+
+
+def test_each_build_draws_from_the_lines_it_assembles():
+    """spi_target: lines inside `.if FALL` are sites of the MODE 1 build only, lines inside
+    its `.else` of the default build only, and the lines outside of both."""
+    src = (M.FW / "spi_target.asm").read_text()
+    branch, where = {}, None
+    for n, line in enumerate(src.split("\n"), 1):
+        word = line.split(";")[0].strip()
+        if word == ".if FALL":
+            where = "fall"
+        elif word == ".else" and where == "fall":
+            where = "rise"
+        elif word == ".endif" and where:
+            where = None
+        elif where:
+            branch[n] = where
+    default = {ln for _, ln, _ in M.sites("spi_target.asm", src)}
+    fall = {ln for _, ln, _ in M.sites("spi_target.asm", src, "MODE 1")}
+    assert fall - default and all(branch.get(ln) == "fall" for ln in fall - default)
+    assert default - fall and all(branch.get(ln) == "rise" for ln in default - fall)
+    assert default & fall and all(ln not in branch for ln in default & fall)

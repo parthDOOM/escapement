@@ -198,10 +198,12 @@ def eeprom_tape(image):
         image.tape[a] = (a * 7 + 3) & 0xFF
 
 
-def spi_target_case(mode):
+def spi_target_case(mode, t_high=30, t_low=30):
     """SPI target (25xx-style memory in the tape) at its rated limit, 416 kHz SCK, against
     a controller model that checks MISO setup/hold: WRITE, READ back across a frame
-    boundary, a READ and a WRITE cut mid-byte, frames back to back (CS_n high 4 us)."""
+    boundary, a READ and a WRITE cut mid-byte, frames back to back (CS_n high 4 us).
+    (test/mutation/fw_mutants.py runs the falling-edge build, MODE 1, with 38 and 38: its
+    rated 76-tick period.)"""
     from escmodels.spi import SpiController
     mem = [(a * 7 + 3) & 0xFF for a in range(256)]
 
@@ -211,8 +213,8 @@ def spi_target_case(mode):
                   ([0x03, 0x10, 0, 0], [None, None, 0xDE, 0xAD], 21),
                   ([0x02, 0x11, 0x55, 0x66], None, 27),
                   ([0x03, 0x11, 0], [None, None, 0x55])]
-        ctl = SpiController(4, 5, 6, 7, frames, mode=mode, t_high=30, t_low=30, t_css=25,
-                            t_idle=100)
+        ctl = SpiController(4, 5, 6, 7, frames, mode=mode, t_high=t_high, t_low=t_low,
+                            t_css=25, t_idle=100)
 
         def check(board, h):
             return ([] if ctl.done else ["spi_target: controller script not finished"]) + board.errors()
