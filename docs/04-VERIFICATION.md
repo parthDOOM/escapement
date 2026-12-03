@@ -38,10 +38,10 @@ integration on `2267b0e` and `27b6e49`, which have the same `src/`: the formal w
 harden with its precheck, equivalence and gate-level tests (run 47016971906), the tests
 (run 47017328160: lint and 1,876 software tests passed, 5 skipped), the firmware mutants
 (run 47016971992) and the RTL mutants (run 47017327949) passed). The checks the chain does
-not run, because they belong to CI or to the bench, give CI's runs: mutation testing and the
-planted firmware bugs version 3.4's (runs 47017327949 and 47016971992), and the outside
-judges, the held-out round and the pad audit the final runs on version 3.3 (commit
-`798c8b7`), as the rows below say. The final runs at a glance:
+not run, because they belong to CI or to the bench, cite their own runs: mutation testing
+and the planted firmware bugs give version 3.4's (runs 47017327949 and 47016971992), the
+outside judges and the pad audit give the final runs on version 3.3 (commit `798c8b7`), and
+the held-out round was run on version 3.1, as the rows below say. The final runs at a glance:
 
 | Check | Result |
 | --- | --- |
@@ -1241,6 +1241,26 @@ firmware always gives the same table, and editing a program changes only its own
 The whole campaign takes over a day on a laptop, so CI runs it in 24 shards
 (`.github/workflows/fw-mutants.yaml`) on each change to the firmware or escert.
 
+Only a site that plants something is drawn. Each candidate mutant is assembled first, and
+one whose image is the program's own is not a mutant: a delay of one tick cut to a quarter
+is still one tick, and a line inside an `.if` branch the build does not take is not
+assembled at all. Until 3.4 the first kind was drawn, and escert certified it, as it
+certifies the program: 17 of version 3.4's 602 certified mutants (run 47016971992) are an
+`ADDT 1` whose quarter, rounded up, is 1 again, 12 of them among the 307 with a bench (each
+passing it, as the program does). The campaign now leaves
+them out, and as a safety net any mutant that still assembles to the program's own image
+is reported as INVALID, never counted as certified.
+
+A program whose parameter switches it to other code or other constants is mutated again as
+that build (3.4). `spi_target` built with `MODE` 1 polls for the falling edge (the image
+`MODE` 2 builds too), and `i2c_ctrl` built with `I2C_KHZ` 100 runs Standard-mode timing.
+Each build has its own draw of sites, so the falling-edge polls that only the `MODE` 1
+build assembles are attacked as well, its own row in the table, and its own benches: the
+SPI target's co-simulation bench in modes 1 and 2 at the rated 76-tick period, and an I2C
+write and read back against the target model's Standard-mode checker. Each bench passes its
+build unmutated, and fails the default build (`sw/tests/test_fw_mutants.py`), so it checks
+what the parameter changes.
+
 Each mutant is certified, and then attacked on the simulator, in a way that depends on the
 answer:
 
@@ -1263,9 +1283,8 @@ answer:
   escert certifies that build and it faults anyway, the run fails.
 - **A crash** of the checker or the simulator on a mutant is reported as ERROR and fails
   the run, without losing the other results.
-- **A mutant that changes nothing**, a line inside an `.if` branch the build does not
-  assemble (3.4), leaves the image as it was; it is reported as INVALID, as a mutant that
-  does not assemble is, and never counted as certified.
+- **A mutant that does not assemble**, or that assembles to the program's own image, is
+  reported as INVALID and never counted as certified.
 
 On version 3.4 (run 47016971992) the campaign planted 824 mutants in 87 programs: every program but the
 logic analyser, which has no mutation sites, and the two combined images, whose programs are

@@ -754,8 +754,8 @@ card and a model railway's DCC command station among them. They found real bugs.
 UART receiver lost a byte sent straight after a stop bit by an STM32 at 460{,}800\,baud,
 and the I2C EEPROM firmware, standing in for a 24LC02B, faulted at clocks below 20\,MHz;
 the second showed the admission rule doing its job, since the firmware was refused, not
-run with a late edge. A PS/2 keyboard's PC, which holds the clock low after every frame,
-showed the PS/2 device firmware beginning a frame 2\,$\mu$s after the clock was
+run with a late edge. A recording of a PC, which holds a PS/2 keyboard's clock low after
+every frame, showed the PS/2 device firmware beginning a frame 2\,$\mu$s after the clock was
 released, where a device must see it high for 50\,$\mu$s. A test that judged I2C timing from the waveform itself rather than
 from the model found that the RTL and the simulator both measured monitor intervals one
 tick short, a bug that lockstep comparison cannot see because the two agreed. All

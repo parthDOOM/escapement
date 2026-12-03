@@ -303,8 +303,8 @@ export default function App() {
                   the line unit and the bus monitor included, and simulated on the PDK's standard-cell models. The
                   final campaign, on version 3.4, planted 1,074: the tests caught 935, 80 are proved to change no output
                   of the chip, and 59 are excluded with a written reason, most of them reset or start values that nothing
-                  reads before they are reloaded. None survives. Version 3.4 read version 3.3's 60 exclusions again: 50 are now
-                  proved harmless, and two that mattered after all are caught by a new test. CI reruns the whole campaign on every change to the RTL.
+                  reads before they are reloaded. None survives. Version 3.4 read version 3.3's 60 exclusions again: 50 now
+                  have a proof behind their argument (they are among the 59 above), and two that mattered after all are caught by a new test. CI reruns the whole campaign on every change to the RTL.
                   Every fault that slipped through a run was read against the RTL, and each hole it showed was closed
                   with a new test.</p>
               </div>
