@@ -1620,7 +1620,7 @@ async def test_checker_at_kill_edge(dut):
 
 
 # --------------------------------------------------------------------------- v2 (S-C)
-# Proof tripwires, simulation teeth (x84notes/tripwires-DESIGN.md sec. 4.4). For each bit, the
+# Proof tripwires, simulation teeth. For each bit, the
 # monitor's own source nets are forced into the forbidden state for a few cycles (hierarchical
 # force and release). The bit must set, hold for 1,000 cycles, read as only that bit, and clear
 # on reset. This is what kills a mutant of a monitor (a dropped term, a wrong polarity), which

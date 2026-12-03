@@ -1922,7 +1922,7 @@ module esc_core #(
   end
 `endif
 
-  // B4 (task tape of esc_core.sby): the tape memory path. The macro outside the core is a
+  // Y1-Y9 (3.4; task tape of esc_core.sby): the tape memory path. The macro outside the core is a
   // free memory (formal/esc_tape_ref.v, esc_tape_freemem): one address f_ta, any, tracked
   // exactly from an arbitrary first word, and free data for every other address. It sits
   // behind project.v's port select and escapement_sram's enables, restated here over the

@@ -3,7 +3,7 @@
 # timing monitor when no other context claims it. ni_units.ys and ni_units.vh hold the units'
 # state for the invariant; regenerate them with ni_units.py after an RTL change.
 #   kind:  k-induction, depth 1; the cores' and units' assertions assumed, as esc_ni_ind kind.
-#          boolector: about 6 minutes (bitwuzla about the same); yices, as esc_ni_ind uses, had not
+#          boolector: about 4 minutes (230 s in the 3.4 chain; bitwuzla about the same); yices, as esc_ni_ind uses, had not
 #          finished the induction step after 3 hours
 #   base:  bmc3 to depth 10 from reset (the invariant holds where the chip goes)
 #   tooth: kind without the assumption that no other context claims the unit: must FAIL

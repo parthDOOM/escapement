@@ -18,7 +18,7 @@
  * read data) or excluded: j does not use the capture unit (CAPT, GETC) or the line unit
  * (LINE, SEND, GETL), whose single instance other contexts may own or configure; the global
  * digest, the first-fault register and the debug reads are not compared.
- * 3.4 (ESC_NI_UNITS, esc_ni_ind.sby kindu/baseu): j may also use the line unit (u_line) and
+ * 3.4 (ESC_NI_UNITS, esc_ni_units.sby kind/base): j may also use the line unit (u_line) and
  * the bus timing monitor (u_mon) when no other context claims them: no context other than j
  * has LINE (with u_line) or MON (with u_mon) in its commit stage during a run, in either
  * copy. A unit belongs to its first user in a run and no other context can change it (SEND,

@@ -893,7 +893,7 @@ class LineUnit:
             cover.hit(f"LU05_recv_{('OK', 'VIOL', 'SE0', 'STUFF', 'FULL', 'NOSYNC')[cause]}")
             if self.req is not None and cause == FULL and not self.cfg.diff:
                 cover.hit("LU01f_limit_at_handover")     # the word completes the limit
-            elif self.req is not None:           # B1 (j_wx): a handed-over word still unwritten
+            elif self.req is not None:           # v3.4 (the model's j_wx): a handed-over word still unwritten
                 cover.hit("LU01_end_within_write_latency")
                 last = cause not in (SE0, NOSYNC) and self.count % 32
                 cover.hit("LU01b_two_words_due" if last else "LU01a_no_bit_after_word")

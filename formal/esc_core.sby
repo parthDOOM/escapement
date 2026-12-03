@@ -32,7 +32,7 @@
 #   monh_cover : reachability of a record taken and of a stop with a record and counts held
 #   monh_bmc : the monh properties bounded from reset (depth 16): a record is first taken
 #           at step 11, past the induction's base case, so the tick teeth are scored here
-#   tape  : B4, UNBOUNDED, by k-induction at depth 4: the tape memory path (Y1-Y7): behind the
+#   tape  : 3.4, UNBOUNDED, by k-induction at depth 4: the tape memory path (Y1-Y7): behind the
 #           core's port, project.v's select and escapement_sram, a free memory tracks one address
 #           (formal/esc_tape_ref.v); every read of it returns the last word written to it, by any
 #           user, no write is lost or reordered, and a user denied the port waits as docs/11

@@ -103,7 +103,7 @@
   "//": "TT's signal pins are at the top-left (x 30-191), clear of every macro.",
   "//": "N/FS/FN/S keep the Metal4 power columns vertical.",
   "//": "lib keys name the PROCESS corner because cmos5l STA corners are nom_typ/nom_fast/nom_slow.",
-  "//": "v3 floorplan (11-14, v17/x84notes/v3-progress-2026-11-14.md): the tape at the far left",
+  "//": "v3 floorplan (11-14): the tape at the far left",
   "//": "stretched v3's core ~1,300 um (the line unit and the bus monitor pulled left, the rest to the",
   "//": "hub and the store), and its left-right traffic overflowed Metal3, the only horizontal",
   "//": "signal layer: GRT overflow 932-4,592 at every density. Both macros now sit in the east",
