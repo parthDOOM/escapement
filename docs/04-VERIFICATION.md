@@ -47,7 +47,7 @@ firmware bugs, the held-out round and the pad audit), give the final CI runs on 
 | Planted firmware bugs (3.3) | 823 timing bugs in 87 programs: 196 refuted with a reproducer, 23 not proven, 604 certified, none certified that can fault |
 | Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
 | Pads and board (3.3) | every firmware case still passes with its pins up to three ticks slower each way |
-| Test suites | 1,879 software tests (5 skipped by design: functions only `modbus_full` has, not run against `modbus_rtu`); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
+| Test suites | 1,881 software tests (5 skipped by design: functions only `modbus_full` has, not run against `modbus_rtu`); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
 
 ## How the checks grew
 
@@ -936,7 +936,7 @@ last, the host's `dbg_ctx` reset value, is visible only in a READ_DBG word the
 specification leaves undefined (a context with no slot, read during a run). Each excluded
 entry in `run_mutants.py` now carries its verdict and the command that reproduces it. Of
 the new mutants in version 3.4's line unit, 13 are killed, two of them only by the
-directed receive tests (`test/line/tb_line_b1.v`), and 1 is proved and excluded.
+directed receive tests (`test/line/tb_line_rx_tail.v`), and 1 is proved and excluded.
 
 ### What earlier campaigns found
 
@@ -1152,7 +1152,7 @@ faults in shipped firmware. `eth_tx` and `udp_tx` stored a frame of the length t
 without checking it. A length past their documented ranges (960 and 916 bytes) wrapped the
 tape address, and the program's own stores overwrote its line configuration, so the next
 `CONFIG` faulted. Both programs now refuse such a length: they send nothing and halt, and
-the host sees the halt in STATUS. All 90 programs are CHECKED again, with the same bounds as
+the host sees the halt in STATUS. `eth_tx` refuses a length of 0 the same way. All 90 programs are CHECKED again, with the same bounds as
 before.
 
 ### Certificates against measurements
@@ -1734,7 +1734,7 @@ inputs it samples are its buttons.
 
 | Suite | Tests | Result |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | 1,879 | Pass, 5 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu` (without `sigrok-cli` the sigrok tests skip as well; CI installs it) |
+| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | 1,881 | Pass, 5 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu` (without `sigrok-cli` the sigrok tests skip as well; CI installs it) |
 | Chip level on the RTL (`make test`) | 12 | Pass |
 | Chip level on the final gate-level netlist (`make gl-test`) | 12 | Pass; with SDF timing at 20 ns at the three corners, 12 each |
 | Co-simulation and line unit lockstep on the RTL with the standard-cell clock gates and latch banks (`CELLS=yes make cosim-parallel line-test`) | all | Pass |
@@ -1825,13 +1825,13 @@ and the SDF-annotated runs replay the chip tests with those delays.
   bus) the stretch never outlasted the controller's own low time; its Fast-mode margin is
   measured against our controller model only.
 - **Replay** covers one 2^24-tick epoch (0.67 s at 25 MHz).
-- **FPGA, not a fabricated chip.** The design runs on an FPGA bench (all 90
+- **The hardware bench is an FPGA.** The runs on real pins are on an FPGA bench (all 90
   programs matching the model and their certificates, the 16-second `westminster` chime in
-  a run of its own; two
-  programs `escert` refutes are refused there where it and the model said, with no late or
-  unowned edge reaching a pin; [the bench](../fpga/tangprimer25k/README.md)), with
-  plain flip-flops for the clock gates and latch banks and block RAM for the SRAM macros;
-  those stay covered by the gate-level suites and the equivalence proof.
+  a run of its own; two programs `escert` refutes are refused there where it and the model
+  said, with no late or unowned edge reaching a pin; [the bench](../fpga/tangprimer25k/README.md)).
+  The FPGA has plain flip-flops where the layout has clock gates and latch banks, and block
+  RAM where it has the SRAM macros; those parts stay covered by the gate-level suites and
+  the equivalence proof.
 
 ## In CI
 
