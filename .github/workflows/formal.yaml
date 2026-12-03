@@ -93,8 +93,8 @@ jobs:
             formal/esc_core_bmcsplit_*/status
             results/formal-bmc.json
 
-  # v2: the tripwire proof, the line unit bounded from reset, non-interference (kind + base), then
-  # the teeth: each planted bug must make its proof fail (formal/teeth.sh)
+  # v2: the tripwire proof, the line unit bounded from reset, non-interference (kind + base), the
+  # tape, digest and monitor checks from reset (Makefile formal-v2)
   formal-v2:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
@@ -107,9 +107,6 @@ jobs:
       - name: Proofs
         run: make formal-v2
 
-      - name: Teeth
-        run: make formal-teeth
-
       - name: Upload proof logs
         if: always()
         uses: actions/upload-artifact@v7
@@ -118,3 +115,23 @@ jobs:
           path: |
             formal/*/logfile.txt
             formal/*/status
+
+  # the teeth: each planted bug must make its proof fail (formal/teeth.sh). 168 of them took about
+  # four hours one after another on v3.4, so two jobs take every other one (TEETH_SHARD)
+  formal-teeth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v6
+
+      - uses: ./.github/actions/oss-cad-suite
+
+      - name: Teeth
+        env:
+          TEETH_SHARD: ${{ matrix.shard }}/2
+        run: make formal-teeth

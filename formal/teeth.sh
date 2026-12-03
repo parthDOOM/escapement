@@ -93,6 +93,10 @@
 #                previous outputs kept over a start, every edge folded, select 16 off by an
 #                edge  esc_core.sby dg_bmc (a failure from reset, depth 12)
 # Prints one line per tooth; exit status 1 if any tooth did not bite.
+#
+# TEETH_SHARD=K/N (with no names): every N-th tooth, from the K-th, in the order this file
+# lists them (the plain teeth, then the ISA and digest ones, then the scripted ones below).
+# CI runs the teeth as two shards side by side (.github/workflows/formal.yaml).
 set -u
 cd "$(dirname "$0")/.."
 REPO=$PWD
@@ -129,6 +133,13 @@ tooth() {
   fi
 }
 SEL="${*:-}"
+if [ -z "$SEL" ] && [ -n "${TEETH_SHARD:-}" ]; then
+  k=${TEETH_SHARD%/*} n=${TEETH_SHARD#*/}
+  SEL=$( { grep -oE '^(tooth|isa_tooth|dg_tooth) +[a-z0-9-]+' "$REPO/formal/teeth.sh" | awk '{print $2}'
+           grep -oE '\*" [a-z0-9-]+ "\*' "$REPO/formal/teeth.sh" | tr -d '*" '; } \
+         | awk -v k="$k" -v n="$n" '(NR - 1) % n == k - 1' | tr '\n' ' ')
+  echo "shard $TEETH_SHARD: $(echo $SEL | wc -w) teeth"
+fi
 
 tooth l2-late   esc_line.v 's/dq_go <= tb_n;/dq_go <= tb_hit;/' 'dq_go <= tb_hit;' esc_line.sby bmc 3600
 tooth l2-cell   esc_line.v "s/levels(sk, lv, cel + 3'd1, c_p0/levels(sk, lv, cel, c_p0/" 'levels(sk, lv, cel, c_p0' esc_line.sby bmc 3600
