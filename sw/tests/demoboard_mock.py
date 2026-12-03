@@ -14,7 +14,7 @@ backends implement the same small interface:
                (2-flop synchronisers, SCK edge detection, the command decoder, the
                mailboxes while the chip runs), the ISS
                (sw/esciss) as the core, and the two SRAMs, with injectable faults.
-  RtlChip      (test/test_bringup_rtl.py) the RTL of the whole chip under cocotb.
+  RtlChip      (test/bringup/test_bringup_rtl.py) the RTL of the whole chip under cocotb.
 
 Backend interface: set_pwm(hz), set_reset(hold), set_ui(v), uo(), uio() (levels as the
 RP sees them), advance(t_ns), wait_uio(pin, level, t_limit_ns) -> t_ns or None,

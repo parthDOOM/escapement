@@ -14,7 +14,7 @@
 # clock rate, 5 firmware digests and timing certificates against the model, 6 (optional)
 # UART smoke test. Each
 # stage prints PASS or FAIL with a diagnosis. The same code runs under CPython against a
-# simulated demo board (sw/tests/test_bringup.py and test/test_bringup_rtl.py).
+# simulated demo board (sw/tests/test_bringup.py and test/bringup/test_bringup_rtl.py).
 #
 # Board API, checked on 2026-10-17 against tt-micropython-firmware main at d485c7a
 # (github.com/TinyTapeout/tt-micropython-firmware: README.md, src/ttboard/demoboard.py,
@@ -847,6 +847,7 @@ class Bringup:
                        "on a PC and copy the directory to the board." % self.bundles)
         self.io.uio_pullups()
         bad = []
+        nopred = 0                            # bundles with no prediction (kind "none")
         for fn in files:
             # the last bundle freed first: over 80 bundles the board's heap fragments, and a
             # 15 KB bundle (xy2_100) no longer found room (MemoryError, bench 2026-11-19)
@@ -859,6 +860,7 @@ class Bringup:
                 bad.append(fn)
                 continue
             ok, line, diag = self.run_bundle(b)
+            nopred += b["expect"]["kind"] == "none"
             self.say("    %s" % line)
             if not ok:
                 bad.append(b["name"])
@@ -872,7 +874,15 @@ class Bringup:
         if bad:
             raise Fail("%d of %d firmware differ from the model: %s (details above)."
                        % (len(bad), len(files), ", ".join(bad)))
-        return "%d of %d firmware match the model and their certificates" % (len(files), len(files))
+        rec = sum(1 for v in self.proof.values() if "replay" in v)
+        out = "%d of %d firmware match the model and their certificates" % (
+            len(files) - rec - nopred, len(files))
+        if rec:
+            out += ("; %d more within their certificates, recorded for replay_check.py (%s)"
+                    % (rec, self.proof_file or "no proof file"))
+        if nopred:
+            out += "; %d with no prediction, without a fault and within their certificates" % nopred
+        return out
 
     def run_bundle(self, b):
         io, host, link = self.io, self.host, self.link
@@ -949,17 +959,43 @@ class Bringup:
                     dg, m_max, e["dg0"])
             if isinstance(folds, FoldFile):
                 folds.close()
-        else:
+        elif e["kind"] == "replay":
+            # No prediction fits on the Pico: run, read the pins, STOP, and record what the
+            # chip holds. replay_check.py runs the model to the point where its digest equals
+            # this one and compares the record there. The tick window bounds where the STOP
+            # landed (from the end of START's frame to the end of STOP's, at the slowest and
+            # fastest clock); read_ticks bounds how long before the STOP the pins were read.
+            t_go = link.t_end
+            io.sleep_us(int(e["ticks"] * 1000000 / self.f_clk))
+            t_read = io.ticks_us()
+            uio = io.read_uio()
+            host.stop()
+            t_s0, t_s1 = link.t_begin, link.t_end
+            sig = self.read_sig()
+            sig["uio"] = uio
+            dg = host.read_dbg(0, 16)
+            dg_ok = True
+            replay = {"digest": dg, "ctx": sig["ctx"], "uio": uio,
+                      "first_fault": sig["first_fault"], "fault_tick": sig["fault_tick"],
+                      "ticks_lo": int(io.ticks_diff(t_s0, t_go) * f_lo / 1000000),
+                      "ticks_hi": int(io.ticks_diff(t_s1, t_start) * f_hi / 1000000) + 8,
+                      "read_ticks": int(io.ticks_diff(t_s1, t_read) * f_hi / 1000000) + 8}
+            result = ("digest 0x%08x after about %d ticks: recorded, judged against the model "
+                      "by replay_check.py" % (dg, e["ticks"]))
+        else:                                 # "none": a bundle from before 3.4, faults only
             io.sleep_us(int(e["ticks"] * 1000000 / f_lo))
             sig = self.read_sig()
             host.stop()
             dg_ok = True
-            result = "no digest prediction; state compared"
+            result = "no digest prediction; faults and leads only"
         diffs = self.compare_sig(sig, e)
         leads, cert_bad = self.check_cert(b, sig)
         self.proof[b["name"]] = {"kind": e["kind"], "digest_ok": dg_ok, "tele": sig["tele"]}
+        if e["kind"] == "replay":
+            self.proof[b["name"]]["replay"] = replay
         ok = dg_ok and not diffs and not cert_bad
-        line = "%s %s  %s%s%s" % (name, "ok  " if ok else "FAIL", note, result, leads)
+        tag = ("rec " if e["kind"] == "replay" else "ok  ") if ok else "FAIL"
+        line = "%s %s  %s%s%s" % (name, tag, note, result, leads)
         if ok:
             return True, line, ""
         if cert_bad and all("certificate" in x for x in cert_bad):
@@ -1005,13 +1041,15 @@ class Bringup:
         return ("; min lead " + ", ".join(leads)) if leads else "", bad
 
     def compare_sig(self, sig, e):
+        if e["kind"] == "replay":             # judged after the run, by replay_check.py
+            return []
         diffs = []
         if sig["first_fault"] != e["first_fault"]:
             diffs.append("first fault chip %s, model %s" % (_fault(sig["first_fault"]),
                                                             _fault(e["first_fault"])))
         elif e["kind"] == "halt" and e["first_fault"] >> 31 and sig["fault_tick"] != e["fault_tick"]:
             diffs.append("fault tick chip %d, model %d" % (sig["fault_tick"], e["fault_tick"]))
-        if e["kind"] == "none":               # the state keeps changing: faults only
+        if e["kind"] == "none":               # a bundle from before 3.4: faults only
             return diffs
         for k in range(4):
             c, m = sig["ctx"][k], e["ctx"][k]

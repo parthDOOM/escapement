@@ -84,7 +84,10 @@ def shipped_table(ticks: int, board: dict) -> tuple[list[str], list[str]]:
                     row += " not run | |"
                 else:
                     cl = chip["tele"][c.ctx] >> 16
+                    # replay (3.4): judged after the run by sw/rp2350/replay_check.py
                     verdict = ("not predicted" if chip["kind"] == "none" else
+                               "not judged yet" if chip["kind"] == "replay"
+                               and not chip.get("replay_checked") else
                                "matches model" if chip["digest_ok"] else "DIFFERS")
                     row += f" {lead(cl)} | {verdict} |"
                     problems.append(judge(c, cl))

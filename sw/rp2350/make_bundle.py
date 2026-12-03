@@ -59,6 +59,8 @@ PHASES_INLINE = 4096
 MAX_PERIOD = 8192           # longest repeating pattern searched for, in ticks
 SETTLE = 4                  # ticks a halt prediction waits for a faulted context's pin release
 CHUNK = 4096
+REPLAY_TICKS = 1_000_000    # a replay bundle's run on the bench (40 ms at 25 MHz); the model
+                            # replays it in about 20 s on the laptop
 # Firmware with no periodic prediction. The seven-segment animation waits 160 ms between
 # frames, so a short repeating wait looks steady until the next frame; the tape-driven
 # generated transmitters (WS2812, WS2801) re-anchor on RDTIME every packet, so the digest
@@ -81,7 +83,12 @@ CHUNK = 4096
 # each time), and the M-Bus slave every 4 bit times (41,668 ticks at 2400 baud, RDTIME each
 # time): the model's check ends at that wait's end, before the bench's link can stop the chip
 # (bench 2026-11-25: stopped at tick 91,598, the prediction good to tick 41,679).
-# Bundled with kind "none": loaded, run and checked for faults only.
+# None of these settles, so the Pico cannot judge them from a bundle it can hold. They are
+# bundled with kind "replay": the bench runs each for REPLAY_TICKS, stops it, and records
+# its digest, every context's state, PC and registers, the pins and the first fault in
+# proof.json; replay_check.py, on the laptop, runs the model to the point where its digest
+# equals the chip's (every commit and pin change folds into the digest, so that point is
+# where the chip stopped) and compares the whole record there.
 NO_PREDICT = {"seven_seg.asm", "ws2812_gen.asm", "ws2801_tx.asm", "dmx512_tx.asm", "dshot_tx.asm",
               "sent_tx.asm", "cec.asm", "dali.asm", "vga_pong.asm", "eth_tx.asm", "udp_tx.asm",
               "sbus_rx.asm", "modbus_rtu.asm", "servo.asm", "lin_resp.asm", "onewire_dev.asm",
@@ -257,9 +264,8 @@ def predict(image) -> dict:
 
 
 def no_prediction(image) -> dict:
-    m = Machine(image)
-    m.run(CHUNK, stop_when_idle=False)
-    return dict(kind="none", ticks=CHUNK, **snapshot(m))
+    """A program with no prediction the Pico can hold: judged after the run (replay_check.py)."""
+    return dict(kind="replay", ticks=REPLAY_TICKS)
 
 
 def uart_bytes(image, pin: int, baud: int, ticks: int) -> list[int]:
@@ -362,7 +368,7 @@ def main(argv: list[str]) -> None:
         detail = {"halt": lambda: f"digest 0x{e['digest']:08x} at tick {e['ticks']}",
                   "steady": lambda: f"digest 0x{e['dg0']:08x} at tick {e['t0']}, "
                                     f"period {e['period']} ticks, {len(e['folds'])} folds",
-                  "none": lambda: f"no prediction within {e['ticks']} ticks"}[e["kind"]]()
+                  "replay": lambda: f"run {e['ticks']} ticks, judged by replay_check.py"}[e["kind"]]()
         print(f"{b['name']:24s} {e['kind']:7s} {detail}")
         if trace and not overrides:
             ticks = e.get("ticks", e.get("t0", 0)) + 1000

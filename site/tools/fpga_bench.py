@@ -95,7 +95,7 @@ def bringup(text):
             n = int(m.group(1))
             stages.append({"n": n, "name": STAGE_NAMES.get(n, ""), "pass": m.group(2) == "PASS", "detail": m.group(3)})
             continue
-        m = re.match(r"\s{4}(\S+)\s+(steady|halt|none)\s+(ok|FAIL\S*)\s+(.*)$", line)
+        m = re.match(r"\s{4}(\S+)\s+(steady|halt|none|replay)\s+(ok|rec|FAIL\S*)\s+(.*)$", line)
         if m:
             name, kind, ok, rest = m.groups()
             d = {"name": name, "kind": kind, "ok": ok == "ok", "detail": rest}
@@ -166,6 +166,12 @@ def main():
     runs = sorted(p for p in (BENCH / "results").iterdir() if (p / "bringup.log").exists())
     run = runs[-1]
     stages, fw, verdict = bringup((run / "bringup.log").read_text())
+    # 3.4: the programs recorded on the bench and judged after it (sw/rp2350/replay_check.py):
+    # the replay check's lines replace the bench's "rec" lines
+    if (run / "replay.log").exists():
+        _, judged, _ = bringup((run / "replay.log").read_text())
+        by_name = {d["name"]: d for d in judged}
+        fw = [by_name.get(d["name"], d) for d in fw]
     # the wiring check runs when the wiring changes: the newest one up to this run
     pin_run = [r for r in runs if (r / "pinid.txt").exists() and r.name <= run.name][-1]
     pin = (pin_run / "pinid.txt").read_text()

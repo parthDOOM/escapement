@@ -4,7 +4,7 @@ The board is demoboard_mock.MockBoard (tt-micropython-firmware's API surface, wi
 time) and the chip is demoboard_mock.SimChip: the host interface modelled cycle by cycle
 after src/escapement_host.v, the ISS as the core, and both SRAMs. A correct chip must
 pass every stage; each injected fault must make the stage that is meant to catch it
-FAIL, with the diagnosis that points at it. test/test_bringup_rtl.py runs the same
+FAIL, with the diagnosis that points at it. test/bringup/test_bringup_rtl.py runs the same
 script against the RTL.
 """
 
@@ -50,6 +50,7 @@ BSQUARE_SRC = ".bank 0\n" + SQUARE_SRC.replace(
 @pytest.fixture(scope="module")
 def bundles(tmp_path_factory):
     d = tmp_path_factory.mktemp("bundles")
+    make_bundle.REPLAY_TICKS = 40_000         # the bench's 1,000,000, shortened for the simulator
     for fw in sorted((ROOT / "firmware").glob("*.asm")):
         if fw.name not in make_bundle.SKIP:
             (d / (fw.stem + ".json")).write_text(json.dumps(make_bundle.bundle(fw)))
@@ -121,9 +122,9 @@ def test_every_bundle_has_a_prediction(bundles):
         b = json.loads(f.read_text())
         kinds[b["name"]] = b["expect"]["kind"]
     assert kinds["uart_tx.asm"] == "halt" and kinds["i2c_ctrl.asm"] == "steady"
-    # A firmware that neither halts nor settles gets only a state check on silicon: only
-    # those listed as such (the display animation, whose frames are 160 ms apart).
-    assert sorted(n for n, k in kinds.items() if k == "none") == sorted(make_bundle.NO_PREDICT), kinds
+    # A firmware that neither halts nor settles is judged after the run (replay_check.py):
+    # only those listed as such.
+    assert sorted(n for n, k in kinds.items() if k == "replay") == sorted(make_bundle.NO_PREDICT), kinds
 
 
 def test_correct_chip_passes_every_stage(bundles):
@@ -133,7 +134,11 @@ def test_correct_chip_passes_every_stage(bundles):
     assert [n for n, passed, _ in results] == [0, 1, 2, 3, 4, 5, 6], log
     assert all(passed for _, passed, _ in results), log
     n = len(list(bundles.glob("*.json")))
-    assert f"{n} of {n} firmware match the model" in log, log
+    r = sum(1 for f in bundles.glob("*.json") if json.loads(f.read_text())["expect"]["kind"] == "replay")
+    assert r == len(make_bundle.NO_PREDICT), r
+    # the replay firmware are recorded on the board and judged afterwards (replay_check.py)
+    assert (f"{n - r} of {n} firmware match the model and their certificates; {r} more "
+            "within their certificates, recorded for replay_check.py") in log, log
     assert not chip.contention, chip.contention[:4]    # the RP never fought the chip
     assert chip.timing_violations == 0                 # SCK phases always >= 4 clocks
 
@@ -422,3 +427,54 @@ def test_shared_data_path_only_when_every_memory_has_the_fault(bundles, tmp_path
     ok, results, log = run_on(SimChip(mem_faults={0: {"data_short": (4, 9)}}), small)
     assert not ok and results[-1][0] == 3, log
     assert "shared host data path" not in results[-1][2], log
+
+
+def test_replay_bundles_are_judged_after_the_run(bundles, tmp_path):
+    """A program with no prediction the Pico can hold is run, stopped and recorded on the
+    bench; replay_check.py runs the model to the chip's digest and compares the record. A
+    register or a digest the model never reaches must fail."""
+    import replay_check
+    names = ["seven_seg.json", "dmx512_tx.json"]
+    small = subset(bundles, tmp_path, names)
+    proof = tmp_path / "proof.json"
+    ok, results, log = run_on(SimChip(), small, stages=(5,), proof=str(proof))
+    assert ok, log
+    assert "0 of 2 firmware match the model and their certificates; 2 more" in log, log
+    assert log.count(" rec  ") == 2, log
+    out = tmp_path / "replay.log"
+    assert replay_check.main([str(proof), str(small), "--out", str(out)]) == 0, out.read_text()
+    assert "2 of 2 recorded firmware match the model" in out.read_text()
+    p = json.loads(proof.read_text())
+    rec = p["seven_seg.asm"]["replay"]
+    assert rec["ticks_lo"] <= 40_000 <= rec["ticks_hi"], rec
+    rec["ctx"][0][2] ^= 1
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(p))
+    assert replay_check.main([str(bad), str(small), "--out", str(out)]) == 1
+    assert "seven_seg.asm" in out.read_text() and "ctx 0 r0" in out.read_text()
+    rec["ctx"][0][2] ^= 1
+    rec["digest"] ^= 1
+    bad.write_text(json.dumps(p))
+    assert replay_check.main([str(bad), str(small), "--out", str(out)]) == 1
+    assert "not reached by the model" in out.read_text()
+
+
+def test_replay_check_judges_the_stretch_inside_the_stop_window():
+    """The bench's record of vga_pong on 3 December (run 2): the model's digest meets the
+    chip's by chance for three ticks at tick 201,997, long before the STOP could have landed,
+    and again from tick 1,055,605, inside the window, where every field matches. The check
+    must judge the stretch inside the window (the first version took the first one and
+    failed), and must still fail if no stretch inside it matches."""
+    import replay_check
+    from escasm import assemble_file
+    image = assemble_file(make_bundle.ROOT / "firmware" / "vga_pong.asm")
+    rec = {"ticks_lo": 990668, "ticks_hi": 1122768, "read_ticks": 45319,
+           "digest": 3947568316, "uio": 255, "first_fault": 0, "fault_tick": 0,
+           "ctx": [[2, 2, 0, 0, 0, 0], [2, 237, 536870913, 44, 4, 0],
+                   [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]}
+    ok, detail = replay_check.check("vga_pong.asm", image, rec)
+    assert ok, detail
+    assert "at tick 1055605" in detail and "1 earlier stretch, from tick 201997" in detail, detail
+    rec["ctx"][1][3] ^= 1
+    ok, detail = replay_check.check("vga_pong.asm", image, rec)
+    assert not ok and "ctx 1 r1" in detail, detail

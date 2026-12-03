@@ -205,7 +205,9 @@ async def test_bringup_passes_on_rtl(dut):
     ok, results, log, chip = await run_bringup(dut, d, quick=True, optional=True)
     assert ok, log
     assert [r[0] for r in results] == [0, 1, 2, 3, 4, 5, 6], log
-    assert f"{n} of {n} firmware match the model" in log, log
+    # replay bundles are recorded on the board and judged afterwards (replay_check.py)
+    r = sum(1 for f in d.glob("*.json") if json.loads(f.read_text())["expect"]["kind"] == "replay")
+    assert f"{n - r} of {n} firmware match the model" in log, log
     assert not chip.contention, chip.contention[:4]
 
 
@@ -217,3 +219,20 @@ async def test_stale_bundle_fails_on_rtl(dut):
     ok, results, log, chip = await run_bringup(dut, d, quick=True, stages=(5,))
     assert not ok and results[-1][:2] == (5, False), log
     assert "1 of 1 firmware differ" in results[-1][2], log
+
+
+@cocotb.test()
+async def test_replay_bundles_match_the_model_on_rtl(dut):
+    """Two programs with no prediction the Pico can hold (make_bundle.NO_PREDICT), run on
+    the RTL, stopped and recorded as on the bench, then judged by replay_check.py: the
+    model, run to the chip's digest, must hold the chip's state, registers and pins."""
+    import replay_check
+    make_bundle.REPLAY_TICKS = 20_000             # the bench's 1,000,000, short for the simulator
+    d = build_bundles(("seven_seg.asm", "dmx512_tx.asm"))
+    proof = d / "proof.json"
+    ok, results, log, chip = await run_bringup(dut, d, quick=True, stages=(5,), proof=str(proof))
+    assert ok, log
+    assert log.count(" rec  ") == 2, log
+    assert replay_check.main([str(proof), str(d), "--out", str(d / "replay.log")]) == 0, \
+        (d / "replay.log").read_text()
+    assert "2 of 2 recorded firmware match the model" in (d / "replay.log").read_text()
