@@ -99,7 +99,7 @@ data-dependent SDA needs no inversion code.
 of waits on a full FIFO. These cross-check the certificates on the RTL, the netlist and the FPGA build, and on a fabricated chip.
 
 **D-16 Protocol coverage.** UART (115,200 baud tested; the rate is one constant), SPI
-modes 0 to 3, I2C controller (Fast mode) and target (Standard and Fast mode), plus protocols the
+modes 0 to 3, I2C controller and target (Standard and Fast mode; the controller's Standard mode since 3.4, `I2C_KHZ`), plus protocols the
 hardware was never designed for: WS2812, 1-Wire, CAN 2.0A, PS/2 and JTAG, all in
 firmware. UART, SPI and I2C are the competition's starting set; the others were chosen
 because each tests the timing model differently: WS2812 by sub-microsecond pulse widths,

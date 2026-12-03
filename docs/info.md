@@ -74,6 +74,11 @@ every reselect.
   1.5 kΩ pull-up on D−); HDMI-CEC and DALI through a suitable level interface.
 - More push-pull peers on bank B, through the output and input Pmods: each line is an
   output (`uo[3+i]`) or an input (`ui[3+i]`). A released bank B output is high.
+- For 10BASE-T Ethernet: the transmit and receive networks of resistors and capacitors the
+  FPGA bench used (`fpga/tangprimer25k/README.md`, Ethernet), or a transformer and a line
+  receiver (`docs/19-LINE-UNIT.md`), and a 40 MHz clock. 10BASE-T allows 100 ppm of error
+  and Tiny Tapeout measured the demo board's clock at +92 ppm, so drive the clock pin from a
+  dedicated 40 MHz oscillator (±50 ppm or better) for Ethernet.
 - An SSD1306 OLED and two buttons for the OLED Pong demo (`docs/23-OLED-PONG.md`).
 
 ## Tiny Tapeout's common pinouts

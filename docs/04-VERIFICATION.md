@@ -37,11 +37,11 @@ integration on `2267b0e` and `27b6e49`, which have the same `src/`: the formal w
 (run 47016971952: the core proof, the bounded check, formal-v2 and the planted bugs), the
 harden with its precheck, equivalence and gate-level tests (run 47016971906), the tests
 (run 47017328160: lint and 1,876 software tests passed, 5 skipped), the firmware mutants
-(run 47016971992) passed; the RTL mutants (run 47017327949) were still running, 40 of
-their 42 jobs passed). The checks the chain does not run,
-because they belong to CI or to the bench (mutation testing, the outside judges, the planted
-firmware bugs, the held-out round and the pad audit), give the final CI runs on version 3.3
-(commit `798c8b7`), and the rows below say so. The final runs at a glance:
+(run 47016971992) and the RTL mutants (run 47017327949) passed). The checks the chain does
+not run, because they belong to CI or to the bench, give CI's runs: mutation testing and the
+planted firmware bugs version 3.4's (runs 47017327949 and 47016971992), and the outside
+judges, the held-out round and the pad audit the final runs on version 3.3 (commit
+`798c8b7`), as the rows below say. The final runs at a glance:
 
 | Check | Result |
 | --- | --- |
@@ -49,12 +49,12 @@ firmware bugs, the held-out round and the pad audit), give the final CI runs on 
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | Lockstep co-simulation | 191 random programs, 100 corner programs and 84 firmware cases: no difference, and the instruction checker satisfied on every commit (on two builds of the RTL in CI on version 3.3) |
 | Timing certificates | 90 of 90 programs certified, 103 checked lines and none possible, unknown or refused; on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
-| Mutation testing (3.3) | 1,039 planted RTL faults: 925 caught, 54 proved harmless, 60 excluded with an argument (two of the arguments wrong, found by the 3.4 audit and now caught by a test), none surviving |
+| Mutation testing | 1,074 planted RTL faults: 935 caught, 80 proved harmless, 59 excluded with an argument, none surviving (run 47017327949; version 3.3: 1,039, 925, 54 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
 | Outside judges (3.3) | decoders written by other people agree with all 80 of the 90 programs they can read (the other ten have no outside decoder or nothing for one to read); every control fails |
-| Planted firmware bugs (3.3) | 823 timing bugs in 87 programs: 196 refuted with a reproducer, 23 not proven, 604 certified, none certified that can fault |
+| Planted firmware bugs | 824 timing bugs in 87 programs: 196 refuted with a reproducer, 26 not proven, 602 certified, none certified that can fault (run 47016971992; version 3.3: 823, 196, 23 and 604) |
 | Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
 | Pads and board (3.3) | every firmware case still passes with its pins up to three ticks slower each way |
-| Test suites | 1,881 software tests (5 skipped by design: functions only `modbus_full` has, not run against `modbus_rtu`); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
+| Test suites | 1,916 software tests (5 skipped by design: functions only `modbus_full` has, not run against `modbus_rtu`); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
 
 ## How the checks grew
 
@@ -882,8 +882,8 @@ reasons, so the harness guards against each way that could happen:
 The line unit lockstep also counts its own replayed edges and the stray tape reads it makes,
 and fails a run that replays fewer edges than it generated.
 
-**Where the mutants come from.** The campaign has 1,039 mutants across the whole RTL,
-including the line unit, the bus monitor and the program store. 969 are generated
+**Where the mutants come from.** The campaign has 1,074 mutants across the whole RTL
+(version 3.4), including the line unit, the bus monitor and the program store. 1,004 are generated
 (`test/mutation/generate.py`). Every synthesisable line outside the verification-only
 blocks is scanned for classic fault sites: a comparison or logic operator swapped, an
 inversion dropped, an arithmetic operator swapped, a constant changed, an `if` condition
@@ -926,8 +926,9 @@ The other 70 are written by hand, each aimed at one feature:
   dropped polynomial term in the digest, a missing GETI wait, broken tape forwarding,
   capture rule changes and clock-gate enable errors.
 
-**Result: 1,039 mutants, none surviving (CI, master `c064c22`, run 46333134727).** On the
-commit before it, `798c8b7` (run 46235138844, the same `src/`), one mutant outlasted every
+**Result: 1,074 mutants, none surviving (CI, version 3.4, `27b6e49`, run 47017327949).**
+Version 3.3's campaign, 1,039 mutants (master `c064c22`, run 46333134727), left none
+either. On the commit before that, `798c8b7` (run 46235138844, the same `src/`), one mutant outlasted every
 test and its equivalence proof's 30 minutes: `p1_fq`'s reset value, which
 is read only when `p1_hit` is set, and `p1_hit` resets to 0. It is excluded with that argument,
 and the run's results were reconciled with it (`run_mutants.py --recheck`).
@@ -935,14 +936,14 @@ and the run's results were reconciled with it (`run_mutants.py --recheck`).
 | Outcome | Mutants |
 | --- | ---: |
 | Killed by the lockstep co-simulation | 436 |
-| Killed by the line unit lockstep | 284 |
-| Killed by the host interface tests | 110 |
+| Killed by the line unit lockstep | 291 |
+| Killed by the host interface tests | 113 |
 | Killed by the core unit tests | 59 |
 | Killed by the bus monitor tests | 23 |
 | Killed by the chip tests | 12 |
 | Killed by the firmware tests through the pins | 1 |
-| Proved equivalent (`formal/equiv.sh`): no chip output can differ | 54 |
-| Excluded, each with its written argument in `run_mutants.py` | 60 |
+| Proved equivalent (`formal/equiv.sh`): no chip output can differ | 80 |
+| Excluded, each with its written argument in `run_mutants.py` | 59 |
 
 Most exclusions change a reset or start value that nothing reads before it is loaded again,
 such as the core's operand registers, line unit fields read only in a mode whose entry sets
@@ -965,6 +966,10 @@ specification leaves undefined (a context with no slot, read during a run). Each
 entry in `run_mutants.py` now carries its verdict and the command that reproduces it. Of
 the new mutants in version 3.4's line unit, 13 are killed, two of them only by the
 directed receive tests (`test/line/tb_line_rx_tail.v`), and 1 is proved and excluded.
+So version 3.4's 59 exclusions are version 3.3's 60, less the two the new test kills, and
+that one. The table above counts version 3.4's run; version 3.3's had 436, 284, 110, 59, 23,
+12 and 1 killed, 54 equivalent and 60 excluded. Editing a line changes that line's
+mutants, so the two runs' other differences are lines changed between them.
 
 ### What earlier campaigns found
 
@@ -1258,8 +1263,11 @@ answer:
   escert certifies that build and it faults anyway, the run fails.
 - **A crash** of the checker or the simulator on a mutant is reported as ERROR and fails
   the run, without losing the other results.
+- **A mutant that changes nothing**, a line inside an `.if` branch the build does not
+  assemble (3.4), leaves the image as it was; it is reported as INVALID, as a mutant that
+  does not assemble is, and never counted as certified.
 
-On the final tree the campaign planted 823 mutants in 87 programs: every program but the
+On version 3.4 (run 47016971992) the campaign planted 824 mutants in 87 programs: every program but the
 logic analyser, which has no mutation sites, and the two combined images, whose programs are
 mutated on their own. The eight held-out programs gave 92 of them: escert refuted 16, could
 not decide 5 and certified 71, none of which faults. The four OLED Pong programs are mutated inside
@@ -1269,14 +1277,22 @@ system.
 | escert's answer | Mutants |
 | --- | ---: |
 | REFUTED: a fault, reproduced on the simulator with concrete inputs | 196 |
-| NOT_PROVEN: a fault not excluded, and none found by the searches | 23 |
-| CHECKED: no admission fault for any input | 604 |
+| NOT_PROVEN: a fault not excluded, and none found by the searches | 26 |
+| CHECKED: no admission fault for any input | 602 |
 | CHECKED, yet a search or a bench made it fault | **0** |
 
-Of the 196 refuted, 161 fell to the random search, 15 to the long search whose host never
-pauses and 20 to a bench, 11 of those to the aimed benches.
+In version 3.3's run, which also refuted 196, 161 fell to the random search, 15 to the long
+search whose host never pauses and 20 to a bench, 11 of those to the aimed benches.
 
-**NOT_PROVEN is never counted as safe.** Of the 23, 12 are located exactly: escert holds a
+Version 3.4's run has one mutant more and three NOT_PROVEN more. `eth_tx` and `udp_tx` were
+edited for 3.4, each now refusing a length its certificate does not cover, so their mutants
+were drawn again. And escert no longer reads a line-unit configuration block as constant when
+the program's own `STT` or a reception can change it (the first of the six bugs the
+differential campaign found, above), so two mutants of `eth_tx` and one of `udp_tx` are
+NOT_PROVEN for that reason, each with no fault found by any search or bench.
+
+**NOT_PROVEN is never counted as safe.** Of the 26, three are those configuration blocks. Of
+the other 23, 12 are located exactly: escert holds a
 state at the flagged instruction in which every deadline breaks a rule (escert reports the
 first such state, not every state there). Ten of these fault on their bench built at its
 own clock or tape, another program than the one judged. The eleventh is escert being
@@ -1301,8 +1317,8 @@ admissible, which escert is right to accept: it proves timing, not protocol corr
 Most inverted branches are of this kind, because escert already follows both directions of
 a branch whose flag depends on inputs, so inverting one leaves the same timed paths. For a
 certified mutant with a bench, the campaign therefore also records the bench's own
-protocol check. Of the 309 certified mutants with a bench, the bus models see the
-protocol fail in 151: a frame with a bad CRC, a USB device that never enumerates, a
+protocol check. Of the 307 certified mutants with a bench, the bus models see the
+protocol fail in 149 (version 3.3: 309 and 151): a frame with a bad CRC, a USB device that never enumerates, a
 frame never sent. Every unmutated program passes its benches, so each failure is the
 mutant's doing. escert and the bus models catch different bugs, and the campaign shows both.
 
@@ -1395,7 +1411,7 @@ its extra functions on the simulator (below) while `modbus_rtu` is co-simulated,
 | --- | --- | --- |
 | UART 8N1 at 115,200 baud (the rate is one constant) | `uart_tx`, `uart_rx` | Receiver and transmitter models; all 256 byte values, back-to-back frames, ±2% peer baud error; `uart_rx` on a real STM32's output at 1,200 to 921,600 baud (`test_real_devices.py`) |
 | SPI controller, modes 0 to 3 | `spi_ctrl` | SPI target model (all four modes on the simulator, mode 3 on the RTL) |
-| I2C controller, Fast mode, clock stretching, address NACK | `i2c_ctrl` | I2C target model that flags Fast-mode timing violations |
+| I2C controller, Fast mode and Standard mode (`I2C_KHZ` 100), clock stretching, address NACK | `i2c_ctrl` | I2C target model that flags Fast-mode, or Standard-mode, timing violations; the Fast-mode image must fail the Standard-mode check |
 | I2C bulk writer, Fast mode, clock stretching | `i2c_burst` | SSD1306 display model written from the datasheet, with the UM10204 Fast-mode timing checks |
 | I2C bulk writer's stream mode: a frame taken from the mailbox while the chip runs | `i2c_burst` | The same model; a host slower than the bus (SCL held low, never a short phase), a stream of no words, a NACK mid-stream with the next command still served |
 | PWM sound: 8-bit samples at 11,025 a second, eight periods of an 88 kHz carrier each | `pwm_audio` | A receiver written from the format that decodes every sample and checks every rise against its schedule; the extremes 0 and 255; a ring that runs dry plays silence and counts it |
@@ -1406,7 +1422,7 @@ its extra functions on the simulator (below) while `modbus_rtu` is co-simulated,
 | CAN 2.0A transmitter, 250 kbit/s | `can_tx` | Receiver model that destuffs, checks CRC-15 and acknowledges |
 | PS/2 device | `ps2_device` | PS/2 host model, back-to-back scancodes, and a host that inhibits after every frame as a real PC does (50 µs of CLK high before each frame) |
 | JTAG IDCODE read | `jtag_idcode` | JTAG TAP model, back-to-back requests |
-| SPI target: a 256-byte 25xx-style memory (READ, WRITE) in the tape, modes 0 and 3, up to 416 kHz | `spi_target` | SPI controller model that checks MISO setup and hold at every sampling edge; every edge alignment at the rated period, CS_n rising after every bit, back-to-back frames |
+| SPI target: a 256-byte 25xx-style memory (READ, WRITE) in the tape, modes 0 and 3 up to 416 kHz, and modes 1 and 2 (`MODE`, 3.4) up to 328 kHz | `spi_target` | SPI controller model that checks MISO setup and hold at every sampling edge; every edge alignment at the rated period, CS_n rising after every bit, back-to-back frames, in all four modes; the default build on a mode 1 bus must fail |
 | NEC infrared transmitter with 38 kHz carrier (repeat codes, extended address) and receiver | `nec_tx`, `nec_rx` | Receiver model that demodulates the carrier and checks frequency, duty and the Linux decoder's timing windows; remote-control model with ±10% clock error; transmitter → IR receiver module model → receiver loopback |
 | ARM Serial Wire Debug host: JTAG-to-SWD switch, wake from dormant and TARGETSEL (SWD protocol version 2, multi-drop), DPIDR read, DP and AP reads and writes | `swd_idcode` | SW-DP target model from ADIv5.2 (IHI 0031G): WAIT retries, FAULT and ABORT, read parity errors, no-response back-off, turnaround contention; dormant state and multi-drop selection, with RP2040's three DPs on one bus (each selected in turn, and no answer without the wake or with a TARGETSEL that names none) |
 | UART and I2C concurrently | `combo_uart_i2c` | Both models at once, on separate contexts |
@@ -1767,7 +1783,7 @@ inputs it samples are its buttons.
 
 | Suite | Tests | Result |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | 1,881 | Pass, 5 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu` (without `sigrok-cli` the sigrok tests skip as well; CI installs it) |
+| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | 1,916 | Pass, 5 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu` (without `sigrok-cli` the sigrok tests skip as well; CI installs it) |
 | Chip level on the RTL (`make test`) | 12 | Pass |
 | Chip level on the final gate-level netlist (`make gl-test`) | 12 | Pass; with SDF timing at 20 ns at the three corners, 12 each |
 | Co-simulation and line unit lockstep on the RTL with the standard-cell clock gates and latch banks (`CELLS=yes make cosim-parallel line-test`) | all | Pass |

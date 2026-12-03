@@ -695,7 +695,7 @@ is far more likely to show up as a disagreement than as two identical bugs. It i
 certain to, and an error the two models shared is described below. A co-simulation in
 cocotb \cite{cocotb} on Icarus Verilog \cite{iverilog} runs both side by side and
 compares every commit, every register, every pin, the queues and the memories on every
-tick. In the final run it compared 191 random programs (19,850 commits; 9 more were too long for a program page) and 84 firmware cases, which between them run 86 of the 90 programs (some run two or four programs at once, and some at a slower timebase, where a frame would otherwise take millions of ticks). Of the other four, the logic analyser is co-simulated in a test of its own, VGA Pong is checked through the chip's pins, the Modbus server with the whole data model runs its extra functions on the simulator against a Modbus client while its one-page subset is co-simulated, and a 16-second chime runs only on the simulator. Each case runs against independent bus models, on both the behavioural RTL and the standard-cell build, and found no difference. The instruction checker runs inside the co-simulation too, so each commit is held to a third reading of the specification; with the checker's own carry for ADD planted wrong, it fails while the two models still agree. The same simulator runs in the project's web page under Pyodide
+tick. In the final run it compared 191 random programs (19,850 commits; 9 more were too long for a program page), 100 corner programs aimed at the specification's corners, and 84 firmware cases; the firmware cases between them run 86 of the 90 programs (some run two or four programs at once, and some at a slower timebase, where a frame would otherwise take millions of ticks). Of the other four, the logic analyser is co-simulated in a test of its own, VGA Pong is checked through the chip's pins, the Modbus server with the whole data model runs its extra functions on the simulator against a Modbus client while its one-page subset is co-simulated, and a 16-second chime runs only on the simulator. Each case runs against independent bus models, on both the behavioural RTL and the standard-cell build, and found no difference. The instruction checker runs inside the co-simulation too, so each commit is held to a third reading of the specification; with the checker's own carry for ADD planted wrong, it fails while the two models still agree. The same simulator runs in the project's web page under Pyodide
 \cite{pyodide}, so what a reader runs in the browser is the model the RTL is held to.
 
 On every clock edge where something happens, the chip folds what happened into a 32-bit
@@ -738,14 +738,14 @@ To check the tests themselves, faults are planted in the RTL one at a time acros
 module and simulated on the process kit's standard-cell models \cite{mutation}; a fault
 the tests do not notice is a hole in the tests. Each surviving fault is read against the
 RTL and either closed with a new test, proved to change no output, or excluded with a
-written argument. The final campaign planted 1,039 faults: 925 were caught by a test, 54 were proved to change no output, and 60 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives. Version 3.4's audit of the 60 found two of the arguments wrong, tie-offs of the SRAM macros' delay pins that no suite checked; a new test now catches both.
+written argument. The final campaign, on version 3.4, planted 1,074 faults: 935 were caught by a test, 80 were proved to change no output, and 59 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives. Version 3.4's audit of version 3.3's 60 exclusions found two of the arguments wrong, tie-offs of the SRAM macros' delay pins that no suite checked; a new test now catches both.
 The certificate checker is tested the same way. Timing bugs of the kinds firmware authors
 make, such as a deleted wait or an inverted branch, were planted one at a time in 87
-programs, 823 in all: every program but the logic analyser, which has nothing to plant them
+programs, 824 in all on version 3.4: every program but the logic analyser, which has nothing to plant them
 in, and two images that combine other programs, which are mutated on their own. \texttt{escert} refuted 196 of these planted variants, could not
-decide 23 and certified 604. Each certified variant was then run with random inputs,
+decide 26 and certified 602. Each certified variant was then run with random inputs,
 against its program's own bus models, and on benches aimed at paths those models do not
-reach; none of the 604 faulted.
+reach; none of the 602 faulted.
 
 Models written from datasheets can share a misreading with the firmware they test, so
 recordings of real hardware, many of them from the sigrok-dumps collection \cite{sigrok},
@@ -754,10 +754,12 @@ card and a model railway's DCC command station among them. They found real bugs.
 UART receiver lost a byte sent straight after a stop bit by an STM32 at 460{,}800\,baud,
 and the I2C EEPROM firmware, standing in for a 24LC02B, faulted at clocks below 20\,MHz;
 the second showed the admission rule doing its job, since the firmware was refused, not
-run with a late edge. A test that judged I2C timing from the waveform itself rather than
+run with a late edge. A PS/2 keyboard's PC, which holds the clock low after every frame,
+showed the PS/2 device firmware beginning a frame 2\,$\mu$s after the clock was
+released, where a device must see it high for 50\,$\mu$s. A test that judged I2C timing from the waveform itself rather than
 from the model found that the RTL and the simulator both measured monitor intervals one
 tick short, a bug that lockstep comparison cannot see because the two agreed. All
-three are fixed, and each has a test that fails on the old code.
+four are fixed, and each has a test that fails on the old code.
 
 For every program whose protocol someone else's software can read, that software reads
 the pins of the simulated run and must decode what the test asked for: sigrok's decoders
@@ -784,11 +786,11 @@ Instructions & all 55 proved against the specification; 253 of 253 covers; 76 pl
 Netlist vs.\ RTL & Sequentially equivalent (337 output bits) \\
 Lockstep co-simulation & 191 random programs, 100 corner programs, 84 firmware cases: no difference; the instruction checker satisfied on every commit \\
 Timing certificates & 90 of 90 certified; on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
-Mutation testing (v3.3) & 1,039 faults: 925 caught, 54 proved harmless, 60 argued (2 wrong, caught since), 0 surviving \\
+Mutation testing & 1,074 faults: 935 caught, 80 proved harmless, 59 argued, 0 surviving \\
 Outside judges (v3.3) & decoders by others agree with 80 of 90 programs, every one they can read; every control fails \\
-Planted firmware bugs (v3.3) & 823 timing bugs: 196 refuted, 23 not proven, 604 certified, 0 certified that fault \\
+Planted firmware bugs & 824 timing bugs: 196 refuted, 26 not proven, 602 certified, 0 certified that fault \\
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
-Test suites & 1,881 software, 12 chip (RTL and netlist), 9 through the pins \\
+Test suites & 1,916 software, 12 chip (RTL and netlist), 9 through the pins \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
 FPGA bench & 90 of 90 programs match the model and their certificates (version 3.4, 3 Dec.\ 2026, 21 of them by replaying the chip's record on the model; on versions 3.1 to 3.3, 69 by the model's digest and those 21 by their first fault); on versions 3.1 to 3.4, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip (the transmitter judged by rc-switch on version 3.4); on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on version 3.1 (and 3.3, unlogged), a USB keyboard on a laptop; on versions 3.1 and 3.4, DOOM, with no word lost on the host link \\
 \bottomrule

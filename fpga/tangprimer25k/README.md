@@ -435,8 +435,13 @@ open at one end. Each direction runs as its own program load: `firmware/eth_tx.a
 Ethernet, not the bench's usual 25 MHz. The Pico's PWM divides its system clock by a whole
 number, so `ethbench` first sets the system clock to 160 MHz, which the RP2040's PLL makes
 exactly from the 12 MHz crystal, and the PWM divides it by 4 with a 50% duty. The chip build
-passes setup timing up to 57 MHz, and 10BASE-T allows the bit rate to be 100 ppm off, far more
-than the crystal's error.
+passes setup timing up to 57 MHz. 10BASE-T allows each station's bit rate to be 100 ppm off,
+so two stations can be 200 ppm apart; the receiver resynchronises at every cell boundary and
+decodes frames from a transmitter 200 ppm off either way (`sw/tests/test_eth_rx.py`). The
+transmitter's own rate is only as good as the crystal behind the chip's clock. Tiny Tapeout
+measured the demo board's at +92 ppm, inside the 100 ppm with little to spare, and other boards
+will differ, so on the demo board Ethernet wants a dedicated 40 MHz oscillator on the clock pin,
+as their FAQ recommends.
 
 ### Transmit
 

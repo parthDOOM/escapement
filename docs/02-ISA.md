@@ -289,11 +289,15 @@ expressions. Its directives:
 | `.tape addr, words...` | initial tape words, loaded by the host before the run |
 | `.tapeb addr, bytes...` | initial tape bytes from `addr`, packed little-endian (USB descriptors, for example) |
 | `.assert expr, message` | stop the assembly unless `expr` is nonzero |
+| `.if expr`, `.else`, `.endif` | assemble one branch or the other (3.4); nestable; `expr` may use only names defined above it, and the branch not taken defines nothing |
 
 Expressions use `+ - * << >> | & ~` and parentheses, and comparisons (`<`, `<=`, `==`,
 `!=`, `>=`, `>`) that give 1 or 0 and chain, as in `25000 <= CLK_KHZ <= 25175`. With
 `.assert`, a module can state what it assumes about its parameters: the 10BASE-T
-transmitter, for example, refuses to assemble unless `CLK_KHZ` is 40000. The names `LSB`,
+transmitter, for example, refuses to assemble unless `CLK_KHZ` is 40000. With `.if`, a
+parameter can choose code rather than a constant: `spi_target`'s `MODE` builds its polls
+for the rising sampling edge (SPI modes 0 and 3) or the falling one (1 and 2), and the
+image of the default build does not change. The names `LSB`,
 `MSB`, `HOLD` and `ARRIVE` are keywords in every expression, so the assembler refuses them
 as label or constant names, which would otherwise be silently read as 0 or 1.
 

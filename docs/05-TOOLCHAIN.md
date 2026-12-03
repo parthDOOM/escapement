@@ -10,8 +10,8 @@ tools that produced it.
 | Component | Revision |
 | --- | --- |
 | Tiny Tapeout template | `ttihp-verilog-template` branch `main` @ `4b1204a` (the ttihp27a shuttle's) |
-| GDS action | `TinyTapeout/tt-gds-action` @ `e7a50f8` (the `ttihp27a` tag when the flow was pinned; the tag has since moved, below) |
-| Support tools and precheck | `TinyTapeout/tt-support-tools` @ `0922544` (`main`, the action's default) |
+| GDS action | `TinyTapeout/tt-gds-action` @ `df73a1e` (the `ttihp27a` tag; version 3.4 was signed off on `e7a50f8`, below) |
+| Support tools and precheck | `TinyTapeout/tt-support-tools` @ `bd9a819` (`main` on 3 December 2026, the action's default; version 3.4 was signed off on `0922544`, below) |
 | PDK | `IHP-GmbH/IHP-Open-PDK` @ `89d42ee` (SG13CMOS5L), installed by ciel |
 | LibreLane | 3.1.0.dev4, container `ghcr.io/librelane/librelane:3.1.0.dev4` (digest in `versions.txt`) |
 | Python | 3.11 |
@@ -26,15 +26,25 @@ version 2 was. Versions 1.2 to 1.6 were signed off on the flow that came before 
 `FLOW=pre` in the local scripts still reproduces that flow.
 Version 3.0 was signed off on tools `9d13ff3`; the 15 commits up to `0922544` add a
 datasheet generator and a sky130-only precheck rule and leave the cmos5l harden, precheck and
-`info.yaml` checks as they were. The action stays at `e7a50f8`, the commit its `ttihp27a`
-tag named when the flow was pinned. On 24 November 2026 the tag moved three commits on, to
+`info.yaml` checks as they were. The action stayed at `e7a50f8`, the commit its `ttihp27a`
+tag named when the flow was pinned, until 3 December 2026 (below). On 24 November 2026 the tag moved three commits on, to
 `df73a1e`: two make the docs check and the custom-GDS render read the PDK from an input that
 defaults to sky130A, and one fixes the GDS viewer, which this repository does not use. None
 touches the harden, the precheck or the gate-level test; moving to it would need
 `pdk: ihp-sg13cmos5l` in `docs.yaml`. Of the eight commits on the support tools' `main` after
 `0922544` (checked 28 November), seven add the new micro tile size and one tightens the
 precheck's cell-name rule to `A-Z a-z 0-9 _ $ -`, which every one of version 3.2's 339 cells
-already meets. Version 3.2 is signed off on this same flow. The cell models and liberty
+already meets. Versions 3.2 to 3.4 are signed off on this same flow.
+
+On 3 December 2026 both pins moved to what Tiny Tapeout's FAQ asks for, the latest
+`ttihp27a` release of the action (`df73a1e`, with `pdk: ihp-sg13cmos5l` in `docs.yaml`) and
+the support tools' `main` (`bd9a819`, 24 commits after `0922544`). Before moving, three checks
+on version 3.4: the precheck of `bd9a819`, with its stricter rules (cell-name characters, Magic
+reading the GDS and the LEF, the foundry's hvi, hvntm and cfom rules), passes on version 3.4's
+GDS, and so does its documentation check, which since that day fails a malformed
+`info.yaml`; the configuration the tools generate for the harden (`src/user_config.json` and
+`src/config_merged.json`) is byte-identical from both versions; and the harden step and the
+8x4 floorplan template are unchanged, the other commits adding the new micro tile. The cell models and liberty
 files that ciel installs at `89d42ee` are byte-identical to the IHP-Open-PDK tree at that
 commit, which the simulation and equivalence jobs check out directly.
 

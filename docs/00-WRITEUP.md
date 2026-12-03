@@ -346,28 +346,30 @@ equals the bound in 64 of 84 contexts and exceeds it in the rest; it is never be
 escert is attacked the way the RTL's tests are. A campaign plants the timing bugs firmware
 authors make, one at a time in each shipped program (a wait deleted, a delay cut to a
 quarter, a branch inverted), and attacks each mutant on the simulator with random inputs,
-its bus models and a host that never pauses. Of 823 mutants, escert certified 604,
-none of which faulted under any search; refuted 196, each with inputs that reproduce the
-fault; and could not decide 23, which are never counted as safe. A certificate is about
-timing, not function: 151 of the certified mutants still break their protocol, and the
+its bus models and a host that never pauses. On version 3.4, of 824 mutants, escert
+certified 602, none of which faulted under any search; refuted 196, each with inputs that
+reproduce the fault; and could not decide 26, which are never counted as safe. A certificate
+is about timing, not function: 149 of the certified mutants still break their protocol, and the
 bus models catch them. The campaign also found three bugs in escert itself.
 
 **Mutation testing.** To check the tests themselves, faults are planted in the RTL one at
 a time across every module and simulated on the PDK's standard-cell models; a fault the
 tests do not notice is a hole in the tests, to be closed with a new test, proved to change
-no output, or excluded with a written argument. The final campaign planted 1,039 faults:
-925 were caught by a test, 54 were proved to change no output, and 60 are excluded, most
-of them reset or start values that nothing reads before they are reloaded. None survives.
-Version 3.4's audit of the 60 found two of the arguments wrong, tie-offs of the SRAM macros'
-delay pins that no suite checked, and a new test now catches both.
+no output, or excluded with a written argument. The final campaign, on version 3.4, planted 1,074
+faults: 935 were caught by a test, 80 were proved to change no output, and 59 are excluded,
+most of them reset or start values that nothing reads before they are reloaded. None
+survives. Version 3.4's audit of version 3.3's 60 exclusions found two of the arguments
+wrong, tie-offs of the SRAM macros' delay pins that no suite checked, and a new test now
+catches both.
 
 **Real devices as oracles.** Models written from datasheets can share a misreading with the
 firmware they test, so recordings of real hardware, from a USB Power Delivery charger to a
 model railway's command station, serve as oracles too. They found a UART receiver that lost
-a byte sent straight after a stop bit at 460,800 baud and an I2C EEPROM program that faulted
-below 20 MHz. A test that judged I2C timing from the waveform itself, not from the model,
-found monitor intervals one tick short in both the RTL and the simulator, which lockstep
-comparison cannot see because the two agreed. All three are fixed, and each has a test that
+a byte sent straight after a stop bit at 460,800 baud, an I2C EEPROM program that faulted
+below 20 MHz, and a PS/2 device that began a frame 2 µs after a PC stopped inhibiting the
+clock, where a device must wait 50 µs. A test that judged I2C timing from the waveform
+itself, not from the model, found monitor intervals one tick short in both the RTL and the
+simulator, which lockstep comparison cannot see because the two agreed. All four are fixed, and each has a test that
 fails on the old code.
 
 **Outside judges.** For every program whose protocol someone else's software can read,
@@ -584,7 +586,9 @@ known state, which is left to the device at the other end and to the host. Each 
 has four general registers and a 256-word page, 512 when it spans. The chip runs at
 25 MHz by default and is rated up to 50 MHz. Its pads are Tiny Tapeout's plain digital
 I/O, so 10BASE-T and USB need the external parts the bench used, the resistors and
-capacitors of section 8.
+capacitors of section 8. 10BASE-T also allows each station's bit rate only 100 ppm of
+error, and Tiny Tapeout measured their demo board's clock at +92 ppm, so for Ethernet the
+clock pin is best driven by a dedicated 40 MHz oscillator.
 
 ## 12. Check it yourself
 
@@ -603,8 +607,8 @@ and can be rerun:
 | A program can be swapped beside a running one | the non-interference proof (`formal/esc_ni_ind.sby`) | `make formal-v2` |
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |
 | Every program is certified, and the chip measures the bound | `escert`, and each bound beside the lead the RTL measures | `make cert proof-table` |
-| The certificate checker refuses what can fault | 823 planted firmware timing bugs | `make fw-mutants` |
-| The tests notice a broken design | 1,039 planted RTL faults | `make mutation` |
+| The certificate checker refuses what can fault | 824 planted firmware timing bugs | `make fw-mutants` |
+| The tests notice a broken design | 1,074 planted RTL faults | `make mutation` |
 | The programs speak the protocol, not our model of it | decoders written by other people, each with a control that must fail | `make judges` |
 | The protocols survive pad and board delays | every case with its pins up to three ticks slower each way | `make pad-audit` |
 | The layout meets 20 ns and every electrical rule at every corner | the CI harden's sign-off reports, summarised in [physical design](03-PHYSICAL-DESIGN.md#sign-off-results) | `make harden` |
