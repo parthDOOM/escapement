@@ -946,6 +946,13 @@ def reconcile(ids: list[str], rows: list[dict]) -> list[str]:
 # survivors at ~2 h each, so six shards hit the limit: its 779 measured times replace them,
 # and CI ran nineteen shards. v2 (11-13, run 43387544767): runners up to 2x slower than others
 # ran 8 of sixteen shards past the limit, so CI runs 32, and costs.json holds that run's times.
+# 3.4: costs.json still held v3.2's times (run 45923129190), so escapement_host_const_59eede71
+# counted 113 s (killed then; since v3.3 it survives every suite and its proof takes about an
+# hour), was dealt last in shard 1 and started with too little of the job left in master's run
+# 47334052756. costs.json now holds the 3.4 campaign's times (run 47017327949, all 1,074
+# mutants); replayed with run 47334052756's own times the busiest of the 40 shards ends at about
+# 274 min (shard 1 at 374 min with v3.2's), at most 281 min with each mutant at the worse of the
+# two runs. Refresh it after every campaign whose mutants change.
 COSTS = Path(__file__).with_name("costs.json")
 
 
@@ -962,6 +969,10 @@ def shards(ms: list[Mutant], n: int) -> list[list[Mutant]]:
     known = [c for cs in byfile.values() for c in cs]
     est = {m.id: cost.get(m.id) or (max(byfile[m.file]) if m.file in byfile
                                     else (max(known) if known else 1)) for m in ms}
+    # a mutant given a longer proof limit counts as at least that limit, whatever an older
+    # costs.json says (see COSTS above)
+    for m in ms:
+        est[m.id] = max(est[m.id], EQUIV_LIMITS.get(m.id, 0))
     out: list[list[Mutant]] = [[] for _ in range(n)]
     load = [0] * n
     for m in sorted(ms, key=lambda m: (-est[m.id], m.id)):
