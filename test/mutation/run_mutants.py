@@ -809,6 +809,21 @@ def run_suite(suite: str, src: Path, work: Path, seeds: int, limit: float | None
 
 EQUIV_LIMIT = int(os.environ.get("EQUIV_LIMIT", "1800"))   # seconds per equivalence proof
 
+# Mutants whose proof finishes, but too close to EQUIV_LIMIT for every runner: each gets this
+# longer limit (never shorter than EQUIV_LIMIT), so a slow runner does not turn a proved mutant
+# into a survivor. Raising the limit for every mutant would only add time to the shards.
+EQUIV_LIMITS = {
+    # proved in runs 47017327949 and 47098541499 (about 25 to 27 min, the mutant's whole time
+    # less its suites), undecided at 30 min in run 47185523350 (attempt 2), on the same src/;
+    # alone on a laptop the proof takes 1,164 s, 521 s of it in an interpolation that ends
+    # undecided before PDR proves it in under a second
+    "escapement_host_const_59eede71": 3600,
+}
+
+
+def equiv_limit(mid: str) -> int:
+    return max(EQUIV_LIMIT, EQUIV_LIMITS.get(mid, 0))
+
 
 def _lift_memory_cap():
     """The proof needs more memory than one simulation: raise a soft address-space cap to
@@ -821,14 +836,14 @@ def _lift_memory_cap():
         pass
 
 
-def equivalent(src: Path, work: Path) -> tuple[bool, str]:
+def equivalent(src: Path, work: Path, limit: int = EQUIV_LIMIT) -> tuple[bool, str]:
     """(proved, note): the mutant changes no chip output, or why that was not shown."""
     try:
         r = subprocess.run(["bash", str(REPO / "formal/equiv.sh"), str(src), str(work / "equiv")],
-                           capture_output=True, text=True, timeout=EQUIV_LIMIT, preexec_fn=_lift_memory_cap)
+                           capture_output=True, text=True, timeout=limit, preexec_fn=_lift_memory_cap)
     except subprocess.TimeoutExpired:
         subprocess.run(["pkill", "-f", str(work / "equiv")], capture_output=True)
-        return False, f"equivalence: undecided in {EQUIV_LIMIT // 60} min"
+        return False, f"equivalence: undecided in {limit // 60} min"
     if r.returncode == 0 and "is sequentially equivalent to the RTL" in r.stdout:
         return True, "equivalence: proved"
     log = work / "equiv" / "dprove.log"
@@ -982,7 +997,7 @@ def run_one(m: Mutant, seeds: int, root: Path, do_equiv: bool) -> dict:
         return res | {"result": "EXCLUDED", "killed_by": None, "note": EXCLUDED[m.id],
                       "secs": round(time.time() - t0)}
     if result == "SURVIVED" and do_equiv:
-        proved, note = equivalent(src, work)
+        proved, note = equivalent(src, work, equiv_limit(m.id))
         if proved:
             result = "EQUIVALENT"
     shutil.rmtree(work, ignore_errors=True)
@@ -1021,7 +1036,7 @@ def recheck_one(m: Mutant, root: Path) -> dict:
     bad = apply(m, src)
     if bad:
         return {"result": "BADPATCH", "note": bad}
-    proved, note = equivalent(src, work)
+    proved, note = equivalent(src, work, equiv_limit(m.id))
     shutil.rmtree(work, ignore_errors=True)
     return {"result": "EQUIVALENT" if proved else "SURVIVED", "note": note}
 
