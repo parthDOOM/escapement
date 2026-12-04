@@ -1,0 +1,139 @@
+# The puzzle chip
+
+In August 2026 Jane Street published a reverse-engineering puzzle: the layout of a small chip
+in the open SkyWater 130 nm process, a GDS file with no netlist and no description, and a
+waveform of the chip answering one input ([Can you reverse engineer an
+ASIC?](https://blog.janestreet.com/can-you-reverse-engineer-an-asic/), Anish Singhani and
+Benjamin Devlin; results in [Results from the ASIC
+puzzle](https://blog.janestreet.com/asic-puzzle-results/), October 2026). The chip turned
+out to judge Star Battle boards. Our solution recovered its gate netlist from the layout,
+simulated it, and found the board it accepts and the messages it can give.
+
+Firmware 91, `firmware/puzzle_chip.asm`, makes Escapement behave as that chip, pin for pin,
+at a clock of up to about 100 kHz. It is the same kind of work as every other program here,
+emulating a device from its specification, except that the specification was never written
+down: it is the netlist recovered from a layout. So the program is held to that netlist
+itself, to a reference model proved equal to the netlist, and to the puzzle's own waveform.
+
+The names in this repository are neutral (`puzzle_chip`, the model `starchip`). The puzzle,
+its files and the reverse engineering are Jane Street's and its solvers'; the puzzle closed
+before this program was written, and its results are published. The program contains the
+board the chip accepts, so it gives the puzzle's answer away.
+
+## What the chip does
+
+The chip has four inputs (`clk`, `rst_n`, `enable` and the data bit `I`) and nine outputs (the
+byte `O[7:0]` and `success`). After a reset, each rising clock edge with `enable` high takes
+`I` as the next cell of an 11 × 11 board, row by row. The edge after the 121st cell shows a
+verdict on `success` and the first byte of a 16-byte reply on `O`, and each later edge the next
+byte, until a reset. A board is valid when every row, every column and every one of eleven
+irregular regions holds exactly two stars and no two stars touch, even diagonally. The
+replies are:
+
+| Board | Reply | `success` |
+| --- | --- | --- |
+| valid | `(* TWO STARS *)` | high |
+| no star | `EMPTY SKY` | low |
+| all 121 cells stars | `BIG BANG` | low |
+| every count right, but some stars touch | `TWO"NOT TOUCH` when `net_589` reads 0 (see below) | low |
+| anything else | `TRY AGAIN` | low |
+
+Exactly one board is valid (part B below), and it is the solution.
+
+**The undriven net.** One net of the layout, `net_589`, joins two cell inputs and is driven by
+nothing. The puzzle's authors say in their results post that this was a bug in their
+layout, caught in an LVS pass and left in as an extra easter egg. Its value decides the
+touching reply's text: with 0 the reply is `TWO"NOT TOUCH`, with 1 it is `TWO NOT TOUCJ`
+followed by the bytes `0x02` and `0x10` (bytes 3, 12, 13 and 14 differ). Nothing else
+depends on it. The layout leaves `net_589` undriven, and the published files do not decide
+its value: the puzzle's waveform never reaches the touching reply, so it passes with either.
+The firmware's default build takes 0, the value our fit of that waveform chose, and the
+build with `.equ puzzle_chip.FLOAT, 1` takes 1. Both builds are held to every check below.
+
+## How the program works
+
+A context sees one pin bank, and the chip's inputs and its byte output do not fit one bank,
+so two contexts share the work through the tape:
+
+| Context | Bank | Job |
+| --- | --- | --- |
+| 0, the checker | B | Watches `clk` and `rst_n` on B0 and B1, reads `enable` and `I` on B2 and B3, checks the board, drives `success` on B4 (`uo_out[7]`), and writes the byte `O` should show into a tape word |
+| 1, the mirror | A | Copies that tape word onto `uio[7:0]`, push-pull, every 16 ticks |
+
+The checker polls. On a rising edge with `enable` high it shifts the cell into a register
+that holds the last rows with an empty column after each row, so the left, upper-left, upper
+and upper-right neighbours are fixed bits of it and one AND says whether a new star touches
+another. A table on the tape, one word per cell, names the cell's column and region counters
+and flags the end of a row, the last cell of a column and the last cell of a region; a star
+bumps its two counters, and a row, column or region is checked as soon as it is complete. The
+verdict is the star count, a "bad count" flag and a "touching" flag; the reply is copied from
+the tape one byte per edge. A low `rst_n` at any poll goes back to the reset state at once,
+as the chip's asynchronous reset does.
+
+**Rated timing.** In ticks of the chip's clock (40 ns at 25 MHz), the emulated clock may
+have a period down to 248 ticks (9.92 µs, about 100 kHz), a high phase down to 20 ticks
+and a low phase down to 65 ticks (`CLK_PERIOD`, `CLK_HIGH`, `CLK_LOW` in the program). The
+low phase is also the setup time of `enable` and `I`, and the time a low `rst_n` takes to
+clear `O` and `success`. Each limit holds at every one of the 20 alignments of the clock with
+the checker's poll loop, on the solution, a full board, a reset during the reply and a
+reset one edge long, and one tick past each limit some alignment misses the model, so the numbers are the
+bound and not a margin below it.
+
+Both contexts are certified: `escert` answers CHECKED for each, with a lead of at least one
+tick (context 0: 55 event sites, 16,492 states; context 1: one). The program is 148 words
+and uses 201 tape words.
+
+## The judges
+
+| Check | What it compares | Its control (must fail) |
+| --- | --- | --- |
+| Model equals netlist (parts A, B, C) | The reference model against the recovered netlist, on every input sequence after a reset, by proof | A region moved, the other `net_589` value, a gate in the success cone inverted, the success text changed: each gives a counterexample |
+| Firmware against the model | The program on the ISS against the model, before every rising edge: 17 sequences (the solution, touching boards, near misses, the other replies, short and long frames, resets mid-frame and mid-reply, random inputs) | A descriptor that moves one of the solution's stars into another region must answer `TRY AGAIN` |
+| Firmware against the netlist | The same sequences against the recovered netlist itself, simulated gate by gate, for both `net_589` values | The netlist with the other `net_589` value must differ on a touching board |
+| Firmware against the puzzle's waveform | `example_inputs.vcd`, every event time-scaled to the emulated clock, judged by the outputs the waveform itself records (it shows `TRY AGAIN` twice) | A build whose reply has a changed byte must differ |
+| Timing | The rated limits at every alignment | One tick past each limit must fail |
+| Co-simulation | The program on the RTL against the ISS, commit by commit, with the solution sent at the rated clock and the model judging the pins | The RTL mutation campaign: faults planted in the RTL must make some test fail, this case among them |
+| Certificate | Every event ahead of its deadline, for any input | The firmware mutants: of the timing bugs planted in the program, none that can fault may be certified |
+
+**The proof that the model is the netlist.** `test/puzzle/starchip_ref.v` restates the chip as
+readable RTL (the counters, the touching test and the replies as tables), and
+`test/puzzle/equiv_puzzle.sh` builds a miter of it and the recovered netlist that gives both
+the same inputs on every step, `rst_n` low on the first. Part A proves `success` always
+equal, and `O` equal except while the success reply shows; part C proves `O` equal as well,
+for every sequence that sends the solution's cells; part B (`unique_board.py`, an exhaustive
+search) proves that the solution is the one valid board, so the success reply shows only
+after it. Together they give equal outputs on every input sequence. Parts A and C hold by
+1-induction, the step strengthened by an invariant that relates the two designs' counters,
+both asserted in the base case and in the step, and each proves in about ten seconds.
+ABC's `ind` was first calibrated on two small designs, one 1-inductive and one only
+2-inductive, to read its depth correctly.
+
+One tool pitfall is worth knowing: Yosys's `proc_rom` turns a case table into a ROM, and
+`memory_dff` then merged the netlist's unreset byte counter into that ROM's read port, which
+leaves the induction step a free copy of the counter. The flow runs `proc -norom`.
+
+**Where the puzzle's files come from.** Nothing of the puzzle is kept here: Jane Street's
+repository has no licence, and the netlist is derived from its GDS. `test/puzzle/fetch.sh`
+clones [their repository](https://github.com/janestreet/asic-puzzle-2026) and the Sky130
+standard-cell library at pinned commits, checks the files' SHA-256, and rebuilds the netlist
+with KLayout (`extract_puzzle.py`, the solution's extraction: the routing layers merged,
+vias joined, each cell pin placed on the net its LEF shapes touch). The rebuilt netlist must
+hash to the one the proofs were run on, so a newer KLayout or library cannot change what the
+judges judge without failing. CI runs this, the tests that need the files and
+`test/puzzle/prove_all.sh` (the four proofs and the five controls) on every change
+(PENDING-CI: the first run's times; about 7 seconds, 36 seconds and 4.5 minutes on the
+laptop).
+
+**On the FPGA bench:** PENDING-BENCH.
+
+## Rerunning it
+
+```
+make puzzle-files              # the puzzle's files, fetched and rebuilt (needs Python with klayout)
+PUZZLE_REPO=test/puzzle/build/puzzle make sw-test    # the judges that need them, with the rest
+make puzzle-proofs             # parts A and C for both net_589 values, and the five controls
+python -m escert firmware/puzzle_chip.asm
+```
+
+Without `PUZZLE_REPO` the six tests that need the puzzle's files skip; everything else,
+including the co-simulation case and part B, needs none.

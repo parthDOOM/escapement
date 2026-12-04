@@ -49,14 +49,14 @@ the 52 tests added after `27b6e49` and builds the same netlist. The final runs a
 | --- | --- |
 | Formal proofs | 146 of 146 tasks pass, the proof of all 55 instructions against the specification among them; 169 planted bugs each make their proof fail |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
-| Lockstep co-simulation | 191 random programs, 100 corner programs and 84 firmware cases: no difference, and the instruction checker satisfied on every commit (on two builds of the RTL in CI on version 3.3) |
-| Timing certificates | 90 of 90 programs certified, 103 checked lines and none possible, unknown or refused; on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
+| Lockstep co-simulation | 191 random programs, 100 corner programs and 85 firmware cases (PENDING-CI): no difference, and the instruction checker satisfied on every commit (on two builds of the RTL in CI on version 3.3) |
+| Timing certificates | 91 of 91 programs certified, 105 checked lines and none possible, unknown or refused; on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
 | Mutation testing | 1,027 planted RTL faults: 935 caught, 33 proved harmless, 59 excluded with an argument, none surviving (run 47017327949, less 47 edits to proof-only code it also ran; version 3.3: 1,018, 925, 33 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
-| Outside judges (3.3) | decoders written by other people agree with all 80 of the 90 programs they can read (the other ten have no outside decoder or nothing for one to read); every control fails |
+| Outside judges (3.3) | decoders written by other people agree with all 80 of the 91 programs they can read (the other eleven have no outside decoder or nothing for one to read); the puzzle chip's own waveform and the netlist recovered from its layout agree with its emulation ([the puzzle chip](26-PUZZLE-CHIP.md)); every control fails |
 | Planted firmware bugs | 824 timing bugs in 87 programs: 196 refuted with a reproducer, 26 not proven, 602 certified, none certified that can fault (run 47016971992; version 3.3: 823, 196, 23 and 604) |
 | Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
 | Pads and board (3.3) | every firmware case still passes with its pins up to three ticks slower each way |
-| Test suites | 1,933 software tests (5 skipped by design: functions only `modbus_full` has, not run against `modbus_rtu`); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
+| Test suites | 1,988 software tests (PENDING-CI; 7 skipped by design: five functions only `modbus_full` has, not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS, which need that run's files); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
 
 ## How the checks grew
 
@@ -554,6 +554,135 @@ j's fetches to j's own words therefore covers the whole store address, page and 
 both cores, and a spanning context's live reload counts both of its pages. The partner is
 off by definition, so the words j fetches there are still words no other running context
 uses.
+
+### Non-interference under a microscope
+
+The proof above is about the RTL, two cores in a miter. `test/microscope` asks the layout
+the same question by experiment, and draws the answer where the cells sit. The method is
+the one our solution to Jane Street's 2026 ASIC reverse-engineering puzzle used on that
+puzzle's chip: simulate a gate netlist many times at once, each copy one bit of an integer,
+and see which state each experiment can reach.
+
+**What is simulated.** The netlist is the one `formal/gds_netlist.py extract` reads back
+from the final GDS with KLayout, every cell recognised by its shapes against the PDK's
+standard-cell layouts and the SRAM macros' GDS, not by its name. `gatesim.py` builds a
+cycle-based, bit-parallel simulator from it: the cells' Boolean functions come from the
+standard-cell Liberty file, the combinational cells are put in order once and compiled
+into one straight-line Python function, and every net holds an integer whose bit i is its
+value in copy i. The sequential part is small and the constructor checks it rather than
+assumes it. There are three kinds of cell, reached by the clock in three ways:
+- flip-flops on `clk`, on `clk` inverted (the pin samples taken at the falling edge, 13 of
+  them), or on a gated clock;
+- the 128 clock gates of `esc_greg.v`: a latch transparent while `clk` is low, whose output
+  and `clk` meet in an and2;
+- the 2,656 storage latches of the latch banks (D-40), on gated clocks, transparent while
+  they are high.
+
+Any other clock structure is refused. One call is one clock period:
+1. the inputs are applied in the low phase, and the clock gates follow their enables;
+2. the rising edge updates the flip-flops and the two SRAMs from the values settled before
+   it;
+3. the latches on open gates copy their inputs in the high phase;
+4. the outputs are sampled;
+5. the falling edge updates the inverted-clock flip-flops.
+
+The SRAMs follow the vendored behavioural model: a masked write, a write-through read, and
+the read register held otherwise. Each copy may read a different address.
+
+The chip is driven through its pins, as `test/test.py` drives the RTL: `chip.py` puts
+`eschost`'s synchronous host on an SPI master that toggles `ui_in[2:0]` and samples
+`uo_out[0]`. The program and tape words go straight into the SRAMs, because the host's write
+path is tested elsewhere and this saves 30,000 cycles; the configuration and the start go
+over SPI. The check that the simulator is the chip is the gate-level test's own:
+- `uart_tx` is loaded and run, and one SPI read of the execution digest must equal the
+  instruction-set simulator's (0x63114ed9);
+- as the control, with the program store's read bit 5 left open (stuck at 0), the digest
+  must differ.
+
+On the laptop a cycle of all 64 copies takes about 20 to 40 ms.
+
+**The experiment** (`microscope.py`). Four unchanged firmware modules run, one per context,
+each in its own page and driving its own bank A pin, none needing an input:
+- context 0: `uart_tx` on uio 0;
+- context 1: `ws2812_gen` on uio 1, sending a three-LED frame from the tape;
+- context 2: `dmx512_tx` on uio 2, sending the same tape words as DMX slots;
+- context 3: `uart_tx` at 57,600 baud on uio 3.
+
+Copy 0 runs them as they are. Each of copies 1 to 60 flips one bit of one word of one
+context's program, 15 copies a context. A change is kept only if `plan_reload` accepts it
+for that context, which is the proof's scope made executable: the changed program
+certifies, reaches no unit another context can claim, writes nothing another context
+reads, and stays in its own page. So copy i differs from copy 0 exactly as the proof's
+copy B may differ from copy A. Every copy gets the same pin inputs, as both cores in the
+proof do. Over 20,000 cycles, every flip-flop and latch is compared with copy 0 after
+every period. A cell that ever differs in a copy of context c is reached by c, and takes
+c's colour.
+
+Two audits read the result:
+- **Without names:** context k's pin may differ from copy 0 only in context k's copies.
+- **With the sign-off names**, paired with the read-back cells by placement and never used
+  for the colouring: every cell named as context k's own state must be reached by k alone.
+  That is its registers, timer, queues and mailboxes (`u_core.g_ctx[k]`) and the
+  instruction word held while it waits (`u_core.g_park[k]`).
+
+The layout's netlist keeps the latches' names but not the flip-flops', so the second audit
+covers the latch banks. The flip-flops are measured and drawn, but not audited by name.
+
+**The control** is copies 61 to 63. In them, context 0 runs a program that writes tape word
+1, which contexts 1 and 2 read. `plan_reload` must refuse it. The microscope must then see
+context 0 reach cells of contexts 1 and 2, and context 1's pin, because the LED colours it
+sends change. A microscope that could not see this real channel would prove nothing by
+seeing no other.
+
+**Result** (version 3.4's GDS; the run is deterministic, and two runs gave the same counts):
+- Of the 5,493 flip-flops and latches, 1,348 were reached: 275, 259, 239 and 220 by one
+  context only (contexts 0 to 3), and 355 by two or more.
+- Each context's pin was reached by its own changes alone.
+- Every cell named as a context's own that was reached at all was reached by that context
+  alone: 717 cells (177, 198, 185 and 157).
+- All 355 cells reached by more than one context are flip-flops. The pipeline every context
+  passes through is built of flip-flops, but without names they cannot be told apart from
+  other flip-flops.
+- The control reached 43 latches of context 1, 44 of context 2, and context 1's pin.
+
+Drawn on the die (`figure.py`, the paper's Fig. 4 and the site), the cells a context keeps
+to itself are scattered among the other contexts'. The contexts are kept apart by the
+logic, not by the floorplan.
+
+**What it is not.** It is a measurement, not a proof: one workload, 60 changes and 20,000
+cycles. The 4,145 cells nobody reached include all of the monitor's and the line
+unit's latches, and whatever else these four programs never touch. Its value is that it is independent of
+the proof in every respect but the scope:
+- the netlist is the layout's own, read back from the GDS;
+- the semantics are the Liberty file's;
+- the question is asked of every state cell at once.
+
+Nothing here is fixed to one layout: the simulator is built from whatever netlist the GDS
+reads back to, and it stops on a cell, clock structure or memory it does not model. What
+is fixed is the record of a run. The paper's figure, the site's data and the numbers this
+section and the paper quote are version 3.4's until the run is repeated:
+- `make microscope RUN=<a LibreLane run>` (`test/microscope/run.sh`, needs `PDK_ROOT` and a
+  Python with the `klayout` module) runs everything in order:
+  1. `formal/gds_netlist.py extract` reads the netlist back from the run's GDS;
+  2. `microscope.py` runs the experiment;
+  3. `figure.py` redraws `paper/fig/microscope.pdf` and `site/public/data/microscope.json`;
+  4. it prints every number the text quotes, which are still updated by hand.
+- `figure.py` draws nothing from a run that did not pass.
+
+A verdict also fails for want of evidence, not only on a leak. It fails when:
+- a context has no cell named as its own, as when a later version renames
+  `u_core.g_ctx[k]`: the name audit would then check nothing and still pass;
+- none of a context's named cells is reached;
+- a context's own changes never reach its pin;
+- the control reaches nothing of context 1 or 2, or leaves context 1's pin unchanged.
+
+`sw/tests/test_microscope.py` checks:
+- the simulator's semantics, on small netlists;
+- the verdict, on made-up results: one that passes, and seven damaged ones that must each
+  fail for their own reason.
+
+With `MICROSCOPE_EXTRACTED`, `MICROSCOPE_LIBERTY` and `MICROSCOPE_DEF` set, it also runs
+the digest check and the whole experiment.
 
 ### Proof tripwires
 
@@ -1109,12 +1238,12 @@ covering all six admission subcodes (MASK, OWNER, PAST, ORDER, OVERLAP and CONFI
 - **REFUTED**, with a witness: inputs that the simulator replays into the fault;
 - **NOT_PROVEN**, when neither could be shown. Such firmware carries no certificate.
 
-All 90 shipped programs are CHECKED, for every input and without assumptions about bus
+All 91 shipped programs are CHECKED, for every input and without assumptions about bus
 timing. The certified minimum leads, in ticks, per context:
 
 | Lead | Contexts | Programs |
 | ---: | ---: | --- |
-| 1 | 8 | `can_tx_lu`, `eth_tx`, `spdif_tx`, `spi_target`, `spi_tx`, `udp_tx`, `usb_hid` (context 0), `ws2812_lu` |
+| 1 | 10 | `can_tx_lu`, `eth_tx`, `puzzle_chip` (contexts 0 and 1), `spdif_tx`, `spi_target`, `spi_tx`, `udp_tx`, `usb_hid` (context 0), `ws2812_lu` |
 | 2 | 5 | `combo_uart_i2c` (context 0), `i2c_burst`, `i2c_ctrl`, `i2c_eeprom`, `oled_disp` |
 | 3 | 3 | `can_tx`, `jtag_idcode`, `swd_idcode` |
 | 4 | 6 | `cec`, `combo_two_banks` (context 1), `onewire`, `onewire_dev`, `ps2_device`, `sent_tx` (context 0) |
@@ -1155,8 +1284,9 @@ frequency `CLK_KHZ` and rebuild for any clock. Of the 90, 74 rebuild and certify
 `.assert`; four need a whole number of ticks per bit and certify at every clock that gives
 one: `eth_rx` (a 100 ns bit, so 40 or 50 MHz), XY2-100 and the held-out MIL-STD-1553B
 terminal (40 to 50 MHz in 2 MHz steps) and FlexRay at 2.5 Mbit/s (25 to 50 MHz in 2.5 MHz
-steps); and eight count in ticks or follow another device's clock, the S/PDIF transmitter,
-whose clock must be 128 × fs × its cell length, among them. Converting programs to `CLK_KHZ` found two
+steps); and nine count in ticks or follow another device's clock, the S/PDIF transmitter,
+whose clock must be 128 × fs × its cell length, and the puzzle chip, whose limits are ticks
+of the chip's clock, among them. Converting programs to `CLK_KHZ` found two
 clocks rounded the fast way: JTAG's TCK and SWD's SWCLK half periods were rounded down, so at
 33 MHz they ran 2% and 0.6% above their stated rates; they now round up. It also found
 programs that held at 25 MHz by tick count alone. `i2c_ctrl` now waits for each scheduled
@@ -1279,7 +1409,7 @@ closer to its deadline than escert's worst case would fail it.
 The table also runs every shipped program on the simulator in the demo board's environment,
 with nothing on the Pmods. That is the environment in which bring-up stage 5 checks the same
 bounds on the chip and writes `proof.json` ([bring-up](16-BRING-UP.md#stage-5-firmware-digests)).
-There, of 103 contexts in 90 programs, 79 queue events; 49 measure exactly their bound and
+There, of 103 contexts in 90 programs (PENDING-CI: 105 in 91 with the puzzle chip), 79 queue events; 49 measure exactly their bound and
 none is below it. The other 30 are looser (`i2c_ctrl` 33 against 2, for example), because
 the inputs that produce the worst case, such as a device on the bus, are absent. The chip on
 the FPGA bench gives the same counts: in the version 3.4 bring-up of 3 December
@@ -1483,7 +1613,7 @@ has made them fault.
 ## Protocol coverage
 
 Each program runs against an independent bus model in `sw/escmodels` on the simulator
-(`sw/tests/test_firmware.py`). The 84 firmware cases run 86 of the 90 in lockstep on the RTL
+(`sw/tests/test_firmware.py`). The 85 firmware cases run 87 of the 91 in lockstep on the RTL
 (`test/cosim`): `combo_uart_i2c` and `combo_two_banks` run several programs together, the OLED
 cases the four OLED programs, and `gen_cosim.asm` and `nec_ir_cosim.asm` two programs each at a
 slower timebase. Of the other four, `logic_analyzer` is co-simulated in a directed test,
@@ -1780,7 +1910,13 @@ so it now also compares every bit the master read, and the MAX7219 judge skipped
 blanked digits of the set-up.
 
 In the final run all 63 judges in `judges.py` and all 20 in `test_sigrok_judge.py` agree,
-and all 83 controls fail. Together they judge 80 of the 90 programs. The other ten:
+and all 83 controls fail. Together they judge 80 of the 91 programs. The other eleven:
+
+- The puzzle chip (`puzzle_chip`): no decoder knows its protocol, which existed only in a
+  chip's layout. It has judges of its own, from other people too: the puzzle's waveform,
+  and the gate netlist of the puzzle's own layout, recovered from its GDS, simulated beside the
+  program and proved equal to its reference model ([the puzzle chip](26-PUZZLE-CHIP.md)).
+  CI fetches the puzzle's files at a pinned commit for them (PENDING-CI).
 
 - DShot: the only decoder we found carries no licence, so we do not run it.
 - The held-out MIL-STD-1553B terminal and BiSS C master: sigrok has no decoder for either
@@ -1867,11 +2003,11 @@ inputs it samples are its buttons.
 
 | Suite | Tests | Result |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | 1,933 | Pass, 5 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu` (without `sigrok-cli` the sigrok tests skip as well; CI installs it) |
+| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | 1,988 (PENDING-CI) | Pass, 7 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS (`MICROSCOPE_*`, [above](#non-interference-under-a-microscope)). Without `sigrok-cli` the sigrok tests skip as well, and without the puzzle's files (`PUZZLE_REPO`, `make puzzle-files`) its six; CI provides both |
 | Chip level on the RTL (`make test`) | 12 | Pass |
 | Chip level on the final gate-level netlist (`make gl-test`) | 12 | Pass; with SDF timing at 20 ns at the three corners, 12 each |
 | Co-simulation and line unit lockstep on the RTL with the standard-cell clock gates and latch banks (`CELLS=yes make cosim-parallel line-test`) | all | Pass |
-| Co-simulation (`make cosim`): 200 random programs (191 fit a page), 100 corner programs (3.4), 84 firmware cases with bus models, directed tests | all | Pass |
+| Co-simulation (`make cosim`): 200 random programs (191 fit a page), 100 corner programs (3.4), 85 firmware cases with bus models, directed tests | all | Pass |
 | Host interface (`make host-test`) | 29 | Pass |
 | Core unit tests (`make unit-test`) | 43 | Pass |
 | Bus monitor (`make mon-test`) | 1 | Pass |
@@ -1960,7 +2096,8 @@ and the SDF-annotated runs replay the chip tests with those delays.
   measured against our controller model only.
 - **Replay** covers one 2^24-tick epoch (0.67 s at 25 MHz).
 - **The hardware bench is an FPGA.** The runs on real pins are on an FPGA bench (on version
-  3.4 all 90 programs matching the model and their certificates, 21 of them judged after the
+  3.4 all 90 programs then shipped matching the model and their certificates (the puzzle chip,
+  firmware 91: PENDING-BENCH), 21 of them judged after the
   run by replaying the chip's record on the model, the 16-second `westminster` chime in a
   run of its own; two programs `escert` refutes are refused there where it and the model
   said, with no late or unowned edge reaching a pin; [the bench](../fpga/tangprimer25k/README.md)).

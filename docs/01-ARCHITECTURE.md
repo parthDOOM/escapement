@@ -191,7 +191,7 @@ window must have closed before the next EXPECT's deadline, while DRIVEs and SAMP
 fall anywhere in it. A failed check never stops the program. The checker counts passes
 and failures and keeps the tick and the inputs of the first failure, which the program
 reads with GETX, and HALT waits until the queue is empty and the window has closed. None of
-the 90 firmware programs uses EXPECT; the unit tests, the simulator's tests and the random
+the 91 firmware programs uses EXPECT; the unit tests, the simulator's tests and the random
 programs of the co-simulation exercise it. EXPECT checks the answers to the chip's own
 edges; the timing of edges between other devices is the
 [bus timing monitor's](22-BUS-MONITOR.md) job.

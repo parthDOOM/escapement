@@ -7,7 +7,7 @@ scheduled: if its deadline can still be met it happens on exactly that tick, and
 the program stops with a fault that names the reason. A late edge is not one of the
 possible outcomes. That property is proved formally for every program, for all time, and
 the gate-level netlist that goes to fabrication is proved equivalent to the RTL the proof
-is about. Around this one guarantee sit 90 firmware programs, from UART and I2C to a USB
+is about. Around this one guarantee sit 91 firmware programs, from UART and I2C to a USB
 keyboard and 10BASE-T Ethernet, and three units for what firmware cannot do bit by bit: a
 line unit, a capture unit and a bus timing monitor. Eight of those programs are for
 protocols drawn at random from a public pool of 24, the draw sealed by a hash committed
@@ -308,7 +308,7 @@ twice: in the RTL and in a Python instruction-set simulator that shares nothing 
 the instruction encodings, so the two cannot agree on a bug through shared code. A
 co-simulation runs both side by side and compares every commit, register, pin, queue and
 memory on every tick. In the final run it compared 191 random programs, 100 programs aimed
-at the specification's corners and 84 firmware cases, each against independent bus models, on both the behavioural RTL and the
+at the specification's corners and 85 firmware cases (PENDING-CI), each against independent bus models, on both the behavioural RTL and the
 standard-cell build, and found no difference. The instruction checker of section 5 runs
 inside it as a third opinion on every commit, written from the specification by itself.
 
@@ -337,7 +337,7 @@ during the run. The chip measures the same quantity while it runs, the
 minimum lead of every context, so the certificate and the chip check each other. In the VGA Pong firmware, for example, the
 certificate proves that every edge of the video signal is queued at least 1,597 ticks
 early in the sync context and 8 ticks early in the picture context, and the simulator, the
-RTL, the gate-level netlist and the FPGA all measure exactly 1,597 and 8. All 90 programs
+RTL, the gate-level netlist and the FPGA all measure exactly 1,597 and 8. All 91 programs
 are certified for every input, by the checker as corrected after the held-out round
 (section 10), and in the co-simulated cases the lead the RTL measures
 equals the bound in 64 of 84 contexts and exceeds it in the rest; it is never below.
@@ -375,7 +375,9 @@ fails on the old code.
 **Outside judges.** For every program whose protocol someone else's software can read,
 that software reads the pins of its simulated run and must decode what the test asked for:
 sigrok's decoders, the IRMP infrared library, Wireshark's dissectors, the rtl_433 receiver
-and rc-switch's receiver code. They agree with all 80 of the 90 programs they can read (the other ten have no outside decoder or nothing for one to read), and each judge has a
+and rc-switch's receiver code. They agree with all 80 of the 91 programs they can read (the other eleven have no outside decoder or nothing for one to read). The
+puzzle chip ([firmware 91](26-PUZZLE-CHIP.md)), an emulation of a chip known only from its layout, has judges of
+its own: the gate netlist recovered from that layout and the puzzle's own waveform. Each judge has a
 control: the same recording with one pulse inverted must fail it. The same runs are
 repeated with every pin delayed by up to three ticks each way, 60 ns at 50 MHz, a margin
 meant to cover the pads and the board, whose delay on this process has not been
@@ -421,7 +423,8 @@ prediction and the certificate.
 
 ![The bench: a Raspberry Pi Pico W wired to a Sipeed Tang Primer 25K Dock](img/bench-setup.jpg)
 
-Version 3.4's RTL, the same Verilog that is hardened for silicon, runs all 90 programs, and
+Version 3.4's RTL, the same Verilog that is hardened for silicon, runs all 90 programs that came
+before the puzzle chip (PENDING-BENCH: firmware 91), and
 every one matches the reference model and stays within its timing certificate, in two runs
 on 3 December 2026 ([the run](../fpga/tangprimer25k/README.md#result-2026-12-03-version-34);
 [the bench](https://parthdoom.github.io/escapement/fpga/)). 68 match by the digest the board

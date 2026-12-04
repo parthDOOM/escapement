@@ -48,12 +48,12 @@ capture unit. A line unit, a
 capture unit and a bus timing monitor supply the per-bit work and the observation that
 firmware cannot do itself. The design occupies $1724\times711\,\mu$m, is signed off at
 20\,ns at all three corners with every electrical rule met, and in gate-level simulation
-of its signed-off layout draws 2.15\,mW while sending a UART at 25\,MHz. Ninety programs, from UART and I2C to a
+of its signed-off layout draws 2.15\,mW while sending a UART at 25\,MHz. Ninety-one programs, from UART and I2C to a
 USB keyboard and 10BASE-T Ethernet, are written for it and certified; eight of them are
 for protocols drawn at random from a public pool of 24, the draw sealed by a hash
 committed before any was written, and written on the tagged design, and all eight fit.
 Every hardware result here is from an FPGA bench. There version 3.4's RTL, the version
-hardened for silicon, passes all 90 programs through the chip's own bring-up script, each
+hardened for silicon, passes all 90 programs it was given (PENDING-BENCH: the 91st) through the chip's own bring-up script, each
 matching its reference model; version 3.1's answers a laptop's ping over 10BASE-T; version
 3.1's enumerates on its USB port as a keyboard (version 3.3's too, unlogged), and versions 3.1
 and 3.4 drive the display and sound for DOOM running on its host. Versions 3.1 to 3.4 also refuse a late edge and an unowned pin exactly
@@ -107,7 +107,7 @@ This paper describes that hardware and how its claims are checked. Its contribut
   testing
   (Section~\ref{sec:verif});
 \item a 130\,nm implementation on an open-source flow, with its sign-off results, and an
-  FPGA bench on which the same RTL runs all 90 programs (Section~\ref{sec:impl});
+  FPGA bench on which the same RTL runs all 90 programs given to it (PENDING-BENCH: the 91st) (Section~\ref{sec:impl});
 \item a held-out test of the central claim: eight protocols drawn at random from a public
   pool by a sealed draw, each written on the tagged design and checked like every other program
   (Section~\ref{sec:apps}).
@@ -170,7 +170,7 @@ EXPECTs only: a window must have closed before the next EXPECT's deadline, while
 and SAMPLEs may fall anywhere in it. A failed check never stops the program. The checker
 counts passes and failures and keeps the tick and the inputs of the first failure, which
 the program reads with GETX, and HALT waits until the queue is empty and the window has
-closed. None of the 90 programs of Section~\ref{sec:apps} uses EXPECT; the unit tests,
+closed. None of the 91 programs of Section~\ref{sec:apps} uses EXPECT; the unit tests,
 the simulator's tests and the random programs of the co-simulation exercise it. EXPECT
 checks the answers to the chip's own edges; the timing of edges between other devices is
 the bus timing monitor's job (Section~\ref{sec:units}).
@@ -626,6 +626,41 @@ instruction, not by address or pin, and refuse some reloads that would be safe. 
 added it failed, because any context could read monitor state that every other context
 could shape, and the fix was to give the monitor an owner.
 
+\textbf{Non-interference under a microscope.} The proof is about the RTL; an experiment
+asks the layout the same question, borrowing the method of our solution to Jane Street's
+2026 ASIC reverse-engineering puzzle \cite{asicpuzzle}. The netlist is read back from the
+GDS with KLayout, every cell recognised by its shapes rather than its name, and simulated
+gate by gate in 64 copies at once, each net an integer with one bit per copy; the
+copies take the same pins. Four unchanged firmware modules run, one per context, each in
+its own page and on its own pin. In each of 60 copies one bit of one context's program is
+flipped (15 copies a context), and only where the host's reload planner accepts the
+changed program for that context, so the copies differ from the first exactly as the
+proof's two cores may. Over 20{,}000 cycles every flip-flop and latch is compared with the
+first copy, and takes the colour of every context whose changes reached it
+(Fig.~\ref{fig:microscope}a). Each context's pin was reached by its own changes alone, and
+so was every one of the 717 reached latches whose sign-off name places it in a context's
+registers, timer, queues, mailboxes or held instruction; the 355 cells reached by two or
+more contexts are all flip-flops, of which the pipeline every context passes through is
+built. The cells a context keeps
+to itself are scattered among the others': the contexts are kept apart by the logic, not
+by the floorplan. In three more copies, as a control, context 0 writes a tape word that
+contexts 1 and 2 read, which the planner refuses; context 0 then reached 87 of their latches
+and context 1's pin (Fig.~\ref{fig:microscope}b). This is a measurement within one
+workload, not a proof, and it audits by name only the latches: the layout's netlist keeps
+no names for its flip-flops.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig/microscope.pdf}
+\caption{Which contexts reach each of the 5{,}493 flip-flops and latches, drawn where the
+cells sit on the die: 64 copies of the netlist read back from the GDS, simulated gate by
+gate for 20{,}000 cycles. (a) Copies that change one context's program within the
+non-interference proof's scope. (b) The control: context 0 writes a tape word that
+contexts 1 and 2 read, outside the scope; in its colour, the cells it reached that its
+in-scope changes never did.}
+\label{fig:microscope}
+\end{figure*}
+
 \textbf{The netlist is the design.} The gate-level netlist from the sign-off flow is
 proved sequentially equivalent to the RTL, so the properties hold for the netlist itself
 and not only for its source. Yosys flattens both designs into a miter that gives them the
@@ -695,7 +730,7 @@ is far more likely to show up as a disagreement than as two identical bugs. It i
 certain to, and an error the two models shared is described below. A co-simulation in
 cocotb \cite{cocotb} on Icarus Verilog \cite{iverilog} runs both side by side and
 compares every commit, every register, every pin, the queues and the memories on every
-tick. In the final run it compared 191 random programs (19,850 commits; 9 more were too long for a program page), 100 corner programs aimed at the specification's corners, and 84 firmware cases; the firmware cases between them run 86 of the 90 programs (some run two or four programs at once, and some at a slower timebase, where a frame would otherwise take millions of ticks). Of the other four, the logic analyser is co-simulated in a test of its own, VGA Pong is checked through the chip's pins, the Modbus server with the whole data model runs its extra functions on the simulator against a Modbus client while its one-page subset is co-simulated, and a 16-second chime runs only on the simulator. Each case runs against independent bus models, on both the behavioural RTL and the standard-cell build, and found no difference. The instruction checker runs inside the co-simulation too, so each commit is held to a third reading of the specification; with the checker's own carry for ADD planted wrong, it fails while the two models still agree. The same simulator runs in the project's web page under Pyodide
+tick. In the final run it compared 191 random programs (19,850 commits; 9 more were too long for a program page), 100 corner programs aimed at the specification's corners, and 85 firmware cases (PENDING-CI); the firmware cases between them run 87 of the 91 programs (some run two or four programs at once, and some at a slower timebase, where a frame would otherwise take millions of ticks). Of the other four, the logic analyser is co-simulated in a test of its own, VGA Pong is checked through the chip's pins, the Modbus server with the whole data model runs its extra functions on the simulator against a Modbus client while its one-page subset is co-simulated, and a 16-second chime runs only on the simulator. Each case runs against independent bus models, on both the behavioural RTL and the standard-cell build, and found no difference. The instruction checker runs inside the co-simulation too, so each commit is held to a third reading of the specification; with the checker's own carry for ADD planted wrong, it fails while the two models still agree. The same simulator runs in the project's web page under Pyodide
 \cite{pyodide}, so what a reader runs in the browser is the model the RTL is held to.
 
 On every clock edge where something happens, the chip folds what happened into a 32-bit
@@ -728,7 +763,7 @@ quantity while it runs, the minimum lead of each context, so the certificate and
 check each other. In the VGA Pong firmware, for example, the certificate proves that every edge of
 the video signal is queued at least 1{,}597 ticks early in the sync context and 8 ticks
 early in the picture context, and the simulator, the RTL, the gate-level netlist and the
-FPGA all measure exactly 1{,}597 and 8. In the final run all 90 programs are certified
+FPGA all measure exactly 1{,}597 and 8. In the final run all 91 programs are certified (PENDING-CI)
 for every input, by the checker as corrected after the held-out round
 (Section~\ref{sec:apps}). Across the 84 co-simulated firmware cases, 84 contexts have a finite bound, and the lead measured on the RTL equals the bound in 64 of them and exceeds it in the other 20; it is never below.
 
@@ -765,8 +800,9 @@ For every program whose protocol someone else's software can read, that software
 the pins of the simulated run and must decode what the test asked for: sigrok's decoders
 \cite{sigrok}, the IRMP infrared library \cite{irmp}, Wireshark's dissectors
 \cite{wireshark}, the rtl\_433 receiver \cite{rtl433} and rc-switch's receiver code
-\cite{rcswitch}. They agree with all 80 of the 90 programs they can read (the other ten
-have no outside decoder or nothing for one to read), and each judge has a control: the same recording with one pulse inverted must fail it. The same runs are repeated with every pin delayed by up to three
+\cite{rcswitch}. They agree with all 80 of the 91 programs they can read (the other eleven
+have no outside decoder or nothing for one to read; the puzzle chip of
+Section~\ref{sec:apps} has judges of its own), and each judge has a control: the same recording with one pulse inverted must fail it. The same runs are repeated with every pin delayed by up to three
 ticks each way, 60\,ns at 50\,MHz, a margin meant to cover the pads and the board, whose
 delay on this process has not been characterised, and every protocol still works.
 
@@ -784,15 +820,15 @@ Method & Result \\
 Formal properties & 146 of 146 tasks pass: every assertion unbounded, and 55 tasks checking them from reset to depth 20; 169 planted bugs caught \\
 Instructions & all 55 proved against the specification; 253 of 253 covers; 76 planted bugs caught; one specification error found \\
 Netlist vs.\ RTL & Sequentially equivalent (337 output bits) \\
-Lockstep co-simulation & 191 random programs, 100 corner programs, 84 firmware cases: no difference; the instruction checker satisfied on every commit \\
-Timing certificates & 90 of 90 certified; on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
+Lockstep co-simulation & 191 random programs, 100 corner programs, 85 firmware cases (PENDING-CI): no difference; the instruction checker satisfied on every commit \\
+Timing certificates & 91 of 91 certified; on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
 Mutation testing & 1,027 faults: 935 caught, 33 proved harmless, 59 argued, 0 surviving \\
-Outside judges (v3.3) & decoders by others agree with 80 of 90 programs, every one they can read; every control fails \\
+Outside judges (v3.3) & decoders by others agree with 80 of 91 programs, every one they can read; every control fails \\
 Planted firmware bugs & 824 timing bugs: 196 refuted, 26 not proven, 602 certified, 0 certified that fault \\
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
-Test suites & 1,933 software, 12 chip (RTL and netlist), 9 through the pins \\
+Test suites & 1,988 software (PENDING-CI), 12 chip (RTL and netlist), 9 through the pins \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
-FPGA bench & 90 of 90 programs match the model and their certificates (version 3.4, 3 Dec.\ 2026, 21 of them by replaying the chip's record on the model; on versions 3.1 to 3.3, 69 by the model's digest and those 21 by their first fault); on versions 3.1 to 3.4, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip (the transmitter judged by rc-switch on version 3.4); on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on version 3.1 (and 3.3, unlogged), a USB keyboard on a laptop; on versions 3.1 and 3.4, DOOM, with no word lost on the host link \\
+FPGA bench & 90 of 90 programs then shipped match the model and their certificates (the 91st: PENDING-BENCH; version 3.4, 3 Dec.\ 2026, 21 of them by replaying the chip's record on the model; on versions 3.1 to 3.3, 69 by the model's digest and those 21 by their first fault); on versions 3.1 to 3.4, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip (the transmitter judged by rc-switch on version 3.4); on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on version 3.1 (and 3.3, unlogged), a USB keyboard on a laptop; on versions 3.1 and 3.4, DOOM, with no word lost on the host link \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -969,7 +1005,8 @@ tests the link, every memory and every pin, then loads every firmware, runs it, 
 compares the chip's digest, state and measured leads with the model's prediction and the
 certificate.
 
-Version 3.4's RTL, the hardened design, runs all 90 programs through the bring-up script, and
+Version 3.4's RTL, the hardened design, runs all 90 programs that came before the puzzle chip
+(PENDING-BENCH: the 91st) through the bring-up script, and
 each matches the model and stays within its timing certificate, three programs spanning two
 pages among them. 21 programs neither halt nor settle into a pattern the board can hold; the
 board runs each for 40\,ms, stops it and records its digest, state, registers, pins and
@@ -1040,7 +1077,7 @@ learned model is not the transmitter's only judge.
 \section{What it does}
 \label{sec:apps}
 
-Ninety programs are written for the chip, eight of them from the held-out round at the end of this
+Ninety-one programs are written for the chip, eight of them from the held-out round at the end of this
 section. Among them are UART, SPI, I2C, CAN, PS/2, WS2812, 1-Wire, JTAG, ARM SWD, DMX512,
 HDMI-CEC, DALI, SENT, DShot, low-speed USB and 10BASE-T Ethernet; none of these protocols
 is in the hardware. The examples below show the reach of the mechanisms, and the held-out
@@ -1062,6 +1099,18 @@ table into firmware that
 \texttt{escert} certifies, and the chip then sends new messages in that protocol. The same
 table also gives a receiver, which reads the remote's frames back, those never recorded
 included. A recording that fits no model is refused with the reason.
+
+\textbf{A chip known only from its layout.} Jane Street's 2026 ASIC puzzle
+\cite{asicpuzzle} published the layout of a small SkyWater 130\,nm chip and one waveform of
+it; the chip judges Star Battle boards sent one cell per clock and answers each with a
+16-byte message. Firmware 91 emulates it pin for pin at clocks up to about 100\,kHz, two
+contexts sharing the work through the tape because the chip's inputs and its byte output do
+not fit one pin bank. Its specification is the netlist recovered from that layout, so the
+program is judged by the netlist itself, simulated gate by gate beside it, by the puzzle's
+own waveform, and by a reference model proved equal to the netlist on every input sequence
+(by 1-induction, with an exhaustive search showing that exactly one board is valid). One
+net of the layout is driven by nothing, and the published files do not decide its value,
+which changes four bytes of one reply; both builds are held to every check.
 
 \begin{figure}[t]
 \centering

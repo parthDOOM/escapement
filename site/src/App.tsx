@@ -16,6 +16,7 @@ const DieZoom = lazy(() => import("./components/DieZoom"));
 const Playground = lazy(() => import("./playground/Playground"));
 const Learn = lazy(() => import("./playground/Learn"));
 const Late = lazy(() => import("./playground/Late"));
+const Microscope = lazy(() => import("./components/Microscope"));
 
 // one figure failing must not take the page down with it
 class Guard extends Component<{ children: React.ReactNode }, { err: string | null }> {
@@ -87,7 +88,7 @@ export default function App() {
                 {film && <a className="icon-btn" href="#film">Watch the film ({filmTime(film.duration)})</a>}
               </div>
               <p className="hero-hw"><a href={asset("fpga/")}>Runs on hardware: on an FPGA, driven by a Pico W, version
-                3.4 runs all 90 programs, each matching the model and its certificate, refuses a late edge where its
+                3.4 runs all 90 programs given to it (PENDING-BENCH: the 91st), each matching the model and its certificate, refuses a late edge where its
                 certificate said, learns a remote's protocol from its own capture of the remote's recorded frames, and
                 plays DOOM on an OLED with the Pico as its host; version 3.1 answers a laptop's ping and types into it as a
                 USB keyboard →</a></p>
@@ -97,7 +98,7 @@ export default function App() {
                 <div><b>40 ns</b><span>one tick at 25 MHz, rated to 50</span></div>
                 <div><b>4</b><span>programs running at once</span></div>
                 <div><b>13</b><span>protocol pins, two banks</span></div>
-                <div><b>90</b><span>firmware programs</span></div>
+                <div><b>91</b><span>firmware programs</span></div>
                 <div><b>2.15 mW</b><span>sending UART</span></div>
                 <div><b>0</b><span>late edges, for any program, for all time</span></div>
               </div>
@@ -293,7 +294,7 @@ export default function App() {
                 <h3>Two models in lockstep</h3>
                 <p>The RTL and an independent Python model of the machine run side by side and are compared on every
                   tick: each commit, every register, every pin, the queues and the memories. In the final run 191 random
-                  programs, 100 aimed at the specification's corners and 84 firmware cases (86 of the 90 programs) agree
+                  programs, 100 aimed at the specification's corners and 85 firmware cases (87 of the 91 programs; PENDING-CI) agree
                   with zero mismatches, after thousands more in earlier runs. That Python model is the simulator in the
                   playground above.</p>
                 <p>Two models that agree can still share a misreading of the specification, so a third reading checks
@@ -315,6 +316,13 @@ export default function App() {
               </div>
               <ProofTable />
             </div>
+            <div className="sub-head" id="microscope">
+              <h3>Non-interference, under a microscope</h3>
+              <p>The non-interference proof is about the RTL. This experiment asks the layout the same question: it
+                reads the netlist back from the GDS, simulates it gate by gate, and watches which contexts can reach
+                each of the chip's flip-flops and latches.</p>
+            </div>
+            <Later h={420}><Microscope /></Later>
           </div>
         </section>
 
