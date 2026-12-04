@@ -161,7 +161,8 @@ def fw_mutants(args):
     if benched:
         detail += f"; of {len(benched)} certified with a bench, {broken} break the protocol there"
     if c["ERROR"] or c["INVALID"]:
-        detail += f"; {c['ERROR']} crashed, {c['INVALID']} did not assemble"
+        detail += (f"; {c['ERROR']} crashed, {c['INVALID']} invalid (did not assemble, or assembled "
+                   f"to the program's own image)")
     return {"name": "Planted firmware timing bugs", "detail": detail, "counts": dict(c),
             "status": "pass" if res and not c["UNSOUND"] and not c["ERROR"] else "fail"}
 
