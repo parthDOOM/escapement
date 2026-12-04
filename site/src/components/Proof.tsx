@@ -67,7 +67,7 @@ export function ProofTable() {
           <tr><td>Planted RTL faults (mutants) across every module, standard-cell models</td><td className="num">1,074</td><td>935 caught, 80 proved equivalent, 59 excluded, 0 surviving</td></tr>
           <tr><td>Timing certificates against measured leads (84 cases, 84 contexts with a bound; version 3.3)</td><td className="num">84</td><td>64 exact, 0 below</td></tr>
           <tr><td>Planted firmware timing bugs: escert must refute every one that can fault, and what it certifies is attacked on the simulator</td><td className="num">824</td><td>196 refuted, 26 not proven, 602 certified, 0 certified that fault</td></tr>
-          <tr><td>Software tests: assembler, simulator, certificates, models, bring-up, firmware at 33 to 50 MHz</td><td className="num">1,916</td><td>pass</td></tr>
+          <tr><td>Software tests: assembler, simulator, certificates, models, bring-up, firmware at 33 to 50 MHz</td><td className="num">1,933</td><td>pass</td></tr>
           <tr><td>Outside judges: decoders written by others (sigrok, IRMP, Wireshark, rtl_433, rc-switch) read the pins, each with a control that must fail (version 3.3)</td><td className="num">80 of 90 programs</td><td>agree, every program they can read; every control fails</td></tr>
           <tr><td>Firmware cases with every pin up to three ticks slower each way (pads and board; version 3.3)</td><td className="num">84</td><td>pass</td></tr>
           <tr><td>Chip tests on the final gate-level netlist</td><td className="num">12</td><td>pass</td></tr>

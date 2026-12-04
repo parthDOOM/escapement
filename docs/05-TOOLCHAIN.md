@@ -46,7 +46,10 @@ GDS, and so does its documentation check, which since that day fails a malformed
 `src/config_merged.json`) is byte-identical from both versions; and the harden step and the
 8x4 floorplan template are unchanged, the other commits adding the new micro tile. The cell models and liberty
 files that ciel installs at `89d42ee` are byte-identical to the IHP-Open-PDK tree at that
-commit, which the simulation and equivalence jobs check out directly.
+commit, which the simulation and equivalence jobs check out directly. The first harden on the
+new pins, master's CI on `eca573c` (run 47098541572), built version 3.4's netlist again, bit for
+bit (SHA-256 `944a77f442b08c67…`), and its precheck, netlist-to-RTL equivalence and gate-level
+tests pass.
 
 ## Implementation languages
 
@@ -111,7 +114,8 @@ predicts the CI result, and `ci_budget.py` turns its routing CPU time into an es
 wall time. The final netlist of a local harden and of the CI harden can be compared
 directly: for the signed-off version 3.1 layout both had SHA-256 `1342fef1bc2f9f99…`, for
 version 3.2 `90aa97b297b9515a…`, for version 3.3 `c7710a8f6e276158…`, and for version 3.4
-`944a77f442b08c67…` (the CI harden of `2267b0e`, run 47016971906)
+`944a77f442b08c67…` (the CI harden of `2267b0e`, run 47016971906, and on the new pins the CI
+harden of `eca573c`, run 47098541572)
 ([03-PHYSICAL-DESIGN](03-PHYSICAL-DESIGN.md#sign-off-results)).
 
 Two defects of the flow's OpenROAD (commit `dcf36133`) show up on this design, and neither
