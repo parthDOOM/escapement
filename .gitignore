@@ -28,6 +28,9 @@ formal/*.out
 formal/esc_core_split.sby
 formal/esc_v11.sby
 formal/equiv_build/
+formal/gds_equiv_build/
+test/microscope/build/
+test/puzzle/build/
 # local harden / tools checkout
 harden-*.log
 formal/esc_v11p.sby

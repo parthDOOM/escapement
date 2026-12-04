@@ -1,0 +1,15 @@
+# The puzzle's solution: 11 rows of 11 cells, 1 = star, in the order the chip takes them
+# (row by row, left to right). The one copy: test/puzzle/stimuli.py (solution(), and
+# --solution-bits for the proof's part C miter), unique_board.py (part B) and
+# test/cosim/fw_cases.py all read this file.
+00000001010
+10000100000
+00000001010
+10100000000
+00001010000
+00100000100
+00001000001
+01000010000
+00010000001
+00000100100
+01010000000

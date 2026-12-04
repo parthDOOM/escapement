@@ -185,3 +185,26 @@ jobs:
           path: |
             equiv.log
             formal/equiv_build/*.log
+
+      # The GDS read back with KLayout, every cell known by its shapes (not its name), compared
+      # with the sign-off netlist and proved equal to the RTL, after two controls (one via
+      # deleted, one Metal2 short) are caught: formal/gds_equiv.sh. A second reading of the
+      # layout that shares no tool with the flow's own LVS (the cells' reference geometry still
+      # comes from the PDK).
+      - name: GDS read back, cells by geometry, and its equivalence
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          git -C equiv-pdk sparse-checkout add '/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/gds/'
+          python3 -m venv /tmp/kl && /tmp/kl/bin/pip install -q klayout==0.30.12
+          PYTHON=/tmp/kl/bin/python PDK_ROOT="$PWD/equiv-pdk" bash formal/gds_equiv.sh runs/wokwi 2>&1 | tee gds-equiv.log
+
+      - name: Upload GDS read-back logs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: gds-equiv-logs
+          path: |
+            gds-equiv.log
+            formal/gds_equiv_build/*.log
+            formal/gds_equiv_build/equiv/*.log

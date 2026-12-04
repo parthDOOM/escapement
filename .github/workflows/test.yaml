@@ -165,10 +165,34 @@ jobs:
       - name: Quickstart
         run: make quickstart
 
+      # The puzzle chip (firmware puzzle_chip) is judged by the netlist recovered from the
+      # puzzle's GDS and by the puzzle's own VCD. Nothing of the puzzle is kept in this
+      # repository: test/puzzle/fetch.sh clones Jane Street's puzzle repository and the Sky130
+      # cell library at pinned commits, checks the files' hashes, and rebuilds the netlist with
+      # KLayout, which must hash to the netlist the proofs were run on.
+      - name: The puzzle's files
+        run: |
+          python3 -m venv /tmp/kl && /tmp/kl/bin/pip install -q klayout==0.30.12
+          PYTHON=/tmp/kl/bin/python bash test/puzzle/fetch.sh $PWD/puzzle
+
       - name: Software tests
+        env:
+          PUZZLE_REPO: ${{ github.workspace }}/puzzle
         run: |
           mkdir -p results
           make sw-test PYTEST_ARGS="--junitxml=$PWD/results/sw.xml"
+
+      # yosys and ABC only, so the suite's Python does not shadow the job's
+      - uses: ./.github/actions/oss-cad-suite
+        with:
+          tools: yosys yosys-abc
+
+      # the puzzle chip's netlist equals the reference model (parts A and C, both values of the
+      # undriven net_589), and each of the five controls fails with a counterexample
+      - name: Puzzle chip proofs
+        run: |
+          set -o pipefail
+          bash test/puzzle/prove_all.sh $PWD/puzzle results/puzzle-proofs | tee results/puzzle-proofs.log
 
       # the FPGA bench's own scripts (bring-up through barepico, pinid, and the Ethernet, USB,
       # SWD, refusal, learning and held-out benches) against the simulated chip
