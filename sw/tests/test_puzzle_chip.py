@@ -17,7 +17,6 @@ with the checker's 20-tick poll, and one tick past each limit some alignment mus
 from __future__ import annotations
 
 import os
-import random
 import sys
 from pathlib import Path
 
@@ -27,13 +26,13 @@ from escasm import assemble, assemble_file
 from escert import certify
 from esciss import Machine
 from escmodels import Board, SplitBoard
-from escmodels.starchip import CELLS, N, NOT_TOUCH, REGIONS, SUCCESS, StarChipDriver
+from escmodels.starchip import (BIG_BANG, CELLS, EMPTY_SKY, N, NOT_TOUCH, REGIONS, SUCCESS,
+                                TRY_AGAIN, LevelProbe, StarChipDriver)
 
 REPO = Path(__file__).resolve().parents[2]
 FW = REPO / "firmware"
 sys.path.insert(0, str(REPO / "test" / "puzzle"))
-from stimuli import (count_correct_boards, frame, near_misses, random_raw,  # noqa: E402
-                     solution)
+from stimuli import named_sequences, solution  # noqa: E402
 
 # The rated timing, in ticks (the firmware's CLK_PERIOD, CLK_HIGH, CLK_LOW: see its header),
 # and one poll loop of alignments.
@@ -62,6 +61,8 @@ def run(img, seq, period=None, high=None, phase=0, model_floating=0):
 
 
 def differences(observed, expected):
+    if len(observed) != len(expected):              # a missing edge is a difference too
+        return [("edges", len(observed), len(expected))]
     return [(k + 1, o, e) for k, (o, e) in enumerate(zip(observed, expected)) if o != e]
 
 
@@ -74,31 +75,7 @@ def img():
     return image()
 
 
-def sequences():
-    rng = random.Random(91)
-    sol = solution()
-    touch = count_correct_boards(rng, 2, touching=True, tries=300000)
-    seqs = [("solution", frame(sol)),
-            ("solution_no_idle_edge", frame(sol, idle=0)),
-            ("try_again", frame([1] + [0] * (CELLS - 1))),
-            ("empty_sky", frame([0] * CELLS)),
-            ("big_bang", frame([1] * CELLS)),
-            ("not_touch", frame(touch[0])),
-            ("not_touch_gaps", frame(touch[1], rng, gaps=0.3)),
-            ("near_miss", frame(near_misses(rng, 1)[0], rng, gaps=0.2)),
-            ("random_board", frame([int(rng.random() < 0.3) for _ in range(CELLS)], rng)),
-            ("short_frame", frame(sol[:120], post=30)),
-            ("long_frame", frame(sol + [1] * 9)),
-            ("enable_stays_high", frame(sol, post=0) + [(1, 1, 1)] * 20),
-            ("second_frame_no_reset", frame(sol) + frame(sol)[3:]),
-            ("reset_mid_reply", frame(sol, post=6) + frame(sol)),
-            ("reset_mid_frame", frame(sol[:50], post=0) + frame(sol)),
-            ("one_edge_reset", [(0, 0, 0)] + frame(sol)[3:]),
-            ("raw", random_raw(rng, 200))]
-    return seqs
-
-
-SEQUENCES = sequences()
+SEQUENCES = named_sequences()      # the bench plays the same ones (puzzle_bundles.py)
 
 
 def test_certificate(img):
@@ -119,9 +96,8 @@ def test_tables_are_the_models(img):
         assert w & 0xFF == s["COL"] + c and (w >> 16) & 0xFF == s["REG"] + g, k
         flags = (w >> 8) & 0xFF
         assert flags == ((c == N - 1) | (r == N - 1) << 1 | (last[g] == k) << 2 | (k == CELLS - 1) << 3), k
-    replies = {"T_SUCC": SUCCESS, "T_TOUCH": NOT_TOUCH[0]}
-    from escmodels.starchip import BIG_BANG, EMPTY_SKY, TRY_AGAIN
-    replies.update(T_TRY=TRY_AGAIN, T_EMPTY=EMPTY_SKY, T_BANG=BIG_BANG)
+    replies = {"T_SUCC": SUCCESS, "T_TOUCH": NOT_TOUCH[0], "T_TRY": TRY_AGAIN,
+               "T_EMPTY": EMPTY_SKY, "T_BANG": BIG_BANG}
     for name, rep in replies.items():
         assert [img.tape[s[name] + i] for i in range(16)] == list(rep), name
     one = image(FLOAT=1)
@@ -138,8 +114,8 @@ def test_matches_reference_model(img, name, seq):
 def test_replies_are_seen(img):
     """The five replies (and success with the first) reach the pins."""
     seen = {}
-    for name, seq in SEQUENCES[:6]:
-        obs, _, _ = run(img, seq)
+    for name in ("solution", "try_again", "empty_sky", "big_bang", "not_touch"):
+        obs, _, _ = run(img, dict(SEQUENCES)[name])
         seen[name] = (reply_of(obs), max(s for _, s in obs))
     assert seen["solution"] == (b"(* TWO STARS *)", 1)
     assert seen["try_again"] == (b"TRY AGAIN", 0)
@@ -236,13 +212,13 @@ def test_against_recovered_netlist(floating):
     assert run(img, seq)[0] != netlist_before_edges(other, seq)
 
 
-@pytest.mark.skipif(not (VCD and Path(VCD).exists()), reason="PUZZLE_VCD not set")
+@pytest.mark.skipif(not (VCD and Path(VCD).exists()),
+                    reason="the puzzle's VCD not found (PUZZLE_VCD or PUZZLE_REPO)")
 def test_puzzle_vcd_time_scaled(img):
     """example_inputs.vcd, every event time-scaled to the emulator's clock (a 10 ns period
     becomes `PERIOD` ticks or more), judged by the outputs the VCD itself records: it shows
     TRY AGAIN twice."""
     from puzzle_vcd import VcdReplay
-    from escmodels.starchip import LevelProbe
     tpn = -(-PERIOD // 10)
     rep = VcdReplay(VCD, ticks_per_ns=tpn)
     probe = LevelProbe()

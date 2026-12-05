@@ -4,8 +4,8 @@ The chip of the 2026 ASIC reverse-engineering puzzle was recovered from its GDS 
 flat netlist of Sky130 cells (`netlist_geometry.json`, `pin_nets_geometry.json`, in the
 solution repository given by path; nothing of the puzzle is copied into this repository).
 This module turns that netlist into straight-line Python over integers: bit k of every
-value is lane k, so one call simulates as many independent runs as there are lanes. It also writes the same gates as
-plain Verilog for the formal check (`equiv_puzzle.sh`).
+value is lane k, so one call simulates as many independent runs as there are lanes. It also
+writes the same gates as plain Verilog for the formal check (`equiv_puzzle.sh`).
 
 Cell functions come from the Sky130 functional models (`sky130_fd_sc_hd/cells/*/*.functional.v`,
 Apache-2.0) in the same repository. Any statement in a model that is not a Verilog gate
@@ -30,8 +30,9 @@ PASSIVE = {"tapvpwrvgnd", "decap", "diode", "fill"}
 POWER = {"VPWR", "VGND", "VPB", "VNB"}
 INPUTS = ("clk", "rst_n", "enable", "I")
 OUTPUTS = tuple(f"O[{i}]" for i in range(8)) + ("success",)
-# The extraction leaves one leaf net undriven; the solution fitted it to 0 from the example
-# VCD (solution/results/vcd_validation.json). `ties` can override it (see the tests).
+# The extraction leaves one leaf net, net_589, undriven. The published files do not decide its
+# value (the example VCD is the same with either), so 0 is the default and `ties` sets the
+# other (the tests and proofs run both).
 DEFAULT_TIES = {"net_589": 0}
 
 

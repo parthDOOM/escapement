@@ -126,8 +126,8 @@ def numbers(data) -> list:
     cells = data["cells"]
     keys, counts = classify(cells)
     shared_named = sum(1 for c, k in zip(cells, keys) if k == "s" and not re.fullmatch(r"_\d+_", c["name"]))
-    unreached_units = {g: sum(1 for c in cells if g in c["name"] and c["ctx"])
-                       for g in ("u_core.u_mon.", "u_core.u_line.")}
+    reached_units = {g: sum(1 for c in cells if g in c["name"] and c["ctx"])
+                     for g in ("u_core.u_mon.", "u_core.u_line.")}
     own, present, hits = (data.get(x, {}) for x in ("own", "present", "control_hits"))
     return [
         ("cycles", f"{data['cycles']:,}"),
@@ -140,8 +140,8 @@ def numbers(data) -> list:
         ("named own-state cells, each context", ", ".join(str(present.get(str(k), 0)) for k in range(4))),
         ("of them reached, by their own context alone", f"{sum(own.values())} ("
          + ", ".join(str(own.get(str(k), 0)) for k in range(4)) + ")"),
-        ("monitor / line unit latches reached", f"{unreached_units['u_core.u_mon.']} / "
-         f"{unreached_units['u_core.u_line.']}"),
+        ("monitor / line unit latches reached", f"{reached_units['u_core.u_mon.']} / "
+         f"{reached_units['u_core.u_line.']}"),
         ("control: latches of contexts 1, 2", f"{hits.get('1', 0)}, {hits.get('2', 0)}"),
         ("control: context 1's pin changed", str(data["pins"]["uio_out[1]"]["control"])),
         ("panel (b): cells context 0 reached only through the tape", str(sum(

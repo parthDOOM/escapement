@@ -3,8 +3,9 @@
     python test/puzzle/cell_pins.py SKY130_FD_SC_HD [--compare cell_pins.pkl]
 
 {cell: {pin: {"li1": [(x0, y0, x1, y1), ...], "met1": [...]}}} in micrometres, every pin of
-every cell (power pins included), in the order the LEF lists them. extract.py places these
-shapes at each cell instance of the puzzle's GDS to find which routing net each pin is on.
+every cell (power pins included), in the order the LEF lists them. extract_puzzle.py places
+these shapes at each cell instance of the puzzle's GDS to find which routing net each pin is
+on.
 It replaces the cell_pins.pkl the solution repository carried without its generator: built
 from the pinned library here, nothing derived from the puzzle needs to be kept.
 """

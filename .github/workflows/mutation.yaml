@@ -28,6 +28,9 @@ on:
       - '!test/cosim/outside_decoders.sh'
       - '!test/cosim/rcswitch_rx.cpp'
       - '!test/cosim/wiringPi.h'
+      # the puzzle chip's judges and proofs, and the microscope: no RTL suite reads them
+      - '!test/puzzle/**'
+      - '!test/microscope/**'
       - 'sw/esciss/**'
       - 'sw/escasm/**'
       - 'formal/equiv.sh'

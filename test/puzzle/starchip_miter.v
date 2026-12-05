@@ -13,8 +13,9 @@
 //   stops comparing for good from the first step that breaks this (a sound way to assume
 //   it: only traces that obey it up to the step in question can raise bad).
 // Both also assert pairs_ok, the model's own facts (inv) and, in part C, the CRC table and
-// the model's registers along the solution (ref_ok): a
-// stronger property, so its proof proves the outputs equal; it is what makes it inductive.
+// the model's registers along the solution (ref_ok). That is a stronger property than the
+// outputs' equality, so proving it proves them equal, and the strengthening is what makes
+// it inductive.
 
 module top(input wire clk, input wire r_in, input wire e_in, input wire i_in,
            output wire bad);

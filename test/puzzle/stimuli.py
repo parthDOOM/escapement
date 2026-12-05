@@ -171,6 +171,32 @@ def random_raw(rng: random.Random, length: int) -> list[tuple[int, int, int]]:
     return seq
 
 
+def named_sequences() -> list[tuple[str, list[tuple[int, int, int]]]]:
+    """The seventeen sequences the firmware's tests (sw/tests/test_puzzle_chip.py) and the FPGA
+    bench (fpga/tangprimer25k/puzzle_bundles.py) both use: the solution, every reply, gaps,
+    short and long frames, resets mid-frame and mid-reply, and random activity (seed 91)."""
+    rng = random.Random(91)
+    sol = solution()
+    touch = count_correct_boards(rng, 2, touching=True, tries=300000)
+    return [("solution", frame(sol)),
+            ("solution_no_idle_edge", frame(sol, idle=0)),
+            ("try_again", frame([1] + [0] * (CELLS - 1))),
+            ("empty_sky", frame([0] * CELLS)),
+            ("big_bang", frame([1] * CELLS)),
+            ("not_touch", frame(touch[0])),
+            ("not_touch_gaps", frame(touch[1], rng, gaps=0.3)),
+            ("near_miss", frame(near_misses(rng, 1)[0], rng, gaps=0.2)),
+            ("random_board", frame([int(rng.random() < 0.3) for _ in range(CELLS)], rng)),
+            ("short_frame", frame(sol[:120], post=30)),
+            ("long_frame", frame(sol + [1] * 9)),
+            ("enable_stays_high", frame(sol, post=0) + [(1, 1, 1)] * 20),
+            ("second_frame_no_reset", frame(sol) + frame(sol)[3:]),
+            ("reset_mid_reply", frame(sol, post=6) + frame(sol)),
+            ("reset_mid_frame", frame(sol[:50], post=0) + frame(sol)),
+            ("one_edge_reset", [(0, 0, 0)] + frame(sol)[3:]),
+            ("raw", random_raw(rng, 200))]
+
+
 def suite(rng: random.Random, boards: int = 1000) -> list[tuple[str, list[tuple[int, int, int]]]]:
     """Named sequences: the five reply witnesses' kinds, the solution, near misses,
     count-correct boards, counter stress, random boards with gaps, raw activity, and

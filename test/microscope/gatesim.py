@@ -123,7 +123,8 @@ class GateSim:
         for k, c in enumerate(cells):
             if c["ref"].startswith(ICG_LATCH):
                 g, inv = source(c["pins"]["GATE_N"])
-                assert g == "clk" and not inv, ("clock-gate latch not on clk", c["ll"])
+                if g != "clk" or inv:
+                    raise ValueError(f"clock-gate latch not on clk at {c['ll']}")
                 icg_of_q[c["pins"]["Q"]] = len(self.icg)
                 self.icg.append((net(c["pins"]["D"]), net(c["pins"]["Q"]), net(c["pins"]["RESET_B"])))
 
@@ -132,12 +133,16 @@ class GateSim:
             s, inv = source(n)
             if s == "clk":
                 return ("clk", inv)
+            if s not in drivers:
+                raise ValueError(f"unknown clock: net {s} is not clk and has no driver")
             k, p = drivers[s]
             c = cells[k]
-            assert c["ref"].startswith("sg13cmos5l_and2") and not inv, ("unknown clock", c["ref"], c["ll"])
+            if not c["ref"].startswith("sg13cmos5l_and2") or inv:
+                raise ValueError(f"unknown clock: {c['ref']} at {c['ll']}")
             a = [source(c["pins"][x]) for x in ("A", "B")]
             q = [x for x, i in a if x in icg_of_q and not i]
-            assert len(q) == 1 and ("clk", False) in a, ("clock and2 is not a gate", c["ll"])
+            if len(q) != 1 or ("clk", False) not in a:
+                raise ValueError(f"clock and2 is not a gate at {c['ll']}")
             return ("gate", icg_of_q[q[0]])
 
         self.flops = {"rise": [], "fall": []}     # (D, Q, RESET_B, gate or None, cell index)
@@ -156,7 +161,8 @@ class GateSim:
                 self.flops["fall" if cls == ("clk", True) else "rise"].append(e)
             elif r.startswith(LATCH):
                 cls = clock_class(pins["GATE"])
-                assert cls[0] == "gate", ("storage latch not on a gated clock", c["ll"])
+                if cls[0] != "gate":
+                    raise ValueError(f"storage latch not on a gated clock at {c['ll']}")
                 self.latches.append((net(pins["D"]), net(pins["Q"]), net(pins["RESET_B"]), cls[1], k))
             elif r.startswith(ICG_LATCH):
                 continue

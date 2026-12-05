@@ -91,9 +91,9 @@ fi
 # First 1-induction: the base case (no failure in the first 4 steps from the start, by BMC)
 # and the inductive step (from any state without failure, the next step has none either).
 # ABC's `ind -F 2` is that step: -F counts the hypothesis frame and the frame checked
-# (calibrated below on ind_calibrate.v, two circuits of known depth). The
-# property is the outputs AND pairs_ok AND inv (and in part C the CRC and model tables),
-# all asserted, none assumed: the strengthening is what makes it 1-inductive.
+# (calibrated below on ind_calibrate.v, two circuits of known depth). The property is the
+# outputs AND pairs_ok AND inv (and in part C the CRC and model tables), all asserted, none
+# assumed: the strengthening is what makes it 1-inductive.
 for m in one two; do
   yosys -q -p "read_verilog -formal $HERE/ind_calibrate.v; hierarchy -top $m; proc; flatten
     async2sync; opt -fast; techmap; opt -fast; dffunmap; abc -g AND; aigmap; opt_clean

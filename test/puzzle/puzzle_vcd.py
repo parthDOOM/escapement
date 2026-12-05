@@ -1,7 +1,9 @@
-"""Read the puzzle's example_inputs.vcd (given by path, never copied into this repository).
+"""The puzzle's example_inputs.vcd (given by path, never copied into this repository).
 
-Returns the events as (time_ps, {signal: value}) with values '0', '1', 'x' or a binary
-string for O. Only the six top-level signals the file declares are expected.
+read_vcd returns its events as (time_ps, {signal: value}), values '0', '1', 'x' or a binary
+string for O; only the six top-level signals the file declares are expected. VcdReplay
+plays its inputs, time-scaled, into the emulator's bank B and judges the emulator's outputs
+by the ones the file records.
 """
 
 from __future__ import annotations
@@ -40,27 +42,6 @@ def read_vcd(path: Path) -> list[tuple[int, dict[str, str]]]:
     return events
 
 
-def vcd_cycles(path: Path) -> tuple[list[tuple[int, int, int]], list[dict[str, int | None]]]:
-    """The VCD as clock cycles: inputs (rst_n, enable, I) set while clk is low before each
-    rising edge, and the outputs the file states just after that edge (None if unknown or
-    unstated). Checks that inputs only change while clk is low."""
-    state = {"clk": "0", "rst_n": "0", "enable": "0", "I": "0", "O": "x", "success": "x"}
-    cycles: list[tuple[int, int, int]] = []
-    after: list[dict[str, int | None]] = []
-    for _, ch in read_vcd(path):
-        rises = ch.get("clk") == "1" and state["clk"] == "0"
-        if rises and any(k in ch for k in ("rst_n", "enable", "I")):
-            raise ValueError("an input changes on a rising edge")
-        if rises:
-            cycles.append((int(state["rst_n"]), int(state["enable"]), int(state["I"])))
-        state.update(ch)
-        if rises:
-            o, s = state["O"], state["success"]
-            after.append({"O": int(o, 2) if set(o) <= {"0", "1"} else None,
-                          "success": int(s) if s in "01" else None})
-    return cycles, after
-
-
 class VcdReplay:
     """The VCD's inputs, time-scaled, as a bank B device (clk B0, rst_n B1, enable B2, I B3),
     judged by the VCD's own outputs: just before each rising clk edge, O and success must be
@@ -78,7 +59,12 @@ class VcdReplay:
         state = {"clk": "0", "rst_n": "0", "enable": "0", "I": "0", "O": "x", "success": "x"}
         for time_ps, ch in read_vcd(path):
             tick = start + time_ps * ticks_per_ns // 1000
-            if ch.get("clk") == "1" and state["clk"] == "0":
+            rises = ch.get("clk") == "1" and state["clk"] == "0"
+            if rises and any(k in ch for k in ("rst_n", "enable", "I")):
+                # the replay keeps the file's order of events, so an input that changes on
+                # the edge itself would reach the emulator on whichever side of it the poll fell
+                raise ValueError(f"{path}: an input changes on a rising clk edge at {time_ps} ps")
+            if rises:
                 o, s = state["O"], state["success"]
                 self.checks.append((tick, int(o, 2) if set(o) <= {"0", "1"} else None,
                                     int(s) if s in "01" else None))

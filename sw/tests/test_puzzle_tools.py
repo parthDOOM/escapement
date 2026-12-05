@@ -4,6 +4,7 @@
   board, and a damaged copy is refused;
 - part B of the proof (unique_board.py): exactly one board meets the rules, the solution;
   without the touching rule, or without the regions, there are more;
+- the VCD replay refuses a file whose inputs change on a rising clock edge;
 - with the puzzle's files (PUZZLE_REPO): the reference model against the recovered gate
   netlist on a few hundred sequences, for both values of the undriven net, with a control
   (the model with the other value must be caught); and the netlist's four flip-flops
@@ -60,6 +61,41 @@ def test_part_b_exactly_one_board():
 @pytest.mark.parametrize("rule", ["touch_rule", "region_rule"])
 def test_part_b_controls_find_more(rule):
     assert len(unique_board.boards(**{rule: False}, limit=2)) > 1
+
+
+VCD_HEAD = """$timescale 1ps $end
+$scope module tb $end
+$var wire 1 ! clk $end
+$var wire 1 " rst_n $end
+$var wire 1 # enable $end
+$var wire 1 $ I $end
+$var wire 8 % O $end
+$var wire 1 & success $end
+$upscope $end
+$enddefinitions $end
+#0
+0!
+0"
+0#
+0$
+b0 %
+0&
+"""
+
+
+@pytest.mark.parametrize("edge_input", [False, True])
+def test_vcd_replay_refuses_an_input_on_the_rising_edge(tmp_path, edge_input):
+    """VcdReplay reads a file whose inputs change with clk low; control: one whose rst_n
+    changes at the very time clk rises must be refused, not replayed on either side of it."""
+    from puzzle_vcd import VcdReplay
+    body = "#5000\n1\"\n#10000\n1!\n#15000\n0!\n" if not edge_input else "#10000\n1!\n1\"\n#15000\n0!\n"
+    p = tmp_path / "t.vcd"
+    p.write_text(VCD_HEAD + body)
+    if edge_input:
+        with pytest.raises(ValueError, match="rising clk edge"):
+            VcdReplay(p, ticks_per_ns=25)
+    else:
+        assert len(VcdReplay(p, ticks_per_ns=25).checks) == 1
 
 
 @needs_puzzle

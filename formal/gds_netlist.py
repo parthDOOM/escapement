@@ -2,9 +2,10 @@
 """The chip's netlist read back from its GDS, with cells known by their geometry (make gds-equiv).
 
 LVS checks the layout inside the flow that made it (Magic's extraction and Netgen). This is a
-second reading that shares nothing with it: KLayout extracts the nets of the GDS that is
-submitted, every cell is identified by its shapes rather than by its name, and the result is
-compared with the sign-off netlist and then proved equal to the RTL with formal/equiv.sh.
+second reading that shares no tool with it (the cells' reference geometry still comes from the
+PDK): KLayout extracts the nets of the GDS that is submitted, every cell is identified by its
+shapes rather than by its name, and the result is compared with the sign-off netlist and then
+proved equal to the RTL with formal/equiv.sh.
 
     gds_netlist.py extract GDS --stdcells LIB.gds --macro M.gds ... -o EXTRACTED.json
                    [--control via|short]
@@ -36,8 +37,10 @@ compare (exit status 1 on any difference)
   - Every power pin is on VPWR or VGND; every port label names the netlist net of that name.
 
 verilog
-  The extracted netlist as gate-level Verilog for formal/equiv.sh: cells named by position,
-  nets by extraction id, ports by their labels, power pins left out. Three names come from
+  Refused first: a net with two outputs on it (a short) and an input on a net with no output,
+  SRAM data output or port (an open), which no netlist could state. Then the extracted
+  netlist as gate-level Verilog for formal/equiv.sh: cells named by position, nets by
+  extraction id, ports by their labels, power pins left out. Three names come from
   structure, because equiv.sh cuts there: rst_n_s, the output of the reset synchroniser's
   second flip-flop (the only flip-flop reset from rst_n through buffers whose D comes,
   through buffers, from the Q of the other one, whose D is tied high), and the two SRAM
@@ -287,7 +290,8 @@ def compare(args) -> int:
     for name, (cell, x, y) in comps.items():
         c = at.get((x, y))
         if c is None:
-            problems.append(f"no GDS cell at ({x / 1000:.3f}, {y / 1000:.3f}) um for {name} ({cell})")
+            what = "two GDS cells" if (x, y) in at else "no GDS cell"
+            problems.append(f"{what} at ({x / 1000:.3f}, {y / 1000:.3f}) um for {name} ({cell})")
             continue
         paired[name] = c
         if c["ref"] != cell:

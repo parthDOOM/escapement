@@ -1,6 +1,6 @@
-// The puzzle chip of the 2026 ASIC reverse-engineering puzzle, written from its behaviour (the same
-// rules as sw/escmodels/starchip.py), for a formal equivalence proof against the gate
-// netlist recovered from the puzzle's GDS (test/puzzle/equiv_puzzle.sh).
+// The puzzle chip of the 2026 ASIC reverse-engineering puzzle, written from its behaviour
+// (the same rules as sw/escmodels/starchip.py), for a formal equivalence proof against the
+// gate netlist recovered from the puzzle's GDS (test/puzzle/equiv_puzzle.sh).
 //
 // Each rising clk edge with rst_n high and enable high takes I as the next cell of an
 // 11 x 11 board, row by row. The edge after the 121st cell shows the verdict on success
@@ -10,8 +10,8 @@
 // The state is kept in the form the netlist keeps it (2-bit saturating counters per row,
 // column and region; row and column indices; a shift register of the last cells; a count
 // of stars; the verdict's two flags; a 4-bit byte counter without reset), so the proof can
-// pair registers. That is a choice of encoding only: the
-// rules are the ones above, and the proof compares outputs alone.
+// pair registers. That is a choice of encoding only: the rules are the ones above, and the
+// proof compares outputs alone.
 //
 // FLOAT is the value taken for the one net nothing drives in the GDS; it changes only the
 // touching reply.
@@ -137,9 +137,9 @@ module starchip_ref #(parameter FLOAT = 0) (
   // (the netlist's verdict also asks for 22 stars); there are no more stars than cells
   // taken; the shift register holds no cell from before the first (the netlist looks up
   // without asking whether the row is the first). The byte counter's fact is not claimed
-  // while rst_n is low:
-  // the proof reads an asynchronous reset at once (async2sync), so replying shows 0 while b,
-  // which has no reset, still holds its count until the next edge clears it.
+  // while rst_n is low: the proof reads an asynchronous reset at once (async2sync), so
+  // replying shows 0 while b, which has no reset, still holds its count until the next edge
+  // clears it.
   assign inv = c <= 4'd10 && r <= 4'd10 && (!done || (r == 4'd0 && c == 4'd0)) &&
                (c != 4'd0 || rowc == 2'd0) && ones <= 7'd121 &&
                (!replying || done) && (!(succ || touch_rep) || replying) &&

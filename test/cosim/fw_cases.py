@@ -228,7 +228,7 @@ def puzzle_chip_case(board_bits, post):
     then `post` idle edges. The chip's O (bank A) and success (B4) are read just before
     every rising edge and compared with the reference model (escmodels.starchip)."""
     from escasm import assemble_file
-    from escmodels.starchip import LevelProbe, StarChip, StarChipDriver  # noqa: F401
+    from escmodels.starchip import StarChipDriver
     sym = assemble_file(Path(__file__).resolve().parents[2] / "firmware" / "puzzle_chip.asm").symbols
     seq = [(0, 0, 0)] * 2 + [(1, 1, b) for b in board_bits] + [(1, 0, 0)] * post
 
@@ -237,6 +237,8 @@ def puzzle_chip_case(board_bits, post):
 
         def check(board, h):
             got, want = drv.observed(), drv.expected()
+            if len(got) != len(want):
+                return [f"puzzle_chip: {len(got)} edges observed, {len(want)} expected"]
             bad = [k + 1 for k, (g, w) in enumerate(zip(got, want)) if g != w]
             return [f"puzzle_chip: differs from the model before edges {bad[:5]}"] if bad else []
         return Board(drv.probe, pullups=0), None, check, SplitBoard(drv, outputs=0x10, pullups=0)
@@ -1559,7 +1561,7 @@ def case_mbus_slave():
     return Board(master, host), host, check
 
 
-# the emulated puzzle chip (next ideas, 1b): the valid board, at the rated clock
+# the emulated puzzle chip (docs/26-PUZZLE-CHIP.md): the valid board, at the rated clock
 _pz_factory, _pz_ticks = puzzle_chip_case(PUZZLE_SOLUTION, 17)
 FIRMWARE_CASES = {
     "uart_rx": ("uart_rx.asm", 13500, case_uart_rx),

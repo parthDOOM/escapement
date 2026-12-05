@@ -59,6 +59,9 @@ def first_difference(a, b):
     for t, (x, y) in enumerate(zip(a, b)):
         if x != y:
             return t, x, y
+    if len(a) != len(b):                            # one ran out: the first missing step
+        t = min(len(a), len(b))
+        return t, a[t] if t < len(a) else None, b[t] if t < len(b) else None
     return None
 
 

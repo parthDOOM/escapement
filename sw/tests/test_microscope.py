@@ -96,7 +96,7 @@ def test_cycle_semantics(lib):
 def test_unknown_clock_is_refused(lib):
     net = small()
     net["cells"][4]["pins"]["CLK"] = "ui_in[0]"       # a flip-flop clocked by data
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="unknown clock"):
         GateSim(net, lib, lanes=1)
 
 
@@ -174,7 +174,7 @@ def digest_run(ext, liberty, stuck=None):
     chip.load_config(image)
     chip.load_program(image)
     chip.host.start()
-    chip.run(4 * 10 * 218 + 2000)
+    chip.run(4 * 10 * 218 + 2000)        # uart_tx's four 8N1 bytes (217 ticks a bit), and margin
     return (chip.host.read_dbg(0, 7) >> 2) & 3, chip.host.read_dbg(0, 16)
 
 

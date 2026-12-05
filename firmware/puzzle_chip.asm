@@ -213,7 +213,7 @@ f_reg:
     STT   r3, r3, BAD - 1
 f_next:
     ADDI  r1, 1
-    LDT   r2, r1, (DESC - 1) & 0xFF   ; this cell's descriptor again (k - 1), for LAST
+    LDT   r2, r1, (DESC - 1) & 0xFF   ; this cell's descriptor again (r1 holds k + 1), for LAST
     TSTI  r2, LAST
     JZ    frame
 

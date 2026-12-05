@@ -191,6 +191,8 @@ def main() -> None:
     repo, flt, out = sys.argv[1], int(sys.argv[2]), Path(sys.argv[3])
     net = GateNet(repo, ties={"net_589": flt})
     names = dbg_bits()
+    # the part C lines below read dbg[6] as replying and dbg[3:0] as b
+    assert names[6] == "replying" and names[0] == "b[0]", (names[6], names[0])
     pairs = pairing(net, runs())
     order = net.flop_order()
     unpaired = [i for i in order if pairs[i] is None]
@@ -244,7 +246,6 @@ def main() -> None:
     lines.append("`endif")
     out.write_text("\n".join(lines) + "\n", newline="\n")
     print(f"pairs: {len(order) - len(unpaired)} of {len(order)}; unpaired {unpaired}")
-    assert names[6] == "replying" and names[0] == "b[0]", (names[6], names[0])
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 chip, measured on the gate netlist read back from the GDS and drawn where the cells sit.
 
 One run of gatesim carries 64 copies of the chip (lanes). Lane 0 runs the workload below.
-Each of lanes 1..60 runs it with the program of ONE context changed (15 lanes a context): a
+Each of lanes 1..60 runs it with the program of one context changed (15 lanes a context): a
 random bit of one of that context's program words flipped, kept only if the host's reload
 guard (eschost.live.plan_reload) accepts the changed program for that context. That guard
 is the non-interference proof's scope made executable (formal/esc_ni_env.v, docs/04
@@ -54,7 +54,7 @@ sys.path.insert(0, str(REPO / "formal"))
 from chip import Chip  # noqa: E402
 from escasm import assemble, paged  # noqa: E402
 from eschost.live import plan_reload  # noqa: E402
-from gatesim import GateSim  # noqa: E402
+from gatesim import PROGRAM_STORE, GateSim  # noqa: E402
 
 FW = REPO / "firmware"
 LANES, PER_CTX = 64, 15
@@ -128,8 +128,7 @@ def perturbations(image, rng, tries=4000):
 
 
 def intruder(image):
-    src = INTRUDER
-    words = assemble(src, base_dir=FW).words[:256]
+    words = assemble(INTRUDER, base_dir=FW).words[:256]
     new = with_page(image, 0, words)
     try:
         plan_reload(image, new, 0)
@@ -155,11 +154,11 @@ def run(extracted, liberty, cycles, seed=2026, log=print):
         words = new.words[256 * k:256 * (k + 1)]
         for i, w in enumerate(words):
             if w != image.words[256 * k + i]:
-                sim.sram("RM_IHPSG13_1P_1024x32_c2_bm_bist").load(256 * k + i, w, 1 << lane)
+                sim.sram(PROGRAM_STORE).load(256 * k + i, w, 1 << lane)
     for lane in CONTROL_LANES:
         for i in range(256):
             if bad.words[i] != image.words[i]:
-                sim.sram("RM_IHPSG13_1P_1024x32_c2_bm_bist").load(i, bad.words[i], 1 << lane)
+                sim.sram(PROGRAM_STORE).load(i, bad.words[i], 1 << lane)
     chip.host.start()
     chip.strict = False                   # from here the lanes' answers may rightly differ
     M = sim.M
@@ -302,11 +301,12 @@ def main(argv=None):
                       if c["ref"].startswith("RM_IHPSG13")],
             "wrong": wrong, "own": own, "present": present, "control_hits": ctl,
             "verdict": why}
-    (out / "microscope.json").write_text(json.dumps(data, indent=0))
+    (out / "microscope.json").write_text(json.dumps(data, indent=0), newline="\n")
     for w in why:
         print("  " + w)
     print("PASS" if not why else f"FAIL ({len(why)} reasons above)")
     return 0 if not why else 1
+
 
 if __name__ == "__main__":
     sys.exit(main())
