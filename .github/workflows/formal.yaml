@@ -96,7 +96,10 @@ jobs:
   # tape, digest and monitor checks from reset (Makefile formal-v2)
   formal-v2:
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    # GitHub's most for a hosted job: these proofs take 228-239 min on a typical runner, and one
+    # about 1.4x slower used the whole of a 300-min limit (run 47483714819, cut off in the last
+    # long proof with the design unchanged)
+    timeout-minutes: 360
     steps:
       - name: checkout repo
         uses: actions/checkout@v6
