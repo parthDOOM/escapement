@@ -301,7 +301,7 @@ export default function App() {
                   compares it with the model's prediction.</p>
                 <p>To check the tests themselves, faults are planted in the RTL one at a time, across every module,
                   the line unit and the bus monitor included, and simulated on the PDK's standard-cell models. The
-                  final campaign, on version 3.4, planted 1,074: the tests caught 935, 80 are proved to change no output
+                  final campaign, on version 3.4, planted 1,027: the tests caught 935, 33 are proved to change no output
                   of the chip, and 59 are excluded with a written reason, most of them reset or start values that nothing
                   reads before they are reloaded. None survives. Version 3.4 read version 3.3's 60 exclusions again: 50 now
                   have a proof behind their argument (they are among the 59 above), and two that mattered after all are caught by a new test. CI reruns the whole campaign on every change to the RTL.

@@ -51,7 +51,7 @@ the 52 tests added after `27b6e49` and builds the same netlist. The final runs a
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | Lockstep co-simulation | 191 random programs, 100 corner programs and 84 firmware cases: no difference, and the instruction checker satisfied on every commit (on two builds of the RTL in CI on version 3.3) |
 | Timing certificates | 90 of 90 programs certified, 103 checked lines and none possible, unknown or refused; on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
-| Mutation testing | 1,074 planted RTL faults: 935 caught, 80 proved harmless, 59 excluded with an argument, none surviving (run 47017327949; version 3.3: 1,039, 925, 54 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
+| Mutation testing | 1,027 planted RTL faults: 935 caught, 33 proved harmless, 59 excluded with an argument, none surviving (run 47017327949, less 47 edits to proof-only code it also ran; version 3.3: 1,018, 925, 33 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
 | Outside judges (3.3) | decoders written by other people agree with all 80 of the 90 programs they can read (the other ten have no outside decoder or nothing for one to read); every control fails |
 | Planted firmware bugs | 824 timing bugs in 87 programs: 196 refuted with a reproducer, 26 not proven, 602 certified, none certified that can fault (run 47016971992; version 3.3: 823, 196, 23 and 604) |
 | Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
@@ -193,7 +193,7 @@ another part proves.
 | X1–X10 | The host interface against a reference model of the host protocol (`formal/esc_host_ref.v`), written from [12-HOST-PROTOCOL](12-HOST-PROTOCOL.md) alone before the RTL was read, then changed in seven places the protocol left open (timing and ambiguities), which it settles as the RTL has them (M1–M7, each marked in the file), with the two places where the RTL differed from the protocol's text as parameters (H1, H2; the proof runs with both at the protocol as it now reads), and bound beside it with every SPI pin and every core-side input free: MISO wherever the protocol defines it, in every cycle the host may sample it (X1); start and stop (X2); a context's stop and start (X3); the interrupt clear (X4); the mailbox push with its word, and the pop (X5); the tape acknowledge (X6); every program store write, with its page, address and word (X7); every tape write (X8); the configuration at the start edge and through the run (X9); and how long a live word waits (X10). A refused command's frame does nothing more (D-82) | k-induction (`formal/esc_host_check.sby kind`, depth 3, about 20 s, in `make formal-props`), with the pins held to the host timing of 12-HOST-PROTOCOL as written; beside it two covers, `cover_spec` (a run starts, and X1 compares a MISO bit, at that timing) and `cover` (every strobe and write reached). The planted bugs (`make formal-teeth`) run against PDR tasks `x1` to `x10`, one property each, which shorten the SCK phases to reach long frames sooner (two clocks for `x1`, one for the others). The timing rules are lower bounds, so with shorter phases a host may still hold one for four clocks and X1's window still opens; `kind` also passes with one-clock phases |
 | NI | Two chips that differ in every command and program word aimed at other contexts give context j the same commits, state and pins | k-induction with an invariant, and bounded from reset (below) |
 | M1–M7 | The bus monitor's counts never wrap, a rule write that keeps the rules changes none, its record holds until a start or a clear, a violation with no record yet is recorded, and its latch banks hold what was written | k-induction (`formal/esc_mon.sby`) |
-| M8–M13 | The bus monitor against a reference model of §6.7 (`formal/esc_mon_ref.v`), written from the specification alone and run beside the unit on the same inputs, every input free. At every cycle after a start: each pin's rise and fall, from `psync` against its value in the cycle before at every edge, and each rule's from-edge and to-edge, pins 13 to 15 never having one (M8); the early and late rules against MIN and MAX, MIN = 0 or MAX = 0 turning its check off (M9); each rule's state: armed with `cnt` = 1 on a from-edge, disarmed on a to-edge or a late violation, otherwise counting up to 65,535, 0 at a write, and an enabled rule's pins, edges and limits as last written (M10); each `nv` counting exactly its rule's violations, saturating at 255, and 0 after a clear even when a violation meets it (M11); the record: valid from the first violation until a start or a clear, a clear winning at its own edge, with the lowest violating rule, its kind, its `cnt` and `now` during the violation's cycle (M12); and GETM's two words (M13). The core gives the unit `run` without the stop edge and keeps the record's tick; the proof restates that register as the core loads it | k-induction (`formal/esc_mon.sby`, with M1–M7; 4 s) |
+| M8–M13 | The bus monitor against a reference model of §6.7 (`formal/esc_mon_ref.v`), written from the specification alone and run beside the unit on the same inputs, every input free. At every cycle after a start: each pin's rise and fall, from `psync` against its value in the cycle before at every edge, and each rule's from-edge and to-edge, pins 13 to 15 never having one (M8); the early and late rules against MIN and MAX, MIN = 0 or MAX = 0 turning its check off (M9); each rule's state: armed with `cnt` = 1 on a from-edge, disarmed on a to-edge or a late violation, otherwise counting up to 65,535, 0 at a write, and an enabled rule's pins, edges and limits as last written (M10); each `nv` counting exactly its rule's violations, saturating at 255, and 0 after a clear even when a violation meets it (M11); the record: valid from the first violation until a start or a clear, a clear winning at its own edge, with the lowest violating rule, its kind, its `cnt` and `now` during the violation's cycle (M12); and GETM's words (M13): the four counts, the record, and the record's tick, which is the last record's whether or not it is still valid (a start or a clear leaves it, and a clear at the edge of a violation takes no record, so it does not move). The core gives the unit `run` without the stop edge and keeps the record's tick; the proof restates that register as the core loads it | k-induction (`formal/esc_mon.sby`, with M1–M7; 2 s) |
 | M14–M15 | What the core hands the bus monitor, against §6.7 and §9, every other assertion assumed: against a run flag restated from §9 (0 at reset, 1 after a start, 0 after a stop), the monitor initialises at exactly the start edges, evaluates at every edge of a run and at no other, so none at the stop edge or after it and none lost before it, and its counts and record do not change at a stop edge or outside a run (M14); the record's tick that GETM 2 reads is `now` during the violation's cycle, and holds while the record is valid (M15) | k-induction (`esc_core.sby monh`, depth 4, seconds) |
 | TW | The twelve properties watched by the on-chip tripwires imply that the tripwires stay zero | induction (below) |
 | ISA | Each of the 55 instructions does exactly what section 7 of the specification says to every field it may change, leaves every other field unchanged, and hands the unit it uses what section 7 says | k-induction, assuming the properties above ([below](#what-each-instruction-does)) |
@@ -271,6 +271,20 @@ own proofs and lockstep tests (below); the monitor's are against a model of sect
 written from the specification alone (M8–M13), which proves for all time, with M1–M7, in
 a few seconds. So does the tape itself: that a read returns the
 word last written there is the tape path's proof (Y1–Y9).
+
+A review after version 3.4 read every reference model against the specification text it
+restates, and two of them had drifted from it. The monitor's model took a record at an edge
+where a clear met a violation, so its tick moved where the specification, the simulator and
+the RTL all leave it alone. The proofs had not noticed because M12 compared the tick only
+while the record was valid, and nothing compared the tick that GETM 2 reads once the record
+had been cleared. The model now takes no record at a clear's edge, and M13 compares that
+tick whenever a record has been taken since the start; a planted bug that takes the record
+at a clear's edge fails it. The host interface's model still followed an older wording of
+WRITE_CFG, under which a frame of another length left its configuration group undefined;
+the model then took the RTL's values for that group, and the comparisons there checked
+nothing. Each group now keeps its own definedness, bytes 1 to 9 become defined once a frame
+delivers all nine, and a frame refused during a run defines nothing. Both fixes are in the
+check code only: the RTL was right in both places.
 
 The proof is by k-induction (`sby -f esc_core.sby isa`, depth 4). It assumes the design's
 other properties, each proved by its own task, so the induction starts only from states
@@ -632,6 +646,7 @@ depends on what the bug breaks, not that the bug can be reached from reset.
 | M12: the record's interval taken from rule 0 | `esc_mon.sby` | step 5 |
 | M12: a clear losing to a violation at its own edge, so the old record survives it | `esc_mon.sby` bmc | step 6 |
 | M13: GETM's record word with its valid and late bits swapped | `esc_mon.sby` | step 5 |
+| M13: a record taken at a clear's edge, which moves the tick GETM 2 reads | `esc_mon.sby` bmc | step 7 |
 | M14: the monitor given the run without removing the stop edge | `esc_core.sby` monh | step 2 |
 | M15: the record's tick loaded a cycle late | `esc_core.sby` monh_bmc | step 11 |
 | M15: the record's tick reloaded at every violation | `esc_core.sby` monh_bmc | step 12 |
@@ -889,8 +904,8 @@ reasons, so the harness guards against each way that could happen:
 The line unit lockstep also counts its own replayed edges and the stray tape reads it makes,
 and fails a run that replays fewer edges than it generated.
 
-**Where the mutants come from.** The campaign has 1,074 mutants across the whole RTL
-(version 3.4), including the line unit, the bus monitor and the program store. 1,004 are generated
+**Where the mutants come from.** The campaign has 1,027 mutants across the whole RTL
+(version 3.4), including the line unit, the bus monitor and the program store. 957 are generated
 (`test/mutation/generate.py`). Every synthesisable line outside the verification-only
 blocks is scanned for classic fault sites: a comparison or logic operator swapped, an
 inversion dropped, an arithmetic operator swapped, a constant changed, an `if` condition
@@ -933,9 +948,10 @@ The other 70 are written by hand, each aimed at one feature:
   dropped polynomial term in the digest, a missing GETI wait, broken tape forwarding,
   capture rule changes and clock-gate enable errors.
 
-**Result: 1,074 mutants, none surviving (CI, version 3.4, `27b6e49`, run 47017327949).**
-Version 3.3's campaign, 1,039 mutants (master `c064c22`, run 46333134727), left none
-either. On the commit before that, `798c8b7` (run 46235138844, the same `src/`), one mutant outlasted every
+**Result: 1,027 mutants, none surviving (CI, version 3.4, `27b6e49`, run 47017327949).**
+Version 3.3's campaign, 1,018 mutants (master `c064c22`, run 46333134727), left none
+either. (Both runs also ran mutants of proof-only code, which are not counted here: see
+mutants in check code, below.) On the commit before that, `798c8b7` (run 46235138844, the same `src/`), one mutant outlasted every
 test and its equivalence proof's 30 minutes: `p1_fq`'s reset value, which
 is read only when `p1_hit` is set, and `p1_hit` resets to 0. It is excluded with that argument,
 and the run's results were reconciled with it (`run_mutants.py --recheck`).
@@ -949,7 +965,7 @@ and the run's results were reconciled with it (`run_mutants.py --recheck`).
 | Killed by the bus monitor tests | 23 |
 | Killed by the chip tests | 12 |
 | Killed by the firmware tests through the pins | 1 |
-| Proved equivalent (`formal/equiv.sh`): no chip output can differ | 80 |
+| Proved equivalent (`formal/equiv.sh`): no chip output can differ | 33 |
 | Excluded, each with its written argument in `run_mutants.py` | 59 |
 
 Most exclusions change a reset or start value that nothing reads before it is loaded again,
@@ -982,8 +998,23 @@ the new mutants in version 3.4's line unit, 13 are killed, two of them only by t
 directed receive tests (`test/line/tb_line_rx_tail.v`), and 1 is proved and excluded.
 So version 3.4's 59 exclusions are version 3.3's 60, less the two the new test kills, and
 that one. The table above counts version 3.4's run; version 3.3's had 436, 284, 110, 59, 23,
-12 and 1 killed, 54 equivalent and 60 excluded. Editing a line changes that line's
+12 and 1 killed, 33 equivalent and 60 excluded. Editing a line changes that line's
 mutants, so the two runs' other differences are lines changed between them.
+
+**Mutants in check code (a review after 3.4).** The runs of versions 3.3 and 3.4 also
+planted mutants in lines no gate is built from: 47 in version 3.4's run and 21 in version
+3.3's edit the bus monitor's own proof blocks (in version 3.4, 38 under `ESC_MON_CHECK` in
+`esc_mon.v` and 9 under `ESC_MONH_CHECK` in `esc_core.v`), which synthesis never reads, so
+each was proved equivalent, as it could only be. The generator's list of verification-only
+macros lacked these two and eight others (the capture, digest, host, tape, park, tripwire,
+context-environment and non-interference checks), so it scanned more than the synthesisable
+lines the paragraph on where the mutants come from describes. The figures in this document
+count only the mutants that change the hardware; with the others, version 3.4's run planted
+1,074 (80 proved equivalent) and version 3.3's 1,039 (54). The list now holds every such
+macro, a test (`sw/tests/test_mutation_generate.py`) fails on any `ifdef` guard it does not
+classify, and on the current RTL the generator yields 957 mutants, each the same as before
+the change. Version 3.4's 47 took 90 hours of runner time (their test runs and equivalence
+proofs, from the run's own record).
 
 ### What earlier campaigns found
 

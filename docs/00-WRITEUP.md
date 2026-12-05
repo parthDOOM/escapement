@@ -355,8 +355,8 @@ bus models catch them. The campaign also found three bugs in escert itself.
 **Mutation testing.** To check the tests themselves, faults are planted in the RTL one at
 a time across every module and simulated on the PDK's standard-cell models; a fault the
 tests do not notice is a hole in the tests, to be closed with a new test, proved to change
-no output, or excluded with a written argument. The final campaign, on version 3.4, planted 1,074
-faults: 935 were caught by a test, 80 were proved to change no output, and 59 are excluded,
+no output, or excluded with a written argument. The final campaign, on version 3.4, planted 1,027
+faults: 935 were caught by a test, 33 were proved to change no output, and 59 are excluded,
 most of them reset or start values that nothing reads before they are reloaded. None
 survives. Version 3.4's audit of version 3.3's 60 exclusions found two of the arguments
 wrong, tie-offs of the SRAM macros' delay pins that no suite checked, and a new test now
@@ -608,7 +608,7 @@ and can be rerun:
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |
 | Every program is certified, and the chip measures the bound | `escert`, and each bound beside the lead the RTL measures | `make cert proof-table` |
 | The certificate checker refuses what can fault | 824 planted firmware timing bugs | `make fw-mutants` |
-| The tests notice a broken design | 1,074 planted RTL faults | `make mutation` |
+| The tests notice a broken design | 1,027 planted RTL faults | `make mutation` |
 | The programs speak the protocol, not our model of it | decoders written by other people, each with a control that must fail | `make judges` |
 | The protocols survive pad and board delays | every case with its pins up to three ticks slower each way | `make pad-audit` |
 | The layout meets 20 ns and every electrical rule at every corner | the CI harden's sign-off reports, summarised in [physical design](03-PHYSICAL-DESIGN.md#sign-off-results) | `make harden` |

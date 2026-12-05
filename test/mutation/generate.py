@@ -31,9 +31,19 @@ FILES = ["esc_core.v", "esc_ctx.v", "esc_cap.v", "esc_mon.v", "esc_line.v", "esc
 RATE = 0.30            # fraction of all sites taken; about 400 mutants on v1.3
 SALT = "escapement-mutation-1"
 # macros only verification builds define (formal/*.sby; ESC_ISA_CHECK also the co-simulation):
-# code under `ifdef of one of them is never synthesised
+# code under `ifdef of one of them is never synthesised. Up to 3.4 the list lacked the
+# monitor's, digest's, tape's, capture's, host's, park, tripwire, context-environment and
+# non-interference checks; the 3.4 campaign's generated set then held 47 mutants inside
+# ESC_MON_CHECK and ESC_MONH_CHECK, each proved equivalent (they change no gate).
+# test_mutation_generate.py fails on a guard this list does not classify.
 VERIFY_ONLY = {"FORMAL", "FORMAL_ANYNOW", "ESC_LINE_CHECK", "ESC_AHEAD_CHECK", "ESC_CORE_PDR", "ESC_LREG_FORMAL",
-               "ESC_ISA_CHECK"}
+               "ESC_ISA_CHECK", "ESC_MON_CHECK", "ESC_MONH_CHECK", "ESC_CAP_CHECK", "ESC_DG_CHECK",
+               "ESC_HOST_CHECK", "ESC_NI", "ESC_TAPE_CHECK", "ESC_TW_CHECK", "ESC_PARK_CHECK", "ESC_CTX_ENV",
+               "ESC_CG_FORMAL"}
+# macros that choose between synthesisable variants (clock gates or plain enables, the latch
+# bank, macro buffers, the cell library): both sides are scanned
+VARIANTS = {"ESC_NO_CG", "ESC_CORE_PLAIN", "ESC_CTX_PLAIN", "ESC_GREG_PLAIN", "ESC_HOST_PLAIN",
+            "ESC_LINE_PLAIN", "ESC_LREG_LATCH", "ESC_MACRO_BUFFERS", "SCL_sg13cmos5l_stdcell"}
 
 SKIP_LINE = re.compile(r"^\s*(module|endmodule|input|output|inout|parameter|localparam|`|function|endfunction|"
                        r"task|endtask|genvar|integer|initial|always|\$|\);|\)\s*;)|\bfor\s*\(|_unused|"
@@ -75,7 +85,7 @@ def bracket_mask(code: str) -> list[bool]:
 
 def usable_lines(text: str):
     """(lineno, line) of synthesisable code: no block comments, no verification-only sections."""
-    in_block, stack = False, []
+    in_block, stack, neg = False, [], []
     for n, line in enumerate(text.splitlines(), 1):
         s = line.strip()
         if in_block:
@@ -88,14 +98,23 @@ def usable_lines(text: str):
         m = re.match(r"`(ifdef|ifndef)\s+(\w+)", s)
         if m:
             stack.append(m.group(2) in VERIFY_ONLY if m.group(1) == "ifdef" else False)
+            neg.append(m.group(1) == "ifndef" and m.group(2) in VERIFY_ONLY)
+            continue
+        m = re.match(r"`elsif\s+(\w+)", s)
+        if m:
+            if stack:
+                stack[-1] = m.group(1) in VERIFY_ONLY
             continue
         if s.startswith("`else"):
             if stack:
-                stack[-1] = False   # the else branch of a verification-only `ifdef is synthesised
+                # the else branch of a verification-only `ifdef is synthesised; that of an
+                # `ifndef of one is not
+                stack[-1] = neg[-1]
             continue
         if s.startswith("`endif"):
             if stack:
                 stack.pop()
+                neg.pop()
             continue
         if any(stack) or not s or s.startswith("//") or SKIP_LINE.search(line):
             continue

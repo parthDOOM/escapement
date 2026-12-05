@@ -738,7 +738,7 @@ To check the tests themselves, faults are planted in the RTL one at a time acros
 module and simulated on the process kit's standard-cell models \cite{mutation}; a fault
 the tests do not notice is a hole in the tests. Each surviving fault is read against the
 RTL and either closed with a new test, proved to change no output, or excluded with a
-written argument. The final campaign, on version 3.4, planted 1,074 faults: 935 were caught by a test, 80 were proved to change no output, and 59 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives. Version 3.4's audit of version 3.3's 60 exclusions found two of the arguments wrong, tie-offs of the SRAM macros' delay pins that no suite checked; a new test now catches both.
+written argument. The final campaign, on version 3.4, planted 1,027 faults: 935 were caught by a test, 33 were proved to change no output, and 59 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives. Version 3.4's audit of version 3.3's 60 exclusions found two of the arguments wrong, tie-offs of the SRAM macros' delay pins that no suite checked; a new test now catches both.
 The certificate checker is tested the same way. Timing bugs of the kinds firmware authors
 make, such as a deleted wait or an inverted branch, were planted one at a time in 87
 programs, 824 in all on version 3.4: every program but the logic analyser, which has nothing to plant them
@@ -786,7 +786,7 @@ Instructions & all 55 proved against the specification; 253 of 253 covers; 76 pl
 Netlist vs.\ RTL & Sequentially equivalent (337 output bits) \\
 Lockstep co-simulation & 191 random programs, 100 corner programs, 84 firmware cases: no difference; the instruction checker satisfied on every commit \\
 Timing certificates & 90 of 90 certified; on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
-Mutation testing & 1,074 faults: 935 caught, 80 proved harmless, 59 argued, 0 surviving \\
+Mutation testing & 1,027 faults: 935 caught, 33 proved harmless, 59 argued, 0 surviving \\
 Outside judges (v3.3) & decoders by others agree with 80 of 90 programs, every one they can read; every control fails \\
 Planted firmware bugs & 824 timing bugs: 196 refuted, 26 not proven, 602 certified, 0 certified that fault \\
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
