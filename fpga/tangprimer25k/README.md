@@ -434,9 +434,11 @@ open at one end. Each direction runs as its own program load: `firmware/eth_tx.a
 **The clock.** Each Manchester half-bit is exactly 2 ticks, so the chip runs at 40 MHz for
 Ethernet, not the bench's usual 25 MHz. The Pico's PWM divides its system clock by a whole
 number, so `ethbench` first sets the system clock to 160 MHz, which the RP2040's PLL makes
-exactly from the 12 MHz crystal, and the PWM divides it by 4 with a 50% duty. The chip build
-passes setup timing up to 57 MHz. 10BASE-T allows each station's bit rate to be 100 ppm off,
-so two stations can be 200 ppm apart; the receiver resynchronises at every cell boundary and
+exactly from the 12 MHz crystal, and the PWM divides it by 4 with a 50% duty. The FPGA build
+of the chip these runs used passes setup timing up to 57 MHz in nextpnr
+(`results/2026-11-15/chip-pnr.log`); version 3.4's build reaches 51 MHz
+(`results/2026-12-03/chip-pnr.log`), so 40 MHz has margin on both. 10BASE-T allows each
+station's bit rate to be 100 ppm off, so two stations can be 200 ppm apart; the receiver resynchronises at every cell boundary and
 decodes frames from a transmitter 200 ppm off either way (`sw/tests/test_eth_rx.py`). The
 transmitter's own rate is only as good as the crystal behind the chip's clock. Tiny Tapeout
 measured the demo board's at +92 ppm, inside the 100 ppm with little to spare, and other boards

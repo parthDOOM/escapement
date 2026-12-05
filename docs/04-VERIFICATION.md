@@ -730,7 +730,8 @@ capture unit from reset, non-interference by induction and from reset for both o
 (D-81), and the tape macro, the tape path, the digest and the monitor from reset. On version
 3.3 that job also ran the planted bugs, and with its four proofs then took 4 hours 12 minutes
 of its 5-hour limit, so version 3.4's 169 run in two jobs of their own, every other tooth each
-(`TEETH_SHARD`); in the chain the 168 then in `teeth.sh` took 63 minutes on four workers, 3.96 hours added up. T4 to T6 made the line unit's proof longer: locally, on the laptop, `esc_line.sby
+(`TEETH_SHARD`); in the chain, the 168 then in `teeth.sh` took 63 minutes on four workers,
+3.96 hours of solver time in all. T4 to T6 made the line unit's proof longer: locally, on the laptop, `esc_line.sby
 kind` takes 493 s (141 s with T1 to T3 alone), its bounded check to depth 40 takes 1,037 s
 (584 s), and the seventeen bounded line unit teeth take 453 s (191 s for the twelve before
 them), with `t5-wait`'s induction 16 s more. With T7 to T9, in the version 3.4 chain
@@ -857,7 +858,11 @@ A mutant that every suite misses is then checked formally against the original R
 **equivalent**, and no test could kill it. If the proof finds a difference, the mutant is a
 hole in the tests and gets a new test. If the proof does not decide within 30 minutes, the
 mutant is read against the RTL: it is either a hole, or **excluded** with a written
-argument in `run_mutants.py` for why it cannot change behaviour.
+argument in `run_mutants.py` for why it cannot change behaviour. One mutant's proof finishes,
+but too close to that limit for every runner: `escapement_host_const_59eede71`
+(`escapement_host.v:271`) was proved equivalent in two runs and undecided after 30 minutes in a
+third, on the same `src/`, and alone on a laptop its proof takes 1,164 seconds. It gets 60
+minutes (`EQUIV_LIMITS` in `run_mutants.py`); every other mutant keeps 30.
 
 **The harness checks itself.** A mutation campaign can report success for the wrong
 reasons, so the harness guards against each way that could happen:
@@ -952,8 +957,15 @@ such as the core's operand registers, line unit fields read only in a mode whose
 them, and the host engine's data and address registers. The rest change logic that acts only
 when a queue head is past its deadline, which P2 proves never happens, tape reads whose data
 nothing takes, and tie-offs of the SRAM macros' configuration pins. The CI campaign runs in
-40 shards, dealt by each mutant's time in earlier runs (`test/mutation/costs.json`) so that
-no shard reaches the job's time limit.
+40 shards, dealt longest first by each mutant's time in an earlier run
+(`test/mutation/costs.json`), so that no shard reaches the job's 355-minute limit. Until
+master's `8ce77ec` those times were version 3.2's, in which `escapement_host_const_59eede71`
+was killed in 113 seconds. Since version 3.3 it survives every suite and its proof takes about
+an hour, so the dealer put it last in a shard that already held the slowest proofs, and on a
+slower runner that shard reached the limit with it unfinished (shard 1 of master's run
+47334052756, on `a94d788`). The times are now those of version 3.4's campaign (run
+47017327949), and a mutant given a longer proof limit counts as at least that limit, so its
+place no longer depends on how fast an older version killed it.
 
 **The exclusions audited (3.4).** Each of the 60 exclusions was read again against the RTL
 and, where possible, proved: 34 by a miter of the unit with and without the mutant

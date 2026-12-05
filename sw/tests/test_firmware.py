@@ -115,7 +115,7 @@ def test_i2c_address_nack():
     target = I2cTarget(scl=2, sda=3, addr7=0x42, mode="fast", tick_ns=TICK_NS)
     script = HostScript([(50, 0, i2c_cmd(0x17, 1, 0x99, write=True))], drain=[0], poll=500)
     board = Board(target, script)
-    m = run("i2c_ctrl.asm", board, 4000, script)
+    run("i2c_ctrl.asm", board, 4000, script)
     res = script.received[0][0]
     # address byte NACKed; the controller still clocks out the remaining bytes (no ACK
     # from anyone), so all three ACK bits read as NACK.
@@ -130,7 +130,7 @@ def test_spi_modes(mode):
                                             enumerate([0x1A5, 0x05A])] +
                         [(2000, 2, 0x0F0)], drain=[2], poll=300)
     board = Board(target, script)
-    m = run("spi_ctrl.asm", board, 6000, script)
+    run("spi_ctrl.asm", board, 6000, script)
     got = script.received[2]
     assert target.frames == [[0xA5, 0x5A], [0xF0]], target.frames
     assert got == [0x3C, 0xC3, 0x81], got
@@ -146,7 +146,7 @@ def test_uart_rx_115200(gap_bits, baud_err):
     board = Board(tx)
     script = HostScript([], drain=[1], poll=1400)
     board.devices.append(script)
-    m = run("uart_rx.asm", board, tx.end + 4000, script)
+    run("uart_rx.asm", board, tx.end + 4000, script)
     got = script.received[1]
     assert got == list(data), f"{len(got)} bytes; first diff at " \
         f"{next((i for i, (a, b) in enumerate(zip(got, data)) if a != b), None)}"
@@ -272,7 +272,7 @@ def test_onewire_read_rom():
     cmds = [(30, 3, 0x80000033)] + [(40000 + 20000 * i, 3, 0xFF) for i in range(8)]
     script = HostScript(cmds, drain=[3], poll=500)
     board = Board(dev, script)
-    m = run("onewire.asm", board, 220000, script)
+    run("onewire.asm", board, 220000, script)
     got = script.received[3]
     assert got[0] == 0x100 | 0xFF or got[0] >> 8 == 1, hex(got[0])   # presence seen
     data = bytes(v & 0xFF for v in got[1:9])

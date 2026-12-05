@@ -22,9 +22,9 @@ from pathlib import Path
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import FallingEdge, RisingEdge, Timer
+from cocotb.triggers import FallingEdge, Timer
 
-from escasm import AsmError, assemble, assemble_file, disassemble, paged
+from escasm import AsmError, assemble, disassemble, paged
 from esciss import Machine
 from esciss.machine import no_board_b
 
@@ -792,7 +792,7 @@ async def test_v13_host_reads_during_runs(dut):
 def streaming_case(poll: int, toggle: int = 37):
     """logic_analyzer in stream mode over a 16-word region while two contexts hammer the
     tape port with LDT/STT outside it; pin 0 toggles every `toggle` cycles."""
-    src = f"""
+    src = """
 .equ logic_analyzer.STREAM, 1
 .equ logic_analyzer.MASK, 0x01
 .equ logic_analyzer.BASE, 0x80

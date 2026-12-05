@@ -38,12 +38,12 @@ work that four instructions per bit cannot do (D-33).
 
 **D-5 Clock: up to 50 MHz, 25 MHz by default.** Frequencies are quoted at the slow corner
 (1.08 V, 125 °C), not the typical one. Since version 1.6 the layout is signed off at 20 ns,
-so the chip is rated for clocks up to 50 MHz; version 3.2 meets timing up to 58.8 MHz at
-the slow corner and 93.5 MHz at the typical one (v1.6, the first signed off at 20 ns: 50.8
-and 80.6 MHz; v1.5, rated 33 MHz: 38.6 and 61.3 MHz; v1.4, rated 25 MHz: 28.6 and 45 MHz)
-([physical design](03-PHYSICAL-DESIGN.md#sign-off-results)). The slow corner keeps 3.0 ns,
-15% of the period, in hand at 50 MHz, and the 25 MHz default keeps more than half the period
-spare. The shipped firmware is timed for 25 MHz, the clock `info.yaml` asks the Tiny
+so the chip is rated for clocks up to 50 MHz; version 3.4 meets timing up to 57.5 MHz at
+the slow corner and 91.7 MHz at the typical one (version 3.2: 58.8 and 93.5 MHz; v1.6, the
+first signed off at 20 ns: 50.8 and 80.6 MHz; v1.5, rated 33 MHz: 38.6 and 61.3 MHz; v1.4,
+rated 25 MHz: 28.6 and 45 MHz) ([physical design](03-PHYSICAL-DESIGN.md#sign-off-results)).
+The slow corner keeps 2.6 ns, 13% of the period, in hand at 50 MHz (version 3.2: 3.0 ns),
+and the 25 MHz default keeps more than half the period spare. The shipped firmware is timed for 25 MHz, the clock `info.yaml` asks the Tiny
 Tapeout board for: VGA Pong uses the core clock as its pixel clock, the USB firmware runs at
 24 MHz (D-37) and the 10BASE-T firmware at 40 MHz. The programs whose timing derives from
 `CLK_KHZ` (14 in version 1.5, 39 in 1.6, 74 of the 90 now) rebuild for another clock: at 33,

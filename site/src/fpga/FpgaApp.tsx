@@ -209,7 +209,7 @@ function Page({ d }: { d: Fpga }) {
               <h3>One design, two forms</h3>
               <p>The RTL as a GW5A bitstream and as the IHP SG13CMOS5L layout, both version 3.4. The FPGA column counts each block
                 with its boundaries kept ({n(d.hierarchy.total.lut4)} LUT4 in all); the bitstream itself, flattened
-                and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off version 3.4 layout, which adds the two fixes of 3.4 to the bench's 3.3.</p>
+                and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off version 3.4 layout.</p>
               <p>A full gate-level drawing of either is a wall of boxes: tens of thousands of cells. The die views on
                 the <a href="../silicon/">layout page</a> show the real layout down to the transistors.</p>
               <p className="note">nextpnr reports {d.pnr.hold_flags} hold flags, all at block RAM address pins. A lone

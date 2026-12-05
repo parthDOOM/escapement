@@ -347,7 +347,7 @@ async def test_mailboxes_and_irq_clear(dut):
     await host.mbx_push(2, 0xCAFEF00D)
     assert pulses.push == [(0b0100, 0xCAFEF00D)]
     dut.mbx_rx_full.value = 0b0100
-    st = await host.mbx_push(2, 0x12345678)
+    await host.mbx_push(2, 0x12345678)
     assert len(pulses.push) == 1 and (await host.status())["host_err"]
     await host.clear_err()
     data = 0

@@ -103,7 +103,7 @@ never saw; in an early layout they shorted signal wires to power in about 4,000 
 which only LVS detected. Filler cells carry Metal1 only on their rails, and every logic
 cell's Metal1 is fully described in its LEF, which was checked against the GDS for every
 cell the design uses ([`scripts/m1_fill_overlap.py`](../scripts/m1_fill_overlap.py)). The
-design therefore has no decap capacitance; the worst IR drop at 20 ns is 0.29 mV (0.25 mV on
+design therefore has no decap capacitance; the worst IR drop at 20 ns is 0.295 mV (0.25 mV on
 version 3.3).
 
 **Design repair** keeps every pin within the library's limits on slew, capacitance and
@@ -192,7 +192,7 @@ brackets are version 3.3's.
 | LVS | Clean (0 errors, 0 net or device differences) |
 | DRC | Clean (KLayout SG13CMOS5L deck in the Tiny Tapeout precheck) |
 | Antenna | 0 violations (54 diodes: 23 inserted after global routing, 31 after detailed routing; 3.3: 62) |
-| IR drop | 0.29 mV worst, at 20 ns (0.25 mV) |
+| IR drop | 0.295 mV worst, at 20 ns (0.25 mV) |
 | Power | 3.02 mW (the flow's estimate at 20 ns, typical corner; version 3.3 3.08 mW, 3.2 2.99 mW, 3.1 7.36 mW); workload measurements in [15-POWER](15-POWER.md) |
 | Precheck | The `ttihp27a` shuttle's precheck passes, every row (run locally on this layout with [`scripts/local-precheck.sh`](../scripts/local-precheck.sh); CI's precheck on `2267b0e`, run 47016971906, passes every row too, and so does the newer precheck of the pins of 3 December on `eca573c`, run 47098541572) |
 | Gate level | The 9 firmware tests through the pins pass on this netlist, and the 12 chip tests pass with SDF timing at 20 ns at all three corners; Icarus leaves out two interconnect delays of 3 ps, the wires into the output pins `uo_out[3]` and `uo_out[5]` (five of 3 to 6 ps on 3.3; [24-TOOL-BUGS](24-TOOL-BUGS.md#sdf-annotation-in-icarus-verilog-13)). As a control, the digest test on the slow-corner SDF at 8 ns fails (the I/O pins go unknown before the program halts), so the delays are live; at 12 ns it still passed on version 3.2, as on version 2, because the simulation exercises only this program's paths and lets the latches borrow time freely, where timing analysis is worst-case. The netlist is proved equivalent to the RTL ([04-VERIFICATION](04-VERIFICATION.md#rtl-to-netlist-equivalence)) |

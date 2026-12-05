@@ -38,7 +38,7 @@ import tempfile
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -811,7 +811,7 @@ EQUIV_LIMIT = int(os.environ.get("EQUIV_LIMIT", "1800"))   # seconds per equival
 
 # Mutants whose proof finishes, but too close to EQUIV_LIMIT for every runner: each gets this
 # longer limit (never shorter than EQUIV_LIMIT), so a slow runner does not turn a proved mutant
-# into a survivor. Raising the limit for every mutant would only add time to the shards.
+# into a survivor.
 EQUIV_LIMITS = {
     # proved in runs 47017327949 and 47098541499 (about 25 to 27 min, the mutant's whole time
     # less its suites), undecided at 30 min in run 47185523350 (attempt 2), on the same src/;

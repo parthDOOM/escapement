@@ -600,7 +600,7 @@ def report(names: list, results: list) -> int:
     kinds = ["REFUTED", "NOT_PROVEN", "CHECKED", "UNSOUND", "INVALID", "ERROR"]
     print("| Firmware | Mutants | " + " | ".join(kinds) + " |")
     print("| --- | --- |" + " --- |" * len(kinds))
-    for fw, var in [(fw, var) for fw in names for var in builds_of(fw)]:
+    for fw, var in [(f, v) for f in names for v in builds_of(f)]:
         rs = [r for r in results if r["fw"] == fw and r.get("build") == var]
         if rs:
             print(f"| `{fw[:-4]}`{f' ({var})' if var else ''} | {len(rs)} | "
