@@ -27,7 +27,7 @@ def frame(state):
     for i, v in enumerate(state):
         image.tape[140 + i] = v & 0xFFFFFFFF
     m = Machine(image)
-    lv, prev, t = bytearray(), 0, 0
+    lv = bytearray()
     end = T0 + 2 * FRAME
     while m.now < end:
         m.run(min(20_000, end - m.now), stop_when_idle=False)

@@ -45,7 +45,8 @@ jobs:
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           if [ "$GITHUB_EVENT_NAME" != workflow_run ]; then echo "last=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          busy=$(gh run list -R "$GITHUB_REPOSITORY" --commit "$SHA" -L 100 --json workflowName,status                    -q '[.[] | select(.status != "completed")
+          busy=$(gh run list -R "$GITHUB_REPOSITORY" --commit "$SHA" -L 100 --json workflowName,status \
+                   -q '[.[] | select(.status != "completed")
                             | select(.workflowName as $w | ["gds", "test", "formal", "mutation", "fw-mutants"] | index($w))]
                        | length')
           if [ "$busy" = 0 ]; then

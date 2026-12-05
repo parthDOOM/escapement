@@ -26,6 +26,7 @@ help:
 	@echo "           (add SIM=verilator to any simulation target to run it on Verilator: 3-7x faster on the long ones)"
 	@echo "unit-test  directed core tests"
 	@echo "line-test  line unit RTL against the ISS model, every output every cycle (LINE_SEEDS, default 8)"
+	@echo "mon-test   bus timing monitor RTL against its model (sw/esciss/monitor.py)"
 	@echo "lint       Verilator lint of the core"
 	@echo "formal     formal-quick, then the unbounded core proof split over JOBS cores (formal-pdr)"
 	@echo "formal-quick  formal-bmc and formal-props"
@@ -148,8 +149,8 @@ formal-props:
 # for live reload, by induction (kind) and bounded from reset (base); the tape macro (Y9,
 # bounded only), the tape path from reset (tape_bmc, about 2 minutes) and the digest from
 # reset (dg_bmc, about 9 minutes), and the monitor from reset (esc_mon bmc, about 3 minutes;
-# monh_bmc, seconds). export_widths.sh
-# first: the NI environment unpacks the core's formal exports by field width (v3)
+# monh_bmc, seconds). export_widths.sh runs first: the NI environment unpacks the core's
+# formal exports by field width (v3)
 formal-v2:
 	bash formal/export_widths.sh
 	cd formal && $(PYTHON) fcache.py $(SKIP_FLAG) esc_core.sby:tw esc_line.sby:bmc esc_cap.sby:bmc esc_ni_ind.sby:kind esc_ni_ind.sby:base \
@@ -173,9 +174,9 @@ RUN ?= runs/wokwi
 precheck:
 	bash scripts/local-precheck.sh $(RUN)
 
+# the simulation builds and results, every SymbiYosys work directory (formal/esc_*/, as
+# .gitignore has it) and the generated split scripts
 clean:
-	rm -rf test/sim_build test/cosim/sim_build test/host/sim_build test/rtl_unit/sim_build test/bringup/sim_build \
-	  test/results.xml test/results_*.xml test/*/results.xml test/cosim/results_*.xml test/cosim/cosim_failures \
-	  formal/esc_core_cover formal/esc_core_bmc formal/esc_core_pdr formal/esc_core_kind \
-	  formal/esc_ctx_kind formal/esc_ctx_pdr formal/esc_ctx_bmc formal/esc_greg_prove formal/esc_greg_cover
-	rm -rf formal/esc_core_split_* formal/esc_core_split.sby formal/esc_host_prove formal/esc_host_cover formal/esc_top_prove formal/esc_top_cover formal/equiv_build
+	rm -rf test/sim_build test/*/sim_build \
+	  test/results.xml test/results_*.xml test/*/results.xml test/cosim/results_*.xml test/cosim/cosim_failures
+	rm -rf formal/esc_*/ formal/esc_core_split.sby formal/esc_core_bmcsplit.sby formal/equiv_build

@@ -1,11 +1,10 @@
 name: formal
 
-# Every SymbiYosys proof (docs/04-VERIFICATION.md), in three jobs side by side: formal-props
+# Every SymbiYosys proof (docs/04-VERIFICATION.md), in four jobs side by side: formal-props
 # (cover, ahead, never late per context, clock gates, latches, configuration, line unit, capture
-# unit, the host interface against its model) and the unbounded core proof with one PDR task per assertion (its result goes to the
-# results page);
-# the bounded core check split per assertion group (formal-bmc); the v2 proofs (formal-v2) and
-# the teeth (formal-teeth).
+# unit, the host interface against its model) with the unbounded core proof, one PDR task per
+# assertion (its result goes to the results page); the bounded core check split per assertion
+# group (formal-bmc); the v2 proofs (formal-v2); and the teeth (formal-teeth, two shards).
 
 on:
   push:
@@ -116,8 +115,9 @@ jobs:
             formal/*/logfile.txt
             formal/*/status
 
-  # the teeth: each planted bug must make its proof fail (formal/teeth.sh). 169 of them took about
-  # four hours one after another on v3.4, so two jobs take every other one (TEETH_SHARD)
+  # the teeth: each planted bug must make its proof fail (formal/teeth.sh). On v3.3 they ran in
+  # formal-v2 and with its proofs took 4 h 12 min of the 5-hour limit, so v3.4's 169 run in two
+  # jobs of their own, every other tooth each (TEETH_SHARD)
   formal-teeth:
     runs-on: ubuntu-24.04
     timeout-minutes: 300

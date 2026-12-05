@@ -228,6 +228,7 @@ jobs:
         run: |
           S=results/summary.json
           python3 scripts/ci_summary.py $S junit "Software tests" results/sw.xml
+          python3 scripts/ci_summary.py $S junit "FPGA bench scripts against the simulated chip" results/bench.xml
           python3 scripts/ci_summary.py $S cert results/cert.log
           python3 scripts/ci_summary.py $S junit "RTL against the model, lockstep" test/cosim/results_*.xml
           python3 scripts/ci_summary.py $S junit "Firmware through the chip pins" test/results_pins.xml

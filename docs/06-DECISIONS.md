@@ -369,7 +369,7 @@ before the context's own first slot of a frame, not at the frame edge the first 
 the latch banks (D-40) copy their reset values from shared write registers that another
 context's commit can load at a frame edge, while at the restarting context's own commit slot
 nothing commits. The restarted context then sees what a run started at that frame shows it,
-so its timing certificate holds unchanged. `formal/esc_ni.sby` checks non-interference: two
+so its timing certificate holds unchanged. `formal/esc_ni_ind.sby` proves non-interference: two
 cores with the same inputs on every channel context j can see, one free to differ in every
 command aimed at the other contexts and in the words only they fetch, give j the same
 commits, state and pins (j's program uses neither the capture unit nor the line unit, one

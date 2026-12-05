@@ -113,7 +113,7 @@ module esc_core #(
     input  wire         tape_ack,      // TAPE_ACK, the host's new capture rptr
     input  wire [7:0]   tape_ack_v
 `ifdef ESC_NI
-    // formal only (formal/esc_ni.sby): each context's architectural state, the pins and the
+    // formal only (formal/esc_ni_env.v): each context's architectural state, the pins and the
     // fetch slot owner, for the non-interference miter of two cores
     , output wire [1279:0] f_ctx_obs,
     output wire [25:0]   f_pins,

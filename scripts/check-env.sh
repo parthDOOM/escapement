@@ -4,7 +4,7 @@ set -u
 
 ok=0; missing=0
 check() {
-  printf '  %-12s ' "$1"
+  printf '  %-18s ' "$1"
   if command -v "$1" >/dev/null 2>&1; then
     printf 'OK   %s\n' "$(command -v "$1")"; ok=$((ok+1))
   else
@@ -24,7 +24,8 @@ check iverilog  "cocotb backend"
 check verilator "fast simulation"
 check sby       "formal properties"
 check yosys-abc "RTL to netlist equivalence (make equiv)"
-check nextpnr-ice40 "optional FPGA validation"
+check nextpnr-himbaechel "optional: the Tang Primer 25K bench (fpga/tangprimer25k/build.sh)"
+check gowin_pack "optional: its bitstreams"
 
 echo "Physical flow (pinned in scripts/versions.txt):"
 check librelane "LibreLane 3.1.0.dev4 (pip, Python 3.11)"
