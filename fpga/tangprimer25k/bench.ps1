@@ -14,6 +14,7 @@
 #   .\bench.ps1 late                  # programs that ask for the impossible are refused (README.md, The chip refuses)
 #   .\bench.ps1 learn [REC.sr]        # learn a transmitter from the chip's own capture, then run it (README.md, Learned on the bench)
 #   .\bench.ps1 usb ["more text"]     # the chip as a USB keyboard on this laptop types a line (README.md, USB keyboard)
+#   .\bench.ps1 puzzle                # firmware 91 as the puzzle's chip, judged on the Pico and again here (README.md, The puzzle chip)
 #   .\bench.ps1 repl                  # MicroPython REPL (Ctrl-] to leave)
 #
 # Environment (all optional): MPREMOTE (default: mpremote on PATH, else the one pip put in
@@ -74,6 +75,7 @@ function Deploy-Files {
         @{ src = "$Here\latebench.py"; dst = "latebench.py" },
         @{ src = "$Here\learnbench.py"; dst = "learnbench.py" },
         @{ src = "$Here\heldoutbench.py"; dst = "heldoutbench.py" },
+        @{ src = "$Here\puzzlebench.py"; dst = "puzzlebench.py" },
         @{ src = "$Repo\sw\rp2350\escapement_demo.py"; dst = "escapement_demo.py" }
     )
     $bdir = Join-Path $Build "bundles"
@@ -195,6 +197,35 @@ switch ($Cmd) {
         $got = if (Test-Path $typed) { (Get-Content $typed -Raw).Trim() } else { $null }
         if ($got -eq $line) { Write-Output "USB: PASS  the window received '$got', the line the chip was given" }
         else { Write-Output "USB: FAIL  expected '$line', the window received '$got'" }
+    }
+    "puzzle" {
+        # puzzle_bundles.py's images and sequences into the Pico's puzzle/ (about 110 KB: the
+        # flash may need bundles/ cleared first), verified by sha256; then the bench, whose
+        # console (the observations among it) is kept here and judged again from the model
+        $P = Join-Path $Build "puzzle"
+        if (-not (Test-Path $P)) { throw "no ${P}: python puzzle_bundles.py build\puzzle" }
+        $port = Find-Pico
+        & $Mp connect $port exec "import os`ntry:`n os.mkdir('puzzle')`nexcept OSError:`n pass"
+        $files = @(Get-ChildItem $P -File | Where-Object { $_.Extension -in ".json", ".jsonl" })
+        foreach ($f in $files) {
+            & $Mp connect $port fs --no-verbose cp $f.FullName (":puzzle/" + $f.Name)
+            if ($LASTEXITCODE) { throw "copy of puzzle/$($f.Name) failed" }
+        }
+        $remote = @(& $Mp connect $port fs sha256sum ($files | ForEach-Object { ":puzzle/" + $_.Name }))
+        foreach ($f in $files) {
+            $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            $i = [array]::IndexOf($remote, "sha256sum :puzzle/" + $f.Name)
+            if ($i -lt 0 -or $remote[$i + 1].Trim().ToLower() -ne $h) { throw "puzzle/$($f.Name) differs on the Pico" }
+        }
+        Write-Output "deployed and verified $($files.Count) puzzle files on $port"
+        $log = Join-Path $Build ("puzzle-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
+        $o = "d='puzzle'"; if ($Opts) { $o += ", " + $Opts }
+        $out = & $Mp connect $port exec "import gc; import bringup; gc.collect(); import puzzlebench; gc.collect(); puzzlebench.run($o)"
+        $out | Out-File -Encoding utf8 $log
+        $out | Where-Object { $_ -notmatch "^puzzle-obs " }
+        Write-Output "console kept in $log"
+        & python (Join-Path $Here "puzzle_bundles.py") judge $P $log
+        if ($LASTEXITCODE) { throw "the laptop's judge failed" }
     }
     "proof" {
         New-Item -ItemType Directory -Force $Build | Out-Null
