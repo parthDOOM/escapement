@@ -7,7 +7,8 @@ import Barrel from "./components/Barrel";
 import Proof, { ProofTable } from "./components/Proof";
 import CiResults from "./components/CiResults";
 import { Power } from "./components/Power";
-import { asset, scrollToSection, useVisible } from "./lib/util";
+import Film, { type FilmInfo, filmTime } from "./components/Film";
+import { asset, scrollToSection, useJson, useVisible } from "./lib/util";
 
 // the heavy parts load when they come near the screen
 const Die3D = lazy(() => import("./components/Die3D"));
@@ -61,6 +62,7 @@ export function tryInPlayground(sid: string, edit?: [string, string]) {
 }
 
 export default function App() {
+  const [film] = useJson<FilmInfo>("data/film.json");
   return (
     <>
       <Header />
@@ -82,6 +84,7 @@ export default function App() {
               <div className="hero-cta">
                 <a className="run-btn" href="#play">Run the firmware</a>
                 <a className="icon-btn" href="#inside">How it works</a>
+                {film && <a className="icon-btn" href="#film">Watch the film ({filmTime(film.duration)})</a>}
               </div>
               <p className="hero-hw"><a href={asset("fpga/")}>Runs on hardware: on an FPGA, driven by a Pico W, version
                 3.4 runs all 90 programs, each matching the model and its certificate, refuses a late edge where its
@@ -102,6 +105,8 @@ export default function App() {
             <Later h={420}><Die3D /></Later>
           </div>
         </section>
+
+        <Film />
 
         <Ruler n={1} />
 

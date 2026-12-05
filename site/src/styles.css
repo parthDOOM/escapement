@@ -127,6 +127,22 @@ section { padding-block: clamp(3rem, 7vw, 6rem); }
 .facts span { font-size: var(--step--1); color: var(--fg-3); }
 @media (max-width: 480px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1rem; } }
 
+/* ---- the film, under the hero: a poster and a play button until it is pressed ---- */
+.film-sec { padding-block: 0.5rem clamp(2.5rem, 5vw, 4rem); }
+.film { position: relative; max-width: 1040px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--line); box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.7); }
+.film video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
+.film-cover { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(60% 60% at 50% 50%, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.38)); }
+.film-play { width: clamp(64px, 11vw, 96px); aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; background: var(--brass); color: #16110a; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), 0 0 0 6px color-mix(in srgb, var(--brass) 28%, transparent); transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease; }
+.film-play svg { width: 58%; height: 58%; fill: currentColor; }
+.film-play:hover { transform: scale(1.06); background: var(--brass-2); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 0 9px color-mix(in srgb, var(--brass) 32%, transparent); }
+.film-play:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 50%; }
+.film-play[aria-busy="true"] { cursor: progress; animation: film-wait 1s ease-in-out infinite alternate; }
+@keyframes film-wait { to { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), 0 0 0 14px color-mix(in srgb, var(--brass) 10%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .film-play { transition: none; } .film-play[aria-busy="true"] { animation: none; } }
+.film-err { color: #fff; background: rgba(0, 0, 0, 0.7); padding: 0.8rem 1.1rem; border-radius: 8px; text-align: center; }
+.film-err a { color: var(--brass-2); }
+.film-cap { max-width: 1040px; margin: 0.8rem auto 0; font-size: var(--step--1); color: var(--fg-3); }
+
 .stage { position: relative; aspect-ratio: 16 / 10; max-width: 100%; border-radius: 10px; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%, var(--bg-2), var(--bg)); border: 1px solid var(--line); }
 .stage canvas { width: 100%; height: 100%; touch-action: none; }
 .stage .fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 6%; }

@@ -108,6 +108,42 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python site/tools/ci_results.py site/public/data/ci.json
 
+      # The film: the latest release's video asset, as HLS for the page's player
+      # (site/tools/film_hls.py). The video never enters the repository; the encode is cached
+      # by the asset's digest, so a replaced asset is encoded once. No video asset: no film.
+      - name: Film (the latest release's video)
+        id: film
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view -R "$GITHUB_REPOSITORY" --json tagName,assets \
+            -q '.tagName as $t | [.assets[] | select(.name | endswith("-video.mp4"))][0]
+                | select(. != null) | "tag=\($t)\nname=\(.name)\nurl=\(.url)\ndigest=\(.digest)"' \
+            | tee -a "$GITHUB_OUTPUT"
+
+      - name: Film cache
+        if: steps.film.outputs.name != ''
+        id: filmcache
+        uses: actions/cache@v4
+        with:
+          path: |
+            site/public/film
+            site/public/data/film.json
+          key: film-${{ steps.film.outputs.digest }}-${{ hashFiles('site/tools/film_hls.py') }}
+
+      - name: Film as HLS
+        if: steps.film.outputs.name != '' && steps.filmcache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.film.outputs.tag }}
+          NAME: ${{ steps.film.outputs.name }}
+          URL: ${{ steps.film.outputs.url }}
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q ffmpeg
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$NAME" -D film_src
+          python site/tools/film_hls.py "film_src/$NAME" site/public --tag "$TAG" --url "$URL"
+
       - name: Build
         working-directory: site
         run: |
