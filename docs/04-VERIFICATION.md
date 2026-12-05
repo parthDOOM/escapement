@@ -49,6 +49,7 @@ the 52 tests added after `27b6e49` and builds the same netlist. The final runs a
 | --- | --- |
 | Formal proofs | 146 of 146 tasks pass, the proof of all 55 instructions against the specification among them; 169 planted bugs each make their proof fail |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
+| GDS read back (cells by their shapes) | The same 137,997 cells, 126,076 pins and 39,339 nets as the sign-off netlist, and sequentially equivalent to the RTL; a deleted via and a Metal2 short are each caught ([below](#the-netlist-read-back-from-the-gds)) |
 | Lockstep co-simulation | 191 random programs, 100 corner programs and 85 firmware cases (PENDING-CI): no difference, and the instruction checker satisfied on every commit (on two builds of the RTL in CI on version 3.3) |
 | Timing certificates | 91 of 91 programs certified, 105 checked lines and none possible, unknown or refused; on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
 | Mutation testing | 1,027 planted RTL faults: 935 caught, 33 proved harmless, 59 excluded with an argument, none surviving (run 47017327949, less 47 edits to proof-only code it also ran; version 3.3: 1,018, 925, 33 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
@@ -651,8 +652,8 @@ logic, not by the floorplan.
 
 **What it is not.** It is a measurement, not a proof: one workload, 60 changes and 20,000
 cycles. The 4,145 cells nobody reached include all of the monitor's and the line
-unit's latches, and whatever else these four programs never touch. Its value is that it is independent of
-the proof in every respect but the scope:
+unit's latches, and whatever else these four programs never touch. Its value is that it is
+independent of the proof in every respect but the scope:
 - the netlist is the layout's own, read back from the GDS;
 - the semantics are the Liberty file's;
 - the question is asked of every state cell at once.
@@ -977,6 +978,89 @@ about logic; timing is the job of the sign-off analysis
 clock tree is checked as logic, not as delays. The clock-gate latches have no reset and
 start at zero in both designs. Reset is held for the first steps and free afterwards, as is
 every other input.
+
+### The netlist read back from the GDS
+
+The proof above is about the netlist the sign-off flow writes, but what is fabricated is the
+GDS. Inside the flow, LVS ties the two together: Magic extracts the layout and Netgen
+compares it with the netlist, and it is clean ([physical design](03-PHYSICAL-DESIGN.md)).
+`make gds-equiv` (`formal/gds_equiv.sh`) reads the submitted GDS a second time, with tools
+the flow's LVS does not use, and proves what it reads equal to the RTL. The cells' reference
+geometry is the PDK's in both, so this is a second reading of the layout, not of the
+library.
+
+**Reading the cells by their shapes.** `formal/gds_netlist.py extract` matches every cell the
+top cell places to a reference cell by a hash of its shapes and of its sub-cells' hashes and
+placements. Names and texts take no part, so a cell drawn under the wrong name, or a name on
+the wrong drawing, is caught. The references are the PDK's standard-cell GDS and the two SRAM
+macros' GDS in `macro/`. On version 3.4's GDS, 63 cell types are placed:
+- 56 match a reference by geometry, every one under the reference's own name;
+- the other seven are the router's via cells, which stay as drawn and join the extraction as
+  geometry.
+
+Each matched cell is then replaced by an abstract:
+- a standard cell keeps only its Metal1, drawing and pin, with the reference cell's pin
+  labels, never the GDS's own;
+- a macro keeps only its pin shapes.
+
+Every other text is dropped, except the top cell's Metal4 labels, which name the ports.
+KLayout's `LayoutToNetlist` then connects Metal1 through Metal4 by Via1 to Via3.
+
+**Comparing it with the sign-off netlist** (`compare`). Cells are paired by placement, never by
+name: the lower-left corner of a cell's placement boundary must be the DEF component's
+location, and every DEF component must have a cell there, and the reverse. For each pair:
+- the cell the geometry found must be the netlist's cell;
+- every net of the netlist must meet exactly one extracted net on its pins, and every
+  extracted net exactly one netlist net (the netlist's `assign` aliases count as one net);
+- every power pin must be on VPWR or VGND;
+- every port label must name the netlist net of that name.
+
+On version 3.4 the two agree on all of it: 137,997 cells (fill, decap, tap and antenna
+included), 126,076 pins and 39,339 nets, every power pin and all 45 port labels. Two bugs in
+the comparison itself were found on the way, both by counts that did not add up:
+- a macro's bus pins were missed;
+- 4,056 instances whose DEF names escape `[` and `]` were not paired, 13,616 pins in all.
+
+The figures above are from the corrected tool.
+
+**Writing it out** (`verilog`). The extracted netlist is written as gate-level Verilog:
+- cells are named by position and nets by extraction id;
+- three names come from structure, because `equiv.sh` cuts there:
+  - `rst_n_s` is found as the output of the only pair of flip-flops reset from `rst_n` whose
+    first is fed high;
+  - each SRAM macro, the only cell of its type, takes its RTL instance's name.
+
+The writer refuses what no netlist can state:
+- two outputs on one net, a short;
+- an input on a net with no output, SRAM data output or port, an open.
+
+The clean layout has neither.
+
+**The proof.** `formal/equiv.sh` then proves the written netlist sequentially equivalent to
+the RTL, as it does the sign-off netlist. On the laptop the whole check (extraction,
+comparison, both controls, the Verilog and the proof) takes about six minutes (354 s on
+version 3.4's GDS, SHA-256 `fa61a9b4751419895a7…`); the proof alone 288 s. In CI it runs in
+the `gds` job after the equivalence of the sign-off netlist, on the GDS that job built
+(PENDING-CI: the first run's time).
+
+**The controls.** Two are drawn into the GDS before the comparison, and each must be caught:
+- **one Via1 deleted** from the top cell: the comparison reports net `net11138` split between
+  `_21169_.C` and `_21157_.B`, at their places, and the writer refuses the open input;
+- **a Metal2 bar** drawn between two neighbouring Via1 landings: the comparison reports three
+  nets joined, and the writer refuses the short.
+
+The proof is not their judge. Given the two faulted netlists, `equiv.sh` neither failed nor
+passed in an hour, and a bounded search of 40 steps found no difference. The via's fault does
+reach the miter, as one more free input, but it needs a state the first steps from reset do
+not reach, like the deep line-unit faults above. A layout fault is caught by the comparison,
+which names the net and its place in seconds, and by the writer. The proof is caught by its
+own controls (the planted faults above).
+
+**Scope.** The extraction stops at Metal4; that every one of the sign-off netlist's nets is
+found whole shows that none of the chip's wiring lies above it. The standard cells are
+abstracted to their Metal1, so devices are not extracted, and a fault inside a cell, below
+its Metal1, is LVS's job. The macros are abstracted to their pins, as in the equivalence
+proof.
 
 ## Mutation testing
 
@@ -1409,12 +1493,15 @@ closer to its deadline than escert's worst case would fail it.
 The table also runs every shipped program on the simulator in the demo board's environment,
 with nothing on the Pmods. That is the environment in which bring-up stage 5 checks the same
 bounds on the chip and writes `proof.json` ([bring-up](16-BRING-UP.md#stage-5-firmware-digests)).
-There, of 103 contexts in 90 programs (PENDING-CI: 105 in 91 with the puzzle chip), 79 queue events; 49 measure exactly their bound and
-none is below it. The other 30 are looser (`i2c_ctrl` 33 against 2, for example), because
-the inputs that produce the worst case, such as a device on the bus, are absent. The chip on
-the FPGA bench gives the same counts: in the version 3.4 bring-up of 3 December
-(`fpga/tangprimer25k/results/2026-12-03/proof.json`, with `westminster` from its own run),
-79 of the 103 contexts queue events, 49 measure exactly their bound and none is below it.
+There, of 103 contexts in 90 programs (PENDING-CI: 105 in 91 with the puzzle chip), 79
+queue events; 49 measure exactly their bound and none is below it. The other 30 are looser
+(`i2c_ctrl` 33 against 2, for example), because the inputs that produce the worst case, such
+as a device on the bus, are absent. The chip on the FPGA bench gives the same counts: in the
+version 3.4 bring-up of 3 December (`fpga/tangprimer25k/results/2026-12-03/proof.json`,
+with `westminster` from its own run), 79 of the 103 contexts queue events, 49 measure
+exactly their bound and none is below it; in that of 4 December, with the puzzle chip
+(`results/2026-12-04/proof.json` and `proof-westminster.json`), 81 of 105 queue events and
+51 measure exactly their bound, the puzzle chip's two among them, and none is below it.
 
 **Certificates compose.** Each context issues in barrel slots fixed by the configuration,
 so another context can reach it only through data: pins, tape and mailboxes, which escert
@@ -2096,8 +2183,8 @@ and the SDF-annotated runs replay the chip tests with those delays.
   measured against our controller model only.
 - **Replay** covers one 2^24-tick epoch (0.67 s at 25 MHz).
 - **The hardware bench is an FPGA.** The runs on real pins are on an FPGA bench (on version
-  3.4 all 90 programs then shipped matching the model and their certificates (the puzzle chip,
-  firmware 91: PENDING-BENCH), 21 of them judged after the
+  3.4 all 91 programs matching the model and their certificates, the puzzle chip also played
+  by the Pico as the puzzle's own tester, 21 of them judged after the
   run by replaying the chip's record on the model, the 16-second `westminster` chime in a
   run of its own; two programs `escert` refutes are refused there where it and the model
   said, with no late or unowned edge reaching a pin; [the bench](../fpga/tangprimer25k/README.md)).
@@ -2122,7 +2209,7 @@ workflow on master, with its commit and log, failures included.
 | `formal` | a change to `src/` or `formal/` | five jobs: the properties and covers, the instruction proof among them, with the unbounded core proof as one PDR task per assertion group; the bounded check from reset, one task per assertion group (`make formal-bmc`); the tripwire, line unit, non-interference, tape and digest-from-reset proofs and the monitor's checks from reset (`make formal-v2`); and the planted bugs that must make each fail, in two jobs that take every other one (`make formal-teeth` with `TEETH_SHARD=1/2` and `2/2`) |
 | `mutation` | a change to `src/`, `test/` or the simulator | the whole mutation campaign in 40 shards on the standard-cell models (Icarus Verilog 13), after a baseline of every suite, with the equivalence check of survivors; the shards are dealt by each mutant's time in earlier runs (`test/mutation/costs.json`), the canaries run once beside them, and the summary requires the canaries and exactly one result per mutant |
 | `fw-mutants` | a push to any branch that changes the firmware, `escert`, the simulator, the assembler or the bus models | the firmware mutation campaign (`make fw-mutants`) in 24 shards: every planted timing bug against `escert`, and each certified one attacked on the simulator |
-| `gds` | a change to the RTL or flow | LibreLane layout, then in the same job the Tiny Tapeout precheck, chip tests on the gate-level netlist, and that netlist against the RTL of its commit (`formal/equiv.sh`) |
+| `gds` | a change to the RTL or flow | LibreLane layout, then in the same job the Tiny Tapeout precheck, chip tests on the gate-level netlist, and that netlist against the RTL of its commit (`formal/equiv.sh`); then the GDS read back with KLayout, compared with that netlist and proved equal to the RTL, after its two controls (`formal/gds_equiv.sh`) |
 | `equivalence` | by hand, after a change to the proof alone | the newest harden on the branch with the same `src/` against the RTL (`formal/equiv.sh`) |
 
 Each job writes a summary (`scripts/ci_summary.py`); the site's build collects the
@@ -2153,6 +2240,9 @@ make formal JOBS=8                                               # adds the unbo
 make formal-v2 formal-teeth                                      # tripwires, line unit from reset, non-interference, tape, digest and monitor from reset; planted bugs (TEETH_SHARD=1/2: every other one)
 make formal SKIP=1                                               # while iterating: skip proofs whose inputs match their last PASS (never for a release)
 make equiv                                                       # final netlist equals the RTL (~6 min)
+make gds-equiv RUN=runs/wokwi                                    # GDS read back = sign-off netlist = RTL, two controls (~6 min; Python with klayout)
+make microscope RUN=runs/wokwi                                   # which contexts reach each flip-flop and latch (~7-13 min)
+make puzzle-files && make puzzle-proofs                          # the puzzle chip's files fetched and rebuilt, its proofs and controls (~5 min)
 CELLS=yes make mutation JOBS=8                                   # mutation campaign, 8 mutants at a time (hours; CI: 40 shards dealt by cost)
 ```
 

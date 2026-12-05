@@ -323,9 +323,11 @@ analysis over every path of a firmware and proves a lower bound on how early eac
 queued before its deadline. A program whose contexts are all certified can never be refused
 at admission, under any of its five rules, for any input and with no assumption about the
 timing of the devices it talks to, provided that `escert`'s analysis is sound; a SEND it
-cannot prove admitted is reported as MAY DROP in the certificate, and seven programs have
+cannot prove admitted is reported as MAY DROP in the certificate, and six programs have
 one (the packet is then dropped, never late: `can_tx_lu`, `eth_tx`, `udp_tx`, `spi_tx`,
-`ws2812_lu`, `spdif_tx` and `usb_hid`). That has no
+`ws2812_lu` and `spdif_tx`). In `usb_hid` every reply is proved on time, and the
+certificate notes that one may still be dropped if the line unit is busy with a packet the
+program did not wait for. That has no
 formal proof. Planted bugs and the leads the chip measures test it without proving it, and
 the held-out round found a gap in it, a line-unit configuration it never checked
 (section 10). It analyses each context alone, as the barrel allows: a commit moves time by
@@ -423,18 +425,22 @@ prediction and the certificate.
 
 ![The bench: a Raspberry Pi Pico W wired to a Sipeed Tang Primer 25K Dock](img/bench-setup.jpg)
 
-Version 3.4's RTL, the same Verilog that is hardened for silicon, runs all 90 programs that came
-before the puzzle chip (PENDING-BENCH: firmware 91), and
-every one matches the reference model and stays within its timing certificate, in two runs
-on 3 December 2026 ([the run](../fpga/tangprimer25k/README.md#result-2026-12-03-version-34);
-[the bench](https://parthdoom.github.io/escapement/fpga/)). 68 match by the digest the board
-predicts and checks, and `westminster`, a 16-second chime, in a run of its own. The other 21
+Version 3.4's RTL, the same Verilog that is hardened for silicon, runs all 91 programs, and
+every one matches the reference model and stays within its timing certificate, on 4 December
+2026 ([the run](../fpga/tangprimer25k/README.md#result-2026-12-04-version-34-firmware-91);
+[the bench](https://parthdoom.github.io/escapement/fpga/)), as the 90 before the puzzle chip did
+in two runs on 3 December. 69 match by the digest the board predicts and checks, and
+`westminster`, a 16-second chime, in a run of its own. The other 21
 neither halt nor settle into a pattern the board can hold: the board runs each for 40 ms,
 stops it and records its digest, state, registers, pins and first fault, and the laptop
 replays the model to the point where its digest is the chip's and finds the whole record
 equal there ([bring-up](16-BRING-UP.md#2-build-the-bundles-on-the-pc)). On versions 3.1 to
 3.3 the board judged those 21 only by their first fault, so the earlier runs showed 69
-programs matching the model and 21 running without a fault within their certificates.
+programs matching the model and 21 running without a fault within their certificates. The
+puzzle chip, firmware 91, is also played by the Pico as the puzzle's own tester would play it:
+113 input sequences, on both values of the net its layout leaves undriven, and every byte and
+success flag before every rising edge is the one the reference model gives
+([the puzzle bench](../fpga/tangprimer25k/README.md#the-puzzle-chip)).
 
 Versions 3 and 3.1 talk 10BASE-T Ethernet with a laptop through resistors, capacitors and
 a patch cable cut open at one end: on version 3.1 `eth_tx` sent 20 of 20 frames intact;

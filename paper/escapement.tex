@@ -1,6 +1,7 @@
 % Escapement: the paper. Build: latexmk -pdf escapement.tex (figures: python paper/figures.py GDS).
 % The numbers are those of the final CI runs, the same as docs/00-WRITEUP.md and README.md
-% give; \NUM (below) marks a number still to come, printed in red; none is left.
+% give; \NUM (below) marks a number still to come, printed in red: those left wait for CI
+% runs with firmware 91 and the review's formal changes (grep NUM).
 \documentclass[conference,letterpaper]{IEEEtran}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -22,7 +23,7 @@
 
 \title{Escapement: A Programmable Protocol Engine\\ Whose Pin Edges Are Never Late}
 
-\author{\IEEEauthorblockN{parthDOOM, Pranav Jasoliya, Samhita Patil and Gahan Makwana}
+\author{\IEEEauthorblockN{parthDOOM, Pranav Jasoliya, Samhita Patil, Gahan Makwana and Dhruv Shah}
 \IEEEauthorblockA{\url{https://github.com/parthDOOM/escapement}}}
 
 \maketitle
@@ -53,7 +54,7 @@ USB keyboard and 10BASE-T Ethernet, are written for it and certified; eight of t
 for protocols drawn at random from a public pool of 24, the draw sealed by a hash
 committed before any was written, and written on the tagged design, and all eight fit.
 Every hardware result here is from an FPGA bench. There version 3.4's RTL, the version
-hardened for silicon, passes all 90 programs it was given (PENDING-BENCH: the 91st) through the chip's own bring-up script, each
+hardened for silicon, passes all 91 programs through the chip's own bring-up script, each
 matching its reference model; version 3.1's answers a laptop's ping over 10BASE-T; version
 3.1's enumerates on its USB port as a keyboard (version 3.3's too, unlogged), and versions 3.1
 and 3.4 drive the display and sound for DOOM running on its host. Versions 3.1 to 3.4 also refuse a late edge and an unowned pin exactly
@@ -107,7 +108,7 @@ This paper describes that hardware and how its claims are checked. Its contribut
   testing
   (Section~\ref{sec:verif});
 \item a 130\,nm implementation on an open-source flow, with its sign-off results, and an
-  FPGA bench on which the same RTL runs all 90 programs given to it (PENDING-BENCH: the 91st) (Section~\ref{sec:impl});
+  FPGA bench on which the same RTL runs all 91 programs (Section~\ref{sec:impl});
 \item a held-out test of the central claim: eight protocols drawn at random from a public
   pool by a sealed draw, each written on the tagged design and checked like every other program
   (Section~\ref{sec:apps}).
@@ -395,7 +396,7 @@ encoding and effect.
 \caption{The 55 instructions, by group}
 \label{tab:isa}
 \footnotesize
-\begin{tabular}{@{}p{0.27\columnwidth}p{0.65\columnwidth}@{}}
+\begin{tabular}{@{}p{0.27\columnwidth}>{\raggedright\arraybackslash}p{0.65\columnwidth}@{}}
 \toprule
 Group & Instructions \\
 \midrule
@@ -676,6 +677,12 @@ every instant, and the gated clock, with the clock itself left unconstrained, is
 high while the clock is low and rises only on a clock edge, so it cannot glitch. The
 gate-level chip tests also run with SDF delays from the routed layout at 20\,ns at all
 three corners.
+The GDS itself is read a second time, outside the flow whose LVS (Magic's extraction and
+Netgen) already checks it. KLayout extracts its nets with every placed cell recognised by
+a hash of its shapes against the PDK's and the memories' layouts, never by name; the
+result matches the sign-off netlist cell for cell, paired by placement, on all 126{,}076
+pins and 39{,}339 nets, and is itself proved equivalent to the RTL. A deleted via and a
+drawn short are each caught by that comparison, which names the net and its place.
 
 \textbf{Tripwires.} Twelve of the proved properties, among them never late, open-drain
 pins never driven high and unowned pins never driven, are also built into the chip
@@ -718,7 +725,7 @@ read of a unit's state, but the specification listed no flag for it. The co-simu
 could not see this, because its two models agree.
 
 Every proof runs in continuous integration on each change it depends on, and planted
-faults show that the proofs can fail. In the final run, version 3.4's, all 146 tasks pass: the 47 unbounded core proofs and 32 more proofs and cover checks in one job, the bounded check from reset as 55 tasks covering 77 assertion lines to depth 20 in a second, and in a third twelve proofs: the tripwire, the line unit and capture unit from reset, non-interference, and the tape, digest and monitor from reset; 169 planted bugs each make their proof fail, in two more jobs.
+faults show that the proofs can fail. In the final run, version 3.4's, all 146 tasks pass: the 47 unbounded core proofs and 32 more proofs and cover checks in one job, the bounded check from reset as 55 tasks covering 77 assertion lines to depth 20 in a second, and in a third twelve proofs: the tripwire, the line unit and capture unit from reset, non-interference, and the tape, digest and monitor from reset; 169 planted bugs each make their proof fail, in two more jobs \NUM{PENDING-CI: 170 with the review's tooth}.
 
 \subsection{Two implementations of one specification}
 
@@ -730,7 +737,7 @@ is far more likely to show up as a disagreement than as two identical bugs. It i
 certain to, and an error the two models shared is described below. A co-simulation in
 cocotb \cite{cocotb} on Icarus Verilog \cite{iverilog} runs both side by side and
 compares every commit, every register, every pin, the queues and the memories on every
-tick. In the final run it compared 191 random programs (19,850 commits; 9 more were too long for a program page), 100 corner programs aimed at the specification's corners, and 85 firmware cases (PENDING-CI); the firmware cases between them run 87 of the 91 programs (some run two or four programs at once, and some at a slower timebase, where a frame would otherwise take millions of ticks). Of the other four, the logic analyser is co-simulated in a test of its own, VGA Pong is checked through the chip's pins, the Modbus server with the whole data model runs its extra functions on the simulator against a Modbus client while its one-page subset is co-simulated, and a 16-second chime runs only on the simulator. Each case runs against independent bus models, on both the behavioural RTL and the standard-cell build, and found no difference. The instruction checker runs inside the co-simulation too, so each commit is held to a third reading of the specification; with the checker's own carry for ADD planted wrong, it fails while the two models still agree. The same simulator runs in the project's web page under Pyodide
+tick. In the final run it compared 191 random programs (19,850 commits; 9 more were too long for a program page), 100 corner programs aimed at the specification's corners, and 85 firmware cases \NUM{PENDING-CI}; the firmware cases between them run 87 of the 91 programs (some run two or four programs at once, and some at a slower timebase, where a frame would otherwise take millions of ticks). Of the other four, the logic analyser is co-simulated in a test of its own, VGA Pong is checked through the chip's pins, the Modbus server with the whole data model runs its extra functions on the simulator against a Modbus client while its one-page subset is co-simulated, and a 16-second chime runs only on the simulator. Each case runs against independent bus models, on both the behavioural RTL and the standard-cell build, and found no difference. The instruction checker runs inside the co-simulation too, so each commit is held to a third reading of the specification; with the checker's own carry for ADD planted wrong, it fails while the two models still agree. The same simulator runs in the project's web page under Pyodide
 \cite{pyodide}, so what a reader runs in the browser is the model the RTL is held to.
 
 On every clock edge where something happens, the chip folds what happened into a 32-bit
@@ -750,10 +757,15 @@ CHECKED, with the bound; REFUTED, with inputs that the simulator replays into th
 or NOT\_PROVEN, which is never counted as safe. A program whose contexts are all CHECKED
 can never be refused at admission, under any of its five rules, for any input and with no
 assumption about the timing of the devices it talks to, provided that \texttt{escert}'s
-analysis is sound; a SEND it cannot prove admitted is reported as MAY DROP (seven
-programs have one, a packet that would be dropped, never late). That has no formal proof. Planted bugs and the leads the chip measures
-test it without proving it, and the held-out round found a gap in it, a line-unit
-configuration it never checked (Section~\ref{sec:apps}). It analyses each context alone,
+analysis is sound; a SEND it cannot prove admitted is reported as MAY DROP (six
+programs have one, a packet that would be dropped, never late; in a seventh, the USB
+keyboard, every reply is proved on time but may be dropped if the line unit is still busy
+with a packet the program did not wait for). That has no formal proof. Planted bugs and
+the leads the chip measures test it without proving it. The held-out round found a gap in
+it, a line-unit configuration it never checked (Section~\ref{sec:apps}), and a review after
+version 3.4, reading its handling of each instruction against the simulator's, found four
+more, each shown by a short program that the old checker certified and the simulator
+refuses or faults; all are fixed, and every shipped program keeps its status and its bound. It analyses each context alone,
 as the barrel allows: a commit moves time by four ticks, or two in pair mode; each wait
 moves it as the specification says, a WAITT to the first slot at or after its deadline and
 a wait for an input or a mailbox word by any amount; and the pins, the tape and the
@@ -763,9 +775,9 @@ quantity while it runs, the minimum lead of each context, so the certificate and
 check each other. In the VGA Pong firmware, for example, the certificate proves that every edge of
 the video signal is queued at least 1{,}597 ticks early in the sync context and 8 ticks
 early in the picture context, and the simulator, the RTL, the gate-level netlist and the
-FPGA all measure exactly 1{,}597 and 8. In the final run all 91 programs are certified (PENDING-CI)
+FPGA all measure exactly 1{,}597 and 8. In the final run all 91 programs are certified \NUM{PENDING-CI}
 for every input, by the checker as corrected after the held-out round
-(Section~\ref{sec:apps}). Across the 84 co-simulated firmware cases, 84 contexts have a finite bound, and the lead measured on the RTL equals the bound in 64 of them and exceeds it in the other 20; it is never below.
+(Section~\ref{sec:apps}). Across the 84 co-simulated firmware cases of version 3.3, 84 contexts have a finite bound, and the lead measured on the RTL equals the bound in 64 of them and exceeds it in the other 20; it is never below.
 
 \subsection{Checking the checks}
 
@@ -773,10 +785,13 @@ To check the tests themselves, faults are planted in the RTL one at a time acros
 module and simulated on the process kit's standard-cell models \cite{mutation}; a fault
 the tests do not notice is a hole in the tests. Each surviving fault is read against the
 RTL and either closed with a new test, proved to change no output, or excluded with a
-written argument. The final campaign, on version 3.4, planted 1,027 faults: 935 were caught by a test, 33 were proved to change no output, and 59 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives. Version 3.4's audit of version 3.3's 60 exclusions found two of the arguments wrong, tie-offs of the SRAM macros' delay pins that no suite checked; a new test now catches both.
+written argument. The final campaign, on version 3.4, planted 1,027 faults in the
+hardware (it also planted 47 in the monitor's proof blocks, which synthesis never reads;
+counted as proved harmless until a review after version 3.4, they are now left out of every
+count): 935 were caught by a test, 33 were proved to change no output, and 59 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives. Version 3.4's audit of version 3.3's 60 exclusions found two of the arguments wrong, tie-offs of the SRAM macros' delay pins that no suite checked; a new test now catches both.
 The certificate checker is tested the same way. Timing bugs of the kinds firmware authors
 make, such as a deleted wait or an inverted branch, were planted one at a time in 87
-programs, 824 in all on version 3.4: every program but the logic analyser, which has nothing to plant them
+programs, 824 in all on version 3.4 \NUM{PENDING-CI: the run with firmware 91}: every program but the logic analyser, which has nothing to plant them
 in, and two images that combine other programs, which are mutated on their own. \texttt{escert} refuted 196 of these planted variants, could not
 decide 26 and certified 602. Each certified variant was then run with random inputs,
 against its program's own bus models, and on benches aimed at paths those models do not
@@ -817,18 +832,18 @@ by hand.}
 \toprule
 Method & Result \\
 \midrule
-Formal properties & 146 of 146 tasks pass: every assertion unbounded, and 55 tasks checking them from reset to depth 20; 169 planted bugs caught \\
+Formal properties & 146 of 146 tasks pass: every assertion unbounded, and 55 tasks checking them from reset to depth 20; 169 planted bugs caught \NUM{PENDING-CI: 170} \\
 Instructions & all 55 proved against the specification; 253 of 253 covers; 76 planted bugs caught; one specification error found \\
 Netlist vs.\ RTL & Sequentially equivalent (337 output bits) \\
-Lockstep co-simulation & 191 random programs, 100 corner programs, 85 firmware cases (PENDING-CI): no difference; the instruction checker satisfied on every commit \\
+Lockstep co-simulation & 191 random programs, 100 corner programs, 85 firmware cases \NUM{PENDING-CI}: no difference; the instruction checker satisfied on every commit \\
 Timing certificates & 91 of 91 certified; on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
 Mutation testing & 1,027 faults: 935 caught, 33 proved harmless, 59 argued, 0 surviving \\
 Outside judges (v3.3) & decoders by others agree with 80 of 91 programs, every one they can read; every control fails \\
-Planted firmware bugs & 824 timing bugs: 196 refuted, 26 not proven, 602 certified, 0 certified that fault \\
+Planted firmware bugs & 824 timing bugs: 196 refuted, 26 not proven, 602 certified, 0 certified that fault \NUM{PENDING-CI: with firmware 91} \\
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
-Test suites & 1,988 software (PENDING-CI), 12 chip (RTL and netlist), 9 through the pins \\
+Test suites & 1,988 software \NUM{PENDING-CI}, 12 chip (RTL and netlist), 9 through the pins \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
-FPGA bench & 90 of 90 programs then shipped match the model and their certificates (the 91st: PENDING-BENCH; version 3.4, 3 Dec.\ 2026, 21 of them by replaying the chip's record on the model; on versions 3.1 to 3.3, 69 by the model's digest and those 21 by their first fault); on versions 3.1 to 3.4, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip (the transmitter judged by rc-switch on version 3.4); on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on version 3.1 (and 3.3, unlogged), a USB keyboard on a laptop; on versions 3.1 and 3.4, DOOM, with no word lost on the host link \\
+FPGA bench & 91 of 91 programs match the model and their certificates (version 3.4, 4 Dec.\ 2026, 21 of them by replaying the chip's record on the model; the puzzle chip also played as the puzzle's tester, 113 sequences on both values of its undriven net; on versions 3.1 to 3.3, 69 by the model's digest and those 21 by their first fault); on versions 3.1 to 3.4, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip (the transmitter judged by rc-switch on version 3.4); on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on version 3.1 (and 3.3, unlogged), a USB keyboard on a laptop; on versions 3.1 and 3.4, DOOM, with no word lost on the host link \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1005,15 +1020,15 @@ tests the link, every memory and every pin, then loads every firmware, runs it, 
 compares the chip's digest, state and measured leads with the model's prediction and the
 certificate.
 
-Version 3.4's RTL, the hardened design, runs all 90 programs that came before the puzzle chip
-(PENDING-BENCH: the 91st) through the bring-up script, and
+Version 3.4's RTL, the hardened design, runs all 91 programs through the bring-up script, and
 each matches the model and stays within its timing certificate, three programs spanning two
 pages among them. 21 programs neither halt nor settle into a pattern the board can hold; the
 board runs each for 40\,ms, stops it and records its digest, state, registers, pins and
 first fault, and the model, replayed on a PC to the point where its digest is the chip's, has
-the same record there. (Versions 3.1 to 3.3 compared those 21 only by their first fault.) The longest, a chime of 15.6\,s, 391 million ticks at 25\,MHz, runs
-alone: its bundle keeps only the prediction's halt, since the full prediction runs out of
-memory over that many ticks. The
+the same record there. (Versions 3.1 to 3.3 compared those 21 only by their first fault.)
+One program that does halt, a chime of 15.65\,s, 391 million ticks at 25\,MHz, runs alone:
+its bundle keeps only the prediction's halt, since the full prediction runs out of memory
+over that many ticks. The
 build uses 15{,}603 of 23{,}040 LUTs, 5{,}263 flip-flops and 3 of 56 block RAMs, and routes
 to 51.0\,MHz against the 25\,MHz it runs at, with the clock on the global network to every
 one of its sinks. Earlier builds clocked the half-tick sampler's falling-edge register
@@ -1110,7 +1125,9 @@ program is judged by the netlist itself, simulated gate by gate beside it, by th
 own waveform, and by a reference model proved equal to the netlist on every input sequence
 (by 1-induction, with an exhaustive search showing that exactly one board is valid). One
 net of the layout is driven by nothing, and the published files do not decide its value,
-which changes four bytes of one reply; both builds are held to every check.
+which changes four bytes of one reply; both builds are held to every check. On the FPGA
+bench the Pico plays the puzzle's tester: on both builds, 113 input sequences give every
+byte and success flag the model gives, and each build shows its own value of that net.
 
 \begin{figure}[t]
 \centering
@@ -1159,7 +1176,8 @@ low: the chip is the bus's master, and I2C lets a master pause its clock.
 Since then the OLED Pong with its I2C burst writer, the DOOM console's sound player and
 nine more protocols have been added,
 from an XY2-100 laser-scanner link in four cooperating contexts
-to a FlexRay frame with both of its CRCs computed on the chip. The hardware has changed
+to a FlexRay frame with both of its CRCs computed on the chip, and on 4 December 2026 the
+puzzle chip above. The hardware has changed
 since, for the reset, the electrical rules and power, but has gained only one capability:
 version 3.1's span, for a Modbus device with its whole data model, and every earlier
 program runs on it unchanged.
@@ -1354,7 +1372,7 @@ event with an absolute deadline, checked when it is queued and either applied on
 tick or refused, and that property is proved for every program on RTL equivalent to the
 signed-off netlist. The fixed-slot barrel makes a program's timing its own, so
 static certificates compose and the chip can measure the margin they predict. On that
-base, protocols are programs: ninety of them, eight drawn at random from a public pool
+base, protocols are programs: ninety-one of them, eight drawn at random from a public pool
 by a sealed draw, written for a 130\,nm design that fits in $8\times4$ Tiny Tapeout tiles
 and, in gate-level simulation of its signed-off layout, uses 2.15\,mW to send a UART. Everything described here,
 RTL, firmware, tools, proofs and the flow configuration, is open source, apart from the

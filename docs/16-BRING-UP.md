@@ -414,7 +414,9 @@ with the same 94 of 94, twice. In those runs stage 5 compared 22 bundles only by
 fault: 21 programs with no prediction the board could hold, and the bench program `eth_trx`.
 On 3 December version 3.4 passed every stage twice with the 21 bundled as `replay`, and
 `replay_check.py` found every one of them equal to the model, so all 90 programs matched it
-([the run](../fpga/tangprimer25k/README.md#result-2026-12-03-version-34)). The same bench also runs programs against real
+([the run](../fpga/tangprimer25k/README.md#earlier-result-2026-12-03-version-34)). On 4 December, with
+firmware 91 added and three programs changed, it passed every stage again and all 91 matched
+([the run](../fpga/tangprimer25k/README.md#result-2026-12-04-version-34-firmware-91)). The same bench also runs programs against real
 equipment: 10BASE-T Ethernet with a laptop in both directions, answering its ARP requests
 and pings; Arm SWD reading the debug ports of an RP2040; and a USB keyboard that the laptop
 enumerates and that types a line into it, six times out of six. The README there has these

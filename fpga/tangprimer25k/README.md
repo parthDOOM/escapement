@@ -11,7 +11,36 @@ so the script runs unchanged.
 | Chip | Sipeed Tang Primer 25K Dock (GW5A-LV25MG121NC1/I0), loaded over its onboard USB debugger |
 | Build | `fpga/escapement_board.v` with `ESC_NO_CG` and `fpga/escapement_sram_fpga.v`, as in `fpga/README.md` |
 
-## Result, 2026-12-03 (version 3.4)
+## Result, 2026-12-04 (version 3.4, firmware 91)
+
+The same version 3.4 bitstream as on 3 December (`chip.fs` sha256 `fb1d4f11…`; since `27b6e49`
+the RTL has changed only in comments and in assertions that exist for the proofs alone, and
+an unused layout-art module was removed), now with the programs as they are: firmware 91, the
+puzzle chip, is new, and `i2c_ctrl`, `spi_target` and `mbus_slave` changed after the
+3 December run. The 95 bundles were built on 4 December with `build.sh bundles`' commands on
+the laptop's own Python (`bundles.MANIFEST`; its "sw/firmware modified" is two test files, no
+firmware and no bundle tool). The commit it names predates this branch's rebase onto the
+review of version 3.4, and every program assembles to the same image here.
+
+| Step | Result | Evidence |
+| --- | --- | --- |
+| wiring (`pinid.fs`) | PASS: all 26 signals on the expected GPIOs | `results/2026-12-04/pinid.txt` |
+| bring-up, stages 0 to 4 | PASS: clock and reset, host link, memories, pins; chip clock 24.98 MHz | `results/2026-12-04/bringup.log` |
+| 5 firmware | PASS: 73 of 95 bundles match the model's digest on the board, `puzzle_chip` among them; 21 are within their certificates and recorded; `eth_trx`, a bench program bundled without a prediction, runs without a fault within its certificate | same, and `proof-raw.json` |
+| replay check | PASS: all 21 recorded programs match the model at the point where the chip stopped | `results/2026-12-04/replay.log` |
+| `westminster` | PASS: it halts with the model's digest, `0x6531100e`, and lead 57, its certificate's bound | `results/2026-12-04/westminster.log` |
+| the puzzle chip | PASS: on both images, 113 sequences played into the chip and every reading as the model says; the control told apart in 42 of 42; leads 1 and 1, the certificates' bounds | `results/2026-12-04/puzzle.log`, `puzzle-judge.log` ([below](#the-puzzle-chip)) |
+
+So on version 3.4 all 91 of the library's programs match the model and stay within their
+certificates: 69 by their digest on the board, `puzzle_chip` among them with its inputs idle,
+21 by replay, and `westminster` by its digest. The other four of the 73 digest matches are
+bench programs. The first load of the bitstream left the chip's outputs low while it was held
+in reset, and bring-up stopped at stage 1 (`bringup-1.log`); loaded again, it passed, and the
+cause of the first failure is not known (`RUNLOG.md`). The refusal and learning benches,
+Pong and DOOM were not rerun: their latest runs are those of 3 December, below, on the same
+bitstream.
+
+## Earlier result, 2026-12-03 (version 3.4)
 
 Version 3.4 is version 3.3 with two fixes, each found by a proof against the specification: a
 receive that ended just after a word was written lost that word (D-80, one more flip-flop),
@@ -311,10 +340,12 @@ input. `chip-pnr.log` is the place-and-route log of that bitstream.
 | `swdjudge.py` | the SWD bench judged by an outside analyser and sigrok's `swd` decoder (runs on Windows; sigrok-cli in WSL) |
 | `heldoutbench.py`, `heldoutjudge.py`, `test_heldoutbench.py` | the held-out round's programs on the bench (below): the Pico W's side, including an M-Bus master; the judge of the two-channel analyser's captures (Windows, with sigrok-cli in WSL); and their tests against the simulated chip and on captures made from the ISS |
 | `usbbench.py`, `test_usbbench.py` | the USB keyboard bench (`usb_hid` at 24 MHz on a laptop's USB port, below) and its test through the bare Pico against the USB host model |
+| `puzzle_bundles.py`, `puzzlebench.py`, `test_puzzlebench.py` | the puzzle chip's bench (The puzzle chip, below): its two images, 113 sequences and the model's expectations, built into `build/puzzle/`; the Pico plays them into the chip and judges every reading, the laptop judges them again from the model; its test on the simulated chip, with a control for each check |
 | `late_bundles.py`, `refuse_owner.asm`, `latebench.py`, `test_latebench.py` | the refusal bench (The chip refuses, below): two programs escert refutes, built into `build/refused/`, run on the chip and checked against the model, with the pins and the tripwires; its test on the simulated chip |
 | `learnhost.py`, `learnbench.py`, `test_learnbench.py` | the learning bench (Learned on the bench, below): the laptop's steps, the Pico's steps, and the whole loop on the simulated chip |
 | `bench.ps1` | Windows helper: build, deploy, load, run (the Dock's USB goes to WSL with usbipd-win) |
 | `hierarchy.sh`, `hierarchy.py` | block-level LUT, flip-flop and bus counts of the FPGA build |
+| `results/2026-12-04/` | version 3.4 with firmware 91, the day's runs in order in `RUNLOG.md`: the wiring check (`pinid.txt`), the bring-up that stopped at stage 1 (`bringup-1.log`) and the one that passed (`bringup.log`, with `proof-raw.json` as the board wrote it and `proof.json` with the replay verdicts), the replay check (`replay.log`), `westminster` (`westminster.log`, `proof-westminster.json`), the puzzle chip (`puzzle.log`, the Pico's console with every observation; `puzzle-judge.log`, the laptop's judgement), the deploy and bitstream loads, and the three MANIFESTs |
 | `results/2026-12-03/` | version 3.4, the day's runs in order in `RUNLOG.md`: the wiring check (`pinid.txt`), two bring-up runs (`bringup.log`, the second, with `proof-raw.json` as the board wrote it and `proof.json` with the replay verdicts; `bringup-1.log` and `proof-1.json`), the replay checks of both (`replay.log`, `replay-1.log`), `westminster` (`westminster.log`), the refusal bench (`late.log`), the learning bench (`learn.log` and `learn/`), OLED Pong (`oled-pong.log`), the DOOM console (`doom-console.txt`), the deploy and bitstream loads, the three MANIFESTs, the place-and-route log, the clock skew report and the block hierarchy (`hierarchy.json`) |
 | `results/2026-11-29/` | version 3.3: two bring-up runs (`bringup.log`, the second, with its telemetry `proof.json`; `bringup-1.log`), `westminster` (`westminster.log`), the refusal bench (`late.log`) and the learning bench (`learn.log` and `learn/`), the bitstream's and bundles' MANIFESTs, the place-and-route log, the clock skew report and the block hierarchy (`hierarchy.json`) |
 | `results/2026-11-27/` | version 3.2: the refusal bench (`late.log`) and the learning bench (`learn.log` and `learn/`, as on 24 November), on the bitstream of 26 November (`chip.MANIFEST`) |
@@ -835,6 +866,47 @@ plays it through the speakers.
 **Order.** Load the chip's bitstream into the Dock first (`.\bench.ps1 load chip`), then
 start the Pico. Handling the boards can lose the bitstream, which lives in the FPGA's
 configuration RAM; the Pico then reads a STATUS of 0x00 and stops before the game starts.
+
+## The puzzle chip
+
+Firmware 91 makes the chip behave as the chip of Jane Street's 2026 ASIC reverse-engineering
+puzzle ([the puzzle chip](../../docs/26-PUZZLE-CHIP.md)): a Star Battle board goes in one cell
+per clock, and a 16-byte reply and a success flag come out. Stage 5 runs it like any program,
+with its inputs idle, so it shows the image and the certificate, not the behaviour. Here the
+Pico plays the puzzle's tester instead (`puzzlebench.py`, `.\bench.ps1 puzzle`): it drives the
+puzzle chip's clock, reset, enable and data bit on bank B inputs 0 to 3 (`ui_in[3]` to
+`ui_in[6]`), and reads the byte on `uio[7:0]` and success on bank B output 4 (`uo_out[7]`)
+just before every rising edge.
+
+`puzzle_bundles.py` builds two images, one for each value of the net the puzzle's layout
+leaves undriven (`net_589`, which changes only the reply to a board whose stars touch), and
+113 input sequences: the 17 the simulator's tests use (the solution, every reply, gaps, short
+and long frames, resets mid-frame and mid-reply, random activity) and 96 more from
+`test/puzzle/stimuli.py` (near misses, boards whose counts are right but whose stars touch,
+random boards, raw activity). With each sequence goes what the reference model
+(`sw/escmodels/starchip.py`, proved equal to the netlist recovered from the puzzle's layout)
+says the chip shows before each rising edge. The sequences run back to back after one START,
+each after two periods of reset.
+
+| Check | Result, 4 December 2026 |
+| --- | --- |
+| every reading as the model says | 113 of 113 sequences (18,960 clock periods) on each image |
+| the control: on each sequence whose reply `net_589` changes, the chip shows its own image's value, not the other | 42 of 42 on each image |
+| no context faulted; each context's smallest lead at or above its certificate's bound; the proof tripwires clear | leads 1 and 1 (bounds 1 and 1), tripwires clear |
+| the clock as played no faster than the firmware's rating, or the run proves nothing | shortest period 415 us, low 169 us, high 237 us (rated 9.92, 2.60 and 0.80 us) |
+| judged again on the laptop: `puzzle_bundles.py judge` runs the model itself from the sequences and reads the observations from the console | 226 of 226 runs equal to the model; the control in 84 of 84 |
+
+The Pico, in MicroPython, plays the clock at about 2.4 kHz, so this bench shows the behaviour,
+not the rated speed: the firmware's rating, a period down to 9.92 us (about 100 kHz), is
+checked in simulation at every alignment with its poll loop, one tick past each limit failing
+(`sw/tests/test_puzzle_chip.py`). The laptop's judge first failed on this run: it paired
+observations with sequences by name, and names repeat in the set. It now pairs them by order
+and requires the names to agree (`test_puzzlebench.py` covers both), and on the same console
+it passes. The observations are printed, not stored: the Pico's flash holds the puzzle's
+files only once the bundles are cleared (`results/2026-12-04/RUNLOG.md`).
+
+    python fpga\tangprimer25k\puzzle_bundles.py fpga\tangprimer25k\build\puzzle
+    .\bench.ps1 puzzle            # copies them, runs the bench, keeps its console, judges it again
 
 ## The chip refuses
 

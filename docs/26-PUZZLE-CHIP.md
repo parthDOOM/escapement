@@ -47,8 +47,9 @@ touching reply's text: with 0 the reply is `TWO"NOT TOUCH`, with 1 it is `TWO NO
 followed by the bytes `0x02` and `0x10` (bytes 3, 12, 13 and 14 differ). Nothing else
 depends on it. The layout leaves `net_589` undriven, and the published files do not decide
 its value: the puzzle's waveform never reaches the touching reply, so it passes with either.
-The firmware's default build takes 0, the value our fit of that waveform chose, and the
-build with `.equ puzzle_chip.FLOAT, 1` takes 1. Both builds are held to every check below.
+The firmware's default build takes 0, the value our solution's netlist happened to keep when
+the waveform could not decide it, and the build with `.equ puzzle_chip.FLOAT, 1` takes 1.
+Both builds are held to every check below.
 
 ## How the program works
 
@@ -76,8 +77,8 @@ and a low phase down to 65 ticks (`CLK_PERIOD`, `CLK_HIGH`, `CLK_LOW` in the pro
 low phase is also the setup time of `enable` and `I`, and the time a low `rst_n` takes to
 clear `O` and `success`. Each limit holds at every one of the 20 alignments of the clock with
 the checker's poll loop, on the solution, a full board, a reset during the reply and a
-reset one edge long, and one tick past each limit some alignment misses the model, so the numbers are the
-bound and not a margin below it.
+reset one edge long, and one tick past each limit some alignment misses the model, so the
+numbers are the bound and not a margin below it.
 
 Both contexts are certified: `escert` answers CHECKED for each, with a lead of at least one
 tick (context 0: 55 event sites, 16,492 states; context 1: one). The program is 148 words
@@ -92,7 +93,7 @@ and uses 201 tape words.
 | Firmware against the netlist | The same sequences against the recovered netlist itself, simulated gate by gate, for both `net_589` values | The netlist with the other `net_589` value must differ on a touching board |
 | Firmware against the puzzle's waveform | `example_inputs.vcd`, every event time-scaled to the emulated clock, judged by the outputs the waveform itself records (it shows `TRY AGAIN` twice) | A build whose reply has a changed byte must differ |
 | Timing | The rated limits at every alignment | One tick past each limit must fail |
-| Co-simulation | The program on the RTL against the ISS, commit by commit, with the solution sent at the rated clock and the model judging the pins | The RTL mutation campaign: faults planted in the RTL must make some test fail, this case among them |
+| Co-simulation | The program on the RTL against the ISS, commit by commit, with the solution sent at the rated clock and the model judging the pins | The pin check is the model and driver of the row "Firmware against the model", whose control must fail there; the lockstep comparison is the one the RTL mutation campaign holds to its planted faults on its 47 bus-model cases, which do not include this one (every case there costs every mutant its time) |
 | Certificate | Every event ahead of its deadline, for any input | The firmware mutants: of the timing bugs planted in the program, none that can fault may be certified |
 
 **The proof that the model is the netlist.** `test/puzzle/starchip_ref.v` restates the chip as
@@ -124,7 +125,18 @@ judges judge without failing. CI runs this, the tests that need the files and
 (PENDING-CI: the first run's times; about 7 seconds, 36 seconds and 4.5 minutes on the
 laptop).
 
-**On the FPGA bench:** PENDING-BENCH.
+**On the FPGA bench** (4 December 2026, version 3.4; [the bench](../fpga/tangprimer25k/README.md#the-puzzle-chip)).
+The bring-up's stage 5 runs the program as it runs every other, with its inputs idle: its
+digest is the model's, and both contexts' smallest leads are 1, their certificates' bound.
+Then the Pico plays the puzzle's tester (`fpga/tangprimer25k/puzzlebench.py`): it drives
+`clk`, `rst_n`, `enable` and `I`, and reads `O` and `success` just before every rising edge.
+On both builds, the 113 sequences (the 17 of the tests above and 96 from
+`test/puzzle/stimuli.py`, 18,960 clock periods) show every reading the reference model gives.
+The control holds: on each of the 42 sequences whose reply `net_589` changes, each build
+shows its own value and not the other's. The laptop judges the readings again, running the
+model itself, and finds all 226 runs equal. The Pico plays the clock at about 2.4 kHz, so the
+bench shows the behaviour; the rated clock of about 100 kHz is the simulation's to check, as
+above.
 
 ## Rerunning it
 

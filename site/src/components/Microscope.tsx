@@ -93,7 +93,7 @@ export default function Microscope() {
       <figcaption>
         {d ? <>{d.lanes} copies of the chip at once, simulated gate by gate on the netlist read back from the
           layout, for {d.cycles.toLocaleString("en")} clock cycles, every one of its {d.cells.length.toLocaleString("en")} flip-flops
-          and latches compared with the first copy's. Each copy but the first changes one bit of one
+          and latches compared with the first copy's. {4 * d.per_ctx} of the copies each change one bit of one
           context's program ({d.per_ctx} copies a context), and only where the host's reload rules allow, which is
           the non-interference proof's scope. A cell takes the colour of every context whose changes ever reached
           it. The cells a context keeps to itself are scattered across the die among everyone else's: the four

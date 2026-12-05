@@ -88,7 +88,7 @@ export default function App() {
                 {film && <a className="icon-btn" href="#film">Watch the film ({filmTime(film.duration)})</a>}
               </div>
               <p className="hero-hw"><a href={asset("fpga/")}>Runs on hardware: on an FPGA, driven by a Pico W, version
-                3.4 runs all 90 programs given to it (PENDING-BENCH: the 91st), each matching the model and its certificate, refuses a late edge where its
+                3.4 runs all 91 programs, each matching the model and its certificate, plays the puzzle chip as the puzzle's tester would, refuses a late edge where its
                 certificate said, learns a remote's protocol from its own capture of the remote's recorded frames, and
                 plays DOOM on an OLED with the Pico as its host; version 3.1 answers a laptop's ping and types into it as a
                 USB keyboard →</a></p>

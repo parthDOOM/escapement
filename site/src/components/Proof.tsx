@@ -27,6 +27,7 @@ const P: [string, string, string, string, string][] = [
   ["X1–X10", "The host link does what the protocol says", "The host interface equals a model of the host protocol, written from the protocol document alone, at every point the chip or the host observes: MISO wherever the host may sample it, every strobe, every mailbox, tape and program write, and the configuration.", "unbounded, k-induction", "pins"],
   ["TW", "Tripwires never fire", "Twelve proved properties are also built into the chip as sticky flags; the bank of flags stays zero in every reachable state.", "unbounded, k-induction", "silicon"],
   ["≡", "Netlist equals RTL", "The routed netlist is sequentially equivalent to the RTL for every input sequence after reset.", "ABC dprove in two steps, about 6 minutes", "silicon"],
+  ["≡ GDS", "The layout reads back as the netlist", "The submitted GDS, read back with every cell known by its shapes rather than its name, matches the sign-off netlist cell for cell and net for net, and is itself proved equal to the RTL; a deleted via and a drawn short are each caught.", "KLayout extraction, then ABC dprove", "silicon"],
 ];
 const KINDS = ["all", "time", "instructions", "pins", "memory", "power", "silicon"];
 
