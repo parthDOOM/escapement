@@ -56,6 +56,7 @@ module esc_mon_ref (
     output wire [3:0]  late,
     output wire [3:0]  viol,
     output wire        eval,
+    output wire        take,    // the record is taken at this edge
 
     // 7.8 / 6.7 "Reads": what GETM sel 0, 1, 2 return to the owner during this cycle.
     output wire [31:0] rd0,
@@ -127,6 +128,9 @@ module esc_mon_ref (
     wire        w_clr  = wb[31];
     wire [15:0] w_max  = wb[15:0];
 
+    // Step 3's record is taken at this edge (see the clear rule below)
+    assign take = eval & ~rv & (viol != 4'b0) & ~(wr & w_clr);
+
     integer j;
     always @(posedge clk) begin
         // "prev follows psync at every edge, stop edges included." At start: "prev is
@@ -165,7 +169,10 @@ module esc_mon_ref (
                 // record takes the lowest-numbered such rule: valid = 1, rule, late (1
                 // for a late violation), tick = now during cycle t, and interval = that
                 // rule's cnt during cycle t."
-                if (!rv && viol != 4'b0) begin
+                // A clear at this edge leaves the record not valid (below), and 6.7 "Reads":
+                // "The tick is that of the last record taken since reset ... valid now or
+                // not: start and clear do not change it." So none is taken at a clear edge.
+                if (take) begin
                     rv    <= 1'b1;
                     rrule <= low;
                     rlate <= late[low];

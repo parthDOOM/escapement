@@ -59,6 +59,8 @@
 #                rule 0, a clear losing to a violation at its edge, GETM's valid and late
 #                bits swapped  esc_mon.sby kind (m12-clear: bmc, since it needs a record and
 #                a second violation at a clear's edge, deeper than kind's base case)
+#   m13-tick     M13: a record taken at a clear's edge, which moves GETM 2's tick (3.4
+#                review)  esc_mon.sby bmc (a record, a clear, then a clear meeting a violation)
 #   m-own-read   v3: GETM 0/1 read the monitor for any context                esc_ni_ind.sby kind (scored on the induction failure, below)
 #   m-own-mon    v3: a MON of another context than the monitor's owner completes  split_bmc.py, depth 12
 #   ni-units     3.4 (D-81): the unit NI proof without its claim assumption    esc_ni_units.sby tooth (scored on the induction failure, as m-own-read)
@@ -124,7 +126,9 @@ tooth() {
   # the step and the assertion that failed: a tooth must fail on an assertion, not on an error
   local step why
   step=$(grep -oE 'Checking assertions in step [0-9]+|failed in frame [0-9]+|Output [0-9]+ of miter .* was asserted in frame [0-9]+' "$d/sby.log" | tail -1 | grep -oE '[0-9]+$')
-  why=$(grep -oE 'Assert failed in [^ ]+ [^ ]+' "$d/sby.log" | head -1)
+  # (a FAIL is the base case's or the bounded check's counterexample: in a prove task a failed
+  # induction step logs its own assertion, often first, which is not the one the bug broke)
+  why=$(grep -v '\.induction: ' "$d/sby.log" | grep -oE 'Assert failed in [^ ]+ [^ ]+' | head -1)
   if [[ "$done" == "DONE (FAIL"* && -n "$why$step" ]]; then
     why="step ${step:-?}, ${why:-a failed assertion}"
     printf "BITES   %-10s %s in %ss: %s\n" "$name" "$done" $(( $(date +%s) - s )) "$why"
@@ -206,6 +210,7 @@ tooth m11-late  esc_mon.v 's/if ((early\[g\] | late\[g\]) \&\& nv\[g\]/if (early
 tooth m12-ivl   esc_mon.v 's/v_rule, cnt\[v_rule\]})/v_rule, cnt[0]})/' 'v_rule, cnt\[0\]})' esc_mon.sby kind 600
 tooth m12-clear esc_mon.v 's/if (start || clr) rec_v <= 1.b0;/if (start || (clr \&\& !any_v)) rec_v <= 1'"'"'b0;/' 'clr && !any_v)) rec_v' esc_mon.sby bmc 1800
 tooth m13-read  esc_mon.v 's/assign rec = {rec_v, rec_late,/assign rec = {rec_late, rec_v,/' 'assign rec = {rec_late, rec_v,' esc_mon.sby kind 600
+tooth m13-tick  esc_mon.v 's/assign rec_load = ~(start | clr) \& any_v/assign rec_load = ~start \& any_v/' 'assign rec_load = ~start & any_v' esc_mon.sby bmc 1800
 tooth p-guard   esc_core.v 's/cm_wait & cm_sel\[gk\] & ~(wr_hit\[gk\] | wq0\[gk\] | wq1\[gk\]);/cm_wait \& cm_sel[gk] \& ~(wr_hit[gk] | wq0[gk]);/' 'cm_sel\[gk\] & ~(wr_hit\[gk\] | wq0\[gk\]);' esc_core.sby park_bmc 3600
 tooth e-stage   esc_core.v 's/if (p1v) nq_e <= own(sq + 2.d2, pair_on);/if (p2v) nq_e <= own(sq + 2'"'"'d2, pair_on);/' 'if (p2v) nq_e <= own' esc_core.sby ahead 3600
 # M: the two lines where the core hands the bus monitor its run and keeps the record's tick

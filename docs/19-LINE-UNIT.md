@@ -270,7 +270,7 @@ ctx 1: CHECKED, min_lead >= inf (0 event sites, 16 states)
 How it models the line unit: the zone also tracks the job's end tick, the tick the
 receiver was armed and the end tick `GETL` returned. The unit is idle, armed (a
 reception may be under way, its end an input), running a job the program started
-(CONFIG ends at c + 9, CRC at c + nb, a packet after its deadline) or unknown. `GETL`
+(CONFIG ends at c + 9, or c + 17 with `ext`, CRC at c + nb, a packet after its deadline) or unknown. `GETL`
 completes in the first slot after the job ends, one slot later after a reception, whose
 last tape word is written after its end. The owner's tape accesses wait on the unit's
 own. Tape words that no `STT` can write and no receive buffer covers are read as

@@ -13,6 +13,7 @@
  * cycle, the word stays pending and its page, address and data hold still. The grant is
  * modelled exactly as project.v forms it, `imem_wpend & (core_imem_free | ~running)`,
  * with the core's free-slot flag left free (esc_top.sby and esc_core.sby cover that side).
+ * 3.1 adds ctx_span, which the core assumes stable likewise.
  * SPDX-License-Identifier: Apache-2.0
  */
 `default_nettype none

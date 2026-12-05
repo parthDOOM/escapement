@@ -476,9 +476,9 @@ Mode CFG, last job CONFIG. The LU reads `T[a]` in cycle c, `T[a+1]` in cycle c+4
 E_(c+17) instead:
 
 1. If the new W0 has `tx_pins` and `d`, or with `diff` `n`, is not a logical pin the owner
-   owns (§5), or `diff` and `d == n`, the owner faults ADMIT/OWNER at E_(c+9). Otherwise,
-   if the configuration is invalid, it faults ADMIT/CONFIG there. A fault leaves the LU
-   unconfigured (§8).
+   owns (§5), or `diff` and `d == n`, the owner faults ADMIT/OWNER at the completion edge,
+   E_(c+9) or E_(c+17). Otherwise, if the configuration is invalid, it faults ADMIT/CONFIG
+   there. A fault leaves the LU unconfigured (§8).
 2. Otherwise the new configuration takes effect. Pins claimed before and not claimed now
    are released (`oe <= 0`); the claimed pins are set to the idle state; `crc` = the new
    start value; cause OK, count 0; `e` = the completion edge (c + 9 or c + 17); mode IDLE.

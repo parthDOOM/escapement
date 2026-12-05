@@ -960,8 +960,9 @@ module esc_isa_check (
   wire [31:0] x_r3 = (e_ldt && q_rd == 2'd3) ? tape_rdata : e_r3;
 
   always @(`ISA_AT) if (f_past && rst_n && q_chk) begin
-    // the outcome: WAIT only for a WAITT not reached or a HALT whose conditions fail; an
-    // ILLEGAL word of any opcode (wait-class included) is FAULT
+    // the outcome: WAIT only for a WAITT not reached, a HALT whose conditions fail, an event
+    // instruction meeting a full FIFO (or a SEND an engaged line unit), and tier 4's waits
+    // (d_t4wait); an ILLEGAL word of any opcode (wait-class included) is FAULT
     isa_out:      assert (dbg_commit_outcome == x_out);
     isa_state:    assert (post_state == x_state);
     isa_pc:       assert (post_pc == e_pc);

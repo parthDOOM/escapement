@@ -138,7 +138,9 @@ module esc_ni_env (
   // the exclusions: j's own words use neither the capture unit, nor the line unit, nor (v3)
   // the bus timing monitor's MON. Both units belong to their first user in a run, a race
   // the other contexts' timing decides. GETM stays in: j owns neither unit, so every GETM
-  // must read 0 (0-2 the monitor, 3/4 the line unit) whatever the owners do.
+  // must read 0 (0-2 the monitor, 3/4 the line unit) whatever the owners do. (3.4,
+  // ESC_NI_UNITS: with u_line or u_mon, j may use that unit, which no other context claims;
+  // ni_ok_insn below.)
   always @(*) if (fj_a) assume (ni_ok_insn(rd_a));
 
   reg init = 1'b1;

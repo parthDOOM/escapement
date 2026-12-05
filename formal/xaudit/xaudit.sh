@@ -4,7 +4,7 @@
 # which leaves every mutant in test/mutation/run_mutants.py's EXCLUDED undecided in 30 min).
 #
 #   formal/xaudit/xaudit.sh UNIT MUTANT_ID [TIMEOUT_S] [MODE]      one result line
-#     UNIT       line host host_stale core core_dbgctx cap mon ctx (formal/xaudit/mkmiter.py)
+#     UNIT       line line3 host host_stale core core_dbgctx cap mon ctx (formal/xaudit/mkmiter.py)
 #     MUTANT_ID  a generated mutant's id, `none` (sanity: PROVED), or file=PATH (a canary)
 #     MODE       scorr (default): scorr -c, the proof used for line, host, host_stale, cap, mon, ctx;
 #                lscorr: fold, scorr -l, scorr, with every register initialised to 0 (XM_ZINIT=1,

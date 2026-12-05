@@ -134,7 +134,7 @@ module esc_mon #(
   wire [7:0]  f_fe, f_te;
   wire [63:0] f_mn, f_mx, f_cnt;
   wire [31:0] f_nv, f_rtick, f_rd0, f_rd1, f_rd2;
-  wire        f_rv, f_rlate, f_eval;
+  wire        f_rv, f_rlate, f_eval, f_take;
   wire [1:0]  f_rrule;
   wire [15:0] f_rint;
   wire [12:0] f_rise, f_fall;
@@ -145,8 +145,14 @@ module esc_mon #(
       .mx(f_mx), .armed(f_armed), .cnt(f_cnt), .nv(f_nv), .rv(f_rv), .rrule(f_rrule),
       .rlate(f_rlate), .rtick(f_rtick), .rint(f_rint), .rise(f_rise), .fall(f_fall),
       .from_e(f_from), .to_e(f_to), .early(f_early), .late(f_late), .viol(f_viol),
-      .eval(f_eval), .rd0(f_rd0), .rd1(f_rd1), .rd2(f_rd2));
+      .eval(f_eval), .take(f_take), .rd0(f_rd0), .rd1(f_rd1), .rd2(f_rd2));
   wire f_on = rst_n && f_st;                     // compared from the first start on
+  reg f_tk;                                      // the model has taken a record since then
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) f_tk <= 1'b0; else if (f_st && f_take) f_tk <= 1'b1;
+  // f_tk is set only after a start: without this, k-induction starts from f_tk with no start
+  // and a stale tick, which the first start then exposes to M13
+  always @(*) if (rst_n) assert (!f_tk || f_st);
   // M8 edges: prev is psync of the cycle before, at every edge (stop edges and edges
   // outside a run included), so the rises and falls are the spec's
   always @(*) if (f_on) assert (prev == f_prev && rise[12:0] == f_rise && fall[12:0] == f_fall);
@@ -294,6 +300,9 @@ module esc_mon #(
     if (!rsel) assert (rdata == f_rd0);
     else if (rec_v) assert (rdata == f_rd1);
     else assert (rdata[31] == 1'b0);
+  // and sel 2, the core's copy of the tick: the last record's, valid or not (a start or a
+  // clear leaves it, and a clear at the edge of a violation takes no record)
+    if (f_tk) assert (f_tick == f_rd2);
   end
   always @(posedge clk) if (f_pv) begin
     cover (rec_v && rec_late);

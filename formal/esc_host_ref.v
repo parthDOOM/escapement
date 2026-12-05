@@ -195,6 +195,7 @@ module esc_host_ref #(
     reg [31:0] wout;         // word being sent (MISO)
     reg       wout_def;
     reg [3:0] cfg_n;         // WRITE_CFG bytes received this frame (saturates at 15)
+    reg       wcfg_ref;      // this WRITE_CFG frame was refused at its command byte (M5)
 
     wire       byte_end = rise && (nbit == 3'd7);
     wire [7:0] b        = {shin, bitv};
@@ -286,7 +287,7 @@ module esc_host_ref #(
             shin <= 7'd0; nbit <= 3'd0; nbyte <= 5'd0; cmd <= C_NONE; ign <= 1'b0;
             ign_x <= 1'b0;
             sh_out <= 8'd0; sh_dm <= 8'd0; arg <= 8'd0; wacc <= 32'd0; wph <= 2'd0;
-            wout <= 32'd0; wout_def <= 1'b0; cfg_n <= 4'd0;
+            wout <= 32'd0; wout_def <= 1'b0; cfg_n <= 4'd0; wcfg_ref <= 1'b0;
             page <= 2'd0; addr <= 8'd0; addr_def <= 1'b0;
             live_wait <= 1'b0; lw_addr <= 10'd0; lw_data <= 32'd0; lw_def <= 1'b0;
             rd_tape <= 1'b0; raddr <= 8'd0; rq <= 1'b0; rfly <= 1'b0; rhave <= 1'b0;
@@ -347,18 +348,14 @@ module esc_host_ref #(
                 // "Raising CS_n ends the frame at any point; a partial word is discarded."
                 nbit <= 3'd0; nbyte <= 5'd0; ign <= 1'b0; ign_x <= 1'b0; wph <= 2'd0;
                 rq <= 1'b0; rhave <= 1'b0; rd_bad <= 1'b0;
-                // WRITE_CFG frame lengths: "9, 13, 14 or 15 bytes"; "a 9-byte frame leaves
-                // them unchanged", "a shorter frame leaves it unchanged". Other lengths are
-                // not defined: the groups they reach become undefined. (M5: a WRITE_CFG
-                // during a run is refused at its command byte and writes nothing.)
-                if (cmd == C_WCFG && !ign && cs2 && !cs3) begin
-                    if (cfg_n >= 4'd1 && cfg_n <= 4'd8)   cdef[0] <= 1'b0;
-                    if (cfg_n >= 4'd9)                     cdef[0] <= 1'b1;
-                    if (cfg_n >= 4'd10 && cfg_n <= 4'd12) cdef[1] <= 1'b0;
-                    if (cfg_n >= 4'd13)                    cdef[1] <= 1'b1;
-                    if (cfg_n >= 4'd14)                    cdef[2] <= 1'b1;
-                    if (cfg_n >= 4'd15)                    cdef[3] <= 1'b1;
-                end
+                // WRITE_CFG frame lengths: "Each byte is stored as it arrives, so a frame of
+                // another length writes the bytes it delivers and leaves the rest" (the bytes
+                // are stored below as they end). So every group keeps its definedness: bytes
+                // 10-15 have reset values, and bytes 1-9, which have none, are defined once a
+                // frame has delivered all nine. "during a run: host error at the command byte,
+                // nothing written" (M5): such a frame defines nothing.
+                if (cmd == C_WCFG && !ign && !wcfg_ref && cs2 && !cs3 && cfg_n >= 4'd9)
+                    cdef[0] <= 1'b1;
                 if (cs2 && !cs3) cmd <= C_NONE;   // frame over
                 cfg_n <= 4'd0;
                 // the status byte, the first response byte of every frame (M1: as it is in
@@ -399,10 +396,12 @@ module esc_host_ref #(
                         C_CLRE:
                             // "Clears host error"
                             begin host_err <= 1'b0; host_err_def <= 1'b1; end
-                        C_WCFG, C_WTAPE:
+                        C_WCFG, C_WTAPE: begin
                             // M5: "only while stopped" -- refused (host error) at the command
                             // byte during a run, as WRITE_TAPE's "else host error and no write"
                             if (running) host_err <= 1'b1;
+                            wcfg_ref <= running;
+                        end
                         default: ;
                         endcase
                     end else if (!ign) begin
@@ -568,8 +567,10 @@ module esc_host_ref #(
                             end
                         end
                         C_RDBG: begin
-                            // "{1'b0, sel[4], ctx[1:0], sel[3:0]}, dummy, 4 dummy" --
-                            // "Captured at the end of the select byte"
+                            // "{1'b0, sel[4], ctx[1:0], sel[3:0]}, dummy, 4 dummy" -- "The
+                            // select is taken at the end of the select byte and the word at the
+                            // end of the dummy byte" (H2, DBG_AT_DUMMY = 1); before 3.4 the text
+                            // said "Captured at the end of the select byte" (DBG_AT_DUMMY = 0)
                             if (n == 5'd1) begin
                                 dbg_sel <= {b[6], b[3:0]}; dbg_ctx <= b[5:4];
                                 if (DBG_AT_DUMMY == 0) dbg_cap <= 1'b1;
