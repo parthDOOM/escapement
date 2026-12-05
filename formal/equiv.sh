@@ -47,9 +47,9 @@ SRC=$ROOT/src
 RTL="$SRC/project.v $SRC/escapement_host.v $SRC/escapement_sram.v $SRC/escapement_sram_big.v $SRC/escapement_pstore.v $SRC/esc_core.v $SRC/esc_ctx.v $SRC/esc_cap.v $SRC/esc_mon.v $SRC/esc_line.v $SRC/esc_greg.v"
 # every program-store build's macro (v2: the build is project.v's STORE_MACROS; 11-12: the 512x32 and
 # 1024x32 were missing, so build 1 did not elaborate here)
-STUB="$SRC/RM_IHPSG13_1P_256x32_c2_bm_bist.v $SRC/RM_IHPSG13_1P_512x32_c2_bm_bist.v $SRC/RM_IHPSG13_1P_1024x32_c2_bm_bist.v $SRC/escapement_art.v"
+STUB="$SRC/RM_IHPSG13_1P_256x32_c2_bm_bist.v $SRC/RM_IHPSG13_1P_512x32_c2_bm_bist.v $SRC/RM_IHPSG13_1P_1024x32_c2_bm_bist.v"
 PREP='hierarchy -top tt_um_escapement; proc; flatten; expose w:rst_n_s_drv; expose -input w:rst_n_s;
-memory_map; opt_clean; delete t:escapement_art; expose -evert t:RM_IHPSG13_1P_*_c2_bm_bist; opt_clean'
+memory_map; opt_clean; expose -evert t:RM_IHPSG13_1P_*_c2_bm_bist; opt_clean'
 mkdir -p "$OUT"; OUT=$(realpath "$OUT")
 
 # cut_rtl SRC DST: DST/project.v is SRC/project.v with the synchroniser's output split in two,

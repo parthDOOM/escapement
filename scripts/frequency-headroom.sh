@@ -40,7 +40,6 @@ case "${FLOW:-ttihp27a}" in
   *) echo "FLOW must be pre or ttihp27a" >&2; exit 2 ;;
 esac
 LIB=$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib
-ART=$(ls "$REPO"/macro/escapement_art/lib/*.lib 2>/dev/null | head -n 1 || true)
 OUT=$RUN/frequency
 mkdir -p "$OUT"
 declare -A STD=([slow]=slow_1p08V_125C [typ]=typ_1p20V_25C [fast]=fast_1p32V_m40C)
@@ -64,7 +63,6 @@ for pt in "${POINTS[@]}"; do
     for m in "$REPO"/macro/RM_IHPSG13_1P_*x32_c2_bm_bist; do
       echo "read_liberty $m/$(basename "$m")_${SRAM[$c]}.lib"
     done
-    [[ -n "$ART" ]] && echo "read_liberty $ART"
     echo "read_verilog $RUN/final/nl/tt_um_escapement.nl.v"
     echo "link_design tt_um_escapement"
     echo "read_spef $RUN/final/spef/nom/tt_um_escapement.nom.spef"

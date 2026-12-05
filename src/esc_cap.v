@@ -7,8 +7,9 @@
  * Records the synchronised pin vector into the tape whenever a watched pin changes,
  * as {levels[7:0], tick[23:0]} words: the same timebase as DRIVE deadlines, so a
  * captured trace is a replayable event list after adding an offset. A 2-record
- * staging FIFO absorbs cycles in which an LDT/STT owns the tape port; if it ever
- * overflows, generation stops and `ovf`/`ovf_tick` latch (never a silent drop).
+ * staging FIFO absorbs cycles in which an LDT/STT, the line unit or a host write owns the
+ * tape port; if it ever overflows, generation stops and `ovf`/`ovf_tick` latch (never a
+ * silent drop).
  *
  * Per edge, in order (unless start or stop is at the edge): 1 drain the staged head
  * to T[ptr] when the port is free; 2 generate a record (snapshot, watched change, or
@@ -29,7 +30,7 @@ module esc_cap (
     input  wire        run,         // run flag during this cycle
     input  wire [31:0] now,
     input  wire [12:0] psync,       // synchronised physical pins during this cycle
-    input  wire        busy,        // an LDT/STT commit or a host write owns the port
+    input  wire        busy,        // an LDT/STT commit, the line unit or a host write owns the port
     input  wire        ack,         // TAPE_ACK this cycle
     input  wire [7:0]  ack_v,       //       its new rptr
     input  wire        capt_we,     // a CAPT completes at this edge

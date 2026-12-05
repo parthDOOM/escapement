@@ -17,8 +17,10 @@
 # limitations under the License.
 #
 # ---------------------------------------------------------------------------
-# Escapement PDN configuration for RM_IHPSG13_1P_256x32_c2_bm_bist on IHP
-# sg13cmos5l. SPDX-License-Identifier: Apache-2.0
+# Escapement PDN configuration for the IHP SRAM macros on sg13cmos5l: written for
+# RM_IHPSG13_1P_256x32_c2_bm_bist; the 1024x32 program store has the same Metal4 power
+# columns (same LEF x positions) and sits on the same stripe phase (src/config.json).
+# SPDX-License-Identifier: Apache-2.0
 # Written for version 1.1 (6x4 tiles) and unchanged since, through the 8x4-tile chip of
 # version 3 on.
 #

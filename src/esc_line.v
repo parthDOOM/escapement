@@ -403,7 +403,6 @@ module esc_line (
   wire [13:0] eop_count = (hunt & ~dec) ? {6'd0, kc[7:0]} : hunt ? 14'd0 : count;
   wire        rx_fin = f_viol | f_full | e_eop;
   wire        rx_lastw = f_full | ((f_viol | (e_eop & ~hunt)) & (count[4:0] != 5'd0));
-  // the word of the last stored bit, (count - 1) / 32 (count is 1..256 when it is used)
   // A word is handed over when it completes (or the packet ends with part of one): the
   // word with this edge's bit goes to nxt_q (unused while receiving) and its tape index to
   // wa_q, and buf_q starts the next word. The write in the owner's slot takes nxt_q, so a bit
@@ -418,6 +417,7 @@ module esc_line (
   wire [31:0] buf_b  = s_store ? ((buf_q & ~(32'd1 << bidx)) | ({31'd0, db} << bidx)) : buf_q;
   wire        rx_hand = live & rx_go & ((s_store & (cnt1[4:0] == 5'd0)) | (rx_fin & rx_lastw & ~rx_wt));
   wire        rx_part = live & rx_wr & prt;                    // the part word follows (v3.4)
+  // the tape index of the word holding the last stored bit, (count - 1) / 32 after this edge
   wire [13:0] n_aft  = s_store ? cnt1 : count;
   wire [8:0]  rx_wi9 = n_aft[13:5] - {8'd0, n_aft[4:0] == 5'd0};
   wire        _unused_wi = &{1'b0, rx_wi9[8]};      // count <= 8192: the index is <= 255

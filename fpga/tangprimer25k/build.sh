@@ -72,9 +72,8 @@ case $target in
   chip)
     cd "$R"
     SRC="src/project.v src/escapement_host.v src/escapement_pstore.v src/esc_core.v src/esc_ctx.v src/esc_cap.v src/esc_mon.v src/esc_line.v
-         src/esc_greg.v src/escapement_art.v fpga/escapement_sram_fpga.v fpga/escapement_board.v"
+         src/esc_greg.v fpga/escapement_sram_fpga.v fpga/escapement_board.v"
     SRC=$(echo $SRC)
-    DROP_ART="hierarchy -top escapement_board; delete tt_um_escapement/t:escapement_art"
     cp "$H/tangprimer25k.cst" "$W/chip.cst"
     # The half-tick input sampler (project.v, pin_h) is a bank of falling-edge flip-flops.
     # synth_gowin -family gw5a legalizes every flip-flop to a rising-edge clock and puts the
@@ -84,7 +83,7 @@ case $target in
     # nextpnr times the sampler's half-cycle path into the core (negedge -> posedge).
     NEG='t:$_DFF_N* t:$_DFFE_N*'
     yosys -q -l "$W/synth.log" \
-      -p "read_verilog -DESC_NO_CG $SRC; $DROP_ART; synth_gowin -family gw5a -top escapement_board -run :map_ffs;
+      -p "read_verilog -DESC_NO_CG $SRC; synth_gowin -family gw5a -top escapement_board -run :map_ffs;
           dfflegalize -cell \$_DFF_?P?_ r -cell \$_DFFE_?P?P_ r $NEG; techmap -map +/gowin/cells_map.v $NEG;
           synth_gowin -family gw5a -top escapement_board -run map_ffs: -json $W/synth.json"
     # --timing-allow-fail only because nextpnr flags hold at every block RAM address pin, even

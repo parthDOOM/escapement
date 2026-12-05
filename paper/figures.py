@@ -4,7 +4,7 @@
 
 Writes into paper/fig/:
   die.jpg        the whole die, every layer from active to Metal4 (site/tools/die_assets.py's
-                 colours), with the layout-art cell removed
+                 colours)
   die_zoom.jpg   a 48 x 30 um window of standard cells in the shared pipeline
   blocks.pdf     the block map: each 5 um bin coloured by the part of the design with the
                  most cell area in it (site/public/data/floorplan.json), macros outlined
@@ -34,8 +34,8 @@ OUT = HERE / "fig"
 
 def main(gds):
     OUT.mkdir(exist_ok=True)
-    path, die, macros = da.strip_hidden(gds)
-    m = da.Masks(path)
+    die, macros = da.macro_boxes(gds)
+    m = da.Masks(gds)
 
     w = 2000                                         # 285 dpi across the 7 in page width
     h = round(w * die.height() / die.width())

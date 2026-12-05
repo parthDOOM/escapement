@@ -1679,8 +1679,6 @@ module esc_core #(
     // PDR proves no lemmas across tasks; stated directly on f_driven, P3 and P5 must
     // rediscover the second part, and their run times swung from 6 min to over an hour.
     assert ((f_driven & ~pin_oe) == 13'd0);
-    // P6 admission: an accepted event is strictly ahead of its commit tick and of the
-    // FIFO tail, within the half-range horizon (§6.2 steps 4-5).
     // Register-level strengthening (makes P3/P5 inductive): nothing is enabled while
     // stopped; the OE register never covers an unowned pin; a faulted context's pins
     // stay released (its FIFO is empty, H3, and other contexts drive only their own
@@ -1722,6 +1720,8 @@ module esc_core #(
     // takes an unowned monitor
     assert ((mon_sel & (mon_sel - 4'd1)) == 4'd0);  // lemma-group: monown
     if (cm_ok && d_op[I_MON]) assert (mon_sel == 4'd0 || mon_sel[cctx]);  // lemma-group: monown
+    // P6 admission: an accepted event is strictly ahead of its commit tick and of the
+    // FIFO tail, within the half-range horizon (§6.2 steps 4-5).
     if (cm_ok && w_push) begin
       assert (f_ahd_now);
       if (cs_cnta != 3'd0) assert (f_ahd_tail);

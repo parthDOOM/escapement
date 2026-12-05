@@ -8,8 +8,6 @@ Writes into OUT_DIR:
   die_<z>_<x>_<y>.jpg  the composite die, as tiles of 1024 px: level 0 is one tile across,
                      each further level doubles the width, up to --max px
   die.json           die size, tile levels, macro outlines and the layer stack
-
-The layout-art cell is removed before anything is drawn.
 """
 import argparse
 import json
@@ -24,7 +22,6 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 
-HIDE = {"escapement_art"}
 TILE = 1024
 BG = (10, 12, 20)
 # (layer, datatype), key, label, colour, opacity in the composite, z and thickness in um
@@ -40,28 +37,20 @@ LAYERS = [
 ]
 
 
-def strip_hidden(gds):
-    """A copy of the GDS without instances of the hidden cells; also returns macro boxes."""
+def macro_boxes(gds):
+    """The die box and the SRAM macros' outlines."""
     ly = db.Layout()
     ly.read(gds)
     top = ly.top_cell()
     macros = []
-    for inst in list(top.each_inst()):
+    for inst in top.each_inst():
         name = inst.cell.name
-        if name in HIDE:
-            inst.delete()
-        elif name.startswith("RM_IHPSG13"):
+        if name.startswith("RM_IHPSG13"):
             b = inst.dbbox()
             macros.append({"name": inst.property("NAME") or name,
                            "box": [round(b.left, 2), round(b.bottom, 2),
                                    round(b.right, 2), round(b.top, 2)]})
-    for name in HIDE:
-        c = ly.cell(name)
-        if c is not None:
-            ly.prune_cell(c.cell_index(), -1)
-    out = os.path.join(tempfile.mkdtemp(), "die.gds")
-    ly.write(out)
-    return out, top.dbbox(), macros
+    return top.dbbox(), macros
 
 
 class Masks:
@@ -117,8 +106,8 @@ def main():
     ap.add_argument("--layer-width", type=int, default=2048)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    gds, die, macros = strip_hidden(a.gds)
-    m = Masks(gds)
+    die, macros = macro_boxes(a.gds)
+    m = Masks(a.gds)
     W, H = die.width(), die.height()
 
     lw = a.layer_width

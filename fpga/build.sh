@@ -15,15 +15,13 @@ board=${1:?board: ulx3s}
 out=fpga/build/$board
 mkdir -p "$out"
 SRC="src/project.v src/escapement_host.v src/escapement_pstore.v src/esc_core.v src/esc_ctx.v src/esc_cap.v src/esc_mon.v src/esc_line.v
-     src/esc_greg.v src/escapement_art.v fpga/escapement_sram_fpga.v fpga/escapement_board.v"
+     src/esc_greg.v fpga/escapement_sram_fpga.v fpga/escapement_board.v"
 SRC=$(echo $SRC)   # one line: a newline ends a yosys -p command
-# The layout-art macro (src/escapement_art.v) is a blackbox of metal shapes: no FPGA cell.
-DROP_ART="hierarchy -top escapement_board; delete tt_um_escapement/t:escapement_art"
 case $board in
   ulx3s)
     size=${2:-85k}
     yosys -q -l "$out/synth.log" \
-      -p "read_verilog -DESC_NO_CG $SRC; $DROP_ART; synth_ecp5 -top escapement_board -json $out/synth.json"
+      -p "read_verilog -DESC_NO_CG $SRC; synth_ecp5 -top escapement_board -json $out/synth.json"
     nextpnr-ecp5 -q -l "$out/pnr.log" --json "$out/synth.json" --textcfg "$out/escapement.config" \
       --"$size" --package CABGA381 --lpf fpga/ulx3s.lpf
     ecppack --compress "$out/escapement.config" "$out/escapement.bit"
