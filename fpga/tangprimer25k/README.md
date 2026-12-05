@@ -343,8 +343,10 @@ input. `chip-pnr.log` is the place-and-route log of that bitstream.
 | `puzzle_bundles.py`, `puzzlebench.py`, `test_puzzlebench.py` | the puzzle chip's bench (The puzzle chip, below): its two images, 113 sequences and the model's expectations, built into `build/puzzle/`; the Pico plays them into the chip and judges every reading, the laptop judges them again from the model; its test on the simulated chip, with a control for each check |
 | `late_bundles.py`, `refuse_owner.asm`, `latebench.py`, `test_latebench.py` | the refusal bench (The chip refuses, below): two programs escert refutes, built into `build/refused/`, run on the chip and checked against the model, with the pins and the tripwires; its test on the simulated chip |
 | `learnhost.py`, `learnbench.py`, `test_learnbench.py` | the learning bench (Learned on the bench, below): the laptop's steps, the Pico's steps, and the whole loop on the simulated chip |
+| `probetarget.py`, `probebench.py`, `probe_bundles.py`, `probewitness.py`, `test_probebench.py` | probing a device (Probing a device, below): the Pico's PIO ground-truth target; the Pico's side of the searches (the ground truth, the display, the chip's own emulator); the trial programs and emulator images for the Pico and the laptop's judge of a console; the outside analyser's judgement of the emulator run; the tests on the simulated chip, with a control for each check |
 | `bench.ps1` | Windows helper: build, deploy, load, run (the Dock's USB goes to WSL with usbipd-win) |
 | `hierarchy.sh`, `hierarchy.py` | block-level LUT, flip-flop and bus counts of the FPGA build |
+| `results/2026-12-05-probe/` | version 3.4, probing a device: the ground-truth consoles (`probe-pio-*`, the first the failing run on the Pico's pull-ups), the display's at 25 and 50 MHz (`probe-ssd1306-*`; the 50 MHz one is the window the emulator is built from and the tests read), the emulator runs (`probe-emu-*`, the first the run with uio[7] unwired), and the analyser's recordings with their judgement (`witness-25/`, `witness-50/`) |
 | `results/2026-12-04/` | version 3.4 with firmware 91, the day's runs in order in `RUNLOG.md`: the wiring check (`pinid.txt`), the bring-up that stopped at stage 1 (`bringup-1.log`) and the one that passed (`bringup.log`, with `proof-raw.json` as the board wrote it and `proof.json` with the replay verdicts), the replay check (`replay.log`), `westminster` (`westminster.log`, `proof-westminster.json`), the puzzle chip (`puzzle.log`, the Pico's console with every observation; `puzzle-judge.log`, the laptop's judgement), the deploy and bitstream loads, and the three MANIFESTs |
 | `results/2026-12-03/` | version 3.4, the day's runs in order in `RUNLOG.md`: the wiring check (`pinid.txt`), two bring-up runs (`bringup.log`, the second, with `proof-raw.json` as the board wrote it and `proof.json` with the replay verdicts; `bringup-1.log` and `proof-1.json`), the replay checks of both (`replay.log`, `replay-1.log`), `westminster` (`westminster.log`), the refusal bench (`late.log`), the learning bench (`learn.log` and `learn/`), OLED Pong (`oled-pong.log`), the DOOM console (`doom-console.txt`), the deploy and bitstream loads, the three MANIFESTs, the place-and-route log, the clock skew report and the block hierarchy (`hierarchy.json`) |
 | `results/2026-11-29/` | version 3.3: two bring-up runs (`bringup.log`, the second, with its telemetry `proof.json`; `bringup-1.log`), `westminster` (`westminster.log`), the refusal bench (`late.log`) and the learning bench (`learn.log` and `learn/`), the bitstream's and bundles' MANIFESTs, the place-and-route log, the clock skew report and the block hierarchy (`hierarchy.json`) |
@@ -1024,6 +1026,185 @@ the measured gap 9,806 µs (`GAP` 850 ticks shorter than on 29 November), and th
 receiver, built by `outside_decoders.sh`, decodes the Pico's timing of the pin as `0x111150`
 (24 bits), the word sent, `0xa8888`, in rc-switch's bit order. Files: `results/2026-12-03/`,
 laid out as above.
+
+## Probing a device
+
+Every other run on this bench plays a protocol whose timing the firmware's author chose. This
+one asks a device what timing it will accept. The chip places every edge on an exact tick,
+so it can send an I2C address byte with one phase shortened to a chosen number of ticks and
+see whether the target still acknowledges. A search over that number finds the shortest
+phase the target takes. Done for four phases, it gives the target's acceptance window as
+measured, not as its datasheet promises. The display on the OLED Pong wiring, an SSD1306
+module at 0x3C, is the device asked.
+
+The window is then turned back into a device. `escprobe.emulate` makes a chip program that
+answers an address only when the measured minimums are kept, so the chip can stand in for
+the part. The same probe, run against that stand-in, has to find the same window.
+
+**The trial programs.** `sw/escprobe/i2c.py` generates one program per probed quantity:
+
+| Mode | What is shortened | Everything else |
+| --- | --- | --- |
+| `low` | the SCL low phase before each rise, 2 + v ticks, only on bits whose SDA level does not change, so neither setup nor hold enters it | long |
+| `high` | the SCL high phase, 1 + v ticks | long; SDA changes 10 ticks after each fall |
+| `setup` | the time from SDA changing to SCL rising, 1 + v ticks | long |
+| `hold` | the time from SCL falling to SDA changing, 1 + v ticks | long |
+
+The value v (0 to 127) comes with each command from the Pico, so a search never reloads the
+chip. The program adds v to its timer one bit at a time (test the bit, skip or add its
+weight), which is the firmware guide's form for a computed delay. escert can then bound every
+path, and all four programs are certified CHECKED with a lead of at least 28 ticks. An ADDTR
+of the whole value would have no certificate. Each transaction starts with nine clocks and a
+STOP, which frees a target that a refused trial left holding SDA. Then come the START, the
+eight address bits with the probed timing, a ninth clock in which SDA is sampled half way
+through the high phase, and a STOP. Every phase not being probed is 232 ticks long.
+
+**The search.** `sw/escprobe/search.py` (on the Pico as `probesearch.py`) tries every value
+five times. It checks that the longest value is accepted and the shortest is not, bisects
+between them, and then walks down from the bisection's answer until a value is refused on
+every try. The result is the lowest value accepted on every try. It is called sharp when the
+value below it was refused on every try, and a fuzzy edge when some tries in between went
+either way. Every trial is sent twice,
+once to the target and once to 0x55, an address nothing on the bus answers. A single
+acknowledgement at 0x55 fails the run, because a target that acknowledges anything would
+otherwise look as if it accepted every timing. Two answers are refused, not reported as
+numbers. "Rejects hi" means the target refused even the longest value. "Accepts lo" means it
+took the shortest value the probe can send, so the result is a bound and not a measurement.
+
+**The ground truth.** Before the display is believed, the probe has to find a window that was
+set on purpose. `probetarget.py` runs an I2C target on the Pico's PIO (block 1, state machine
+4) at 0x0C. It counts every SCL low phase of the address at the Pico's system clock, and
+acknowledges only if all eight lasted at least a set time. It is set to two times in turn,
+and the probe's two thresholds must differ by the difference set, to within a tick. A probe
+measuring itself would return the same answer for both.
+
+| Run, 5 December 2026 | Set | Thresholds | Apart (set) | Verdict |
+| --- | --- | --- | --- | --- |
+| 25 MHz, the display not answering: the bus on the Pico's pull-ups alone | 1200, 600 ns | 13 ticks (sharp); the shortest the probe sends | 11 (15) | FAIL, as it should |
+| the same bus | 2400, 1800 ns | 42 (sharp), 28 (one tick fuzzy) | 14 (15) | PASS |
+| 25 MHz, the display answering | 1200, 600 ns | 29, 14 (both sharp) | 15 (15) | PASS |
+| 50 MHz, the display answering | 1200, 600 ns | 57, 27 (both sharp) | 30 (30) | PASS |
+
+The first run is the control doing its job. The display was not answering (a fault on the
+bench, fixed before the next runs), so the bus had only the Pico's weak pull-ups, and a PIO loop that times the line after release measured SCL and
+SDA taking 930 to 980 ns to rise. The PIO target sees each low phase as lasting until SCL
+crosses its threshold, so to it every phase looked about 700 ns longer than the chip made it,
+and a 600 ns window lay inside the rise. Settings above the rise passed, with a constant
+offset (720 and 680 ns). Once the display answered, its pull-ups brought the rise down to
+130 ns and the offset to one tick (40 ns), and the probe found the PIO's window exactly. In
+none of the runs did 0x55 get an acknowledgement.
+
+**The display.** With the ground truth passing, the probe asked the SSD1306 the same
+questions, five tries a value, at both clocks:
+
+| Quantity | 25 MHz (40 ns a tick) | 50 MHz (20 ns a tick) | Fast-mode minimum (UM10204) |
+| --- | --- | --- | --- |
+| SCL high | 200 ns, sharp (160 refused 5 of 5) | 200 ns, sharp (180 refused 5 of 5) | 600 ns |
+| data setup | at most 40 ns (the shortest sent) | 40 ns, sharp (20 refused 5 of 5) | 100 ns |
+| SCL low | at most 80 ns (the shortest sent) | at most 40 ns (the shortest sent) | 1,300 ns |
+| data hold | at most 40 ns (the shortest sent) | at most 20 ns (the shortest sent) | 0 |
+
+The part takes far less than the bus specification asks a controller to give. Two of the
+four are measurements; the other two are bounds, because the part took the shortest phase
+the chip can make. The numbers are the chip's: the phase as the chip released and pulled the
+lines. At the display's own pins SCL rises over about 130 ns, so the high phase it sees is
+shorter than 200 ns and the low phase longer, by about that much. The two clocks agree where
+both measure, which is a second check that the probe measures the part: the SCL high edge
+lies between 160 and 200 ns at 25 MHz and between 180 and 200 ns at 50 MHz.
+
+The 50 MHz runs need the Pico at 100 MHz, since the chip's clock is a whole divider of the
+Pico's system clock (`probebench.SYS_FOR`). The FPGA build's timing report gives 51 MHz as
+its limit; the ground truth at 50 MHz, exactly 30 ticks apart, shows the build kept up.
+
+**The display emulated.** `escprobe.emulate` reads the window from the bench's console and
+writes an I2C target in which two of the chip's units do the work:
+
+- The bus timing monitor checks the window. Each measured minimum is one of its rules,
+  exact to the tick: SCL high is the rise to the fall, at least 10 ticks; data setup is an
+  SDA edge to SCL's rise, at least 2. A quantity known only as a bound gets no rule, because
+  nothing shorter was ever seen refused.
+- The capture unit reads the bits. It records every change of SCL and SDA with its tick into
+  a ring on the tape, and the program follows the records. A bit is then read from the
+  record of SCL's rise however short the phases around it are. Polling the pins, which is
+  done on a four-tick grid, would miss a two-tick low phase that the real part accepts.
+
+At the eighth rise the program has the whole byte and compares it with its address. It
+watches the eighth fall on the pin, reads the monitor's violation counts, and acknowledges
+only if no rule was broken since the START. The program is 118 words, runs paired (a commit
+every two ticks), and escert certifies it CHECKED. On the instruction-set simulator it
+acknowledges 22 ticks after the eighth fall, or 64 to 68 ticks after the eighth rise when
+the high phase is short and the rise's record is still being read at the fall, whichever is
+later. With Fast mode's shortest high phase that is 0.68 us, inside the 0.9 us a part is
+allowed. It does not see a STOP during the eighth high phase, does not answer a read, and
+judges data bytes by the address byte's window, which was never measured on data.
+
+| On the simulator (`sw/tests/test_escprobe_emulate.py`) | Result |
+| --- | --- |
+| the probe against the emulator of the 50 MHz window | high 10 ticks and setup 2, sharp; low and hold the shortest sent: the bench's numbers |
+| the control: the window moved to low 7, high 13, setup 5, hold 4 | each found exactly |
+| the control: the same program with no rules | nothing refused, so the rules do the refusing and not the reading |
+| the chip's own Fast-mode controller, `i2c_ctrl` at 50 MHz, writing an address, a register and a data byte | all three acknowledged; another address none; a window needing 60 ticks of high none |
+
+Run against `i2c_ctrl`, the emulator also measures the controller. The largest minimum it
+still meets is its shortest phase on the bus: low 78 ticks, hold 20 and setup 58, which are
+its documented T_LOW, T_DAT and T_LOW less T_DAT at 50 MHz, and high 58. Against the measured
+display that leaves 48 ticks on the high phase and 56 on setup.
+
+**The emulator on the bench.** With one chip, the probe and the emulator share it. Each image
+holds the probe on context 0, driving SCL and SDA on uio[2] and uio[3], and the emulator on
+context 1. The emulator reads both lines and owns only uio[7], which is wired to SDA, and it
+answers 0x3D, since the display keeps 0x3C on the same bus. The probe runs the measured
+window and, as the control, the window with one minimum moved by 10 ticks:
+
+| Run, 5 December 2026, 50 MHz | Rule | Threshold | Apart (set) |
+| --- | --- | --- | --- |
+| SCL high | 10, then 20 ticks | 19 (one tick fuzzy), 29 (sharp) | 10 (10) |
+| data setup | 2, then 12 ticks | 5, 16 (sharp) | 11 (10, a tick allowed) |
+| SCL low, data hold | none | the shortest sent, as on the part | |
+
+Both moved windows moved the thresholds as set, and with no rule the emulator took the
+shortest phases the probe sends, as the part did. The fixed offset is reported, not judged:
+9 ticks on SCL high, which is SCL's rise of 180 ns on this bus as the chip's own inputs see
+it, and 3 on setup. The first run of the day answered nothing at all. The Dock's uio[7] had
+no wire, and the chip's capture records showed it held at 0 while SDA moved. A test program
+driving uio[7] low against uio[2] (the control) proved it, and with the wire in place the run
+passed.
+
+An outside recorder then watched the wire. A second Pico running gusmanb's LogicAnalyzer
+firmware has its GP2 on SCL's row and GP3 on SDA's. `probewitness.py` replays each SCL high
+run at its threshold and one value below while the analyser records, and judges each
+recording:
+
+| Witness | 25 MS/s | 50 MS/s |
+| --- | --- | --- |
+| the address byte on SCL's eight rises | 0x7A (0x3D, write), all 4 recordings | the same |
+| the acknowledgement on the wire, against the chip's report | agrees, 4 of 4 | agrees, 4 of 4 |
+| the controls: SDA held high through the ninth clock; an address bit flipped | both fail | both fail |
+| SCL high on the wire at the threshold, rule 10 and rule 20 | 200 to 240 and 400 to 440 ns | 220 and 420 ns |
+| the same, one value below | 200 and 400 ns | 180 to 200 and 400 ns |
+| the acknowledgement after the eighth fall | 1,120 and 960 ns | 1,060 and 980 ns |
+
+The two rules' thresholds lie 200 ns apart on the wire, the 10 ticks set, seen by an
+instrument the chip does not control. At 25 MS/s a 220 ns phase falls on 200 or 240 ns
+depending on where the samples land, which is why the column shows both. The high phases on the wire are shorter than the
+chip's by the rise to the analyser's threshold. At 25 MS/s one tick is less than a sample
+and at 50 MS/s it is one sample, so the one-tick step between a threshold and the value
+below is shown, not judged. The analyser stopped answering after a first attempt at
+100 MS/s and needed its USB replugged; 25 and 50 MS/s ran cleanly.
+
+Wiring: the OLED Pong wiring with the display powered, and for the emulator a wire from the
+Dock's uio[7] (J6 bottom row, column 3) to SDA's row, plus the analyser's GP2 and GP3 on the
+SCL and SDA rows. The 90 bundles (327 KB) nearly fill the Pico's flash beside the bench's
+own files, so for these runs `bundles/` and `puzzle/` were cleared; `.\bench.ps1 deploy` and
+`.\bench.ps1 puzzle` put them back.
+
+    .\bench.ps1 probe pio                                   # the ground truth, 1200 and 600 ns
+    .\bench.ps1 probe ssd1306 -Opts "f_chip=50_000_000"     # the display, all four quantities
+    .\bench.ps1 probe emu -Opts "f_chip=50_000_000"         # the chip probing its own emulator
+    python fpga\tangprimer25k\probewitness.py --console build\probe-emu-<time>.log --la COMx --host COMy --tc <TerminalCapture.exe> --out <dir> --rate 50000000
+
+Each `probe` run keeps its console, with every trial on it, and `probe_bundles.py judge`
+judges it again on the laptop from the trials alone. Files: `results/2026-12-05-probe/`.
 
 ## Held-out round on the bench, 2026-11-25
 

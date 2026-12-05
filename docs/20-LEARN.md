@@ -262,6 +262,42 @@ and on version 3.4 on 3 December 2026, where rc-switch, a decoder written by oth
 transmitted word too, so the learned model was not its only judge;
 [the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
 
+## Asking instead of listening
+
+A recording shows what a transmitter sends. It cannot show what a receiver will accept,
+because nothing on the wire tells you how much shorter a pulse could have been before the
+device stopped answering. For that the chip has to ask. `sw/escprobe` does this for an I2C
+target. It generates four trial programs, one each for the SCL low phase, the SCL high
+phase, data setup and data hold. Each sends the target's address with that one phase
+shortened to a value the host chooses per transaction, and reports whether the target
+acknowledged. A search over the value finds the shortest phase the target still takes,
+repeating each value to tell a sharp edge from a fuzzy one. Every trial is also sent to an
+address nothing answers, so a target that acknowledges anything cannot pass for one that
+accepts every timing. Each trial program is certified by escert like any other firmware: it
+adds the value to its timer one bit at a time, the firmware guide's form for a computed
+delay, so every path has a bound.
+
+The answer is a timing table of a kind esclearn does not produce: the device's acceptance
+window. `escprobe.emulate` turns that window back into firmware, an I2C target that
+acknowledges only when the window was kept. The bus timing monitor
+([22-BUS-MONITOR](22-BUS-MONITOR.md)) holds one rule per measured minimum, and the capture
+unit records the bus so that the bits are read exactly however short the phases are. Probed
+in its turn, the emulator has to give back the window it was built from. A window moved by
+some ticks has to move the answers by as many, and with no rules it must refuse nothing.
+
+On the FPGA build, a Pico's PIO first played a target with a window set on purpose: the
+probe found it exactly, at 25 and at 50 MHz, once the bus's rise time was below the window.
+Then the probe measured an SSD1306 display module. At 50 MHz it acknowledged an SCL high
+phase of 200 ns and a data setup of 40 ns, and took the shortest low phase and hold the chip
+can make (40 and 20 ns). The I2C specification's Fast-mode minimums for a controller are
+600 ns, 100 ns, 1.3 us and 0. The chip then probed its own emulator of that display, and an
+outside logic analyser confirmed on the wire what the chip reported
+([probing a device](../fpga/tangprimer25k/README.md#probing-a-device)).
+
+The window is the part's acceptance as the chip's pins drove it, on one bench, for one
+module. It is what that part took, not what every part of its kind will take, and the
+numbers for a phase the part accepted at the shortest value sent are bounds.
+
 ## What it will not do
 
 - **Guess.** Random edges, a recording that is too short, and frames with no repeating
