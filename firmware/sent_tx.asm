@@ -27,7 +27,7 @@
 .default PIN, 0
 .default CLK_KHZ, 25000
 .default FRAME_UT, 0                        ; 0: no pause pulse
-.default TB, 0xD0                           ; tape: 33 words from here
+.default TB, 0xD0                           ; tape: 17 words from here
 .equ P, 1 << PIN
 .equ UT, CLK_KHZ * 3 // 1000                ; unit time, ticks (3 us)
 .equ LOWT, 5 * UT                           ; low part of every pulse

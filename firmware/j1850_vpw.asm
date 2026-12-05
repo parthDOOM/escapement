@@ -39,7 +39,7 @@
 
 .entry CTX, start
 .own   PIN, CTX
-; the remainders of x^4 n(x) modulo x^8 + x^4 + x^3 + x^2 + 1 for each nibble n
+; the remainders of x^8 n(x) modulo x^8 + x^4 + x^3 + x^2 + 1 for each nibble n (T[1] = 0x1D)
 .tape  CRCT, 0x00, 0x1D, 0x3A, 0x27, 0x74, 0x69, 0x4E, 0x53
 .tape  CRCT + 8, 0xE8, 0xF5, 0xD2, 0xCF, 0x9C, 0x81, 0xA6, 0xBB
 

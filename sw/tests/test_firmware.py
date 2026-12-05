@@ -175,7 +175,7 @@ def _uart_rx_gaps(baud, khz, gaps):
     return bad
 
 
-# Receivers that anchor their sampling on the RDTIME after a WAITP (docs/14 idiom 15):
+# Receivers that anchor their sampling on the RDTIME after a WAITP (docs/14 idiom 16):
 # (module, its parameters, context, pin, start level, ticks per bit, first edge, bits from
 # one start edge to the next back to back, bits at the start level for a 0x00 byte (start,
 # data, even parity), the new constant, the old one)

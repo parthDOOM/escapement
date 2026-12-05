@@ -9,8 +9,8 @@
 ; the third byte, a positive RESET pulse and again (up to 8 times, as the datasheet says).
 ;
 ; Host (POP), [31:28] the command:
-;   1: enter programming mode; reply: status (0 good, 1 no echo), then the signature
-;      bytes 0-2 in [23:0] (an ATmega328P: 0x1E950F)
+;   1: enter programming mode; reply: status (0 good, 1 no echo), then, if good, the
+;      signature bytes 0-2 in [23:0] (an ATmega328P: 0x1E950F)
 ;   2: one raw instruction, in the next word; reply: the 4 bytes the target sent
 ;   3: program the flash page at word address [15:0]: PAGEW more words follow, each one
 ;      program word in [15:0]; load low then high byte for each, Write Program Memory Page,

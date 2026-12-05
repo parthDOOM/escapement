@@ -13,7 +13,7 @@
 ; per half period, 415.30 Hz. A note sounds for half a second (its last half period
 ; is high, the silent level) and the next one starts 0.15 s later; a change ends with
 ; a further 0.65 s of silence. The whole
-; chime takes 15.65 s (391,262,212 ticks at 25 MHz). Then the program halts, which leaves B0 driven high.
+; chime takes 15.65 s (391,260,090 ticks at 25 MHz). Then the program halts, which leaves B0 driven high.
 ;
 ; All timings derive from CLK_KHZ, so the tune can be played at another clock (the
 ; tests play it at 250 kHz, a hundredth of the real time).

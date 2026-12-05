@@ -13,7 +13,7 @@
 ; - Start signal (Table 6 Tbe, 0.8 to 20 ms): DQ low for START_US (1 ms), then released.
 ; - Response (Tgo 20 to 200 us, then Trel 80 us low and Treh 80 us high, 75 to 85 each): the
 ;   low must come within 300 us of the release, and each half must last 70 to 90 us.
-; - 40 bits, MSB first (7.2): each a low of TLOW (48 to 55 us; 40 to 65 accepted) and a high of
+; - 40 bits, MSB first (7.2): each a low of TLOW (48 to 55 us; 40 to 70 accepted) and a high of
 ;   TH0 (22 to 30 us) for a 0 or TH1 (68 to 75 us) for a 1; accepted 15 to 36 and 60 to 90 us.
 ;   Every edge is timed from WAITP and RDTIME (a 4-tick uncertainty, 160 ns at 25 MHz).
 ; - The parity byte must equal the sum of the four data bytes (7.2), else the read fails.

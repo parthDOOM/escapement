@@ -13,7 +13,7 @@
 .default PIN, 0
 .default CLK_KHZ, 25000
 .default BAUD, 19200
-.default TB, 0xF0                           ; tape: the frame's bytes (11 words), scratch
+.default TB, 0xF0                           ; tape: the frame's bytes (10 words), scratch
 .equ BIT, (CLK_KHZ * 1000 + BAUD // 2) // BAUD
 .equ BREAK, (13 * CLK_KHZ * 1000 + BAUD - 1) // BAUD   ; at least 13 nominal bit times
 .equ TX, 1 << PIN

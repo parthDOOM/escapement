@@ -37,7 +37,6 @@
 .equ NEXT, TB + 129                         ; where docmd goes on to
 .equ TRY, TB + 130                          ; ACMD41 attempts, and other counts
 .equ CMDB, TB + 131                         ; the command's first byte
-.equ FR, TB + 132                           ; a failure's response byte
 .equ CT, TB + 132                           ; per step 1-6: the command index (CT + step)
 .equ AT, TB + 138                           ; per step: its argument (step 6: the host's)
 .equ FC, TB + 144                           ; per step: its failure code
