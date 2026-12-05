@@ -1044,3 +1044,90 @@ def test_pair_random_programs_checked_implies_no_admit_fault():
             if m.ctx[c.ctx].min_lead != 0xFFFF:
                 assert m.ctx[c.ctx].min_lead >= c.min_lead, (seed, str(c), m.ctx[c.ctx].min_lead)
     assert proved_contexts > 20, proved_contexts
+
+
+_NEG = (".entry 0, main\nmain:\n    RDTIME r0\n    RDTIME r1\n    SUB   r0, r1\n"
+        "    MOVI  r2, 0xFFFC\n    MOVHI r2, 0xFFFF\n    CMP   r0, r2\n")
+
+
+@pytest.mark.parametrize("tail, faults", [("    JZ    ok\n    .word 0\nok: HALT\n", False),
+                                          ("    JZ    bad\n    HALT\nbad: .word 0\n", True)])
+def test_a_negative_time_difference_compares_as_its_32_bit_value(tail, faults):
+    """SUB of two times one slot apart gives -4, which the register holds as 0xFFFFFFFC: a CMP
+    with that constant sets Z. escert follows the branch the chip takes (it once compared -4
+    with 0xFFFFFFFC as numbers, followed the other branch, and certified a program that
+    faults)."""
+    image = assemble(_NEG + tail)
+    m = Machine(image, record=False)
+    m.run(200)
+    assert m.ff.valid == faults
+    [c] = certify(image)
+    assert (c.status == "CHECKED") != faults, str(c)
+
+
+def _line_block():
+    """A valid line unit configuration (ws2812_lu's), five words."""
+    ws = assemble_file(FW / "ws2812_lu.asm")
+    return [ws.tape[ws.symbols["TB"] + i] for i in range(5)]
+
+
+def test_an_unbounded_time_difference_as_a_line_operand_is_unknown():
+    """A difference with no upper bound (a POP between the two RDTIMEs) is not a constant:
+    a LINE given it is a LINE of an unknown operation (it once stopped escert with an
+    OverflowError)."""
+    src = (f".tape 0x10, {', '.join(hex(w) for w in _line_block())}\n.own 0, 0\n"
+           ".entry 0, main\nmain:\n    MOVI  r2, 0x10\n    MOVHI r2, 0x3000\n    LINE  r2\n"
+           "    RDTIME r0\n    POP   r3\n    RDTIME r1\n    SUB   r1, r0\n    LINE  r1\n    HALT\n")
+    [c] = certify(assemble(src))
+    assert c.status == "POSSIBLE" and c.findings[0].kind == "TAPE", str(c)
+
+
+def test_a_receive_of_unknown_buffer_covers_early_constant_blocks():
+    """With const_tape empty (a store to an unknown address), a CONFIG block before that store
+    is read as constant; a LINE whose operand the host gives may be a RECV into it, so the
+    certificate flags it, as it does when const_tape holds the block."""
+    src = (f".tape 0x10, {', '.join(hex(w) for w in _line_block())}\n.own 0, 0\n"
+           ".entry 0, main\nmain:\n    MOVI  r2, 0x10\n    MOVHI r2, 0x3000\n    LINE  r2\n"
+           + "    NOP\n" * 6 +
+           "    POP   r1\n    LINE  r1\n    LINE  r2\n    MOVI  r0, 0\n    POP   r3\n"
+           "    STT   r0, r3, 0\n    HALT\n")
+    [c] = certify(assemble(src))
+    assert c.status == "POSSIBLE" and any(f.kind == "TAPE" for f in c.findings), str(c)
+
+
+def test_z_after_rxready_then_getm_is_getm_s():
+    """GETM writes Z (sec. 7.8), so after RXREADY; GETM a branch on Z says nothing about the
+    RX mailbox. Here the monitor's count makes Z = 0 with the mailbox empty: the POP waits for
+    the host and the EMIT after it is late. escert once took Z for RXREADY's, let the POP
+    through without waiting and certified the program."""
+    src = (".own 0, 0\n.entry 0, main\nmain:\n    MOVI  r0, 0\n    MOVHI r0, 0x8100\n"
+           "    MOVI  r1, 2\n    MON   r0, r1\n    RDTIME r2\n    SETT  r2\n    ADDT  20\n"
+           "    EMIT  1, 0, 1\n    WAITT\n    ADDT  40\n    WAITT\n    RXREADY\n    GETM  r3, 0\n"
+           "    JNZ   got\n    HALT\ngot:\n    RDTIME r2\n    SETT  r2\n    ADDT  40\n    POP   r3\n"
+           "    EMIT  1, 1, 1\n    HALT\n")
+    image = assemble(src)
+    m = Machine(image, record=False)
+    m.run(1000, stop_when_idle=False)
+    m.host_rx_push(0, 7)
+    m.run(200, stop_when_idle=False)
+    assert m.ff.valid and m.ff.cause == ADMIT
+    [c] = certify(image)
+    assert c.status == "POSSIBLE" and c.findings[0].kind == "PAST", str(c)
+
+
+def test_rxready_s_z_after_a_pop_says_nothing_of_the_mailbox():
+    """POP leaves Z alone, so after RXREADY; POP the branch still sees RXREADY's answer, but
+    that described the mailbox before the POP took its word: the next POP may wait for the
+    host. escert once let it through without waiting and certified the program."""
+    src = (".own 0, 0\n.entry 0, main\nmain:\n    RXREADY\n    POP   r0\n    JNZ   two\n"
+           "    HALT\ntwo:\n    RDTIME r2\n    SETT  r2\n    ADDT  40\n    POP   r1\n"
+           "    EMIT  1, 1, 1\n    HALT\n")
+    image = assemble(src)
+    m = Machine(image, record=False)
+    m.host_rx_push(0, 1)
+    m.run(1000, stop_when_idle=False)
+    m.host_rx_push(0, 2)
+    m.run(200, stop_when_idle=False)
+    assert m.ff.valid and m.ff.cause == ADMIT
+    [c] = certify(image)
+    assert c.status == "POSSIBLE" and c.findings[0].kind == "PAST", str(c)

@@ -5,23 +5,23 @@ OVERLAP, CONFIG) can occur for ANY input behaviour, and give a lower bound on th
 hardware's own `min_lead` telemetry. The chip measures `min_lead`, so every certificate
 is falsifiable on RTL, gates and silicon: a measurement below the bound is a checker bug.
 
-Line unit. The zone also holds `lue`, the end tick of the unit's current or last
-job, `lua`, the tick the receiver was last armed, and `ge`, the end tick the last GETL
-returned. The unit is abstracted as idle, armed (a reception may be under way: its end
-is an input), own (a job the program started: CONFIG ends at c + 9, CRC at c + nb, a
-packet after its deadline) or unknown. Ownership is tracked too: a LINE, GETL or SEND
-before the context's first CONFIG commits faults OWNER, and RECV, CRC and SEND do until
-that CONFIG completes, or after an OFF until the next CONFIG does (the check comes before
-the wait for the running job). A CONFIG faults at its completion (sec. 6.6 step 1) if its
-configuration has tx_pins and drives a pin the context does not own (OWNER), or is invalid
-(CONFIG); a block not read as constant is POSSIBLE (CONFIG), since an STT or a receive
-may change it. SEND needs a configuration with tx_pins (a block not read as constant may
-lack them), and an
-EMIT may not drive a pin the configuration claims. Both are checked against the
-configuration in force at the commit: a CONFIG's takes over at its completion, so until
-the zone proves that, the old and the new are both possible. GETL
-completes in the first slot after the job's end, or at its timeout. SEND is an event that is dropped (Z = 0) instead of faulting
-when late, so a late reply is never a fault; escert reports reply timing separately:
+Line unit. The zone also holds `lue`, the end tick of the unit's current or last job,
+`lua`, the tick the receiver was last armed, and `ge`, the end tick the last GETL
+returned. The unit is abstracted as idle, armed (a reception may be under way: its end is
+an input), own (a job the program started: CONFIG ends at c + 9, or c + 17 with ext, CRC
+at c + nb, a packet after its deadline) or unknown. Ownership is tracked too: a LINE, GETL
+or SEND before the context's first CONFIG commits faults OWNER, and RECV, CRC and SEND do
+until that CONFIG completes, or after an OFF until the next CONFIG does (the check comes
+before the wait for the running job). A CONFIG faults at its completion (sec. 6.6 step 1)
+if its configuration has tx_pins and drives a pin the context does not own (OWNER), or is
+invalid (CONFIG); a block not read as constant is POSSIBLE (CONFIG), since an STT or a
+receive may change it. SEND needs a configuration with tx_pins (a block not read as
+constant may lack them), and an EMIT may not drive a pin the configuration claims. Both
+are checked against the configuration in force at the commit: a CONFIG's takes over at its
+completion, so until the zone proves that, the old and the new are both possible. GETL
+completes in the first slot after the job's end, or at its timeout. SEND is an event that
+is dropped (Z = 0) instead of faulting when late, so a late reply is never a fault; escert
+reports reply timing separately:
 
     for every SEND, on paths where the line was quiet while the firmware was busy
     (the packet being answered ended after its GETL began waiting), the bound on
@@ -663,8 +663,9 @@ def _fixed_regs(image: Image, ctx: int) -> set:
 # value the word ever holds); registers and tape are computed together to a fixpoint. Mailbox
 # words, pins, the clock and status reads can be anything. The host does not write the tape
 # during the run (escert's contract), so the image value is where each word starts. An address
-# is (base + imm) mod 256. A receive covers its buffer (8n words, 256n with a configuration that
-# may be `long`; an operand not known: every word), a capture unit any word.
+# is (base + imm) mod 256. A receive covers its buffer (8n bits for a limit of n, 256n with a
+# configuration that may be `long`, in whole words; an operand not known: every word), a
+# capture unit any word.
 
 M32_ = 0xFFFFFFFF
 FULL = ((0, M32_),)
@@ -1170,7 +1171,6 @@ class _TapeBudget(Exception):
     """tape_values ran out of steps (TAPE_STEPS)."""
 
 
-
 def const_tape(image: Image) -> dict:
     """Tape words that keep one value for the whole run, by tape_values: every store,
     receive and capture of every context bounded (3.4 campaign F1). Empty if that cannot be shown.
@@ -1454,10 +1454,11 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             _advance(t, wlo + d, whi + d)
             push(to, t)
 
-        # whether Z holds RXREADY's answer (anything else that writes Z ends it)
+        # whether Z holds RXREADY's answer (anything else that writes Z ends it: every
+        # instruction the ISS has write Z, GETM included, and those modelled as writing it)
         if name == "RXREADY":
             s.zrx = True
-        elif name in _ZW or name in ("GETL", "SEND"):
+        elif name in _ZW or name in _ZW_ISS:
             s.zrx = False
 
         # ------------------------------------------------------------- data
@@ -1488,9 +1489,20 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 s.z.shift(R[rd], sign * _signed(b[1]))
                 s.zf = None
             elif name == "SUB" and a[0] == b[0] == "time":
+                # the difference is the register's value modulo 2^32: an exact one is kept as
+                # that (-4 is 0xFFFFFFFC, which a CMP must see), a range only inside 0..2^32-1
+                # (a negative or unbounded one is not an interval of register values)
                 lo, hi = s.z.diff(R[rd], R[f["rs"]])
-                setreg(rd, ("const", lo, hi))
-                s.zf = int(lo == hi == 0) if lo == hi else None
+                if lo == hi:
+                    v = int(lo) % (1 << 32)
+                    setreg(rd, ("const", v, v))
+                    setz_const(v)
+                elif 0 <= lo and hi <= 0xFFFFFFFF:
+                    setreg(rd, ("const", lo, hi))
+                    s.zf = None
+                else:
+                    setreg(rd, ("top",))
+                    s.zf = None
             elif name != "SUB" and a[0] == "const" and b[0] == "time" and a[1] == a[2]:
                 s.z.assign(R[rd], R[f["rs"]], _signed(a[1]))
                 setreg(rd, ("time",))
@@ -1545,7 +1557,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             want = 1 if name == "JZ" else 0
             if s.zf is None and s.zrx:
                 # only this context pops its RX mailbox, so where RXREADY saw a word
-                # it is still there at the next POP
+                # it is still there at the next POP (a POP between them ends zrx)
                 for to, z in ((f["target"], want), (nxt, 1 - want)):
                     t = s.copy()
                     t.rxne = t.rxne or z == 0
@@ -1605,8 +1617,6 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             if t.z.constrain(NOW, TMR, -1):          # tmr > now: wait until tmr..tmr+3
                 t.z.assign(NOW, TMR, 0)
                 _advance(t, 0, 3)
-                for i, r in enumerate(t.reg):
-                    pass
                 go(t, nxt)
         elif name == "WAITP":
             # sec. 7: a match sets Z = 1, at any time up to the timeout slot (tmr..tmr+3 if
@@ -1630,6 +1640,9 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
         elif name in ("POP", "PUSH"):
             if name == "POP":
                 setreg(f["rd"], ("top",))
+                # Z is unchanged, but an RXREADY answer in it described the mailbox before
+                # this POP took a word: a branch on it no longer says one is there
+                s.zrx = False
             if name == "POP" and s.rxne:
                 s.rxne = False                           # a word is there: no wait
                 go(s, nxt)
@@ -1676,7 +1689,8 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             # nb ticks after the commit, nb = [15:8] within the operand's range, and
             # writes no tape word
             crc_nb = None
-            if v is None and r[0] == "const" and int(r[1]) >> 16 == int(r[2]) >> 16                     and (int(r[1]) >> 28) & 0xF == 2:
+            if v is None and r[0] == "const" and int(r[1]) >> 16 == int(r[2]) >> 16 \
+                    and (int(r[1]) >> 28) & 0xF == 2:
                 crc_nb = ((int(r[1]) >> 8) & 0xFF, (int(r[2]) >> 8) & 0xFF)
             if op is not None and op > 3:
                 flag(pc, "ILLEGAL", f"LINE operation {op}")
@@ -1739,6 +1753,10 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                     if consts:
                         flag(pc, "TAPE", "LINE operand unknown: a receive buffer could "
                                          "overwrite words read as constants")
+                    # it may be a RECV into any word: the F2 check below then flags a word
+                    # read as constant from `early` too (before, only `consts` was covered)
+                    for a in range(256):
+                        rx_bufs.setdefault(a, pc)
                 go(t, nxt)
             continue
         elif name == "GETL":
@@ -1900,20 +1918,18 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 if name == "EXPECT":
                     u.z.assign(LEE, TMR, f["window"])
                     u.lee = True
-                if name == "EMITX":
-                    pass
                 go(u, nxt)
             continue
         else:
             go(s, nxt)
 
-    # Guard against vacuous proofs: every event site the control-flow graph can reach must
-    # have been analysed, otherwise the analysis lost paths (a bug or a precision limit).
     hit = sorted(a for a in const_reads if a in rx_bufs)
     if hit:                                       # 3.4 campaign F2: a receive may change a word read as constant
         flag(rx_bufs[hit[0]], "TAPE", "the receive buffer covers tape words read as constants: "
              + ", ".join("0x%02x" % a for a in hit[:6]) + " (3.4 campaign F2)")
-    missed =sorted(_cfg_events(image, ctx) - visited_events)
+    # Guard against vacuous proofs: every event site the control-flow graph can reach must
+    # have been analysed, otherwise the analysis lost paths (a bug or a precision limit).
+    missed = sorted(_cfg_events(image, ctx) - visited_events)
     if missed:
         flag(missed[0], "INCOMPLETE", f"event sites never analysed: {missed[:8]}")
     if cert.findings:

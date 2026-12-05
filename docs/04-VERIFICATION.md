@@ -1202,6 +1202,26 @@ tape address, and the program's own stores overwrote its line configuration, so 
 the host sees the halt in STATUS. `eth_tx` refuses a length of 0 the same way. All 90 programs are CHECKED again, with the same bounds as
 before.
 
+**A review (after 3.4).** Reading escert's transfer functions against the
+simulator's, instruction by instruction, found four more soundness bugs that the random
+programs had not reached. Each is shown by a short program in `sw/tests/test_escert.py`,
+certified CHECKED by the old escert and refused or faulted by the simulator:
+
+- a `SUB` of two times kept their difference as a plain number, not as the 32-bit value
+  the register holds, so a difference of -4 never equalled 0xFFFFFFFC: a `CMP` of the two
+  took the other branch from the chip's, and a program whose taken branch faults was
+  certified. A difference with no upper bound stopped escert with an error;
+- a `LINE` whose operand escert cannot know may be a `RECV` into any tape word. It was a
+  finding only when escert read the tape as constant for the whole run, not when it read a
+  configuration block as constant up to the first store at an unknown address;
+- `GETM` writes Z (the sixth bug above), but after an `RXREADY` it did not end escert's
+  reading of Z as `RXREADY`'s answer, so a branch on `GETM`'s Z let the next `POP` through
+  without waiting;
+- a `POP` leaves Z alone, but it takes the word that `RXREADY` saw: a branch on that Z after
+  the `POP` says nothing about the mailbox, and escert again let the next `POP` through.
+
+Every shipped program keeps its status and its bound with the four fixes.
+
 ### Certificates against measurements
 
 `test/cosim/proof_table.py` (`make proof-table`) sets every certified bound beside the leads
