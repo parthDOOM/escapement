@@ -1,7 +1,7 @@
 """The DOOM console's load on the ISS (docs/25-DOOM-CONSOLE.md): all four contexts loaded as on the bench,
 fed by a host that behaves like the real one, and every claim checked from outside the chip.
 
-    python tools/console_load.py [--ms 300] [--fps 30] [--gap 400] [--jobs 1]
+    python tools/console_load.py [--ms 300] [--fps 30] [--gap 400]
 
 Image (one page each): 0 i2c_burst streaming frames to an SSD1306 (SCL pin 2, SDA pin 3, Fast
 mode); 1 pwm_audio on pin 6; 2 i2c_timing, the bus timing monitor on SCL/SDA with Fast-mode limits;

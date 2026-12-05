@@ -12,9 +12,9 @@
 #
 # Stages: 0 board and project, 1 clock and reset, 2 host link, 3 memories, 4 pins and
 # clock rate, 5 firmware digests and timing certificates against the model, 6 (optional)
-# UART smoke test. Each
-# stage prints PASS or FAIL with a diagnosis. The same code runs under CPython against a
-# simulated demo board (sw/tests/test_bringup.py and test/bringup/test_bringup_rtl.py).
+# UART smoke test. Each stage prints PASS or FAIL with a diagnosis. The same code runs
+# under CPython against a simulated demo board (sw/tests/test_bringup.py and
+# test/bringup/test_bringup_rtl.py).
 #
 # Board API, checked on 2026-10-17 against tt-micropython-firmware main at d485c7a
 # (github.com/TinyTapeout/tt-micropython-firmware: README.md, src/ttboard/demoboard.py,
@@ -41,6 +41,8 @@ except ImportError:                       # on a PC (tests): sw/eschost
 PROJECT = "tt_um_escapement"
 F_CLK = 25000000
 VERSION = 11                              # span (3.1)
+OLDER = {5: "v1.0", 6: "v1.1", 7: "v1.2", 8: "v1.3 to v1.6", 9: "v1.7 (no program pages)",
+         10: "v2 or v3.0 (no span)"}             # earlier protocol versions: the design
 M32 = 0xFFFFFFFF
 DG_POLY = 0x04C11DB7
 CS, SCK, MOSI = 1, 2, 4                   # ui_in bits (docs/12-HOST-PROTOCOL.md)
@@ -433,20 +435,9 @@ class Bringup:
         if (g << 1) & M32 == e & ~1 & M32:
             return "the answer is one bit early (MISO sampled before the chip drove it)."
         v = got[0] & 0x0F
-        if v == 5:
-            return "protocol version 5: an Escapement v1.0 design answers, not v1.3."
-        if v == 6:
-            return "protocol version 6: an Escapement v1.1 design answers, not v1.3."
-        if v == 7:
-            return "protocol version 7: an Escapement v1.2 design answers, not v1.3."
-        if v == 8:
-            return "protocol version 8: an Escapement v1.3 to v1.6 design answers, not v2."
-        if v == 9:
-            return ("protocol version 9: an Escapement v1.7 design (no program pages) "
-                    "answers, not v2.")
-        if v == 10:
-            return ("protocol version 10: an Escapement v2 or v3.0 design (no span) answers, "
-                    "not v3.1.")
+        if v in OLDER:
+            return ("protocol version %d: an Escapement %s design answers; this script needs "
+                    "version %d (3.1 and later)." % (v, OLDER[v], VERSION))
         if v != VERSION:
             return ("protocol version %d: a different design is answering; check the "
                     "project selection (stage 0)." % v)

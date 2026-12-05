@@ -659,8 +659,8 @@ class Ps2Keyboard(Device):
                 if not self._noack:
                     self._dl = True                       # line-control bit
             elif n == 10:
-                self._viol(t, f"host stop bit 0 (framing error); the keyboard clocks on until"
-                           f" DATA is high, then sends Resend",
+                self._viol(t, "host stop bit 0 (framing error); the keyboard clocks on until"
+                           " DATA is high, then sends Resend",
                            _CI_SEND + " step 6; CI Figure 7; " + _KB_IN)
             elif n > 42:
                 self._viol(t, "host held DATA low for 32 clocks after the stop bit; keyboard"

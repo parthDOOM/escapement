@@ -16,8 +16,11 @@ model predicts the chip will show (`expect`):
           mailbox word or an input edge. Waiting commits keep folding into the digest,
           so the bundle carries the digest at a reference tick t0 and the values folded
           in one period; bringup.py stops the chip and finds its digest on that orbit.
-  none    neither within the tick budget: only loading, running and the fault state are
-          checked.
+  replay  a firmware in NO_PREDICT, which never settles into a pattern the Pico can hold:
+          the bench runs it for REPLAY_TICKS, stops it and records what the chip holds,
+          and replay_check.py judges that record against the model on the laptop.
+  none    neither halt nor steady within the tick budget (and not in NO_PREDICT): only
+          loading, running, the fault state and the leads are checked.
 
 `cert` lists escert's certificate per enabled context, [ctx, status, bound]: bringup.py
 reads the chip's `min_lead` (READ_DBG sel 9) after the run and fails the firmware if it
@@ -368,7 +371,9 @@ def main(argv: list[str]) -> None:
         detail = {"halt": lambda: f"digest 0x{e['digest']:08x} at tick {e['ticks']}",
                   "steady": lambda: f"digest 0x{e['dg0']:08x} at tick {e['t0']}, "
                                     f"period {e['period']} ticks, {len(e['folds'])} folds",
-                  "replay": lambda: f"run {e['ticks']} ticks, judged by replay_check.py"}[e["kind"]]()
+                  "replay": lambda: f"run {e['ticks']} ticks, judged by replay_check.py",
+                  "none": lambda: f"no prediction within {e['ticks']} ticks: faults and "
+                                  "leads only"}[e["kind"]]()
         print(f"{b['name']:24s} {e['kind']:7s} {detail}")
         if trace and not overrides:
             ticks = e.get("ticks", e.get("t0", 0)) + 1000

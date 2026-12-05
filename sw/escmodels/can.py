@@ -1,4 +1,5 @@
-"""Classic CAN 2.0A bus with one receiving node, for checking a firmware transmitter.
+"""Classic CAN bus (2.0A, and 2.0B's extended frames) with one receiving node, for
+checking a firmware transmitter.
 
 The chip drives TXD (push-pull, 1 = recessive) into a modelled transceiver; the bus is
 dominant (0) when TXD is 0 or when this receiver drives it (ACK). The bus level is
@@ -156,8 +157,17 @@ class CanBus(Device):
         n = len(bits)
         if n < 19:
             return
-        dlc = min(self._field(15, 4), 8)
-        end_data = 19 + 8 * dlc
+        # 2.0A: SOF, identifier 1-11, RTR 12, IDE 13 (dominant), r0, DLC 15-18, data from 19.
+        # 2.0B (IDE recessive): base identifier 1-11, SRR 12, IDE 13, extension 14-31, RTR 32,
+        # r1, r0, DLC 35-38, data from 39.
+        ext = bits[13] == 1
+        if ext and n < 39:
+            return
+        hdr = 39 if ext else 19
+        rtr = bits[32] if ext else bits[12]
+        dlc = min(self._field(hdr - 4, 4), 8)
+        ndata = 0 if rtr else dlc                       # a remote frame has no data field
+        end_data = hdr + 8 * ndata
         end_crc = end_data + 15
         if n == end_crc:
             self._crc_done = True                       # delimiters are fixed form
@@ -174,9 +184,10 @@ class CanBus(Device):
         elif n == end_crc + 10:
             if any(b != 1 for b in bits[end_crc + 3:]):
                 self.violations.append(f"t={t}: end of frame not recessive")
-            data = [self._field(19 + 8 * i, 8) for i in range(dlc)]
-            self.frames.append({"id": self._field(1, 11), "rtr": bits[12], "ide": bits[13],
-                                "dlc": self._field(15, 4), "data": data,
+            data = [self._field(hdr + 8 * i, 8) for i in range(ndata)]
+            ident = (self._field(1, 11) << 18) | self._field(14, 18) if ext else self._field(1, 11)
+            self.frames.append({"id": ident, "rtr": rtr, "ide": bits[13],
+                                "dlc": self._field(hdr - 4, 4), "data": data,
                                 "crc_ok": self._crc_ok, "ack_seen": bits[end_crc + 1] == 0,
                                 "raw_bits": len(self._raw)})
             self._sof = None

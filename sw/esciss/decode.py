@@ -13,8 +13,8 @@ from escasm import load_isa
 ISA = load_isa()
 
 FAULT_CAUSE = dict(ISA.fault_causes)        # ILLEGAL 1, PC_RANGE 2, ADMIT 3, LATE_HEAD 4
-ADMIT_SUB = dict(ISA.admit_subcodes)        # MASK 1, OWNER 2, PAST 3, ORDER 4, OVERLAP 5
-EVENT_KIND = dict(ISA.event_kinds)          # DRIVE 1, EXPECT 2, SAMPLE 3
+ADMIT_SUB = dict(ISA.admit_subcodes)        # MASK 1, OWNER 2, PAST 3, ORDER 4, OVERLAP 5, CONFIG 6
+EVENT_KIND = dict(ISA.event_kinds)          # LINE 0, DRIVE 1, EXPECT 2, SAMPLE 3
 
 
 def _reserved_mask(fields: dict[str, tuple[int, int]]) -> int:

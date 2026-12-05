@@ -737,9 +737,9 @@ class Machine:
             fl = due[0]
             xj.inflight.remove(fl)
             # SPEC-Q 1: an instruction whose context is no longer RUNNING during its
-            # commit cycle (only possible after LATE_HEAD) is discarded, like §9 Stop.
-            # so is one fetched from a PC that is not the context's (a wrong guess).
-            # and one whose context a CTX_STOP stops at E_t.
+            # commit cycle (only possible after LATE_HEAD) is discarded, like §9 Stop; so
+            # is one fetched from a PC that is not the context's (a wrong guess), and one
+            # whose context a CTX_STOP stops at E_t.
             if xj.state == RUNNING and fl.pc == xj.pc and not raw_stop >> j & 1:
                 commit = self._commit(j, fl, tm, views[j], plans[j])
             elif cover.ON:

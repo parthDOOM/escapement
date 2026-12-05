@@ -136,6 +136,17 @@ def test_if_errors(src, msg):
         assemble(src)
 
 
+def test_default_takes_its_final_value_like_equ():
+    """A .default naming a label further down gets the label's address, as .equ does: the
+    first pass reads the forward reference as 0, and the final pass evaluates it again.
+    A .default after a definition of the same name still leaves it alone."""
+    src = ".default K, L + 1\n.equ J, L + 1\nNOP\nNOP\nL: IRQ K\nIRQ J\n"
+    img = assemble(src)
+    assert img.symbols["K"] == img.symbols["J"] == 3
+    assert img.words[2:4] == [0x03000003, 0x03000003]
+    assert assemble(".equ K, 5\n.default K, L\nL: IRQ K\n").words[0] == 0x03000005
+
+
 def test_include_namespaces_and_defaults(tmp_path):
     (tmp_path / "mod.asm").write_text(
         ".default CTX, 1\n.default PIN, 4\n.equ M, 1 << PIN\n.entry CTX, top\n"

@@ -395,7 +395,6 @@ def test_a_spanning_bundle_runs_through_bringup(tmp_path, k):
     bringup.py writes every page it carries and the full frame, and stage 5 (the simulated
     board) matches the ISS's prediction and escert's certificate. A bundle that does not
     span is as before: 7 cfg fields, at most 256 words."""
-    import json
     import sys
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rp2350"))

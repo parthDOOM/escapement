@@ -6,12 +6,13 @@
 # frame and returns the MISO bytes. Host (sync) and AsyncHost (async transports, e.g.
 # cocotb) both execute the same plans, so there is one encoding of the protocol.
 
-VERSION = 0x9                 # pair mode: WRITE_CFG byte 10 bits 7:4
+VERSION = 0xB                 # the version the chip reports (docs/12), which this host speaks
 STATUS, WRITE_IMEM, READ_IMEM, WRITE_CFG = 0x00, 0x10, 0x11, 0x12
 WRITE_TAPE, READ_TAPE, TAPE_ACK = 0x13, 0x14, 0x15
 START, STOP, READ_DBG, MBX_PUSH, MBX_POP = 0x20, 0x21, 0x30, 0x40, 0x41
 CTX_STOP, CTX_START = 0x22, 0x23    # live reload of one context
 IMEM_PAGE = 0x24                    # the program-store page WRITE/READ_IMEM use
+PAIR_VERSION = 0x9                  # the first with pair mode: WRITE_CFG byte 10 bits 7:4
 PAGES_VERSION = 0xA                 # the first protocol version with pages
 SPAN_VERSION = 0xB                  # the first with span (3.1): WRITE_CFG byte 15
 IRQ_CLEAR, CLEAR_ERR = 0x50, 0x51
@@ -38,9 +39,9 @@ def _st(r):
 def check_pair(image, st):
     """A paired image needs a chip that pairs (protocol version 9); an older chip
     ignores the bits, would run it unpaired, and its timing certificate would not hold."""
-    if getattr(image, "ctx_pair_mask", 0) and st["version"] < 9:
-        raise IOError("image uses pair mode, chip reports protocol version %d (needs 9)"
-                      % st["version"])
+    if getattr(image, "ctx_pair_mask", 0) and st["version"] < PAIR_VERSION:
+        raise IOError("image uses pair mode, chip reports protocol version %d (needs %d)"
+                      % (st["version"], PAIR_VERSION))
 
 
 def is_paged(image):

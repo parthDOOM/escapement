@@ -11,7 +11,6 @@ from pathlib import Path
 import pytest
 
 import escgen
-from escasm import assemble
 from escmodels import Board, DmxRx, HostScript, UartRx, Ws2812Decoder
 from esciss import Machine
 

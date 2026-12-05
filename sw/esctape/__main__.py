@@ -58,14 +58,22 @@ def main(argv: list[str] | None = None) -> int:
     signals = args.signals.split(",") if args.signals else None
     recs, names = read_trace(args.trace, args.clock, signals)
     try:
+        pins = [int(p) for p in args.pins.split(",") if p != ""]
+    except ValueError:
+        pins = []                                   # not numbers: refused below
+    if not pins or any(not 0 <= p < len(names) for p in pins):
+        print(f"refused: --pins {args.pins}: the trace has signals 0..{len(names) - 1}",
+              file=sys.stderr)
+        return 1
+    try:
         image = build_replay(recs, _mask(args.pins), ctx=args.ctx, lead=args.lead,
                              od=_mask(args.od))
     except ValueError as e:
         print(f"refused: {e}", file=sys.stderr)
         return 1
     Path(args.out).write_text(image.to_json())
-    print(f"{args.out}: replays {len(recs)} records on pins {args.pins} "
-          f"({', '.join(names[int(p)] for p in args.pins.split(','))})")
+    print(f"{args.out}: replays {len(recs)} records on pins {','.join(map(str, pins))} "
+          f"({', '.join(names[p] for p in pins)})")
     return 0
 
 

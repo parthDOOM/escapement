@@ -36,7 +36,8 @@ ID = b"1ALS"
 
 
 def metadata(f_chip):
-    m = bytearray(b"\x01Escapement\x00\x02v1.3\x00")
+    # 0x01 the device name, 0x02 its firmware version: the host protocol it speaks
+    m = bytearray(b"\x01Escapement\x00\x02protocol " + str(bringup.VERSION).encode() + b"\x00")
     for key, v in ((0x20, 8), (0x21, MEMORY), (0x23, int(f_chip)), (0x24, 2)):
         m += bytes((key, (v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF))
     return bytes(m + b"\x00")
@@ -193,7 +194,8 @@ def serve(bundle_file="bundles/logic_analyzer_stream.json", io=None):
     b.stage0()
     b.connect()
     if b.host.status()["version"] != bringup.VERSION:
-        raise RuntimeError("not an Escapement v1.3 chip")
+        raise RuntimeError("not an Escapement chip of protocol version %d (3.1 and later)"
+                           % bringup.VERSION)
     br = Bridge(b, bringup.load_bundle(bundle_file),
                 sys.stdin.buffer.read, sys.stdout.buffer.write)
     micropython.kbd_intr(-1)           # 0x03 is data now, not Ctrl-C

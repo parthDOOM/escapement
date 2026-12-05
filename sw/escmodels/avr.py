@@ -6,8 +6,9 @@ clocked in on SCK's rising edge and out on its falling edge; every instruction i
 and while one comes in, the byte sent back is the previous one received (so the second byte
 of Programming Enable, 0x53, echoes during the third), or for a read instruction the data
 in the fourth. Out of programming mode, the 0x53 echoes only when the device's own frame
-began with 0xAC ("when in sync", step 3): a device out of step does not echo it. Programming Enable (0xAC 0x53) works only 20 ms or more after RESET fell. The
-flash is loaded a word at a time into the page buffer (the low byte, then the high byte, at
+began with 0xAC ("when in sync", step 3): a device out of step does not echo it.
+Programming Enable (0xAC 0x53) works only 20 ms or more after RESET fell. The flash is
+loaded a word at a time into the page buffer (the low byte, then the high byte, at
 the 6 LSBs of the address) and written by Write Program Memory Page; the device is then
 busy for tWD_FLASH (4.5 ms), which Poll RDY/BSY reports in bit 0, and any other instruction
 before it ends is a violation. SCK high and low must each last more than 2 CPU cycles.

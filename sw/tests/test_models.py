@@ -1,5 +1,7 @@
 """Self-tests for the bus models (so a model bug cannot hide a firmware bug)."""
 
+import pytest
+
 from escmodels import Board, I2cTarget, UartRx, UartTx
 
 
@@ -162,3 +164,23 @@ def test_spi_controller_model_flags_miso_timing():
     board = Board(Jitter(), ctl)
     _run_board(board, ctl)
     assert any("MISO not held" in e for e in board.errors())
+
+
+@pytest.mark.parametrize("ident, data, rtr, ext", [
+    (0x123, b"\x11\x22\x33", 0, False), (0x123, b"\x00" * 4, 1, False),
+    (0x1ABCDE01, b"\xA5\x5A", 0, True), (0x1ABCDE01, b"\x00" * 3, 1, True)])
+def test_can_receiver_reads_data_and_remote_frames_both_formats(ident, data, rtr, ext):
+    """CanBus decodes what encode_frame sends: a remote frame has a DLC and no data field
+    (it once read the DLC as a data length), and an extended frame's identifier, RTR and
+    DLC sit after the 18-bit extension (it once read every extended frame as remote)."""
+    from escmodels import CanBus
+    from escmodels.can import encode_frame
+    bit = 20
+    bus = CanBus(0, 1, bit)
+    levels = [1] * 12 + encode_frame(ident, data, ack=False, rtr=rtr, ext=ext) + [1] * 3
+    for t in range(len(levels) * bit):
+        bus.step(t, levels[t // bit] << 0)
+    assert not bus.violations, bus.violations
+    [f] = bus.frames
+    assert (f["id"], f["rtr"], f["ide"], f["dlc"]) == (ident, rtr, int(ext), len(data))
+    assert f["data"] == ([] if rtr else list(data)) and f["crc_ok"] and f["ack_seen"]

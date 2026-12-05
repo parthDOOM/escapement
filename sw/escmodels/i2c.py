@@ -60,7 +60,6 @@ class I2cTarget(Device):
         sda = (bus >> self.sda) & 1
         scl_rise = scl and not self._pscl
         scl_fall = (not scl) and self._pscl
-        sda_rise = sda and not self._psda
         sda_fall = (not sda) and self._psda
 
         if sda != self._psda:

@@ -220,7 +220,7 @@ def generate_rx(t: dict) -> str:
             items.pop()
     if not items:
         raise TableError("receiver: nothing to measure")
-    first = items[0][1] if items[0][0] == "fixed" else items[0][1]
+    first = items[0][1]                          # a fixed item's runs, or a field's 0
     if not first[0][0]:
         raise TableError("receiver: the packet must begin with a mark")
 
@@ -245,7 +245,7 @@ def generate_rx(t: dict) -> str:
             raise TableError("receiver: no edge between a field and what comes before it")
         prev = r0[-1][0]
         nxt = next((x for x in items[idx + 1:] if x[0] == "field" or x[1]), None)
-        if nxt is not None and (nxt[1] if nxt[0] == "fixed" else nxt[1])[0][0] == prev:
+        if nxt is not None and nxt[1][0][0] == prev:
             raise TableError("receiver: no edge between a field and what follows it")
 
     # the program
@@ -317,7 +317,9 @@ def generate_rx(t: dict) -> str:
     if "carrier" in t:
         L.append(f".equ C_PERIOD, {t['carrier']['period']}")
     longest = max(g.durs, key=lambda d: _value(t, d))
-    L.append(f".equ TOUT, ({longest}) * (100 + TOL) // 100 + SLACK + 64   ; longer than any run")
+    # 256 = 2^8 ticks past the longest window, U's most: a wait that times out still reads
+    # as too long once shifted into 2^U-tick units (with 64, a 500 ms run's did not)
+    L.append(f".equ TOUT, ({longest}) * (100 + TOL) // 100 + SLACK + 256   ; longer than any run")
     L.append(".assert TOUT < 0x1000000, a run too long for one wait")
     L.append(".equ U, " + " + ".join(f"(TOUT > 0x{(1 << (16 + k)) - 1:X})" for k in range(9))
              + "   ; 2^U-tick units: TOUT fits 16 bits")

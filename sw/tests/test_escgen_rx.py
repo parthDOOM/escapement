@@ -52,6 +52,24 @@ def test_every_table_gives_a_certified_receiver_or_a_reason(path):
             build_rx(t)
 
 
+@pytest.mark.parametrize("lead_ms", [9, 100, 200, 500])
+def test_a_wait_that_times_out_is_too_long_for_every_window(lead_ms):
+    """end_mark and end_space measure a wait that timed out as if an edge had come, so the
+    timeout must read as too long for every window, the longest included, after the shift
+    into 2^U-tick units (U is 8 for a 500 ms run)."""
+    us = "CLK_KHZ * {} // 1000".format
+    t = {"name": "lead", "pins": {"IR": {"pin": 0}}, "source": {"kind": "mailbox"},
+         "symbols": {"lead": [[{"IR": 1}, us(lead_ms * 1000)], [{"IR": 0}, us(4500)]],
+                     "zero": [[{"IR": 1}, us(560)], [{"IR": 0}, us(560)]],
+                     "one": [[{"IR": 1}, us(560)], [{"IR": 0}, us(1690)]],
+                     "stop": [[{"IR": 1}, us(560)], [{"IR": 0}, us(40000)]]},
+         "frame": ["lead", {"bits": 8, "choose": ["zero", "one"]}],
+         "packet": {"after": ["stop"]}}
+    s = assemble(generate_rx(t)).symbols
+    windows = [k[:-3] for k in s if k.endswith("_HI")]
+    assert windows and all(s["TOUT"] >> s["U"] >= s[w + "_HI"] for w in windows)
+
+
 def _loopback(name, words, clk_khz, carrier):
     """The table's transmitter on context 0, pin 0, and its receiver on context 1: on pin 1
     behind an IR receiver module (active low) if `carrier`, else on pin 0 itself."""

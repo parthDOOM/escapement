@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from escasm import assemble
 from escmodels import Board, UartRx, UartTx
 from esciss import Machine
@@ -69,3 +71,21 @@ def test_too_dense_trace_is_refused_not_late():
     r.run(5000)
     f = r.final_state()["first_fault"]
     assert f["valid"] and f["cause"] == 3 and f["subcode"] in (3, 4)   # ADMIT/PAST|ORDER
+
+
+_VCD = ("$timescale 1ns $end\n$scope module top $end\n$var wire 1 ! a $end\n"
+        "$var wire 1 \" b $end\n$upscope $end\n$enddefinitions $end\n"
+        "#0\n0!\n0\"\n#4000\n1!\n#8000\n1\"\n#12000\n0!\n#16000\n0\"\n")
+
+
+@pytest.mark.parametrize("pins, ok", [("0,1", True), ("1,", True), ("2", False), ("0,x", False),
+                                      ("", False)])
+def test_replay_cli_refuses_pins_the_trace_lacks_before_writing(tmp_path, pins, ok):
+    """`esctape replay --pins` names signals of the trace: one it lacks, or one that is not a
+    number, is refused with nothing written (it once wrote the image and then failed, or
+    stopped with a traceback)."""
+    from esctape.__main__ import main
+    trace, out = tmp_path / "t.vcd", tmp_path / "o.json"
+    trace.write_text(_VCD)
+    rc = main(["replay", str(trace), "--pins", pins, "-o", str(out)])
+    assert (rc == 0) == ok and out.exists() == ok

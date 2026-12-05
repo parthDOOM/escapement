@@ -191,7 +191,7 @@ def main():
 
     worst, record = 0, []
     for n in names:
-        (f, ln), more = tasks[n][0], len(tasks[n]) - 1
+        f, ln = tasks[n][0]
         if n in skipped:
             print(f"SKIP     {f}:{ln:<4d} unchanged since its PASS of {skipped[n]}")
             record.append({"task": n, "where": [f"{g}:{k}" for g, k in tasks[n]], "status": "SKIP",

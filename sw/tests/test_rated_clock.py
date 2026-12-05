@@ -13,7 +13,7 @@ import pytest
 
 import escgen
 from escasm import assemble
-from escmodels import (Board, CecDevice, DaliController, DmxRx, HostScript, NecReceiver,
+from escmodels import (Board, CecDevice, DmxRx, HostScript, NecReceiver,
                        Tsop, UartRx, Ws2812Decoder, encode_frame, nec_raw)
 from esciss import Machine
 

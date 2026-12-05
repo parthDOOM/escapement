@@ -163,8 +163,8 @@ def test_pulse_code_drives_ws2812_from_one_send_at_33_mhz():
     data = b"".join(c.to_bytes(3, "big") for c in grb)
     code = li(2, send_op(8 * len(data))) + " ADDT 64\n SEND r2\n ADDT 0xFFFFFF\n GETL r3\n HALT"
     dec = Ws2812Decoder(0, tick_ns=tick, reset_us=60)
-    m = run(program(code, cfg, tape=bytes_to_words(data, lsb=False), own=(0,)), ticks=6000,
-            board=Board(dec), stop_when_idle=False)
+    run(program(code, cfg, tape=bytes_to_words(data, lsb=False), own=(0,)), ticks=6000,
+        board=Board(dec), stop_when_idle=False)
     dec.finish()                                   # the frame latches after its reset gap
     assert dec.frames and dec.frames[0] == grb and not dec.violations, (dec.frames, dec.violations)
 

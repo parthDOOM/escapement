@@ -5,6 +5,10 @@ Syntax (one statement per line; `;` or `#` starts a comment):
     label:                      define a label at the current word address
     MNEMONIC operands           instruction (case-insensitive), operands comma-separated
     .equ NAME, expr             constant
+    .default NAME, expr         constant, unless NAME is defined above (a parameter that a
+                                file including this one, or an earlier .equ, can preset)
+    .assert expr[, message]     assembly fails unless expr is non-zero
+    .include "file.asm"         a module, with its own names (see `assemble`)
     .org expr                   set the current word address
     .word expr                  emit a raw 32-bit word
     .tape addr, w0, w1, ...     initial tape words from addr (host-loaded with WRITE_TAPE)
@@ -409,6 +413,7 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
         tape: dict[int, int] = {}
         listing: list[str] = []
         labels_seen: set[str] = set()
+        defined: set[str] = set()       # labels and constants defined so far in this pass
         for ns, where, raw, kind, head, rest in statements():
             cd = head.lower() if kind == "stmt" else ""
             if cd in (".if", ".else", ".endif"):
@@ -445,6 +450,7 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                 if q in labels_seen:
                     raise AsmError(f"{where}: duplicate label '{head}'")
                 labels_seen.add(q)
+                defined.add(q)
                 if not final:
                     symbols[q] = pc
                 continue
@@ -457,8 +463,12 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                     raise AsmError(f"{where}: {directive} NAME, value")
                 _not_keyword(ops[0], where)
                 q = qual(ns, ops[0])
-                if directive == ".equ" or q not in symbols:   # .default never overrides
+                # .default never overrides a name defined above it. Decided by this pass's
+                # definitions, not by `symbols`, so the final pass re-evaluates it as .equ is
+                # (a forward reference is 0 in the first pass)
+                if directive == ".equ" or q not in defined:
                     symbols[q] = ev(ops[1])
+                defined.add(q)
             elif directive == ".tape":
                 # .tape ADDR, v0, v1, ... : initial tape words at ADDR, ADDR+1, ...
                 if len(ops) < 2:

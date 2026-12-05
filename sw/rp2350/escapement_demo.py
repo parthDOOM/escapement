@@ -23,7 +23,8 @@ def run(bundle_file):
     st = b.host.status()
     print("status", st)
     if st["version"] != bringup.VERSION:
-        raise RuntimeError("not an Escapement v1.3 chip (protocol version %d)" % st["version"])
+        raise RuntimeError("protocol version %d: not an Escapement chip of version %d (3.1 and "
+                           "later)" % (st["version"], bringup.VERSION))
     ok, line, diag = b.run_bundle(bringup.load_bundle(bundle_file))
     print(line)
     for k in range(4):
@@ -49,7 +50,8 @@ def stream(seconds=5, path="capture.json", bundle_file="bundles/logic_analyzer_s
     b.connect()
     st = b.host.status()
     if st["version"] != bringup.VERSION:
-        raise RuntimeError("not an Escapement v1.3 chip (protocol version %d)" % st["version"])
+        raise RuntimeError("protocol version %d: not an Escapement chip of version %d (3.1 and "
+                           "later)" % (st["version"], bringup.VERSION))
     bd = bringup.load_bundle(bundle_file)
     base, lim = bd["stream"]["base"], bd["stream"]["lim"]
     b.load(list(bd["words"]) + [0] * (256 - len(bd["words"])), bd["cfg"])

@@ -56,7 +56,7 @@ def block_of(net):
 
 def read_lef(path):
     size, outputs, cell = {}, defaultdict(set), None
-    pin, direction = None, None
+    pin = None
     for line in open(path):
         t = line.split()
         if not t:

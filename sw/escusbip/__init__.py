@@ -76,7 +76,6 @@ class Bridge:
         self.host = UsbHost()
         self.m = Machine(self.image, board=self.host)
         self.urbs: "queue.Queue[Urb]" = queue.Queue()
-        self.unlinked: set = set()
         self.words: list[int] = []           # report words for the firmware's mailbox
         self.outstanding = 0                 # reports pushed but not yet delivered
         self.toggle = "DATA0"                # endpoint 1, as the host tracks it
@@ -117,8 +116,6 @@ class Bridge:
                     victim = struct.unpack(">I", h[20:24])[0]
                     if DEBUG:
                         print(f"unlink {victim}", file=sys.stderr)
-                    with self._lock:
-                        self.unlinked.add(victim)
                     self.urbs.put(Urb(seqnum, devid, 0, -1, victim, b""))
                     self.work.set()
                 else:

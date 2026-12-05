@@ -39,7 +39,8 @@ class ModbusClient(Device):
     """requests: [(raw ADU bytes, reply expected[, wait])], sent one after another: each
     `turn` ticks after the reply to the one before ends (DE falls) and at least `silence`
     after the last frame; after a request that expects no reply, `wait` ticks after it
-    (a response timeout, default `noreply`) instead. `gaps` (bit times between characters) per request, or 0.
+    (a response timeout, default `noreply`) instead. `gaps`: bit times between characters,
+    per request (default 0).
     `bad_bit`: {request index: (character, bit)} flips that bit on the wire."""
 
     def __init__(self, ro: int, di: int, de: int, ticks_per_bit: float, requests,
@@ -48,7 +49,8 @@ class ModbusClient(Device):
                  noreply: int | None = None):
         self.ro, self.di, self.de, self.tpb = ro, di, de, ticks_per_bit
         # the next request waits `turn` after the reply, and at least `silence` after the
-        # end of the last frame on the bus (3.5 characters by default, sec. 2.5.1.1)
+        # end of the last frame on the bus (by default 4 characters: the 3.5 of sec. 2.5.1.1,
+        # rounded up)
         self.silence = round(4 * 11 * ticks_per_bit) if silence is None else silence
         self.last_end = 0
         self.noreply = 2 * self.silence if noreply is None else noreply

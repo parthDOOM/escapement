@@ -70,8 +70,6 @@ class JtagTap(Device):
                 self.dr_out.append(self.sr)
             elif nxt == "TLR":
                 self.ir = IDCODE
-            if st == "SHIR" and nxt == "E1IR":
-                pass
             self.state = nxt
             self.states.append(nxt)
         elif self._ptck and not tck:                                 # falling edge
