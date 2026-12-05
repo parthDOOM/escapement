@@ -1,0 +1,79 @@
+﻿probe: emulator at 0x3d, high rule 10
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 61}
+probe-obs {"result": {"repeats": 5, "trials": 5, "ticks": null, "control_acks": [], "ns": null, "mode": "high", "threshold_v": null, "reason": "rejects hi", "rule": 10, "fault": false, "bundle": "emu-high-10.json", "addr": 61, "sharp": false, "rejected_below_v": null, "f_chip": 50000000, "set_ns": null}}
+probe: high  at 0x3d: no threshold: rejects hi
+probe: emulator at 0x3d, high rule 20
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "high", "addr": 61}
+probe-obs {"result": {"repeats": 5, "trials": 5, "ticks": null, "control_acks": [], "ns": null, "mode": "high", "threshold_v": null, "reason": "rejects hi", "rule": 20, "fault": false, "bundle": "emu-high-20.json", "addr": 61, "sharp": false, "rejected_below_v": null, "f_chip": 50000000, "set_ns": null}}
+probe: high  at 0x3d: no threshold: rejects hi
+probe: emulator at 0x3d, hold rule None
+probe-obs {"v": 127, "ack": false, "mode": "hold", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "hold", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "hold", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "hold", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "hold", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "hold", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "hold", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "hold", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "hold", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "hold", "addr": 61}
+probe-obs {"result": {"repeats": 5, "trials": 5, "ticks": null, "control_acks": [], "ns": null, "mode": "hold", "threshold_v": null, "reason": "rejects hi", "rule": null, "fault": false, "bundle": "emu-hold-none.json", "addr": 61, "sharp": false, "rejected_below_v": null, "f_chip": 50000000, "set_ns": null}}
+probe: hold  at 0x3d: no threshold: rejects hi
+probe: emulator at 0x3d, low rule None
+probe-obs {"v": 127, "ack": false, "mode": "low", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "low", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "low", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "low", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "low", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "low", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "low", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "low", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "low", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "low", "addr": 61}
+probe-obs {"result": {"repeats": 5, "trials": 5, "ticks": null, "control_acks": [], "ns": null, "mode": "low", "threshold_v": null, "reason": "rejects hi", "rule": null, "fault": false, "bundle": "emu-low-none.json", "addr": 61, "sharp": false, "rejected_below_v": null, "f_chip": 50000000, "set_ns": null}}
+probe: low   at 0x3d: no threshold: rejects hi
+probe: emulator at 0x3d, setup rule 12
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 61}
+probe-obs {"result": {"repeats": 5, "trials": 5, "ticks": null, "control_acks": [], "ns": null, "mode": "setup", "threshold_v": null, "reason": "rejects hi", "rule": 12, "fault": false, "bundle": "emu-setup-12.json", "addr": 61, "sharp": false, "rejected_below_v": null, "f_chip": 50000000, "set_ns": null}}
+probe: setup at 0x3d: no threshold: rejects hi
+probe: emulator at 0x3d, setup rule 2
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 61}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 85}
+probe-obs {"v": 127, "ack": false, "mode": "setup", "addr": 61}
+probe-obs {"result": {"repeats": 5, "trials": 5, "ticks": null, "control_acks": [], "ns": null, "mode": "setup", "threshold_v": null, "reason": "rejects hi", "rule": 2, "fault": false, "bundle": "emu-setup-2.json", "addr": 61, "sharp": false, "rejected_below_v": null, "f_chip": 50000000, "set_ns": null}}
+probe: setup at 0x3d: no threshold: rejects hi
+probe: FAIL: emulator hold, no rule: None ticks, not the shortest the probe sends; emulator low, no rule: None ticks, not the shortest the probe sends; emulator high: a run found no threshold; emulator setup: a run found no threshold

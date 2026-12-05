@@ -1,0 +1,180 @@
+"""probebench.py through the bare Pico on the simulated chip, with simulated targets on the
+bus (escprobe.target.WindowTarget) in place of the PIO target and the SSD1306.
+
+    PYTHONPATH=../../sw python -m pytest -q test_probebench.py
+
+The ground truth must be found at the threshold set and moved by the difference; the
+display's four windows must each be found; a target that answers any address must fail
+the run; and the laptop's judge must agree with a good console and catch a changed one.
+At a 50 MHz chip clock (20 ns a tick) the same settings must give twice the ticks, and a
+console that misstates the clock must fail the judge. The chip probing its own emulator
+must find every rule, and fail without the wire from uio[7] to SDA or at the wrong clock;
+and the outside witness's judge must read the wire right on recordings made on the ISS,
+its two controls failing.
+"""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[1] / "sw"))
+sys.path.insert(0, str(HERE.parents[1] / "sw" / "tests"))
+sys.path.insert(0, str(HERE.parents[1] / "sw" / "rp2350"))
+
+import escprobe.search  # noqa: E402
+sys.modules.setdefault("probesearch", escprobe.search)          # deployed under that name
+import barepico  # noqa: E402
+import probe_bundles  # noqa: E402
+import probebench  # noqa: E402
+from demoboard_mock import MockBoard, SimChip  # noqa: E402
+from escprobe.target import WindowTarget  # noqa: E402
+from escprobe.sim import Jumper  # noqa: E402
+from test_barepico import GpioMachine  # noqa: E402
+
+
+
+@pytest.fixture(scope="module")
+def bundles(tmp_path_factory):
+    d = tmp_path_factory.mktemp("probe")
+    probe_bundles.main(d)
+    return d
+
+
+def bench(d, device, devices=(), f_chip=probebench.F_CHIP, **kw):
+    chip = SimChip()
+    chip.devices.extend(devices)
+    board = MockBoard(chip, op_ns=1000)
+    sys_hz = probebench.SYS_FOR[f_chip]
+    io = barepico.open_io(machine=GpioMachine(board, sys_hz=sys_hz), time_mod=board.time_mod, sys_hz=sys_hz)
+    tick_ns = 1_000_000_000 // f_chip
+    lines = []
+
+    class SimTarget:                     # probetarget.Target's interface, on the simulated bus
+        def __init__(self, low_ns):
+            self.t = WindowTarget(2, 3, probebench.ADDR["pio"], min_low=-(-low_ns // tick_ns))
+
+        def start(self):
+            chip.devices.append(self.t)
+
+        def close(self):
+            chip.devices.remove(self.t)
+    res = probebench.run(device, d=str(d), io=io, out=lines.append, repeats=1, target=SimTarget, f_chip=f_chip, **kw)
+    log = Path(d) / f"console-{device}.log"
+    log.write_text("\n".join(lines) + "\n")
+    return res, "\n".join(x for x in lines if not x.startswith(probebench.OBS)), log
+
+
+def test_the_ground_truth_is_found_and_moves(bundles, capsys):
+    res, log, console = bench(bundles, "pio")
+    assert log.endswith("probe: PASS"), log
+    assert [r["ticks"] for r in res] == [30, 15], log          # 1200 and 600 ns at 40 ns a tick
+    assert "the thresholds differ by 15 ticks, set 15 ticks apart" in log
+    assert probe_bundles.judge(console) == 0, capsys.readouterr().out
+
+
+def test_the_display_windows_are_found(bundles):
+    oled = WindowTarget(2, 3, 0x3C, min_low=21, min_high=11, min_setup=4, min_hold=3)
+    res, log, _ = bench(bundles, "ssd1306", [oled])
+    assert log.endswith("probe: PASS"), log
+    assert {r["mode"]: r["ticks"] for r in res} == {"low": 21, "high": 11, "setup": 4, "hold": 3}, log
+
+
+def test_a_target_answering_any_address_fails_the_run(bundles):
+    loose = WindowTarget(2, 3, 0x3C, min_low=21, any_address=True)
+    res, log, _ = bench(bundles, "ssd1306", [loose], modes=("low",))
+    assert "control address was acknowledged" in log and "probe: FAIL" in log, log
+
+
+def test_the_judge_catches_a_changed_trial(bundles, tmp_path, capsys):
+    _, _, console = bench(bundles, "pio")
+    lines = console.read_text().splitlines()
+    res = [json.loads(x[len(probebench.OBS):])["result"] for x in lines
+           if x.startswith(probebench.OBS) and '"result"' in x]
+    th = res[0]["threshold_v"]
+    for i, x in enumerate(lines):                # an accepted trial above the threshold, now refused
+        if x.startswith(probebench.OBS) and '"result"' not in x:
+            o = json.loads(x[len(probebench.OBS):])
+            if o["addr"] == 0x0C and o["v"] >= th and o["ack"]:
+                o["ack"] = False
+                lines[i] = probebench.OBS + json.dumps(o)
+                break
+    bad = tmp_path / "console.log"
+    bad.write_text("\n".join(lines) + "\n")
+    assert probe_bundles.judge(bad) == 1
+    assert "were not always accepted" in capsys.readouterr().out
+
+
+def test_at_50_mhz_the_ticks_double_and_the_judge_reads_the_clock(bundles, tmp_path, capsys):
+    res, log, console = bench(bundles, "pio", f_chip=50_000_000)
+    assert log.endswith("probe: PASS"), log
+    assert [r["ticks"] for r in res] == [60, 30] and [r["ns"] for r in res] == [1200, 600], log
+    assert "the thresholds differ by 30 ticks, set 30 ticks apart" in log
+    assert probe_bundles.judge(console) == 0, capsys.readouterr().out
+    capsys.readouterr()
+    bad = tmp_path / "console.log"              # the same trials, said to be at 25 MHz
+    bad.write_text(console.read_text().replace('"f_chip": 50000000', '"f_chip": 25000000'))
+    assert probe_bundles.judge(bad) == 1
+    assert "30 ticks apart, set 15" in capsys.readouterr().out
+
+
+def test_the_emulator_on_the_same_chip_is_found_as_the_part_was(bundles, capsys):
+    """One chip probing its own emulator of the display (0x3D), through the wire from uio[7]
+    to SDA: on the simulated bench no pad slows an edge, so every threshold is the rule."""
+    res, log, console = bench(bundles, "emu", [Jumper(7, 3)], f_chip=50_000_000)
+    assert log.endswith("probe: PASS"), log
+    got = {(r["mode"], r["rule"]): (r["ticks"], r["reason"] or "sharp") for r in res}
+    assert got == {("low", None): (2, "accepts lo"), ("hold", None): (1, "accepts lo"),
+                   ("high", 10): (10, "sharp"), ("high", 20): (20, "sharp"),
+                   ("setup", 2): (2, "sharp"), ("setup", 12): (12, "sharp")}, log
+    assert "rules 10 and 20 -> thresholds 10 and 20, 10 apart, set 10; the bench adds 0" in log
+    assert probe_bundles.judge(console) == 0, capsys.readouterr().out
+
+
+def test_without_the_wire_the_emulator_run_fails(bundles):
+    res, log, _ = bench(bundles, "emu", [], f_chip=50_000_000)
+    assert "probe: FAIL" in log and "found no threshold" in log, log
+
+
+def test_the_emulator_refuses_the_wrong_clock(bundles):
+    res, log, _ = bench(bundles, "emu", [Jumper(7, 3)])
+    assert "the window was measured at 50000000 Hz" in log and "probe: FAIL" in log, log
+
+
+def iss_capture(rule, v):
+    """One trial of the emulator run as the analyser would record it, made on the ISS: one
+    sample a tick (50 MS/s at 50 MHz), SCL and SDA."""
+    from escprobe import emulate
+    from escprobe.sim import SimProbe
+    from escmodels.board import Device
+
+    class Rec(Device):
+        def __init__(self):
+            self.h = []
+
+        def step(self, t, bus):
+            self.h.append(bus)
+            return 0, 0
+    w = emulate.window_from_console(probe_bundles.EMU_CONSOLE)
+    rec = Rec()
+    p = SimProbe("high", Jumper(7, 3), rec, image=emulate.with_probe("high", dict(w, high=rule), 0x3D))
+    n0 = len(rec.h)
+    ack = p.ack(0x3D, v)
+    h = rec.h[n0:]
+    return {"SCL": [(b >> 2) & 1 for b in h], "SDA": [(b >> 3) & 1 for b in h]}, ack
+
+
+def test_the_witness_reads_the_wire_and_its_controls_fail():
+    import probewitness as pw
+    cap, ack = iss_capture(10, 9)                # high 10 ticks: the threshold
+    w = pw.judge(cap, 50_000_000)
+    assert ack and (w["byte"], w["ack"]) == (0x7A, True), w
+    assert w["highs"] == [200.0] * 8, w
+    assert 1000 <= w["lag_ns"] <= 1200, w       # 54 ticks here: the rise's record read late (emulate.py)
+    below, ack_b = iss_capture(10, 8)
+    wb = pw.judge(below, 50_000_000)
+    assert not ack_b and (wb["byte"], wb["ack"]) == (0x7A, False) and wb["highs"] == [180.0] * 8, wb
+    assert pw.judge(pw.held_high(cap), 50_000_000)["ack"] is False
+    assert pw.judge(pw.flipped_bit(cap), 50_000_000)["byte"] != 0x7A

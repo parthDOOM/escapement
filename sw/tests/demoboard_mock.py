@@ -130,6 +130,8 @@ class SimChip:
         self.timing_violations = 0
         self.uarts = []
         self.sources = []                  # external uio signals: f(tick) -> (mask, level)
+        self.devices = []                  # escmodels Devices on uio, seeing the bus a cycle late
+        self._dev_bus = 0xFF
         self.ui = 0
         self.pwm = 0
         self.t_base = self.cyc_base = self.cyc = 0
@@ -229,7 +231,7 @@ class SimChip:
         m = self.m
         return (all(x.state != RUNNING and not x.fifo and not x.chk.active for x in m.ctx)
                 and not m.cap.stage and m._ld_dg is None and not self.uarts
-                and not self.sources and not (m.cap.en and self.pads.oe)
+                and not self.sources and not self.devices and not (m.cap.en and self.pads.oe)
                 and all(v is None for v in m._host_rx_push) and not any(m._host_tx_pop))
 
     def _core(self, n: int) -> None:
@@ -245,7 +247,10 @@ class SimChip:
         for src in self.sources:                    # external signals: (mask, level) at t
             mask, level = src(self.m.now)
             ext_low |= mask & ~level
+        for d in self.devices:                      # they pull low only (open-drain models)
+            ext_low |= d.step(self.m.now, self._dev_bus)[0]
         lvl, cont = self.pads.level(out, oe, self.uio_out_dead, ext_low)
+        self._dev_bus = lvl
         if cont:
             self.contention.append((t, cont))
         for u in self.uarts:

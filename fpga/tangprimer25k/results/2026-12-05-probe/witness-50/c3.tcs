@@ -1,0 +1,1 @@
+{"Frequency": 50000000, "PreTriggerSamples": 2000, "PostTriggerSamples": 10000, "LoopCount": 0, "MeasureBursts": false, "CaptureChannels": [{"ChannelNumber": 0, "ChannelName": "SCL"}, {"ChannelNumber": 1, "ChannelName": "SDA"}], "TriggerType": 0, "TriggerChannel": 1, "TriggerInverted": true, "TriggerBitCount": 0, "TriggerPattern": 0}

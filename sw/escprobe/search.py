@@ -1,0 +1,83 @@
+"""The shortest value a device still accepts, found by trials (runs on the Pico too).
+
+`threshold(trial, lo, hi, repeats)` assumes acceptance is monotonic: a target that
+accepts a phase of v ticks accepts any longer one. `trial(v)` runs one transaction and
+returns True if the device accepted it. Each value is tried `repeats` times and counts as
+accepted only if every try was, rejected only if every try was; anything else is mixed.
+
+A binary search between a rejected lo and an accepted hi finds the smallest value that
+was accepted every time; the values just below it are then tried in turn, down to the
+first one rejected every time, so a fuzzy edge is measured rather than hidden. The
+result says how sharp the edge is: `sharp` when the largest value always rejected is one
+below the smallest always accepted.
+
+Refused, never guessed: a device that does not accept even `hi` (None for the threshold,
+reason "rejects hi"), or one that accepts `lo` (the threshold is at or below lo: reason
+"accepts lo"). MicroPython has no dataclasses, so the result is a dict.
+"""
+
+
+class AddressedTrial:
+    """A trial with its control: at value v, send `wrong` (an address no device on the bus
+    has) and then `addr`; accepted only if `addr` is acknowledged and `wrong` is not. A
+    device that acknowledges the wrong address (or a bus whose SDA stays low) would make
+    every value look accepted, so each such value is recorded in `control_acks` and the
+    trial counts as not accepted. `ack(addr7, v)` runs one transaction."""
+
+    def __init__(self, ack, addr, wrong):
+        self.ack, self.addr, self.wrong = ack, addr, wrong
+        self.control_acks = []
+
+    def __call__(self, v):
+        if self.ack(self.wrong, v):
+            self.control_acks.append(v)
+            return False
+        return self.ack(self.addr, v)
+
+
+def _verdict(trial, v, repeats, log):
+    acc = 0
+    for _ in range(repeats):
+        if trial(v):
+            acc += 1
+    log.append((v, acc, repeats))
+    if acc == repeats:
+        return 1
+    if acc == 0:
+        return -1
+    return 0
+
+
+def threshold(trial, lo, hi, repeats=5, fuzz_limit=16):
+    """The smallest v in [lo, hi] accepted on every try; see the module docstring."""
+    log = []
+    res = {"lo": lo, "hi": hi, "repeats": repeats, "threshold": None, "rejected_below": None,
+           "sharp": False, "reason": "", "log": log}
+    if _verdict(trial, hi, repeats, log) != 1:
+        res["reason"] = "rejects hi"
+        return res
+    if _verdict(trial, lo, repeats, log) == 1:
+        res["threshold"], res["reason"] = lo, "accepts lo"
+        return res
+    a, b = lo, hi                       # b accepted every time; a not
+    while b - a > 1:
+        mid = (a + b) // 2
+        if _verdict(trial, mid, repeats, log) == 1:
+            b = mid
+        else:
+            a = mid
+    res["threshold"] = b
+    # walk down from b - 1 to the first value rejected every time
+    v, steps = b - 1, 0
+    while v >= lo and steps < fuzz_limit:
+        seen = [x for x in log if x[0] == v]
+        verdict = (1 if seen[-1][1] == seen[-1][2] else (-1 if seen[-1][1] == 0 else 0)) \
+            if seen else _verdict(trial, v, repeats, log)
+        if verdict == -1:
+            res["rejected_below"] = v
+            break
+        v, steps = v - 1, steps + 1
+    res["sharp"] = res["rejected_below"] == b - 1
+    if not res["sharp"]:
+        res["reason"] = "a fuzzy edge" if res["rejected_below"] is not None else "no rejection found below"
+    return res

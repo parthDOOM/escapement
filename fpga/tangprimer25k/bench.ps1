@@ -15,6 +15,8 @@
 #   .\bench.ps1 learn [REC.sr]        # learn a transmitter from the chip's own capture, then run it (README.md, Learned on the bench)
 #   .\bench.ps1 usb ["more text"]     # the chip as a USB keyboard on this laptop types a line (README.md, USB keyboard)
 #   .\bench.ps1 puzzle                # firmware 91 as the puzzle's chip, judged on the Pico and again here (README.md, The puzzle chip)
+#   .\bench.ps1 probe pio|ssd1306|emu # escprobe: the chip asks an I2C target what timing it accepts (README.md, Probing a device)
+#                                     [-Opts "f_chip=50_000_000"]: a 20 ns tick (the Pico at 100 MHz)
 #   .\bench.ps1 repl                  # MicroPython REPL (Ctrl-] to leave)
 #
 # Environment (all optional): MPREMOTE (default: mpremote on PATH, else the one pip put in
@@ -76,6 +78,9 @@ function Deploy-Files {
         @{ src = "$Here\learnbench.py"; dst = "learnbench.py" },
         @{ src = "$Here\heldoutbench.py"; dst = "heldoutbench.py" },
         @{ src = "$Here\puzzlebench.py"; dst = "puzzlebench.py" },
+        @{ src = "$Here\probebench.py"; dst = "probebench.py" },
+        @{ src = "$Here\probetarget.py"; dst = "probetarget.py" },
+        @{ src = "$Repo\sw\escprobe\search.py"; dst = "probesearch.py" },
         @{ src = "$Repo\sw\rp2350\escapement_demo.py"; dst = "escapement_demo.py" }
     )
     $bdir = Join-Path $Build "bundles"
@@ -225,6 +230,39 @@ switch ($Cmd) {
         $out | Where-Object { $_ -notmatch "^puzzle-obs " }
         Write-Output "console kept in $log"
         & python (Join-Path $Here "puzzle_bundles.py") judge $P $log
+        if ($LASTEXITCODE) { throw "the laptop's judge failed" }
+    }
+    "probe" {
+        # escprobe's trial programs and the emulator's images into the Pico's probe/
+        # (verified by sha256), then the searches against the PIO target (pio, the ground
+        # truth), the SSD1306 (ssd1306) or the chip's own emulator of it (emu); the console,
+        # every trial among it, is kept here and judged again on the laptop
+        $device = if ($Arg) { $Arg } else { "pio" }
+        if ($device -notin "pio", "ssd1306", "emu") { throw "probe pio|ssd1306|emu" }
+        $P = Join-Path $Build "probe"
+        & python (Join-Path $Here "probe_bundles.py") $P
+        if ($LASTEXITCODE) { throw "probe_bundles.py failed" }
+        $port = Find-Pico
+        & $Mp connect $port exec "import os`ntry:`n os.mkdir('probe')`nexcept OSError:`n pass"
+        $files = @(Get-ChildItem $P -File | Where-Object { $_.Extension -eq ".json" })
+        foreach ($f in $files) {
+            & $Mp connect $port fs --no-verbose cp $f.FullName (":probe/" + $f.Name)
+            if ($LASTEXITCODE) { throw "copy of probe/$($f.Name) failed" }
+        }
+        $remote = @(& $Mp connect $port fs sha256sum ($files | ForEach-Object { ":probe/" + $_.Name }))
+        foreach ($f in $files) {
+            $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            $i = [array]::IndexOf($remote, "sha256sum :probe/" + $f.Name)
+            if ($i -lt 0 -or $remote[$i + 1].Trim().ToLower() -ne $h) { throw "probe/$($f.Name) differs on the Pico" }
+        }
+        Write-Output "deployed and verified $($files.Count) probe programs on $port"
+        $log = Join-Path $Build ("probe-$device-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
+        $o = "'$device'"; if ($Opts) { $o += ", " + $Opts }
+        $out = & $Mp connect $port exec "import gc; import bringup; gc.collect(); import probebench; gc.collect(); probebench.run($o)"
+        $out | Out-File -Encoding utf8 $log
+        $out | Where-Object { $_ -notmatch "^probe-obs " }
+        Write-Output "console kept in $log"
+        & python (Join-Path $Here "probe_bundles.py") judge $log
         if ($LASTEXITCODE) { throw "the laptop's judge failed" }
     }
     "proof" {
