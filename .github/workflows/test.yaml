@@ -125,11 +125,13 @@ jobs:
             test/results.xml
             test/output/*
 
-  # Everything else that needs no PDK: assembler, ISS, certificate checker, bus models
-  # and the bring-up script (sw-test), a timing certificate for every firmware (cert),
-  # ISS vs RTL lockstep co-simulation (cosim-parallel) and the newer firmware through
-  # the chip's pins (pin-test), then cosim and the line unit on the standard cells.
-  verification:
+  # The software tests (sw-test): assembler, ISS, certificate checker, bus models, the
+  # bring-up script and the rest of sw/tests. A job of their own: in one job with everything
+  # below, a runner about half as fast as usual (master's 1991c4b, run 47551135019, twice:
+  # each step about 2.1 times as long, the software tests 2 h 51 min against 1 h 34 min)
+  # takes the job past GitHub's 6-hour limit; apart, each half takes about 2 hours on a usual
+  # runner and under 4 on such a slow one.
+  software:
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
@@ -181,6 +183,54 @@ jobs:
         run: |
           mkdir -p results
           make sw-test PYTEST_ARGS="--junitxml=$PWD/results/sw.xml"
+
+      - name: Results page summary
+        if: always()
+        run: python3 scripts/ci_summary.py results/summary.json junit "Software tests" results/sw.xml
+
+      - name: Upload results page summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-summary-software
+          path: results/summary.json
+
+  # Everything else that needs no PDK: the puzzle chip's proofs, the FPGA bench's scripts, a
+  # timing certificate for every firmware (cert), ISS vs RTL lockstep co-simulation
+  # (cosim-parallel) with its judges and pad audit, and the newer firmware through the
+  # chip's pins (pin-test), then cosim and the line unit on the standard cells.
+  verification:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - uses: ./.github/actions/iverilog
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt pytest-xdist==3.8.0
+
+      # the outside judges' tools, as in the software job
+      - name: Install sigrok-cli and the outside judges' tools
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y sigrok-cli tshark rtl-433 \
+            g++ libglib2.0-dev python3-dev
+          bash test/cosim/outside_decoders.sh
+
+      # the puzzle's files, as in the software job, for the proofs and the judges below
+      - name: The puzzle's files
+        run: |
+          python3 -m venv /tmp/kl && /tmp/kl/bin/pip install -q klayout==0.30.12
+          PYTHON=/tmp/kl/bin/python bash test/puzzle/fetch.sh $PWD/puzzle
+          mkdir -p results
 
       # yosys and ABC only, so the suite's Python does not shadow the job's
       - uses: ./.github/actions/oss-cad-suite
@@ -251,7 +301,6 @@ jobs:
         if: always()
         run: |
           S=results/summary.json
-          python3 scripts/ci_summary.py $S junit "Software tests" results/sw.xml
           python3 scripts/ci_summary.py $S junit "FPGA bench scripts against the simulated chip" results/bench.xml
           python3 scripts/ci_summary.py $S cert results/cert.log
           python3 scripts/ci_summary.py $S junit "RTL against the model, lockstep" test/cosim/results_*.xml
