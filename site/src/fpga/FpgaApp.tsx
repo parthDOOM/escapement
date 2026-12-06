@@ -27,6 +27,7 @@ const SECTIONS = [
   ["refuse", "Refusal"],
   ["learn", "Learning"],
   ["heldout", "Held-out"],
+  ["puzzle", "Puzzle chip"],
   ["limits", "Limits"],
 ] as const;
 
@@ -707,7 +708,47 @@ function Page({ d }: { d: Fpga }) {
 
       <Ruler n={23} />
 
-      <section id="limits">
+      <section id="puzzle">
+        <div className="wrap">
+          <div className="sec-head">
+            <p className="eyebrow">Puzzle chip · version 3.4, 2026-12-04</p>
+            <h2>The chip of Jane Street's 2026 puzzle, played as its tester would</h2>
+            <p className="lede">Jane Street's 2026 reverse-engineering puzzle published the layout of a small chip and
+              nothing else. Recovered from that layout, it judges 11 × 11 Star Battle boards sent one cell per clock and
+              answers with a 16-byte message. Firmware 91, <code>puzzle_chip</code>, makes the chip behave as that one,
+              pin for pin. Here the Pico plays the puzzle's tester: it drives the clock, reset, enable and data bit on
+              bank B, and reads the byte on <code>uio[7:0]</code> and the success flag just before every rising edge.</p>
+          </div>
+          <div className="facts" style={{ marginBottom: "2rem" }}>
+            <div><b>113 of 113</b><span>sequences show every reading the reference model gives, 18,960 clock periods, on each of the two images</span></div>
+            <div><b>42 of 42</b><span>sequences whose reply the undriven net changes show each image's own value, not the other's</span></div>
+            <div><b>226 of 226</b><span>runs equal to the model when the laptop judges the readings again, running the model itself</span></div>
+            <div><b>1 and 1</b><span>each context's smallest lead, its certificate's bound; no fault, proof tripwires clear</span></div>
+          </div>
+          <div className="cols">
+            <div className="prose">
+              <p><strong>Two images, one undriven net.</strong> One net in the puzzle's layout is driven by nothing, and
+                its value changes only the reply to a board whose stars touch. The published files leave it open, so
+                both builds run: <code>net_589</code> at 0 and at 1. The 113 sequences are the 17 the simulator's tests
+                use (the solution, every reply, gaps, short and long frames, resets mid-frame and mid-reply) and 96 more
+                from the puzzle's stimuli: near misses, boards whose counts are right but whose stars touch, random
+                boards and raw activity.</p>
+            </div>
+            <div className="prose">
+              <p><strong>Behaviour here, speed in simulation.</strong> MicroPython plays the clock at about 2.4 kHz
+                (a shortest period of 415 µs), so the bench shows what the chip answers, not how fast. The rating, a
+                period down to 9.92 µs, about 100 kHz, is checked on the simulator at every alignment with the
+                firmware's poll loop. The same program, at that rated clock, is in the <a href="../#play">playground</a>.
+                Log, sequences and judge: <a href={`${REPO}/tree/master/fpga/tangprimer25k#the-puzzle-chip`}> fpga/tangprimer25k</a>;
+                the program and its proofs: <a href={`${REPO}/blob/master/docs/26-PUZZLE-CHIP.md`}>the puzzle chip</a>.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Ruler n={24} />
+
+      <section id="limits" className="band">
         <div className="wrap">
           <div className="sec-head">
             <p className="eyebrow">Limits</p>

@@ -435,6 +435,115 @@ def sc_usb(p):
     return w
 
 
+def _star_boards(touch_rule=True):
+    """Boards with two stars in every row, column and region of the puzzle chip's grid
+    (escmodels.starchip.REGIONS), none touching if `touch_rule`, one at a time: the search
+    of test/puzzle/unique_board.py, which proves the solution the only one that touches none.
+    The site carries no copy of the solution; it is found here from the rules."""
+    from escmodels.starchip import N, REGIONS
+    pairs = [(a, b) for a in range(N) for b in range(a + 1, N) if not touch_rule or b - a >= 2]
+    rows, col, reg = [], [0] * N, [0] * N
+    later = [[0] * N for _ in range(N + 1)]
+    for r in range(N - 1, -1, -1):
+        for g in range(N):
+            later[r][g] = later[r + 1][g] + min(2, sum(REGIONS[r][q] == g for q in range(N)))
+
+    def go(r):
+        if r == N:
+            if all(c == 2 for c in col) and all(g == 2 for g in reg):
+                b = [0] * (N * N)
+                for rr, (q1, q2) in enumerate(rows):
+                    b[rr * N + q1] = b[rr * N + q2] = 1
+                yield b
+            return
+        prev = rows[-1] if rows else ()
+        for q1, q2 in pairs:
+            if col[q1] == 2 or col[q2] == 2:
+                continue
+            if touch_rule and any(abs(q - p) <= 1 for q in (q1, q2) for p in prev):
+                continue
+            g1, g2 = REGIONS[r][q1], REGIONS[r][q2]
+            col[q1] += 1
+            col[q2] += 1
+            reg[g1] += 1
+            reg[g2] += 1
+            if all(2 - c <= N - r - 1 for c in col) and reg[g1] <= 2 and reg[g2] <= 2 and \
+                    all(2 - reg[g] <= later[r + 1][g] for g in range(N)):
+                rows.append((q1, q2))
+                yield from go(r + 1)
+                rows.pop()
+            col[q1] -= 1
+            col[q2] -= 1
+            reg[g1] -= 1
+            reg[g2] -= 1
+    return go(0)
+
+
+PUZZLE_BOARDS = ["the solution", "two stars touch", "one star moved", "no star", "every cell a star"]
+
+
+def _puzzle_board(which):
+    from escmodels.starchip import CELLS, verdict
+    if which == "no star":
+        return [0] * CELLS
+    if which == "every cell a star":
+        return [1] * CELLS
+    sol = next(_star_boards())
+    if which == "the solution":
+        return sol
+    if which == "two stars touch":
+        # two of the solution's stars trade columns: every row and column still holds two;
+        # the first such swap that also keeps the regions right makes two stars touch
+        others = {verdict(sol)[1], verdict([0] * CELLS)[1], verdict([1] * CELLS)[1],
+                  verdict([1] + [0] * (CELLS - 1))[1]}
+        stars = [k for k, c in enumerate(sol) if c]
+        for i, a in enumerate(stars):
+            for b in stars[i + 1:]:
+                (ra, ca), (rb, cb) = divmod(a, 11), divmod(b, 11)
+                if ra == rb or ca == cb:
+                    continue
+                x = sol[:]
+                x[a] = x[b] = 0
+                x[ra * 11 + cb] = x[rb * 11 + ca] = 1
+                if verdict(x)[1] not in others:
+                    return x
+    if which == "one star moved":
+        first = sol.index(1)
+        for k in range(first + 1, CELLS):       # the first star, moved right along its row
+            b = sol[:]
+            b[first], b[k] = 0, 1
+            if not sol[k] and not verdict(b)[0]:
+                return b
+    raise ParamError("Board: one of " + ", ".join(PUZZLE_BOARDS))
+
+
+def sc_puzzle(p):
+    from escmodels.starchip import StarChipDriver
+    which = p.get("board", PUZZLE_BOARDS[0])
+    if which not in PUZZLE_BOARDS:
+        raise ParamError("Board: one of " + ", ".join(PUZZLE_BOARDS))
+    cells = _puzzle_board(which)
+    # framed as the tests and the bench frame every board (test/puzzle/stimuli.py, frame):
+    # three edges in reset, one idle edge, the 121 cells, then the reply's 16 edges and one
+    # more, at the rated clock (CLK_PERIOD 248, CLK_HIGH 20)
+    seq = [(0, 0, 0)] * 3 + [(1, 0, 0)] + [(1, 1, b) for b in cells] + [(1, 0, 0)] * 17
+    drv = StarChipDriver(seq, 248, 20, start=300)
+    w = World(Board(drv.probe, pullups=0), SplitBoard(drv, outputs=0x10, pullups=0),
+              ticks=drv.end())
+
+    def result(m):
+        got, want = drv.observed(), drv.expected()
+        text = "".join(chr(o) if 32 <= o < 127 else "\\x%02X" % o for o, _ in got if o)
+        succ = any(s for _, s in got)
+        same = "the reference model shows the same at every one of the %d edges" % len(want) \
+            if got == want else "it DIFFERS from the reference model before edge %d" % next(
+                k + 1 for k, (g, x) in enumerate(zip(got, want)) if g != x)
+        return "%d stars sent; the chip answered \"%s\" with success %s; %s" % (
+            sum(cells), text or "nothing", "high" if succ else "low", same)
+    w.result = result
+    return w
+
+
 def sc_blank(p):
     w = World(Board(), SplitBoard(outputs=0b11111), ticks=_int(p.get("ticks", 4000), "Run for", 100, MAX_TICKS))
     w.result = lambda m: "No device models on the pins"
@@ -555,6 +664,19 @@ SCENARIOS = [
               "the descriptors, gives the chip an address (the chip computes its own token "
               "CRC-5) and polls the keyboard. A tick is 41.7 ns here: USB runs the chip at "
               "24 MHz, 16 ticks per bit. The same firmware enumerates on a real Linux kernel."},
+    {"id": "puzzle", "title": "The puzzle chip (v3.4)", "firmware": "puzzle_chip.asm",
+     "fn": sc_puzzle,
+     "signals": [_sig("clk", 0, "B"), _sig("rst_n", 1, "B"), _sig("enable", 2, "B"),
+                 _sig("I", 3, "B"), _sig("success", 4, "B")] +
+                [_sig("O%d" % k, k) for k in range(7, -1, -1)],
+     "params": [{"key": "board", "label": "Board", "type": "select", "default": PUZZLE_BOARDS[0],
+                 "options": PUZZLE_BOARDS}],
+     "blurb": "Firmware 91 behaves as the chip of Jane Street's 2026 reverse-engineering "
+              "puzzle, a Star Battle judge known only from its layout. A tester model sends "
+              "an 11 x 11 board one cell per clock at the rated 100 kHz, and the chip answers "
+              "with 16 bytes on O, one per clock. Two contexts share the work: the checker "
+              "on bank B, and a mirror that copies the reply byte onto bank A every 16 ticks. "
+              "The boards are found from the rules by a search, not stored."},
     {"id": "blank", "title": "Your own program", "firmware": None, "fn": sc_blank,
      "signals": [], "params": [{"key": "ticks", "label": "Run for (ticks)", "type": "int",
                                 "default": "4000"}],
