@@ -725,7 +725,7 @@ read of a unit's state, but the specification listed no flag for it. The co-simu
 could not see this, because its two models agree.
 
 Every proof runs in continuous integration on each change it depends on, and planted
-faults show that the proofs can fail. In the final run, version 3.4's, all 146 tasks pass: the 47 unbounded core proofs and 32 more proofs and cover checks in one job, the bounded check from reset as 55 tasks covering 77 assertion lines to depth 20 in a second, and in a third twelve proofs: the tripwire, the line unit and capture unit from reset, non-interference, and the tape, digest and monitor from reset; 169 planted bugs each make their proof fail, in two more jobs \NUM{PENDING-CI: 170 with the review's tooth}.
+faults show that the proofs can fail. In the final run, version 3.4's, all 146 tasks pass: the 47 unbounded core proofs and 32 more proofs and cover checks in one job, the bounded check from reset as 55 tasks covering 77 assertion lines to depth 20 in a second, and in a third twelve proofs: the tripwire, the line unit and capture unit from reset, non-interference, and the tape, digest and monitor from reset; 170 planted bugs each make their proof fail, in two more jobs (169 in the chain; a review after version 3.4 added one).
 
 \subsection{Two implementations of one specification}
 
@@ -737,7 +737,7 @@ is far more likely to show up as a disagreement than as two identical bugs. It i
 certain to, and an error the two models shared is described below. A co-simulation in
 cocotb \cite{cocotb} on Icarus Verilog \cite{iverilog} runs both side by side and
 compares every commit, every register, every pin, the queues and the memories on every
-tick. In the final run it compared 191 random programs (19,850 commits; 9 more were too long for a program page), 100 corner programs aimed at the specification's corners, and 85 firmware cases \NUM{PENDING-CI}; the firmware cases between them run 87 of the 91 programs (some run two or four programs at once, and some at a slower timebase, where a frame would otherwise take millions of ticks). Of the other four, the logic analyser is co-simulated in a test of its own, VGA Pong is checked through the chip's pins, the Modbus server with the whole data model runs its extra functions on the simulator against a Modbus client while its one-page subset is co-simulated, and a 16-second chime runs only on the simulator. Each case runs against independent bus models, on both the behavioural RTL and the standard-cell build, and found no difference. The instruction checker runs inside the co-simulation too, so each commit is held to a third reading of the specification; with the checker's own carry for ADD planted wrong, it fails while the two models still agree. The same simulator runs in the project's web page under Pyodide
+tick. In the final run it compared 191 random programs (19,850 commits; 9 more were too long for a program page), 100 corner programs aimed at the specification's corners, and 85 firmware cases; the firmware cases between them run 87 of the 91 programs (some run two or four programs at once, and some at a slower timebase, where a frame would otherwise take millions of ticks). Of the other four, the logic analyser is co-simulated in a test of its own, VGA Pong is checked through the chip's pins, the Modbus server with the whole data model runs its extra functions on the simulator against a Modbus client while its one-page subset is co-simulated, and a 16-second chime runs only on the simulator. Each case runs against independent bus models, on both the behavioural RTL and the standard-cell build, and found no difference. The instruction checker runs inside the co-simulation too, so each commit is held to a third reading of the specification; with the checker's own carry for ADD planted wrong, it fails while the two models still agree. The same simulator runs in the project's web page under Pyodide
 \cite{pyodide}, so what a reader runs in the browser is the model the RTL is held to.
 
 On every clock edge where something happens, the chip folds what happened into a 32-bit
@@ -775,7 +775,7 @@ quantity while it runs, the minimum lead of each context, so the certificate and
 check each other. In the VGA Pong firmware, for example, the certificate proves that every edge of
 the video signal is queued at least 1{,}597 ticks early in the sync context and 8 ticks
 early in the picture context, and the simulator, the RTL, the gate-level netlist and the
-FPGA all measure exactly 1{,}597 and 8. In the final run all 91 programs are certified \NUM{PENDING-CI}
+FPGA all measure exactly 1{,}597 and 8. In the final run all 91 programs are certified
 for every input, by the checker as corrected after the held-out round
 (Section~\ref{sec:apps}). Across the 84 co-simulated firmware cases of version 3.3, 84 contexts have a finite bound, and the lead measured on the RTL equals the bound in 64 of them and exceeds it in the other 20; it is never below.
 
@@ -790,12 +790,12 @@ hardware (it also planted 47 in the monitor's proof blocks, which synthesis neve
 counted as proved harmless until a review after version 3.4, they are now left out of every
 count): 935 were caught by a test, 33 were proved to change no output, and 59 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives. Version 3.4's audit of version 3.3's 60 exclusions found two of the arguments wrong, tie-offs of the SRAM macros' delay pins that no suite checked; a new test now catches both.
 The certificate checker is tested the same way. Timing bugs of the kinds firmware authors
-make, such as a deleted wait or an inverted branch, were planted one at a time in 87
-programs, 824 in all on version 3.4 \NUM{PENDING-CI: the run with firmware 91}: every program but the logic analyser, which has nothing to plant them
-in, and two images that combine other programs, which are mutated on their own. \texttt{escert} refuted 196 of these planted variants, could not
-decide 26 and certified 602. Each certified variant was then run with random inputs,
+make, such as a deleted wait or an inverted branch, were planted one at a time in 88
+programs, 844 in all with firmware 91: every program but the logic analyser, which has nothing to plant them
+in, and two images that combine other programs, which are mutated on their own; two programs are also mutated as a second build, each with its own sites. \texttt{escert} refuted 205 of these planted variants, could not
+decide 26 and certified 613. Each certified variant was then run with random inputs,
 against its program's own bus models, and on benches aimed at paths those models do not
-reach; none of the 602 faulted.
+reach; none of the 613 faulted.
 
 Models written from datasheets can share a misreading with the firmware they test, so
 recordings of real hardware, many of them from the sigrok-dumps collection \cite{sigrok},
@@ -832,16 +832,16 @@ by hand.}
 \toprule
 Method & Result \\
 \midrule
-Formal properties & 146 of 146 tasks pass: every assertion unbounded, and 55 tasks checking them from reset to depth 20; 169 planted bugs caught \NUM{PENDING-CI: 170} \\
+Formal properties & 146 of 146 tasks pass: every assertion unbounded, and 55 tasks checking them from reset to depth 20; 170 planted bugs caught \\
 Instructions & all 55 proved against the specification; 253 of 253 covers; 76 planted bugs caught; one specification error found \\
 Netlist vs.\ RTL & Sequentially equivalent (337 output bits) \\
-Lockstep co-simulation & 191 random programs, 100 corner programs, 85 firmware cases \NUM{PENDING-CI}: no difference; the instruction checker satisfied on every commit \\
+Lockstep co-simulation & 191 random programs, 100 corner programs, 85 firmware cases: no difference; the instruction checker satisfied on every commit \\
 Timing certificates & 91 of 91 certified; on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
 Mutation testing & 1,027 faults: 935 caught, 33 proved harmless, 59 argued, 0 surviving \\
 Outside judges (v3.3) & decoders by others agree with 80 of 91 programs, every one they can read; every control fails \\
-Planted firmware bugs & 824 timing bugs: 196 refuted, 26 not proven, 602 certified, 0 certified that fault \NUM{PENDING-CI: with firmware 91} \\
+Planted firmware bugs & 844 timing bugs: 205 refuted, 26 not proven, 613 certified, 0 certified that fault \\
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
-Test suites & 1,988 software \NUM{PENDING-CI}, 12 chip (RTL and netlist), 9 through the pins \\
+Test suites & 2,046 software, 12 chip (RTL and netlist), 9 through the pins \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
 FPGA bench & 91 of 91 programs match the model and their certificates (version 3.4, 4 Dec.\ 2026, 21 of them by replaying the chip's record on the model; the puzzle chip also played as the puzzle's tester, 113 sequences on both values of its undriven net; on versions 3.1 to 3.3, 69 by the model's digest and those 21 by their first fault); on versions 3.1 to 3.4, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip (the transmitter judged by rc-switch on version 3.4); on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on version 3.1 (and 3.3, unlogged), a USB keyboard on a laptop; on versions 3.1 and 3.4, DOOM, with no word lost on the host link \\
 \bottomrule

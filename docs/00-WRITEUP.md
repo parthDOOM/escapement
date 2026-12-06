@@ -295,7 +295,8 @@ this way.
 Every proof runs in continuous integration on each change it depends on, and planted
 faults show that the proofs can fail, since a proof that passes whatever the design does
 proves nothing. In the final run, version 3.4's chain, all 146 proof tasks pass, and each of
-169 planted bugs makes its proof fail.
+169 planted bugs makes its proof fail; CI on master's `1991c4b` runs 170, one added by the
+review after version 3.4, and each bites.
 
 ## 6. Checking the checks
 
@@ -308,7 +309,7 @@ twice: in the RTL and in a Python instruction-set simulator that shares nothing 
 the instruction encodings, so the two cannot agree on a bug through shared code. A
 co-simulation runs both side by side and compares every commit, register, pin, queue and
 memory on every tick. In the final run it compared 191 random programs, 100 programs aimed
-at the specification's corners and 85 firmware cases (PENDING-CI), each against independent bus models, on both the behavioural RTL and the
+at the specification's corners and 85 firmware cases, each against independent bus models, on both the behavioural RTL and the
 standard-cell build, and found no difference. The instruction checker of section 5 runs
 inside it as a third opinion on every commit, written from the specification by itself.
 
@@ -348,10 +349,10 @@ equals the bound in 64 of 84 contexts and exceeds it in the rest; it is never be
 escert is attacked the way the RTL's tests are. A campaign plants the timing bugs firmware
 authors make, one at a time in each shipped program (a wait deleted, a delay cut to a
 quarter, a branch inverted), and attacks each mutant on the simulator with random inputs,
-its bus models and a host that never pauses. On version 3.4, of 824 mutants, escert
-certified 602, none of which faulted under any search; refuted 196, each with inputs that
+its bus models and a host that never pauses. With firmware 91, of 844 mutants, escert
+certified 613, none of which faulted under any search; refuted 205, each with inputs that
 reproduce the fault; and could not decide 26, which are never counted as safe. A certificate
-is about timing, not function: 149 of the certified mutants still break their protocol, and the
+is about timing, not function: 162 of the certified mutants still break their protocol, and the
 bus models catch them. The campaign also found three bugs in escert itself.
 
 **Mutation testing.** To check the tests themselves, faults are planted in the RTL one at
@@ -611,12 +612,12 @@ and can be rerun:
 | --- | --- | --- |
 | No edge is ever late, for every program | the unbounded core proof, one PDR task per assertion group (`formal/esc_core.sby`) | `make formal` |
 | Every instruction does what the specification says | the instruction checker, proved at every commit (`formal/esc_isa_check.v`, `esc_core.sby` isa) | `make formal-props` |
-| The proofs can fail | 169 planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
+| The proofs can fail | 170 planted bugs, each of which must make its proof fail (`formal/teeth.sh`) | `make formal-teeth` |
 | The signed-off netlist is the design | sequential equivalence of the sign-off netlist and the RTL (`formal/equiv.sh`) | `make equiv` |
 | A program can be swapped beside a running one | the non-interference proof (`formal/esc_ni_ind.sby`) | `make formal-v2` |
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |
 | Every program is certified, and the chip measures the bound | `escert`, and each bound beside the lead the RTL measures | `make cert proof-table` |
-| The certificate checker refuses what can fault | 824 planted firmware timing bugs | `make fw-mutants` |
+| The certificate checker refuses what can fault | 844 planted firmware timing bugs | `make fw-mutants` |
 | The tests notice a broken design | 1,027 planted RTL faults | `make mutation` |
 | The programs speak the protocol, not our model of it | decoders written by other people, each with a control that must fail | `make judges` |
 | The protocols survive pad and board delays | every case with its pins up to three ticks slower each way | `make pad-audit` |

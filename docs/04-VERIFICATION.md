@@ -39,7 +39,9 @@ harden with its precheck, equivalence and gate-level tests (run 47016971906), th
 (run 47017328160: lint and 1,876 software tests passed, 5 skipped), the firmware mutants
 (run 47016971992) and the RTL mutants (run 47017327949) passed). The checks the chain does
 not run, because they belong to CI or to the bench, cite their own runs: mutation testing
-and the planted firmware bugs give version 3.4's (runs 47017327949 and 47016971992), the
+gives version 3.4's (run 47017327949); the planted firmware bugs and the planted proof bugs
+give the newest runs, master's on `1991c4b` with firmware 91 (runs 47551134990 and
+47551135011), which build the same netlist; the
 outside judges and the pad audit give the final runs on version 3.3 (commit `798c8b7`), and
 the held-out round was run on version 3.1, as the rows below say. The software test count is
 the newest run, master's on `d43659d` (run 47185523250: 1,928 passed, 5 skipped), which has
@@ -47,17 +49,17 @@ the 52 tests added after `27b6e49` and builds the same netlist. The final runs a
 
 | Check | Result |
 | --- | --- |
-| Formal proofs | 146 of 146 tasks pass, the proof of all 55 instructions against the specification among them; 169 planted bugs each make their proof fail |
+| Formal proofs | 146 of 146 tasks pass, the proof of all 55 instructions against the specification among them; 170 planted bugs each make their proof fail (run 47551135011; the chain's 169 and the review's `m13-tick`) |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | GDS read back (cells by their shapes) | The same 137,997 cells, 126,076 pins and 39,339 nets as the sign-off netlist, and sequentially equivalent to the RTL; a deleted via and a Metal2 short are each caught ([below](#the-netlist-read-back-from-the-gds)) |
-| Lockstep co-simulation | 191 random programs, 100 corner programs and 85 firmware cases (PENDING-CI): no difference, and the instruction checker satisfied on every commit (on two builds of the RTL in CI on version 3.3) |
+| Lockstep co-simulation | 191 random programs, 100 corner programs and 85 firmware cases: no difference, and the instruction checker satisfied on every commit (on two builds of the RTL in CI on version 3.3; on master's `1991c4b`, run 47551135019, on the behavioural RTL, PENDING-CI: the standard-cell build) |
 | Timing certificates | 91 of 91 programs certified, 105 checked lines and none possible, unknown or refused; on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
 | Mutation testing | 1,027 planted RTL faults: 935 caught, 33 proved harmless, 59 excluded with an argument, none surviving (run 47017327949, less 47 edits to proof-only code it also ran; version 3.3: 1,018, 925, 33 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
 | Outside judges (3.3) | decoders written by other people agree with all 80 of the 91 programs they can read (the other eleven have no outside decoder or nothing for one to read); the puzzle chip's own waveform and the netlist recovered from its layout agree with its emulation ([the puzzle chip](26-PUZZLE-CHIP.md)); every control fails |
-| Planted firmware bugs | 824 timing bugs in 87 programs: 196 refuted with a reproducer, 26 not proven, 602 certified, none certified that can fault (run 47016971992; version 3.3: 823, 196, 23 and 604) |
+| Planted firmware bugs | 844 timing bugs in 88 programs, two of them also as a build of their own: 205 refuted with a reproducer, 26 not proven, 613 certified, none certified that can fault (run 47551134990, with firmware 91; version 3.4's run: 824, 196, 26 and 602; version 3.3: 823, 196, 23 and 604) |
 | Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
 | Pads and board (3.3) | every firmware case still passes with its pins up to three ticks slower each way |
-| Test suites | 1,988 software tests (PENDING-CI; 7 skipped by design: five functions only `modbus_full` has, not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS, which need that run's files); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
+| Test suites | 2,046 software tests (run 47551135019; 7 skipped by design: five functions only `modbus_full` has, not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS, which need that run's files); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
 
 ## How the checks grew
 
@@ -741,11 +743,12 @@ hold vacuously, and its cover would fail.
 **Planted bugs.** `formal/teeth.sh` (`make formal-teeth`) plants known bugs, one at a time,
 in a copy of `src/`, and runs the proof that must catch each. A planted bug counts only if
 its edit applied exactly once and the proof fails. The ISA proof's seventy-six are listed with
-it [above](#what-each-instruction-does). All 169 bite: those seventy-six and the
-ninety-three below (in the version 3.4 chain the non-interference one, `ni-units`, ran as
-its own step before it joined `teeth.sh`; [the chain's record](../asic/reports/v3.4-chain.md)
+it [above](#what-each-instruction-does). All 170 bite (run 47551135011): those seventy-six
+and the ninety-four below (in the version 3.4 chain, which ran 169, the non-interference one,
+`ni-units`, ran as its own step before it joined `teeth.sh`; [the chain's record](../asic/reports/v3.4-chain.md)
 lists every one with its result), among them the host interface's sixteen (X1 to X10), the
-monitor's fourteen (M1, M3, M7 to M15), the line unit's CONFIG and CRC jobs (T7 to T9), the
+monitor's fifteen (M1, M3, M7 to M15; the review after version 3.4 added `m13-tick`, a record
+taken at a clear's edge, which moves the tick GETM 2 reads), the line unit's CONFIG and CRC jobs (T7 to T9), the
 tape path's four (Y3, Y4, Y8), the digest's eleven (DG1, DG2) and the capture unit's nine (C5
 to C13). Three of them (`m-own-read`, `t5-wait` and `ni-units`) are scored on an induction
 step that no longer closes, not on a counterexample from reset: they show that the proof
@@ -866,7 +869,12 @@ instruction proof among them, pass in one job; on version 3.3, with 46 and 19, i
 56 minutes (master `c064c22`, run 46333134687). In the version 3.4 chain on the laptop the 47 core tasks took 77
 minutes three at a time, beside the planted bugs (R2's task, which ran past the chain's
 one-hour limit there, proved alone in 21 minutes), and the chain tree's 24 other proofs and
-covers 89 minutes one after another. The bounded check from reset, split into 55 tasks
+covers 89 minutes one after another. ABC's PDR gives each property a slice of wall-clock
+time and retries it in a later pass with a longer one, so a task's time depends on the
+machine's speed and load. R2's took 760 to 3,578 s on five green CI runs, and on master's
+`1991c4b` (run 47551135011) it was still searching, with no counterexample, when the job's
+5-hour limit stopped it after 2 hours 56 minutes. R2 therefore runs on rIC3's IC3, as the
+`faulted` group has since 15 November 2026, which proves it in 118 s on the laptop. The bounded check from reset, split into 55 tasks
 covering 77 assertion lines to depth 20 (`formal/split_bmc.py`, the boolector solver, three at
 a time), passes in a second job, which took 2 hours 9 minutes on version 3.3 (2 hours 39
 minutes one at a time in the chain); as one task it had not finished after 16.8 hours. A
@@ -1040,8 +1048,8 @@ The clean layout has neither.
 the RTL, as it does the sign-off netlist. On the laptop the whole check (extraction,
 comparison, both controls, the Verilog and the proof) takes about six minutes (354 s on
 version 3.4's GDS, SHA-256 `fa61a9b4751419895a7…`); the proof alone 288 s. In CI it runs in
-the `gds` job after the equivalence of the sign-off netlist, on the GDS that job built
-(PENDING-CI: the first run's time).
+the `gds` job after the equivalence of the sign-off netlist, on the GDS that job built; the
+first run there took 10 minutes, the proof 426 s (run 47551135006).
 
 **The controls.** Two are drawn into the GDS before the comparison, and each must be caught:
 - **one Via1 deleted** from the top cell: the comparison reports net `net11138` split between
@@ -1493,8 +1501,8 @@ closer to its deadline than escert's worst case would fail it.
 The table also runs every shipped program on the simulator in the demo board's environment,
 with nothing on the Pmods. That is the environment in which bring-up stage 5 checks the same
 bounds on the chip and writes `proof.json` ([bring-up](16-BRING-UP.md#stage-5-firmware-digests)).
-There, of 103 contexts in 90 programs (PENDING-CI: 105 in 91 with the puzzle chip), 79
-queue events; 49 measure exactly their bound and none is below it. The other 30 are looser
+There, of 105 contexts in 91 programs, 81 queue events; 51 measure exactly their bound,
+the puzzle chip's two among them, and none is below it (run 47551135019). The other 30 are looser
 (`i2c_ctrl` 33 against 2, for example), because the inputs that produce the worst case, such
 as a device on the bus, are absent. The chip on the FPGA bench gives the same counts: in the
 version 3.4 bring-up of 3 December (`fpga/tangprimer25k/results/2026-12-03/proof.json`,
@@ -1568,24 +1576,35 @@ answer:
 - **A mutant that does not assemble**, or that assembles to the program's own image, is
   reported as INVALID and never counted as certified.
 
-On version 3.4 (run 47016971992) the campaign planted 824 mutants in 87 programs: every program but the
-logic analyser, which has no mutation sites, and the two combined images, whose programs are
-mutated on their own. The eight held-out programs gave 92 of them: escert refuted 16, could
-not decide 5 and certified 71, none of which faults. The four OLED Pong programs are mutated inside
-their four-page image, beside the unmutated other three, so the search attacks the whole
-system.
+With firmware 91 (master's run 47551134990, on `1991c4b`) the campaign planted 844 mutants in
+88 programs: every program but the logic analyser, which has no mutation sites, and the two
+combined images, whose programs are mutated on their own; `spi_target` and `i2c_ctrl` are
+also mutated as their `MODE` 1 and `I2C_KHZ` 100 builds, so the table has 90 rows. The eight
+held-out programs gave 95 of them: escert refuted 16, could not decide 5 and certified 74,
+none of which faults. The four OLED Pong programs are mutated inside their four-page image,
+beside the unmutated other three, so the search attacks the whole system.
 
 | escert's answer | Mutants |
 | --- | ---: |
-| REFUTED: a fault, reproduced on the simulator with concrete inputs | 196 |
+| REFUTED: a fault, reproduced on the simulator with concrete inputs | 205 |
 | NOT_PROVEN: a fault not excluded, and none found by the searches | 26 |
-| CHECKED: no admission fault for any input | 602 |
+| CHECKED: no admission fault for any input | 613 |
 | CHECKED, yet a search or a bench made it fault | **0** |
 
-In version 3.3's run, which also refuted 196, 161 fell to the random search, 15 to the long
-search whose host never pauses and 20 to a bench, 11 of those to the aimed benches.
+Version 3.4's run (47016971992) planted 824 in 87 programs: 196 refuted, 26 not proven and
+602 certified. The 20 more are the puzzle chip's 11 (6 refuted, 5 certified), the two builds'
+own 20 (11 of `i2c_ctrl` at 100 kHz: 5 refuted, 6 certified; 9 of `spi_target` in mode 1, all
+certified), and 11 fewer in seventeen programs drawn again: sites that plant nothing are no
+longer drawn (17 of version 3.4's certified mutants were such, above), lines in an `.if`
+branch the build does not take are not assembled, and `i2c_ctrl`'s and `spi_target`'s sources
+changed with their new builds. The 26 NOT_PROVEN are the same mutants, line for line, as in
+version 3.4's run.
 
-Version 3.4's run has one mutant more and three NOT_PROVEN more. `eth_tx` and `udp_tx` were
+In version 3.3's run, which refuted 196 as version 3.4's did, 161 fell to the random search,
+15 to the long search whose host never pauses and 20 to a bench, 11 of those to the aimed
+benches.
+
+Version 3.4's run had one mutant more than version 3.3's and three NOT_PROVEN more. `eth_tx` and `udp_tx` were
 edited for 3.4, each now refusing a length its certificate does not cover, so their mutants
 were drawn again. And escert no longer reads a line-unit configuration block as constant when
 the program's own `STT` or a reception can change it (the first of the six bugs the
@@ -1618,8 +1637,8 @@ admissible, which escert is right to accept: it proves timing, not protocol corr
 Most inverted branches are of this kind, because escert already follows both directions of
 a branch whose flag depends on inputs, so inverting one leaves the same timed paths. For a
 certified mutant with a bench, the campaign therefore also records the bench's own
-protocol check. Of the 307 certified mutants with a bench, the bus models see the
-protocol fail in 149 (version 3.3: 309 and 151): a frame with a bad CRC, a USB device that never enumerates, a
+protocol check. Of the 314 certified mutants with a bench, the bus models see the
+protocol fail in 162 (version 3.4's run: 307 and 149; version 3.3: 309 and 151): a frame with a bad CRC, a USB device that never enumerates, a
 frame never sent. Every unmutated program passes its benches, so each failure is the
 mutant's doing. escert and the bus models catch different bugs, and the campaign shows both.
 
@@ -2003,7 +2022,7 @@ and all 83 controls fail. Together they judge 80 of the 91 programs. The other e
   chip's layout. It has judges of its own, from other people too: the puzzle's waveform,
   and the gate netlist of the puzzle's own layout, recovered from its GDS, simulated beside the
   program and proved equal to its reference model ([the puzzle chip](26-PUZZLE-CHIP.md)).
-  CI fetches the puzzle's files at a pinned commit for them (PENDING-CI).
+  CI fetches the puzzle's files at a pinned commit for them and runs both on every change.
 
 - DShot: the only decoder we found carries no licence, so we do not run it.
 - The held-out MIL-STD-1553B terminal and BiSS C master: sigrok has no decoder for either
@@ -2090,7 +2109,7 @@ inputs it samples are its buttons.
 
 | Suite | Tests | Result |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | 1,988 (PENDING-CI) | Pass, 7 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS (`MICROSCOPE_*`, [above](#non-interference-under-a-microscope)). Without `sigrok-cli` the sigrok tests skip as well, and without the puzzle's files (`PUZZLE_REPO`, `make puzzle-files`) its six; CI provides both |
+| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | 2,046 | Pass, 7 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS (`MICROSCOPE_*`, [above](#non-interference-under-a-microscope)). Without `sigrok-cli` the sigrok tests skip as well, and without the puzzle's files (`PUZZLE_REPO`, `make puzzle-files`) its six; CI provides both |
 | Chip level on the RTL (`make test`) | 12 | Pass |
 | Chip level on the final gate-level netlist (`make gl-test`) | 12 | Pass; with SDF timing at 20 ns at the three corners, 12 each |
 | Co-simulation and line unit lockstep on the RTL with the standard-cell clock gates and latch banks (`CELLS=yes make cosim-parallel line-test`) | all | Pass |
@@ -2101,7 +2120,7 @@ inputs it samples are its buttons.
 | Line unit lockstep (`make line-test`) | 19 runs, 3.8 million edges | Pass |
 | Newer firmware (SWD, SPI target, NEC, NEC rebuilt for 33 and for 50 MHz, both pin banks at once, VGA Pong) and a protocol learned from the chip's own capture, through the chip pins (`make pin-test`, `make gl-pin-test`) | 9 | Pass on the RTL and on the final netlist |
 | Bring-up script on the chip RTL (`make bringup-test`) | 2 | Pass |
-| FPGA bench scripts against the simulated chip (`make bench-test`): bring-up through barepico, pin identification, and the Ethernet, USB, SWD, refusal, learning and held-out benches | 55 | Pass (master's run 47185523250, on `d43659d`) |
+| FPGA bench scripts against the simulated chip (`make bench-test`): bring-up through barepico, pin identification, and the Ethernet, USB, SWD, refusal, learning, held-out, puzzle chip and probe benches | 71 | Pass (master's run 47551135019, on `1991c4b`) |
 | Outside judges: decoders written by others on the co-simulation cases (`make judges`), each with its control; 20 more are in the software tests | 63 | Pass; every control fails |
 | Pads and board: every co-simulation case with its pins delayed 0 to 3 ticks each way (`make pad-audit`) | 84 × 4 | Pass |
 | Lint (`make lint`, Verilator `-Wall`) | — | Clean |
@@ -2205,7 +2224,7 @@ workflow on master, with its commit and log, failures included.
 
 | Workflow | Runs on | Checks |
 | --- | --- | --- |
-| `test` | every push | chip tests on the RTL; software tests, timing certificates, lockstep co-simulation with the instruction checker, the certificates against the RTL's measured leads (`proof_table.py`), the outside judges and the pad audit, firmware through the pins; the co-simulation and the line unit lockstep again on the standard-cell models (Icarus Verilog 13) |
+| `test` | every push | chip tests on the RTL; the software tests, in a job of their own since a runner half as fast as usual took the two halves together past GitHub's 6-hour job limit (master's `1991c4b`, run 47551135019, twice); timing certificates, lockstep co-simulation with the instruction checker, the certificates against the RTL's measured leads (`proof_table.py`), the outside judges and the pad audit, firmware through the pins; the co-simulation and the line unit lockstep again on the standard-cell models (Icarus Verilog 13) |
 | `formal` | a change to `src/` or `formal/` | five jobs: the properties and covers, the instruction proof among them, with the unbounded core proof as one PDR task per assertion group; the bounded check from reset, one task per assertion group (`make formal-bmc`); the tripwire, line unit, non-interference, tape and digest-from-reset proofs and the monitor's checks from reset (`make formal-v2`); and the planted bugs that must make each fail, in two jobs that take every other one (`make formal-teeth` with `TEETH_SHARD=1/2` and `2/2`) |
 | `mutation` | a change to `src/`, `test/` or the simulator | the whole mutation campaign in 40 shards on the standard-cell models (Icarus Verilog 13), after a baseline of every suite, with the equivalence check of survivors; the shards are dealt by each mutant's time in earlier runs (`test/mutation/costs.json`), the canaries run once beside them, and the summary requires the canaries and exactly one result per mutant |
 | `fw-mutants` | a push to any branch that changes the firmware, `escert`, the simulator, the assembler or the bus models | the firmware mutation campaign (`make fw-mutants`) in 24 shards: every planted timing bug against `escert`, and each certified one attacked on the simulator |

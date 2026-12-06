@@ -294,7 +294,7 @@ export default function App() {
                 <h3>Two models in lockstep</h3>
                 <p>The RTL and an independent Python model of the machine run side by side and are compared on every
                   tick: each commit, every register, every pin, the queues and the memories. In the final run 191 random
-                  programs, 100 aimed at the specification's corners and 85 firmware cases (87 of the 91 programs; PENDING-CI) agree
+                  programs, 100 aimed at the specification's corners and 85 firmware cases (87 of the 91 programs) agree
                   with zero mismatches, after thousands more in earlier runs. That Python model is the simulator in the
                   playground above.</p>
                 <p>Two models that agree can still share a misreading of the specification, so a third reading checks

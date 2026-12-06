@@ -121,9 +121,12 @@ with KLayout (`extract_puzzle.py`, the solution's extraction: the routing layers
 vias joined, each cell pin placed on the net its LEF shapes touch). The rebuilt netlist must
 hash to the one the proofs were run on, so a newer KLayout or library cannot change what the
 judges judge without failing. CI runs this, the tests that need the files and
-`test/puzzle/prove_all.sh` (the four proofs and the five controls) on every change
-(PENDING-CI: the first run's times; about 7 seconds, 36 seconds and 4.5 minutes on the
-laptop).
+`test/puzzle/prove_all.sh` (the four proofs and the five controls) on every change. The
+first run there (run 47525055278) took 9 seconds to install KLayout, fetch and rebuild, and
+4 minutes 45 seconds for the proofs and controls, 202 s of it the control that changes one
+character of the reference model's success text; the tests that need the files ran among
+the other software tests. On the laptop the three take about 7 seconds, 36 seconds and 4.5
+minutes.
 
 **On the FPGA bench** (4 December 2026, version 3.4; [the bench](../fpga/tangprimer25k/README.md#the-puzzle-chip)).
 The bring-up's stage 5 runs the program as it runs every other, with its inputs idle: its
