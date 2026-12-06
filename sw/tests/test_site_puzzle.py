@@ -18,6 +18,12 @@ REPLIES = {"the solution": ("(* TWO STARS *)", "high"), "two stars touch": ('TWO
            "every cell a star": ("BIG BANG", "low")}
 
 
+def test_the_clock_is_the_rated_one():
+    from escasm import assemble_file
+    sym = assemble_file(REPO / "firmware" / "puzzle_chip.asm").symbols
+    assert escplay.PUZZLE_CLOCK == (sym["CLK_PERIOD"], sym["CLK_HIGH"])
+
+
 def test_the_search_finds_the_solution():
     assert escplay._puzzle_board("the solution") == solution()
 

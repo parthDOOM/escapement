@@ -1,0 +1,5 @@
+judge: 226 runs of 113 sequences on 2 images; 0 differ from the model; 0 images short
+judge: puzzle_chip.json: clock as played, shortest low 171 us, high 264 us, period 439 us
+judge: puzzle_chip_float1.json: clock as played, shortest low 171 us, high 264 us, period 441 us
+judge: control: 84 of 84 runs where net_589's value changes the reply show the image's own value, not the other
+judge: PASS

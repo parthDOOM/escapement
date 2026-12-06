@@ -517,6 +517,9 @@ def _puzzle_board(which):
     raise ParamError("Board: one of " + ", ".join(PUZZLE_BOARDS))
 
 
+PUZZLE_CLOCK = (142, 10)     # period and high phase, ticks (test_site_puzzle.py: the firmware's)
+
+
 def sc_puzzle(p):
     from escmodels.starchip import StarChipDriver
     which = p.get("board", PUZZLE_BOARDS[0])
@@ -525,9 +528,9 @@ def sc_puzzle(p):
     cells = _puzzle_board(which)
     # framed as the tests and the bench frame every board (test/puzzle/stimuli.py, frame):
     # three edges in reset, one idle edge, the 121 cells, then the reply's 16 edges and one
-    # more, at the rated clock (CLK_PERIOD 248, CLK_HIGH 20)
+    # more, at the rated clock (PUZZLE_CLOCK: the firmware's CLK_PERIOD and CLK_HIGH)
     seq = [(0, 0, 0)] * 3 + [(1, 0, 0)] + [(1, 1, b) for b in cells] + [(1, 0, 0)] * 17
-    drv = StarChipDriver(seq, 248, 20, start=300)
+    drv = StarChipDriver(seq, *PUZZLE_CLOCK, start=300)
     w = World(Board(drv.probe, pullups=0), SplitBoard(drv, outputs=0x10, pullups=0),
               ticks=drv.end())
 
@@ -673,9 +676,9 @@ SCENARIOS = [
                  "options": PUZZLE_BOARDS}],
      "blurb": "Firmware 91 behaves as the chip of Jane Street's 2026 reverse-engineering "
               "puzzle, a Star Battle judge known only from its layout. A tester model sends "
-              "an 11 x 11 board one cell per clock at the rated 100 kHz, and the chip answers "
+              "an 11 x 11 board one cell per clock at the rated 176 kHz, and the chip answers "
               "with 16 bytes on O, one per clock. Two contexts share the work: the checker "
-              "on bank B, and a mirror that copies the reply byte onto bank A every 16 ticks. "
+              "on bank B, and a mirror that copies the reply byte onto bank A every 10 ticks, both paired. "
               "The boards are found from the rules by a search, not stored."},
     {"id": "blank", "title": "Your own program", "firmware": None, "fn": sc_blank,
      "signals": [], "params": [{"key": "ticks", "label": "Run for (ticks)", "type": "int",

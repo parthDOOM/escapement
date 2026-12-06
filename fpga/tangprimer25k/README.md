@@ -890,18 +890,21 @@ random boards, raw activity). With each sequence goes what the reference model
 says the chip shows before each rising edge. The sequences run back to back after one START,
 each after two periods of reset.
 
-| Check | Result, 4 December 2026 |
-| --- | --- |
-| every reading as the model says | 113 of 113 sequences (18,960 clock periods) on each image |
-| the control: on each sequence whose reply `net_589` changes, the chip shows its own image's value, not the other | 42 of 42 on each image |
-| no context faulted; each context's smallest lead at or above its certificate's bound; the proof tripwires clear | leads 1 and 1 (bounds 1 and 1), tripwires clear |
-| the clock as played no faster than the firmware's rating, or the run proves nothing | shortest period 415 us, low 169 us, high 237 us (rated 9.92, 2.60 and 0.80 us) |
-| judged again on the laptop: `puzzle_bundles.py judge` runs the model itself from the sequences and reads the observations from the console | 226 of 226 runs equal to the model; the control in 84 of 84 |
+| Check | 6 December 2026, the paired program | 4 December 2026, the unpaired program |
+| --- | --- | --- |
+| every reading as the model says | 113 of 113 sequences (18,960 clock periods) on each image | the same |
+| the control: on each sequence whose reply `net_589` changes, the chip shows its own image's value, not the other | 42 of 42 on each image | the same |
+| no context faulted; each context's smallest lead at or above its certificate's bound; the proof tripwires clear | leads 1 and 1 (bounds 1 and 1), tripwires clear | the same |
+| the clock as played no faster than the firmware's rating, or the run proves nothing | shortest period 439 us, low 171 us, high 264 us (rated 5.68, 1.48 and 0.40 us) | shortest period 415 us, low 169 us, high 237 us (rated 9.92, 2.60 and 0.80 us then) |
+| judged again on the laptop: `puzzle_bundles.py judge` runs the model itself from the sequences and reads the observations from the console | 226 of 226 runs equal to the model; the control in 84 of 84 | the same |
 
-The Pico, in MicroPython, plays the clock at about 2.4 kHz, so this bench shows the behaviour,
-not the rated speed: the firmware's rating, a period down to 9.92 us (about 100 kHz), is
-checked in simulation at every alignment with its poll loop, one tick past each limit failing
-(`sw/tests/test_puzzle_chip.py`). The laptop's judge first failed on this run: it paired
+The program was paired on 6 December, after the rating it had been given was found to rest on
+tests that never moved the checker's poll ([the puzzle chip](../../docs/26-PUZZLE-CHIP.md)),
+and run again here on the same bitstream (`results/2026-12-06/RUNLOG.md`). The Pico, in
+MicroPython, plays the clock at about 2.3 kHz, so this bench shows the behaviour, not the
+rated speed: the firmware's rating, a period down to 5.68 us (about 176 kHz), is checked in
+simulation at every alignment with its two loops, one tick past each limit failing
+(`sw/tests/test_puzzle_chip.py`). The laptop's judge first failed on 4 December: it paired
 observations with sequences by name, and names repeat in the set. It now pairs them by order
 and requires the names to agree (`test_puzzlebench.py` covers both), and on the same console
 it passes. The observations are printed, not stored: the Pico's flash holds the puzzle's

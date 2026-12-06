@@ -10,7 +10,10 @@
 ; A context sees one bank, so two contexts share the work through the tape:
 ;   CK (bank B) watches clk and rst_n, checks the board, drives success, and keeps the
 ;      byte O should show in tape word OB;
-;   MR (bank A) copies OB onto uio[7:0] every 16 ticks.
+;   MR (bank A) copies OB onto uio[7:0] every 10 ticks.
+; Both contexts are paired (.pair: each also takes the slot of context k ^ 2, which stays
+; off), so each commits every 2 ticks instead of 4: polls, checks and the reset's relay to O
+; take half the time.
 ;
 ; Behaviour (the netlist's): every rising clk edge with rst_n high and enable high takes I
 ; as the next cell, row by row; the edge after the 121st cell shows the verdict on success
@@ -33,30 +36,40 @@
 ; Timing, in ticks of the chip's clock (40 ns at 25 MHz), from polls alone (inputs lag the
 ; pads by 2 ticks). rst_n, enable and I change at the falling clk edge; O and success are
 ; read just before the next rising edge.
-;   CLK_PERIOD  shortest clk period (248 ticks, 9.92 us: about 100 kHz)
+;   CLK_PERIOD  shortest clk period (142 ticks, 5.68 us: about 176 kHz)
 ;   CLK_HIGH    shortest high phase
 ;   CLK_LOW     shortest low phase, which is also the time rst_n low takes to clear O and
 ;               success, and the setup time of enable and I
-; Each holds at every alignment of clk with the checker's poll loop (20 ticks), on a full
-; board, a reset during the reply and a reset one edge long. sw/tests/test_puzzle_chip.py
+; The checker restarts its poll a fixed time after each edge it sees, so where a poll falls
+; is set by the phase before it, not by where the clock starts; the mirror's loop runs free.
+; So each limit holds with the other phase over 10 consecutive values (the checker's poll
+; loop), each at 20 starts (the mirror's 10-tick loop, and the 4-tick grid on which the
+; WAITP for the end of a reset retries, which sets the phase the checker's polls keep for
+; the whole frame), on a full board (sent after an idle edge, and from the first edge after
+; the reset), a reset during the reply and a reset one edge long. sw/tests/test_puzzle_chip.py
 ; checks each at its limit and one tick past it, where some alignment must miss the model.
-.equ CLK_PERIOD, 248
-.equ CLK_HIGH,   20
-.equ CLK_LOW,    65
+; Until 6 December the program was unpaired and rated 248, 20 and 65 ticks from tests that
+; swept only the start, which moves the mirror but never the checker: a reset could take up
+; to 105 ticks to clear O.
+.equ CLK_PERIOD, 142
+.equ CLK_HIGH,   10
+.equ CLK_LOW,    37
 
 .default CK,     0          ; the checker context (bank B)
 .default MR,     1          ; the O mirror context (bank A)
 .default FLOAT,  0          ; value taken for the undriven net (touching reply only)
 .assert (FLOAT == 0) | (FLOAT == 1), FLOAT is 0 or 1
 .assert CK != MR, two contexts
+.assert (CK ^ MR) != 2, each context's pair partner (k ^ 2) stays off
 
 .equ CLK,   1 << 0          ; bank B logical pins
 .equ RST,   1 << 1
 .equ EN,    1 << 2
 .equ IN,    1 << 3
 .equ SUCC,  1 << 4
-.equ LAT,   13              ; RDTIME..EMIT is 12 ticks: deadline lead 1
-.equ MLEAD, 5               ; mirror: RDTIME..EMITR is 20 ticks, deadline 21 (lead 1)
+.equ LAT,   7               ; RDTIME..EMIT is 6 ticks (paired): deadline lead 1
+.equ MPER,  10              ; mirror: one loop, LDT..LDT (the instruction after LDT waits 4)
+.equ MLEAD, 3               ; mirror: RDTIME..EMITR is 12 ticks, deadline 3 + MPER = 13 (lead 1)
 .equ FAR,   0xFFFFFF
 .equ STAR,  0x1100          ; r1: this row's stars + 1, all stars + 1
 .equ ROWC,  0x0F00          ; r1: this row's stars
@@ -82,8 +95,10 @@
 
 .bank  CK
 .entry CK, reset
+.pair  CK
 .own   B4, CK
 .entry MR, mirror
+.pair  MR
 .own   0, MR
 .own   1, MR
 .own   2, MR
@@ -115,15 +130,16 @@
 .tape T_TOUCH, 0x54, 0x57, 0x4F, 0x22, 0x4E, 0x4F, 0x54, 0x20, 0x54, 0x4F, 0x55, 0x43, 0x48, 0x00, 0x00, 0x00
 .endif
 
-; ---- CK: reset (also the start). success and O go low, the counts are cleared, then it
-; waits for rst_n high. Clock edges while rst_n is low do nothing, as on the chip.
+; ---- CK: reset (also the start). O and success go low (OB first: O's relay through MR is
+; the longer one), the counts are cleared, then it waits for rst_n high. Clock edges while
+; rst_n is low do nothing, as on the chip.
 reset:
+    MOVI  r0, 0
+    STT   r0, r0, OB
     RDTIME r3
     SETT  r3
     ADDT  LAT
     EMIT  SUCC, 0, SUCC
-    MOVI  r0, 0
-    STT   r0, r0, OB
     MOVI  r1, 0
     STT   r0, r0, COL + 0
     STT   r0, r0, COL + 1
@@ -289,7 +305,7 @@ e_hi:
     JZ    e_hi
     RET
 
-; ---- MR: O[7:0] = tape[OB], driven every 16 ticks with a lead of 1
+; ---- MR: O[7:0] = tape[OB], driven every MPER ticks with a lead of 1
 mirror:
     MOVI  r1, 0
     RDTIME r2
@@ -297,6 +313,6 @@ mirror:
     ADDT  MLEAD
 m_loop:
     LDT   r0, r1, OB
-    ADDT  16
+    ADDT  MPER
     EMITR 0xFF, r0, 0xFF
     JMP   m_loop

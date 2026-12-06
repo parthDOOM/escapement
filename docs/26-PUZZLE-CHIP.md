@@ -10,7 +10,7 @@ out to judge Star Battle boards. Our solution recovered its gate netlist from th
 simulated it, and found the board it accepts and the messages it can give.
 
 Firmware 91, `firmware/puzzle_chip.asm`, makes Escapement behave as that chip, pin for pin,
-at a clock of up to about 100 kHz. It is the same kind of work as every other program here,
+at a clock of up to about 176 kHz. It is the same kind of work as every other program here,
 emulating a device from its specification, except that the specification was never written
 down: it is the netlist recovered from a layout. So the program is held to that netlist
 itself, to a reference model proved equal to the netlist, and to the puzzle's own waveform.
@@ -59,7 +59,7 @@ so two contexts share the work through the tape:
 | Context | Bank | Job |
 | --- | --- | --- |
 | 0, the checker | B | Watches `clk` and `rst_n` on B0 and B1, reads `enable` and `I` on B2 and B3, checks the board, drives `success` on B4 (`uo_out[7]`), and writes the byte `O` should show into a tape word |
-| 1, the mirror | A | Copies that tape word onto `uio[7:0]`, push-pull, every 16 ticks |
+| 1, the mirror | A | Copies that tape word onto `uio[7:0]`, push-pull, every 10 ticks |
 
 The checker polls. On a rising edge with `enable` high it shifts the cell into a register
 that holds the last rows with an empty column after each row, so the left, upper-left, upper
@@ -69,19 +69,65 @@ and flags the end of a row, the last cell of a column and the last cell of a reg
 bumps its two counters, and a row, column or region is checked as soon as it is complete. The
 verdict is the star count, a "bad count" flag and a "touching" flag; the reply is copied from
 the tape one byte per edge. A low `rst_n` at any poll goes back to the reset state at once,
-as the chip's asynchronous reset does.
+as the chip's asynchronous reset does: the reset writes 0 to the tape word first, since `O`
+is the output that takes longer to clear (the checker sees `rst_n`, writes the word, and the
+mirror copies it out), and only then clears `success`.
+
+Both contexts are paired (`.pair`, idiom 15 of the [firmware guide](14-FIRMWARE-GUIDE.md)):
+each also takes the slot of the context two above it, which stays off, so each commits an
+instruction every 2 ticks instead of 4. The program uses two of the chip's four contexts
+anyway, so pairing costs nothing, and it halves every time the rating is made of: the
+checker's poll loop (10 ticks), its work per cell, and the mirror's copy loop.
 
 **Rated timing.** In ticks of the chip's clock (40 ns at 25 MHz), the emulated clock may
-have a period down to 248 ticks (9.92 µs, about 100 kHz), a high phase down to 20 ticks
-and a low phase down to 65 ticks (`CLK_PERIOD`, `CLK_HIGH`, `CLK_LOW` in the program). The
+have a period down to 142 ticks (5.68 µs, about 176 kHz), a high phase down to 10 ticks
+and a low phase down to 37 ticks (`CLK_PERIOD`, `CLK_HIGH`, `CLK_LOW` in the program). The
 low phase is also the setup time of `enable` and `I`, and the time a low `rst_n` takes to
-clear `O` and `success`. Each limit holds at every one of the 20 alignments of the clock with
-the checker's poll loop, on the solution, a full board, a reset during the reply and a
-reset one edge long, and one tick past each limit some alignment misses the model, so the
-numbers are the bound and not a margin below it.
+clear `O` and `success`.
+
+Where the checker's poll falls when an edge comes is not set by where the clock starts
+alone: the checker restarts its poll loop a fixed time after each edge it sees, so the
+phases before an edge set it too. The mirror's loop runs free, so the start moves it, and
+the start also sets the phase the checker's polls keep for the whole frame, through the
+`WAITP` that waits for the end of a reset: a wait retries on a 4-tick grid, not every 2
+ticks. Each limit is therefore held fixed while the period takes 10 consecutive values, so
+that the other phase covers the checker's 10-tick poll loop, each at 20 starts, which covers
+the mirror's 10-tick loop and the 4-tick grid together, on the solution, a full board sent
+after an idle edge and again on the first edge after the reset, a reset during the reply and
+a reset one edge long. One tick past each limit some alignment misses the model, so the
+numbers are the bound and not a margin below it. The tests cover periods 142 to 151; when the
+numbers were found, both limits were also checked, once, at every period from 152 to 201
+ticks and from 284 to 293, and with high phases of 30 to 90 ticks at 142 to 151.
+
+The 20 starts came from a second miss while these numbers were found: with 10 starts the
+low phase seemed to hold at 36 ticks, until one run in a thousand at a period of 144 cleared
+`O` a tick late; with 20 starts, which reach the `WAITP` grid, 36 fails and 37 holds.
+
+**How the rating was found wrong.** Until 6 December the program was unpaired and rated a
+period of 248 ticks (9.92 µs), a high phase of 20 and a low phase of 65, and its tests swept
+only the start of the clock. That moved the mirror but never the checker, so each test
+reached one of the checker's five poll positions. Building the site's playground case, a
+full board sent on the first edge after the reset showed its reply one edge late at 248
+ticks; looking for the new limit, a reset during the reply failed to clear `O` in time at
+256 ticks with the shortest low phase, while the same low phase passed with a period of 768
+ticks. The
+trace showed why: the reset reached `O` through three loops in turn (the checker's 20-tick
+poll, four instructions clearing `success` before the tape word, and the mirror's 16-tick
+copy), and with the checker's poll just missing the edge `O` cleared up to 77 ticks after
+`rst_n` fell, and up to 105 with the shortest high phase, when the checker was still finishing
+the edge before. The rating had held only where the tests happened to land.
+
+The fix is in the program, not the number: both contexts paired, the tape word cleared
+first, and the tests made to move the checker as well as the mirror. A reset now clears `O`
+within 37 ticks once the high phase is 30 ticks or more, and within 51 with the shortest high
+phase, which the rated period only allows with a low phase of 132 ticks or more. The program
+is the same 148 words: the reset's first six instructions reordered, and the two deadline
+constants and the mirror's step shortened for the 2-tick slots (`LAT` 13 to 7, `MLEAD` 5 to
+3, the mirror's 16 ticks to 10); pairing itself is a setting the host loads, not code.
 
 Both contexts are certified: `escert` answers CHECKED for each, with a lead of at least one
-tick (context 0: 55 event sites, 16,492 states; context 1: one). The program is 148 words
+tick (context 0: 55 event sites, 15,806 states; context 1: one), and one tick less on either
+context's deadline constant (`LAT`, `MLEAD`) is not certified, so both leads are exact. The program is 148 words
 and uses 201 tape words.
 
 ## The judges
@@ -128,18 +174,19 @@ character of the reference model's success text; the tests that need the files r
 the other software tests. On the laptop the three take about 7 seconds, 36 seconds and 4.5
 minutes.
 
-**On the FPGA bench** (4 December 2026, version 3.4; [the bench](../fpga/tangprimer25k/README.md#the-puzzle-chip)).
-The bring-up's stage 5 runs the program as it runs every other, with its inputs idle: its
-digest is the model's, and both contexts' smallest leads are 1, their certificates' bound.
-Then the Pico plays the puzzle's tester (`fpga/tangprimer25k/puzzlebench.py`): it drives
-`clk`, `rst_n`, `enable` and `I`, and reads `O` and `success` just before every rising edge.
-On both builds, the 113 sequences (the 17 of the tests above and 96 from
-`test/puzzle/stimuli.py`, 18,960 clock periods) show every reading the reference model gives.
-The control holds: on each of the 42 sequences whose reply `net_589` changes, each build
-shows its own value and not the other's. The laptop judges the readings again, running the
-model itself, and finds all 226 runs equal. The Pico plays the clock at about 2.4 kHz, so the
-bench shows the behaviour; the rated clock of about 100 kHz is the simulation's to check, as
-above.
+**On the FPGA bench** (version 3.4; [the bench](../fpga/tangprimer25k/README.md#the-puzzle-chip)).
+The Pico plays the puzzle's tester (`fpga/tangprimer25k/puzzlebench.py`): it drives `clk`,
+`rst_n`, `enable` and `I`, and reads `O` and `success` just before every rising edge. On
+6 December the paired program ran on both builds: the 113 sequences (the 17 of the tests
+above and 96 from `test/puzzle/stimuli.py`, 18,960 clock periods) show every reading the
+reference model gives. The control holds: on each of the 42 sequences whose reply `net_589`
+changes, each build shows its own value and not the other's. No context faulted, both
+contexts' smallest leads were 1, their certificates' bound, and the proof tripwires stayed
+clear. The laptop judges the readings again, running the model itself, and finds all 226
+runs equal. The Pico plays the clock at about 2.3 kHz, so the bench shows the behaviour; the
+rated clock is the simulation's to check, as above. The unpaired program of 4 December gave
+the same results on the same bitstream, and there the bring-up's stage 5 also ran it with
+its inputs idle: its digest was the model's.
 
 ## Rerunning it
 

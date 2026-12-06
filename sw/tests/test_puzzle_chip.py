@@ -11,7 +11,8 @@ Three judges, each compared on every clock cycle, just before each rising edge o
 The puzzle's files are not in this repository; the tests that need them skip without them.
 
 Timing: the limits in the firmware's header are checked at every alignment of the clock
-with the checker's 20-tick poll, and one tick past each limit some alignment must fail.
+with the checker's poll and the mirror's loop, and one tick past each limit some alignment
+must fail.
 """
 
 from __future__ import annotations
@@ -32,13 +33,21 @@ from escmodels.starchip import (BIG_BANG, CELLS, EMPTY_SKY, N, NOT_TOUCH, REGION
 REPO = Path(__file__).resolve().parents[2]
 FW = REPO / "firmware"
 sys.path.insert(0, str(REPO / "test" / "puzzle"))
-from stimuli import named_sequences, solution  # noqa: E402
+from stimuli import frame, named_sequences, solution  # noqa: E402
 
-# The rated timing, in ticks (the firmware's CLK_PERIOD, CLK_HIGH, CLK_LOW: see its header),
-# and one poll loop of alignments.
+# The rated timing, in ticks (the firmware's CLK_PERIOD, CLK_HIGH, CLK_LOW: see its header).
 _SYM = assemble_file(FW / "puzzle_chip.asm").symbols
 PERIOD, HIGH, LOW = _SYM["CLK_PERIOD"], _SYM["CLK_HIGH"], _SYM["CLK_LOW"]
-PHASES = 20
+# Alignments. The checker restarts its poll a fixed time after each edge it sees, so where a
+# poll falls at the next edge is set by the phases before it, not only by where the clock
+# starts; the mirror's loop runs free, so the start moves it. A limit is therefore held
+# fixed while the other phase takes OTHER consecutive values (the checker's poll loop: 5
+# instructions, 2 ticks each, paired), each at STARTS starts: the mirror's loop (MPER), and
+# the 4-tick grid on which the checker's WAITP for the end of a reset retries, which sets
+# the phase its polls keep for the whole frame (lcm(4, 10) = 20). Until 6 December only the
+# start was swept, over 20, which never moved the checker's poll relative to the edges.
+OTHER, STARTS = 10, 20
+assert _SYM["MPER"] == OTHER
 
 
 def image(**equ):
@@ -81,6 +90,7 @@ SEQUENCES = named_sequences()      # the bench plays the same ones (puzzle_bundl
 def test_certificate(img):
     certs = certify(img)
     assert [c.ctx for c in certs] == [0, 1]
+    assert img.ctx_pair[0] and img.ctx_pair[1] and not any(img.ctx_enable[2:]), "both paired"
     assert all(c.status == "CHECKED" and c.min_lead >= 1 for c in certs), [str(c) for c in certs]
 
 
@@ -151,32 +161,60 @@ def test_control_region_moved_is_caught(cell):
 
 # ---- timing ----------------------------------------------------------------------------
 
-STRESS = [dict(SEQUENCES)[n] for n in ("solution", "big_bang", "reset_mid_reply", "one_edge_reset")]
+# The full board twice: after an idle edge, and from the first edge after the reset, which
+# set the rated period (at 248 ticks its reply came one edge late, found 6 December).
+STRESS = [dict(SEQUENCES)[n] for n in ("solution", "big_bang", "reset_mid_reply", "one_edge_reset")] + \
+    [frame([1] * CELLS, idle=0)]
 
 
-def fails(img, period, high, phases=range(PHASES)):
-    return sum(bool(differences(*run(img, seq, period, high, phase)[:2]))
-               for phase in phases for seq in STRESS)
+def fails(img, combos, first=False, starts=range(STARTS)):
+    """The (period, high, start, sequence) runs that differ from the model, over the given
+    (period, high) pairs and starts; with `first`, stop at the first."""
+    n = 0
+    for period, high in combos:
+        for start in starts:
+            for seq in STRESS:
+                if differences(*run(img, seq, period, high, start)[:2]):
+                    n += 1
+                    if first:
+                        return n
+    return n
 
 
-def test_rated_timing_every_phase(img):
-    """The shortest period with the shortest high and low phases, at every alignment."""
-    for high in (HIGH, PERIOD - LOW):
-        assert fails(img, PERIOD, high) == 0, high
+def corner(which, period=PERIOD):
+    """The shortest high phase or the shortest low phase, held at its limit while the period
+    takes OTHER values from `period` (so the other phase takes OTHER values too)."""
+    if which == "high":
+        return [(period + d, HIGH) for d in range(OTHER)]
+    return [(period + d, period + d - LOW) for d in range(OTHER)]
+
+
+def long_phase(high=None, low=None):
+    """One phase at its value, the other long (from 2 * PERIOD) over OTHER values."""
+    if high is not None:
+        return [(high + 2 * PERIOD + d, high) for d in range(OTHER)]
+    return [(low + 2 * PERIOD + d, 2 * PERIOD + d) for d in range(OTHER)]
+
+
+@pytest.mark.parametrize("block", range(4))
+@pytest.mark.parametrize("which", ["high", "low"])
+def test_rated_timing_every_alignment(img, which, block):
+    """The shortest high phase, and the shortest low phase, at the shortest periods, at every
+    alignment (the starts in four blocks, to spread the runs over the test workers)."""
+    assert PERIOD - HIGH >= LOW
+    assert fails(img, corner(which), starts=range(block, STARTS, 4)) == 0
 
 
 @pytest.mark.parametrize("limit", ["period", "high", "low"])
 def test_limits_are_tight(img, limit):
     """One tick past a limit, some alignment fails: the rated numbers are the bound. The
-    period is tried with the shortest high phase and with the shortest low phase; high and
-    low alone with a long period."""
+    period is tried at both corners; high and low alone with the other phase long."""
     if limit == "period":
-        p = PERIOD - 1
-        assert fails(img, p, HIGH) + fails(img, p, p - LOW) > 0
+        assert fails(img, [(PERIOD - 1, HIGH), (PERIOD - 1, PERIOD - 1 - LOW)], first=True)
     elif limit == "high":
-        assert fails(img, PERIOD * 3, HIGH - 1) > 0
+        assert fails(img, long_phase(high=HIGH - 1), first=True)
     else:
-        assert fails(img, PERIOD * 3, PERIOD * 3 - (LOW - 1)) > 0
+        assert fails(img, long_phase(low=LOW - 1), first=True)
 
 
 # ---- the outside judges: the recovered netlist and the puzzle's VCD ---------------------

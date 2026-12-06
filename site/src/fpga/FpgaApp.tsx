@@ -711,7 +711,7 @@ function Page({ d }: { d: Fpga }) {
       <section id="puzzle">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Puzzle chip · version 3.4, 2026-12-04</p>
+            <p className="eyebrow">Puzzle chip · version 3.4, 2026-12-06</p>
             <h2>The chip of Jane Street's 2026 puzzle, played as its tester would</h2>
             <p className="lede">Jane Street's 2026 reverse-engineering puzzle published the layout of a small chip and
               nothing else. Recovered from that layout, it judges 11 × 11 Star Battle boards sent one cell per clock and
@@ -735,10 +735,12 @@ function Page({ d }: { d: Fpga }) {
                 boards and raw activity.</p>
             </div>
             <div className="prose">
-              <p><strong>Behaviour here, speed in simulation.</strong> MicroPython plays the clock at about 2.4 kHz
-                (a shortest period of 415 µs), so the bench shows what the chip answers, not how fast. The rating, a
-                period down to 9.92 µs, about 100 kHz, is checked on the simulator at every alignment with the
-                firmware's poll loop. The same program, at that rated clock, is in the <a href="../#play">playground</a>.
+              <p><strong>Behaviour here, speed in simulation.</strong> MicroPython plays the clock at about 2.3 kHz
+                (a shortest period of 439 µs), so the bench shows what the chip answers, not how fast. The rating, a
+                period down to 5.68 µs, about 176 kHz, is checked on the simulator at every alignment with the
+                firmware's two loops, the checker's poll and the mirror's copy. This run is of the program as it was
+                paired on 6 December, after its earlier rating was found to rest on tests that never moved the checker's
+                poll; the unpaired program gave the same results on 4 December. The same program, at that rated clock, is in the <a href="../#play">playground</a>.
                 Log, sequences and judge: <a href={`${REPO}/tree/master/fpga/tangprimer25k#the-puzzle-chip`}> fpga/tangprimer25k</a>;
                 the program and its proofs: <a href={`${REPO}/blob/master/docs/26-PUZZLE-CHIP.md`}>the puzzle chip</a>.</p>
             </div>

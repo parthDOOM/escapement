@@ -23,8 +23,8 @@ import puzzlebench  # noqa: E402
 from demoboard_mock import MockBoard, SimChip  # noqa: E402
 from test_barepico import GpioMachine  # noqa: E402
 
-# a clock the simulation runs quickly and still within the rating (low 65, high 20 and
-# period 248 ticks: 2.6, 0.8 and 9.92 us)
+# a clock the simulation runs quickly and still within the rating (low 37, high 10 and
+# period 142 ticks: 1.48, 0.40 and 5.68 us)
 LOW_US, HIGH_US = 6, 3
 
 
@@ -41,9 +41,9 @@ def copy(src, dst):
     return dst
 
 
-def run(d, low_us=LOW_US, high_us=HIGH_US, **chip_kw):
+def run(d, low_us=LOW_US, high_us=HIGH_US, op_ns=1000, **chip_kw):
     chip = SimChip(**chip_kw)
-    board = MockBoard(chip, op_ns=1000)
+    board = MockBoard(chip, op_ns=op_ns)
     io = barepico.open_io(machine=GpioMachine(board), time_mod=board.time_mod,
                           sys_hz=puzzlebench.SYS_HZ)
     lines = []
@@ -146,8 +146,9 @@ def test_one_image_twice_fails_the_control(puzzle, tmp_path):
 
 
 def test_a_clock_faster_than_the_rating_is_refused(puzzle, tmp_path):
-    """No wait in either phase: the period is the Pico's own overhead, about 7 us in the
-    simulation against the rated 9.92 us, so the run proves nothing and says so."""
+    """No wait in either phase, and each board call a fifth of its usual cost: the period is
+    the simulated Pico's own overhead, shorter than the rated 5.68 us, so the run proves
+    nothing and says so."""
     d = copy(puzzle, tmp_path)
-    fails, log = run(d, low_us=0, high_us=0)
+    fails, log = run(d, low_us=0, high_us=0, op_ns=200)
     assert any("faster than the firmware's rating" in f for f in fails), log
