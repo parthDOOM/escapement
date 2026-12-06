@@ -68,7 +68,7 @@ export function ProofTable() {
           <tr><td>Planted RTL faults (mutants) across every module, standard-cell models</td><td className="num">1,027</td><td>935 caught, 33 proved equivalent, 59 excluded, 0 surviving</td></tr>
           <tr><td>Timing certificates against measured leads (84 cases, 84 contexts with a bound; version 3.3)</td><td className="num">84</td><td>64 exact, 0 below</td></tr>
           <tr><td>Planted firmware timing bugs: escert must refute every one that can fault, and what it certifies is attacked on the simulator</td><td className="num">844</td><td>205 refuted, 26 not proven, 613 certified, 0 certified that fault</td></tr>
-          <tr><td>Software tests: assembler, simulator, certificates, models, bring-up, firmware at 33 to 50 MHz</td><td className="num">2,046</td><td>pass</td></tr>
+          <tr><td>Software tests: assembler, simulator, certificates, models, bring-up, firmware at 33 to 50 MHz</td><td className="num">2,052</td><td>pass</td></tr>
           <tr><td>Outside judges: decoders written by others (sigrok, IRMP, Wireshark, rtl_433, rc-switch) read the pins, each with a control that must fail (version 3.3)</td><td className="num">80 of 91 programs</td><td>agree, every program they can read; every control fails</td></tr>
           <tr><td>The puzzle chip (firmware 91): its reference model proved equal to the netlist recovered from the puzzle's layout, and the emulation judged by that netlist and by the puzzle's own waveform</td><td className="num">4 proofs, 5 controls</td><td>equivalent; every control fails, on the laptop and in CI</td></tr>
           <tr><td>Firmware cases with every pin up to three ticks slower each way (pads and board; version 3.3)</td><td className="num">84</td><td>pass</td></tr>
