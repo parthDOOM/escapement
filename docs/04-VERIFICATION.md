@@ -54,13 +54,13 @@ the 52 tests added after `27b6e49` and builds the same netlist. The final runs a
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | GDS read back (cells by their shapes) | The same 137,997 cells, 126,076 pins and 39,339 nets as the sign-off netlist, and sequentially equivalent to the RTL; a deleted via and a Metal2 short are each caught ([below](#the-netlist-read-back-from-the-gds)) |
 | Lockstep co-simulation | 191 random programs, 100 corner programs and 85 firmware cases: no difference, and the instruction checker satisfied on every commit (on both builds of the RTL, the behavioural RTL and the standard-cell build, in CI on master's `8050ba3`, run 47673737362, with the puzzle chip's timing fix) |
-| Timing certificates | 91 of 91 programs certified, 105 checked lines and none possible, unknown or refused; on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
+| Timing certificates | 91 of 91 programs certified, 105 checked lines and none possible, unknown or refused; the 82 timed from `CLK_KHZ` at every kHz from 4 to 50 MHz their asserts admit (PENDING-BAND builds); on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
 | Mutation testing | 1,027 planted RTL faults: 935 caught, 33 proved harmless, 59 excluded with an argument, none surviving (run 47017327949, less 47 edits to proof-only code it also ran; version 3.3: 1,018, 925, 33 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
 | Outside judges (3.3) | decoders written by other people agree with all 80 of the 91 programs they can read (the other eleven have no outside decoder or nothing for one to read); the puzzle chip's own waveform and the netlist recovered from its layout agree with its emulation ([the puzzle chip](26-PUZZLE-CHIP.md)); every control fails |
 | Planted firmware bugs | 840 timing bugs in 88 programs, two of them also as a build of their own: 203 refuted with a reproducer, 26 not proven, 611 certified, none certified that can fault (run 47673737354, with firmware 91 after its timing fix; version 3.4's run: 824, 196, 26 and 602; version 3.3: 823, 196, 23 and 604) |
 | Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
 | Pads and board (3.3) | every firmware case still passes with its pins up to three ticks slower each way |
-| Test suites | 2,053 software tests (run 47673737362; 7 skipped by design: five functions only `modbus_full` has, not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS, which need that run's files); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
+| Test suites | PENDING-CI software tests (run PENDING-CI; 7 skipped by design: five functions only `modbus_full` has, not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS, which need that run's files); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
 
 ## How the checks grew
 
@@ -1398,11 +1398,106 @@ both cases the chip would have refused the edge with an ADMIT fault rather than 
 late. Both are fixed, and the old versions are regression tests. Run at other clocks, it
 found a third, in `i2c_eeprom` below 20 MHz ([real devices](#real-devices)).
 
+**Every clock and every rate a program admits.** A program's `.assert` lines say which
+builds of it may exist; escert says which of them keep their timing. The two were compared
+in two sweeps. Every program that takes its timing from `CLK_KHZ` was built and certified
+at every 500 kHz step from 4 to 50 MHz that its asserts admit (6,384 builds), and each rate
+parameter (a baud rate, a bit rate, an SCK or TCK frequency; 23 in all) was raised at
+25 MHz until the program's own asserts refused it. Twelve programs assembled where they
+cannot keep up: below a floor the instructions between two edges take longer than the time
+between them, escert reports the second edge as possibly late (PAST), and the chip would
+refuse it with an ADMIT fault. Seven had no floor at all: `can_tx`, `dshot_tx`, `uart_tx`,
+`lin_tx`, `can_rx` (whose line unit configuration is invalid with a bit under 8 ticks) and
+the generated `ws2801_tx` and `ws2812_gen`. Five had a floor looser than escert's:
+`jtag_idcode` and `spi_ctrl` admitted a half period of 3 ticks where their loops need 14
+and 20, `can_tx_lu` a bit of 8 ticks (the line unit's own limit) where its acknowledge slot
+needs 22, `lin_resp` 64 where it needs 70 and `modbus_full` 100 where it needs 104. None of
+this showed at 25 MHz or above with the default rates, which is where every test ran.
+
+Each floor was found by bisecting with escert to 1 kHz, and each fell exactly where one
+tick count changes: a bit, a half period, a first bit of a DShot triple. Bisected again at
+50 MHz and at other rate parameters, the floor stayed at the same tick count, so it is now
+an `.assert` on that tick count (for example `H >= 20` in `spi_ctrl`) rather than on the
+clock. That it stays there at every clock and rate is checked, not proved: every clock at
+the default rates (below), and each rate at 25 MHz up to the highest its assert admits. The
+generated programs take theirs from an `asserts` list in their tables
+([protocols as data](18-PROTOCOLS-AS-DATA.md)), since `escgen` only certifies at the clock
+it is asked for. No shipped image changed. The tests certify each program at the lowest
+clock and the highest rate its asserts admit, and check that one step further does not
+assemble; run again, both sweeps find no build that assembles and is not certified.
+
+**Every kHz, not every 500 kHz.** A sweep in steps only samples the clock: the floors above
+fell between its steps, and bisection found them. To prove the timing at every clock, each
+of the 82 programs that take their timing from `CLK_KHZ` was built at every whole kHz from
+4 to 50 MHz, 46,001 clocks each, and every build its asserts admit was certified
+(`python -m escert.band`). One analysis per build would be brute force, and most of it is
+not needed: `uart_tx` has 400 distinct images in that range and `nec_tx` one per kHz, but
+over a run of consecutive clocks the images usually differ only in immediates, the waits
+between edges (`ADDT`), the steps added to a register that holds a time (`ADDI`), and
+constants loaded or compared (`MOVI`, `MOVHI`, `CMPI`; `nec_tx` compares against minus
+108 ms in ticks). escert analyses such a run once, letting each varying immediate be any
+value between its smallest and largest in the run every time its instruction executes. That
+covers every image in the run, so a run that certifies is proved at every clock in it; a run
+that does not is halved, each half with its own narrower ranges, down to single builds
+certified as usual. The range is taken over the whole run, not from its two ends, because
+an immediate such as `TBIT - T1H`, a difference of two rounded tick counts, need not grow
+with the clock.
+
+The method is not new. It is behavioural cartography
+([André and Fribourg, RP 2010](https://doi.org/10.1007/978-3-642-15349-5_5)), which covers
+the integer points of a timed automaton's parameter space with tiles proved together, found
+by trying a tile and splitting it, here over a single integer parameter, the clock in kHz.
+The zone analysis underneath is the one parametric timed automata are checked with
+([Hune, Romijn, Stoelinga and Vaandrager, 2002](https://doi.org/10.1016/S1567-8326(02)00037-1)).
+That paper also shows that when each parameter only ever bounds a clock from one side (an
+L/U automaton), the set of good parameter values is monotone and its edge can be found
+directly. Our programs are not shown to have that form (a wait such as `TBIT - T1H` is a
+difference of two parameters), so no floor is inferred: every admitted clock is certified.
+
+All 81 programs run so far are CHECKED at every clock their asserts admit: 2,965,584 builds
+in 69,611 analyses, with 760,497 builds refused by the asserts. 64 programs need a single
+analysis for every clock they admit. Most of the rest are spent on four programs with a
+line unit context, where only `ADDT` is widened, because escert reads the other immediates
+as the values a line unit job writes to the tape: `i2c_timing`'s limits are tape words
+that change at every kHz, so each of its 46,001 builds is its own analysis, and
+`em4100_tag`, `can_tx_lu` and `ws2812_lu` take 11,777, 7,169 and 4,054. The other 77
+programs take 610 analyses between them. `can_rx` is the same case as `i2c_timing`: its
+line unit configuration word holds the bit period to 1/256 of a tick, so the word changes
+at every kHz and each build is its own analysis, about 2 s each (PENDING-BAND).
+
+Intervals have one known weakness: each immediate takes its range apart from the others,
+so a run's longest wait can be paired with its shortest frame although no single clock has
+both. Far above a floor the margin absorbs that; just above one, where the margin is a few
+ticks, runs shrink to a few clocks, each still certified on its own (`combo_uart_i2c`'s
+seven runs under 100 kHz all lie within 0.6 MHz of its 23 MHz floor). `servo` needs 319
+analyses for both reasons. Its eight pulses at their longest must fit in its 22 ms frame,
+which holds only for runs of a few percent of the clock. And the frame is loaded in two
+16-bit halves: in a run where the low half wraps past 0xFFFF, the two ranges together
+admit a frame almost 2^16 ticks shorter than any real one, so such runs are halved until the wrap falls between
+two of them. Its 88 runs under 100 kHz all lie within 170 kHz of one of those wraps. All
+of this is at each program's default rates; the rates themselves were checked only at
+25 MHz, as above.
+
+The sweep also found one place where escert was too cautious. `pwm_audio` came out
+POSSIBLE at seven clocks between 24.275 and 24.6 MHz, all of them on one ordering check,
+while the clocks around them certified; the simulator found no input that faults it. At
+the loop head, widening had pushed the bound on "previous edge minus next deadline" from
+about −12 up to the next landmark, 0, where every admission check needs −1 or less. The
+landmarks now include −1, the bound that PAST, ORDER and OVERLAP all test, and the seven
+clocks certify. Every shipped program certifies with the same status and bounds as before,
+in about the same number of states.
+
 **Register intervals.** escert tracks what it knows about each register as an interval. A
 `MOVHI` on a register whose value is unknown gives an interval with its high half known,
 and a `LINE` whose operand is known down to bits 31:16 to be a CRC job is a job of 0 to 255
 ticks that writes no tape word. `can_rx` needs this: its CRC job covers exactly the frame's
-length, which the frame's own DLC gives.
+length, which the frame's own DLC gives. A `MOVHI` on a register whose low half is an
+interval keeps it (the result runs from the smallest low half under the new high half to
+the largest), and an `ADD` of an interval to a register that holds a time moves that time
+by some amount in the interval, as long as the whole interval is on one side of 2^31
+(from 2^31 up, a value added to a time is a step back, as for a single value). Both arise
+in the band certificates above, where a frame length such as `servo`'s 22 ms is loaded
+with `MOVI` and `MOVHI` and added to the frame's start.
 
 **Shared units.** A context that uses the line unit or the bus monitor must be the unit's
 only user, because the first context to configure it owns it and the others fault. escert
@@ -2111,7 +2206,7 @@ inputs it samples are its buttons.
 
 | Suite | Tests | Result |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | 2,053 | Pass, 7 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS (`MICROSCOPE_*`, [above](#non-interference-under-a-microscope)). Without `sigrok-cli` the sigrok tests skip as well, and without the puzzle's files (`PUZZLE_REPO`, `make puzzle-files`) its six; CI provides both |
+| Software (`make sw-test`): assembler, simulator, certificates, models, firmware against bus models, line unit and USB, tape tools, capture export and SUMP bridge, bring-up script, protocols learned from random, specified and real recordings and receivers generated from their tables, firmware and models against real devices, sigrok's decoders as judges, VGA and OLED Pong, the DOOM console's load model, the site's make-it-late audit, the clock-parameterised firmware at 33 to 50 MHz | PENDING-CI | Pass, 7 skipped by design: the five tests of functions only `modbus_full` has, which are not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS (`MICROSCOPE_*`, [above](#non-interference-under-a-microscope)). Without `sigrok-cli` the sigrok tests skip as well, and without the puzzle's files (`PUZZLE_REPO`, `make puzzle-files`) its six; CI provides both |
 | Chip level on the RTL (`make test`) | 12 | Pass |
 | Chip level on the final gate-level netlist (`make gl-test`) | 12 | Pass; with SDF timing at 20 ns at the three corners, 12 each |
 | Co-simulation and line unit lockstep on the RTL with the standard-cell clock gates and latch banks (`CELLS=yes make cosim-parallel line-test`) | all | Pass |

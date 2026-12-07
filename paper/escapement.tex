@@ -1,6 +1,6 @@
 % Escapement: the paper. Build: latexmk -pdf escapement.tex (figures: python paper/figures.py GDS).
 % The numbers are those of the final CI runs, the same as docs/00-WRITEUP.md and README.md
-% give; \NUM (below) marks a number still to come, printed in red; none is left.
+% give; \NUM (below) marks a number still to come, printed in red.
 \documentclass[conference,letterpaper]{IEEEtran}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -49,7 +49,8 @@ capture unit and a bus timing monitor supply the per-bit work and the observatio
 firmware cannot do itself. The design occupies $1724\times711\,\mu$m, is signed off at
 20\,ns at all three corners with every electrical rule met, and in gate-level simulation
 of its signed-off layout draws 2.15\,mW while sending a UART at 25\,MHz. Ninety-one programs, from UART and I2C to a
-USB keyboard and 10BASE-T Ethernet, are written for it and certified; eight of them are
+USB keyboard and 10BASE-T Ethernet, are written for it and certified, at every clock from
+4 to 50\,MHz that each admits; eight of them are
 for protocols drawn at random from a public pool of 24, the draw sealed by a hash
 committed before any was written, and written on the tagged design, and all eight fit.
 Every hardware result here is from an FPGA bench. There version 3.4's RTL, the version
@@ -103,7 +104,8 @@ This paper describes that hardware and how its claims are checked. Its contribut
   unbounded proof that no edge is late for any program, a proof of every instruction
   against the specification, a non-interference proof,
   equivalence of the netlist to the RTL, an independent reference model in lockstep,
-  static timing certificates checked against the leads measured on the RTL, and mutation
+  static timing certificates, at every clock a program admits, checked against the leads
+  measured on the RTL, and mutation
   testing
   (Section~\ref{sec:verif});
 \item a 130\,nm implementation on an open-source flow, with its sign-off results, and an
@@ -778,6 +780,25 @@ FPGA all measure exactly 1{,}597 and 8. In the final run all 91 programs are cer
 for every input, by the checker as corrected after the held-out round
 (Section~\ref{sec:apps}). Across the 84 co-simulated firmware cases of version 3.3, 84 contexts have a finite bound, and the lead measured on the RTL equals the bound in 64 of them and exceeds it in the other 20; it is never below.
 
+A program's timing comes from its clock, so a certificate at 25\,MHz says nothing about
+the same program at 24.9. The 82 programs that take their timing from the clock were
+therefore built at every whole kHz from 4 to 50\,MHz, and every build their own asserts
+admit was certified. Over a run of consecutive clocks the images usually differ only in
+immediates (waits, steps added to a time, constants loaded or compared), so a run is
+analysed once with each varying immediate free to take any value in its range over the
+run; a run that is certified is proved at every clock in it, and one that is not is
+halved, down to single builds. This is behavioural cartography \cite{cartography} over one
+integer parameter, the clock, on the zone analysis parametric timed automata are checked
+with \cite{hune}. Since the programs are not shown to be of the form in which a
+parameter's good values are monotone \cite{hune}, no floor is inferred: every admitted
+clock is certified. All \NUM{82 once can_rx ends} programs are CHECKED at every clock they
+admit, \NUM{2,965,584 + can_rx} builds in \NUM{69,611 + can_rx}
+analyses, 64 of them in a single analysis each. The ranges are taken apart from each
+other, so a run's longest wait can meet its shortest frame though no clock has both; just
+above a floor runs shrink to a few clocks, each still certified, and in line-unit
+programs, where only waits are widened, a timing limit stored in a tape word that changes
+with every kHz leaves one analysis per build.
+
 \subsection{Checking the checks}
 
 To check the tests themselves, faults are planted in the RTL one at a time across every
@@ -835,12 +856,12 @@ Formal properties & 146 of 146 tasks pass: every assertion unbounded, and 55 tas
 Instructions & all 55 proved against the specification; 253 of 253 covers; 76 planted bugs caught; one specification error found \\
 Netlist vs.\ RTL & Sequentially equivalent (337 output bits) \\
 Lockstep co-simulation & 191 random programs, 100 corner programs, 85 firmware cases: no difference; the instruction checker satisfied on every commit \\
-Timing certificates & 91 of 91 certified; on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
+Timing certificates & 91 of 91 certified, at every kHz from 4 to 50\,MHz each admits (\NUM{2,965,584 + can_rx} builds); on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
 Mutation testing & 1,027 faults: 935 caught, 33 proved harmless, 59 argued, 0 surviving \\
 Outside judges (v3.3) & decoders by others agree with 80 of 91 programs, every one they can read; every control fails \\
 Planted firmware bugs & 840 timing bugs: 203 refuted, 26 not proven, 611 certified, 0 certified that fault \\
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
-Test suites & 2,053 software, 12 chip (RTL and netlist), 9 through the pins \\
+Test suites & \NUM{tests} software, 12 chip (RTL and netlist), 9 through the pins \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
 FPGA bench & 91 of 91 programs match the model and their certificates (version 3.4, 4 Dec.\ 2026, 21 of them by replaying the chip's record on the model; the puzzle chip also played as the puzzle's tester, 113 sequences on both values of its undriven net; on versions 3.1 to 3.3, 69 by the model's digest and those 21 by their first fault); on versions 3.1 to 3.4, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip (the transmitter judged by rc-switch on version 3.4); on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on version 3.1 (and 3.3, unlogged), a USB keyboard on a laptop; on versions 3.1 and 3.4, DOOM, with no word lost on the host link \\
 \bottomrule
@@ -1203,7 +1224,8 @@ analyser's capture; the 1553B terminal makes no edge without a bus controller.
 All eight fit, each with stated limits, and no instruction was missing: the timed events
 placed every edge where its specification puts it. What ran short was registers and
 program words, not timing. Two programs span two pages, and where a bit is only a few
-instructions the protocol sets a floor on the clock, 40\,MHz for the 1553B terminal. Each
+instructions the protocol sets a floor on the clock, 40\,MHz for the 1553B terminal; every
+program states its floor in its source, and the assembler refuses a build below it. Each
 program's limits, as its results state them: the 1553B terminal runs at 40 to 50\,MHz,
 misses the specification's full receiver tolerance (every crossing moved by 150\,ns), and
 leaves out RT-to-RT transfers and several mode functions; the S/PDIF transmitter's frame
@@ -1302,7 +1324,10 @@ receive that ended just after a word could lose it, and a command refused during
 reload could still write the rest of its frame. Version 3.4 fixes both; its layout has 61
 more standard cells than version 3.3. The same search found six ways the timing certifier could be
 wrong, now closed, and two shipped programs whose certificates did not cover every
-length they accepted, which now refuse those lengths.
+length they accepted, which now refuse those lengths. Certifying every program at every
+500\,kHz step of the clock, and raising each rate it takes until its asserts refused it,
+found twelve that assembled where they would fall behind; each now refuses those builds,
+with a floor on the tick count at which the checker's own floor fell.
 
 % =====================================================================================
 \section{Limits}
@@ -1347,7 +1372,10 @@ against a model of the specification: what each holds, when it is generated and 
 and how the region ends, wraps or overflows (C5, C7--C13). That a word written to the tape
 reads back is proved through the port (Y1--Y8) and, for the memory macro around the vendor's
 model, bounded to 10 cycles (Y9). Certificates cover the programs they were
-computed for, and a program without one is still never late, only possibly refused. The
+computed for, at every clock from 4 to 50\,MHz each admits with its default rates; other
+rates were checked only at 25\,MHz, up to the highest each program admits, and that a
+floor stays on the same tick count at every clock and rate is checked, not proved. A
+program or build without a certificate is still never late, only possibly refused. The
 FPGA bench tests the design, its firmware and its host interface on real pins; the
 hardened netlist, and the clock gates, latch banks and SRAM macros that the FPGA build
 replaces, are covered by the gate-level suites, the equivalence proofs and timing sign-off.

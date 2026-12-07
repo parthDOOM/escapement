@@ -343,7 +343,11 @@ early in the sync context and 8 ticks early in the picture context, and the simu
 RTL, the gate-level netlist and the FPGA all measure exactly 1,597 and 8. All 91 programs
 are certified for every input, by the checker as corrected after the held-out round
 (section 10), and in the co-simulated cases the lead the RTL measures
-equals the bound in 64 of 84 contexts and exceeds it in the rest; it is never below.
+equals the bound in 64 of 84 contexts and exceeds it in the rest; it is never below. A
+program's timing comes from its clock, so the 82 programs that take it from `CLK_KHZ` were
+also built at every whole kHz from 4 to 50 MHz and certified at every clock their own
+asserts admit (PENDING-BAND builds, all CHECKED), a run of clocks at a time, by the method
+known as behavioural cartography ([how](04-VERIFICATION.md#timing-certificates)).
 
 **Planted timing bugs.** A checker that accepted everything would pass that test too, so
 escert is attacked the way the RTL's tests are. A campaign plants the timing bugs firmware
@@ -532,7 +536,8 @@ where one exists, and run on the FPGA bench.
 All eight fit, each with stated limits, and no instruction was missing. What ran short was
 registers and program words, not timing: two programs span two pages, and where a bit is
 only a few instructions the protocol sets a floor on the clock, 40 MHz for the 1553B
-terminal. Each program's limits, as its results state them: the 1553B terminal runs at 40
+terminal; every program states its floor in its source, and the assembler refuses a build
+below it. Each program's limits, as its results state them: the 1553B terminal runs at 40
 to 50 MHz, misses the specification's full receiver tolerance (every crossing moved by
 150 ns), and leaves out RT-to-RT transfers and several mode functions; the S/PDIF
 transmitter's frame rate follows the clock (48 kHz needs 49.152 MHz) and it sends 16-bit
@@ -583,8 +588,11 @@ within one tick. Deadlines are exact in ticks; in seconds they are as accurate a
 the board supplies, and its jitter moves each edge by as much. The non-interference result
 holds within its stated scope, for a context that does not use the capture unit and is the
 only one that can claim any other unit it uses.
-Certificates cover the programs they were computed for, and a program without one is still
-never late, only possibly refused. The FPGA bench tests the design, its firmware and its
+Certificates cover the programs they were computed for, at every clock from 4 to 50 MHz
+each admits with its default rates; other rates were checked only at 25 MHz, up to the
+highest each program admits, and that a floor stays on the same tick count at every clock
+and rate is checked, not proved. A program or build without a certificate is still never
+late, only possibly refused. The FPGA bench tests the design, its firmware and its
 host interface on real pins; the hardened netlist, and the clock gates, latch banks and
 SRAM macros that the FPGA build replaces, are covered by the gate-level suites, the
 equivalence proofs and timing sign-off.
@@ -616,7 +624,7 @@ and can be rerun:
 | The signed-off netlist is the design | sequential equivalence of the sign-off netlist and the RTL (`formal/equiv.sh`) | `make equiv` |
 | A program can be swapped beside a running one | the non-interference proof (`formal/esc_ni_ind.sby`) | `make formal-v2` |
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |
-| Every program is certified, and the chip measures the bound | `escert`, and each bound beside the lead the RTL measures | `make cert proof-table` |
+| Every program is certified at every clock it admits, and the chip measures the bound | `escert`, `escert.band` at every kHz from 4 to 50 MHz, and each bound beside the lead the RTL measures | `make cert proof-table` |
 | The certificate checker refuses what can fault | 840 planted firmware timing bugs | `make fw-mutants` |
 | The tests notice a broken design | 1,027 planted RTL faults | `make mutation` |
 | The programs speak the protocol, not our model of it | decoders written by other people, each with a control that must fail | `make judges` |

@@ -49,7 +49,11 @@ source: {kind: mailbox}
   units from each word. **Packets** add symbols before and after each packet, and an
   optional acknowledgement to the host.
 - **Durations** are assembler expressions over `CLK_KHZ`, so one table serves any clock;
-  the tests run long protocols at a reduced clock.
+  the tests run long protocols at a reduced clock. At a low enough clock a table's
+  durations are shorter than its program's loop, so a table can carry **asserts**, lines
+  the generated file keeps, that refuse such a build: `ws2812_gen` needs a bit of 30
+  ticks (24.194 MHz) and `ws2801_tx` a half period of 15 (15 MHz). `escgen` itself
+  certifies only at the clock it is asked for.
 
 ## What it generates
 
