@@ -346,7 +346,7 @@ are certified for every input, by the checker as corrected after the held-out ro
 equals the bound in 64 of 84 contexts and exceeds it in the rest; it is never below. A
 program's timing comes from its clock, so the 82 programs that take it from `CLK_KHZ` were
 also built at every whole kHz from 4 to 50 MHz and certified at every clock their own
-asserts admit (PENDING-BAND builds, all CHECKED), a run of clocks at a time, by the method
+asserts admit (3,011,585 builds, all CHECKED), a run of clocks at a time, by the method
 known as behavioural cartography ([how](04-VERIFICATION.md#timing-certificates)).
 
 **Planted timing bugs.** A checker that accepted everything would pass that test too, so

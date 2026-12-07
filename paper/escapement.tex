@@ -791,9 +791,9 @@ halved, down to single builds. This is behavioural cartography \cite{cartography
 integer parameter, the clock, on the zone analysis parametric timed automata are checked
 with \cite{hune}. Since the programs are not shown to be of the form in which a
 parameter's good values are monotone \cite{hune}, no floor is inferred: every admitted
-clock is certified. All \NUM{82 once can_rx ends} programs are CHECKED at every clock they
-admit, \NUM{2,965,584 + can_rx} builds in \NUM{69,611 + can_rx}
-analyses, 64 of them in a single analysis each. The ranges are taken apart from each
+clock is certified. All 82 programs are CHECKED at every clock they admit, 3{,}011{,}585
+builds in 115{,}612 analyses; 64 of the programs need a single analysis for all their
+clocks. The ranges are taken apart from each
 other, so a run's longest wait can meet its shortest frame though no clock has both; just
 above a floor runs shrink to a few clocks, each still certified, and in line-unit
 programs, where only waits are widened, a timing limit stored in a tape word that changes
@@ -856,7 +856,7 @@ Formal properties & 146 of 146 tasks pass: every assertion unbounded, and 55 tas
 Instructions & all 55 proved against the specification; 253 of 253 covers; 76 planted bugs caught; one specification error found \\
 Netlist vs.\ RTL & Sequentially equivalent (337 output bits) \\
 Lockstep co-simulation & 191 random programs, 100 corner programs, 85 firmware cases: no difference; the instruction checker satisfied on every commit \\
-Timing certificates & 91 of 91 certified, at every kHz from 4 to 50\,MHz each admits (\NUM{2,965,584 + can_rx} builds); on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
+Timing certificates & 91 of 91 certified, at every kHz from 4 to 50\,MHz each admits (3{,}011{,}585 builds); on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
 Mutation testing & 1,027 faults: 935 caught, 33 proved harmless, 59 argued, 0 surviving \\
 Outside judges (v3.3) & decoders by others agree with 80 of 91 programs, every one they can read; every control fails \\
 Planted firmware bugs & 840 timing bugs: 203 refuted, 26 not proven, 611 certified, 0 certified that fault \\

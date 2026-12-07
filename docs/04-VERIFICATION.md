@@ -54,7 +54,7 @@ the 52 tests added after `27b6e49` and builds the same netlist. The final runs a
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | GDS read back (cells by their shapes) | The same 137,997 cells, 126,076 pins and 39,339 nets as the sign-off netlist, and sequentially equivalent to the RTL; a deleted via and a Metal2 short are each caught ([below](#the-netlist-read-back-from-the-gds)) |
 | Lockstep co-simulation | 191 random programs, 100 corner programs and 85 firmware cases: no difference, and the instruction checker satisfied on every commit (on both builds of the RTL, the behavioural RTL and the standard-cell build, in CI on master's `8050ba3`, run 47673737362, with the puzzle chip's timing fix) |
-| Timing certificates | 91 of 91 programs certified, 105 checked lines and none possible, unknown or refused; the 82 timed from `CLK_KHZ` at every kHz from 4 to 50 MHz their asserts admit (PENDING-BAND builds); on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
+| Timing certificates | 91 of 91 programs certified, 105 checked lines and none possible, unknown or refused; the 82 timed from `CLK_KHZ` at every kHz from 4 to 50 MHz their asserts admit (3,011,585 builds); on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
 | Mutation testing | 1,027 planted RTL faults: 935 caught, 33 proved harmless, 59 excluded with an argument, none surviving (run 47017327949, less 47 edits to proof-only code it also ran; version 3.3: 1,018, 925, 33 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
 | Outside judges (3.3) | decoders written by other people agree with all 80 of the 91 programs they can read (the other eleven have no outside decoder or nothing for one to read); the puzzle chip's own waveform and the netlist recovered from its layout agree with its emulation ([the puzzle chip](26-PUZZLE-CHIP.md)); every control fails |
 | Planted firmware bugs | 840 timing bugs in 88 programs, two of them also as a build of their own: 203 refuted with a reproducer, 26 not proven, 611 certified, none certified that can fault (run 47673737354, with firmware 91 after its timing fix; version 3.4's run: 824, 196, 26 and 602; version 3.3: 823, 196, 23 and 604) |
@@ -1456,16 +1456,15 @@ L/U automaton), the set of good parameter values is monotone and its edge can be
 directly. Our programs are not shown to have that form (a wait such as `TBIT - T1H` is a
 difference of two parameters), so no floor is inferred: every admitted clock is certified.
 
-All 81 programs run so far are CHECKED at every clock their asserts admit: 2,965,584 builds
-in 69,611 analyses, with 760,497 builds refused by the asserts. 64 programs need a single
-analysis for every clock they admit. Most of the rest are spent on four programs with a
+All 82 programs are CHECKED at every clock their asserts admit: 3,011,585 builds in
+115,612 analyses, with 760,497 builds refused by the asserts. 64 programs need a single
+analysis for every clock they admit. Most of the rest are spent on five programs with a
 line unit context, where only `ADDT` is widened, because escert reads the other immediates
-as the values a line unit job writes to the tape: `i2c_timing`'s limits are tape words
-that change at every kHz, so each of its 46,001 builds is its own analysis, and
-`em4100_tag`, `can_tx_lu` and `ws2812_lu` take 11,777, 7,169 and 4,054. The other 77
-programs take 610 analyses between them. `can_rx` is the same case as `i2c_timing`: its
-line unit configuration word holds the bit period to 1/256 of a tick, so the word changes
-at every kHz and each build is its own analysis, about 2 s each (PENDING-BAND).
+as the values a line unit job writes to the tape. In two of them a tape word changes at
+every kHz, so each of their 46,001 builds is its own analysis: `i2c_timing`'s limits, and
+`can_rx`'s line unit configuration, which holds the bit period to 1/256 of a tick (about
+2 s an analysis, 19 hours of processor time for `can_rx` alone). `em4100_tag`, `can_tx_lu`
+and `ws2812_lu` take 11,777, 7,169 and 4,054, and the other 77 programs 610 between them.
 
 Intervals have one known weakness: each immediate takes its range apart from the others,
 so a run's longest wait can be paired with its shortest frame although no single clock has
