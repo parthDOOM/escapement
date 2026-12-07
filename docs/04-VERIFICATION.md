@@ -1422,7 +1422,9 @@ clock. That it stays there at every clock and rate is checked, not proved: every
 the default rates (below), and each rate at 25 MHz up to the highest its assert admits. The
 generated programs take theirs from an `asserts` list in their tables
 ([protocols as data](18-PROTOCOLS-AS-DATA.md)), since `escgen` only certifies at the clock
-it is asked for. No shipped image changed. The tests certify each program at the lowest
+it is asked for. No shipped image changed. `uart_tx` keeps a switch, `ALLOW_LATE`, that
+the quickstart and the FPGA refusal bench set, because they build it with a bit of 5 ticks
+on purpose to show the chip refusing the late edge. The tests certify each program at the lowest
 clock and the highest rate its asserts admit, and check that one step further does not
 assemble; run again, both sweeps find no build that assembles and is not certified.
 

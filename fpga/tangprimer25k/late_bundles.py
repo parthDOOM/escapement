@@ -3,7 +3,8 @@ directory so the bring-up's stage 5, which runs every bundle it finds and expect
 pass its certificate, never sees them:
 
     uart_tx_late.json   firmware/uart_tx.asm with a bit 5 ticks long (BAUD = 5 MHz at 25 MHz):
-                        its second edge is queued after its deadline (ADMIT, PAST)
+                        its second edge is queued after its deadline (ADMIT, PAST); the
+                        program's own floor refuses that build unless ALLOW_LATE is set
     refuse_owner.json   refuse_owner.asm: a DRIVE on a pin the context does not own (ADMIT,
                         OWNER)
 
@@ -27,7 +28,7 @@ from escasm import assemble, assemble_file  # noqa: E402
 from escert import certify  # noqa: E402
 
 CLK_HZ = 25_000_000
-BUNDLES = {"uart_tx_late": (ROOT / "firmware" / "uart_tx.asm", {"BAUD": CLK_HZ // 5}),
+BUNDLES = {"uart_tx_late": (ROOT / "firmware" / "uart_tx.asm", {"BAUD": CLK_HZ // 5, "ALLOW_LATE": 1}),
            "refuse_owner": (HERE / "refuse_owner.asm", None)}
 
 

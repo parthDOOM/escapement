@@ -5,7 +5,9 @@
 .default CLK_KHZ, 25000
 .default BAUD, 115200
 .equ BIT, (CLK_KHZ * 1000 + BAUD // 2) // BAUD
-.assert BIT >= 20, a bit of 20 ticks or more: below it the byte loop falls behind its edges (escert certifies it from BIT = 20)
+.default ALLOW_LATE, 0      ; 1: build it below the floor anyway, to show the chip refusing the
+                            ;    late edge (scripts/quickstart.py, the FPGA refusal bench)
+.assert ALLOW_LATE | (BIT >= 20), a bit of 20 ticks or more: below it the byte loop falls behind its edges (escert certifies it from BIT = 20)
 .default CTX, 0              ; module parameters (override with .equ uart_tx.CTX, ...)
 .default PIN, 0
 .equ TX, 1 << PIN
