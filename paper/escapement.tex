@@ -791,11 +791,11 @@ counted as proved harmless until a review after version 3.4, they are now left o
 count): 935 were caught by a test, 33 were proved to change no output, and 59 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives. Version 3.4's audit of version 3.3's 60 exclusions found two of the arguments wrong, tie-offs of the SRAM macros' delay pins that no suite checked; a new test now catches both.
 The certificate checker is tested the same way. Timing bugs of the kinds firmware authors
 make, such as a deleted wait or an inverted branch, were planted one at a time in 88
-programs, 844 in all with firmware 91: every program but the logic analyser, which has nothing to plant them
-in, and two images that combine other programs, which are mutated on their own; two programs are also mutated as a second build, each with its own sites. \texttt{escert} refuted 205 of these planted variants, could not
-decide 26 and certified 613. Each certified variant was then run with random inputs,
+programs, 840 in all with firmware 91: every program but the logic analyser, which has nothing to plant them
+in, and two images that combine other programs, which are mutated on their own; two programs are also mutated as a second build, each with its own sites. \texttt{escert} refuted 203 of these planted variants, could not
+decide 26 and certified 611. Each certified variant was then run with random inputs,
 against its program's own bus models, and on benches aimed at paths those models do not
-reach; none of the 613 faulted.
+reach; none of the 611 faulted.
 
 Models written from datasheets can share a misreading with the firmware they test, so
 recordings of real hardware, many of them from the sigrok-dumps collection \cite{sigrok},
@@ -839,9 +839,9 @@ Lockstep co-simulation & 191 random programs, 100 corner programs, 85 firmware c
 Timing certificates & 91 of 91 certified; on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
 Mutation testing & 1,027 faults: 935 caught, 33 proved harmless, 59 argued, 0 surviving \\
 Outside judges (v3.3) & decoders by others agree with 80 of 91 programs, every one they can read; every control fails \\
-Planted firmware bugs & 844 timing bugs: 205 refuted, 26 not proven, 613 certified, 0 certified that fault \\
+Planted firmware bugs & 840 timing bugs: 203 refuted, 26 not proven, 611 certified, 0 certified that fault \\
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
-Test suites & 2,052 software, 12 chip (RTL and netlist), 9 through the pins \\
+Test suites & 2,053 software, 12 chip (RTL and netlist), 9 through the pins \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
 FPGA bench & 91 of 91 programs match the model and their certificates (version 3.4, 4 Dec.\ 2026, 21 of them by replaying the chip's record on the model; the puzzle chip also played as the puzzle's tester, 113 sequences on both values of its undriven net; on versions 3.1 to 3.3, 69 by the model's digest and those 21 by their first fault); on versions 3.1 to 3.4, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip (the transmitter judged by rc-switch on version 3.4); on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on version 3.1 (and 3.3, unlogged), a USB keyboard on a laptop; on versions 3.1 and 3.4, DOOM, with no word lost on the host link \\
 \bottomrule

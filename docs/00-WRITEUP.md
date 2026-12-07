@@ -349,10 +349,10 @@ equals the bound in 64 of 84 contexts and exceeds it in the rest; it is never be
 escert is attacked the way the RTL's tests are. A campaign plants the timing bugs firmware
 authors make, one at a time in each shipped program (a wait deleted, a delay cut to a
 quarter, a branch inverted), and attacks each mutant on the simulator with random inputs,
-its bus models and a host that never pauses. With firmware 91, of 844 mutants, escert
-certified 613, none of which faulted under any search; refuted 205, each with inputs that
+its bus models and a host that never pauses. With firmware 91, of 840 mutants, escert
+certified 611, none of which faulted under any search; refuted 203, each with inputs that
 reproduce the fault; and could not decide 26, which are never counted as safe. A certificate
-is about timing, not function: 162 of the certified mutants still break their protocol, and the
+is about timing, not function: 159 of the certified mutants still break their protocol, and the
 bus models catch them. The campaign also found three bugs in escert itself.
 
 **Mutation testing.** To check the tests themselves, faults are planted in the RTL one at
@@ -617,7 +617,7 @@ and can be rerun:
 | A program can be swapped beside a running one | the non-interference proof (`formal/esc_ni_ind.sby`) | `make formal-v2` |
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |
 | Every program is certified, and the chip measures the bound | `escert`, and each bound beside the lead the RTL measures | `make cert proof-table` |
-| The certificate checker refuses what can fault | 844 planted firmware timing bugs | `make fw-mutants` |
+| The certificate checker refuses what can fault | 840 planted firmware timing bugs | `make fw-mutants` |
 | The tests notice a broken design | 1,027 planted RTL faults | `make mutation` |
 | The programs speak the protocol, not our model of it | decoders written by other people, each with a control that must fail | `make judges` |
 | The protocols survive pad and board delays | every case with its pins up to three ticks slower each way | `make pad-audit` |
