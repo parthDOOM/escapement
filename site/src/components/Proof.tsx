@@ -63,7 +63,7 @@ export function ProofTable() {
           <tr><td>Proof tasks: unbounded core proofs, other proofs and covers, bounded from reset to depth 20</td><td className="num">146</td><td>pass; 170 planted bugs each make their proof fail</td></tr>
           <tr><td>Instructions against the specification, at every commit and in every reachable state</td><td className="num">55</td><td>proved; 253 covers reached, 76 planted bugs caught, one specification error found</td></tr>
           <tr><td>Random programs against the model, behavioural and standard-cell builds</td><td className="num">191 each</td><td>19,850 commits each, 0 mismatches</td></tr>
-          <tr><td>Firmware cases with independent bus models, RTL against the model</td><td className="num">84</td><td>0 mismatches</td></tr>
+          <tr><td>Firmware cases with independent bus models, RTL against the model</td><td className="num">85</td><td>0 mismatches</td></tr>
           <tr><td>Line unit against its model, every output every cycle</td><td className="num">3.8 million edges</td><td>0 mismatches</td></tr>
           <tr><td>Planted RTL faults (mutants) across every module, standard-cell models</td><td className="num">1,027</td><td>935 caught, 33 proved equivalent, 59 excluded, 0 surviving</td></tr>
           <tr><td>Timing certificates against measured leads (84 cases, 84 contexts with a bound; version 3.3)</td><td className="num">84</td><td>64 exact, 0 below</td></tr>

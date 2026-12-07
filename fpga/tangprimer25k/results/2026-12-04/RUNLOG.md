@@ -3,14 +3,14 @@
 The order of the day's runs on the Pico W + Tang Primer 25K bench, what each left here, and
 what happened between them. Times are IST. The chip bitstream is version 3.4's (`chip.fs`
 sha256 `fb1d4f119f60e974…`, from `27b6e49`, `chip.MANIFEST`), the one of the 3 December run:
-since `27b6e49` the RTL has changed only in comments and one formal-only assertion. The
+since `27b6e49` the RTL has changed only in comments and in assertions that exist for the
+proofs alone, and an unused layout-art module was removed. The
 bundles were built with `build.sh bundles`' commands on the laptop's Windows Python, WSL
 being busy (`bundles.MANIFEST`). The commit the manifest names was the working branch's
 before it was rebased onto the review of version 3.4, so it is not in this repository's
 history; every one of the 91 programs assembles to the same image on the rebased branch. Its
 "sw/firmware modified" is two uncommitted test files under `sw/tests/`, no firmware or
-bundle tool. Since the 3 December
-run, `i2c_ctrl`, `spi_target` and `mbus_slave` changed and `puzzle_chip` (firmware 91) is new,
+bundle tool. Since the 3 December run, `i2c_ctrl`, `spi_target` and `mbus_slave` changed and `puzzle_chip` (firmware 91) is new,
 so this run is of all 91 library programs as they are now.
 
 1. **Deploy** (`deploy.log`): 111 files, each checked by sha256, `puzzlebench.py` among them.

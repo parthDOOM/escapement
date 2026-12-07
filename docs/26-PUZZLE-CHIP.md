@@ -76,7 +76,7 @@ mirror copies it out), and only then clears `success`.
 Both contexts are paired (`.pair`, idiom 15 of the [firmware guide](14-FIRMWARE-GUIDE.md)):
 each also takes the slot of the context two above it, which stays off, so each commits an
 instruction every 2 ticks instead of 4. The program uses two of the chip's four contexts
-anyway, so pairing costs nothing, and it halves every time the rating is made of: the
+anyway, so pairing costs nothing, and it halves each of the times the rating is made of: the
 checker's poll loop (10 ticks), its work per cell, and the mirror's copy loop.
 
 **Rated timing.** In ticks of the chip's clock (40 ns at 25 MHz), the emulated clock may
@@ -110,8 +110,7 @@ reached one of the checker's five poll positions. Building the site's playground
 full board sent on the first edge after the reset showed its reply one edge late at 248
 ticks; looking for the new limit, a reset during the reply failed to clear `O` in time at
 256 ticks with the shortest low phase, while the same low phase passed with a period of 768
-ticks. The
-trace showed why: the reset reached `O` through three loops in turn (the checker's 20-tick
+ticks. The trace showed why: the reset reached `O` through three loops in turn (the checker's 20-tick
 poll, four instructions clearing `success` before the tape word, and the mirror's 16-tick
 copy), and with the checker's poll just missing the edge `O` cleared up to 77 ticks after
 `rst_n` fell, and up to 105 with the shortest high phase, when the checker was still finishing
@@ -127,8 +126,8 @@ constants and the mirror's step shortened for the 2-tick slots (`LAT` 13 to 7, `
 
 Both contexts are certified: `escert` answers CHECKED for each, with a lead of at least one
 tick (context 0: 55 event sites, 15,806 states; context 1: one), and one tick less on either
-context's deadline constant (`LAT`, `MLEAD`) is not certified, so both leads are exact. The program is 148 words
-and uses 201 tape words.
+context's deadline constant (`LAT`, `MLEAD`) is not certified, so both leads are exact. The
+program is 148 words and uses 201 tape words.
 
 ## The judges
 

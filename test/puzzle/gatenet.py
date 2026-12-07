@@ -2,13 +2,14 @@
 
 The chip of the 2026 ASIC reverse-engineering puzzle was recovered from its GDS into a
 flat netlist of Sky130 cells (`netlist_geometry.json`, `pin_nets_geometry.json`, in the
-solution repository given by path; nothing of the puzzle is copied into this repository).
+directory test/puzzle/fetch.sh builds, given by path; nothing of the puzzle is copied into
+this repository).
 This module turns that netlist into straight-line Python over integers: bit k of every
 value is lane k, so one call simulates as many independent runs as there are lanes. It also
 writes the same gates as plain Verilog for the formal check (`equiv_puzzle.sh`).
 
 Cell functions come from the Sky130 functional models (`sky130_fd_sc_hd/cells/*/*.functional.v`,
-Apache-2.0) in the same repository. Any statement in a model that is not a Verilog gate
+Apache-2.0) in the same directory. Any statement in a model that is not a Verilog gate
 primitive or the library's 2:1 mux UDP is refused, so a cell is never silently half-modelled.
 
 Timing model (the one the puzzle's example VCD uses): every flip-flop is clocked by the root

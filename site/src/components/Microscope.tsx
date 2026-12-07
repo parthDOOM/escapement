@@ -95,8 +95,8 @@ export default function Microscope() {
           layout, for {d.cycles.toLocaleString("en")} clock cycles, every one of its {d.cells.length.toLocaleString("en")} flip-flops
           and latches compared with the first copy's. {4 * d.per_ctx} of the copies each change one bit of one
           context's program ({d.per_ctx} copies a context), and only where the host's reload rules allow, which is
-          the non-interference proof's scope. A cell takes the colour of every context whose changes ever reached
-          it. The cells a context keeps to itself are scattered across the die among everyone else's: the four
+          the non-interference proof's scope. A cell takes the colour of the context whose changes reached it, or
+          grey if two or more contexts' changes did. The cells a context keeps to itself are scattered across the die among everyone else's: the four
           contexts are kept apart by the logic, not by where their cells are. The control breaks the scope on
           purpose, context 0 writing a tape word that contexts 1 and 2 read, and its colour appears in their
           cells.</> : "loading…"}

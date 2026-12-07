@@ -1,7 +1,6 @@
 % Escapement: the paper. Build: latexmk -pdf escapement.tex (figures: python paper/figures.py GDS).
 % The numbers are those of the final CI runs, the same as docs/00-WRITEUP.md and README.md
-% give; \NUM (below) marks a number still to come, printed in red: those left wait for CI
-% runs with firmware 91 and the review's formal changes (grep NUM).
+% give; \NUM (below) marks a number still to come, printed in red; none is left.
 \documentclass[conference,letterpaper]{IEEEtran}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -637,8 +636,8 @@ its own page and on its own pin. In each of 60 copies one bit of one context's p
 flipped (15 copies a context), and only where the host's reload planner accepts the
 changed program for that context, so the copies differ from the first exactly as the
 proof's two cores may. Over 20{,}000 cycles every flip-flop and latch is compared with the
-first copy, and takes the colour of every context whose changes reached it
-(Fig.~\ref{fig:microscope}a). Each context's pin was reached by its own changes alone, and
+first copy, and takes the colour of the context whose changes reached it, or grey where
+several did (Fig.~\ref{fig:microscope}a). Each context's pin was reached by its own changes alone, and
 so was every one of the 717 reached latches whose sign-off name places it in a context's
 registers, timer, queues, mailboxes or held instruction; the 355 cells reached by two or
 more contexts are all flip-flops, of which the pipeline every context passes through is
@@ -1118,7 +1117,7 @@ included. A recording that fits no model is refused with the reason.
 \textbf{A chip known only from its layout.} Jane Street's 2026 ASIC puzzle
 \cite{asicpuzzle} published the layout of a small SkyWater 130\,nm chip and one waveform of
 it; the chip judges Star Battle boards sent one cell per clock and answers each with a
-16-byte message. Firmware 91 emulates it pin for pin at clocks up to about 100\,kHz, two
+16-byte message. Firmware 91 emulates it pin for pin at clocks up to about 176\,kHz, two
 contexts sharing the work through the tape because the chip's inputs and its byte output do
 not fit one pin bank. Its specification is the netlist recovered from that layout, so the
 program is judged by the netlist itself, simulated gate by gate beside it, by the puzzle's

@@ -245,7 +245,8 @@ jobs:
           bash test/puzzle/prove_all.sh $PWD/puzzle results/puzzle-proofs | tee results/puzzle-proofs.log
 
       # the FPGA bench's own scripts (bring-up through barepico, pinid, and the Ethernet, USB,
-      # SWD, refusal, learning and held-out benches) against the simulated chip
+      # SWD, refusal, learning, held-out, probe and puzzle-chip benches) against the simulated
+      # chip
       - name: Bench tests
         run: make bench-test PYTEST_ARGS="--junitxml=$PWD/results/bench.xml"
 

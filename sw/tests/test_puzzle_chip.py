@@ -5,7 +5,7 @@ Three judges, each compared on every clock cycle, just before each rising edge o
 - the reference model (escmodels.starchip), which test/puzzle proves equal to the gate
   netlist recovered from the puzzle's GDS (equiv_puzzle.sh parts A and C, with
   unique_board.py as part B);
-- that recovered netlist itself (PUZZLE_REPO: the solution repository, with
+- that recovered netlist itself (PUZZLE_REPO: the directory test/puzzle/fetch.sh builds, with
   netlist_geometry.json and the Sky130 cell models);
 - the puzzle's own example_inputs.vcd, time-scaled (PUZZLE_VCD, or PUZZLE_REPO).
 The puzzle's files are not in this repository; the tests that need them skip without them.
@@ -235,7 +235,7 @@ def netlist_before_edges(net, seq):
     return out
 
 
-@pytest.mark.skipif(not PUZZLE, reason="PUZZLE_REPO (the puzzle's solution repository) not set")
+@pytest.mark.skipif(not PUZZLE, reason="PUZZLE_REPO (test/puzzle/fetch.sh) not set")
 @pytest.mark.parametrize("floating", [0, 1])
 def test_against_recovered_netlist(floating):
     from gatenet import GateNet

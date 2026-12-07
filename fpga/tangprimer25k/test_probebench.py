@@ -35,7 +35,6 @@ from escprobe.sim import Jumper  # noqa: E402
 from test_barepico import GpioMachine  # noqa: E402
 
 
-
 @pytest.fixture(scope="module")
 def bundles(tmp_path_factory):
     d = tmp_path_factory.mktemp("probe")

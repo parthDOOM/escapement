@@ -1,6 +1,6 @@
 """Compare a cycle model against the recovered gate netlist, many runs at once.
 
-    python test/puzzle/compare.py --puzzle-repo PUZZLE_REPO [--boards N]
+    python test/puzzle/compare.py --puzzle-repo PUZZLE_REPO [--boards N] [--seed S]
         [--floating 0|1]
 
 `run_lanes(net, seqs)` returns, per sequence, the (O, success) after every edge from the

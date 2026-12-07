@@ -8,11 +8,12 @@ the puzzle tests read. The method is the solution repository's (scripts/extract_
 unchanged in what it computes): the routing layers li1 to met5 are flattened and merged, each
 via joins the shapes it touches above and below, and each pin of each placed cell is put on
 the net its LEF shapes touch (cell_pins.py, from the pinned Sky130 library, in place of the
-pickle the solution carried). A pin that touches nothing is "1'bz": the undriven net_589's
-partner pins are joined by metal, not by a driver, so they share a net with no output on it.
+pickle the solution carried). A pin that touches nothing is "1'bz". The undriven net_589 is
+another case: its two gate inputs are joined to each other by metal and to no driver, so they
+share a net with no output on it.
 
-Nothing derived from the puzzle is kept in this repository: CI fetches the puzzle's GDS at a
-pinned commit and runs this (test/puzzle/fetch.sh).
+Neither the puzzle's files nor this netlist are kept in this repository: CI fetches the
+puzzle's GDS at a pinned commit and runs this (test/puzzle/fetch.sh).
 """
 
 from __future__ import annotations

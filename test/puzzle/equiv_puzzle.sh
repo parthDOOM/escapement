@@ -9,8 +9,8 @@
 #
 #   bash test/puzzle/equiv_puzzle.sh PUZZLE_REPO PART [FLOAT] [OUT] [CONTROL]
 #
-# PUZZLE_REPO holds netlist_geometry.json, pin_nets_geometry.json and sky130_fd_sc_hd/ (the
-# solution repository; nothing from it is copied here). PART is A or C. FLOAT (0 or 1) is
+# PUZZLE_REPO holds netlist_geometry.json, pin_nets_geometry.json and sky130_fd_sc_hd/ (as
+# test/puzzle/fetch.sh builds it; nothing from it is copied here). PART is A or C. FLOAT (0 or 1) is
 # the value of the one undriven net in both the netlist and the model. CONTROL makes a check
 # that must FAIL:
 #   region  the model with cell (0,0) moved from region 0 to region 5 (part A)

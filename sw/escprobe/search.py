@@ -11,9 +11,9 @@ first one rejected every time, so a fuzzy edge is measured rather than hidden. T
 result says how sharp the edge is: `sharp` when the largest value always rejected is one
 below the smallest always accepted.
 
-Refused, never guessed: a device that does not accept even `hi` (None for the threshold,
-reason "rejects hi"), or one that accepts `lo` (the threshold is at or below lo: reason
-"accepts lo"). MicroPython has no dataclasses, so the result is a dict.
+Never guessed: a device that does not accept even `hi` gets no threshold (None, reason
+"rejects hi"), and one that accepts `lo` gets lo with reason "accepts lo", a bound: its
+threshold is lo or below. MicroPython has no dataclasses, so the result is a dict.
 """
 
 

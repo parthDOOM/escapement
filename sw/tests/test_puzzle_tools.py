@@ -28,7 +28,7 @@ import unique_board  # noqa: E402
 from escmodels.starchip import StarChip, verdict  # noqa: E402
 
 PUZZLE = os.environ.get("PUZZLE_REPO")
-needs_puzzle = pytest.mark.skipif(not PUZZLE, reason="PUZZLE_REPO (the solution repository) not set")
+needs_puzzle = pytest.mark.skipif(not PUZZLE, reason="PUZZLE_REPO (test/puzzle/fetch.sh) not set")
 
 
 def test_solution_file_is_a_valid_board():

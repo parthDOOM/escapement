@@ -22,11 +22,11 @@ The program clears the monitor's counts at each START (and after each acknowledg
 reads the eight bits of a byte, and at the eighth rise, with the byte whole, decides
 whether it is its address with R/W = 0. The eighth fall it watches on the pin rather than
 through the records, which may be behind, checks that no rule was broken since the clear,
-and acknowledges by holding SDA low through the ninth clock. On the ISS that is 22 ticks
-after the eighth fall, or 64 to 68 after the eighth rise when the high phase is short and
+and acknowledges by holding SDA low through the ninth clock. On the ISS that is 22 to 24
+ticks after the eighth fall, or 64 to 68 after the eighth rise when the high phase is short and
 the rise's record is still being read at the fall, whichever is later: with Fast mode's
 shortest high phase (0.6 us, 30 ticks at 50 MHz) 34 ticks, 0.68 us, inside the 0.9 us a
-part has; with the 10 ticks the SSD1306 was measured to accept, 58 ticks. Data bytes after an
+part has; with the 10 ticks the SSD1306 was measured to accept, 54 to 58 ticks. Data bytes after an
 acknowledged address are taken in the same way, each acknowledged only if it kept the
 window: the measurement was made on the address byte only, so that is an extrapolation.
 A read (R/W = 1) is not acknowledged: the emulator receives, it has nothing to send. It

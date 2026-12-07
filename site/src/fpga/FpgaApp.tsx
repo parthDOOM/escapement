@@ -741,7 +741,7 @@ function Page({ d }: { d: Fpga }) {
                 firmware's two loops, the checker's poll and the mirror's copy. This run is of the program as it was
                 paired on 6 December, after its earlier rating was found to rest on tests that never moved the checker's
                 poll; the unpaired program gave the same results on 4 December. The same program, at that rated clock, is in the <a href="../#play">playground</a>.
-                Log, sequences and judge: <a href={`${REPO}/tree/master/fpga/tangprimer25k#the-puzzle-chip`}> fpga/tangprimer25k</a>;
+                Log, sequences and judge: <a href={`${REPO}/tree/master/fpga/tangprimer25k#the-puzzle-chip`}>fpga/tangprimer25k</a>;
                 the program and its proofs: <a href={`${REPO}/blob/master/docs/26-PUZZLE-CHIP.md`}>the puzzle chip</a>.</p>
             </div>
           </div>

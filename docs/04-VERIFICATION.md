@@ -1593,10 +1593,10 @@ beside the unmutated other three, so the search attacks the whole system.
 | CHECKED, yet a search or a bench made it fault | **0** |
 
 Version 3.4's run (47016971992) planted 824 in 87 programs: 196 refuted, 26 not proven and
-602 certified. The 16 more are the puzzle chip's 7 (4 refuted, 3 certified; 11 before its timing fix of 6 December, which
-moved its lines and so the sites the hash draws), the two builds'
-own 20 (11 of `i2c_ctrl` at 100 kHz: 5 refuted, 6 certified; 9 of `spi_target` in mode 1, all
-certified), and 11 fewer in seventeen programs drawn again: sites that plant nothing are no
+602 certified. The 16 more are the puzzle chip's 7 (4 refuted, 3 certified; 11 before its
+timing fix of 6 December, which moved its lines and so the sites the hash draws), the two
+builds' own 20 (11 of `i2c_ctrl` at 100 kHz: 5 refuted, 6 certified; 9 of `spi_target` in
+mode 1, all certified), and 11 fewer in seventeen programs drawn again: sites that plant nothing are no
 longer drawn (17 of version 3.4's certified mutants were such, above), lines in an `.if`
 branch the build does not take are not assembled, and `i2c_ctrl`'s and `spi_target`'s sources
 changed with their new builds. The 26 NOT_PROVEN are the same mutants, line for line, as in

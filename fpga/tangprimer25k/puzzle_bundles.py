@@ -19,9 +19,9 @@ in ticks), so the bench can refuse a run whose own clock was faster than the rat
 
 The sequences are stimuli.named_sequences()'s seventeen, the ones test_puzzle_chip.py runs
 (the solution, every reply, gaps, short and long frames, resets mid-frame and mid-reply,
-random activity), and stimuli.suite's set with 40 boards (near misses, count-correct
-touching boards, counter stress, random boards, raw activity, protocol corners). --quick
-keeps four of them, for the tests.
+random activity), and the 96 of stimuli.suite with its `boards` at 40 (near misses, 40
+count-correct touching boards, counter stress, random boards, raw activity, protocol
+corners): 113 in all. --quick keeps four of the seventeen, for the tests.
 
 `judge` reads the Pico's observations (its "puzzle-obs" console lines, which bench.ps1
 keeps) and judges them again on the laptop, from the sequences alone: it runs

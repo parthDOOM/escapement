@@ -1067,8 +1067,7 @@ five times. It checks that the longest value is accepted and the shortest is not
 between them, and then walks down from the bisection's answer until a value is refused on
 every try. The result is the lowest value accepted on every try. It is called sharp when the
 value below it was refused on every try, and a fuzzy edge when some tries in between went
-either way. Every trial is sent twice,
-once to the target and once to 0x55, an address nothing on the bus answers. A single
+either way. Every trial is sent twice, once to the target and once to 0x55, an address nothing on the bus answers. A single
 acknowledgement at 0x55 fails the run, because a target that acknowledges anything would
 otherwise look as if it accepted every timing. Two answers are refused, not reported as
 numbers. "Rejects hi" means the target refused even the longest value. "Accepts lo" means it
@@ -1089,8 +1088,8 @@ measuring itself would return the same answer for both.
 | 50 MHz, the display answering | 1200, 600 ns | 57, 27 (both sharp) | 30 (30) | PASS |
 
 The first run is the control doing its job. The display was not answering (a fault on the
-bench, fixed before the next runs), so the bus had only the Pico's weak pull-ups, and a PIO loop that times the line after release measured SCL and
-SDA taking 930 to 980 ns to rise. The PIO target sees each low phase as lasting until SCL
+bench, fixed before the next runs), so the bus had only the Pico's weak pull-ups, and a PIO
+loop that times the line after release measured SCL and SDA taking 930 to 980 ns to rise. The PIO target sees each low phase as lasting until SCL
 crosses its threshold, so to it every phase looked about 700 ns longer than the chip made it,
 and a 600 ns window lay inside the rise. Settings above the rise passed, with a constant
 offset (720 and 680 ns). Once the display answered, its pull-ups brought the rise down to
@@ -1135,7 +1134,7 @@ At the eighth rise the program has the whole byte and compares it with its addre
 watches the eighth fall on the pin, reads the monitor's violation counts, and acknowledges
 only if no rule was broken since the START. The program is 118 words, runs paired (a commit
 every two ticks), and escert certifies it CHECKED. On the instruction-set simulator it
-acknowledges 22 ticks after the eighth fall, or 64 to 68 ticks after the eighth rise when
+acknowledges 22 to 24 ticks after the eighth fall, or 64 to 68 ticks after the eighth rise when
 the high phase is short and the rise's record is still being read at the fall, whichever is
 later. With Fast mode's shortest high phase that is 0.68 us, inside the 0.9 us a part is
 allowed. It does not see a STOP during the eighth high phase, does not answer a read, and
@@ -1189,15 +1188,15 @@ recording:
 
 The two rules' thresholds lie 200 ns apart on the wire, the 10 ticks set, seen by an
 instrument the chip does not control. At 25 MS/s a 220 ns phase falls on 200 or 240 ns
-depending on where the samples land, which is why the column shows both. The high phases on the wire are shorter than the
-chip's by the rise to the analyser's threshold. At 25 MS/s one tick is less than a sample
+depending on where the samples land, which is why the column shows both. The high phases on
+the wire are shorter than the chip's by the rise to the analyser's threshold. At 25 MS/s one tick is less than a sample
 and at 50 MS/s it is one sample, so the one-tick step between a threshold and the value
 below is shown, not judged. The analyser stopped answering after a first attempt at
 100 MS/s and needed its USB replugged; 25 and 50 MS/s ran cleanly.
 
 Wiring: the OLED Pong wiring with the display powered, and for the emulator a wire from the
 Dock's uio[7] (J6 bottom row, column 3) to SDA's row, plus the analyser's GP2 and GP3 on the
-SCL and SDA rows. The 90 bundles (327 KB) nearly fill the Pico's flash beside the bench's
+SCL and SDA rows. The 95 bundles (327 KB) nearly fill the Pico's flash beside the bench's
 own files, so for these runs `bundles/` and `puzzle/` were cleared; `.\bench.ps1 deploy` and
 `.\bench.ps1 puzzle` put them back.
 
