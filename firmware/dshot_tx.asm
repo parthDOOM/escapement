@@ -41,6 +41,7 @@
 .equ B1, (TRI + 2) // 3                     ; bit periods 42, 42, 41: bit k starts at
 .equ B2, (2 * TRI + 2) // 3 - B1            ;   ceil(k * TRI / 3)
 .equ B3, TRI - B1 - B2
+.assert B1 >= 31, a first bit of 31 ticks or more: below it the frame loop falls behind its edges (escert certifies it from B1 = 31)
 .equ T0H, (CLK_KHZ * 625 + 500000) // 1000000      ; 0.625 us
 .equ T1H, (CLK_KHZ * 1250 + 500000) // 1000000     ; 1.25 us
 .equ LEAD, 40                               ; RDTIME to the first EMIT: 8 instructions

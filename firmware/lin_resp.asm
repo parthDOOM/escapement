@@ -30,7 +30,7 @@
 .equ SL, TB + 64                            ; slot k at SL + 12k: PID, count, data..., checksum
 .equ RS, BIT                                ; response space: one bit after the stop bit
 .assert TB + 64 + 48 <= 256, "the tape table does not fit"
-.assert BIT >= 64, "a bit must leave the receive loop time"
+.assert BIT >= 70, "a bit of 70 ticks or more: below it the response falls behind its edges (escert certifies it from BIT = 70)"
 
 .entry CTX, main
 .own   PIN, CTX

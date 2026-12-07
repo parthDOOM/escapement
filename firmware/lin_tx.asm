@@ -15,6 +15,7 @@
 .default BAUD, 19200
 .default TB, 0xF0                           ; tape: the frame's bytes (10 words), scratch
 .equ BIT, (CLK_KHZ * 1000 + BAUD // 2) // BAUD
+.assert BIT >= 15, a bit of 15 ticks or more: below it the frame loop falls behind its edges (escert certifies it from BIT = 15)
 .equ BREAK, (13 * CLK_KHZ * 1000 + BAUD - 1) // BAUD   ; at least 13 nominal bit times
 .equ TX, 1 << PIN
 .equ BUF, TB                                ; PID, data 1..8, checksum

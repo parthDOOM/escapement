@@ -20,7 +20,7 @@
 .default CLK_KHZ, 25000
 .default TCK_KHZ, 625
 .equ H, (CLK_KHZ + 2 * TCK_KHZ - 1) // (2 * TCK_KHZ)   ; rounded up: TCK never above TCK_KHZ
-.assert H >= 3, the TCK timeline needs a half period of 3 ticks or more
+.assert H >= 14, a TCK half period of 14 ticks or more: below it the TAP loop falls behind its edges (escert certifies it from H = 14)
 
 .entry CTX, main
 .own TCK_PIN, CTX

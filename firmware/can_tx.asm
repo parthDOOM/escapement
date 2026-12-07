@@ -19,6 +19,7 @@
 .default CLK_KHZ, 25000
 .default BAUD, 250000
 .equ BIT, (CLK_KHZ * 1000 + BAUD // 2) // BAUD
+.assert BIT >= 44, a bit of 44 ticks or more: below it the frame loop falls behind its edges (escert certifies it from BIT = 44)
 .equ TXM, 1 << TX_PIN
 .equ SAMP, (BIT * 7) // 10         ; sample point
 .equ F0, 8                         ; first frame bit; T[4..7] are run-breaking sentinels

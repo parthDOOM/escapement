@@ -24,7 +24,7 @@
 .equ PI, CLK_KHZ // KBPS                    ; bit period, whole ticks
 .equ PF, (CLK_KHZ % KBPS) * 256 // KBPS     ;   and 1/256 tick
 .equ SP, PI * 7 // 10                       ; sample point
-.assert PI >= 8, the line unit needs a bit of at least 8 ticks
+.assert PI >= 22, a bit of 22 ticks or more: below it the sample point of the ACK slot comes before the program can queue it (escert certifies it from PI = 22 and the line unit alone needs 8)
 .equ RXM, 1 << RX
 .equ W0, TX | (RX << 6) | (5 << 12) | (1 << 15) | (1 << 18) | (1 << 20)   ; MSB first, stuff, idle 1
 .equ W1, PI | (PF << 12) | (SP << 20)

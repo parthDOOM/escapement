@@ -32,6 +32,7 @@
 .equ PI, CLK_KHZ // KBPS                    ; bit period, whole ticks
 .equ PF, (CLK_KHZ % KBPS) * 256 // KBPS     ;   and 1/256 tick
 .equ SP, PI * 3 // 4                        ; sample point
+.assert PI >= 8, the line unit needs a bit of at least 8 ticks (a shorter one is an invalid configuration)
 .equ W0, (RX << 6) | (5 << 12) | (1 << 15)  ; receive pin, MSB first, stuff after 5 equal bits
 .equ W1, PI | (PF << 12) | (SP << 20)
 .equ W2, 0x8B32 | (1 << 19) | (RIDLE << 21) ; CRC-15 left-aligned, resync on falling edges

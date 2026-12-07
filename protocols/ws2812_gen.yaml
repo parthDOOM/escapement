@@ -12,6 +12,8 @@ constants:
   T1H: CLK_KHZ * 4 // 5000                          # 0.8 us = 20 ticks
   TBIT: CLK_KHZ * 31 // 25000                       # 1.24 us = 31 ticks
   TLATCH: CLK_KHZ * 300 // 1000                     # 300 us low
+asserts:
+  - "TBIT >= 30, a bit of 30 ticks or more: below it the program falls behind its edges (escert certifies it from TBIT = 30)"
 symbols:
   bit:   [[{D: 1}, T0H], [{D: data}, T1H - T0H], [{D: 0}, TBIT - T1H]]
   latch: [[{D: 0}, TLATCH]]

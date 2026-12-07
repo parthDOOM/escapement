@@ -142,11 +142,36 @@ def test_clock_parameterised_firmware_certifies_at_33_to_50_mhz(fw, khz):
 # The lowest clock each program's own .assert admits (kHz). escert must certify there, and
 # 1 kHz less must not assemble: a guard looser than escert once let ws2812 build at 22.2
 # to 23.8 MHz, where escert finds a possible late edge (PER >= 28 checked only the bit
-# loop, not the work between LEDs).
+# loop, not the work between LEDs). Certifying every 500 kHz build from 4 to 50 MHz, and
+# raising each rate parameter at 25 MHz, found twelve more programs that assembled where
+# escert finds a possible late edge: seven with no guard (can_tx, dshot_tx, uart_tx,
+# lin_tx, can_rx, and the generated ws2801_tx and ws2812_gen) and five whose guard was
+# looser than escert (jtag_idcode and spi_ctrl allowed a half period of 3 ticks, not 14
+# and 20; can_tx_lu a bit of 8 ticks, not 22; lin_resp 64, not 70; modbus_full 100, not
+# 104). Each guard is on the tick count escert's floor fell on, not on the clock.
 FLOOR_ASSERTS = {"i2c_ctrl": 23000, "ws2812": 23791, "servo": 1346, "swd_idcode": 20313,
                  "sbus_rx": 3950, "ws2812_lu": 12000, "qi_rx": 205, "spi_flash": 17001,
                  "max7219": 15001, "stepper": 5000, "nrf24_tx": 17001,
-                 "morse": 1279, "uart_rx": 3168, "swim_host": 33000}
+                 "morse": 1279, "uart_rx": 3168, "swim_host": 33000,
+                 "can_tx": 10875, "can_tx_lu": 22000, "dshot_tx": 18200, "jtag_idcode": 16251,
+                 "spi_ctrl": 19001, "ws2801_tx": 15000, "ws2812_gen": 24194, "uart_tx": 2247,
+                 "lin_tx": 279, "lin_resp": 1335, "modbus_full": 1988, "can_rx": 2000}
+# The highest rate each program's .assert admits at 25 MHz: escert must certify there, and
+# one more must not assemble.
+RATE_ASSERTS = {("can_tx", "BAUD"): 574712, ("can_tx_lu", "KBPS"): 1136,
+                ("jtag_idcode", "TCK_KHZ"): 961, ("spi_ctrl", "SCK_KHZ"): 657,
+                ("uart_tx", "BAUD"): 1282051, ("lin_tx", "BAUD"): 1724137,
+                ("lin_resp", "BAUD"): 359712, ("modbus_full", "BAUD"): 241545,
+                ("can_rx", "KBPS"): 3125}
+
+
+@pytest.mark.parametrize("fw, param, top", [(f, p, v) for (f, p), v in sorted(RATE_ASSERTS.items())])
+def test_rate_assert_is_no_looser_than_escert(fw, param, top):
+    src = f'.equ {fw}.{param}, {{}}\n.include "{fw}.asm"\n'
+    certs = certify(assemble(src.format(top), base_dir=FW))
+    assert certs and all(c.status == "CHECKED" for c in certs), [str(c) for c in certs]
+    with pytest.raises(AsmError, match="assertion failed"):
+        assemble(src.format(top + 1), base_dir=FW)
 
 
 @pytest.mark.parametrize("fw, khz", sorted(FLOOR_ASSERTS.items()))

@@ -10,6 +10,7 @@
 .equ T1H, CLK_KHZ * 4 // 5000
 .equ TBIT, CLK_KHZ * 31 // 25000
 .equ TLATCH, CLK_KHZ * 300 // 1000
+.assert TBIT >= 30, a bit of 30 ticks or more: below it the program falls behind its edges (escert certifies it from TBIT = 30)
 .default PIN_D, 0
 .equ P_D, 1 << PIN_D
 
