@@ -730,6 +730,7 @@ def test_the_demo_types_text_through_the_keyboard(image):
 def test_type_text_waits_for_mailbox_room():
     """type_text pushes each report as two little-endian words, only into a mailbox with
     room (STATUS rx_full), as the board's firmware context drains it."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sw" / "rp2350"))
     import escapement_demo
 
     class Host:
