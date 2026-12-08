@@ -4,8 +4,15 @@
 ; Every time slot starts with the master's falling edge. In a slot where the device sends
 ; a 0 it pulls DQ low at once (about 1.5 us after the edge at 25 MHz) and releases it 45 us
 ; after the edge; otherwise it leaves DQ alone. Either way it samples DQ 30 us after the
-; edge: the master's bit in a write slot. DQ low for 240 us or more is a reset: 30 us after
-; DQ rises the device pulls it low for 120 us (presence).
+; edge: the master's bit in a write slot. DQ still low 200 us after a slot's sample (230 us
+; or more after its edge: past a write slot's 120 us, short of a reset's 480 us) is a reset:
+; 30 us after DQ rises the device pulls it low for 120 us (presence).
+;
+; The work between two slots (the next bit, the next byte, a ROM compare) is done right
+; after the sample, while the slot still has 15 us or more to run (a slot is 60 us at the
+; least); the device then waits for DQ to rise and is watching for the next edge two
+; instructions later. A master may start the next slot 1 us after the rise and hold it
+; low for only 1 us (the datasheet's tREC and tLOW1 minimums), so nothing may come between.
 ;
 ; ROM commands: 0x33 Read ROM, 0x55 Match ROM, 0xCC Skip ROM, 0xF0 Search ROM (per ROM bit,
 ; least significant first: the bit, its complement, then the master's direction; a device
@@ -30,8 +37,7 @@
 .equ NEXT, TB + 17                          ; where the byte loops go on to
 .equ PTR, TB + 18
 .equ CNT, TB + 19
-.equ BIDX, TB + 20                          ; Search ROM: the bit index
-.assert TB + 21 <= 256, "the tape area does not fit"
+.assert TB + 20 <= 256, "the tape area does not fit"
 .assert US >= 4, "the clock is too slow for 1-Wire slots"
 
 .tape ROM, 0x28, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0
@@ -89,6 +95,12 @@ htemp:
 iedge:                       ; an edge between transactions: an ignored slot, or a reset
     MOVI  r0, 1
     CALL  bedge
+done:                        ; after a transaction's last slot: let it end, or find a reset
+    RDTIME r3
+    SETT  r3
+    ADDT  200 * US
+    WAITP D, D
+    JNZ   reset              ; still low 200 us after the sample: a reset
     JMP   idle
 
 ; ---- after a reset and presence: the ROM command
@@ -105,7 +117,7 @@ n_rom:                       ; r1 = the ROM command
     JZ    matchrom
     CMPI  r1, 0xF0
     JZ    search
-    JMP   idle
+    JMP   done
 readrom:
     MOVI  r1, ROM
     MOVI  r2, 8
@@ -123,32 +135,20 @@ n_match:
     LDT   r2, r3, PTR
     LDT   r0, r2, ROM
     CMP   r0, r1
-    JNZ   idle               ; not this device
+    JNZ   done               ; not this device
     ADDI  r2, 1
     STT   r2, r3, PTR
     CMPI  r2, 8
     JNZ   mloop
     JMP   func
 search:                      ; 64 ROM bits: the bit, its complement, the master's choice
-    MOVI  r2, 0
-    MOVI  r3, 0
-    STT   r2, r3, BIDX
-sloop:
-    MOVI  r3, 0
-    LDT   r2, r3, BIDX
-    MOV   r0, r2
+    MOVI  r2, 0              ; r2: the bit index; r1: the ROM byte, shifted to this bit
+sloop:                       ; (bit uses only r0 and r3)
+    TSTI  r2, 7
+    JNZ   sgot
+    MOV   r0, r2             ; a new byte
     SHR   r0, 3
     LDT   r1, r0, ROM
-    MOV   r0, r2
-    SHL   r0, 29
-    SHR   r0, 29             ; bit index within the byte
-sb:
-    CMPI  r0, 0
-    JZ    sgot
-    SHR   r1, 1
-    MOVI  r3, 1
-    SUB   r0, r3
-    JMP   sb
 sgot:                        ; r1 bit 0: this ROM bit
     MOV   r0, r1
     CALL  bit                ; the bit
@@ -159,11 +159,9 @@ sgot:                        ; r1 bit 0: this ROM bit
     CALL  bit                ; the master's direction
     XOR   r0, r1
     TSTI  r0, 1
-    JNZ   idle               ; another device's branch: out until the next reset
-    MOVI  r3, 0
-    LDT   r2, r3, BIDX
+    JNZ   done               ; another device's branch: out until the next reset
+    SHR   r1, 1
     ADDI  r2, 1
-    STT   r2, r3, BIDX
     CMPI  r2, 64
     JNZ   sloop
 ; ---- the function command
@@ -173,11 +171,11 @@ func:
     JMP   rx1
 n_func:
     CMPI  r1, 0x44
-    JZ    idle               ; Convert T: done at once (read slots read 1)
+    JZ    done               ; Convert T: done at once (read slots read 1)
     CMPI  r1, 0xBE
     JZ    readsp
     CMPI  r1, 0x4E
-    JNZ   idle
+    JNZ   done
     MOVI  r3, 0              ; Write Scratchpad: TH, TL, configuration into bytes 2-4
     MOVI  r2, 2
     STT   r2, r3, PTR
@@ -194,7 +192,7 @@ n_wsp:
     CMPI  r2, 5
     JNZ   wsp
     CALL  spcrc
-    JMP   idle
+    JMP   done
 readsp:
     MOVI  r1, SP
     MOVI  r2, 9
@@ -229,7 +227,7 @@ sbit:
     LDT   r0, r3, NEXT
     CMPI  r0, 2
     JZ    func
-    JMP   idle
+    JMP   done
 
 ; ---- receive one byte (least significant bit first) into r1, then on to step r1 (1 ROM
 ; command, 3 Match ROM, 4 function command, 5 Write Scratchpad)
@@ -256,13 +254,18 @@ rbit:
     JMP   n_wsp
 
 ; ---- one time slot. r0 bit 0: what the device sends (1: leave DQ alone, 0: pull low);
-; returns r0 = DQ 30 us after the edge. A reset goes to `reset` instead. Uses r0, r3.
-bit:
+; returns r0 = DQ 30 us after the edge, as soon as it is sampled (45 us after the edge when
+; sending a 0), before the slot ends. A reset goes to `reset` instead. Uses r0, r3.
+bit:                         ; first the last slot's end: DQ high, or still low (a reset)
     RDTIME r3
     SETT  r3
+    ADDT  200 * US
+    WAITP D, D
+    JNZ   reset              ; still low 200 us after the sample: a reset
+bwait:                       ; watching two instructions after DQ rose
     ADDT  0xFFFFFF
     WAITP D, 0
-    JNZ   bit
+    JNZ   bwait
 bedge:                       ; the edge was about 12 ticks before the next RDTIME
     RDTIME r3
     SETT  r3
@@ -282,13 +285,9 @@ b2:
     WAITT
     GETI  r0
     SHR   r0, 31             ; the sample
-    SETT  r3                 ; a reset if DQ is still low 240 us after the edge
-    ADDT  240 * US - 12
-    WAITP D, D
-    JNZ   reset
     RET
 
-reset:                       ; DQ low for 240 us: wait for it to rise, then presence
+reset:                       ; DQ low 230 us or more: wait for it to rise, then presence
     ADDT  0xFFFFFF
     WAITP D, D
     JNZ   reset

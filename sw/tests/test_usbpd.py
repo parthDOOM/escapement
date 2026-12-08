@@ -77,6 +77,23 @@ def test_bit_rate_at_25_mhz():
     assert gaps <= {42, 84}, gaps
 
 
+@pytest.mark.parametrize("khz", [25000, 50000])
+def test_the_driver_turns_on_and_off_in_time(khz):
+    """When the driver is on (the chip's output enable, which the line level alone does not
+    show: CC idles low): it starts by driving low at most 1 us before the preamble's first
+    bit (tStartDrive, -1 to 1 us, USB PD 3.0 section 5.8.5) and, after the last edge, drives
+    low for at least 1 us (tHoldLowBMC) and stops within 23 us (tEndDriveBMC)."""
+    m, sink, host, board = run(khz, [GOODCRC])
+    tick_us = 1000 / khz
+    oe = [(r["t"], r["uio_oe"] & 1, r["uio_out"] & 1) for r in m.pins]
+    on = next(t for t, e, _ in oe if e)
+    first_high = next(t for t, e, o in oe if e and o)
+    off = next(t for t, e, _ in oe if t > first_high and not e)
+    last_edge = max(t for (t, e, o), (_, e0, o0) in zip(oe[1:], oe) if e and o != o0)
+    assert 0 <= (first_high - on) * tick_us <= 1, (first_high - on) * tick_us
+    assert 1 <= (off - last_edge) * tick_us <= 23, (off - last_edge) * tick_us
+
+
 def test_certificate_and_clock_floor():
     from escert import certify
     im = assemble('.equ usbpd_tx.CLK_KHZ, 25000\n.include "usbpd_tx.asm"\n', base_dir=FW)

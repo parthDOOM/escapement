@@ -8,8 +8,9 @@
 ;   EOP:      the K-code EOP
 ; Bytes go least significant first, each byte low nibble first, and each 5-bit symbol least
 ; significant bit first. BMC: a transition at the start of every bit, and one more in the
-; middle of a 1. After EOP the line is driven low for one unit interval (tHoldLowBMC is at
-; least 1 us), then released.
+; middle of a 1. The line is driven low from 0.5 us before the preamble's first bit (tStartDrive:
+; the transmitter starts driving at most 1 us before it, USB PD 3.0 section 5.8.5) and, after
+; EOP, for one unit interval (tHoldLowBMC is at least 1 us), then released.
 ;
 ; The chip computes the CRC (IEEE 802.3 CRC-32: reflected polynomial 0xEDB88320, initial
 ; value and final XOR 0xFFFFFFFF) and the coding: it builds the whole bit stream in the tape
@@ -24,6 +25,7 @@
 .default TB, 0x80                           ; tape: 4b5b table, message, scratch, stream
 .equ HALF, (CLK_KHZ + 300) // 600           ; 42 ticks at 25 MHz: 297.6 kbit/s
 .equ UI, 2 * HALF
+.equ PRE, (CLK_KHZ + 1999) // 2000          ; 0.5 us of low before the preamble (tStartDrive)
 .equ D, 1 << PIN
 .equ T, TB                                  ; 16 words: the 4b5b codes of 0..F
 .equ MSG, TB + 16                           ; header, up to 7 data objects, CRC
@@ -202,8 +204,8 @@ endw:
     RDTIME r3
     ADDI  r3, 64
     SETT  r3
-    EMIT  D, 0, D            ; drive low for one unit interval before the preamble
-    ADDT  UI
+    EMIT  D, 0, D            ; drive low 0.5 us before the preamble (tStartDrive: 1 us at most)
+    ADDT  PRE
     MOVI  r1, 0              ; the line level (0 or D)
     MOVI  r2, D
     MOVI  r3, 0              ; the next stream word

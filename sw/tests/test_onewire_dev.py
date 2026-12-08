@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from escasm import assemble
 from escmodels import Board, HostScript, OneWireMaster, crc8_maxim
 from esciss import Machine
@@ -104,6 +106,52 @@ def test_slots_at_the_edges_of_the_timing():
         mm.results.append((yield from mm.read_n(8)))
     m, master, board = run(prog, A=15, B=55, RL=1, RS=14)
     assert master.results == [rom_bytes()], master.results
+
+
+def test_search_at_the_minimum_timing():
+    """Search ROM from a master whose read lows are 1 us (DS18B20: the master holds the line
+    low for at least 1 us, then releases it; the device's 0 is valid for 15 us). Until
+    2026-12-08 the device worked out each next bit after the line rose, up to about 10 us,
+    and missed a read slot that started 10 us after a write 0 (AN126's recovery)."""
+    def prog(mm):
+        mm.results.append((yield from mm.search()))
+    m, master, board = run(prog, ms=80, RL=1)
+    assert master.results == [[int.from_bytes(rom_bytes(), "little")]], master.results
+
+
+# The fastest master the DS18B20 datasheet allows: lows of 1 us (tLOW1), a write 0 of 60 us
+# (tLOW0), 1 us of recovery (tREC), slots of 61 us, reads sampled 14 us after the edge
+FASTEST = dict(A=1, B=60, C=60, D=1, E=13, F=47)
+
+
+@pytest.mark.parametrize("khz,timing", [(4000, {}), (8000, FASTEST), (25000, FASTEST),
+                                        (50000, FASTEST)],
+                         ids=["4MHz-AN126", "8MHz-fastest", "25MHz-fastest", "50MHz-fastest"])
+def test_search_read_rom_and_scratchpad_at_any_legal_timing(khz, timing):
+    """The device watches for the next slot two instructions after the line rises, so a
+    master at every datasheet minimum is served from 8 MHz (an instruction is 4 ticks: 0.5 us
+    there), and AN126's timing from the lowest clock the program builds at, 4 MHz. Search
+    ROM, then Read ROM and Read Scratchpad with a reset before and after."""
+    im = assemble(f'.equ onewire_dev.CLK_KHZ, {khz}\n.include "onewire_dev.asm"\n', base_dir=FW)
+
+    def prog(mm):
+        mm.results.append((yield from mm.search()))
+        mm.results.append((yield from mm.reset()))
+        yield from mm.write(0x33)
+        mm.results.append((yield from mm.read_n(8)))
+        yield from mm.write(0xBE)
+        mm.results.append((yield from mm.read_n(9)))
+        mm.results.append((yield from mm.reset()))
+    # the master starts after the device's start-up CRCs (about 600 us at 4 MHz)
+    master = OneWireMaster(0, 1e6 / khz, prog, start_us=2000, **timing)
+    board = Board(master)
+    m = Machine(im, board=board)
+    m.run(40 * khz, stop_when_idle=False)               # about 30 ms of slots
+    assert master.done, "the master did not finish"
+    found, present, rom, sp, present2 = master.results
+    assert found == [int.from_bytes(rom_bytes(), "little")] and present and present2
+    assert rom == rom_bytes() and sp[8] == crc8_maxim(sp[:8])
+    assert not board.errors() and not m.ff.valid
 
 
 def test_certificate_matches_telemetry():
