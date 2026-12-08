@@ -1047,9 +1047,9 @@ def case_dcf77():
 
 def case_sd_spi():
     """The SD host at 25 MHz, 400 kHz SCK: start-up (CRC7 on every command), the OCR, one
-    block read with its CRC-16 checked."""
+    block read with its CRC-16 checked, and SCK at 400 kHz at most until the card is ready."""
     from escmodels.sdcard import OCR_READY, SdCardSpi
-    sd = SdCardSpi(4, 5, 6, 7)
+    sd = SdCardSpi(4, 5, 6, 7, tick_ns=40.0)
 
     def check(board, h):
         r = h.received[0]
@@ -1146,8 +1146,10 @@ def case_max7219():
 
 def case_stepper():
     """Stepper motion at 25 MHz: 20 steps at 500,000 steps/s^2 (AVR446 ramp computed on the
-    chip, then played), STEP and DIR at A4988 timing, the stop ramp mirroring the start."""
-    from escmodels.stepper import StepDirDriver
+    chip, then played), STEP and DIR at A4988 timing, the stop ramp mirroring the start and
+    every interval of the start within 3% of constant acceleration (c0 1,352 us is AVR446's
+    for 500,000 steps/s^2) and equal to AVR446's recurrence."""
+    from escmodels.stepper import StepDirDriver, avr446_errors, ramp_errors
     drv = StepDirDriver(0, 1, 40.0)
 
     def check(board, h):
@@ -1155,7 +1157,8 @@ def case_stepper():
         iv = [b - a for a, b in zip(t, t[1:])]
         ok = (drv.position == 20 and not drv.violations and h.received[0] == [20]
               and all(abs(iv[i] - iv[-1 - i]) < 0.01 for i in range(9)))
-        return ([] if ok else [f"stepper {drv.position} {drv.violations[:2]} {h.received}"]) + board.errors()
+        return (([] if ok else [f"stepper {drv.position} {drv.violations[:2]} {h.received}"])
+                + ramp_errors(iv, 500_000)[:3] + avr446_errors(iv, 1352, 100)[:3] + board.errors())
     host = HostScript([(100, 0, 1 << 28 | 1352), (200, 0, 2 << 28 | 100), (300, 0, 3 << 28 | 1 << 24 | 20)],
                       drain=[0], poll=2500)
     return Board(drv, host, pullups=0), host, check

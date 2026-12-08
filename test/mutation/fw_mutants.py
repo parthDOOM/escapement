@@ -29,7 +29,8 @@ sets .equ parameters or prepares the tape runs a different program, and is left 
 and a few benches aimed at the paths those leave alone (AIMED: a target that never
 answers and a command right after that, a byte NACKed for its parity, a frame for another
 device, a query answered, a keyer kept busy with its longest spaces, a line held low by
-another device, a receiver that glitches while the reply goes out).
+another device, a receiver that glitches while the reply goes out, a 1-Wire master at the
+datasheet's timing limits).
 A NOT_PROVEN mutant gets more searches. A host that never pauses, over a run five times
 as long (a deleted WAITT may fault only once frames follow each other back to back), can
 still refute it, and so can the aimed benches too long to run on every mutant (LONG_AIMED:
@@ -279,6 +280,32 @@ def _aimed_dali_query():
     return Board(ctl, host), host, check
 
 
+def _aimed_onewire_edges():
+    """case_onewire_dev's Read ROM and Search ROM from a master at the DS18B20 datasheet's
+    limits: a write-1 low of 15 us, the longest (tLOW1 1-15 us; the device samples 15-60 us
+    after the edge), with a 70 us slot, so a device that samples before 15 us reads a 0 (in
+    a search, the master's direction bit); read lows of 1 us, sampled 14 us after the edge
+    (the device's 0 must be on the line by then); and 1 us of recovery after a write 0
+    (tREC), so a device must be watching for the next slot as soon as the line rises. The
+    co-simulation's master (AN126: write-1 low 6 us, read low 6 us, recovery 10 us) hides
+    all three."""
+    from escmodels import OneWireMaster, crc8_maxim
+    rom = bytes([0x28, 1, 2, 3, 4, 5, 6])
+    rom += bytes([crc8_maxim(rom)])
+
+    def prog(mm):
+        yield from mm.reset()
+        yield from mm.write(0x33)
+        mm.results.append((yield from mm.read_n(8)))
+        mm.results.append((yield from mm.search()))
+    mst = OneWireMaster(0, 1e6 / 25000, prog, A=15, B=55, RL=1, RS=14, D=1)
+
+    def check(board, h):
+        ok = mst.done and mst.results == [rom, [int.from_bytes(rom, "little")]]
+        return ([] if ok else [f"onewire_dev at the timing limits {mst.done} {mst.results}"]) + board.errors()
+    return Board(mst, HostScript([], drain=[0], poll=5000)), None, check
+
+
 def _aimed_westminster():
     """The tune, every note of it, with nothing to answer: its notes are judged in
     sw/tests."""
@@ -322,6 +349,7 @@ AIMED = {
     "morse_long_spaces": ("morse.asm", 40_000, _aimed_morse_spaces, None),
     "swim_host_glitch": ("swim_host.asm", 400_000, _aimed_swim_glitch, None),
     "modbus_rtu_noise": ("modbus_rtu.asm", 500_000, _aimed_modbus_noise, None),
+    "onewire_dev_edges": ("onewire_dev.asm", 640_000, _aimed_onewire_edges, None),
 }
 # Aimed benches too long to attack every mutant with (a second of the default clock is 25
 # million ticks, minutes on the ISS): run for a NOT_PROVEN mutant only, after the searches

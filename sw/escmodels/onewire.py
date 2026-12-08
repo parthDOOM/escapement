@@ -88,7 +88,11 @@ class OneWireMaster(Device):
     """A 1-Wire bus master at standard speed (Maxim AN126 recommended timings, in us: A 6,
     B 64, C 60, D 10, E 9, F 55, H 480, I 70, J 410), for testing a device. `program(m)` is a
     generator built from m.reset(), m.write(byte), m.read() and m.search(); results land in
-    m.results. Pulls DQ low or releases it; reads happen at the AN126 sampling points."""
+    m.results. Pulls DQ low or releases it; reads happen at the AN126 sampling points.
+
+    The device's presence pulse is checked at every reset (DS18B20 datasheet, AC electrical
+    characteristics): it must start tPDHIGH = 15-60 us after the master releases the line
+    and last tPDLOW = 60-240 us; each violation goes to `violations` (errors())."""
 
     T = dict(A=6, B=64, C=60, D=10, E=9, F=55, H=480, I=70, J=410)
 
@@ -101,6 +105,8 @@ class OneWireMaster(Device):
         self._wait = 0
         self._level = 1
         self.done = False
+        self.violations: list[str] = []
+        self._edges: list[tuple[int, int]] | None = None   # (tick, level) during a reset
 
     def _t(self, us):
         return max(1, round(us * self.us))
@@ -113,10 +119,37 @@ class OneWireMaster(Device):
     def reset(self):
         T = self.T
         yield ("low", self._t(T["H"]))
+        self._edges = []
         yield ("rel", self._t(T["I"]))
         present = self._level == 0
         yield ("rel", self._t(T["J"]))
+        self._presence(self._edges)
+        self._edges = None
         return present
+
+    def _presence(self, edges):
+        """tPDHIGH and tPDLOW from the edges seen after the release: the line's rise (the
+        release), the device's fall, its rise. A slack of one tick each way: the model sees
+        the bus a cycle late, as every device does."""
+        rises = [t for t, lv in edges if lv == 1]
+        if not rises:
+            return
+        r0 = rises[0]
+        fall = next((t for t, lv in edges if lv == 0 and t > r0), None)
+        if fall is None:
+            return                                   # no device answered: not a violation
+        end = next((t for t, lv in edges if lv == 1 and t > fall), None)
+        slack = 1 / self.us
+        high = (fall - r0) / self.us
+        if not 15 - slack <= high <= 60 + slack:
+            self.violations.append(f"t={fall}: presence {high:.1f} us after the release (tPDHIGH 15-60 us)")
+        low = None if end is None else (end - fall) / self.us
+        if low is None or not 60 - slack <= low <= 240 + slack:
+            what = "longer than the reset's wait" if low is None else f"{low:.1f} us"
+            self.violations.append(f"t={fall}: presence pulse {what} (tPDLOW 60-240 us)")
+
+    def errors(self):
+        return [f"1-Wire master: {v}" for v in self.violations[:10]]
 
     def write_bit(self, b):
         T = self.T
@@ -184,7 +217,10 @@ class OneWireMaster(Device):
                 return found
 
     def step(self, t, bus):
-        self._level = (bus >> self.pin) & 1
+        lv = (bus >> self.pin) & 1
+        if self._edges is not None and lv != self._level:
+            self._edges.append((t, lv))
+        self._level = lv
         while self._wait <= 0 and not self.done:
             try:
                 op, n = next(self._gen)

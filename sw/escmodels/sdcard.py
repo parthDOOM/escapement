@@ -10,6 +10,13 @@ R1 0x01), CMD8 (R7: R1 and the echoed voltage and check pattern), CMD55 + ACMD41
 stays idle for `busy` attempts, then R1 0x00), CMD58 (R3: R1 and the OCR: power-up done,
 CCS, 2.7-3.6 V), CMD17 (R1 0x00, then Nac bytes of 0xFF, the start token 0xFE, 512 bytes and
 their CRC-16 most significant byte first; binascii.crc_hqx is the reference CRC-16).
+
+With tick_ns given, the clock is checked too: until ACMD41 reports the card ready, no SCK
+period may be shorter than 2.5 us (section 4.4, Clock Control: after ACMD41 the host issues
+"continuous clock in the frequency range of 100 KHz-400 KHz" until the card is ready, and
+4.3: "Until the end of Card Identification Mode the host shall remain at fOD frequency").
+The 100 kHz floor is not checked: the same section lets the host stop the clock between
+ACMD41 polls.
 """
 
 from __future__ import annotations
@@ -39,8 +46,11 @@ def block_bytes(addr: int) -> bytes:
 
 class SdCardSpi(Device):
     def __init__(self, sck: int, mosi: int, miso: int, cs: int, busy: int = 3, ncr: int = 2,
-                 nac: int = 5, bad_crc: bool = False):
+                 nac: int = 5, bad_crc: bool = False, tick_ns: float | None = None):
         self.sck, self.mosi, self.miso, self.cs = sck, mosi, miso, cs
+        self.tick_ns = tick_ns
+        self._t_sck_rise = None
+        self._fast = False
         self.busy, self.ncr, self.nac, self.bad_crc = busy, ncr, nac, bad_crc
         self.spi_mode = False
         self.idle = True
@@ -111,6 +121,13 @@ class SdCardSpi(Device):
         if mosi != self._prev_mosi:
             self._t_mosi = t
         self._prev_mosi = mosi
+        if self._p == 0 and sck == 1 and self.tick_ns is not None:   # SCK rising, CS or not
+            if (self.idle and self._t_sck_rise is not None and not self._fast
+                    and (t - self._t_sck_rise) * self.tick_ns < 2500 - self.tick_ns):
+                self._fast = True             # reported once
+                self.violations.append(f"t={t}: SCK period {(t - self._t_sck_rise) * self.tick_ns:.0f} ns "
+                                       "before the card is ready (400 kHz at most)")
+            self._t_sck_rise = t
         if cs:
             self._nbit, self._rx = 0, 0
             self._txbits = 0

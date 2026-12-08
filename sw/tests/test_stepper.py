@@ -2,7 +2,10 @@
 logic timing (escmodels/stepper.py), at 8 MHz. The speed ramp is checked against physics,
 not against the firmware's recurrence: a constant acceleration A has v^2 = 2 A s, so over the
 ramp (v_j^2 - v_i^2) / (2 (j - i)) must come out as A (the host's c0 = 0.676 x sqrt(2 / A)
-seconds is AVR446's start); the stop ramp must mirror the start; top speed is CMIN."""
+seconds is AVR446's start), and every interval of the ramp after the first must be within 3%
+of constant acceleration (escmodels.stepper.ramp_errors: two points alone let a wrong
+interval between them through) and equal to AVR446's own recurrence, remainder included
+(avr446_errors, written from the application note); the stop ramp must mirror the start; top speed is CMIN."""
 
 from __future__ import annotations
 
@@ -11,7 +14,7 @@ from pathlib import Path
 
 from escasm import assemble
 from escmodels import Board, HostScript
-from escmodels.stepper import StepDirDriver
+from escmodels.stepper import StepDirDriver, avr446_errors, ramp_errors
 from esciss import Machine
 
 FW = Path(__file__).resolve().parents[2] / "firmware"
@@ -58,6 +61,8 @@ def test_short_move_ramps_up_and_down():
     assert abs(iv[0] - c0_us(20000)) < 1
     assert all(abs(iv[i] - iv[-1 - i]) < 0.01 for i in range(99))               # mirrored
     assert abs(accel_estimate(iv, 10, 98) / 20000 - 1) < 0.02
+    assert not ramp_errors(iv, 20000), ramp_errors(iv, 20000)[:3]
+    assert not avr446_errors(iv, c0_us(20000), 200), avr446_errors(iv, c0_us(20000), 200)[:3]
 
 
 def test_trapezoid_reaches_top_speed():
@@ -69,6 +74,8 @@ def test_trapezoid_reaches_top_speed():
     k = next(i for i, x in enumerate(iv) if abs(x - 500) < 0.01)
     assert len(cruise) == 149 - 2 * k and min(iv) > 499.99
     assert abs(accel_estimate(iv, 10, k - 1) / 50000 - 1) < 0.02
+    assert not ramp_errors(iv, 50000), ramp_errors(iv, 50000)[:3]
+    assert not avr446_errors(iv, c0_us(50000), 500), avr446_errors(iv, c0_us(50000), 500)[:3]
     assert all(abs(iv[i] - iv[-1 - i]) < 0.01 for i in range(k))
 
 
@@ -81,6 +88,8 @@ def test_backwards_with_a_ramp_longer_than_the_table():
     mid = iv[128:-128]
     assert len(mid) == 43 and max(mid) - min(mid) < 0.01 and mid[0] <= iv[127]
     assert abs(accel_estimate(iv, 10, 127) / 20000 - 1) < 0.02
+    assert not ramp_errors(iv, 20000), ramp_errors(iv, 20000)[:3]
+    assert not avr446_errors(iv, c0_us(20000), 50), avr446_errors(iv, c0_us(20000), 50)[:3]
 
 
 def test_one_step_and_the_pmin_clamp():

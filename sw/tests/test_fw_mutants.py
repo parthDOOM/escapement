@@ -1,10 +1,12 @@
 """The planted timing bugs' aimed benches (test/mutation/fw_mutants.py, AIMED).
 
-Each aimed bench drives a path the co-simulation benches leave alone, and was added for
-mutants that escert flags while no search reached their fault. Here the
+Each aimed bench drives a path the co-simulation benches leave alone. Most were added for
+mutants that escert flags while no search reached their fault; one (`onewire_dev_edges`)
+for certified mutants whose broken protocol only it shows. Here the
 unmutated program must pass the bench (so a protocol failure the campaign records for a
-certified mutant is the mutant's doing), and each of those mutants must fault on it at an
-instruction escert flags, for the reason escert gives. (LONG_AIMED, minutes on the ISS, is
+certified mutant is the mutant's doing); each mutant of the first kind must fault on it at
+an instruction escert flags, for the reason escert gives, and each of the second kind,
+certified, must fail the bench's check. (LONG_AIMED, minutes on the ISS, is
 exercised by the campaign itself.)
 """
 
@@ -33,11 +35,19 @@ MADE_FOR = {
     "swim_host_glitch": [("waitt", 282, "WAITT")],
     "modbus_rtu_noise": [("waitt", 319, "WAITT")],
 }
+# bench: certified mutants whose protocol only it judges broken (its check, not a fault)
+PROTOCOL_FOR = {
+    # sampling the master's write slot about 8 us after the edge, inside a 15 us write-1 low.
+    # (The same cut in the slot where the device sends a 0 only releases it about 23 us
+    # after the edge, past the 15 us the datasheet promises a master: legal, and it passes.)
+    "onewire_dev_edges": [("short", 282, "ADDT  30 * US - 12")],
+}
 SUBCODE = {"PAST": 3, "ORDER": 4}
 
 
 def test_every_aimed_bench_names_its_mutant():
-    assert set(MADE_FOR) == set(M.AIMED)
+    assert set(MADE_FOR) | set(PROTOCOL_FOR) == set(M.AIMED)
+    assert not set(MADE_FOR) & set(PROTOCOL_FOR)
 
 
 def _image(fw: str, src: str, equ):
@@ -53,16 +63,28 @@ def test_aimed_bench_passes_unmutated(name):
     assert w is None and problems == [], (w, problems)
 
 
-@pytest.mark.parametrize("name,mutant", [(n, m) for n in sorted(M.AIMED) for m in MADE_FOR[n]])
-def test_aimed_bench_faults_its_mutant(name, mutant):
-    fw, ticks, factory, equ = M.AIMED[name]
+def _mutated(fw: str, mutant) -> str:
     op, line, was = mutant
     src = (M.FW / fw).read_text()
     assert src.split("\n")[line - 1].split(";")[0].strip() == was, "the firmware moved"
-
     lines = src.split("\n")
     lines[line - 1] = next(n for o, ln, n in M.mutants(src) if o == op and ln == line)
-    image = _image(fw, "\n".join(lines), equ)
+    return "\n".join(lines)
+
+
+@pytest.mark.parametrize("name,mutant", [(n, m) for n in sorted(PROTOCOL_FOR) for m in PROTOCOL_FOR[n]])
+def test_aimed_bench_judges_its_mutant(name, mutant):
+    fw, ticks, factory, equ = M.AIMED[name]
+    image = _image(fw, _mutated(fw, mutant), equ)
+    assert [c.status for c in certify(image)] == ["CHECKED"], "escert should certify it"
+    w, problems = M.bench_witness_one(image, name, ticks, factory)
+    assert w is None and problems, (w, problems)
+
+
+@pytest.mark.parametrize("name,mutant", [(n, m) for n in sorted(MADE_FOR) for m in MADE_FOR[n]])
+def test_aimed_bench_faults_its_mutant(name, mutant):
+    fw, ticks, factory, equ = M.AIMED[name]
+    image = _image(fw, _mutated(fw, mutant), equ)
     flagged = [(c.ctx, f.pc, f.kind) for c in certify(image) if c.status != "CHECKED"
                for f in c.findings]
     w, _ = M.bench_witness_one(image, name, ticks, factory)

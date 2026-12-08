@@ -20,7 +20,7 @@ KHZ = 25000
 
 def run(blocks=(), ticks=None, extra="", **card):
     im = assemble(f'.equ sd_spi.CLK_KHZ, {KHZ}\n{extra}.include "sd_spi.asm"\n', base_dir=FW)
-    sd = SdCardSpi(4, 5, 6, 7, **card)
+    sd = SdCardSpi(4, 5, 6, 7, tick_ns=1e6 / KHZ, **card)
     pushes = [(1_000_000 + k * 700_000, 0, a) for k, a in enumerate(blocks)]
     host = HostScript(pushes, drain=[0], poll=2500)
     board = Board(sd, host)
@@ -58,6 +58,13 @@ def test_card_that_stays_idle():
     r = host.received[0]
     assert r == [0x01 << 8 | 3], [hex(x) for x in r]
     assert sd.acmd41s == 5
+
+
+def test_a_clock_above_400_khz_before_the_card_is_ready_is_reported():
+    """The same start-up with SCK at 600 kHz: the card model reports it (the host must stay at
+    or below 400 kHz until ACMD41 says the card is ready, SD Physical Layer 4.3 and 4.4)."""
+    m, sd, host, board = run(extra=".equ sd_spi.SCK_KHZ, 600\n")
+    assert any("SCK period" in v for v in sd.violations), sd.violations
 
 
 def test_certificate_matches_telemetry():

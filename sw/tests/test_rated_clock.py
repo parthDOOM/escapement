@@ -575,7 +575,7 @@ def _rated_usbpd(khz):
 def _rated_sd_spi(khz):
     """The SD host at 400 kHz SCK: start-up, the OCR, one block with its CRC-16 good."""
     from escmodels.sdcard import OCR_READY, SdCardSpi
-    sd = SdCardSpi(4, 5, 6, 7)
+    sd = SdCardSpi(4, 5, 6, 7, tick_ns=1e6 / khz)
 
     def check(board, h):
         r = h.received[0]
