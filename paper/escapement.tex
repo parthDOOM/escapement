@@ -796,6 +796,23 @@ decide 26 and certified 611. Each certified variant was then run with random inp
 against its program's own bus models, and on benches aimed at paths those models do not
 reach; none of the 611 faulted.
 
+The bus models are judged too, since a model that cannot fail passes broken firmware.
+Mutating a check and seeing whether a test notices is the usual measure of an oracle
+\cite{oracleassessment}; because the models' checks are comparisons, most of it is read
+off one instrumented run instead: each comparison's closest approach to its limit on each
+outcome gives the weak-mutation result \cite{weakmutation} for every loosened or tightened
+limit at once, and each report that no test reaches is a check nothing trips. The
+certified firmware mutants that pass every bench were then run beside their shipped
+programs and the pins compared: most drive identical pins, and of those that only move
+edges, four showed gaps in the judges, now closed (a 1-Wire presence pulse never timed,
+write slots tested only at their gentlest, a stepper ramp checked for symmetry but not
+against its definition, an SD clock never checked against the 400\,kHz start-up limit).
+Reading the moved edges against the specifications also found two shipped programs wrong:
+the USB PD transmitter drove the line 3.3\,$\mu$s before its preamble, where the
+specification allows 1; the 1-Wire device missed read slots of the shortest legal length,
+because it worked out its next bit after the line rose instead of before. Both are
+corrected.
+
 Models written from datasheets can share a misreading with the firmware they test, so
 recordings of real hardware, many of them from the sigrok-dumps collection \cite{sigrok},
 are used as oracles: a USB Power Delivery charger, a DS18B20 temperature sensor, an SD

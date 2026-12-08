@@ -1561,7 +1561,8 @@ answer:
   are aimed at paths the co-simulation leaves alone: an AVR that never echoes, with the
   next command already waiting; a SWIM byte refused for its parity, and a SWIM line held
   low by a glitch while the host sends; a CEC frame for another device; a DALI query
-  answered; a Modbus server whose receiver picks up noise while it replies. A fault in any
+  answered; a Modbus server whose receiver picks up noise while it replies; a 1-Wire master
+  at the datasheet's timing limits (below). A fault in any
   of these would mean escert certified a program that can fault, and fails the run.
 - **A mutant escert could not prove** (NOT_PROVEN) gets the same random search. If that finds
   nothing, three more searches follow: the benches; a host that never pauses, over a run
@@ -1717,6 +1718,134 @@ with a WAITT deleted, when the line glitches; and `dcf77_tx` with either of two 
 inverted, when a word comes more than two seconds late. The last three, `ps2_device`,
 `onewire_dev` and `can_tx`, each with a WAITT deleted, stay NOT_PROVEN: no search or bench
 has made them fault.
+
+### How strict the bus models are
+
+A firmware case passes when its bus models report nothing, so a model that cannot fail, or
+whose limits no case comes near, would pass broken firmware too. The usual measure of such
+a check is mutation analysis of the check itself: plant faults in it and see whether a test
+notices ([Jahangirova, Clark, Harman and Tonella, ISSTA 2016](https://doi.org/10.1145/2931037.2931062);
+[Schuler and Zeller's checked coverage, ICST 2011](https://doi.org/10.1109/ICST.2011.32) is
+a cheaper relative). Most of what it would find here can be read off one run instead,
+because the models' checks are comparisons. A report (an append to a list named like
+`violations` or `errors`, or a raise) that no test reaches is a check nothing trips. And a
+comparison `a < b` moved by d, a limit loosened or tightened by d ticks, changes its outcome
+somewhere exactly when some evaluation had |a - b| <= d: recording, for every comparison,
+the smallest distance seen on each outcome gives the weak-mutation result
+([Howden, IEEE TSE 1982](https://doi.org/10.1109/TSE.1982.235571); [Offutt and Lee, IEEE TSE
+1994](https://doi.org/10.1109/32.286422)) for every such edit at once. Weak kills are
+necessary, not sufficient: a changed outcome must also reach a verdict.
+
+`test/mutation/judge_probe.py` does this without changing a model file: an import hook
+rewrites `sw/escmodels` as it loads, so that each comparison records its outcome and
+distance and each report counts its hits. A comparison that decides whether a branch
+reports is a guard, with a passing and a failing side; where one helper serves several
+limits (`i2c`'s `_viol` checks eight), each calling line gets its own record. It then runs
+three things: every co-simulation case with the shipped firmware, the unit tests that
+import the models, and the 312 certified firmware mutants that have a bench (from master's
+fw-mutants run on `8050ba3`, run 47673737354), recording which checks see each one.
+
+**Can each check fail?** Of the 166 report statements in the 56 models, 43 are reached by
+some test or bench and 123 by none: no test shows that those checks can fail, and deleting
+any of them would go unnoticed. (Two more are reached by the shipped firmware itself, on
+purpose: `lin_resp`'s case expects one unanswered header, and `swd_idcode`'s line reset
+sets the protocol error flag.) Of the 100 limit checks that some run evaluates (a `<`,
+`<=`, `>` or `>=` whose branch reports, each calling line of a shared helper counted on its
+own), the shipped cases reach 63, and 63 have never been seen on their failing side by any
+test. The margins say how close the shipped programs run: an
+SPI target's MOSI set-up is met with 0 ticks to spare, LIN's break is 0.67 ticks over its
+13 bits (the program rounds it up on purpose), DALI's frame ends within 0.19% of its limit,
+and `sd_spi`'s start-up clock is 3.9% under 400 kHz. A control for each unreached check,
+model by model, is the work this sets out.
+
+**What the mutants that pass every bench do.** Of the 312, 159 break a protocol the models
+see; 153 pass every bench. Each of those was run beside the shipped program and the pins
+compared: 92 drive exactly the same pins at the same ticks (on that bench they are the same
+program, and no judge could tell them apart); 1 changes the levels, `spdif_tx` with a
+configuration poll's ADDT deleted, which only starts the stream earlier, and the receiver
+model checks every transition of it; 60 move edges without changing the levels. Read
+against each protocol's specification, most of the 60 are legal (a faster bus clock that
+still meets every minimum the part states, a longer gap where only a minimum applies, the
+PS/2 device's idle between frames cut from 126 to 89 us where 50 is the floor), and a
+guard measured the move. Four were gaps in the judges, now closed:
+
+- **1-Wire presence.** The master model sampled the line once, 70 us after it released the
+  reset, so a device answering 8 us after the release passed. The DS18B20 datasheet's
+  tPDHIGH is 15-60 us and tPDLOW 60-240 us; the master model now checks both at every
+  reset, and `onewire_dev` with its presence delay cut to a quarter fails.
+- **1-Wire write slots.** The co-simulation's master writes a 1 with 6 us of low, the
+  application note's value, so a device that samples the slot after 7.5 us still reads a
+  1; the datasheet lets a master hold a 1 low for up to 15 us and has the device sample
+  15-60 us after the edge. A unit test already used 15 us, for Read ROM; the campaign now
+  has an aimed bench with it, Read ROM and Search ROM, and `onewire_dev` with the wait
+  before it samples the master's slot cut to a quarter (a sample about 8 us after the edge)
+  fails there. Since the device's fix below, the same bench also reads with 1 us lows
+  sampled at 14 us and recovers for only 1 us after a write 0, the datasheet's other
+  limits.
+- **Stepper ramp.** The bench checked that the ramp down mirrors the ramp up and the unit
+  tests estimated the acceleration from two intervals, so a missing delay inside the ramp,
+  the same on both sides, passed. Every ramp interval after the first is now checked
+  against constant acceleration (within 3%: AVR446's own recurrence is 2.1% off at the
+  second interval and less after) and against the recurrence itself, remainder included,
+  as the application note defines it (Atmel AVR446, 8017A, section 3.2.2.1), exactly.
+  Four of the five stepper mutants now fail; the fifth only shortens the wait before DIR is
+  set for the move, from 359 to 355 ticks, which nothing limits.
+- **SD clock.** The card model checked every command's CRC and MOSI's timing but not SCK's
+  rate. The SD Physical Layer Simplified Specification (3.01, sections 4.3 and 4.4) has the
+  host stay at 400 kHz or less until ACMD41 reports the card ready; the model now checks
+  that, and `sd_spi` with its half period cut to a quarter fails during start-up.
+
+**Two programs were wrong.** The same reading found two places where the shipped firmware,
+not a mutant, breaks its specification:
+
+- `usbpd_tx` started driving the CC line one unit interval, 3.3 us, before the preamble's
+  first bit. The USB Power Delivery Specification (3.0, version 1.1, section 5.8.5) has
+  tStartDrive at -1 to 1 us. It now drives 0.5 us before; a test reads the chip's output
+  enable (the line level alone cannot show it, since CC idles low) and checks tStartDrive,
+  tHoldLowBMC (at least 1 us) and tEndDriveBMC (23 us at most); the old program fails it.
+  The certificate is unchanged (lead 9). The FPGA bench's runs of `usbpd_tx` are of the
+  earlier image.
+- `onewire_dev` missed a read slot in Search ROM when the master held the line low for
+  1 us, the datasheet's minimum. After each search bit the device waited for the line to
+  rise, then worked out the next bit, up to about 10 us for the last bit of a byte, and only
+  then watched for the next slot; a master that starts that slot 10 us after a write 0
+  (the application note's recovery) and releases it 1 us later had come and gone. Every
+  bit had the same gap, only shorter: with 1 us of recovery, the datasheet's tREC, the
+  device lost slots in Read ROM too. The device now does that work right after its sample,
+  while the slot still has 15 us or more to run, and is watching for the next edge two
+  instructions after the line rises; Search ROM also keeps the ROM byte in a register,
+  shifted once a bit, instead of shifting it again for every bit. Against a master at
+  every datasheet minimum (1 us lows, 1 us recovery, 61 us slots) the device now passes
+  Search ROM, Read ROM and Read Scratchpad from 8 MHz to 50 MHz, where the old program
+  failed at every clock; with AN126's timing it now works from 4 MHz, the lowest clock it
+  builds at, where the old program's Search ROM failed below 20 MHz. The certificate is
+  unchanged (lead 4). The FPGA bench's runs of `onewire_dev` are of the earlier image.
+
+**Rerunning.** `python test/mutation/judge_probe.py clean`, then `mutants --fw-mutants
+FILE --ref COMMIT` (the JSON of a fw-mutants run and the commit it ran on: mutants of a
+program changed since are skipped), `waveforms`, `margins` and `report`; with
+`JUDGE_PROBE_DIR` set, `python -m pytest -p judge_probe` records the unit tests. It runs on
+the laptop, not in CI.
+
+**After the fixes.** The 305 of the 312 mutants whose program had not changed were run
+again with the new checks, before the 1-Wire device's fix and with the aimed bench's 15 us
+write-1 only (`usbpd_tx`'s seven are left out, since its source changed with the fix
+above). The models then saw 163 of them break a protocol, against 155 before: the eight
+more were the four stepper mutants, three of `onewire_dev` and `sd_spi` with its half
+period cut to a quarter. One of the three `onewire_dev` catches was the bench's mistake,
+not the mutant's: with the wait cut in a slot where the device sends a 0, the device lets
+go of the line about 23 us after the edge instead of 45, and the bench's master, which
+then sampled reads 24 us after the edge, saw a 1. The datasheet only promises a master the
+device's 0 for 15 us, so that mutant is legal; the bench now samples at 14 us, as a master
+must, and passes it. That leaves seven real catches:
+the four stepper mutants, `onewire_dev` with its presence delay cut and with its sample of
+the master's slot made early, and `sd_spi`. No mutant seen before is missed now, and every
+shipped program still passes its cases.
+
+**Limits.** This finds the gaps a mutant happens to move an edge into. A limit that a
+shipped program breaks where no mutant reaches, as `usbpd_tx`'s was until a mutant shortened
+it, shows only when each model is read against its specification's timing table, limit by
+limit; that is the next step.
 
 ## Protocol coverage
 
