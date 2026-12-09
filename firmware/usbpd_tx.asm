@@ -1,4 +1,4 @@
-; USB Power Delivery message transmitter on the CC wire (USB PD 3.x physical layer, ch. 5):
+; USB Power Delivery message transmitter on CC (Release 3.3 v1.0, chapter 5):
 ; Biphase Mark Coding at 270-330 kbit/s, push-pull on pin PIN at logic level (a CC driver and
 ; the termination are outside). One message per host request:
 ;   preamble: 64 bits alternating 0 and 1, starting with 0
@@ -8,9 +8,10 @@
 ;   EOP:      the K-code EOP
 ; Bytes go least significant first, each byte low nibble first, and each 5-bit symbol least
 ; significant bit first. BMC: a transition at the start of every bit, and one more in the
-; middle of a 1. The line is driven low from 0.5 us before the preamble's first bit (tStartDrive:
-; the transmitter starts driving at most 1 us before it, USB PD 3.0 section 5.8.5) and, after
-; EOP, for one unit interval (tHoldLowBMC is at least 1 us), then released.
+; middle of a 1. The preamble starts low, with the driver enabled about 0.5 us before it.
+; EOP ends with a transition. A rising end edge holds high for one bit time, then falls.
+; The driver holds low for at least 1 us and releases. The next frame waits at least
+; 25 us (5.3.4, 5.3.4.9 and Table 5.10).
 ;
 ; The chip computes the CRC (IEEE 802.3 CRC-32: reflected polynomial 0xEDB88320, initial
 ; value and final XOR 0xFFFFFFFF) and the coding: it builds the whole bit stream in the tape
@@ -26,6 +27,8 @@
 .equ HALF, (CLK_KHZ + 300) // 600           ; 42 ticks at 25 MHz: 297.6 kbit/s
 .equ UI, 2 * HALF
 .equ PRE, (CLK_KHZ + 1999) // 2000          ; 0.5 us of low before the preamble (tStartDrive)
+.equ HOLDLOW, (CLK_KHZ + 999) // 1000 + 1   ; at least 1 us low, with one tick of margin
+.equ IFG, (CLK_KHZ + 39) // 40              ; minimum 25 us between frames
 .equ D, 1 << PIN
 .equ T, TB                                  ; 16 words: the 4b5b codes of 0..F
 .equ MSG, TB + 16                           ; header, up to 7 data objects, CRC
@@ -37,10 +40,10 @@
 .equ CUR, TB + 30                           ; what is left of it
 .equ OUT, TB + 32                           ; the stream: up to 15 words and the end word
 .assert TB + 48 <= 256, "the tape area does not fit"
-.assert 270000 <= CLK_KHZ * 1000 // UI <= 330000, "fBitRate is 270 to 330 kbit/s"
+.assert 270 * UI <= CLK_KHZ <= 330 * UI, "fBitRate is 270 to 330 kbit/s"
 .assert CLK_KHZ >= 20000, "the BMC loop needs 20 MHz: escert finds a possible late edge at 16 MHz"
 
-; 4b5b data symbols 0..F (USB PD Table 5.1), as numbers whose bit 0 is sent first
+; 4b5b data symbols 0..F (USB PD Table 5.2), as numbers whose bit 0 is sent first
 .tape T, 0x1E, 0x09, 0x14, 0x15, 0x0A, 0x0B, 0x0E, 0x0F, 0x12, 0x13, 0x16, 0x17, 0x1A, 0x1B, 0x1C, 0x1D
 .equ K_SYNC1, 0x18                          ; 11000
 .equ K_SYNC2, 0x11                          ; 10001
@@ -52,6 +55,7 @@
 main:
     ADDT  16
     EMIT  D, 0, 0            ; released
+    ADDT  IFG
 msg:
     POP   r0                 ; the header
     MOVI  r3, 0
@@ -206,7 +210,7 @@ endw:
     SETT  r3
     EMIT  D, 0, D            ; drive low 0.5 us before the preamble (tStartDrive: 1 us at most)
     ADDT  PRE
-    MOVI  r1, 0              ; the line level (0 or D)
+    MOVI  r1, D              ; the first bit's XOR starts the preamble low
     MOVI  r2, D
     MOVI  r3, 0              ; the next stream word
     MOVI  r0, 0
@@ -231,10 +235,16 @@ reload:
     ADDI  r3, 1
     SHL   r0, 1
     JNZ   back               ; (a zero word, or one with no bits: the end)
-    EMIT  D, 0, D            ; low at the end of the last bit (tHoldLowBMC)
-    ADDT  UI
+    XOR   r1, r2             ; the trailing edge clocks the final bit
+    EMITR D, r1, D
+    JZ    hold_low
+    ADDT  UI                 ; a rising trailing edge holds high for one UI
+    EMIT  D, 0, D
+hold_low:
+    ADDT  HOLDLOW
     EMIT  D, 0, 0            ; released
     WAITT
+    ADDT  IFG                ; the WAITT before the next packet enforces the gap
     MOVI  r0, 1
     PUSH  r0
     JMP   msg

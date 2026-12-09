@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 
 from escasm import assemble
-from escmodels import Board, HostScript
-from escmodels.usbpd import UsbPdSink
+from escmodels import HostFeed, HostScript
+from escmodels.usbpd import UsbPdBoard, UsbPdSink
 from esciss import Machine
 
 FW = Path(__file__).resolve().parents[2] / "firmware"
@@ -28,8 +28,11 @@ GOODCRC = (header(1, 0, msg_id=3), [])                  # control message 1: Goo
 SEVEN = (header(15, 7, msg_id=7), [0xFFFFFFFF, 0, 0xDEADBEEF, 0x12345678, 0x80000001, 0x0F0F0F0F, 0xA5A5A5A5])
 
 
-def run(khz, messages, per_ms=2):
-    im = assemble(f'.equ usbpd_tx.CLK_KHZ, {khz}\n.include "usbpd_tx.asm"\n', base_dir=FW)
+def run(khz, messages, per_ms=2, *, src=None):
+    if src is None:
+        im = assemble(f'.equ usbpd_tx.CLK_KHZ, {khz}\n.include "usbpd_tx.asm"\n', base_dir=FW)
+    else:
+        im = assemble(f".equ CLK_KHZ, {khz}\n" + src)
     sink = UsbPdSink(0, 1e6 / khz)
     pushes, t = [], 200
     for h, data in messages:
@@ -37,8 +40,12 @@ def run(khz, messages, per_ms=2):
             pushes.append((t, 0, w))
             t += 50
         t += per_ms * khz
-    host = HostScript(pushes, drain=[0], poll=khz // 20)
-    board = Board(sink, host, pullups=0)                 # CC idles low here (released)
+    if per_ms:
+        host = HostScript(pushes, drain=[0], poll=khz // 20)
+    else:
+        host = HostFeed({0: [word for _, _, word in pushes]}, start=200, drain=[0], poll=4)
+        t = len(messages) * khz * 2
+    board = UsbPdBoard(sink, host)
     m = Machine(im, board=board)
     host.machine = m
     m.run(t + khz, stop_when_idle=False)
@@ -77,21 +84,52 @@ def test_bit_rate_at_25_mhz():
     assert gaps <= {42, 84}, gaps
 
 
-@pytest.mark.parametrize("khz", [25000, 50000])
-def test_the_driver_turns_on_and_off_in_time(khz):
-    """When the driver is on (the chip's output enable, which the line level alone does not
-    show: CC idles low): it starts by driving low at most 1 us before the preamble's first
-    bit (tStartDrive, -1 to 1 us, USB PD 3.0 section 5.8.5) and, after the last edge, drives
-    low for at least 1 us (tHoldLowBMC) and stops within 23 us (tEndDriveBMC)."""
-    m, sink, host, board = run(khz, [GOODCRC])
+@pytest.mark.parametrize("khz", [20000, 25000, 33333, 50000])
+def test_both_eop_polarities_and_gap_with_queued_messages(khz):
+    """USB PD 3.3 Figures 5.7–5.11 and Table 5.10, measured at the output pins."""
+    messages = [SRC_CAPS, GOODCRC]
+    m, sink, host, _ = run(khz, messages, per_ms=0)
+    assert not m.ff.valid and not sink.violations, sink.violations
+    assert host.received[0] == [1, 1]
     tick_us = 1000 / khz
-    oe = [(r["t"], r["uio_oe"] & 1, r["uio_out"] & 1) for r in m.pins]
-    on = next(t for t, e, _ in oe if e)
-    first_high = next(t for t, e, o in oe if e and o)
-    off = next(t for t, e, _ in oe if t > first_high and not e)
-    last_edge = max(t for (t, e, o), (_, e0, o0) in zip(oe[1:], oe) if e and o != o0)
-    assert 0 <= (first_high - on) * tick_us <= 1, (first_high - on) * tick_us
-    assert 1 <= (off - last_edge) * tick_us <= 23, (off - last_edge) * tick_us
+    ui = 2 * ((khz + 300) // 600)
+    enable = [r["uio_oe"] & 1 for r in m.pins]
+    levels = [r["uio_out"] & 1 for r in m.pins]
+    changes = [t for t, (a, b) in enumerate(zip([0] + enable, enable)) if a != b]
+    assert len(changes) == 4
+    previous_end = None
+    for (on, off), (header, data), end_high in zip(
+        zip(changes[::2], changes[1::2]), messages, [True, False],
+    ):
+        first_high = next(t for t in range(on, off) if levels[t])
+        start = first_high - ui
+        assert 0 <= (start - on) * tick_us <= 1
+        assert levels[start:start + ui] == [0] * ui
+        end = start + (149 + 40 * len(data)) * ui
+        assert levels[end] != levels[end - 1]
+        assert levels[end] == end_high
+        fall = end + end_high * ui
+        assert levels[end:fall] == [1] * (fall - end) and not any(levels[fall:off])
+        assert (off - fall) * tick_us >= 1 and (off - end) * tick_us <= 23
+        if previous_end is not None:
+            assert (start - previous_end) * tick_us >= 25
+        previous_end = end
+
+
+@pytest.mark.parametrize("original, replacement, expected", [
+    ("MOVI  r1, D", "MOVI  r1, 0", "preamble"),
+    ("    XOR   r1, r2             ; the trailing edge", "    MOVI  r1, 0              ; the trailing edge",
+     "EOP"),
+    ("    ADDT  UI                 ; a rising trailing edge", "    ADDT  HALF               ; a rising trailing edge",
+     "high tail"),
+    (".equ HOLDLOW, (CLK_KHZ + 999) // 1000 + 1", ".equ HOLDLOW, 16", "less than 1 us"),
+])
+def test_transmitter_controls(original, replacement, expected):
+    source = (FW / "usbpd_tx.asm").read_text(encoding="utf-8")
+    assert source.count(original) == 1
+    m, sink, host, _ = run(25000, [SRC_CAPS], src=source.replace(original, replacement))
+    assert not m.ff.valid and host.received[0] == [1]
+    assert any(expected in violation for violation in sink.violations), sink.violations
 
 
 def test_certificate_and_clock_floor():

@@ -26,8 +26,8 @@
 ;   full 150 ns on every crossing at once, which needs each bit re-timed from its own
 ;   mid-bit crossing (see "Not done").
 ; - A command word (4.3.3.5.1) addressed to RT_ADDR, or to 31 (broadcast), is then acted
-;   on; any other command is ignored. The words of a message must be contiguous (4.4.1.2):
-;   the next word's sync must cross mid-sync 20 bit times after this one's, within TOL.
+;   on; any other command is ignored. The contiguity check (4.4.1.2) looks for the next
+;   word near its expected sync. The window can hide short gaps between words.
 ; - Receive commands, subaddress 1 to 30, word count 1 to 32 (0 means 32): the data words
 ;   are stored; when all are valid and no more follow, the RT answers with its status word
 ;   (4.3.3.6.1) and hands the message to the host. Any invalid or missing word sets the
@@ -36,8 +36,9 @@
 ; - Transmit commands, subaddress 1 to 30: the status word and the first N words of the
 ;   transmit buffer, contiguous (4.3.3.6.2). One buffer serves every subaddress.
 ; - Mode codes (4.3.3.5.1.7): transmit status word (00010) answers with the status of the
-;   last command and leaves it as it is; synchronize (00001), reset (01000) and synchronize
-;   with data word (10001, one data word, given to the host) are carried out. Every other
+;   last command and leaves it as it is. Synchronize with data word (10001) delivers
+;   the word to the host. Synchronize (00001) and reset (01000) return a status only,
+;   with no subsystem synchronization or reset action. Every other
 ;   mode code is an illegal command for this RT: it takes the data word a code from 10000
 ;   up brings, and answers with the message error bit set (4.4.3.4).
 ; - Status word (4.3.3.5.3): RT address, message error, broadcast command received; the
@@ -47,7 +48,9 @@
 ;   the last word to the mid-sync crossing of the status word, within a tick or two; the
 ;   allowed range is 4 to 12 us. RESP_US is 8 to 11: the longest path from the end of a
 ;   message to its SEND (decode, the status update) needs about 7.7 us at 40 MHz.
-; - Superseding (4.4.3.2): a command that follows a command at once is taken instead.
+; - A command at the 4 us intermessage gap (4.3.3.7) is received after a broadcast
+;   receive or a receive with missing data. The terminal can also decode a second
+;   command sync in an active message.
 ;
 ; Not done, and why: RT-to-RT transfers in which this RT receives (the second command word
 ; and the other RT's status are not skipped: the message ends in a message error); transmit
@@ -99,8 +102,9 @@
 ; words decode for offsets from -7 to +8 ticks around this one at 40 MHz, -11 to +11 at
 ; 50 MHz.)
 .equ SAMPOFF, (3 * B - 14) // 4
-.equ NX1, (20 * B - TOL - 5) - (SAMPOFF + 36 * H)   ; from a word's last sample + H to the
-.equ NX2, 2 * TOL + 7                               ; next sync's first half, then its end
+.equ PROBE, 3 * B // 5              ; check for the next word 0.6 us earlier
+.equ NX1, (20 * B - TOL - 5) - (SAMPOFF + 36 * H) - PROBE
+.equ NX2, 2 * TOL + 7 + PROBE       ; keep the same deadline for the next mid-sync
 ; A quiet line at the GETP (in the first half of where the next sync would be: neither RXA
 ; nor RXB) ends the message. From that point to the status word: its mid-sync crossing,
 ; 3 cells into the packet and one tick after the deadline, lands RESP_US after the last
@@ -139,7 +143,7 @@
 .equ OUTV, 0xE2                    ; the status the message leaves (me << 1 | bcr)
 .equ STV, 0xE3                     ; the status in force
 .equ ENDP, 0xE4                    ; the receive buffer's end
-.equ RXN, 0xE5                     ; its data words
+.equ RXPUB, 0xE5                   ; host notice prepared while the first word is arriving
 .equ RXSEL, 0xE6                   ; the buffer the next message goes into
 .equ MSGW, 0xE7                    ; [31:16] messages so far, [15:8] N, [7:0] buffer
 .equ HEAD, 0xE8                    ; data word 0's first 8 cells (stream word 0's low byte)
@@ -385,11 +389,12 @@ hunt:                          ; find a command sync: positive 1.5 bits, then ne
     MOVHI r2, 0x4000
     ADD   r1, r2
     SETT  r1
+hunt_start:
     WAITP RXM, RXAM
     RDTIME r2
     JNZ   hunt
     MOV   r1, r2
-    ADDI  r1, 5 * B // 2
+    ADDI  r1, 7 * B // 4 + 4    ; 1.5 us nominal, plus crossing and WAITP uncertainty
     SETT  r1
     WAITP RXM, RXBM            ; the mid-sync crossing
     RDTIME r1
@@ -408,10 +413,10 @@ cmd_go:
     ADDT  NX1                  ; a data word would be in its sync's first half now
     WAITT
     GETP  r1
+    TSTI  r1, RXM
+    JZ    c_quiet              ; quiet: nothing follows
     TSTI  r1, RXAM
     JNZ   c_pos                ; positive: a command follows at once
-    TSTI  r1, RXBM
-    JZ    c_quiet              ; quiet: nothing follows
     ADDT  NX2
     WAITP RXM, RXAM            ; a data word's mid-sync crossing
     RDTIME r1
@@ -471,6 +476,31 @@ c_bad:                         ; something that is not a word followed the comma
     JNZ   hunt
     JMP   merr
 c_quiet:                       ; no data word followed: answer the command
+    MOV   r1, r0
+    SHR   r1, 21
+    TSTI  r1, 1
+    JNZ   c_dispatch           ; transmit and mode commands still need the full decode
+    MOV   r1, r0
+    SHL   r1, 12
+    SHR   r1, 22
+    CMPI  r1, 0x155
+    JZ    c_dispatch
+    CMPI  r1, 0x2AA
+    JZ    c_dispatch
+    SHR   r0, 22               ; an ordinary receive is incomplete if its first word is missing
+    CMPI  r0, ADDRC
+    JZ    c_own_missing
+    CMPI  r0, 0x2AA
+    JNZ   hunt_soon
+    MOVI  r2, 3                ; broadcast and message error
+    JMP   c_missing
+c_own_missing:
+    MOVI  r2, 2                ; message error
+c_missing:
+    MOVI  r1, 0
+    STT   r2, r1, STV
+    JMP   hunt_soon
+c_dispatch:
     LDLC  1                    ; (only so that escert keeps this path apart from the one
                                ; above, which calls the same routines with samples queued)
     CALL  deca
@@ -487,9 +517,8 @@ c_quiet:                       ; no data word followed: answer the command
     JMP   hunt
 
 rx_store:                      ; r0 = a valid data word, sh = where it goes
+    LDT   r3, r2, ENDP         ; getdata returned r2 = 0 on success
     STSH  r2
-    MOVI  r3, 0
-    LDT   r3, r3, ENDP
     CMP   r2, r3
     JZ    merr                 ; more words than the count
     STT   r0, r2, 0
@@ -498,10 +527,10 @@ rx_store:                      ; r0 = a valid data word, sh = where it goes
     ADDT  NX1
     WAITT
     GETP  r1
+    TSTI  r1, RXM
+    JZ    rx_quiet             ; quiet: the message has ended
     TSTI  r1, RXAM
     JNZ   merr                 ; a command where a data word or the gap should be
-    TSTI  r1, RXBM
-    JZ    rx_quiet             ; quiet: the message has ended
     ADDT  NX2
     WAITP RXM, RXAM
     RDTIME r1
@@ -512,27 +541,23 @@ rx_store:                      ; r0 = a valid data word, sh = where it goes
     JNZ   merr
     JMP   rx_store
 rx_quiet:                      ; the message has ended
-    STSH  r2
-    MOVI  r1, 0
-    LDT   r3, r1, ENDP
-    CMP   r2, r3
+    CMP   r2, r3               ; rx_store kept the producer and end pointers
     JNZ   merr                 ; fewer words than the count
+    MOVI  r1, 0
     LDT   r3, r1, OUTV
     TSTI  r3, 2
     JNZ   rx_ans               ; an illegal mode code: the data is not used
-    LDT   r0, r1, MSGW         ; hand the message to the host context
-    SHR   r0, 16
-    ADDI  r0, 1
-    SHL   r0, 16
-    LDT   r2, r1, RXN
-    SHL   r2, 8
-    OR    r0, r2
-    LDT   r2, r1, RXSEL
-    OR    r0, r2
+    LDT   r0, r1, RXPUB        ; publish only after all words pass validation
     STT   r0, r1, MSGW
-    MOVI  r3, RXB0 ^ RXB1
-    XOR   r2, r3
+    LDT   r2, r1, RXSEL
+    MOVI  r0, RXB0 ^ RXB1
+    XOR   r2, r0
     STT   r2, r1, RXSEL        ; the next message goes into the other buffer
+    STT   r3, r1, STV
+    TSTI  r3, 1
+    JNZ   hunt_soon            ; broadcast, with no reply to wait for
+    MOVI  r2, 0
+    JMP   answer_n
 rx_ans:
     MOVI  r2, 0
 answer_upd:                    ; the status this message leaves; r2 = N data words
@@ -541,7 +566,7 @@ answer_upd:                    ; the status this message leaves; r2 = N data wor
     STT   r0, r1, STV
     LDT   r0, r1, BCF
     CMPI  r0, 0
-    JNZ   hunt                 ; broadcast: no status word
+    JNZ   hunt_soon            ; broadcast: no status word
 answer_n:                      ; status and r2 data words, RESP_US after the last word
     ADDT  RESP
     MOVI  r1, 0
@@ -564,14 +589,16 @@ merr:                          ; message error: no status word (4.4.3.6)
     LDT   r0, r1, BCF
     ADDI  r0, 2
     STT   r0, r1, STV
-    JMP   hunt
+hunt_soon:
+    ADDT  0xFFFFFF             ; tmr is still near the word that just ended
+    JMP   hunt_start
 
 ; Decode the command word in CMDW, in three parts (so the first data word's samples can be
 ; queued in between). deca: Z = 0 if it is not for this RT; else Z = 1, r0 = the word,
 ; r2 = the first three bits of its count / mode code field (decb adds the last two),
 ; r3 = 1 for a broadcast, and BCF. decb: r3 = the class,
 ; r2 = N; OUTV. rxbuf, for CL_RX: the buffer (the command word stored, sh = the first data
-; word's place, ENDP, RXN).
+; word's place, ENDP and the prepared host message notice).
 deca:
     MOVI  r1, 0
     LDT   r0, r1, CMDW
@@ -680,13 +707,20 @@ dc_none:
     RET
 rxbuf:                         ; r0 = the command word, r2 = N
     MOVI  r1, 0
-    STT   r2, r1, RXN
     LDT   r3, r1, RXSEL
     STT   r0, r3, 0            ; the command word, for the host
+    LDT   r0, r1, MSGW
+    SHR   r0, 16
+    ADDI  r0, 1
+    SHL   r0, 16
+    OR    r0, r3
     ADDI  r3, 1
     LDSH  r3
     ADD   r3, r2
     STT   r3, r1, ENDP
+    SHL   r2, 8
+    OR    r0, r2
+    STT   r0, r1, RXPUB
     RET
 
 ; Read one word: 36 samples of RXA, one every half bit from tmr (the sync check samples

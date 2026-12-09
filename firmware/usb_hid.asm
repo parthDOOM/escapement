@@ -3,7 +3,8 @@
 ;
 ; Board: 24 MHz clock (16 ticks per bit). D+ on pin 0, D- on pin 1, 27 ohm in series each,
 ; 1.5 kohm from D- to 3.3 V (a low-speed device). The line unit does NRZI, bit stuffing,
-; the CRCs, SYNC and EOP; this firmware handles packets.
+; the CRCs, SYNC and EOP; this firmware handles packets. Timing and packet framing follow
+; USB 2.0 rev. 2.0 (27 April 2000), 7.1.7, 7.1.9, 7.1.11, 7.1.13, 7.1.18 and 8.4.
 ;
 ; Context 0 is the device. Every reply leaves exactly TURN ticks after the end of the
 ; host's packet (TURN + 3 at the pins: 4.69 bit times, inside USB's 2 to 6.5), and escert
@@ -11,17 +12,27 @@
 ; be late is dropped (SEND) and the host's retry is answered. Context 1
 ; moves key reports from its mailbox into the tape: the host pushes a report as two words
 ; (bytes 0-3, bytes 4-7, little-endian) and they go out on the next IN to endpoint 1.
+; The device uses paired issue to validate framing before queuing that reply.
 ;
 ; VID:PID 1209:0001 is the pid.codes test ID: it is not unique and must not be used
 ; outside test environments.
 
 .default CTX, 0
 .default FEED, 1
+.assert FEED != (CTX ^ 2), USB receive needs the device context's paired slot
+.pair CTX
 .default DP, 0
 .default DM, 1
 .default CLK_KHZ, 24000
 .assert CLK_KHZ == 24000, USB low speed needs 16 ticks a bit at exactly 24 MHz (D-37)
 .default P, 16                    ; ticks per bit
+.equ USB_PINS, (1 << DP) | (1 << DM)
+.equ J_LEVEL, 1 << DM
+.equ RX_OK, 0x1000                ; RECV, cause OK, in the high half of GETL's status
+.equ RX_SE0, 0x1400               ; RECV, cause SE0
+.equ RESET_MIN, 61                ; more than 2.5 us of SE0 (7.1.7.5) at 24 MHz
+.equ DATA_CRC, 0x800D             ; residual after a valid USB DATA field and its CRC-16
+.equ DRIBBLE_CRC, 0x001A          ; DATA_CRC shifted once with one more 1 (the repeated bit)
 .equ TURN, 4 * P + 8              ; reply time after the end of the host's packet, ticks
 .equ ACKWAIT, 160 * P             ; our longest packet, the gap and the host's ACK
 .equ DATAWAIT, 140 * P            ; the gap and an 8-byte DATA stage
@@ -65,7 +76,8 @@
 
 .tape K, (1 << 28) | (12 << 8) | RXB, (3 << 28) | CFG16, (3 << 28) | CFG5
 .tape K + 3, (2 << 28) | (1 << 16) | (11 << 8) | TOK, 0x5A << 16, 0xD2 << 16, 0x1E << 16
-.tape K + 7, C_DATA1 | (64 << 8), 0xB08000, TOG, 0x1058800D, C_REP0
+.tape K + 7, C_DATA1 | (64 << 8), 0xB08000, TOG, ((RX_OK + 88) << 16) | DATA_CRC, C_REP0
+.tape K + 12, ((RX_OK + 89) << 16) | DRIBBLE_CRC
 .equ K_RECV, K
 .equ K_CFG16, K + 1
 .equ K_CFG5, K + 2
@@ -78,6 +90,7 @@
 .equ K_TOG, K + 9
 .equ K_SETUPOK, K + 10            ; status of a good 8-byte DATA stage: 88 bits, residual 0x800D
 .equ K_REP0, K + 11
+.equ K_SETUPDR, K + 12
 
 .tape ZERO, 0
 .tape ONE, 1
@@ -116,7 +129,9 @@ pend:
     STT   r1, r3, TOK
     LDT   r2, r3, K_CFG5
     LINE  r2                      ; the CRC-5 profile (the first CONFIG makes this context
-    LDT   r2, r3, K_CRCTOK        ; the line unit's owner: D+ and D- are its own, released)
+    ADDT  FAR                     ; the line unit's owner: D+ and D- are its own, released)
+    GETL  r2                      ; paired issue can reach CRC before CONFIG has finished
+    LDT   r2, r3, K_CRCTOK
     LINE  r2                      ; the token CRC-5 by the line unit, in the order it is sent
     ADDT  FAR
     GETL  r2                      ; r2[4:0] = the CRC-5 field
@@ -138,10 +153,27 @@ next:
     ADDT  FAR
     GETL  r1                      ; a packet ended; tmr = its end tick
     JNZ   next                    ; (a timeout: keep waiting)
+    WAITP USB_PINS, J_LEVEL       ; tmr is already reached: check that SE0 ended in J
+    JZ    packet_j
+bad_eop:
+    SHR   r1, 16
+    LDT   r0, r3, K_RECV
+    LINE  r0
+    JMP   reset_check
+packet_j:
+    SHR   r1, 16
     LDT   r2, r3, RXB
 fresh:                            ; r2 = the packet's first word, r1 = its status
     LDT   r0, r3, K_RECV
     LINE  r0                      ; armed at once for what follows
+    CMPI  r1, RX_OK + 24          ; 8.4.1: a token is exactly three bytes
+    JZ    token_ok
+    CMPI  r1, RX_OK + 25          ; 7.1.9.1: a final bit can be sampled twice (dribble)
+    JNZ   reset_check
+    SHL   r2, 8                   ; carry is the extra bit: a transition is not dribble
+    JNC   next
+    SHR   r2, 8
+token_ok:
     LDT   r0, r3, T_IN0
     XOR   r0, r2                  ; 0: an IN to endpoint 0
     JZ    in0
@@ -152,8 +184,9 @@ fresh:                            ; r2 = the packet's first word, r1 = its statu
     JZ    setup
     CMPI  r0, 0xE1 ^ 0x69         ; OUT to endpoint 0
     JZ    out0
-    SHR   r1, 16                  ; a bus reset is an SE0 of 2.5 us or more (60 ticks)
-    CMPI  r1, 0x1400 + 60         ; (RECV << 12 | SE0 << 9 | length)
+    JMP   next
+reset_check:
+    CMPI  r1, RX_SE0 + RESET_MIN
     JC    next
     CMPI  r1, 0x1500
     JC    busreset
@@ -203,12 +236,29 @@ acked:
     ADDT  ACKWAIT
     GETL  r1
     JNZ   not_acked               ; no answer: the host will repeat the IN
+    WAITP USB_PINS, J_LEVEL
+    JNZ   bad_eop
+    SHR   r1, 16
     LDT   r2, r3, RXB
+    CMPI  r1, RX_OK + 10
+    JNC   fresh                  ; a new token or a reset can come instead of the ACK
+    CMPI  r1, RX_OK + 8           ; 8.4.5: a handshake is one byte, then EOP
+    JNZ   ack_dribble
     CMPI  r2, 0xD2                ; ACK
-    JNZ   fresh                   ; anything else is the host's next packet: answer it
+    JNZ   rearm_no_ack
+    JMP   ack_ok
+ack_dribble:
+    CMPI  r1, RX_OK + 9
+    JNZ   rearm_no_ack
+    CMPI  r2, 0x1D2              ; only a repeated last bit may follow an ACK
+    JNZ   rearm_no_ack
+ack_ok:
     LDT   r2, r3, K_RECV
     LINE  r2                      ; armed at once for that next packet (Z stays 1)
     RET
+rearm_no_ack:
+    LDT   r2, r3, K_RECV
+    LINE  r2
 not_acked:
     MOVI  r2, 1                   ; Z = 0
     RET
@@ -227,9 +277,20 @@ setup:
     ADDT  DATAWAIT
     GETL  r1                      ; the DATA0 stage
     JNZ   next
+    WAITP USB_PINS, J_LEVEL
+    JNZ   bad_eop
     LDT   r2, r3, K_SETUPOK
     CMP   r1, r2
+    JZ    setup_pid
+    LDT   r2, r3, K_SETUPDR
+    CMP   r1, r2
     JNZ   arm                     ; corrupt: no handshake, the host repeats the SETUP
+setup_pid:
+    LDT   r0, r3, RXB
+    MOVI  r2, 0xFF
+    AND   r0, r2
+    CMPI  r0, PID_DATA0            ; 8.5.3: the SETUP data packet has PID DATA0
+    JNZ   arm
     CALL  ack
     LDT   r0, r3, RXB             ; PID | bmRequestType << 8 | bRequest << 16 | wValue.lo << 24
     LDT   r1, r3, RXB + 1         ; wValue.hi | wIndex << 8 | wLength.lo << 24
@@ -313,10 +374,35 @@ out0:
     ADDT  DATAWAIT
     GETL  r1                      ; the DATA stage
     JNZ   next
+    WAITP USB_PINS, J_LEVEL
+    JNZ   bad_eop
+    MOV   r2, r1
+    SHR   r2, 16
+    CMPI  r2, RX_OK + 24           ; PID, zero to eight payload bytes, then CRC-16
+    JC    arm
+    CMPI  r2, RX_OK + 90
+    JNC   arm
     SHL   r1, 16
     SHR   r1, 16
-    CMPI  r1, 0x800D              ; CRC-16 residual
+    TSTI  r2, 6                    ; at most one trailing bit, checked via the CRC residue
     JNZ   arm
+    TSTI  r2, 1
+    JZ    out_whole
+    CMPI  r1, DRIBBLE_CRC
+    JZ    out_pid
+    JMP   arm
+out_whole:
+    CMPI  r1, DATA_CRC
+    JNZ   arm
+out_pid:
+    LDT   r0, r3, RXB
+    MOVI  r2, 0xFF
+    AND   r0, r2
+    CMPI  r0, PID_DATA0
+    JZ    out_ack
+    CMPI  r0, PID_DATA1
+    JNZ   arm
+out_ack:
     CALL  ack                     ; status stages and LED reports are acknowledged
     JMP   next
 

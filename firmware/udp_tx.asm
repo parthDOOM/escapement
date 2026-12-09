@@ -13,6 +13,8 @@
 ; Host (POP): the payload's length in bytes (0..916), then its bytes as little-endian
 ; words (byte 0 in [7:0]), zero after the last byte. Host (PUSH): the line unit's status
 ; once the frame is on the wire (job SEND, cause 0).
+; As in eth_tx, link pulses continue through pauses in either mailbox, and each
+; transmission leaves a MAC interpacket gap (IEEE Std 802.3-2012, Table 4-2 and 14.2.1.1).
 
 .default CTX, 0
 .default TDP, 0
@@ -32,8 +34,9 @@
 .default FB, 0x00                           ; frame buffer: up to 240 words
 .assert FB + 240 <= TB, the frame buffer (240 words) ends before the configurations
 .equ GAP, CLK_KHZ * 16                      ; 16 ms between link pulses
+.equ IPG, 96 * (CLK_KHZ // 10000)
 .equ LEAD, 64
-.equ POLLS, (GAP - 400) // 12
+.equ POLLS, (GAP - 100) // 12
 .equ W0P, TDP | (TDN << 3) | (1 << 9) | (1 << 11) | (1 << 16) | (1 << 20)
 .equ W0F, TDP | (TDN << 3) | (1 << 9) | (1 << 11) | (3 << 16) | (1 << 20) | (0x55 << 24)
 .equ W1E, 2
@@ -72,19 +75,13 @@ main:
     LINE  r0                 ; CONFIG: link pulses, this context owns the line unit
     ADDT  0xFFFFFF
     GETL  r1
-    ADDT  LEAD
-pulse:
-    MOVI  r2, 0
-    SEND  r2                 ; a link pulse at tmr
-    ADDT  0xFFFFFF
-    GETL  r1
-    ADDT  GAP - 4
-    LDLC  POLLS
+    CALL  pulse
 poll:
     RXREADY
     JNZ   frame
     DJNZ  poll
-    JMP   pulse
+    CALL  pulse
+    JMP   poll
 
 frame:
     POP   r1                 ; payload bytes
@@ -106,7 +103,7 @@ frame:
 store:
     CMP   r0, r1
     JNC   last               ; r0 >= the last word (= when the length is in range)
-    POP   r2
+    CALL  word
     LDSH  r2
     SHL   r2, 16
     OR    r2, r3
@@ -160,6 +157,8 @@ long:
     MOVI  r0, CFGF
     MOVHI r0, 0x3000
     LINE  r0                 ; CONFIG: frames
+    RDTIME r0                ; the host could have taken any time supplying words
+    SETT  r0
     ADDT  0xFFFFFF
     GETL  r2
     SHL   r1, 3              ; bits
@@ -174,15 +173,58 @@ long:
     OR    r0, r1
     ADDT  LEAD
     SEND  r0                 ; the datagram at tmr
+frame_done:
     ADDT  0xFFFFFF
     GETL  r1                 ; tmr = its end (TP_IDL done, pins released)
-    PUSH  r1
+    JNZ   frame_done
+    ADDT  IPG
+    WAITT
     MOVI  r0, CFGP
     MOVHI r0, 0x3000
     LINE  r0                 ; back to link pulses
     ADDT  0xFFFFFF
     GETL  r2
-    ADDT  GAP
-    JMP   pulse
+    LDLC  POLLS
+report:
+    TXREADY
+    JNZ   push
+    DJNZ  report
+    CALL  pulse
+    JMP   report
+push:
+    PUSH  r1
+    JMP   poll
+
+word:
+    RXREADY
+    JNZ   pop
+    DJNZ  word
+    RDTIME r2
+    SETT  r2
+    ADDT  LEAD
+    MOVI  r2, 0
+    SEND  r2
+word_pulse_done:
+    ADDT  0xFFFFFF
+    GETL  r2
+    JNZ   word_pulse_done
+    LDLC  POLLS
+    JMP   word
+pop:
+    POP   r2
+    RET
+
+pulse:
+    RDTIME r2
+    SETT  r2
+    ADDT  LEAD
+    MOVI  r2, 0
+    SEND  r2
+pulse_done:
+    ADDT  0xFFFFFF
+    GETL  r2
+    JNZ   pulse_done
+    LDLC  POLLS
+    RET
 refuse:
     HALT                     ; a payload over 916: nothing is sent, the host sees the context halted

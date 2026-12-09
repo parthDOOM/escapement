@@ -26,6 +26,7 @@ input (4.4.1.1 word validation, 4.4.1.2 continuity, 4.4.3.3 invalid command, 4.4
 invalid data): {"parity": i} inverts word i's parity bit; {"manchester": (i, k)} sends
 bit k of word i (0 = first data bit, 16 = parity) with no mid-bit transition (both
 halves at the bit's first-half level); {"sync": i} sends word i with the other sync;
+{"first_sync_extra_ns": ns} moves the first word's turn-on earlier by ns;
 {"gap_us": (i, us)} idles the bus for `us` before word i; {"truncate": n} sends only the
 first n words. Each fault also takes a list (of ints or of tuples). A message of other
 words from another terminal (say RT B's status and data in an RT to RT transfer,
@@ -62,8 +63,8 @@ What the model checks about the RT's transmission (TXA/TXB), each failure a stri
     bit of the BC's last word (as it is on the RX pins: the distorted, rounded tick; the
     ideal one if that bit was sent with no mid-bit crossing) to the mid-sync zero
     crossing of the RT's status word. A transmission whose mid-sync crossing comes more
-    than 14.0 us after it (the no-response time-out, 4.3.3.9) is no response: the
-    message's response is None and the transmission is an unasked one (below).
+    than the controller's no-response time-out is an unasked one. Section 4.3.3.9
+    sets the minimum time-out, 14.0 us. The controller uses that minimum by default.
   * Status and data contiguous (4.3.3.6.2, 4.3.3.6.5): one transmission, no gap; a second
     transmission inside the same window (before the next BC message) is flagged and its
     words are still added to the response's data. The first word must be a valid word
@@ -78,13 +79,18 @@ time with both equal of at most max_dead_ns (default 50 ns) between opposite lev
 a zero crossing at its middle; one between equal levels is a dropout (a violation);
 a longer one ends the transmission.
 
-What the model does NOT decide: what the RT should answer (status bits, broadcast with
-no status 4.3.3.6.7, illegal commands 4.4.3.4, the status suppressed after invalid data
-4.4.3.6, superseding commands 4.4.3.2). Tests do that from the results:
+The model checks the reserved status bits. Supply rt_address to check the address field.
+With check_bc_gap=True it also checks the controller's 4 us intermessage gap (4.3.3.7)
+from the previous last parity crossing, including a reply, to the next command mid-sync.
+
+The tests decide the expected application response, including a silent broadcast
+(4.3.3.6.7), illegal commands (4.4.3.4), status suppression after invalid data
+(4.4.3.6), and superseding commands (4.4.3.2), from these results:
   responses[i]  None if the RT sent nothing within the no-response time-out after
                 message i, else {"status": int, "data": [int, ...], "response_us": float,
-                "status_ok": bool}; status_ok = the status word passed word validation
-                with a command/status sync.
+                "status_ok": bool}; status_ok = the word passed validation, with a
+                command/status sync, zero reserved bits and the configured address
+                if supplied.
   words_rt      every word the RT sent: {"tick", "sync" ("cmd", "data" or None),
                 "value", "parity_ok", "manchester_ok", "complete", "valid"}; tick is the
                 word's mid-sync zero crossing (a float: a dead-time crossing is a half
@@ -106,6 +112,7 @@ HALF_NS = 500.0            # half a bit time at 1.0 Mbit/s (4.3.3.3)
 OUT_TOL_NS = 25.0          # 4.5.2.1.1.2
 RATE_PPM = 1000.0          # 4.3.3.3
 RESP_MIN_US, RESP_MAX_US, NO_RESP_US = 4.0, 12.0, 14.0   # 4.3.3.8, 4.3.3.9
+MIN_BC_GAP_US = 4.0        # 4.3.3.7
 MAX_TX_US = 800.0          # 4.4.1.3
 
 
@@ -268,12 +275,19 @@ class Decoder:
 
 class Bc1553(Device):
     def __init__(self, txa=0, txb=1, rxa=4, rxb=5, tick_ns=25.0, messages=(), echo=True,
-                 distortion_ns=0.0, rate_ppm=0.0, seed=1, max_dead_ns=50.0):
+                 distortion_ns=0.0, rate_ppm=0.0, seed=1, max_dead_ns=50.0, *,
+                 no_response_us=NO_RESP_US, check_bc_gap=False, rt_address=None):
         if not 0 <= distortion_ns < 250:
             raise ValueError("distortion_ns must be in [0, 250)")
+        if not math.isfinite(no_response_us) or no_response_us < NO_RESP_US:
+            raise ValueError("no_response_us must be at least 14 us")
+        if rt_address is not None and not 0 <= rt_address < 31:
+            raise ValueError("rt_address must be in [0, 31)")
         self.txa, self.txb, self.rxa, self.rxb = txa, txb, rxa, rxb
         self.tick_ns, self.echo = tick_ns, echo
         self.us = 1000.0 / tick_ns                 # ticks per microsecond
+        self.no_response_us = no_response_us
+        self.check_bc_gap, self.rt_address = check_bc_gap, rt_address
         self.messages = list(messages)
         self.violations: list[str] = []
         self.responses: list[dict | None] = [None] * len(self.messages)
@@ -295,6 +309,7 @@ class Bc1553(Device):
         self.edges: list[tuple[int, int]] = []
         self.bc_spans: list[tuple[int, int] | None] = []
         self.bc_ref: list[int | None] = []
+        self.bc_sync: list[int | None] = []
         for mi, msg in enumerate(self.messages):
             f = msg.get("faults") or {}
             words = list(msg["words"])
@@ -305,6 +320,7 @@ class Bc1553(Device):
             man = _as_list(f.get("manchester"))
             gaps = dict(_as_list(f.get("gap_us")))
             t, prev, first, ref, e = msg["at_us"] * 1000.0, 0, None, None, 0.0
+            sync = None
             for i, (kind, val) in enumerate(words):
                 if kind not in ("cmd", "status", "data") or not 0 <= val <= 0xFFFF:
                     raise ValueError(f"message {mi} word {i}: bad word {(kind, val)}")
@@ -323,7 +339,11 @@ class Bc1553(Device):
                             e = rng.uniform(max(-d, e - d), min(d, e + d))
                         else:                        # turn-on: undistorted, walk restarts
                             e = 0.0
+                        if first is None:
+                            ns -= f.get("first_sync_extra_ns", 0)
                         et = tick(ns + (e if prev else 0.0))
+                        if i == 0 and h == 3 and kind == "cmd":
+                            sync = et
                         if h == 39:
                             ref = et
                         if first is None:
@@ -335,6 +355,7 @@ class Bc1553(Device):
                 self.edges.append((tick(t), 0))
             self.bc_spans.append((first, tick(t)) if first is not None else None)
             self.bc_ref.append(ref if first is not None else None)
+            self.bc_sync.append(sync)
         for a, b in zip(self.edges, self.edges[1:]):
             if b[0] < a[0]:
                 raise ValueError(f"BC messages overlap or are out of order at tick {b[0]}")
@@ -369,7 +390,23 @@ class Bc1553(Device):
     def finish(self):
         """Close a transmission still open at the end of the run."""
         if self.dec.seg is not None:
+            if self.dec.off is None:
+                self._v("RT transmitter still active at end of capture")
             self.dec.close(self.dec.off if self.dec.off is not None else self._last_t)
+        if self.check_bc_gap:
+            self._check_controller_gaps()
+
+    def _check_controller_gaps(self):
+        previous = None
+        for i, (sync, parity) in enumerate(zip(self.bc_sync, self.bc_ref)):
+            if parity is None:
+                continue
+            if sync is not None and previous is not None:
+                gap = (sync - previous) / self.us
+                if gap < MIN_BC_GAP_US - 1e-9:
+                    self._v(f"BC message {i}: intermessage gap {gap:.3f} us below 4 us (4.3.3.7)")
+            reply = self._resp_seg.get(i)
+            previous = reply.runs[-1][1] if reply and reply.words[-1]["valid"] else parity
 
     # ---- attribution ------------------------------------------------------------------
     def _v(self, msg):
@@ -383,7 +420,7 @@ class Bc1553(Device):
         self.words_rt.extend(s.words)
         m = s.words[0]["tick"]                       # mid-sync crossing of the first word
         for i, sp in enumerate(self.bc_spans):
-            if sp and s.start <= sp[1] and s.end > sp[0]:
+            if sp and s.start < sp[1] and s.end > sp[0]:
                 col = f", both driving for {s.collide} ticks" if s.collide else ""
                 self._v(f"t={s.start}: RT transmitted during BC message {i} (ticks "
                         f"{sp[0]}-{sp[1]}){col}: an RT transmits only in response "
@@ -406,9 +443,9 @@ class Bc1553(Device):
                     f"data words must be contiguous (4.3.3.6.2)")
             self._data(self.responses[i], s.words)
             return
-        if rt_us > NO_RESP_US + 1e-9 or m >= nxt:
+        if rt_us > self.no_response_us + 1e-9 or m >= nxt:
             self._v(f"t={s.start}: RT transmitted when not asked ({rt_us:.2f} us after "
-                    f"message {i}, past the {NO_RESP_US} us no-response time-out, 4.3.3.9)")
+                    f"message {i}, past the {self.no_response_us} us no-response time-out, 4.3.3.9)")
             return
         if not RESP_MIN_US - 1e-9 <= rt_us <= RESP_MAX_US + 1e-9:
             self._v(f"t={s.start}: response time {rt_us:.3f} us after message {i}, outside "
@@ -418,6 +455,15 @@ class Bc1553(Device):
         if st["sync"] != "cmd":
             self._v(f"t={st['tick']:.0f}: status word 0x{st['value']:04x} without the "
                     f"command/status sync (4.3.3.5.3.1)")
+        elif st["valid"]:
+            address = st["value"] >> 11
+            if self.rt_address is not None and address != self.rt_address:
+                self._v(f"t={st['tick']:.0f}: status address {address}, expected "
+                        f"{self.rt_address} (4.3.3.5.3.2)")
+                ok = False
+            if st["value"] & 0xE0:
+                self._v(f"t={st['tick']:.0f}: reserved status bits are set (4.3.3.5.3.6)")
+                ok = False
         r = {"status": st["value"], "data": [], "response_us": rt_us, "status_ok": ok}
         self._data(r, s.words[1:])
         self.responses[i] = r

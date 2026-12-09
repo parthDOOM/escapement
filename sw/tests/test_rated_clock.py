@@ -561,7 +561,7 @@ def _rated_wiegand_rx(khz):
 
 def _rated_usbpd(khz):
     """USB PD: a Source_Capabilities message (5 V 3 A), header, PDO and CRC read back."""
-    from escmodels.usbpd import UsbPdSink
+    from escmodels.usbpd import UsbPdBoard, UsbPdSink
     sink = UsbPdSink(0, 1e6 / khz)
     hdr, pdo = 0x11A1, 100 << 10 | 300
 
@@ -570,7 +570,7 @@ def _rated_usbpd(khz):
         got = [(x["header"], x["data"], x["crc_ok"], x["eop"]) for x in sink.messages]
         ok = got == [(hdr, [pdo], True, True)] and not sink.violations and h.received[0] == [1]
         return [] if ok else [f"usbpd {got} {sink.violations[:2]} {h.received}"]
-    return Board(sink, pullups=0), [(100, 0, hdr), (150, 0, pdo)], check
+    return UsbPdBoard(sink), [(100, 0, hdr), (150, 0, pdo)], check
 
 
 def _rated_sd_spi(khz):

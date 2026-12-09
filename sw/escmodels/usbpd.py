@@ -1,4 +1,4 @@
-"""USB Power Delivery receiver for the CC wire, at logic level (USB PD 3.x physical layer).
+"""USB Power Delivery receiver for CC at logic level (Release 3.3 v1.0, chapter 5).
 
 Written from the specification's description of the physical layer, not from any firmware:
 Biphase Mark Coding at 270 to 330 kbit/s (a transition at every bit boundary, one more in
@@ -6,7 +6,9 @@ the middle of a 1); a preamble of 64 alternating bits starting with 0; the SOP o
 Sync-1 Sync-1 Sync-1 Sync-2; the header and data objects as 4b5b symbols, each byte least
 significant first and each byte's low nibble first, every symbol least significant bit first;
 the CRC-32 of IEEE 802.3 over the header and data objects (computed here with zlib, the
-reference implementation); and EOP. The 4b5b table is Table 5.1 of the specification.
+reference implementation); and EOP. Table 5.2 gives the 4b5b codes. The ideal transmitter
+check uses Tables 5.9 and 5.10 and the midpoint crossing in Figure 5.12. The recording
+decoder tolerates skew from the analyser and the missing first edge of the preamble.
 """
 
 from __future__ import annotations
@@ -14,7 +16,13 @@ from __future__ import annotations
 import struct
 import zlib
 
-from .board import Device
+from .board import Board, Device
+
+MIN_RATE, MAX_RATE = 270, 330              # kbit/s, Table 5.9
+MAX_DRIFT = 0.0025                         # relative to the last 32 preamble bits
+START_DRIVE_US, END_DRIVE_US = 1, 23
+MIN_HOLD_LOW_US, MIN_GAP_US = 1, 25
+PREAMBLE = [0, 1] * 32
 
 DATA_5B = {0b11110: 0x0, 0b01001: 0x1, 0b10100: 0x2, 0b10101: 0x3, 0b01010: 0x4,
            0b01011: 0x5, 0b01110: 0x6, 0b01111: 0x7, 0b10010: 0x8, 0b10011: 0x9,
@@ -42,17 +50,24 @@ class UsbPdSink(Device):
         self.other: dict[str, int] = {}             # real_line: SOP', SOP'', resets seen
         self.line_events = 0                         # real_line: bursts of under 20 edges
         self.levels: list[int] = []
+        self.driven: list[bool] = []
         self.messages: list[dict] = []
         self.violations: list[str] = []
+        self._last_end = None
 
-    def step(self, t, bus):
+    def step(self, t, bus, *, driven=None):
         self.levels.append((bus >> self.pin) & 1)
+        if driven is not None:
+            self.driven.append(driven)
         return 0, 0
 
     def _us(self, ticks):
         return ticks * self.tick / 1000.0
 
     def finish(self):
+        if self.driven:
+            self._finish_driven()
+            return
         lv = self.levels
         edges = [t for t in range(1, len(lv)) if lv[t] != lv[t - 1]]
         # messages are separated by idle time far longer than a bit (> 20 us)
@@ -67,13 +82,24 @@ class UsbPdSink(Device):
         for b in bursts:
             self._message(b)
 
+    def _finish_driven(self):
+        changes = [t for t, (a, b) in enumerate(zip([False] + self.driven, self.driven))
+                   if a != b]
+        if self.driven[-1]:
+            self.violations.append("CC driver still enabled at end of capture")
+            changes.append(len(self.driven))
+        for on, off in zip(changes[::2], changes[1::2]):
+            edges = [t for t in range(on + 1, off) if self.levels[t] != self.levels[t - 1]]
+            if self.levels[on] or not edges:
+                self.violations.append(f"t={on}: preamble must start low")
+                continue
+            self._message(edges, (on, off))
+
     def _bits(self, ivs):
-        if self.real_line:
-            half = lambda x: 0.8 <= x < 2.5
-            whole = lambda x: 2.5 <= x < 5.0
-        else:
-            half = lambda x: 1.4 <= x <= 1.95
-            whole = lambda x: 1e3 / 330 <= x <= 1e3 / 270
+        # These windows classify intervals. The ideal-output check measures the BMC
+        # midpoint and the 32-bit rate separately after decoding.
+        half = lambda x: 0.8 <= x < 2.5
+        whole = lambda x: 2.5 <= x < 5.0
         bits, i, uis = [], 0, []
         while i < len(ivs):
             if half(ivs[i]) and i + 1 < len(ivs) and half(ivs[i + 1]):
@@ -86,10 +112,8 @@ class UsbPdSink(Device):
                 i += 1
             else:
                 break                                   # the end: hold low, then idle
-        if i == len(ivs) and ivs:
-            # the last edge starts a bit with no edge in its middle or at its end (the line
-            # holds after it): a 0. (EOP ends with a 0; a frame that ended in a 1 would show
-            # its middle edge.)
+        if self.real_line and i == len(ivs) and ivs:
+            # A logic analyser can miss the trailing EOP edge at the idle crossing.
             bits.append(0)
         return bits, uis
 
@@ -104,10 +128,19 @@ class UsbPdSink(Device):
                 return k, ORDERED_SETS[four]
         return None, None
 
-    def _message(self, edges):
+    def _message(self, edges, drive=None):
         if self.real_line and len(edges) < 20:          # a CC level change, not a message
             self.line_events += 1
             return
+        if not self.real_line and self.levels[edges[0]]:
+            # A low idle hides the first transition. Bit 1 starts high and has a
+            # midpoint edge, so its two intervals give the length of the opening bit.
+            if len(edges) < 3 or not all(0.8 <= self._us(dt) < 2.5 for dt in (
+                edges[1] - edges[0], edges[2] - edges[1],
+            )):
+                self.violations.append("preamble must start with a low zero bit")
+                return
+            edges = [2 * edges[0] - edges[2]] + edges
         ivs = [self._us(b - a) for a, b in zip(edges, edges[1:])]
         if self.real_line and ivs:
             # a threshold offset on a slow CC edge moves every rising edge one way and every
@@ -126,9 +159,9 @@ class UsbPdSink(Device):
             start, kind = self._sets(bits)
             if start is not None:
                 break
-        if uis:
+        if self.real_line and uis:
             rate = 1e3 / (sum(uis) / len(uis))
-            if not 270 <= rate <= 330:
+            if not MIN_RATE <= rate <= MAX_RATE:
                 self.violations.append(f"bit rate {rate:.1f} kbit/s")
 
         def sym(k):
@@ -145,7 +178,7 @@ class UsbPdSink(Device):
         if self.real_line:
             if len(pre) < 32 or pre[-1] != 1 or any(a == b for a, b in zip(pre, pre[1:])):
                 self.violations.append(f"preamble of {len(pre)} bits: {pre[:8]}...")
-        elif pre != [k & 1 for k in range(64)]:
+        elif pre != PREAMBLE:
             self.violations.append(f"preamble of {len(pre)} bits: {pre[:8]}...")
         k = start + 20
 
@@ -173,6 +206,67 @@ class UsbPdSink(Device):
         self.messages.append({"header": header, "data": data, "crc": crc, "crc_ok": crc == want,
                               "eop": eop, "eop_end": k + 5, "bits": len(bits)})
         if not eop:
-            self.violations.append("no EOP")
+            self.violations.append("no EOP with a trailing edge")
+        elif not self.real_line and pre == PREAMBLE:
+            self._check_transmit(bits[:k + 5], edges, drive)
         if crc != want:
             self.violations.append(f"CRC {crc:08x}, want {want:08x}")
+
+    def _check_transmit(self, bits, edges, drive):
+        boundary = [edges[0]]
+        i = 0
+        bad_midpoint = False
+        for bit in bits:
+            end = edges[i + 1 + bit]
+            if bit:
+                fraction = (edges[i + 1] - edges[i]) / (end - edges[i])
+                bad_midpoint |= not 0.485 <= fraction <= 0.515
+            boundary.append(end)
+            i += 1 + bit
+        if bad_midpoint:
+            self.violations.append("BMC midpoint outside 48.5–51.5% of the bit")
+
+        spans = [b - a for a, b in zip(boundary, boundary[32:])]
+        rates = [32e3 / self._us(span) for span in spans]
+        ref_span = spans[32]                            # last 32 bits of the preamble
+        if any(rate < MIN_RATE - 1e-9 or rate > MAX_RATE + 1e-9 for rate in rates):
+            self.violations.append(f"bit rate {min(rates):.3f}–{max(rates):.3f} kbit/s")
+        if any(abs(ref_span - span) >= MAX_DRIFT * span for span in spans):
+            self.violations.append("bit rate drift reaches 0.25%")
+
+        start, end = boundary[0], boundary[-1]
+        if self._last_end is not None and self._us(start - self._last_end) < MIN_GAP_US:
+            self.violations.append("inter-frame gap below 25 us")
+        self._last_end = end
+        fall = end
+        if self.levels[end]:
+            if len(edges) != i + 2:
+                self.violations.append("expected a falling edge after the high EOP tail")
+                return
+            fall = edges[-1]
+            if abs((fall - end) - ref_span / 32) > 1:
+                self.violations.append("EOP high tail must last one bit")
+        elif len(edges) != i + 1:
+            self.violations.append("extra transitions after EOP")
+        if drive is not None:
+            on, off = drive
+            if abs(self._us(start - on)) > START_DRIVE_US:
+                self.violations.append("driver enabled more than 1 us from preamble start")
+            if self._us(off - fall) < MIN_HOLD_LOW_US:
+                self.violations.append("driver held low less than 1 us after EOP")
+            if self._us(off - end) > END_DRIVE_US:
+                self.violations.append("driver released more than 23 us after EOP")
+
+
+class UsbPdBoard(Board):
+    """Time the transmitter's CC level and output enable on the same tick."""
+
+    def __init__(self, sink: UsbPdSink, *devices: Device):
+        super().__init__(*devices, pullups=0)
+        self.sink = sink
+
+    def __call__(self, t: int, uio_out: int, uio_oe: int) -> int:
+        level = super().__call__(t, uio_out, uio_oe)
+        if t >= 0:
+            self.sink.step(t, level, driven=bool(uio_oe & (1 << self.sink.pin)))
+        return level

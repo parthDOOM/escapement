@@ -42,9 +42,10 @@ class Run:
     """Run `script(host, run)` against the firmware. `reports` (8 bytes each) are pushed
     into context 1's mailbox as it has room, two words per report."""
 
-    def __init__(self, image, script, *, rate=None, gap=2, reports=(), limit=4_000_000):
-        self.host = UsbHost(rate=rate, gap=gap)
-        self.m = Machine(image, board=self.host)
+    def __init__(self, image, script, *, rate=None, gap=2, eop_ticks=None, reports=(),
+                 limit=4_000_000, record=True):
+        self.host = UsbHost(rate=rate, gap=gap, eop_ticks=eop_ticks)
+        self.m = Machine(image, board=self.host, record=record)
         self.words = [int.from_bytes(r[i:i + 4], "little") for r in reports for i in (0, 4)]
         self.out: dict = {}
         self.host.start(lambda h: script(h, self))
@@ -78,9 +79,7 @@ def get_desc(kind: int, index: int = 0, lang: int = 0, length: int = 255) -> byt
 def keep_alive(h: UsbHost):
     """A low-speed keep-alive: an EOP (SE0 for two bit times, then J), after the gap."""
     yield ("idle", 2 * h.p)
-    for u in range(2 * h.p):
-        h.drive[h._t + 1 + u] = SE0
-    yield ("idle", 3 * h.p + 1)
+    yield ("send", [SE0, SE0, usb.J])
 
 
 def pulse(h: UsbHost, state: str, ticks: int, after: int):
@@ -157,8 +156,7 @@ def test_enumerates_with_exact_descriptors(image):
 
 @pytest.mark.parametrize("rate", [16 * 0.985, 16 * 1.015, 16 * 0.95, 16 * 1.05])
 def test_host_clock_offset(image, rate):
-    """USB allows 1.5%; the receiver resynchronises on every transition, so 5% works too.
-    The reply time stays exact: it counts from the end of the host's packet."""
+    """Stress beyond the host's ±500 ppm. The reply still counts from the actual EOP."""
     def script(h, r):
         yield from enumerate_device(h, r.out)
     check_descriptors(run(image, script, rate=rate).out)
@@ -166,13 +164,53 @@ def test_host_clock_offset(image, rate):
 
 @pytest.mark.parametrize("seed", range(4))
 def test_random_host_gaps(image, seed):
-    """Every host packet after a random gap of 2 (the minimum, USB 2.0 7.1.18.1) to 24 bit
-    times, the host's ACK after the device's data included."""
+    """Gaps of 2 to 24 bit times, including ACKs later than the host response limit."""
     rng = random.Random(seed)
 
     def script(h, r):
         yield from enumerate_device(h, r.out)
     check_descriptors(run(image, script, gap=lambda: rng.choice((2, 2, 2, 3, 5, 8, 24))).out)
+
+
+@pytest.mark.parametrize("rate", [16 / 1.0005, 16, 16 / 0.9995])
+@pytest.mark.parametrize("eop_ticks", [17, 30, 36])
+def test_minimum_gap_with_low_speed_eop_corners(image, rate, eop_ticks):
+    """USB 2.0 7.1.11, 7.1.13.2.1 and 7.1.18.1, at a 24 MHz tick."""
+    def script(h, r):
+        yield from bus_reset(h, 1000)
+        return (yield from control(h, 0, get_desc(1, length=18)))
+
+    observed = run(image, script, rate=rate, eop_ticks=eop_ticks)
+    assert observed.host.result[0:2] == bytes((18, 1))
+
+
+@pytest.mark.parametrize("extra, tail, reply", [([0] * 8, usb.J, None), ([0], usb.J, None),
+                                              ([], usb.K, None), ([1], usb.J, "NAK")])
+def test_in_token_ends_after_crc_or_one_dribbled_bit(image, extra, tail, reply):
+    def script(h, r):
+        yield from bus_reset(h, 1000)
+        yield ("send", usb.line(token("IN", 0, 0) + extra)[:-1] + [tail])
+        answer = yield from listen(h)
+        r.out["answer"] = answer.packet.name if answer else None
+        r.out["dev"] = yield from control(h, 0, get_desc(1, length=18))
+
+    observed = run(image, script)
+    assert observed.out["answer"] == reply
+    assert len(observed.out["dev"]) == 18
+
+
+@pytest.mark.parametrize("extra, after", [([0], "DATA1"), ([0] * 8, "DATA1"),
+                                          ([1], "DATA0")])
+def test_ack_ends_after_pid_or_one_dribbled_bit(image, extra, after):
+    def script(h, r):
+        yield from bus_reset(h, 1000)
+        yield from setup_txn(h, 0, get_desc(1, length=18))
+        first = yield from in_txn(h, 0, 0, ack=False)
+        yield from send(h, handshake("ACK") + extra, "ACK extended at EOP")
+        second = yield from in_txn(h, 0, 0, ack=False)
+        return first.packet.name, second.packet.name
+
+    assert run(image, script).host.result == ("DATA1", after)
 
 
 def test_keep_alives_between_every_transaction(image):
@@ -280,9 +318,7 @@ def test_corrupt_setup_data_gets_no_handshake(image):
 
 
 def test_corrupt_out_data_gets_no_handshake(image):
-    """A status stage or an LED report whose CRC is wrong is not acknowledged; the host
-    repeats it. (The DATA PID is not checked: the CRC does not cover it, and neither
-    stage means anything different under the other PID.)"""
+    """A status stage or an LED report with a bad CRC stays unacknowledged for retry."""
     def script(h, r):
         replies = []
         yield from setup_txn(h, ADDR, get_desc(3, 0))
@@ -306,6 +342,28 @@ def test_corrupt_out_data_gets_no_handshake(image):
     out = run(image, addressed(script)).out
     assert out["replies"] == [None, None, "ACK", None, "ACK"]
     assert out["zlp"].packet.name == "DATA1" and out["zlp"].packet.body == b"\0\0"
+
+
+@pytest.mark.parametrize("is_setup", [True, False])
+def test_data_pid_and_dribble_at_eop(image, is_setup):
+    """A bad PID spoils a good CRC. A stretched last bit preserves the packet (7.1.9.1)."""
+    def script(h, r):
+        yield from bus_reset(h, 1000)
+        kind = "SETUP" if is_setup else "OUT"
+        payload = get_desc(1, length=18) if is_setup else b""
+        good = usb.data_packet("DATA0" if is_setup else "DATA1", payload)
+        bad = usb.data_packet("DATA1", payload) if is_setup else corrupt(good, 15)
+        yield from send(h, token(kind, 0, 0), kind)
+        yield from send(h, bad, "bad DATA PID")
+        rejected = yield from listen(h)
+        yield from send(h, token(kind, 0, 0), kind)
+        wave = usb.line(good)
+        yield ("idle", h.p - 1)
+        yield ("send", wave[:-3] + [wave[-4]] + wave[-3:])
+        accepted = yield from listen(h)
+        return rejected, accepted.packet.name if accepted else None
+
+    assert run(image, script).host.result == (None, "ACK")
 
 
 def test_corrupt_and_foreign_tokens_get_no_answer(image):
@@ -478,23 +536,39 @@ def test_bus_reset_anywhere_returns_to_address_zero(image, where):
     check_descriptors(out)
 
 
+@pytest.mark.parametrize("ticks, kept", [(60, True), (61, False)])
+def test_reset_detection_straddles_two_and_a_half_microseconds(image, ticks, kept):
+    def script(h, r):
+        yield from bus_reset(h, 1000)
+        yield from control(h, 0, setup_bytes(0, 5, ADDR, 0, 0))
+        yield ("idle", 3000)
+        yield from bus_reset(h, ticks)
+        yield ("idle", 1000)
+        at_old = yield from in_txn(h, ADDR, 0)
+        at_zero = yield from in_txn(h, 0, 0)
+        return at_old is not None, at_zero is not None
+
+    assert run(image, script).host.result == (kept, not kept)
+
+
 def test_full_timing_enumeration(image):
-    """Real timing: 10 ms resets (USB 2.0 7.1.7.5), 2 ms SET_ADDRESS recovery (9.2.6.3),
+    """Hub resets and recovery of 10 ms (7.1.7.5), 2 ms SET_ADDRESS recovery (9.2.6.3),
     keep-alives every millisecond while idle (7.1.7.6), and the report polled every 10 ms."""
     ms = 24_000
 
     def idle_ms(h, n):
-        for _ in range(n):
+        start = h._t
+        for i in range(1, n + 1):
             yield from keep_alive(h)
-            yield ("idle", ms - 4 * h.p)
+            yield ("idle", start + i * ms - h._t)
 
     def script(h, r):
         yield from idle_ms(h, 2)
         yield from bus_reset(h, 10 * ms)
-        yield from idle_ms(h, 1)
+        yield from idle_ms(h, 10)
         r.out["dev64"] = yield from control(h, 0, get_desc(1, length=64))
         yield from bus_reset(h, 10 * ms)
-        yield from idle_ms(h, 1)
+        yield from idle_ms(h, 10)
         r.out["setaddr"] = yield from control(h, 0, setup_bytes(0, 5, ADDR, 0, 0))
         yield from idle_ms(h, 2)
         rest = {}
@@ -508,7 +582,7 @@ def test_full_timing_enumeration(image):
         r.out["ep1"] = reps
 
     out = run(image, script, reports=[bytes((2, 0, 0x0B, 0, 0, 0, 0, 0)), bytes(8)],
-              limit=2_000_000).out
+              limit=2_500_000, record=False).out
     check_descriptors(out)
     assert out["ep1"] == ["DATA0", "DATA1", "NAK", "NAK"]
 

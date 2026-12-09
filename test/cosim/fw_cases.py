@@ -10,6 +10,7 @@ from pathlib import Path
 from escmodels import (Board, CanBus, Device, DmxRx, HostScript, I2cController, I2cTarget,
                        JtagTap, OneWireDevice, Ps2Host, SpiTarget, SplitBoard, UartRx, UartTx,
                        Ws2812Decoder, crc8_maxim)
+from escmodels.eth import EthTxMonitor
 from escmodels.usb import UsbHost, bus_reset, control, in_txn, setup_bytes
 
 ROM = bytes([0x28, 0xAA, 0x01, 0x02, 0x03, 0x04, 0x05])
@@ -519,54 +520,24 @@ def case_spi_tx():
     return Board(tgt, host), host, check
 
 
-class _TdRecorder:
-    """TD+ and TD- (pins 0, 1) every tick, for the 10BASE-T case."""
-
-    def __init__(self):
-        self.lv = []
-
-    def step(self, t, bus):
-        self.lv.append(bus & 3)
-        return 0, 0
-
-    def errors(self):
-        return []
-
-
-def _td_frame(lv):
-    """The bytes of the 10BASE-T frame after the first link pulse: the second time the pins
-    leave idle (both high, released); a bit is two 2-tick cells, its value the second
-    cell's TD+."""
-    bits = []
-    starts = [k for k in range(1, len(lv)) if lv[k] in (1, 2) and lv[k - 1] == 3]
-    t = starts[1] if len(starts) > 1 else None
-    while (t is not None and t + 4 <= len(lv) and lv[t] in (1, 2) and lv[t + 2] in (1, 2)
-           and lv[t] != lv[t + 2]):
-        bits.append(lv[t + 2] & 1)
-        t += 4
-    return bytes(sum(bits[8 * i + j] << j for j in range(8)) for i in range(len(bits) // 8))
-
-
 def case_eth_tx():
     """v1.6: a 10BASE-T link pulse, then a frame from the host: preamble, SFD, frame and
     its FCS (checked against zlib's CRC-32) from one SEND, at 2 ticks a Manchester cell."""
-    import zlib
-    rec = _TdRecorder()
+    rec = EthTxMonitor()
     frame = bytes(range(60))
     words = [int.from_bytes(frame[i:i + 4], "little") for i in range(0, 60, 4)]
-    host = HostScript([(300 + 20 * i, 0, w) for i, w in enumerate([60] + words)], drain=[0], poll=400)
+    # RX polling and the link-pulse path add work between stores.
+    host = HostScript([(300 + 60 * i, 0, w) for i, w in enumerate([60] + words)], drain=[0], poll=400)
 
     def check(board, h):
-        data = _td_frame(rec.lv)
-        ok = (data[:8] == b"\x55" * 7 + b"\xd5" and data[8:68] == frame
-              and int.from_bytes(data[68:72], "little") == zlib.crc32(frame) and len(h.received[0]) == 1)
-        return ([] if ok else [f"eth {data[:12].hex()} {h.received}"]) + board.errors()
+        ok = rec.frames == [frame] and len(rec.link_pulses) == 1 and len(h.received[0]) == 1
+        return ([] if ok else [f"eth {rec.frames} {rec.link_pulses} {h.received}"]) + board.errors()
     return Board(rec, host), host, check
 
 
 def case_eth_rx():
     """v3: 10BASE-T frames into eth_rx.asm at 50 MHz through the cell decoder and the
-    both-edge pin sampler: a transmitter 100 ppm fast, each edge moved by up to 10 ns, so
+    both-edge pin sampler: a bit period 100 ppm long, each edge moved by up to 10 ns, so
     the falling-edge sample (pin_h) decides where many edges fall. Two good frames and one
     with a flipped bit; the host gets each byte for byte and the FCS verdicts. The 400-byte
     frame fails with one sample a tick (the pins at the falling edge taken as at the rising
@@ -661,8 +632,7 @@ def case_spi_sniff(quiet=2000):
 def case_udp_tx():
     """v1.6: a UDP datagram, headers and IPv4 checksum built on chip, padded to 60 bytes."""
     import struct
-    import zlib
-    rec = _TdRecorder()
+    rec = EthTxMonitor()
     pay = b"escapement says hi"
     ip = bytearray(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 28 + len(pay), 0, 0x4000, 64, 17, 0,
                                bytes([192, 168, 1, 100]), b"\xff" * 4))
@@ -677,10 +647,8 @@ def case_udp_tx():
     host = HostScript([(300 + 100 * i, 0, w) for i, w in enumerate(words)], drain=[0], poll=400)
 
     def check(board, h):
-        data = _td_frame(rec.lv)
-        ok = (len(frame) == 60 and data[:8] == b"\x55" * 7 + b"\xd5" and data[8:68] == frame
-              and int.from_bytes(data[68:72], "little") == zlib.crc32(frame) and len(h.received[0]) == 1)
-        return ([] if ok else [f"udp {data[8:20].hex()} {h.received}"]) + board.errors()
+        ok = rec.frames == [frame] and len(rec.link_pulses) == 1 and len(h.received[0]) == 1
+        return ([] if ok else [f"udp {rec.frames} {rec.link_pulses} {h.received}"]) + board.errors()
     return Board(rec, host), host, check
 
 
@@ -1012,19 +980,21 @@ def case_wiegand_rx():
 
 
 def case_usbpd():
-    """USB PD at 25 MHz: a Source_Capabilities message (header, one PDO, the CRC-32 the
-    chip computes) through the BMC sink model."""
-    from escmodels.usbpd import UsbPdSink
+    """USB PD at 25 MHz: a Source_Capabilities message and GoodCRC exercise both
+    trailing-edge polarities on the CC output."""
+    from escmodels.usbpd import UsbPdBoard, UsbPdSink
     sink = UsbPdSink(0, 40.0)
     hdr, pdo = 0x11A1, 100 << 10 | 300
-    host = HostScript([(100, 0, hdr), (150, 0, pdo)], drain=[0], poll=500)
+    ack = 0x07A1
+    host = HostScript([(100, 0, hdr), (150, 0, pdo), (250, 0, ack)], drain=[0], poll=500)
 
     def check(board, h):
         sink.finish()
         got = [(x["header"], x["data"], x["crc_ok"], x["eop"]) for x in sink.messages]
-        ok = got == [(hdr, [pdo], True, True)] and not sink.violations and h.received[0] == [1]
+        expected = [(hdr, [pdo], True, True), (ack, [], True, True)]
+        ok = got == expected and not sink.violations and h.received[0] == [1, 1]
         return ([] if ok else [f"usbpd {got} {sink.violations[:2]} {h.received}"]) + board.errors()
-    return Board(sink, host, pullups=0), host, check
+    return UsbPdBoard(sink, host), host, check
 
 
 def case_dcf77():
@@ -1046,16 +1016,15 @@ def case_dcf77():
 
 
 def case_sd_spi():
-    """The SD host at 25 MHz, 400 kHz SCK: start-up (CRC7 on every command), the OCR, one
-    block read with its CRC-16 checked, and SCK at 400 kHz at most until the card is ready."""
+    """SD initialization with CRC enabled, and a block read after maximum R1 latency."""
     from escmodels.sdcard import OCR_READY, SdCardSpi
-    sd = SdCardSpi(4, 5, 6, 7, tick_ns=40.0)
+    sd = SdCardSpi(4, 5, 6, 7, ncr=8, tick_ns=40.0)
 
     def check(board, h):
         r = h.received[0]
-        ok = r[:3] == [4 << 16, OCR_READY, 0] and not sd.violations
+        ok = r[:3] == [4 << 16, OCR_READY, 0] and sd.crc_on and not sd.violations
         return ([] if ok else [f"sd_spi {[hex(x) for x in r]} {sd.violations[:2]}"]) + board.errors()
-    host = HostScript([(1_000_000, 0, 0x1234)], drain=[0], poll=2500)
+    host = HostScript([(1000, 0, 0x1234)], drain=[0], poll=2500)
     return Board(sd, host), host, check
 
 
@@ -1413,7 +1382,8 @@ def case_mil1553_rt():
     model (a BC, the bus and the RT's transceiver), which checks every crossing the RT
     sends to 25 ns and its 4 to 12 us response. The host loads two transmit words; a
     receive command with two data words, a transmit command, a parity error in a data
-    word, then transmit status word (message error set) and a broadcast receive."""
+    word, then transmit status word (message error set). Commands at the minimum gap
+    follow a broadcast and an incomplete receive."""
     from escmodels import Bc1553
 
     def cmd(rt, tr, sa, wc):
@@ -1423,15 +1393,18 @@ def case_mil1553_rt():
             {"at_us": 380, "words": [("cmd", cmd(5, 0, 3, 2)), ("data", 1), ("data", 2)],
              "faults": {"parity": 2}},
             {"at_us": 480, "words": [("cmd", cmd(5, 1, 0, 2))]},
-            {"at_us": 560, "words": [("cmd", cmd(31, 0, 7, 1)), ("data", 0xCAFE)]}]
-    bc = Bc1553(tick_ns=20.0, messages=msgs)
+            {"at_us": 560, "words": [("cmd", cmd(31, 0, 7, 1)), ("data", 0xCAFE)]},
+            {"at_us": 602, "words": [("cmd", cmd(5, 1, 0, 2))]},
+            {"at_us": 675, "words": [("cmd", cmd(5, 0, 3, 1))]},
+            {"at_us": 697, "words": [("cmd", cmd(5, 1, 0, 2))]}]
+    bc = Bc1553(tick_ns=20.0, messages=msgs, check_bc_gap=True, rt_address=5)
     host = HostScript([(200, 1, 0x0100A55A), (3200, 1, 0x01010FF0)], drain=[1], poll=1400)
 
     def check(board, h):
         bc.finish()
         st = [None if r is None else (r["status"], r["data"], r["status_ok"]) for r in bc.responses]
         want = [(0x2800, [], True), (0x2800, [0xA55A, 0x0FF0], True), None,
-                (0x2C00, [], True), None]
+                (0x2C00, [], True), None, (0x2810, [], True), None, (0x2C00, [], True)]
         got_host = h.received[1]
         want_host = [2 << 16 | cmd(5, 0, 3, 2), 0x1234, 0xBEEF, 1 << 16 | cmd(31, 0, 7, 1), 0xCAFE]
         return (([] if st == want else [f"mil1553 responses {st}"])
@@ -1641,9 +1614,9 @@ FIRMWARE_CASES = {
     "lin_resp": ("lin_resp.asm", 60000, case_lin_resp),
     "em4100_tag": ("em4100_tag.asm", 140000, case_em4100),
     "wiegand_rx": ("wiegand_rx.asm", 115000, case_wiegand_rx),
-    "usbpd_tx": ("usbpd_tx.asm", 45000, case_usbpd),
+    "usbpd_tx": ("usbpd_tx.asm", 60000, case_usbpd),
     "dcf77_tx": ("dcf77_tx.asm", 625000, case_dcf77),
-    "sd_spi": ("sd_spi.asm", 1_700_000, case_sd_spi),
+    "sd_spi": ("sd_spi.asm", 720_000, case_sd_spi),
     "onewire_dev": ("onewire_dev.asm", 640_000, case_onewire_dev),
     "avr_isp": ("avr_isp.asm", 612_000, case_avr_isp),
     "qi_rx": ("qi_rx.asm", 940_000, case_qi_rx),
@@ -1658,7 +1631,7 @@ FIRMWARE_CASES = {
     "i2c_stream": ("i2c_burst.asm", 60_000, case_i2c_stream),
     "oled_pong": (OLED, 900_000, case_oled_pong),       # a page per context (escasm.paged)
     "oled_game": (OLED_GAME, 450_000, case_oled_game),
-    "mil1553_rt": ("mil1553_rt.asm", 36_000, case_mil1553_rt),   # held-out round
+    "mil1553_rt": ("mil1553_rt.asm", 38_000, case_mil1553_rt),   # held-out round
     "spdif_tx": ("spdif_tx.asm", 36_000, case_spdif_tx),
     "microwire_93c46": ("microwire_93c46.asm", 32_000, case_microwire_93c46),
     "dht22": ("dht22.asm", 90_000, case_dht22),

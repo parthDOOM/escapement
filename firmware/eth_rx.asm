@@ -1,8 +1,7 @@
-; 10BASE-T Ethernet receiver on the line unit: every frame on the wire, its frame
-; check sequence verified, handed to the host. RD+/RD- through a 10BASE-T transformer to a
+; 10BASE-T Ethernet capture on the line unit: a frame and its frame check sequence are
+; handed to the host. RD+/RD- through a 10BASE-T transformer to a
 ; line comparator biased so that the idle line reads 1 (TP_IDL's level, and link pulses),
-; its output on pin RXP. No pin is driven: eth_tx.asm in another context can share the
-; jack's transmit pair.
+; its output on pin RXP. The receive program leaves the jack's transmit pair free.
 ;
 ; The line unit does the bit work (19-LINE-UNIT, receive): the cell decoder takes each
 ; mid-bit edge (an edge at least S after the last one; a cell boundary comes sooner) and
@@ -10,20 +9,21 @@
 ; packet ends after 1.5 bit times with no mid-bit edge (TP_IDL); CRC-32 runs over the frame
 ; and its FCS, so a good frame leaves the residue 0xC704DD7B. At 50 MHz a bit is 5 ticks
 ; and its cell boundary falls between two ticks: with both-edge sampling (BOTH = 1) the
-; decoder counts half ticks and sees every edge to 10 ns. Measured on the simulator
-; (sw/tests/test_eth_rx.py, a transmitter 100 ppm off): with both edges every frame decodes
-; with each edge moved by up to 10 ns; with one sample a tick (BOTH = 0), only to 5 ns.
+; decoder counts half ticks. In the simulator (sw/tests/test_eth_rx.py), the test frames
+; decode with each edge moved by up to 10 ns with both-edge sampling. The single-edge
+; tests demonstrate up to 5 ns.
 ;
 ; Host (PUSH): per reception, a header word [31] FCS good, [30:28] cause (0 OK, 4 the
 ; buffer full), [13:0] bits received (frame and FCS: 8 per byte), then the received
-; words, byte 0 in [7:0], FCS included. The receiver is armed again once the words are
-; pushed: a frame that arrives before that is missed, never corrupted.
+; words, byte 0 in [7:0], FCS included. The receiver rearms after pushing the words.
+; A frame that starts during that drain can be missed or captured with a bad FCS.
 
 .default CTX, 0
 .default RXP, 2
 .default CLK_KHZ, 50000
 .default BOTH, 1
-.assert CLK_KHZ % 10000 == 0, 10BASE-T needs a whole number of ticks per bit (40 or 50 MHz)
+.assert (CLK_KHZ == 40000) | (CLK_KHZ == 50000), the receiver is rated at 40 or 50 MHz
+.assert (BOTH == 0) | (BOTH == 1), BOTH selects one or two samples per tick
 .equ PB, (CLK_KHZ // 10000) * (1 + BOTH)    ; a bit (100 ns): ticks, or half ticks with BOTH
 .equ SB, (3 * PB + 3) // 4                  ; mask point: 3/4 of a bit after the mid-bit edge
 .equ LIM, 28                                ; buffer limit: 28 x 32 bytes (896)

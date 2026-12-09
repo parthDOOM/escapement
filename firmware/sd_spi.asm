@@ -1,22 +1,25 @@
-; SD card host in SPI mode (SD Association, Physical Layer Simplified Specification, ch. 7):
+; SD card host in SPI mode (SD Physical Layer Simplified Specification v9.10, chapter 7):
 ; mode 0, MSB first, SCK at SCK_KHZ (400 kHz: the identification-mode limit) on pins SCK,
 ; MOSI, MISO (input) and CS_n. After power-up: 80 clocks with CS_n high, CMD0 (into SPI
-; mode), CMD8 (2.7-3.6 V, check pattern 0xAA echoed), ACMD41 with HCS until the card leaves
-; the idle state, CMD58 (the OCR). Then, per host request, CMD17: one 512-byte block, its
-; CRC-16 checked, the block in the tape.
+; mode), CMD8 (2.7-3.6 V, check pattern 0xAA echoed), CMD59 (enable CRC), ACMD41 with HCS
+; until the card leaves idle, and CMD58 (OCR). On each host request, CMD17 reads one
+; 512-byte block into the tape and checks its CRC-16.
 ;
 ; A command is 6 bytes: 0x40 | index, the 32-bit argument (most significant byte first),
 ; then CRC7 << 1 | 1. The chip computes CRC7 (x^7 + x^3 + 1) for every command, and the data
-; block's CRC-16 (x^16 + x^12 + x^5 + 1, initial 0). A response comes within 8 bytes of 0xFF
-; (Ncr); a data block after its start token 0xFE. Each command has CS_n low from one byte
-; before it to its response (CMD17: to the end of the block), then CS_n high for 8 clocks.
+; block's CRC-16 (x^16 + x^12 + x^5 + 1, initial 0). A response can follow eight bytes
+; of 0xFF (Ncr). A 0xFE read token has a timeout of at least 100 ms. CS_n stays low from
+; one byte before the command through its response (through the block for CMD17),
+; then goes high for 8 clocks.
 ;
 ; Chip to host (PUSH): after start-up, a status word, then (if good) the OCR; after each
-; block, a status word. Status: [7:0] 0 = good, 1 CMD0, 2 CMD8 (or its echo), 3 ACMD41 (the
-; card stayed idle), 4 CMD58, 5 CMD17, 6 no data token (or an error token), 7 a data CRC-16
-; error; [15:8] the response byte (or token) that failed; [31:16] ACMD41 attempts (start-up).
-; A start-up failure halts. Host to chip (POP): the CMD17 argument (a block number on
-; SDHC/SDXC, OCR bit 30 set; a byte address on SDSC). The block lands in tape words
+; block, a status word. Status codes in [7:0] are 0 for success, 1 for CMD0, 2 for CMD8
+; or its echo, 3 for CMD59 or the CMD55/ACMD41 loop, 4 for CMD58, 5 for CMD17, 6 for a
+; missing or error token, and 7 for a data CRC-16 error. On failure, [15:8] holds the
+; low byte of the offending value. On successful start-up, [31:16] holds the ACMD41
+; attempt count. A start-up failure halts.
+; Host to chip (POP): the CMD17 argument is a block number on SDHC/SDXC (OCR bit 30
+; set). On a CMD8-capable SDSC card it is a byte address. The block lands in tape words
 ; TB..TB+127, least significant byte first.
 
 .default CTX, 0
@@ -27,25 +30,29 @@
 .default CLK_KHZ, 25000
 .default SCK_KHZ, 400
 .default TB, 0x40                           ; tape: the block (128 words), then scratch
-.default TRIES, 1000                        ; ACMD41 attempts
 .equ SCK, 1 << SCK_PIN
 .equ MOSI, 1 << MOSI_PIN
 .equ CS, 1 << CS_PIN
 .equ H, (CLK_KHZ + 2 * SCK_KHZ - 1) // (2 * SCK_KHZ)
+; Each byte takes at least 16 half-periods. Consecutive ACMD41s are at least 18 bytes
+; apart, including both commands, both R1 bytes and the select/deselect clocks.
+.default TRIES, (1000 * CLK_KHZ) // (18 * 16 * H) + 2  ; more than 1 s by default
+.equ READ_POLLS, (100 * CLK_KHZ + 16 * H - 1) // (16 * H) + 1
 .equ LAT, 40                                ; the first event of a byte after its anchor
 .equ ARG, TB + 128                          ; the command argument
 .equ NEXT, TB + 129                         ; where docmd goes on to
 .equ TRY, TB + 130                          ; ACMD41 attempts, and other counts
 .equ CMDB, TB + 131                         ; the command's first byte
-.equ CT, TB + 132                           ; per step 1-6: the command index (CT + step)
-.equ AT, TB + 138                           ; per step: its argument (step 6: the host's)
-.equ FC, TB + 144                           ; per step: its failure code
-; steps: 1 CMD0, 2 CMD8, 3 CMD55, 4 ACMD41 (HCS), 5 CMD58, 6 CMD17
-.tape CT + 1, 0, 8, 55, 41, 58, 17
-.tape AT + 1, 0, 0x1AA, 0, 0x40000000, 0
-.tape FC + 1, 1, 2, 3, 3, 4, 5
+.equ CT, TB + 132                           ; per step 1-7: the command index (CT + step)
+.equ AT, TB + 139                           ; per step: its argument (step 6: the host's)
+.equ FC, TB + 146                           ; per step: its failure code
+; steps: 1 CMD0, 2 CMD8, 3 CMD55, 4 ACMD41 (HCS), 5 CMD58, 6 CMD17, 7 CMD59
+.tape CT + 1, 0, 8, 55, 41, 58, 17, 59
+.tape AT + 1, 0, 0x1AA, 0, 0x40000000, 0, 0, 1
+.tape FC + 1, 1, 2, 3, 3, 4, 5, 3
 .assert H >= 18, "the bit loop needs a half period of 18 ticks: escert finds a possible late edge at 17"
-.assert TB + 151 <= 256, "the tape area does not fit"
+.assert CLK_KHZ <= 800 * H, "SCK exceeds 400 kHz during initialization"
+.assert TB + 154 <= 256, "the tape area does not fit"
 
 .entry CTX, main
 .own   SCK_PIN, CTX
@@ -53,7 +60,7 @@
 .own   CS_PIN, CTX
 
 main:
-    ADDT  40
+    ADDT  CLK_KHZ + 40       ; 1 ms minimum startup delay before the first command
     EMIT  SCK|MOSI|CS, MOSI|CS, SCK|MOSI|CS    ; CS_n high, MOSI high, SCK low
     MOVI  r2, 10             ; 80 clocks with CS_n high (more than 74)
 pw:
@@ -75,20 +82,9 @@ n_cmd0:
 n_cmd8:
     CMPI  r0, 0x01
     JNZ   failn
-    MOVI  r2, 0
-    MOVI  r3, 4              ; the 4 bytes after R1: voltage accepted [11:8], pattern [7:0]
-r7:
-    SHL   r2, 8
-    MOVI  r0, 0xFF
-    CALL  xfer
-    OR    r2, r0
-    MOVI  r0, 1
-    SUB   r3, r0
-    JNZ   r7
-    SHL   r2, 20
-    SHR   r2, 20             ; 12 bits
-    MOV   r0, r2
-    CMPI  r2, 0x1AA
+    JMP   read_long
+n_cmd59:
+    CMPI  r0, 0x01
     JNZ   failn
     CALL  csoff
 ; ---- ACMD41 with HCS until R1 = 0x00, CMD55 before each
@@ -127,16 +123,28 @@ ready:
 n_cmd58:
     CMPI  r0, 0x00
     JNZ   failn
+read_long:                   ; the four bytes after R1, for R3 or R7
     MOVI  r2, 0
     MOVI  r3, 4
-r3b:
+long_byte:
     SHL   r2, 8
     MOVI  r0, 0xFF
     CALL  xfer
     OR    r2, r0
     MOVI  r0, 1
     SUB   r3, r0
-    JNZ   r3b                ; the OCR
+    JNZ   long_byte
+    CMPI  r1, 5
+    JZ    got_ocr
+    SHL   r2, 20
+    SHR   r2, 20             ; voltage and check pattern
+    MOV   r0, r2
+    CMPI  r2, 0x1AA
+    JNZ   failn
+    CALL  csoff
+    MOVI  r1, 7
+    JMP   docmd
+got_ocr:
     CALL  csoff
     MOVI  r3, 0
     LDT   r1, r3, TRY        ; good, with the ACMD41 attempts
@@ -153,7 +161,7 @@ block:
 n_cmd17:
     CMPI  r0, 0x00
     JNZ   failn
-    MOVI  r2, 2000           ; the start token within 2000 bytes
+    MOVI  r2, READ_POLLS     ; clock a full 100 ms before giving up on the start token
 tok:
     MOVI  r0, 0xFF
     CALL  xfer
@@ -272,7 +280,7 @@ ab:
     JNZ   ab
     MOV   r0, r1
     CALL  xfer               ; the CRC byte
-    MOVI  r2, 8              ; R1 within 8 bytes (Ncr)
+    MOVI  r2, 9              ; up to eight fill bytes followed by R1
 r1w:
     MOVI  r0, 0xFF
     CALL  xfer
@@ -294,6 +302,8 @@ r1got:
     JZ    n_acmd41
     CMPI  r1, 5
     JZ    n_cmd58
+    CMPI  r1, 7
+    JZ    n_cmd59
     JMP   n_cmd17
 
 ; ---- CRC7 (x^7 + x^3 + 1): shift lc bits of r0, from bit 31 down, through r1 (uses r2)

@@ -423,26 +423,31 @@ def frame_loop_program(rng):
 
 
 def test_many_counted_loops_fall_back_to_coarse_keys_within_the_state_limit(monkeypatch):
-    """Keeping loop counts past MAX_KEYS_PER_PC multiplies the states of a program with many
-    counted loops: eth_tx with its frame branch inverted (a firmware mutant) passed the
-    60,000-state limit that way, where coarse keys certify it; certify() then analyses again
-    with coarse keys. escert's later precision (constants every key holds, Z in the coarse
-    key) brought the long keys down to 17,143 states; the 3.4 soundness fixes (the receive tail,
-    GETI's edge, eth_tx's length checks) raise them to 44,396 and the coarse keys to 11,313,
-    so the limit is set to 20,000 here, between the two analyses, to keep the fallback
-    exercised on the same program."""
+    """The Ethernet loop fixture exceeds the test budget with full loop keys.
+
+    The coarse keys keep the analysis in budget and still certify the program.
+    """
     import escert
     src = (FW / "eth_tx.asm").read_text()
     assert src.count("    JNZ   frame\n") == 1
     image = assemble(src.replace("    JNZ   frame\n", "    JZ    frame\n"), base_dir=FW)
     real = escert.analyse
+    limit = 20_000
     monkeypatch.setattr(escert, "analyse", lambda im, k, max_states=60_000, keys_lc=None:
-                        real(im, k, max_states=20_000, keys_lc=keys_lc))
+                        real(im, k, max_states=limit, keys_lc=keys_lc))
     (first,) = [escert.analyse(image, k) for k, en in enumerate(image.ctx_enable) if en]
     assert [f.kind for f in first.findings] == ["UNBOUNDED"]
     (c,) = escert.certify(image)
-    assert c.status == "CHECKED" and c.states == 11313, str(c)
-    assert real(image, 0).states == 44396                  # the default limit: long keys
+    assert c.status == "CHECKED" and c.states < limit, str(c)
+    full = real(image, 0)
+    assert full.status == "CHECKED" and full.states > limit, str(full)
+
+
+@pytest.mark.parametrize("name", ["eth_tx", "udp_tx"])
+def test_ethernet_frame_and_link_pulse_sends_are_on_time(name):
+    (c,) = certify(assemble_file(FW / f"{name}.asm"))
+    assert c.status == "CHECKED" and c.replies_on_time and c.min_lead >= 13, str(c)
+    assert sorted(site.lead for site in c.sends.values()) == [13, 48, 48], str(c)
 
 
 LOOP_SEEDS = int(os.environ.get("ESCERT_LOOP_SEEDS", "60"))
@@ -517,15 +522,15 @@ def test_random_programs_checked_implies_no_admit_fault():
 def test_usb_hid_replies_are_certified_exact_and_on_time():
     """Every reply's deadline is the end of the host's packet + 72, on time on every path
     where the host keeps to USB timing; every GETL waiting on a reception starts waiting
-    well before the shortest packet the firmware answers (an IN token, 34 bit times at
-    the slowest legal host, about 536 ticks) could end."""
+    well before the shortest packet the firmware answers (eight SYNC and 24 token bits
+    at the host's +500 ppm limit, then a 670 ns EOP, at least 528 ticks) could end."""
     import test_usb_hid as T
     image = assemble_file(FW / "usb_hid.asm")
     c = certify(image)[0]
     assert c.status == "CHECKED" and c.replies_on_time, str(c)
     assert len(c.sends) == 3 and all(x.turn == (72, 72) for x in c.sends.values()), str(c)
     assert min(x.lead for x in c.sends.values()) >= 4
-    assert c.getls and max(c.getls.values()) < 536, str(c)
+    assert c.getls and max(c.getls.values()) < 528, str(c)
     # falsifiable: on the ISS, every SEND commits at least its certified lead early
     r = T.Run(image, lambda h, rr: T.enumerate_device(h, rr.out)).check()
     seen = {}

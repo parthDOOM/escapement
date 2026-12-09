@@ -1,31 +1,29 @@
-"""SD memory card in SPI mode, for testing a host (SD Association, Physical Layer Simplified
-Specification, chapter 7: SPI mode).
+"""SDHC card in SPI mode (SD Physical Layer Simplified Specification v9.10, chapter 7).
 
-Written from the specification, not from any firmware. Mode 0: MOSI is sampled on SCK's
-rising edge, MISO changes after the falling edge; MISO is released (high) while CS_n is high.
-A command is 6 bytes: 01 and the 6-bit index, the 32-bit argument, CRC7 << 1 | 1; this model
-checks the CRC7 of every command (stricter than a card, which in SPI mode checks it only for
-CMD0 and CMD8). Responses come Ncr bytes after the command (1..8). Implemented: CMD0 (idle,
-R1 0x01), CMD8 (R7: R1 and the echoed voltage and check pattern), CMD55 + ACMD41 (the card
-stays idle for `busy` attempts, then R1 0x00), CMD58 (R3: R1 and the OCR: power-up done,
-CCS, 2.7-3.6 V), CMD17 (R1 0x00, then Nac bytes of 0xFF, the start token 0xFE, 512 bytes and
-their CRC-16 most significant byte first; binascii.crc_hqx is the reference CRC-16).
+In mode 0 the card samples MOSI on the rising SCK edge, changes MISO after the falling
+edge and releases MISO with CS_n high. CMD0 enters SPI mode after the startup clocks.
+CMD8 always checks CRC7. The other SPI commands follow the CRC setting from CMD59.
+CMD55 + ACMD41 polls a high-capacity card after CMD8 and with HCS set on the first
+attempt. CMD58 returns the OCR. CMD17 returns R1, Nac fill bytes, 0xFE, a 512-byte
+block and its big-endian CRC-16. Deselecting ends the command or single-block transfer.
 
-With tick_ns given, the clock is checked too: until ACMD41 reports the card ready, no SCK
-period may be shorter than 2.5 us (section 4.4, Clock Control: after ACMD41 the host issues
-"continuous clock in the frequency range of 100 KHz-400 KHz" until the card is ready, and
-4.3: "Until the end of Card Identification Mode the host shall remain at fOD frequency").
-The 100 kHz floor is not checked: the same section lets the host stop the clock between
-ACMD41 polls.
+The model counts the 74 startup clocks with CS_n and MOSI high (6.4.1). With tick_ns
+set, it checks the 400 kHz ceiling during identification through the last bit of the
+ready response (4.3, 4.4). The `ncr` option counts fill bytes before the response.
+SanDisk's product manual rev. 2.2 Table 5-5 gives an Ncr maximum of eight bytes.
+The model allows a zero-byte delay and supports larger delays as test controls.
 """
 
 from __future__ import annotations
 
 import binascii
+from collections import deque
 
 from .board import Device
 
 OCR_READY = 0x80000000 | 0x40000000 | 0x00FF8000      # powered up, CCS (SDHC), 2.7-3.6 V
+INIT_CLOCKS = 74
+INIT_PERIOD_NS = 2500
 
 
 def crc7(data: bytes) -> int:
@@ -51,16 +49,23 @@ class SdCardSpi(Device):
         self.tick_ns = tick_ns
         self._t_sck_rise = None
         self._fast = False
+        self._power_clocks = 0
+        self._clock_limited = True
+        self._ready_bytes = 0
         self.busy, self.ncr, self.nac, self.bad_crc = busy, ncr, nac, bad_crc
         self.spi_mode = False
+        self.crc_on = False
         self.idle = True
         self.app = False
+        self._cmd8_ok = False
+        self._hcs = False
         self.acmd41s = 0
         self.commands: list[tuple[int, int]] = []          # (index, argument) as received
         self.violations: list[str] = []
         self._p = None
+        self._cs = 1
         self._cmd: list[int] = []
-        self._out: list[int] = []                          # bytes queued for MISO
+        self._out: deque[int] = deque()                    # bytes queued for MISO
         self._rx = 0
         self._nbit = 0
         self._tx = 0xFF
@@ -78,31 +83,46 @@ class SdCardSpi(Device):
                 self._cmd = []
 
     def _queue(self, *bs, wait=None):
-        self._out += [0xFF] * (self.ncr if wait is None else wait) + list(bs)
+        self._out.extend([0xFF] * (self.ncr if wait is None else wait))
+        self._out.extend(bs)
 
     def _command(self, c: bytes):
         idx, arg = c[0] & 0x3F, int.from_bytes(c[1:5], "big")
         self.commands.append((idx, arg))
-        if c[5] != (crc7(c[:5]) << 1 | 1):
-            self.violations.append(f"CMD{idx} CRC byte {c[5]:#04x}, want {crc7(c[:5]) << 1 | 1:#04x}")
-            self._queue(0x08 | (0x01 if self.idle else 0))          # R1: COM CRC error
-            return
         app, self.app = self.app, False
         r1 = 0x01 if self.idle else 0x00
+        if self.crc_on or idx == 8 or (idx == 0 and not self.spi_mode):
+            want = crc7(c[:5]) << 1 | 1
+            if c[5] != want:
+                self.violations.append(f"CMD{idx} CRC byte {c[5]:#04x}, want {want:#04x}")
+                self._queue(r1 | 0x08)                            # COM CRC error
+                return
         if idx == 0:
+            if not self.spi_mode and self._power_clocks < INIT_CLOCKS:
+                self.violations.append(f"CMD0 after {self._power_clocks} startup clocks, need 74")
             self.spi_mode, self.idle = True, True
+            self._clock_limited = True
+            self._cmd8_ok = False
+            self.acmd41s = 0
             self._queue(0x01)
         elif not self.spi_mode:
             self.violations.append(f"CMD{idx} before CMD0")
         elif idx == 8:
-            self._queue(r1, 0, 0, (arg >> 8) & 0x0F, arg & 0xFF)
+            self._cmd8_ok = (arg >> 8) & 0x0F == 1
+            self._queue(r1, 0, 0, int(self._cmd8_ok), arg & 0xFF)
+        elif idx == 59:
+            self.crc_on = bool(arg & 1)
+            self._queue(r1)
         elif idx == 55:
             self.app = True
             self._queue(r1)
         elif idx == 41 and app:
+            if self.acmd41s == 0:
+                self._hcs = bool(arg & 0x40000000)
             self.acmd41s += 1
-            if self.acmd41s > self.busy:
+            if self.acmd41s > self.busy and self._cmd8_ok and self._hcs:
                 self.idle = False
+                self._ready_bytes = self.ncr + 1
             self._queue(0x01 if self.idle else 0x00)
         elif idx == 58:
             ocr = OCR_READY if not self.idle else 0x00FF8000
@@ -121,34 +141,49 @@ class SdCardSpi(Device):
         if mosi != self._prev_mosi:
             self._t_mosi = t
         self._prev_mosi = mosi
-        if self._p == 0 and sck == 1 and self.tick_ns is not None:   # SCK rising, CS or not
-            if (self.idle and self._t_sck_rise is not None and not self._fast
-                    and (t - self._t_sck_rise) * self.tick_ns < 2500 - self.tick_ns):
+        rising = self._p == 0 and sck == 1
+        if rising:
+            if not self.spi_mode and cs:
+                self._power_clocks = self._power_clocks + 1 if mosi else 0
+            if (self._clock_limited and self.tick_ns is not None
+                    and self._t_sck_rise is not None and not self._fast
+                    and (t - self._t_sck_rise) * self.tick_ns < INIT_PERIOD_NS - 1e-9):
                 self._fast = True             # reported once
                 self.violations.append(f"t={t}: SCK period {(t - self._t_sck_rise) * self.tick_ns:.0f} ns "
                                        "before the card is ready (400 kHz at most)")
             self._t_sck_rise = t
         if cs:
-            self._nbit, self._rx = 0, 0
-            self._txbits = 0
-            self._miso = 1
+            if not self._cs:
+                self._nbit, self._rx, self._txbits = 0, 0, 0
+                self._miso = 1
+                self._cmd.clear()
+                self._out.clear()
+                self._ready_bytes = 0
+            self._cs = cs
             self._p = sck
             return 0, 0
         if self._txbits == 0:                 # load the next byte to send at a byte start
-            self._tx = self._out.pop(0) if self._out else 0xFF
+            self._tx = self._out.popleft() if self._out else 0xFF
             self._txbits = 8
             self._miso = (self._tx >> 7) & 1
-        if self._p == 0 and sck == 1:         # rising: sample MOSI
+        if rising:
             if t - self._t_mosi < 1:
                 self.violations.append(f"t={t}: MOSI changed at the sampling edge")
             self._rx = (self._rx << 1) | mosi
             self._nbit += 1
             if self._nbit == 8:
+                if self._ready_bytes:
+                    self._ready_bytes -= 1
+                    if not self._ready_bytes:
+                        self._clock_limited = False
                 self._byte(self._rx)
                 self._nbit, self._rx = 0, 0
         elif self._p == 1 and sck == 0:       # falling: next MISO bit
             self._txbits -= 1
             if self._txbits:
                 self._miso = (self._tx >> (self._txbits - 1)) & 1
-        self._p = sck
+        self._cs, self._p = cs, sck
         return (0 if self._miso else 1 << self.miso), 0
+
+    def errors(self):
+        return list(self.violations)

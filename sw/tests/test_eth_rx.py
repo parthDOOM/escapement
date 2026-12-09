@@ -1,12 +1,10 @@
-"""firmware/eth_rx.asm, the 10BASE-T receiver (v3: the line unit's cell decoder and the
-both-edge pin sampler), on the ISS at 50 MHz: 802.3 frames from escmodels.EthSource with
-the transmitter's clock off by 100 or 200 ppm either way and every edge moved by up to 10 ns,
-each received byte for byte with its FCS judged as zlib's CRC-32 judges it. With one
-sample a tick (BOTH = 0) the same jitter puts cell boundaries past the mask point; with
-none it decodes too, so the half-tick sample is what buys the margin. (Measured on these
-frames, 4 seeds x +-100 ppm: both edges decode all to +-10 ns an edge, one sample a tick
-all to +-5 ns and few at +-7.5; at +-12.5 ns an edge, 25 ns between two edges, neither can,
-being past the margin a 3/4-bit mask point has.)"""
+"""The 10BASE-T receiver on the ISS at 50 MHz.
+
+EthSource sends frames with relative clock offsets of 100 or 200 ppm in either
+direction and moves each edge by up to 10 ns. The tests compare the captures byte
+for byte and check the FCS verdict against zlib. A single-edge control shows the
+effect of the falling-edge sample on jitter tolerance.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +13,7 @@ import zlib
 from pathlib import Path
 
 import pytest
-from escasm import assemble
+from escasm import AsmError, assemble
 from escmodels import Board, EthSource, HostScript, wire_bits
 from esciss import Machine
 
@@ -130,3 +128,21 @@ def test_the_cosim_case_needs_the_falling_edge_sample():
             v.append(h >> 31)
         verdicts.append(v)
     assert verdicts == [[1, 1], [1, 0]]
+
+
+@pytest.mark.parametrize("skipped", [0, 5, 7])
+def test_eth_rx_keeps_lock_after_preamble_loss_at_the_minimum_gap(skipped):
+    """Loss of initial preamble bits (14.2.1.1–2) leaves the SFD intact."""
+    frame = frames()[0]
+    bits = wire_bits(frame)
+    # A 96-bit MAC gap starts when the first FCS ends, before its TP_IDL releases.
+    got = receive([bits[skipped:], bits[skipped:]], jitter=1, gap=480)
+    expected = frame + zlib.crc32(frame).to_bytes(4, "little")
+    assert len(got) == 2 and all(good(h) and data == expected for h, data in got)
+
+
+@pytest.mark.parametrize("khz, both", [(10000, 1), (20000, 1), (30000, 1), (40000, 2)])
+def test_eth_rx_refuses_unrated_sampling(khz, both):
+    with pytest.raises(AsmError, match="rated|BOTH selects"):
+        assemble(f".equ eth_rx.CLK_KHZ, {khz}\n.equ eth_rx.BOTH, {both}\n"
+                 '.include "eth_rx.asm"\n', base_dir=FW)

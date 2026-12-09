@@ -1,9 +1,8 @@
 """USB low-speed signalling, an independent model for testing the line unit.
 
-Written from the USB 2.0 specification (7.1 signalling, 8.3 packet fields, 8.3.5 CRCs), not
-from the line unit's code or semantics: packets are built whole, the CRCs use the reflected
-table-free form of the CRC catalogue (CRC-5/USB, CRC-16/USB), and the decoder works on run
-lengths of line states rather than with a bit clock.
+Written from USB 2.0 revision 2.0 (27 April 2000), sections 7.1 and 8.2-8.4. The CRCs use
+the reflected table-free form of the CRC catalogue (CRC-5/USB, CRC-16/USB). Packets are
+built whole, and the decoder works on run lengths of line states.
 
 Line states: J (D- high, D+ low, also the idle bus), K, and SE0. A low-speed bit lasts
 `period` ticks; at 24 MHz that is 16.
@@ -16,6 +15,7 @@ bus J.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from math import ceil
 from typing import Optional
 
 J, K, SE0 = "J", "K", "0"
@@ -115,7 +115,7 @@ class Packet:
     start: int                     # tick of the first K (J->K transition)
     end: int                       # tick the line left SE0 (SE0->J), or -1
     bits: list[int]                # destuffed bits after SYNC
-    error: str = ""                # "", "stuff", "sync", "short"
+    error: str = ""                # framing error, if any
 
     @property
     def pid(self) -> int:
@@ -152,9 +152,36 @@ def state(dp: int, dm: int) -> str:
     return "1"                     # SE1, never valid
 
 
-def decode(states: list[str], period: float) -> list[Packet]:
+def _source_timing(edges: list[int], se0: int, period: float) -> str:
+    """USB 2.0 7.1.11, 7.1.13.1.1 and Table 7-10, on ideal digital edges.
+
+    One bit period inside the rate band must fit all observed intervals. Check both the
+    jitter about that period and the total deviation about the nominal period.
+    """
+    ns = (1000 / 1.5) / period
+    lo, hi = period / 1.015, period / 0.985
+    for stride, jitter, total in ((1, 25, 95), (2, 10, 150)):
+        for a, b in zip(edges, edges[stride:]):
+            dt = b - a
+            n = max(1, round(dt / period))
+            if abs(dt - n * period) * ns > total:
+                return "bit rate or differential jitter"
+            lo = max(lo, (dt - jitter / ns) / n)
+            hi = min(hi, (dt + jitter / ns) / n)
+    if lo > hi:
+        return "bit rate or differential jitter"
+    dt = se0 - edges[-1]
+    n = max(1, round(dt / period))
+    if dt < n * lo - 40 / ns or dt > n * hi + 100 / ns:
+        return "differential-to-SE0 skew"
+    return ""
+
+
+def decode(states: list[str], period: float, *, source: bool = False) -> list[Packet]:
     """Packets in a per-tick list of line states, by run lengths: each run of one state
-    lasts round(length / period) bits; the first is the J->K that starts the SYNC."""
+    lasts round(length / period) bits; the first is the J->K that starts the SYNC.
+    `source` checks the digital waveform of the low-speed function at its own pins.
+    """
     runs: list[tuple[str, int, int]] = []          # (state, start, length)
     for t, s in enumerate(states):
         if runs and runs[-1][0] == s:
@@ -165,49 +192,63 @@ def decode(states: list[str], period: float) -> list[Packet]:
     packets: list[Packet] = []
     i = 0
     while i < len(runs):
-        st, a, n = runs[i]
+        st, a, _ = runs[i]
         if st != K or i == 0 or runs[i - 1][0] != J:
             i += 1
             continue
         raw: list[int] = []
+        edges: list[int] = []
         level = J
         end = -1
+        err = ""
         while i < len(runs):
             st, a2, n2 = runs[i]
             if st == SE0:
                 # SE0 runs shorter than half a bit are transition skew (7.1.4), not an EOP
-                if n2 < period / 2:
+                if n2 < period / 2 and not source:
                     i += 1
                     continue
                 end = a2 + n2 if (i + 1 < len(runs)) else -1
+                if source:
+                    if end < 0 or runs[i + 1][0] != J:
+                        err = "EOP does not return to J"
+                    elif not period * 1.875 <= n2 <= period * 2.25:
+                        err = f"EOP SE0 lasted {n2} ticks"
+                    else:
+                        err = _source_timing(edges, a2, period)
                 i += 1
                 break
             if st not in (J, K):
+                err = "invalid line state"
                 break
             nb = max(1, round(n2 / period))
+            if st != level:
+                edges.append(a2)
             raw += [0] + [1] * (nb - 1) if st != level else [1] * nb
             level = st
             i += 1
         # destuff and strip SYNC
-        bits, ones, err = [], 0, ""
+        bits, ones = [], 0
         skip_next = False
         for b in raw:
             if skip_next:
                 skip_next = False
                 if b != 0:
-                    err = "stuff"
+                    err = err or "stuff"
                 ones = 0
                 continue
             bits.append(b)
             ones = ones + 1 if b else 0
             if ones == 6:
                 skip_next = True
-        try:
-            k = bits.index(1)
-        except ValueError:
+        if source and skip_next:
+            err = err or "missing final stuff bit"
+        if 1 not in bits or (source and bits[:8] != SYNC_BITS):
             packets.append(Packet(a, end, [], "sync"))
             continue
-        packets.append(Packet(a, end, bits[k + 1:], err))
+        if source and end < 0:
+            err = err or "missing EOP"
+        packets.append(Packet(a, end, bits[bits.index(1) + 1:], err))
     return packets
 
 
@@ -294,19 +335,21 @@ class UsbHost:
       ("listen", n)      resume with the device's next packet (a Reply), or None if none
                          starts within n ticks
     Helpers below (`in_txn`, `control_read`, ...) are written as such scripts, so tests
-    compose them with `yield from`. Every device packet is checked here: its EOP (SE0 of
-    1.25-1.5 us, then J), its stuffing, and the turnaround (2 to 6.5 bit times, USB 2.0
-    7.1.18.1). The device may drive the bus only to answer: from a listen to the end of
-    its packet's EOP. Rule breaks are collected in `errors`; every answer is in `replies`.
+    compose them with `yield from`. The judge checks the device at its pins, including
+    the 2 to 6.5 bit response window for a function with a detachable cable (7.1.18.1),
+    packet framing, and the driven J at the end of EOP (Table 7-2). Rule breaks are
+    collected in `errors`; every answer is in `replies`.
 
-    `rate` is the host's own bit time in ticks (default `period`): USB allows a low-speed
-    host 1.5% either way (7.1.11).
+    `rate` is the host's bit time in ticks (default `period`). USB 2.0 allows a host
+    ±500 ppm and a low-speed function ±1.5% in bit rate (7.1.11). Scripts may also
+    supply stress waveforms outside those limits.
     """
 
     def __init__(self, period: int = 16, dp: int = 0, dm: int = 1, gap: int = 2,
-                 rate: Optional[float] = None):
+                 rate: Optional[float] = None, eop_ticks: Optional[int] = None):
         self.p, self.dp, self.dm = period, dp, dm
         self.rate = float(period if rate is None else rate)
+        self.eop_ticks = eop_ticks          # override for receiver EOP boundary tests
         self.gap = gap                     # bit times of J the host leaves before sending
         self.drive: dict[int, str] = {}
         self.states: list[str] = []
@@ -314,6 +357,7 @@ class UsbHost:
         self.replies: list[Reply] = []
         self.log: list[tuple[int, str, str]] = []
         self._dev_end: Optional[int] = None
+        self._tail_from: Optional[int] = None
         self._rogue = False
         self.done = False
         self.result = None
@@ -321,7 +365,6 @@ class UsbHost:
         self._wake: Optional[int] = None
         self._listen: Optional[int] = None  # deadline for a device packet to start
         self._sop: Optional[int] = None
-        self._se0_from: Optional[int] = None
         self._host_eop_j: Optional[int] = None
         self._t = -1
 
@@ -332,11 +375,12 @@ class UsbHost:
         h = self.drive.pop(t, None)
         if h is not None:
             bus_dp, bus_dm = {J: (0, 1), K: (1, 0), SE0: (0, 0)}[h]
-        chip = False
+        chip = bool(uio_oe & ((1 << self.dp) | (1 << self.dm)))
+        both_driven = bool((uio_oe >> self.dp) & (uio_oe >> self.dm) & 1)
         if (uio_oe >> self.dp) & 1:
-            bus_dp, chip = (uio_out >> self.dp) & 1, True
+            bus_dp = (uio_out >> self.dp) & 1
         if (uio_oe >> self.dm) & 1:
-            bus_dm, chip = (uio_out >> self.dm) & 1, True
+            bus_dm = (uio_out >> self.dm) & 1
         if chip and h is not None:
             self.errors.append(f"t={t}: host and device drive the bus together")
         rogue = (chip and self._listen is None and t >= 0
@@ -348,7 +392,7 @@ class UsbHost:
             self._t = t
             st = state(bus_dp, bus_dm)
             self.states.append(st)
-            self._observe(t, st)
+            self._observe(t, st, chip, both_driven)
             if self._gen is not None and self._wake is not None and t >= self._wake:
                 self._wake = None
                 self._resume(None)
@@ -373,12 +417,23 @@ class UsbHost:
             self._wake = t + max(1, arg)
         elif kind == "send":
             edge = [t + 1 + round(i * self.rate) for i in range(len(arg) + 1)]
+            n = len(arg)
+            self._host_eop_j = None
+            if n >= 2 and arg[-1] == J and arg[-2] == SE0:
+                if self.eop_ticks is not None:
+                    first = n - 2
+                    while first and arg[first - 1] == SE0:
+                        first -= 1
+                    j = edge[first] + self.eop_ticks
+                    edge[-1] += j - edge[-2]
+                    edge[-2] = j
+                    # The exact SE0 interval is driven in one run below.
+                    for i in range(first + 1, n - 1):
+                        edge[i] = j
+                self._host_eop_j = edge[-2]
             for i, s in enumerate(arg):
                 for u in range(edge[i], edge[i + 1]):
                     self.drive[u] = s
-            n = len(arg)
-            if n >= 2 and arg[-1] == J and arg[-2] == SE0:
-                self._host_eop_j = edge[n - 1]
             self._wake = edge[n]
         elif kind == "listen":
             self._listen = t + arg
@@ -386,7 +441,15 @@ class UsbHost:
         else:
             raise ValueError(kind)
 
-    def _observe(self, t: int, st: str) -> None:
+    def _observe(self, t: int, st: str, chip: bool, driven: bool) -> None:
+        if self._tail_from is not None:
+            width = t - self._tail_from
+            if not driven or st != J or width > self.p / 0.985:
+                if width < self.p / 1.015 or width > self.p / 0.985:
+                    self.errors.append(f"t={t}: device EOP drove J for {width} ticks")
+                elif chip:
+                    self.errors.append(f"t={t}: device kept driving after EOP J")
+                self._tail_from = None
         prev = self.states[t - 1] if t >= 1 else J
         if self._listen is None:
             return
@@ -397,15 +460,9 @@ class UsbHost:
                 self._listen = None
                 self._resume(None)
             return
-        if st == SE0 and prev != SE0:
-            self._se0_from = t
-        if prev == SE0 and st == J:
-            # the device's EOP: its SE0 must last 1.25 to 1.5 us (30 to 36 ticks at 24 MHz)
-            n = t - self._se0_from
-            if not (self.p * 1.875 - 1 <= n <= self.p * 2.25 + 1):
-                self.errors.append(f"t={t}: device EOP SE0 lasted {n} ticks")
+        if prev == SE0 and st != SE0:
             seg = self.states[self._sop - 1:t + 1]
-            pk = decode(seg, self.p)
+            pk = decode(seg, self.p, source=True)
             if len(pk) != 1:
                 self.errors.append(f"t={t}: device packet not decodable")
                 pkt = Packet(self._sop, t, [], "short")
@@ -415,13 +472,32 @@ class UsbHost:
             ta = self._sop - (self._host_eop_j if self._host_eop_j is not None else self._sop)
             if self._host_eop_j is not None and not 2 * self.p <= ta <= 6.5 * self.p:
                 self.errors.append(f"t={t}: turnaround {ta} ticks ({ta / self.p:.2f} bit times)")
+            if not pkt.error:
+                if pkt.name in ("ACK", "NAK", "STALL"):
+                    if len(pkt.bits) != 8:
+                        pkt.error = "handshake is not 8 bits"
+                elif pkt.name in ("DATA0", "DATA1"):
+                    if len(pkt.bits) % 8 or not 24 <= len(pkt.bits) <= 88 or not pkt.crc16_ok():
+                        pkt.error = "DATA has invalid length or CRC"
+                else:
+                    pkt.error = f"invalid device PID {pkt.pid:#x}"
             if pkt.error:
                 self.errors.append(f"t={t}: device packet error {pkt.error}")
             self.log.append((self._sop, "dev", pkt.name))
             self._listen = None
             self._dev_end = t
+            if st == J:
+                if driven:
+                    self._tail_from = t
+                else:
+                    self.errors.append(f"t={t}: device released its pins before driving EOP J")
             self.replies.append(Reply(pkt, ta))
             self._resume(self.replies[-1])
+        elif t - self._sop >= 114 * self.p:
+            # SYNC, PID, at most 8 data bytes, CRC, stuffing and EOP fit this bound.
+            self.errors.append(f"t={t}: device packet did not end")
+            self._listen = None
+            self._resume(None)
 
 
 # ----------------------------------------------------------------------------- host scripts
@@ -429,28 +505,37 @@ class UsbHost:
 
 def send(h: UsbHost, bits: list[int], name: str):
     gap = h.gap() if callable(h.gap) else h.gap          # bit times; a callable draws each one
-    yield ("idle", round(gap * h.p))
+    ends = [t for t in (h._host_eop_j, h._dev_end) if t is not None]
+    start = max(ends, default=h._t + 1) + ceil(gap * h.rate)
+    if start > h._t + 1:
+        yield ("idle", start - h._t - 1)
     h.log.append((h._t + 1, "host", name))
     yield ("send", line(bits))
 
 
 def listen(h: UsbHost, bits: float = 18):
-    """The device's reply: USB hosts time out after 16 to 18 bit times."""
-    r = yield ("listen", round(bits * h.p) + 2 * h.p)
+    """Wait from the request's SE0-to-J edge (18 host bit times, 7.1.19.1).
+
+    After a raw waveform without that edge, wait from the current tick.
+    """
+    end = h._host_eop_j if h._host_eop_j is not None else h._t
+    r = yield ("listen", max(1, end + ceil(bits * h.rate) - h._t))
     return r
+
+
+def _listen_valid(h: UsbHost):
+    """Leave malformed packets in the capture and report them as no reply."""
+    r = yield from listen(h)
+    return r if r is not None and not r.packet.error else None
 
 
 def in_txn(h: UsbHost, addr: int, ep: int, ack: bool = True):
     """IN transaction: the device's DATA (ACKed here unless `ack` is False, as when the
     host's ACK is lost), NAK, STALL, or None."""
     yield from send(h, token("IN", addr, ep), f"IN {addr}.{ep}")
-    r = yield from listen(h)
-    if r is not None and r.packet.name in ("DATA0", "DATA1"):
-        if not r.packet.crc16_ok():
-            h.errors.append(f"t={h._t}: device DATA with a bad CRC")
-            return r
-        if ack:
-            yield from send(h, handshake("ACK"), "ACK")
+    r = yield from _listen_valid(h)
+    if r is not None and r.packet.name in ("DATA0", "DATA1") and ack:
+        yield from send(h, handshake("ACK"), "ACK")
     return r
 
 
@@ -458,15 +543,13 @@ def setup_txn(h: UsbHost, addr: int, setup: bytes):
     """SETUP + DATA0; the device must ACK. Returns its handshake (or None)."""
     yield from send(h, token("SETUP", addr, 0), f"SETUP {addr}")
     yield from send(h, data_packet("DATA0", setup), "DATA0")
-    r = yield from listen(h)
-    return r
+    return (yield from _listen_valid(h))
 
 
 def out_txn(h: UsbHost, addr: int, ep: int, data: bytes, pid: str):
     yield from send(h, token("OUT", addr, ep), f"OUT {addr}.{ep}")
     yield from send(h, data_packet(pid, data), pid)
-    r = yield from listen(h)
-    return r
+    return (yield from _listen_valid(h))
 
 
 def control(h: UsbHost, addr: int, setup: bytes, out: Optional[bytes] = None,
@@ -530,6 +613,7 @@ def setup_bytes(bm: int, req: int, value: int, index: int, length: int) -> bytes
 
 def bus_reset(h: UsbHost, ticks: int):
     yield ("idle", h.p)
+    h._host_eop_j = None
     for _ in range(ticks):
         h.drive[h._t + 1 + _] = SE0
     yield ("idle", ticks + 1)

@@ -10,10 +10,12 @@
 ; inverted) over the frame only, three bit times of TD+ high, then release. A link pulse
 ; is a second configuration with no prefix, header or data: one bit time (100 ns) high.
 ;
-; Host (POP): a frame's length in bytes (1..960; pad to 60 for the 802.3 minimum), then
+; Host (POP): a frame's length in bytes (60..960, padding included), then
 ; its bytes as little-endian words (byte 0 in [7:0]), destination address first, no FCS.
 ; Host (PUSH): the line unit's status once the frame is on the wire (job SEND, cause 0).
-; While a frame is being sent no link pulse is due; the pulses resume 16 ms after it.
+; Normal link pulses continue while the host supplies a frame or waits to read its status.
+; IEEE Std 802.3-2012, Table 4-2 and 14.2.1.1: 96 bit times between frames, 8..24 ms of
+; silence before a link pulse. 14.3.1.2.1 gives the analogue templates for TP_IDL and NLP.
 
 .default CTX, 0
 .default TDP, 0
@@ -23,8 +25,9 @@
 .default TB, 0xF0                           ; tape: the two configurations (10 words)
 .default FB, 0x00                           ; frame buffer: up to 240 words (960 bytes)
 .equ GAP, CLK_KHZ * 16                      ; 16 ms between link pulses
+.equ IPG, 96 * (CLK_KHZ // 10000)           ; MAC interpacket gap, in ticks
 .equ LEAD, 64
-.equ POLLS, (GAP - 400) // 12               ; mailbox polls in a gap, 12 ticks each
+.equ POLLS, (GAP - 100) // 12               ; empty mailbox polls, 12 ticks each
 .equ W0P, TDP | (TDN << 3) | (1 << 9) | (1 << 11) | (1 << 16) | (1 << 20)    ; a pulse
 .equ W0F, TDP | (TDN << 3) | (1 << 9) | (1 << 11) | (3 << 16) | (1 << 20) | (0x55 << 24)
 .equ W1E, 2                                 ; a cell: 2 ticks
@@ -48,25 +51,19 @@ main:
     LINE  r0                 ; CONFIG: link pulses, this context owns the line unit
     ADDT  0xFFFFFF
     GETL  r1                 ; tmr = the end of the CONFIG
-    ADDT  LEAD
-pulse:
-    MOVI  r2, 0
-    SEND  r2                 ; a link pulse at tmr
-    ADDT  0xFFFFFF
-    GETL  r1                 ; tmr = its end
-    ADDT  GAP - 4            ; the next one 16 ms after this one
-    LDLC  POLLS
+    CALL  pulse
 poll:
     RXREADY                  ; Z: no word from the host
     JNZ   frame
     DJNZ  poll
-    JMP   pulse
+    CALL  pulse
+    JMP   poll
 
 frame:
     POP   r1                 ; length in bytes
     CMPI  r1, 961            ; over 960 (the buffer): refused, the context stops (HALT) before
     JNC   refuse             ; a store can reach the configurations (escert proves it)
-    CMPI  r1, 1              ; 0: refused too (an empty frame is not a frame)
+    CMPI  r1, 60             ; 64 bytes on the wire including the four-byte FCS
     JC    refuse
     MOV   r3, r1
     ADDI  r3, 3
@@ -74,7 +71,7 @@ frame:
     ADDI  r3, FB             ; r3 = the buffer's end
     MOVI  r0, FB
 store:
-    POP   r2
+    CALL  word
     STT   r2, r0, 0
     ADDI  r0, 1
     CMP   r0, r3
@@ -82,6 +79,8 @@ store:
     MOVI  r0, CFGF
     MOVHI r0, 0x3000
     LINE  r0                 ; CONFIG: frames
+    RDTIME r0                ; the host could have taken any time supplying words
+    SETT  r0
     ADDT  0xFFFFFF
     GETL  r2                 ; tmr = the end of the CONFIG
     SHL   r1, 3              ; bits
@@ -96,15 +95,59 @@ store:
     OR    r0, r1
     ADDT  LEAD
     SEND  r0                 ; the frame at tmr
+frame_done:
     ADDT  0xFFFFFF
     GETL  r1                 ; tmr = its end (TP_IDL done, pins released)
-    PUSH  r1
+    JNZ   frame_done
+    ADDT  IPG
+    WAITT                   ; leave a full MAC gap even with the next frame queued
     MOVI  r0, CFGP
     MOVHI r0, 0x3000
     LINE  r0                 ; back to link pulses
     ADDT  0xFFFFFF
     GETL  r2
-    ADDT  GAP
-    JMP   pulse
+    LDLC  POLLS
+report:
+    TXREADY
+    JNZ   push
+    DJNZ  report
+    CALL  pulse
+    JMP   report
+push:
+    PUSH  r1
+    JMP   poll
+
+; The mailbox is polled through the whole frame load. Keep the gap counter across words.
+word:
+    RXREADY
+    JNZ   pop
+    DJNZ  word
+    RDTIME r2                ; a fresh deadline even after a long pause
+    SETT  r2
+    ADDT  LEAD
+    MOVI  r2, 0
+    SEND  r2
+word_pulse_done:
+    ADDT  0xFFFFFF
+    GETL  r2
+    JNZ   word_pulse_done
+    LDLC  POLLS
+    JMP   word
+pop:
+    POP   r2
+    RET
+
+pulse:
+    RDTIME r2
+    SETT  r2
+    ADDT  LEAD
+    MOVI  r2, 0
+    SEND  r2
+pulse_done:
+    ADDT  0xFFFFFF
+    GETL  r2
+    JNZ   pulse_done
+    LDLC  POLLS
+    RET
 refuse:
-    HALT                     ; a length of 0 or over 960: nothing is sent, the host sees the context halted
+    HALT                     ; outside 60..960, nothing is sent and the host sees HALT

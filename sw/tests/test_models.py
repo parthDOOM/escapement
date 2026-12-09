@@ -941,3 +941,474 @@ def test_ps2_host_model_holds_the_start_bit_to_t1(t1s, bad):
     assert h.bytes == [0x1C, 0x1C]
     assert any("DATA to CLK fall" in v or "before the falling edge" in v
                for v in h.violations) == bad, h.violations
+
+
+def _usb_device_wave(bits, *, period=16, eop=32, tail=16, end="J", gap=75,
+                     early_edge=0, skew=0, raw=False, drive_after_j=False, exchange=None):
+    from escmodels import usb
+
+    def raw_exchange(h):
+        yield "send", usb.line(usb.token("IN", 0, 0))
+        return (yield from usb.listen(h))
+
+    h = usb.UsbHost()
+    h.start(exchange or raw_exchange)
+    for t in range(3500):
+        h(t, 0, 0)
+        if h._listen is not None:
+            break
+    assert h._listen is not None
+    start = h._host_eop_j + gap
+    symbols = usb.nrzi(bits if raw else usb.stuff(bits))
+    edges = [start + round(i * period) for i in range(len(symbols) + 1)]
+    edges[3] += early_edge
+    edges[-1] += skew
+    pins = {usb.K: 1, usb.J: 2, usb.SE0: 0, "1": 3}
+    waveform = {t: pins[s] for s, a, b in zip(symbols, edges, edges[1:]) for t in range(a, b)}
+    j = edges[-1] + eop
+    waveform.update(dict.fromkeys(range(edges[-1], j), 0))
+    waveform.update(dict.fromkeys(range(j, j + tail), pins[end]))
+    if drive_after_j:
+        waveform[j + tail] = pins[usb.K]
+    for t in range(h._t + 1, max(j + tail + 10, start + 114 * h.p + 1)):
+        h(t, waveform.get(t, 0), 3 if t in waveform else 0)
+    return h
+
+
+@pytest.mark.parametrize("kw, error", [
+    ({"eop": 29}, "SE0 lasted"), ({"eop": 30}, ""), ({"eop": 36}, ""),
+    ({"eop": 37}, "SE0 lasted"), ({"end": "K"}, "return to J"),
+    ({"tail": 0}, "before driving EOP J"), ({"tail": 15}, "drove J for"),
+    ({"tail": 17}, "drove J for"), ({"drive_after_j": True}, "kept driving after EOP J"),
+    ({"gap": 31}, "turnaround"),
+    ({"gap": 32}, ""), ({"gap": 104}, ""), ({"gap": 105}, "turnaround"),
+    ({"period": 17}, "rate or differential jitter"), ({"early_edge": 2}, "differential jitter"),
+    ({"skew": -2}, "differential-to-SE0 skew"), ({"skew": 3}, "differential-to-SE0 skew"),
+    ({"eop": 0}, "did not end"),
+])
+def test_usb_host_checks_function_pin_timing(kw, error):
+    from escmodels import usb
+
+    h = _usb_device_wave(usb.handshake("NAK"), **kw)
+    if error:
+        assert any(error in m for m in h.errors), h.errors
+    else:
+        assert h.errors == [] and h.result.packet.name == "NAK"
+
+
+@pytest.mark.parametrize("kind, error", [
+    ("short sync", "sync"), ("long ACK", "handshake is not 8 bits"), ("bad PID", "invalid device PID"),
+    ("bad CRC", "invalid length or CRC"), ("missing stuff", "missing final stuff bit"),
+])
+def test_usb_host_checks_source_packet_framing(kind, error):
+    from escmodels import usb
+
+    ack = usb.handshake("ACK")
+    if kind == "short sync":
+        bits = ack[2:]
+    elif kind == "long ACK":
+        bits = ack + [0] * 8
+    elif kind == "bad PID":
+        bits = ack[:-1] + [0]
+    elif kind == "bad CRC":
+        data = usb.data_packet("DATA1", b"test")
+        bits = data[:-1] + [1 - data[-1]]
+    else:
+        bits = usb.stuff(usb.handshake("NAK") + [0] + [1] * 6)[:-1]
+    h = _usb_device_wave(bits, raw=kind == "missing stuff")
+    assert any(error in m for m in h.errors), h.errors
+
+
+@pytest.mark.parametrize("transaction", ["in", "setup", "out"])
+def test_usb_transaction_discards_malformed_reply(transaction):
+    from escmodels import usb
+
+    def exchange(h):
+        if transaction == "in":
+            return (yield from usb.in_txn(h, 0, 0))
+        if transaction == "setup":
+            return (yield from usb.setup_txn(h, 0, bytes(8)))
+        return (yield from usb.out_txn(h, 0, 0, b"", "DATA1"))
+
+    if transaction == "in":
+        bits = usb.data_packet("DATA1", b"test")
+        bits[-1] ^= 1
+        expected = "DATA1"
+    else:
+        bits = usb.handshake("ACK") + [0] * 8
+        expected = "ACK"
+    h = _usb_device_wave(bits, exchange=exchange)
+    assert h.done and h.result is None
+    assert len(h.replies) == 1 and h.replies[0].packet.name == expected
+    assert h.replies[0].packet.error and h.errors
+    assert not any(source == "host" and name == "ACK" for _, source, name in h.log)
+
+
+def test_usb_host_gaps_and_timeout_start_at_the_se0_to_j_edge():
+    from escmodels import usb
+
+    def exchange(h):
+        yield from usb.send(h, usb.token("SETUP", 0, 0), "SETUP")
+        yield from usb.send(h, usb.data_packet("DATA0", bytes(8)), "DATA0")
+        assert (yield from usb.listen(h)) is None
+        return h._t
+
+    h = usb.UsbHost()
+    h.start(exchange)
+    for t in range(3500):
+        h(t, 0, 0)
+        if h.done:
+            break
+    edges = [i for i, (a, b) in enumerate(zip(h.states, h.states[1:]), 1)
+             if a == usb.SE0 and b == usb.J]
+    assert len(edges) == 2
+    assert h.log[1][0] - edges[0] == 32
+    assert h.result - edges[-1] == 288
+
+
+def test_usb_host_listens_after_a_malformed_request_with_no_eop_j():
+    from escmodels import usb
+
+    def exchange(h):
+        packet = usb.line(usb.token("IN", 0, 0))
+        yield "send", packet
+        yield "send", packet[:-1] + [usb.K]
+        start = h._t
+        assert (yield from usb.listen(h)) is None
+        return h._t - start
+
+    h = usb.UsbHost()
+    h.start(exchange)
+    for t in range(2000):
+        h(t, 0, 0)
+        if h.done:
+            break
+    assert h.done and h.result == 18 * h.p
+
+
+class _SdPins:
+    def __init__(self, **options):
+        from escmodels.sdcard import SdCardSpi
+
+        self.card = SdCardSpi(0, 1, 2, 3, tick_ns=40, **options)
+        self.tick, self.cs = 0, 1
+
+    def _step(self, sck, mosi):
+        low, _ = self.card.step(self.tick, sck | (mosi << 1) | (self.cs << 3))
+        return int(not (low & 4))
+
+    def select(self, selected):
+        self.cs = int(not selected)
+        self._step(0, 1)
+        self.tick += 100
+
+    def bits(self, bits, period=63):
+        out = []
+        for bit in bits:
+            self._step(0, bit)
+            self.tick += period // 2
+            out.append(self._step(1, bit))
+            self.tick += period - period // 2
+            self._step(0, bit)
+        return out
+
+    def xfer(self, data, period=63):
+        out = self.bits(((b >> k) & 1 for b in data for k in range(7, -1, -1)), period)
+        return bytes(sum(out[i + k] << (7 - k) for k in range(8)) for i in range(0, len(out), 8))
+
+    def command(self, idx, arg=0, *, bad_crc=False, extra=0, deselect=True):
+        from escmodels.sdcard import crc7
+
+        frame = bytes([0x40 | idx]) + arg.to_bytes(4, "big")
+        crc = (crc7(frame) << 1 | 1) ^ (2 if bad_crc else 0)
+        self.select(True)
+        self.xfer(frame + bytes([crc]))
+        if deselect:
+            answer = self.xfer(b"\xff" * (self.card.ncr + 1 + extra))
+            self.select(False)
+            return answer[self.card.ncr:]
+
+
+@pytest.mark.parametrize("clocks, rejected", [(73, True), (74, False)])
+def test_sd_card_requires_the_startup_clocks_before_cmd0(clocks, rejected):
+    pins = _SdPins(ncr=0)
+    pins.bits([1] * clocks)
+    assert pins.command(0) == b"\x01"
+    assert any("startup clocks" in e for e in pins.card.errors()) == rejected
+
+
+def test_sd_crc_mode_changes_with_cmd59_and_cmd8_always_checks():
+    pins = _SdPins(ncr=0)
+    pins.bits([1] * 74)
+    assert pins.command(0) == b"\x01"
+    assert pins.command(8, 0x1AA, bad_crc=True) == b"\x09"
+    assert pins.command(55, bad_crc=True) == b"\x01"
+    assert pins.command(59, 1) == b"\x01"
+    assert pins.command(55, bad_crc=True) == b"\x09"
+    assert pins.command(59, 0) == b"\x01"
+    assert pins.command(55, bad_crc=True) == b"\x01"
+    assert [e.split()[0] for e in pins.card.errors()] == ["CMD8", "CMD55"]
+
+
+@pytest.mark.parametrize("when, rejected", [("during R1", True), ("after R1", False)])
+def test_sd_initialization_clock_ceiling_covers_the_ready_response(when, rejected):
+    pins = _SdPins(ncr=2, busy=0)
+    pins.bits([1] * 74)
+    assert pins.command(0) == b"\x01"
+    assert pins.command(8, 0x1AA, extra=4) == b"\x01\x00\x00\x01\xaa"
+    assert pins.command(55) == b"\x01"
+    pins.command(41, 0x40000000, deselect=False)
+    if when == "during R1":
+        assert pins.xfer(b"\xff" * 3, period=62) == b"\xff\xff\x00"
+    else:
+        assert pins.xfer(b"\xff" * 3) == b"\xff\xff\x00"
+        pins.xfer(b"\xff", period=62)
+    assert any("SCK period" in e for e in pins.card.errors()) == rejected
+
+
+def test_sd_keeps_the_first_hcs_setting_until_reset():
+    pins = _SdPins(ncr=0, busy=0)
+    pins.bits([1] * 74)
+    for first, expected in ((0, b"\x01"), (0x40000000, b"\x00")):
+        assert pins.command(0) == b"\x01"
+        assert pins.command(8, 0x1AA, extra=4)[0] == 1
+        assert pins.command(55) == b"\x01"
+        assert pins.command(41, first) == expected
+        assert pins.command(55)[0] == expected[0]
+        assert pins.command(41, first ^ 0x40000000) == expected
+    assert not pins.card.errors()
+
+
+def test_sd_deselect_discards_partial_commands_and_unread_data():
+    pins = _SdPins(busy=0, ncr=0, nac=1)
+    pins.bits([1] * 74)
+    pins.select(True)
+    pins.xfer(b"\x40\x00")
+    pins.select(False)
+    assert pins.command(0) == b"\x01"
+    assert pins.command(8, 0x1AA, extra=4)[0] == 1
+    assert pins.command(55) == b"\x01"
+    assert pins.command(41, 0x40000000) == b"\x00"
+    pins.command(17, 3, deselect=False)
+    assert pins.xfer(b"\xff") == b"\x00"
+    pins.select(False)
+    assert pins.command(17, 4, extra=2) == b"\x00\xff\xfe"
+    assert pins.card.commands[-2:] == [(17, 3), (17, 4)]
+
+
+@pytest.mark.parametrize("has_reply", [False, True])
+@pytest.mark.parametrize("gap, rejected", [(3.975, True), (4.0, False)])
+def test_1553_controller_gap_starts_at_the_last_parity_crossing(has_reply, gap, rejected):
+    from escmodels.mil1553 import Bc1553, _drive, _rt_wave
+
+    end = 55.5 if has_reply else 29.5
+    command = [("cmd", 0x2C61)]
+    messages = [{"at_us": 10, "words": command},
+                {"at_us": end + gap - 1.5, "words": command}]
+    model = Bc1553(messages=messages, check_bc_gap=True)
+    reply = _rt_wave([("cmd", 0x2800)], 36_000) if has_reply else []
+    _drive(model, reply, 3600)
+    assert any("intermessage gap" in e for e in model.errors()) == rejected, model.errors()
+
+
+@pytest.mark.parametrize("status, expected", [(0x2800, ""), (0x3000, "status address"),
+                                             (0x2840, "reserved status bits")])
+def test_1553_status_uses_its_own_address_and_zero_reserved_bits(status, expected):
+    from escmodels.mil1553 import Bc1553, _drive, _rt_wave
+
+    model = Bc1553(messages=[{"at_us": 10, "words": [("cmd", 0x2C61)]}], rt_address=5)
+    _drive(model, _rt_wave([("cmd", status)], 36_000), 3000)
+    assert model.responses[0]["status_ok"] == (not expected)
+    assert bool(model.errors()) == bool(expected)
+    if expected:
+        assert expected in model.errors()[0]
+
+
+@pytest.mark.parametrize("timeout, attributed", [(14, False), (16, True)])
+def test_1553_no_response_time_is_a_controller_setting(timeout, attributed):
+    from escmodels.mil1553 import Bc1553, _drive, _rt_wave
+
+    model = Bc1553(messages=[{"at_us": 10, "words": [("cmd", 0x2C61)]}], no_response_us=timeout)
+    _drive(model, _rt_wave([("cmd", 0x2800)], 43_000), 3000)   # 15 us to status sync
+    assert (model.responses[0] is not None) == attributed
+    assert model.errors()                                  # the RT is late in both cases
+
+
+def _usbpd_frames(*, tick_ns=10, ui=334, after_preamble=None, midpoint=0, early=50,
+                  hold=100, gap=None, omit_tail=False):
+    from escmodels.usbpd import UsbPdSink
+
+    # SOP, GoodCRC 0x07a1, CRC 0x68a10af4 and EOP, from the 4b5b table.
+    symbols = (24, 24, 24, 17, 9, 22, 15, 30, 10, 29, 22, 30, 9, 22, 18, 14, 13)
+    bits = [0, 1] * 32 + [(s >> i) & 1 for s in symbols for i in range(5)]
+    sink = UsbPdSink(0, tick_ns)
+    start = 3000
+    for _ in range(1 if gap is None else 2):
+        on = start - early
+        t = len(sink.levels)
+        while t < start:
+            sink.step(t, 0, driven=t >= on)
+            t += 1
+        level = 1
+        for i, bit in enumerate(bits):
+            period = after_preamble if after_preamble is not None and i >= 64 else ui
+            half = period // 2 + (midpoint if i == 67 else 0)
+            level ^= 1
+            for width, state in ((half, level), (period - half, level ^ bit)):
+                for _ in range(width):
+                    sink.step(t, state, driven=t >= on)
+                    t += 1
+            level ^= bit
+        end = t
+        for _ in range(hold):
+            sink.step(t, level if omit_tail else 0, driven=True)
+            t += 1
+        sink.step(t, 0, driven=False)
+        if gap is not None:
+            start = end + gap
+    sink.finish()
+    return sink
+
+
+@pytest.mark.parametrize("rate, expected", [
+    (269.9, "bit rate"), (270, ""), (330, ""), (330.1, "bit rate"),
+])
+def test_usbpd_bit_rate_window(rate, expected):
+    sink = _usbpd_frames(tick_ns=1e6 / (400 * rate), ui=400, early=0, hold=200)
+    assert len(sink.messages) == 1 and sink.messages[0]["crc_ok"]
+    assert bool(sink.violations) == bool(expected), sink.violations
+    if expected:
+        assert expected in sink.violations[0]
+
+
+@pytest.mark.parametrize("kw, expected", [
+    ({"after_preamble": 401}, ""),
+    ({"after_preamble": 399}, "bit rate drift"),
+    ({"midpoint": 6}, ""),
+    ({"midpoint": 7}, "BMC midpoint"),
+])
+def test_usbpd_bit_rate_drift_and_midpoint(kw, expected):
+    sink = _usbpd_frames(tick_ns=8.25, ui=400, hold=130, **kw)
+    assert len(sink.messages) == 1 and sink.messages[0]["crc_ok"]
+    assert bool(sink.violations) == bool(expected), sink.violations
+    if expected:
+        assert expected in sink.violations[0]
+
+
+@pytest.mark.parametrize("kw, expected", [
+    ({"early": 100}, ""),
+    ({"early": 101}, "driver enabled more than 1 us"),
+    ({"early": -100}, ""),
+    ({"early": -101}, "driver enabled more than 1 us"),
+    ({"hold": 99}, "driver held low less than 1 us"),
+    ({"hold": 100}, ""),
+    ({"hold": 2300}, ""),
+    ({"hold": 2301}, "driver released more than 23 us"),
+    ({"gap": 2499}, "inter-frame gap below 25 us"),
+    ({"gap": 2500}, ""),
+    ({"omit_tail": True}, "no EOP with a trailing edge"),
+])
+def test_usbpd_drive_and_idle_limits(kw, expected):
+    sink = _usbpd_frames(**kw)
+    assert len(sink.messages) == (2 if "gap" in kw else 1)
+    assert all(m["crc_ok"] for m in sink.messages)
+    assert bool(sink.violations) == bool(expected), sink.violations
+    if expected:
+        assert expected in sink.violations[0]
+
+
+def _eth_burst(m, start, wave):
+    for i, state in enumerate(wave):
+        m.step(start + i, state)
+    m.step(start + len(wave), 3)
+
+
+def _eth_wave(frame, *, fcs=True, tail=12):
+    from escmodels.eth import wire_bits
+
+    cells = ((1, 1, 2, 2), (2, 2, 1, 1))
+    return [level for bit in wire_bits(frame, fcs) for level in cells[bit]] + [1] * tail
+
+
+@pytest.mark.parametrize("ticks, bad", [(319_999, True), (320_000, False),
+                                        (960_000, False), (960_001, True)])
+def test_ethernet_link_pulse_silence_bounds(ticks, bad):
+    from escmodels.eth import EthTxMonitor
+
+    m = EthTxMonitor()
+    _eth_burst(m, 20, [1] * 4)
+    _eth_burst(m, 24 + ticks, [1] * 4)
+    assert len(m.link_pulses) == 2 and bool(m.errors()) == bad
+
+
+@pytest.mark.parametrize("ticks, bad", [(383, True), (384, False)])
+def test_ethernet_gap_is_measured_from_the_end_of_fcs(ticks, bad):
+    from escmodels.eth import EthTxMonitor
+
+    m = EthTxMonitor(tick_ns=25 / 1.0001)   # count bits even at the fastest legal rate
+    frame = bytes(range(60))
+    wave = _eth_wave(frame)
+    _eth_burst(m, 100, wave)
+    _eth_burst(m, 100 + len(wave) - 12 + ticks, wave)
+    assert m.frames == [frame, frame]
+    assert bool(m.errors()) == bad, m.errors()
+
+
+def test_ethernet_monitor_reports_a_burst_that_never_releases():
+    from escmodels.eth import EthTxMonitor
+
+    m = EthTxMonitor()
+    frame = bytes(range(60))
+    wave = _eth_wave(frame)
+    _eth_burst(m, 100, wave)
+    assert m.frames == [frame] and m.errors() == []
+    start = 100 + len(wave) + 640_000
+    for t in range(start, start + 20):
+        m.step(t, 1)
+    assert any("unfinished transmit burst" in error for error in m.errors())
+
+
+@pytest.mark.parametrize("ppm", [-101, -100, 100, 101])
+def test_ethernet_monitor_clock_limit_is_a_bit_rate(ppm):
+    from escmodels.eth import EthTxMonitor
+
+    tick_ns = 25 / (1 + ppm / 1_000_000)
+    if abs(ppm) > 100:
+        with pytest.raises(ValueError, match="10BASE-T half-bit"):
+            EthTxMonitor(tick_ns=tick_ns)
+    else:
+        assert EthTxMonitor(tick_ns=tick_ns).half == 2
+
+
+@pytest.mark.parametrize("case, want", [
+    ("short pulse", "link pulse width"), ("missing pulse", "idle exceeded"),
+    ("short idle", "TP_IDL"), ("late release", "TP_IDL"),
+    ("runt", "64-byte minimum"), ("bad FCS", "bad frame check sequence"),
+    ("bad SFD", "bad preamble or SFD"), ("fractional cells", "partial octet"),
+])
+def test_ethernet_monitor_checks_the_whole_burst(case, want):
+    from escmodels.eth import EthTxMonitor
+
+    m = EthTxMonitor()
+    if case == "short pulse":
+        _eth_burst(m, 100, [1, 1])
+    elif case == "missing pulse":
+        _eth_burst(m, 100, [1] * 4)
+        m.step(104 + 960_001, 3)
+    else:
+        frame = bytes(range(60))
+        wave = _eth_wave(frame)
+        if case == "short idle":
+            wave = _eth_wave(frame, tail=6)
+        elif case == "late release":
+            wave = _eth_wave(frame, tail=24)
+        elif case == "runt":
+            wave = _eth_wave(frame[:14])
+        elif case == "bad FCS":
+            wave = _eth_wave(frame + bytes(4), fcs=False)
+        elif case == "bad SFD":
+            wave[252:256] = [1, 1, 2, 2]
+        else:
+            wave[7] = wave[5]
+        _eth_burst(m, 100, wave)
+    assert any(want in err for err in m.errors()), m.errors()

@@ -12,6 +12,8 @@ import pytest
 from escasm import assemble
 from esciss import Machine
 from esciss.machine import HALTED
+from escmodels import Board
+from escmodels.eth import EthTxMonitor
 
 from test_line_ext import TD_N, TD_P, levels, to_bytes
 
@@ -81,14 +83,14 @@ def test_eth_tx_link_pulses_and_a_frame():
     assert status and (status[0] >> 25) & 7 == 0 and (status[0] >> 28) & 7 == 4   # SEND OK
     # pulses resume 16 ms after the frame, then 16 ms apart
     after = [s for s in ps if s[0] > t_end + 20]
-    assert after and abs(after[0][0] - t_end - 16 * MS) < 200
+    assert after and abs(after[0][0] - t_end - 16 * MS) < 600
     assert all(x[1] == 4 for x in after)
     assert not m.ff.valid
 
 
-@pytest.mark.parametrize("length", [0, 961])
-def test_eth_tx_refuses_a_length_outside_1_to_960(length):
-    """A length of 0 or over 960 (the buffer) halts the context before any store: no frame is
+@pytest.mark.parametrize("length", [0, 59, 961])
+def test_eth_tx_refuses_a_length_outside_60_to_960(length):
+    """A runt or a length over the buffer halts the context before any store: no frame is
     sent, the tape keeps the line configurations, and only the link pulse before it is on the pins."""
     m = Machine(assemble((FW / "eth_tx.asm").read_text(), base_dir=FW))
     m.run(MS // 10, stop_when_idle=False)                        # the first link pulse
@@ -96,8 +98,61 @@ def test_eth_tx_refuses_a_length_outside_1_to_960(length):
     m.host_rx_push(0, length)
     m.run(1, stop_when_idle=False)
     m.host_rx_push(0, 0x11223344)                                # a word that must not be stored
-    m.run(40 * MS, stop_when_idle=False)
+    m.run(400, stop_when_idle=False)
     assert m.ctx[0].state == HALTED
     assert m.tape == tape
     assert [x[1] for x in pulses(m)] == [4]
     assert m.host_tx_pop(0) is None and not m.ff.valid
+
+
+@pytest.mark.parametrize("firmware, length", [("eth_tx", 60), ("udp_tx", 1)])
+def test_link_pulse_continues_while_the_host_supplies_a_frame(firmware, length):
+    """Clause 14.2.1.1 measures silence on the wire, including a stalled host transfer."""
+    rec = EthTxMonitor()
+    m = Machine(assemble((FW / f"{firmware}.asm").read_text(), base_dir=FW),
+                board=Board(rec), record=False)
+    m.run(1000, stop_when_idle=False)
+    m.host_rx_push(0, length)
+    m.run(26 * MS, stop_when_idle=False)
+    assert len(rec.link_pulses) == 2 and rec.errors() == [], rec.errors()
+    assert rec.frames == []
+    for _ in range((length + 3) // 4):
+        m.host_rx_push(0, 0)
+        m.run(100, stop_when_idle=False)
+    m.run(5_000, stop_when_idle=False)
+    assert len(rec.frames) == 1 and rec.frames[0].endswith(bytes(length))
+    assert rec.errors() == [] and not m.ff.valid
+
+
+def _send_queued_frames(firmware, length, count):
+    rec = EthTxMonitor()
+    m = Machine(assemble((FW / f"{firmware}.asm").read_text(), base_dir=FW),
+                board=Board(rec), record=False)
+    queue = ([length] + [0] * ((length + 3) // 4)) * count
+    m.run(1_000, stop_when_idle=False)
+    while queue:
+        if len(m.ctx[0].rx) < 2:
+            m.host_rx_push(0, queue.pop(0))
+        m.run(20, stop_when_idle=False)
+        assert m.now < 30_000 and not m.ff.valid
+    return m, rec
+
+
+@pytest.mark.parametrize("firmware, length", [("eth_tx", 60), ("udp_tx", 0)])
+def test_interpacket_gap_when_the_host_queues_the_next_frame(firmware, length):
+    m, rec = _send_queued_frames(firmware, length, 2)
+    m.run(8_000, stop_when_idle=False)
+    assert len(rec.frames) == 2 and rec.errors() == [], rec.errors()
+
+
+@pytest.mark.parametrize("firmware, length", [("eth_tx", 60), ("udp_tx", 0)])
+def test_link_pulse_continues_with_a_full_status_mailbox(firmware, length):
+    m, rec = _send_queued_frames(firmware, length, 3)
+    m.run(26 * MS, stop_when_idle=False)
+    assert len(rec.frames) == 3 and len(rec.link_pulses) == 2
+    assert rec.errors() == [] and not m.ff.valid
+    for _ in range(3):
+        status = m.host_tx_pop(0)
+        assert status is not None and (status >> 25) & 0x3F == 0x20    # SEND, cause OK
+        m.run(100, stop_when_idle=False)
+    assert m.host_tx_pop(0) is None

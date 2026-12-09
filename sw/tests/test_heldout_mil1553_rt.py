@@ -68,10 +68,11 @@ def session(msgs, khz=40000, tx_words=(), resp_us=None, patch=(), start_us=None,
     script = []
     for m in msgs:
         m = m if isinstance(m, dict) else {"words": m}
+        at = m.get("at_us", at)
         n = len(m["words"])
         script.append(dict(m, at_us=at))
         at += 60 + 20 * n + 20 * 33            # the longest possible reply, and a gap
-    model = Bc1553(tick_ns=tick, messages=script, **bc)
+    model = Bc1553(tick_ns=tick, messages=script, rt_address=RT, **bc)
     mach = Machine(image(khz, resp_us, patch), board=Board(model, host))
     host.machine = mach
     words = sum(len(m["words"]) if isinstance(m, dict) else len(m) for m in msgs)
@@ -180,9 +181,8 @@ def test_data_word_after_transmit_command_is_an_error():
 
 
 def test_mode_codes():
-    """Synchronize (00001) and reset (01000) are taken; synchronize with data word (10001)
-    hands its word to the host; any other code is illegal here: status with the message
-    error bit (4.4.3.4), and its data word, if it has one, is not used."""
+    """The status-only mode replies, synchronize with data forwarded to the host, and
+    the message error response to unsupported codes (4.4.3.4)."""
     model, mach, host = session([mode(1), mode(8), mode(17, tr=0, data=0x0F0F), mode(2),
                                  mode(3), mode(18), mode(20, tr=0, data=0x1234), mode(2),
                                  mode(1)])
@@ -192,11 +192,38 @@ def test_mode_codes():
 
 
 def test_superseding_command():
-    """A command followed at once by another: the second is taken (4.4.3.2)."""
+    """The receiver decodes a second command sync while the bus remains active."""
     model, mach, host = session([[("cmd", cmd(RT, 1, 3, 2)), ("cmd", cmd(RT, 1, 3, 1))]],
                                 tx_words=[(0, 0x7777)])
     clean(model, mach)
     assert statuses(model) == [ST] and model.responses[0]["data"] == [0x7777]
+
+
+@pytest.mark.parametrize("khz", range(40_000, 50_001, 2000))
+def test_minimum_command_gap_after_silent_receive(khz):
+    """The next command starts 2 us after turn-off for a 4 us Figure 8 gap."""
+    first = rx(3, [0x1234], rt=31)
+    missing = rx(3, [0x5678])[:1]
+    query = mode(2)
+    script = [
+        {"at_us": 120, "words": first},
+        {"at_us": 162, "words": query},
+        {"at_us": 230, "words": missing},
+        {"at_us": 252, "words": query},
+    ]
+    model, mach, host = session(script, khz, check_bc_gap=True)
+    clean(model, mach)
+    assert statuses(model) == [None, ST | BCR, None, ST | ME]
+    assert messages(host) == [(1 << 16 | first[0][1], [0x1234])]
+
+
+@pytest.mark.parametrize("extra_ns, expected", [(-150, ST), (150, ST), (500, None)])
+def test_command_sync_first_half(extra_ns, expected):
+    """Move only the turn-on edge, leaving the mid-sync crossing and data intact."""
+    request = {"words": tx(3, 1), "faults": {"first_sync_extra_ns": extra_ns}}
+    model, mach, _ = session([request, tx(3, 1)])
+    clean(model, mach)
+    assert statuses(model) == [expected, ST]
 
 
 @pytest.mark.parametrize("khz,ppm,seed", [(40000, 1000, 1), (40000, -1000, 2), (50000, 1000, 3),

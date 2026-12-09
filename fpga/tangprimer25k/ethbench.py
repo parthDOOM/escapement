@@ -14,18 +14,17 @@
 # and RP2350's PLL make it exactly from the 12 MHz crystal); the PWM then divides by 4, with
 # a 50% duty. 10BASE-T allows the bit rate 100 ppm off; the crystal is far closer.
 #
-# The upload: POP waits for each word, so eth_tx sends no link pulse while a frame comes
-# in, and a 10BASE-T receiver drops the link after 50 to 150 ms with no pulse. The
-# bring-up link (bringup.Link) takes about 68 us per SCK half period, about 105 ms for the
-# 16 pushes of a 60-byte frame. So the pushes are bit-banged from a precomputed table of
-# GPIO_OUT words, one register write each, by a @micropython.viper loop that writes through
-# a pointer: 0.9 ms a frame on the bench (11.3 ms as bytecode, 9.4 ms as native code). The
+# The earlier eth_tx stopped sending link pulses during a host upload. The bring-up link
+# (bringup.Link) takes about 68 us per SCK half period, about 105 ms for the 16 pushes of
+# a 60-byte frame. The bench keeps the faster upload for both images. A @micropython.viper
+# loop bit-bangs the pushes from a precomputed table of GPIO_OUT words, one register write
+# each: 0.9 ms a frame on the bench (11.3 ms as bytecode, 9.4 ms as native code). The
 # chip needs each SCK phase to last 4 core clocks (100 ns at 40 MHz): setup() calibrates a
 # delay to CAL_WRITE_NS a write, and send() refuses a burst faster than MIN_WRITE_NS. MISO is
 # not read during the burst; the status after it shows whether a push found the mailbox full.
 #
-# Receiving needs no burst: eth_rx arms again once the Pico has popped a frame's words, so
-# a frame that arrives while the Pico drains the previous one is missed, never corrupted.
+# Receiving needs no burst. eth_rx rearms after pushing a frame's words. While the Pico
+# drains the mailbox, the receiver can miss the next frame or capture it with a bad FCS.
 #
 # Plain MicroPython (no typing, dataclasses or f-strings), so the same file runs on the
 # board and under CPython with a simulated `machine` (test_ethbench.py).
@@ -50,8 +49,7 @@ ETHERTYPE = 0x88B5                       # IEEE 802 local experimental EtherType
 DST = b"\xff\xff\xff\xff\xff\xff"        # broadcast: every port passes it up
 SRC = b"\x02\x00\x00\x00\x00\x01"        # a locally administered address
 JOB_SEND = 4
-# After a frame eth_tx waits for its next link pulse, 16 ms later, before it polls the
-# mailbox again: a frame pushed sooner fills the two-word mailbox and loses a word.
+# Pacing for the earlier FPGA image, which resumed mailbox polling after the next link pulse.
 MIN_GAP_MS = 20
 MIN_WRITE_NS = 200                       # 8 core clocks a write: twice the chip's minimum
 CAL_WRITE_NS = 300                       # what setup() calibrates the burst's delay to
