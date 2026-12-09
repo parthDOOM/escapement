@@ -2,7 +2,7 @@
 ; the frame played out at exact ticks, the ACK slot sampled at 70% - a bus the design
 ; never names, with the tape as frame buffer.
 ; Context 0; TXD on pin 0 (push-pull, 1 = recessive) to a transceiver, RXD on pin 1.
-; BAUD (250 kbit/s, the J1939 rate) at CLK_KHZ (25 MHz: BIT = 100 ticks). Single transmitter.
+; BAUD (250 kbit/s, the J1939 rate) at CLK_KHZ (25 MHz: 100 ticks a bit). Single transmitter.
 ;
 ; Host: POP {id[10:0] << 16 | dlc}, POP data bytes 0..3 (byte 0 in [31:24]), POP bytes
 ; 4..7; the chip composes and sends the frame and PUSHes 1 if the ACK slot was dominant.
@@ -10,17 +10,28 @@
 ; Compose, then play. Composition has no deadline: each frame bit becomes one tape word
 ; (0 or TXM), the CRC is updated per bit, and after five equal bits the complement is
 ; inserted - found by looking back in the frame itself (LDT r1, r0, 254 is T[idx-2]), so
-; no run-length state is kept. Playing is then one EMITR per bit; the ACK slot alone
-; also queues a SAMPLE. Data-independent timing: escert certifies it.
+; no run-length state is kept. A second pass, also without a deadline, carries the bit
+; time's fraction (FRAC, 1/65536 tick) from bit to bit and sets bit 8 of a bit's word when
+; the carry makes it BIT0 + 1 ticks long: bit k ends at the nearest tick to (k + 1) bit
+; times from the start of frame, so the bit rate is the nominal one at any clock and
+; every edge is within half a tick of its place (measured from TXD: within 0.023% over a
+; frame at every clock tried, 8.75 to 50 MHz). (A bit of one rounded length was up to
+; 1.15% long, 44 ticks at 10.875 MHz; Bosch CAN 2.0, part B 9: the node with the strictest
+; oscillator tolerance, at most 1.58%, sets it for every other node, and rounding spends
+; the same budget as the crystal.) Playing is then one EMITR, an ADDT BIT0 and, when bit
+; 8 is set, an ADDT 1 per bit (a constant wait both ways, so escert bounds it, which it
+; cannot for a wait read from tape); the ACK slot alone also queues a SAMPLE.
+; Data-independent timing: escert certifies it from 8.75 MHz.
 
 .default CTX, 0
 .default TX_PIN, 0
 .default RX_PIN, 1
 .default CLK_KHZ, 25000
 .default BAUD, 250000
-.equ BIT, (CLK_KHZ * 1000 + BAUD // 2) // BAUD
+.equ BIT0, (CLK_KHZ * 1000) // BAUD                          ; whole ticks a bit
+.equ FRAC, ((CLK_KHZ * 1000) % BAUD) * 65536 // BAUD         ;   and 1/65536 tick
 .equ TXM, 1 << TX_PIN
-.equ SAMP, (BIT * 7) // 10         ; sample point
+.equ SAMP, (BIT0 * 7) // 10        ; sample point
 .equ F0, 8                         ; first frame bit; T[4..7] are run-breaking sentinels
 .equ SRC, 240                      ; scratch words (absolute, r3 = 0 while composing)
 .equ CRC, 241
@@ -31,6 +42,7 @@
 .equ W2,  246
 .equ ACKP, 247
 .equ NDAT, 248
+.equ ACC, 249                      ; the length pass's fraction, 1/65536 tick
 
 .entry CTX, main
 .own TX_PIN, CTX
@@ -120,28 +132,65 @@ crc_f:
     MOVI  r0, 0xFFFF
     MOVHI r0, 0xFFFF
     CALL  emit
-    ; ---- play T[F0 .. IDX) at BIT ticks per bit
+    ; ---- each bit's length: round((k + 1) N) - round(k N) ticks, N = CLK / BAUD
+    MOVI  r2, F0                   ; r2 = bit index
+    MOVI  r0, 0x8000               ; a half: positions round to the nearest tick
+    STT   r0, r3, ACC
+len:
+    LDT   r0, r3, ACC
+    ADDI  r0, FRAC
+    MOV   r1, r0
+    SHL   r1, 16
+    SHR   r1, 16
+    STT   r1, r3, ACC              ; the fraction carried on
+    SHR   r0, 16                   ; the carry: this bit is BIT0 + 1 ticks
+    SHL   r0, 8                    ;   as 0x100
+    LDT   r1, r2, 0
+    OR    r1, r0
+    STT   r1, r2, 0                ; T[k] = level | long << 8
+    ADDI  r2, 1
+    LDT   r1, r3, IDX
+    CMP   r2, r1
+    JNZ   len
+    ; ---- play T[F0 .. IDX), each bit for its own length (EMITR drives bits 7:0)
     LDT   r1, r3, IDX              ; end
     LDT   r2, r3, ACKP
     MOVI  r3, F0                   ; r3 = bit index from here on
     RDTIME r0
     ADDI  r0, 40
     SETT  r0
-tx:
+tx:                                ; up to the ACK slot
     LDT   r0, r3, 0
     EMITR TXM, r0, TXM
-    CMP   r3, r2
-    JNZ   tx_n
-    ADDT  SAMP                     ; ACK slot: sample RXD at 70%
-    SAMPLE RX_PIN, MSB
-    ADDT  BIT - SAMP
-    JMP   tx_c
-tx_n:
-    ADDT  BIT
+    ADDT  BIT0
+    TSTI  r0, 0x100
+    JZ    tx_c
+    ADDT  1
 tx_c:
     ADDI  r3, 1
-    CMP   r3, r1
+    CMP   r3, r2
     JNZ   tx
+    LDT   r0, r3, 0                ; the ACK slot: sample RXD at 70%
+    EMITR TXM, r0, TXM
+    ADDT  SAMP
+    SAMPLE RX_PIN, MSB
+    ADDT  BIT0 - SAMP
+    TSTI  r0, 0x100
+    JZ    tx_a
+    ADDT  1
+tx_a:
+    ADDI  r3, 1
+tx2:                               ; the rest: ACK delimiter, end of frame, intermission
+    LDT   r0, r3, 0
+    EMITR TXM, r0, TXM
+    ADDT  BIT0
+    TSTI  r0, 0x100
+    JZ    tx_d
+    ADDT  1
+tx_d:
+    ADDI  r3, 1
+    CMP   r3, r1
+    JNZ   tx2
     WAITT                          ; the whole frame is on the bus before the next one
     GETI  r0                       ; the ACK-slot sample
     MOVI  r1, 1
@@ -172,7 +221,7 @@ e_c0:
     JZ    e_nx
 e_x:
     SHL   r1, 1
-    MOVI  r0, 0x4599               ; ISO 11898-1 CRC-15 polynomial
+    MOVI  r0, 0x4599               ; CRC-15 polynomial (Bosch CAN 2.0 part B 3.2.1)
     XOR   r1, r0
     JMP   e_m
 e_nx:

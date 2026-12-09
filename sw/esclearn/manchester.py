@@ -179,7 +179,7 @@ def _half_runs(durs, q):
     fit (within T/3 of T, within T/2 of 2T, split at 1.5 T; each cluster's center is tried
     as T), or None. A ragged receiver output spreads the runs into more clusters than two,
     and a bogus frame adds its own; the runs that fit neither leave their frames unread.
-    T must span MIN_SAMPLES samples: coarser, any run-length code fits (WS2812 at 6 MHz)."""
+    T must span MIN_SAMPLES samples: coarser, any run-length code fits (WS2812 at 8 MHz)."""
     def fit(t):
         return ([d for d in durs if d < 1.5 * t and abs(d - t) <= t / 3 + q],
                 [d for d in durs if d >= 1.5 * t and abs(d - 2 * t) <= t / 2 + q])

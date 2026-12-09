@@ -2,14 +2,17 @@
 # the tape (four slots per word, low byte first), repeated for ever.
 name: dmx512_tx
 title: DMX512 transmitter; start code and 511 slots from tape words 0-127, refreshed continuously
-refs: ["ANSI E1.11-2008 (DMX512-A), Table 6: transmitted break 92 us min, mark after break 12 us min, 250 kbit/s, slots of 1 start, 8 data LSB first, 2 stop bits"]
+refs: ["ANSI E1.11-2024 (DMX512-A), Table 6 (as in 2008), output of the transmitting UART: bit time 3.92-4.08 us (250 kbit/s), BREAK 92 us min, MARK AFTER BREAK 12 us min, slots of 1 start, 8 data LSB first, 2 stop bits; the bit is rounded to the nearest tick and the asserts keep it inside 3.92-4.08 us, the MAB is rounded up"]
 context: 0
 pins:
   TX: {pin: 0, idle: 1}
 constants:
-  BIT: CLK_KHZ // 250                               # 4 us = 100 ticks at 25 MHz
+  BIT: (CLK_KHZ + 125) // 250                       # 4 us = 100 ticks at 25 MHz, to the nearest tick
   BREAK: CLK_KHZ * 100 // 1000                      # 100 us (92 us min)
-  MAB: CLK_KHZ * 12 // 1000                         # 12 us
+  MAB: (CLK_KHZ * 12 + 999) // 1000                 # 12 us min, rounded up
+asserts:
+  - "BIT * 1000000 >= 3920 * CLK_KHZ, a bit of 3.92 us or more (E1.11-2024 Table 6)"
+  - "BIT * 1000000 <= 4080 * CLK_KHZ, a bit of 4.08 us or less (E1.11-2024 Table 6)"
 symbols:
   break: [[{TX: 0}, BREAK]]
   mab:   [[{TX: 1}, MAB]]

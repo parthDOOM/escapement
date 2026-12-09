@@ -6,17 +6,21 @@
 ;
 ; The line unit does the bit work (19-LINE-UNIT): a hard sync on the start-of-frame
 ; edge after RIDLE recessive bits, a resync on every recessive-to-dominant edge (`fall`),
-; one sample per bit at SP, and destuffing (a complement after five equal bits). The
-; reception ends at the first stuffing violation, which in a good frame is the sixth
-; recessive bit: the ACK delimiter and five of the seven end-of-frame bits. Firmware
-; then computes the frame's length from its DLC, has the line unit's CRC engine run
-; CRC-15 (ISO 11898-1, 0x4599) over exactly SOF to the CRC field (a good frame leaves 0),
-; re-arms the receiver into the other of two buffers, and only then parses and pushes,
-; so the host may drain slowly; a frame that arrives while the receiver is not armed is
-; missed, never corrupted. From the end of a reception to the next arm takes at most
-; about 240 ticks: frames back to back (three bits of intermission) are all caught at
-; 250 kbit/s; at 500 kbit/s the bus must leave two more idle bits between frames (a
-; frame that starts sooner is lost, or reported as a CRC error).
+; one sample per bit at SP, and destuffing (a complement after five equal bits). Every
+; stored bit also goes through the line unit's CRC-15 register (Bosch CAN 2.0 part B 3.2.1:
+; polynomial 0x4599). The reception ends at the first stuffing violation, which in a good
+; frame is the sixth recessive bit: the ACK delimiter and five of the seven end-of-frame
+; bits. Firmware re-arms the receiver into the other of two buffers at once, before
+; anything else, then reads the frame's length from its DLC and checks its CRC from the
+; register the reception left: a good frame leaves the CRC of the fixed tail stored after
+; its CRC field (table TAILT below), so no second pass over the bits is needed. Only then
+; does it parse and push, so the host may drain slowly; a frame that arrives while the
+; receiver is not armed is missed, never corrupted. Bosch CAN 2.0 part B 3.2.5: a node
+; may start a frame in the first bit after the three-bit intermission. The re-arm is quick
+; enough for that at every bit rate: frames back to back at three bits of intermission,
+; from senders at nominal and 1.58% fast or slow (part B 9's widest tolerance), are all
+; read from 11 ticks a bit (10 loses one from the fast sender); the assert below keeps a
+; tick of margin. At 25 MHz that is any rate up to 1 Mbit/s.
 ;
 ; Host (PUSH): per good frame, word 0 = [31] extended, [30] remote, [28:0] identifier;
 ; word 1 = DLC; then the data bytes (none for a remote frame or DLC 0, one word for DLC
@@ -28,10 +32,11 @@
 .default KBPS, 250
 .default CLK_KHZ, 25000
 .default RIDLE, 1                           ; recessive bits before a start of frame
-.default TB, 0xC0                           ; tape: 16 words
+.default TB, 0xC0                           ; tape: 24 words
 .equ PI, CLK_KHZ // KBPS                    ; bit period, whole ticks
 .equ PF, (CLK_KHZ % KBPS) * 256 // KBPS     ;   and 1/256 tick
 .equ SP, PI * 3 // 4                        ; sample point
+.assert PI >= 12, "can_rx reads frames at Bosch's three-bit intermission from 12 ticks a bit"
 .equ W0, (RX << 6) | (5 << 12) | (1 << 15)  ; receive pin, MSB first, stuff after 5 equal bits
 .equ W1, PI | (PF << 12) | (SP << 20)
 .equ W2, 0x8B32 | (1 << 19) | (RIDLE << 21) ; CRC-15 left-aligned, resync on falling edges
@@ -39,10 +44,20 @@
 .equ BUFA, TB + 3                           ; two buffers of four words (128 bits)
 .equ BUFB, TB + 7
 .equ MASKT, TB + 11                         ; data word masks for 0-4 bytes
+.equ TAILT, TB + 16                         ; the CRC register a good frame leaves, by tail
 
 .entry CTX, main
 .tape  CFG, W0, W1, W2
 .tape  MASKT, 0, 0xFF000000, 0xFFFF0000, 0xFFFFFF00, 0xFFFFFFFF
+; Every stored bit is a CRC bit, so at the end of a good frame the register holds the CRC
+; of the tail stored after the CRC field (it was 0 there). Bosch CAN 2.0 part B 3.2.1:
+; the CRC delimiter, ACK slot, ACK delimiter and end of frame are fixed form and
+; unstuffed, but the line unit destuffs on, and stops at the first violation. With the
+; ACK slot dominant the tail is 1011111 (the fifth end-of-frame bit is the violation);
+; otherwise it is all ones, 1 to 6 bits (6: an ACK 0 dropped as the stuff bit after five
+; 1s). 0xFFFF for an empty tail, which no register value matches (crc[16] is always 0 for
+; CRC-15).
+.tape  TAILT, 0xFFFF, 0x8B32, 0x1664, 0xA7FA, 0x4FF4, 0x14DA, 0xA286, 0xF350
 
 main:
     MOVI  r0, CFG
@@ -52,14 +67,18 @@ main:
     CALL  arm                ; r3 = the buffer receiving
 wait:
     ADDT  0xFFFFFF
-    GETL  r1                 ; a reception ended
+    GETL  r1                 ; a reception ended: cause, bits stored, the live CRC
     JNZ   wait
-    MOV   r0, r1
-    SHL   r0, 4
-    SHR   r0, 29
-    CMPI  r0, 1              ; cause VIOL: the end of a frame
-    JNZ   again
-    LDT   r0, r3, 0          ; stream bits 0-31: SOF, identifier, ...
+    CALL  arm                ; at once: the next frame goes to the other buffer
+    MOVI  r0, BUFA + BUFB
+    SUB   r0, r3             ; r0 = this frame's buffer
+    LDSH  r0                 ; (kept in sh while r0 holds stream words)
+    MOV   r2, r1
+    SHL   r2, 4
+    SHR   r2, 29
+    CMPI  r2, 1              ; cause VIOL: the end of a frame
+    JNZ   wait
+    LDT   r0, r0, 0          ; stream bits 0-31: SOF, identifier, ...
     MOV   r2, r0
     SHR   r2, 18             ; [0] IDE, [1] RTR of a standard frame
     TSTI  r2, 1
@@ -73,7 +92,8 @@ lsrem:
     MOVI  r2, 34             ; a remote frame has no data
     JMP   lhave
 lext:
-    LDT   r0, r3, 1          ; bits 32-63: RTR, r1, r0, DLC (35-38)
+    STSH  r0
+    LDT   r0, r0, 1          ; bits 32-63: RTR, r1, r0, DLC (35-38)
     SHL   r0, 1              ; C = RTR
     JC    lerem
     MOVI  r2, 54             ; extended: 39 + 8n + 15 bits
@@ -93,28 +113,22 @@ l8: SHL   r0, 3
 lhave:                       ; r2 = bits from SOF to the end of the CRC
     MOV   r0, r1
     SHL   r0, 7
-    SHR   r0, 23             ; bits received
-    CMP   r0, r2
-    JC    again              ; shorter than its own DLC says: not a frame
-    MOV   r0, r2
-    SHL   r0, 8
-    OR    r0, r3
-    MOVHI r0, 0x2000
-    LINE  r0                 ; CRC job over exactly those bits
-    ADDT  0xFFFFFF
-    GETL  r1
-    SHL   r1, 16             ; the CRC register: 0 for a good frame
-    CALL  arm                ; the next frame goes to the other buffer
-    MOVI  r0, BUFA + BUFB
-    SUB   r0, r3             ; r0 = this frame's buffer
-    MOV   r2, r1
-    JZ    good
+    SHR   r0, 23             ; bits stored
+    SUB   r0, r2             ; the tail stored after the CRC field (C: none, or short)
+    JC    wait               ; shorter than its own DLC says: not a frame
+    CMPI  r0, 8
+    JNC   bad                ; no CAN frame stores 8 or more bits after its CRC
+    LDT   r0, r0, TAILT      ; the CRC register a good frame leaves with this tail
+    SHL   r1, 16
+    SHR   r1, 16             ; the CRC register (crc[31:16])
+    CMP   r1, r0
+    JNZ   bad
+    STSH  r0                 ; r0 = this frame's buffer
+    JMP   good
+bad:
     MOVI  r1, 0
     MOVHI r1, 0x2000
     PUSH  r1                 ; CRC error
-    JMP   wait
-again:
-    CALL  arm
     JMP   wait
 
 good:

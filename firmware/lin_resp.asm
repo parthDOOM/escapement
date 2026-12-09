@@ -29,6 +29,8 @@
 .equ LUT, TB                                ; LUT[ID]: the slot's address, or 0
 .equ SL, TB + 64                            ; slot k at SL + 12k: PID, count, data..., checksum
 .equ RS, BIT                                ; response space: one bit after the stop bit
+.equ GAP, 15 * BIT                          ; a header's delimiter, or its sync-to-identifier
+                                            ;   space, may be 14.6 bits (2.3.2)
 .assert TB + 64 + 48 <= 256, "the tape table does not fit"
 .assert BIT >= 64, "a bit must leave the receive loop time"
 
@@ -71,24 +73,33 @@ fall:
     ADDT  11 * BIT - 12
     WAITP D, D
     JZ    idle               ; rose before 11 bits: not a break
+brk:
     ADDT  0xFFFFFF
     WAITP D, D               ; the break's end (the delimiter starts)
     JNZ   idle
     RDTIME r1
     SETT  r1
-    ADDT  14 * BIT
+    ADDT  GAP
     WAITP D, 0               ; the sync byte's start bit
+    RDTIME r1                ; (no flags) the edge, one slot back
     JNZ   idle
     CALL  rxbyte
-    JZ    idle               ; framing error
+    ADDT  GAP                ; at once, from the stop bit's centre
+    WAITP D, 0               ; the identifier's start bit
+    RDTIME r1
+    JNZ   idle
+    TSTI  r2, D
+    JZ    fe_s               ; the sync byte's stop bit dominant
+    GETI  r0
+    SHR   r0, 24
     CMPI  r0, 0x55
     JNZ   idle
-    ADDT  4 * BIT
-    WAITP D, 0               ; the identifier's start bit
-    JNZ   idle
     CALL  rxbyte
-    JZ    idle
-    MOV   r2, r0             ; r0 = the protected identifier
+    TSTI  r2, D
+    JZ    fe_i               ; the identifier's stop bit dominant
+    GETI  r0
+    SHR   r0, 24             ; r0 = the protected identifier
+    MOV   r2, r0
     SHL   r2, 26
     SHR   r2, 26             ; ID
     LDT   r3, r2, LUT
@@ -124,11 +135,25 @@ report:
     PUSH  r0
     JMP   idle
 
-; ---- one byte from a falling edge seen by the WAITP three instructions back: r0 = the
-; byte, Z = 1 if the stop bit was dominant (a framing error); tmr = the stop bit's centre
+; ---- a stop bit dominant: a framing error, or a break that began in or before this byte
+; (2.3.1.2: a responder detects a break even where it expects a byte). A break if the bus
+; is still dominant 11 bits after the byte's start edge, 1.5 bits after the stop's centre.
+fe_s:                        ; tmr ran on to the identifier's timeout: restart it from r1,
+    SETT  r1                 ;   the RDTIME four slots after the stop's centre
+    ADDT  (3 * BIT) // 2 - 20
+    JMP   fe
+fe_i:                        ; tmr = the stop bit's centre
+    ADDT  (3 * BIT) // 2
+fe:
+    WAITP D, D
+    JZ    idle               ; rose first: a framing error
+    JMP   brk                ; a break: wait for its end
+
+; ---- one byte; r1 = RDTIME taken just after the WAITP that saw its start edge. Returns
+; at the stop bit's centre (tmr), its level in r2, the 8 samples queued for GETI (ish[31:24]),
+; so the caller can wait for the next start edge at once.
 rxbyte:
-    RDTIME r1                ; edge about 16 ticks earlier (WAITP's lag + 3 slots)
-    ADDI  r1, (3 * BIT) // 2 - 16
+    ADDI  r1, (3 * BIT) // 2 - 8   ; the edge was about 8 ticks before r1
     SETT  r1                 ; tmr = the centre of data bit 0
     LDLC  8
 rbit:
@@ -137,9 +162,6 @@ rbit:
     DJNZ  rbit
     WAITT                    ; the stop bit's centre
     GETP  r2
-    GETI  r0
-    SHR   r0, 24             ; the 8 samples sit in ish[31:24]
-    TSTI  r2, D
     RET
 
 ; ---- host words

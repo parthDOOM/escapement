@@ -1,6 +1,8 @@
 """firmware/spi_tx.asm: write-only SPI at line rate on the line unit (v1.6), every mode, at
-40 MHz (10 Mb/s), against the SPI target model of escmodels (it checks SCK's idle level at
-CS_n edges, MOSI setup before each sampling edge, and no SCK edges outside a frame)."""
+40 MHz (10 Mb/s), against the SPI target model of escmodels held to a W25Q80DV's AC table
+(a fast listener: 104 MHz; a 3.3 V 25xx EEPROM takes 5 MHz, which 2-tick cells pass above
+20 MHz): SCK's idle level at CS_n edges, its period and phases, CS_n's setup, hold and
+high time, MOSI set up before and held after each sampling edge."""
 
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ FW = Path(__file__).resolve().parents[2] / "firmware"
 def run(mode: int, transfers: list[bytes], cell: int = 2, khz: int = 40000):
     src = (f".equ spi_tx.MODE, {mode}\n.equ spi_tx.CELL, {cell}\n"
            f'.equ spi_tx.CLK_KHZ, {khz}\n.include "spi_tx.asm"\n')
-    tgt = SpiTarget(4, 5, 6, 7, mode)
+    tgt = SpiTarget(4, 5, 6, 7, mode, tick_ns=1e6 / khz, part="W25Q80DV")
     m = Machine(assemble(src, base_dir=FW), board=Board(tgt))
     done = []
     for data in transfers:

@@ -1,12 +1,15 @@
 # MIDI OUT: UART framing at 31,250 baud. Running status is the sender's choice of bytes.
 name: midi_tx
 title: MIDI OUT, 31.25 kbaud 8N1; one MIDI byte per host mailbox word
-refs: ["MIDI 1.0 Detailed Specification 4.2, Hardware: 31.25 kbaud, 1 start, 8 data, 1 stop bit, LSB first"]
+refs: ["MIDI 1.0 Electrical Specification Update (CA-033, 2014), which replaces the Hardware section of the MIDI 1.0 Detailed Specification 4.2: 31.25 (+/- 1%) Kbaud, 1 start, 8 data, 1 stop bit, LSB first; the bit is rounded to the nearest tick and the asserts keep the rate inside 1%"]
 context: 0
 pins:
   OUT: {pin: 0, idle: 1}
 constants:
-  BIT: CLK_KHZ * 1000 // 31250                    # 800 ticks at 25 MHz
+  BIT: (CLK_KHZ * 1000 + 15625) // 31250          # 800 ticks at 25 MHz, to the nearest tick
+asserts:
+  - "CLK_KHZ * 100000 >= 3093750 * BIT, a rate of 30937.5 baud or more: 31.25 kbaud - 1% (MIDI CA-033)"
+  - "CLK_KHZ * 100000 <= 3156250 * BIT, a rate of 31562.5 baud or less: 31.25 kbaud + 1% (MIDI CA-033)"
 symbols:
   start: [[{OUT: 0}, BIT]]
   bit:   [[{OUT: data}, BIT]]

@@ -35,7 +35,7 @@ def chain(khz, grb, frames=1):
     return dec, done
 
 
-@pytest.mark.parametrize("khz", [12000, 25000, 33000, 40000])
+@pytest.mark.parametrize("khz", [20000, 25000, 33000, 40000])
 def test_colours_and_timing(khz):
     grb = [0x00FF00, 0x123456, 0xABCDEF, 0x000001, 0x800000]
     dec, done = chain(khz, grb, frames=2)

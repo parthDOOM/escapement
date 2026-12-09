@@ -54,7 +54,7 @@ def test_paged_places_each_image_in_its_page_and_refuses_conflicts():
 
 
 def test_the_showcase_does_not_fit_one_store():
-    """modbus_rtu (256 words) and cec (233): impossible together without pages."""
+    """modbus_rtu (256 words) and cec (252): impossible together without pages."""
     with pytest.raises(AsmError, match="exceeds 256 words"):
         assemble(MB + CE, base_dir=FW)
 

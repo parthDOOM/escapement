@@ -1,24 +1,29 @@
 ; DALI control gear: the lighting bus of IEC 62386, as a ballast or LED driver answers
 ; it. Context 0, the bus on pin 0 (open-drain, idle high: a powered bus).
 ;
-; Format (Microchip, "DALI" application documentation, after IEC 62386-101/102):
-; Manchester at 1200 bit/s, half bit Te = 416.67 us; a 1 is low then high (a rising
-; edge mid-bit), a 0 high then low; MSB first. A forward frame is a start bit (1),
-; an address byte, a data byte and a stop condition (the bus high for 2 bits). A
-; backward frame (an answer) is a start bit and one byte, 5.5 ms to 10.5 ms after the
-; forward frame. Address byte YAAAAAAS: Y = 0, short address A; 1111111S broadcast;
-; S = 0: the data byte is a direct arc power level (255: no change), S = 1: a command.
+; IEC 62386-101:2022 is current and sold, and no edition is free; the timing here is
+; that of IEC 62386-101 ed. 2.x as Renesas reproduces its tables (application notes
+; R01AN5396 and R01AN4653), the format as in Microchip's TB3200. Manchester at 1200
+; bit/s, half bit Te = 416.67 us; a 1 is low then high (a rising edge mid-bit), a 0 high
+; then low; MSB first. A forward frame is a start bit (1), an address byte, a data byte
+; and a stop condition. A backward frame (an answer) is a start bit and one byte, 5.5 to
+; 10.5 ms after the forward frame's last edge, half bits within 366.7-466.7 us. Address
+; byte YAAAAAAS: Y = 0, short address A; 1111111S broadcast; S = 0: the data byte is a
+; direct arc power level (255: no change), S = 1: a command.
 ;
-; Receiving resynchronises on every mid-bit edge, so a controller up to 25% off in bit
-; timing is followed: each bit's first half is sampled 1.5 Te after the previous mid-bit
-; edge, and its mid-bit edge must come by 2.5 Te. A frame is taken only if the bus then
-; stays high for the stop condition (a 24-bit frame is not for control gear). Answers
-; start 7.5 ms after the end of the forward frame's last bit, to within 4 ticks (Te =
-; 10417 ticks at 25 MHz, 0.003% long), every half bit an event.
+; Receiving resynchronises on every mid-bit edge: each bit's first half is sampled 1.5
+; Te after the previous mid-bit edge, and its mid-bit edge must come by 2.5 Te, so every
+; half bit of 333.3-500 us and double half bit of 666.7-1000 us the receiver table allows
+; is followed. The frame is taken only if the bus then stays high for 1.9 ms from its
+; last edge (the stop condition: under 1.4 ms a falling edge is a bit timing violation,
+; from 2.4 ms it is not; between, the table leaves it open). A 24-bit frame is not for
+; control gear. Answers start 7.5 ms after the forward frame's last edge as seen, every
+; half bit an event (Te = 10417 ticks at 25 MHz, 0.003% long).
 ;
-; Commands answered here (IEC 62386-102): direct arc power; OFF (0x00); RECALL MAX
-; LEVEL (0x05: 254); RECALL MIN LEVEL (0x06: 1); QUERY STATUS (0x90: bit 2, lamp on);
-; QUERY CONTROL GEAR PRESENT (0x91: 0xFF); QUERY ACTUAL LEVEL (0xA0).
+; Commands answered here (IEC 62386-102, not read: it is sold too): direct arc power;
+; OFF (0x00); RECALL MAX LEVEL (0x05: 254); RECALL MIN LEVEL (0x06: 1); QUERY STATUS
+; (0x90: bit 2, lamp on); QUERY CONTROL GEAR PRESENT (0x91: 0xFF); QUERY ACTUAL LEVEL
+; (0xA0).
 ;
 ; Host to chip (POP): [31] = 1: short address [5:0]. Chip to host (PUSH): every forward
 ; frame, [15:0] as received, [16] addressed to this gear (its short address or
@@ -31,7 +36,8 @@
 .default TB, 0x90                           ; tape: 2 words
 .equ D, 1 << PIN
 .equ TE, (CLK_KHZ * 5 + 6) // 12            ; half bit: 416.67 us
-.equ SETTLE, CLK_KHZ * 15 // 2              ; 7.5 ms: end of a forward frame to the answer
+.equ SETTLE, CLK_KHZ * 15 // 2              ; 7.5 ms: a forward frame's last edge to the answer
+.equ T_STOP, CLK_KHZ * 19 // 10             ; 1.9 ms high after the last edge: the stop condition
 .equ ALEAD, 64                              ; WAITT to the answer's first half
 .equ AW, TB                                 ; short address
 .equ LV, TB + 1                             ; actual level
@@ -107,17 +113,20 @@ fone:
     ADDI  r0, 1
 fnext:
     DJNZ  fbit
-    SETT  r1                 ; stop condition: high by 1.25 Te after the last mid-bit edge
+    TSTI  r0, 1
+    JNZ   stop               ; a 1: its mid-bit edge (r1) is the frame's last edge
+    SETT  r1                 ; a 0: the line rises at the bit's end, by 1.25 Te
     ADDT  TE * 5 // 4
     WAITP D, D
+    RDTIME r1                ; the last edge
     JNZ   idle
-    SETT  r1                 ; ... and no falling edge for 3 Te more
-    ADDT  TE * 17 // 4
+stop:                        ; the stop condition: no falling edge for T_STOP after the
+    SETT  r1                 ;   last edge
+    ADDT  T_STOP
     WAITP D, 0
     JZ    idle
-    RDTIME r1                ; (completed at that timeout, within 3 ticks)
-    SETT  r1                 ; tmr = ALEAD before an answer would start
-    ADDT  TE + SETTLE - TE * 17 // 4 - ALEAD
+    SETT  r1                 ; tmr = ALEAD before the answer would start
+    ADDT  SETTLE - ALEAD
     MOV   r2, r0
     SHR   r2, 8              ; address byte
     MOV   r3, r2

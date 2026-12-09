@@ -2,12 +2,23 @@
 timing checker for the controller's waveform (Standard- or Fast-mode).
 
 Bus is open-drain: the model only ever pulls SCL/SDA low. Timing limits (UM10204
-rev. 7, Table 10), converted to ticks with `tick_ns`:
+rev. 7.0, 1 October 2021, Table 11), converted to ticks with `tick_ns`:
   Fast-mode: tLOW >= 1.3 us, tHIGH >= 0.6 us, tSU;DAT >= 100 ns, tHD;STA >= 0.6 us,
-             tSU;STA >= 0.6 us, tSU;STO >= 0.6 us, tBUF >= 1.3 us, fSCL <= 400 kHz
+             tSU;STA >= 0.6 us, tSU;STO >= 0.6 us, tBUF >= 1.3 us, fSCL <= 400 kHz,
+             tVD;DAT and tVD;ACK <= 0.9 us
   Standard:  tLOW >= 4.7 us, tHIGH >= 4.0 us, tSU;DAT >= 250 ns, tHD;STA >= 4.0 us,
-             tSU;STA >= 4.7 us, tSU;STO >= 4.0 us, tBUF >= 4.7 us, fSCL <= 100 kHz
-The model sees the bus one cycle late (Board semantics), which makes measured high
+             tSU;STA >= 4.7 us, tSU;STO >= 4.0 us, tBUF >= 4.7 us, fSCL <= 100 kHz,
+             tVD;DAT and tVD;ACK <= 3.45 us
+fSCL is checked as the time from one SCL rise to the next within a transfer (a START in
+between starts again). tVD is checked for the bits the controller drives (address, data
+it writes, its ACK in a read) as notes [3] and [4] of the table read it: the maximum
+applies to a low that is not stretched, and a device that stretches must put its bit on
+SDA tr(max) + tSU;DAT before it lets SCL go.
+The table's tVD is exactly tLOW(min) - tSU;DAT(min) - tr(max) (1.3 - 0.1 - 0.3 = 0.9 us;
+4.7 - 0.25 - 1.0 = 3.45 us), so a controller, which times its own low, is held to the
+one rule that is both: its bit on the line tSU;DAT + tr(max) before SCL rises (400 ns
+Fast, 1,250 ns Standard), the same as tVD at the shortest low and notes [3] and [4]
+at a longer one. The model sees the bus one cycle late (Board semantics), which makes measured high
 times at most one tick short: the checker therefore allows one tick of slack.
 """
 
@@ -15,11 +26,11 @@ from __future__ import annotations
 
 from .board import Device
 
-LIMITS_NS = {
+LIMITS_NS = {   # tVD: the controller's bit on the line tSU;DAT + tr(max) before SCL rises
     "fast":     dict(tLOW=1300, tHIGH=600, tSU_DAT=100, tHD_STA=600, tSU_STA=600,
-                     tSU_STO=600, tBUF=1300, period=2500),
+                     tSU_STO=600, tBUF=1300, period=2500, tVD=100 + 300),
     "standard": dict(tLOW=4700, tHIGH=4000, tSU_DAT=250, tHD_STA=4000, tSU_STA=4700,
-                     tSU_STO=4000, tBUF=4700, period=10000),
+                     tSU_STO=4000, tBUF=4700, period=10000, tVD=250 + 1000),
 }
 
 
@@ -38,11 +49,14 @@ class I2cTarget(Device):
         self._t_scl_fall = self._t_scl_rise = None
         self._t_sda_change = None
         self._t_start = self._t_stop = None
+        self._t_clock = None     # the last SCL rise of this transfer (fSCL)
+        self._tvd = None         # a late controller bit, judged at the next SCL fall
         # protocol state
         self._state = "idle"     # idle | addr | data_w | data_r
         self._bits = 0
         self._shift = 0
         self._ack_phase = False
+        self._ctl_ack = False    # the ACK slot is the controller's (in a read)
         self._sda_drive_low = False
         self._ptr = 0
         self._first_write = True
@@ -83,10 +97,21 @@ class I2cTarget(Device):
                 self._viol(t, "tLOW", t - self._t_scl_fall, self.lim["tLOW"])
                 if self._t_sda_change is not None and self._t_sda_change > self._t_scl_fall:
                     self._viol(t, "tSU;DAT", t - self._t_sda_change, self.lim["tSU_DAT"])
+                    if self._controller_bit():  # judged at the next fall: a START or STOP
+                        name = "tVD;ACK" if self._ack_phase else "tVD;DAT"   # instead
+                        self._tvd = (t, f"{name} (bit set up before SCL rises)",  # drops it
+                                     t - self._t_sda_change)
+            if self._state != "idle":
+                if self._t_clock is not None:
+                    self._viol(t, "fSCL (rise to rise)", t - self._t_clock, self.lim["period"])
+                self._t_clock = t
             self._t_scl_rise = t
             if self._state != "idle":
                 self._on_scl_rise(t, sda)
         if scl_fall:
+            if self._tvd is not None:
+                self._viol(*self._tvd, self.lim["tVD"])
+                self._tvd = None
             if self._t_scl_rise is not None:
                 self._viol(t, "tHIGH", t - self._t_scl_rise, self.lim["tHIGH"])
             # first SCL fall after a (repeated) START: hold time of the START
@@ -105,11 +130,19 @@ class I2cTarget(Device):
             low |= 1 << self.scl
         return low, 0
 
+    def _controller_bit(self) -> bool:
+        """The bit SCL is rising for is driven by the controller: an address or written
+        data bit, or the controller's ACK in a read."""
+        if self._ack_phase:
+            return self._ctl_ack
+        return self._state in ("addr", "data_w")
+
     # ------------------------------------------------------------ protocol
     def _on_start(self, t):
         kind = "Sr" if self._state != "idle" else "S"
         self.transactions.append([kind]) if kind == "S" else self.transactions[-1].append("Sr")
         self._t_start = t
+        self._t_clock = self._tvd = None
         self._state = "addr"
         self._bits = self._shift = 0
         self._ack_phase = False
@@ -119,6 +152,7 @@ class I2cTarget(Device):
         if self.transactions:
             self.transactions[-1].append("P")
         self._t_stop = t
+        self._tvd = None
         self._state = "idle"
         self._sda_drive_low = False
         self._t_start = None
@@ -153,7 +187,7 @@ class I2cTarget(Device):
                 self._drive_bit(7 - self._bits)
             else:
                 self._sda_drive_low = False      # release for the controller's ACK
-                self._ack_phase = True
+                self._ack_phase = self._ctl_ack = True
             return
         if self._bits == 8:
             byte = self._shift
@@ -178,7 +212,7 @@ class I2cTarget(Device):
                     self.regs[self._ptr] = byte
                     self._ptr = (self._ptr + 1) & 0xFF
                 self._sda_drive_low = True       # ACK
-            self._ack_phase = True
+            self._ack_phase, self._ctl_ack = True, False   # this ACK is the target's
             self._shift = 0
 
     def _drive_bit(self, i):

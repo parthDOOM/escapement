@@ -230,8 +230,8 @@ def test_cec_firmware_follows_a_real_tv_and_amplifier():
     """The chip's own cec firmware (ISS, 1 MHz, logical address 14, which nothing on this
     bus uses, so it only listens) on a Sony TV and a Denon amplifier while the TV is
     switched off: it reports every frame block for block (byte, EOM, the ACK bit as
-    sampled) exactly as the CEC device model reads the same line, with no bit outside the
-    cec-pin.c windows. Among them the TV's broadcast Standby (0F 36) and its Vendor
+    sampled) exactly as the CEC device model reads the same line, with no bit outside HDMI
+    1.3 CEC's windows. Among them the TV's broadcast Standby (0F 36) and its Vendor
     Command With ID carrying Sony's vendor ID 08-00-46."""
     from pathlib import Path
     from escasm import assemble
@@ -342,8 +342,9 @@ def test_dali_firmware_hears_a_real_controller():
     the chip's dali firmware (ISS, 1 MHz, short address 63, so it only listens) receives
     all nine forward frames exactly as an independent Manchester decode reads them, takes
     none as its own and answers none. The real ballast answers each 4.3 to 4.7 ms after
-    the forward frame's last bit, earlier than the 5.5 ms of IEC 62386-101:2014 that the
-    controller model (escmodels.dali) holds the chip's gear to."""
+    the forward frame's last bit, earlier than the 5.5 ms of IEC 62386-101 edition 2 (as
+    Renesas reproduces its tables) that the controller model (escmodels.dali) holds the
+    chip's gear to."""
     from pathlib import Path
     from escasm import assemble
     from escmodels import Board, HostScript

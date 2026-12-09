@@ -42,6 +42,38 @@ def test_uart_tx_115200():
     assert m.dbg_read(0, 14) >> 31 == 0             # no fault
 
 
+@pytest.mark.parametrize("khz, baud", [(2247, 115200), (2359, 115200), (3300, 115200),
+                                       (5702, 115200), (427, 9600), (22809, 460800),
+                                       (45619, 921600)])
+def test_uart_tx_rate_is_inside_v14_where_it_builds(khz, baud):
+    """ITU-T V.14 3: a sender within +1% to -2.5% (the basic range). The bit is the nearest
+    tick unless that is over 1% fast, then one tick longer: at 2359, 5702, 427 (9600 baud),
+    22809 (460800) and 45619 kHz (921600) the nearest was 1.0 to 1.1% fast, and the tick
+    more is inside; 2247 kHz is the escert floor at 115200 (20 ticks, -2.47%). The receiver
+    model holds every character to the range."""
+    from escasm import assemble
+    from esciss import Machine
+    image = assemble(f".equ uart_tx.CLK_KHZ, {khz}\n.equ uart_tx.BAUD, {baud}\n"
+                     f'.include "uart_tx.asm"\n', base_dir=FW)
+    rx = UartRx(0, khz * 1000 / baud, table="basic")
+    board = Board(rx)
+    m = Machine(image, board=board)
+    m.run(int(16 + 50 * khz * 1000 / baud), stop_when_idle=False)
+    assert rx.bytes == [0x55, 0x4B, 0x21, 0x0A] and not board.errors(), board.errors()
+    assert len(rx.rates) == 4 and not m.ff.valid
+
+
+@pytest.mark.parametrize("khz, baud", [(2330, 115200), (3144, 115200), (195, 9600),
+                                       (12579, 460800)])
+def test_uart_tx_clock_with_no_bit_inside_v14_is_refused(khz, baud):
+    """20 ticks would be over 1% fast and 21 over 2.5% slow (and the like): the asserts
+    refuse the build."""
+    from escasm import AsmError, assemble
+    with pytest.raises(AsmError, match="V.14"):
+        assemble(f".equ uart_tx.CLK_KHZ, {khz}\n.equ uart_tx.BAUD, {baud}\n"
+                 f'.include "uart_tx.asm"\n', base_dir=FW)
+
+
 def i2c_cmd(addr7, reg, data=0, write=False, read=False):
     return (addr7 << 24) | (reg << 16) | (data << 8) | (1 if write else 0) | (2 if read else 0)
 
@@ -152,19 +184,24 @@ def test_uart_rx_115200(gap_bits, baud_err):
         f"{next((i for i, (a, b) in enumerate(zip(got, data)) if a != b), None)}"
 
 
-def _uart_rx_gaps(baud, khz, gaps):
+def _uart_rx_gaps(baud, khz, gaps, rate=0.0, stop=1.0, wake_bits=None):
     """uart_rx at khz against UartTx with each gap between bytes (in bit times) and four
-    start phases; returns the (gap, start) pairs that were misread or faulted."""
+    start phases, the sender `rate` fast (a fraction; negative: slow) with a stop element
+    of `stop` elements; returns the (gap, start) pairs that were misread or faulted. With
+    `wake_bits`, the idle wait times out that many bits after a stop bit (0.67 s
+    otherwise), so the longer gaps also cross the timeout path."""
     from escasm import assemble
     from esciss import Machine
-    image = assemble(f".equ uart_rx.CLK_KHZ, {khz}\n.equ uart_rx.BAUD, {baud}\n"
+    wake = "" if wake_bits is None else \
+        f".equ uart_rx.WAKE, {wake_bits * ((khz * 1000 + baud // 2) // baud)}\n"
+    image = assemble(f".equ uart_rx.CLK_KHZ, {khz}\n.equ uart_rx.BAUD, {baud}\n{wake}"
                      f'.include "uart_rx.asm"\n', base_dir=FW)
     data = bytes([0x00, 0xFF, 0x55, 0xAA, 0x01, 0x80, 0x7E, 0x81] * 2)
-    tpb = khz * 1000 / baud
+    tpb = khz * 1000 / baud / (1 + rate)
     bad = []
     for gap in gaps:
         for start in (500, 501, 502, 503):
-            tx = UartTx(1, tpb, data, start=start, gap_bits=gap)
+            tx = UartTx(1, tpb, data, start=start, gap_bits=gap, stop_bits=stop)
             script = HostScript([], drain=[1], poll=97)
             board = Board(tx, script)
             m = Machine(image, board=board)
@@ -182,7 +219,7 @@ def _uart_rx_gaps(baud, khz, gaps):
 NEW, OLD = "(3 * BIT - 23) // 2", "(3 * BIT) // 2 - 8"
 ANCHORED = {
     "uart_rx 217": ("uart_rx", "", 1, 1, 0, 217, 1000, 10, 9, "FIRST - 8", "FIRST - 4"),
-    "uart_rx 28": ("uart_rx", ".equ uart_rx.CLK_KHZ, 3226\n", 1, 1, 0, 28, 1000, 10, 9,
+    "uart_rx 30": ("uart_rx", ".equ uart_rx.CLK_KHZ, 3456\n", 1, 1, 0, 30, 1000, 10, 9,
                    "FIRST - 8", "FIRST - 4"),
     "sbus_rx 250": ("sbus_rx", "", 0, 0, 1, 250, 20000, 12, 10, NEW, OLD),
     "sbus_rx 40": ("sbus_rx", ".equ sbus_rx.BAUD, 625000\n", 0, 0, 1, 40, 20000, 12, 10, NEW, OLD),
@@ -240,23 +277,64 @@ def test_receivers_sample_at_the_bit_centre(case):
 
 def test_uart_rx_every_gap_from_54_ticks_per_bit():
     """Every gap between bytes, back to back to 4 idle bits, at 54.3 ticks per bit (460800
-    baud at 25 MHz). The earlier firmware pushed each byte before watching the line again
+    baud at 25 MHz). An earlier firmware pushed each byte before watching the line again
     and lost back-to-back bytes here (a real STM32 showed it, test_real_devices.py)."""
     assert _uart_rx_gaps(460800, 25000, [g / 4 for g in range(17)]) == []
 
 
-def test_uart_rx_at_its_clock_floor():
-    """At 28 ticks per bit (the .assert floor), every gap but 2 to 2.8 idle bits, where
-    a start edge in the 16 ticks between a byte's push and the next WAITP is seen late."""
-    assert _uart_rx_gaps(115200, 3226, [0, 0.25, 0.5, 1, 1.5, 1.75, 2.9, 3, 4]) == []
-    assert _uart_rx_gaps(115200, 3226, [2.4]) != []          # the documented band
+# ITU-T V.14 (03/93): the basic range, +1% to -2.5% (sec. 3), the stop element up to 12.5%
+# short at the fast end (sec. 7.2), characters with any gap between them (sec. 4)
+V14_BASIC = {"fast, stop 12.5% short": (0.01, 0.875), "slow": (-0.025, 1.0),
+             "nominal": (0.0, 1.0)}
+
+
+@pytest.mark.parametrize("khz", [3399, 3512])
+@pytest.mark.parametrize("corner", sorted(V14_BASIC))
+def test_uart_rx_reads_every_gap_in_v14_basic_range_at_its_floor(corner, khz):
+    """30 ticks per bit (the .assert floor) at both of its worst clocks, the ideal bit 29.51
+    and 30.49 ticks: every gap from back to back to 4 idle bits, the idle wait's timeout cut
+    to 3 bits so the longer gaps cross it. The earlier firmware, floor 28, lost bytes 2 to
+    2.8 idle bits apart even from an exact sender, and at 54 ticks per bit still lost some
+    from a fast one (a start edge in the 16 ticks between a push and the next WAITP). At 29
+    ticks (3,284 kHz) this program loses a fast sender's bytes back to back (below)."""
+    rate, stop = V14_BASIC[corner]
+    assert _uart_rx_gaps(115200, khz, [g / 4 for g in range(17)], rate, stop, 3) == []
+
+
+def test_uart_rx_one_tick_under_its_floor_loses_bytes():
+    """The negative control of the floor: at 29 ticks per bit, the ideal bit 28.51, a sender
+    1% fast with its stop 12.5% short loses bytes sent back to back. The assert is lowered
+    to build it."""
+    from escasm import assemble
+    from esciss import Machine
+    text = (FW / "uart_rx.asm").read_text()
+    assert ".assert BIT >= 30," in text
+    image = assemble(".equ CLK_KHZ, 3284\n" + text.replace(".assert BIT >= 30,", ".assert BIT >= 29,")
+                     .replace(".default CLK_KHZ, 25000", ""), base_dir=FW)
+    data = bytes([0x00, 0xFF, 0x55, 0xAA, 0x01, 0x80, 0x7E, 0x81] * 2)
+    tx = UartTx(1, 3284000 / 115200 / 1.01, data, start=500, gap_bits=0, stop_bits=0.875)
+    script = HostScript([], drain=[1], poll=97)
+    m = Machine(image, board=Board(tx, script))
+    script.machine = m
+    m.run(tx.end + 3000, stop_when_idle=False)
+    assert script.received[1] != list(data)
+
+
+def test_uart_rx_reads_v14_extended_range_from_71_ticks_per_bit():
+    """V.14's extended range (+2.3%, the stop 25% short) at 71 ticks per bit, the receiver's
+    own bit 0.49 tick long (the ideal 70.51), every gap. At 69 (the ideal 69.49) it loses
+    bytes sent back to back: the next start edge, 0.155 bits after the stop's sample, is
+    seen a few ticks late, and that byte's short stop has ended by its own sample. That is
+    the limit its header states."""
+    assert _uart_rx_gaps(115200, 8123, [g / 4 for g in range(17)], 0.023, 0.75, 3) == []
+    assert _uart_rx_gaps(115200, 8005, [0], 0.023, 0.75) != []
 
 
 def test_ws2812_chain():
     dec = Ws2812Decoder(0, TICK_NS)
     script = HostScript([(30, 3, 0x102030), (40, 3, 0x010203), (2000, 3, 6)], drain=[3], poll=97)
     board = Board(dec, script)
-    m = run("ws2812.asm", board, 12000, script)
+    m = run("ws2812.asm", board, 16000, script)          # the frame, then a 300 us latch
     dec.finish()
     expect = [(0x102030 + i * 0x010203) & 0xFFFFFF for i in range(6)]
     assert dec.frames == [expect], (dec.frames, expect)
@@ -400,6 +478,34 @@ def test_can_tx_frames_decoded_by_independent_receiver():
     want = [(i, d, list(((w1 << 32 | w2) >> (8 * (7 - k))) & 0xFF for k in range(d)), True)
             for i, d, w1, w2 in CAN_FRAMES]
     assert got == want
+
+
+@pytest.mark.parametrize("khz", [8750, 10875, 12376, 24999, 33333])
+def test_can_tx_bit_rate_is_nominal_at_any_clock(khz):
+    """Each bit ends at the nearest tick to its place on the nominal grid, so the rate is
+    250 kbit/s at any clock: measured from TXD by the bus model (bit lengths fractional,
+    e.g. 43.5 ticks at 10.875 MHz), within 0.05% on every frame. 8.75 MHz is the lowest
+    clock escert certifies. (can_tx once rounded every bit alike: 44-tick bits at 10.875 MHz,
+    1.14% slow, most of the 1.58% Bosch CAN 2.0 part B 9 allows a node, crystal included.)"""
+    from escasm import assemble
+    from escmodels import CanBus
+    from esciss import Machine
+    bus = CanBus(0, 1, khz / 250)
+    board = Board(bus)
+    m = Machine(assemble(f'.equ can_tx.CLK_KHZ, {khz}\n.include "can_tx.asm"\n', base_dir=FW),
+                board=board)
+    acks = []
+    for ident, dlc, w1, w2 in CAN_FRAMES:
+        m.run(200, stop_when_idle=False)
+        for w in ((ident << 16) | dlc, w1, w2):
+            m.host_rx_push(0, w)
+            m.run(50, stop_when_idle=False)
+        m.run(40_000 * khz // 25000 + 20_000, stop_when_idle=False)
+        acks.append(m.host_tx_pop(0))
+        m.run(1, stop_when_idle=False)
+    assert not board.errors(), board.errors()
+    assert acks == [1, 1, 1, 1] and [f["crc_ok"] for f in bus.frames] == [True] * 4
+    assert max(abs(f["rate_err"]) for f in bus.frames) < 0.0005, [f["rate_err"] for f in bus.frames]
     assert bus.frames[3]["raw_bits"] > 19 + 64 + 15 + 13      # stuff bits were inserted
     assert not m.ff.valid and m.ctx[0].min_lead == 3
 
@@ -966,10 +1072,13 @@ def test_spi_target_certificate_matches_telemetry():
 @pytest.mark.parametrize("high,low", [(30, 30), (12, 48), (36, 24)])
 def test_spi_target_rated_period_every_phase(mode, high, low):
     """SCK period 60 ticks with the shortest high (12) and low (24) phases, at every
-    alignment of the controller's edges with the 4-tick slots and the 12-tick poll."""
+    alignment of the controller's edges with the 4-tick slots and the 12-tick poll. MISO
+    is held to what the source's header states: set up period - 51 ticks before each
+    rising edge and unchanged for 35 after it (its next bit comes 36 or more after)."""
     for phase in range(12):
         m, ctl, board = spit_run(SPIT_FRAMES[:4], mode, t_high=high, t_low=low, t_css=25,
-                                 t_idle=100, start_at=100 + phase)
+                                 t_idle=100, start_at=100 + phase, t_su=high + low - 51,
+                                 t_ho=35)
         assert not board.errors(), (phase, board.errors())
         assert not m.ff.valid
 
@@ -1488,14 +1597,40 @@ def test_can_rx_bad_crc_error_frame_and_dlc_over_8():
     assert errs == 1 and got == [g, g, (False, 0, 0x100, 12, bytes(range(8))), g]
 
 
-def test_can_rx_500_kbit():
-    """KBPS = 500 (50-tick bits) with a bus that leaves a few idle bits between frames."""
+@pytest.mark.parametrize("kbps", [500, 1000])
+@pytest.mark.parametrize("rate", [-0.0158, 0.0, 0.0158])
+def test_can_rx_at_three_bits_of_intermission_up_to_1_mbit(kbps, rate):
+    """Bosch CAN 2.0 part B 3.2.5: a pending frame starts in the first bit after the three
+    bits of intermission, and part B 9 allows senders 1.58% off. At 500 kbit/s (50-tick
+    bits) and 1 Mbit/s (25) every frame is read back to back at three bits from senders
+    that far fast or slow. (can_rx once ran a CRC job before re-arming: it needed 5 idle
+    bits at 500 kbit/s and 11 at 1 Mbit/s; it now checks the CRC from the register the
+    reception left, after re-arming.)"""
     from escmodels import encode_frame
-    lv = [encode_frame(i, d, rtr=r, ext=e, dlc=n) for i, d, r, e, n in CAN_RX_FRAMES]
-    src = '.equ can_rx.KBPS, 500\n.include "can_rx.asm"\n'
-    m, words = can_rx_run(lv, period=50.0, gap_bits=8, src=src)
+    lv = [encode_frame(i, d, rtr=r, ext=e, dlc=n) for i, d, r, e, n in CAN_RX_FRAMES] * 2
+    src = f'.equ can_rx.KBPS, {kbps}\n.include "can_rx.asm"\n'
+    nom = 25000 / kbps
+    m, words = can_rx_run(lv, period=nom / (1 + rate), gap_bits=3, src=src, tail=int(40 * nom))
     got, errs = can_rx_parse(words)
-    assert errs == 0 and got == [can_rx_want(*f) for f in CAN_RX_FRAMES]
+    assert errs == 0 and got == [can_rx_want(*f) for f in CAN_RX_FRAMES] * 2
+    assert not m.ff.valid
+
+
+@pytest.mark.parametrize("rate", [-0.0158, 0.0158])
+def test_can_rx_at_its_floor_of_12_ticks_a_bit(rate):
+    """12 ticks a bit (3 MHz at 250 kbit/s) is the least can_rx assembles for: frames back to
+    back at three bits of intermission from senders 1.58% off are all read. Measured: 11
+    reads them too and 10 loses one from the fast sender; the assert keeps a tick of margin
+    and refuses 11."""
+    from escasm import AsmError, assemble
+    from escmodels import encode_frame
+    lv = [encode_frame(i, d, rtr=r, ext=e, dlc=n) for i, d, r, e, n in CAN_RX_FRAMES] * 2
+    src = '.equ can_rx.CLK_KHZ, {}\n.include "can_rx.asm"\n'
+    m, words = can_rx_run(lv, period=12 / (1 + rate), gap_bits=3, src=src.format(3000), tail=480)
+    got, errs = can_rx_parse(words)
+    assert errs == 0 and got == [can_rx_want(*f) for f in CAN_RX_FRAMES] * 2
+    with pytest.raises(AsmError, match="12 ticks a bit"):
+        assemble(src.format(2750), base_dir=FW)
 
 
 # --------------------------------------------------------------------------- HDMI-CEC
@@ -1568,9 +1703,10 @@ def test_cec_follower_acknowledges_its_address():
 def test_cec_initiator_frames_timed_and_acknowledged():
     """The chip sends Report Physical Address (a broadcast) and CEC Version to the TV:
     the TV model decodes both with every bit inside the receive windows and
-    acknowledges the direct one; the chip reports both as sent. The second waited at
-    least 7 bit periods after the first (its own previous frame); it is loaded from the
-    host only then, and the bus is watched for 5 more."""
+    acknowledges the direct one; the chip reports both as sent. HDMI 1.3 CEC Table 4: the
+    present initiator's next frame waits at least 7 and under 10 bit periods from the
+    start of its previous frame's final bit. (The chip once took the second frame from
+    the host only after those 7 and then waited 5 more: 13.)"""
     tv = cec_dev(0)
     words = cec_frame(0x4F, 0x84, 0x10, 0x00, 0x04) + cec_frame(0x40, 0x9E, 0x05)
     m, board, out = cec_run([tv], words, 320 * MS_T)
@@ -1578,8 +1714,8 @@ def test_cec_initiator_frames_timed_and_acknowledged():
     assert [f["bytes"] for f in tv.frames] == [[0x4F, 0x84, 0x10, 0x00, 0x04], [0x40, 0x9E, 0x05]]
     assert tv.frames[0]["acks"] == [1] * 5 and tv.frames[1]["acks"] == [0, 0, 0]
     assert cec_blocks(out) == ([], [0, 0])
-    gap = tv.frames[1]["start"] - tv.frames[0]["start"] - (4.5 + 50 * 2.4) * MS_T
-    assert 12 * 2.4 * MS_T <= gap <= 13 * 2.4 * MS_T
+    free = tv.frames[1]["start"] - tv.frames[0]["start"] - (4.5 + 49 * 2.4) * MS_T
+    assert 7 * 2.4 * MS_T <= free < 10 * 2.4 * MS_T, free / (2.4 * MS_T)
 
 
 def test_cec_not_acknowledged_retries_then_gives_up():
@@ -1619,17 +1755,137 @@ def test_cec_host_sets_logical_address():
     assert not m.ff.valid                   # (a faulted chip leaves 4's frame unacknowledged too)
 
 
+class CecEdges(Device):
+    """The CEC line's falling and rising edges, for measuring what the models do not."""
+
+    def __init__(self, pin=0):
+        self.pin, self.prev, self.falls, self.rises = pin, 1, [], []
+
+    def step(self, t, bus):
+        v = (bus >> self.pin) & 1
+        if v != self.prev:
+            (self.rises if v else self.falls).append(t)
+            self.prev = v
+        return 0, 0
+
+
+class CecGlitcher(Device):
+    """An initiator whose `short`-th bit (a 1) is followed by a falling edge `period` ms
+    after its own: a line error (HDMI 1.3 CEC 7.4). It sends `data` from tick `at`, then
+    one more bit, and stops."""
+
+    def __init__(self, pin, data, at, short, period):
+        self.pin, self.low = pin, []
+        t = at
+        self.low.append((t, t + 3.7 * MS_T))
+        t += 4.5 * MS_T
+        bits = []
+        for i, b in enumerate(data):
+            bits += [(b >> (7 - k)) & 1 for k in range(8)] + [int(i == len(data) - 1), 1]
+        for k, b in enumerate(bits):
+            self.low.append((t, t + (0.6 if b else 1.5) * MS_T))
+            if k == short:
+                self.edge = round(t + period * MS_T)
+                self.low.append((self.edge, self.edge + 0.6 * MS_T))
+                break
+            t += 2.4 * MS_T
+        self.low = [(round(a), round(b)) for a, b in self.low]
+
+    def step(self, t, bus):
+        return ((1 << self.pin) if any(a <= t < b for a, b in self.low) else 0), 0
+
+
+def test_cec_loser_of_arbitration_receives_and_acknowledges_the_winner():
+    """HDMI 1.3 CEC 9: an initiator that loses arbitration "shall stop transmitting and
+    become a follower". The TV (0) starts a frame to the chip (4) within a few ticks of the
+    chip's own: the TV wins at the second bit, the chip receives the TV's frame from there,
+    acknowledges it and reports it, then sends its own after a free bus. (The chip once
+    stopped without receiving: the TV's frame went unacknowledged.)"""
+    probe = cec_dev(0)
+    cec_run([probe], cec_frame(0x40, 0x9E, 0x05), 100 * MS_T)
+    t0 = probe.frames[0]["start"]
+    tv = cec_dev(0, send=[(0, [0x04, 0x83])], force_start=t0 + 3, retries=0)
+    m, board, out = cec_run([tv], cec_frame(0x40, 0x9E, 0x05), 300 * MS_T)
+    assert not board.errors(), board.errors()
+    assert tv.results[0][0] == "ack"
+    assert [(f["bytes"], f["acks"]) for f in tv.frames] == [([0x04, 0x83], [0, 0]), ([0x40, 0x9E, 0x05], [0, 0, 0])]
+    assert cec_blocks(out) == ([([0x04, 0x83], [0, 0])], [0]) and not m.ff.valid
+
+
+@pytest.mark.parametrize("short, period", [(5, 1.5), (9, 1.8)])
+def test_cec_follower_notifies_a_line_error(short, period):
+    """HDMI 1.3 CEC 7.4: a period between falling edges under the minimum bit period is a
+    line error, which a follower notifies by holding the line low 1.4 to 1.6 nominal bit
+    periods (3.36 to 3.84 ms). An initiator ends a 1 bit (a data bit, then the ACK bit) with
+    a falling edge 1.5 or 1.8 ms after its own: the chip holds the line low 3.36-3.84 ms from
+    it. (The chip once dropped the frame without a word.)"""
+    g = CecGlitcher(0, [0x04, 0x83], 20 * MS_T, short, period)
+    e = CecEdges()
+    m, board, out = cec_run([g, e], [], 60 * MS_T)
+    rise = next(r for r in e.rises if r > g.edge)
+    assert 3.36 * MS_T <= rise - g.edge <= 3.84 * MS_T, (rise - g.edge) / MS_T
+    assert not m.ff.valid
+
+
+def test_cec_initiator_retries_after_a_follower_notifies_an_error():
+    """HDMI 1.3 CEC 7.1 and 7.4: past the initiator address, a 0 sampled while sending a 1
+    is no lost arbitration but a failed frame, retransmitted after the short signal free
+    time (3 to 5 bit periods, counted from the notification's end). A third device pulls
+    the line low for 0.1 ms in a 1 bit of the chip's frame to the TV, 0.7 ms after the
+    bit's fall; the TV notifies the line error (3.6 ms low), the chip stops, retries, and
+    the TV acknowledges the retry and checks its free time. The TV's only complaint is the
+    glitch itself. (The chip once took it for lost arbitration and waited as a new
+    initiator, 5 bit periods and more.)"""
+
+    class Glitch(Device):                # 0.1 ms low, 0.7 ms into the 15th bit (a 1)
+        def __init__(self):
+            self.prev, self.k, self.win = 1, 0, None
+
+        def step(self, t, bus):
+            v = bus & 1
+            if self.prev == 1 and v == 0:
+                self.k += 1
+                if self.k == 15 and self.win is None:
+                    self.win = (t + round(0.7 * MS_T), t + round(0.8 * MS_T))
+            self.prev = v
+            return (1 if self.win and self.win[0] <= t < self.win[1] else 0), 0
+
+    tv = cec_dev(0)
+    m, board, out = cec_run([tv, Glitch()], cec_frame(0x40, 0x9E, 0x05), 200 * MS_T)
+    assert len(board.errors()) == 1 and "bit period 700 us" in board.errors()[0], board.errors()
+    assert [f["bytes"] for f in tv.frames] == [[0x40], [0x40, 0x9E, 0x05]] and tv.notifications
+    assert tv.frames[1]["acks"] == [0, 0, 0]
+    assert cec_blocks(out) == ([], [0]) and not m.ff.valid
+
+
+def test_cec_new_initiator_waits_5_to_7_bit_periods():
+    """HDMI 1.3 CEC Table 4: a new initiator waits at least 5 and under 7 bit periods from
+    the start of the previous frame's final bit. The TV sends the chip a frame while the
+    host's frame for the TV waits in the mailbox: the chip sends it 5 to 7 bit periods after
+    the TV's final bit. (The chip once took a frame from the host only once the bus had been
+    free 5 bit periods, then waited 5 more: 10.7.)"""
+    e = CecEdges()
+    tv = cec_dev(0, send=[(10 * MS_T, [0x04, 0x83, 0x11, 0x22])])
+    m, board, out = cec_run([tv, e], cec_frame(0x40, 0x9E, 0x05), 300 * MS_T)
+    assert not board.errors(), board.errors()
+    assert [f["bytes"] for f in tv.frames] == [[0x04, 0x83, 0x11, 0x22], [0x40, 0x9E, 0x05]]
+    final = max(f for f in e.falls if f < tv.frames[1]["start"])
+    free = (tv.frames[1]["start"] - final) / (2.4 * MS_T)
+    assert 5 <= free < 7, free
+
+
 # --------------------------------------------------------------------------- DALI
 def dali_run(frames, ticks, scale=1.0, host=(), src='.equ dali.CLK_KHZ, 2500\n.include "dali.asm"\n',
-             tick_ns=400.0):
+             tick_ns=400.0, halves_us=None, extra=()):
     """dali.asm (control gear, short address 0) with a controller model, at a tenth of
     the clock (2.5 MHz, 400 ns ticks; every timing derives from CLK_KHZ); returns the
-    machine, board, controller and the words the chip pushed."""
+    machine, board, controller and the words the chip pushed. `halves_us` sets each half
+    bit the controller sends; `extra` devices share the bus."""
     from escasm import assemble
     from esciss import Machine
     from escmodels import DaliController
-    ctl = DaliController(0, frames, tick_ns=tick_ns, scale=scale)
-    board = Board(ctl)
+    ctl = DaliController(0, frames, tick_ns=tick_ns, scale=scale, halves_us=halves_us)
+    board = Board(ctl, *extra)
     m = Machine(assemble(src, base_dir=FW), board=board)
     q, out = list(host), []
     while m.now < ticks:
@@ -1682,8 +1938,8 @@ def test_dali_gear_levels_and_queries(scale):
     m, board, ctl, out = dali_run(dali_frames(script), (5 + 40 * len(script)) * DALI_MS, scale=scale)
     assert not board.errors(), board.errors()
     assert [a[0] if a else None for a in ctl.answers] == [want for _, want in script]
-    # 7.5 ms after the last bit as the gear timed it (its last mid-bit edge + one Te);
-    # the model also checks every answer against the 5.5-10.5 ms window
+    # 7.5 ms after the forward frame's last edge as the gear saw it; the model also
+    # checks every answer against the 5.5-10.5 ms window and the transmitter bit timing
     assert all(abs(a[1] - 7.5) < (0.01 if scale == 1.0 else 0.06) for a in ctl.answers if a)
     assert [w & 0xFFFF for w in out] == [f for f, _ in script]
     addressed = [bool(w & 0x10000) for w in out]
@@ -1698,3 +1954,45 @@ def test_dali_short_address_from_host():
     m, board, ctl, out = dali_run(dali_frames(script, t0=10 * DALI_MS), 100 * DALI_MS, host=[0x80000005])
     assert not board.errors(), board.errors()
     assert [a[0] if a else None for a in ctl.answers] == [0x00, None]
+
+
+DALI_CORNERS = {"333.3": lambda f, h: 333.4, "500": lambda f, h: 500.0,
+                "alternate": lambda f, h: (333.4, 500.0)[(f + h) % 2]}
+
+
+@pytest.mark.parametrize("corner", ["333.3", "500", "alternate", "random"])
+def test_dali_gear_follows_the_receivers_whole_bit_timing(corner):
+    """IEC 62386-101 ed. 2.0's receiver bit timing (Tables 18 and 19, as Renesas R01AN4653
+    reproduces them): a half bit 333.3 to 500 us, a double half bit 666.7 to 1000 us. A
+    controller sends the script's queries and commands with every half bit at 333.3 us, at
+    500, alternating, or each drawn at random from the range: every frame is taken and
+    every query answered as at nominal timing."""
+    import random
+    rnd = random.Random(7)
+    pick = DALI_CORNERS.get(corner, lambda f, h: rnd.uniform(333.4, 500.0))
+    script = DALI_SCRIPT[:8]
+    m, board, ctl, out = dali_run(dali_frames(script), (5 + 40 * len(script)) * DALI_MS, halves_us=pick)
+    assert not board.errors(), board.errors()
+    assert [a[0] if a else None for a in ctl.answers] == [want for _, want in script]
+    assert [w & 0xFFFF for w in out] == [f for f, _ in script]
+
+
+@pytest.mark.parametrize("frame, after, taken", [(0x01A0, 1.2, False), (0x01A0, 1.38, False), (0x01A0, 2.45, True),
+                                                 (0x0191, 1.38, False), (0x0191, 2.45, True)])
+def test_dali_gear_takes_a_frame_only_after_its_stop_condition(frame, after, taken):
+    """A falling edge `after` ms after a 16-bit frame's last edge (a 0.2 ms low): under
+    1.4 ms it is a bit timing violation (or more bits), and the frame is not taken; from
+    2.4 ms the stop condition has passed and it is (ed. 2.0 Tables 18 and 19). 0x01A0 ends
+    in a 0, its last edge the bit's end; 0x0191 in a 1, its mid-bit edge."""
+    from escmodels.board import Device
+    te = 1e6 / 2400 * DALI_MS / 1000
+    t0 = 5 * DALI_MS
+    last = t0 + (33 if frame & 1 else 34) * te
+    low = (round(last + after * DALI_MS), round(last + (after + 0.2) * DALI_MS))
+
+    class Edge(Device):
+        def step(self, t, bus):
+            return (1 if low[0] <= t < low[1] else 0), 0
+
+    m, board, ctl, out = dali_run([(t0, frame)], 45 * DALI_MS, extra=[Edge()])
+    assert out == ([frame | 0x30000] if taken else [])     # [17:16]: addressed, answered

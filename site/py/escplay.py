@@ -164,7 +164,7 @@ def sc_ws2812(p):
     count = _int(p.get("count", 6), "LEDs", 1, 16)
     dec = Ws2812Decoder(0, TICK_NS)
     script = HostScript([(30, 3, start), (40, 3, step), (2000, 3, count)], drain=[3], poll=97)
-    w = World(Board(dec, script), script=script, ticks=4000 + 900 * count + 3000)
+    w = World(Board(dec, script), script=script, ticks=4000 + 800 * count + 8000)   # + the 300 us latch
 
     def result(m):
         dec.finish()

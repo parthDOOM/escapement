@@ -4,20 +4,45 @@ from __future__ import annotations
 
 from .board import Device
 
+# The input side of a real part's AC table, in ns (all minimums), keyed as the 25xx names
+# them: SCK_period (1 / fCLK max), tCSS (CS_n fall to the first SCK edge), tCSH (the last
+# SCK edge to CS_n rise), tCSD (CS_n high), tSU / tHD (MOSI set up before / held after the
+# sampling edge), tHI / tLO (SCK high / low inside a frame), tCLD (CS_n rise to an SCK
+# edge), tCLE (an SCK edge to CS_n fall).
+PARTS = {
+    # Microchip 25AA020A/25LC020A, DS20001833H (2003-2022), Table 1-2, 2.5 V <= Vcc < 4.5 V
+    # (the band a 3.3 V bus is in): params 1-6 and 9-12. The 256-byte 25xx part that
+    # spi_target imitates, and the default.
+    "25xx020A": dict(SCK_period=200, tCSS=100, tCSH=200, tCSD=50, tSU=20, tHD=40,
+                     tHI=100, tLO=100, tCLD=50, tCLE=50),
+    # Winbond W25Q80DV, Revision H (2 October 2015), 9.6 AC Electrical Characteristics,
+    # 2.7-3.6 V: FR 104 MHz, tCLH/tCLL 4, tSLCH 5, tCHSH 3, tSHSL 50, tDVCH 2, tCHDX 3,
+    # tSHCH 3 (CS_n rise to the next SCK edge), tCHSL 5 (an SCK edge to CS_n fall).
+    "W25Q80DV": dict(SCK_period=1e3 / 104, tCSS=5, tCSH=3, tCSD=50, tSU=2, tHD=3,
+                     tHI=4, tLO=4, tCLD=3, tCLE=5),
+}
+
 
 class SpiTarget(Device):
     """Samples MOSI and shifts MISO according to CPOL/CPHA while CS_n is low.
 
     Responds with `reply` bytes (cycled). Records received bytes per CS frame.
-    Checks: SCK idle level == CPOL whenever CS_n changes; MOSI stable at each
-    sampling edge for `setup` ticks; no SCK edges while CS_n is high.
+    Checks the controller against `part`'s AC table (PARTS; `tick_ns` converts), relative
+    to the mode's sampling edge (a 25xx has modes 0 and 3 only; modes 1 and 2 are held to
+    the same numbers): SCK's period, high and low inside a frame; CS_n's setup, hold and
+    high time; SCK edges while CS_n is high kept tCLD from its rise and tCLE from its next
+    fall; MOSI set up tSU before each sampling edge (and at least one tick, so the sample
+    is unambiguous) and held tHD after it. And SCK at the idle level (CPOL) at each CS_n
+    edge, as the mode requires.
     """
 
     def __init__(self, sck: int, mosi: int, miso: int, cs: int, mode: int,
-                 reply: bytes = b"\xA5", setup: int = 2):
+                 reply: bytes = b"\xA5", tick_ns: float = 40.0, part: str = "25xx020A"):
         self.sck, self.mosi, self.miso, self.cs = sck, mosi, miso, cs
         self.cpol, self.cpha = (mode >> 1) & 1, mode & 1
-        self.reply, self.setup = reply, setup
+        self.reply = reply
+        self.tick_ns, self.part = tick_ns, part
+        self.lim = PARTS[part]
         self.frames: list[list[int]] = []
         self.violations: list[str] = []
         self._p = None
@@ -27,7 +52,20 @@ class SpiTarget(Device):
         self._ridx = 0
         self._miso = 1
         self._t_mosi = -10**9
+        self._t_fall = self._t_rise = None      # CS_n edges
+        self._t_sck = None                      # the last SCK edge
+        self._t_edge = None                     # the last SCK edge of this frame
+        self._t_dir = {0: None, 1: None}        # the last SCK fall / rise of this frame
+        self._t_sample = None                   # the last sampling edge, awaiting MOSI's change
+        self._idle_edges: list[int] = []        # SCK edges since CS_n rose
         self._load()              # first reply byte; then one more per completed byte
+
+    def _min(self, name: str, ticks: int, t: int, what: str):
+        """Report `ticks` if under the part's minimum `name`."""
+        ns = ticks * self.tick_ns
+        if ns < self.lim[name] - 1e-9:
+            self.violations.append(f"t={t}: {what} {ns:.0f} ns, under {name} "
+                                   f"{self.lim[name]:.0f} ns ({self.part})")
 
     def _load(self):
         self._tx = self.reply[self._ridx % len(self.reply)]
@@ -41,10 +79,20 @@ class SpiTarget(Device):
             self._p = (sck, cs, mosi)
         psck, pcs, pmosi = self._p
         if mosi != pmosi:
+            if self._t_sample is not None:
+                self._min("tHD", t - self._t_sample, t, "MOSI held after the sampling edge")
+                self._t_sample = None
             self._t_mosi = t
         if pcs == 1 and cs == 0:                       # frame start
             if sck != self.cpol:
                 self.violations.append(f"t={t}: SCK={sck} at CS fall, CPOL={self.cpol}")
+            if self._t_rise is not None:
+                self._min("tCSD", t - self._t_rise, t, "CS_n high")
+            for e in self._idle_edges:
+                self._min("tCLE", t - e, t, "SCK edge to CS_n fall")
+            self._idle_edges = []
+            self._t_fall, self._t_edge = t, None
+            self._t_dir = {0: None, 1: None}
             self.frames.append([])
             self._bits, self._rx = 0, 0
             if self.cpha == 0:
@@ -52,12 +100,30 @@ class SpiTarget(Device):
         elif pcs == 0 and cs == 1:
             if sck != self.cpol:
                 self.violations.append(f"t={t}: SCK={sck} at CS rise, CPOL={self.cpol}")
+            if self._t_edge is not None:
+                self._min("tCSH", t - self._t_edge, t, "last SCK edge to CS_n rise")
+            self._t_rise, self._t_sample = t, None
+        elif cs == 1 and pcs == 1 and sck != psck:     # an SCK edge between frames
+            self._idle_edges.append(t)
+            if self._t_rise is not None:
+                self._min("tCLD", t - self._t_rise, t, "CS_n rise to SCK edge")
         elif cs == 0 and sck != psck:
+            if self._t_edge is None:
+                self._min("tCSS", t - self._t_fall, t, "CS_n fall to the first SCK edge")
+            else:
+                self._min("tHI" if psck else "tLO", t - self._t_sck, t,
+                          "SCK high" if psck else "SCK low")
+            if self._t_dir[sck] is not None:
+                self._min("SCK_period", t - self._t_dir[sck], t, "SCK period")
+            self._t_dir[sck] = self._t_edge = t
             leading = sck != self.cpol
             sample_edge = leading if self.cpha == 0 else not leading
             if sample_edge:
-                if t - self._t_mosi < self.setup:
-                    self.violations.append(f"t={t}: MOSI changed {t - self._t_mosi} ticks before sample")
+                if t - self._t_mosi < 1:
+                    self.violations.append(f"t={t}: MOSI changed on the sampling edge")
+                else:
+                    self._min("tSU", t - self._t_mosi, t, "MOSI set up before the sampling edge")
+                self._t_sample = t
                 self._rx = ((self._rx << 1) | pmosi) & 0xFF
                 self._bits += 1
                 if self._bits == 8:
@@ -72,6 +138,8 @@ class SpiTarget(Device):
                     self._miso = (self._tx >> (7 - self._bits)) & 1 if self._bits else self._miso
                 else:
                     self._miso = (self._tx >> (7 - self._bits)) & 1
+        if sck != psck:
+            self._t_sck = t
         self._p = (sck, cs, mosi)
         m = 1 << self.miso
         if cs == 0:

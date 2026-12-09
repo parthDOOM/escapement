@@ -2,41 +2,58 @@
 ; Each received byte is PUSHed to the host mailbox; a missing stop bit raises IRQ 0xFE
 ; (the byte is still pushed, with bit 8 set).
 ;
-; The start edge is found with WAITP (quantised to the 4-tick slot plus the 2-tick
-; synchroniser: the edge happened 2..5 ticks before the observing commit). Data bits
-; are then captured by SAMPLE events at exact ticks: bit k centre = edge + (k+1.5)*BIT,
-; using edge ~= observed - 3.5, so the sampling error is -1.5..+1.5 ticks for an odd BIT
-; and -2..+1 for an even one, over the edge's four slot phases (sw/tests/test_firmware.py
-; measures it). The edge time comes from RDTIME, which commits two slots (8 ticks) after
-; the WAITP, the JNZ between them; an earlier version took one slot and sampled 3.5 ticks
-; late on average (5 at worst, a third of a half bit at 28 ticks per bit).
+; What it must accept is ITU-T V.14 (03/93): a sender's rate within +1% to -2.5% of
+; nominal (the basic range, sec. 3), each character a start element, the data and a stop
+; element that may arrive shortened by up to 12.5% (sec. 7.2), and characters back to
+; back or with any gap between them (sec. 4). From 30 ticks per bit (the floor below) it
+; reads every gap at those corners; from 71 also V.14's extended range (+2.3%, stops 25%
+; short), which below that loses some bytes sent back to back (sw/tests/test_firmware.py
+; sweeps both).
 ;
-; Back to back (a sender that starts the next byte straight after a stop bit, as most
-; UARTs do), the next start edge comes half a bit after the stop bit's centre, so the line
-; must be watched again at once. The data are read at bit 7's centre and the stop bit is
-; a separate SAMPLE, so the byte before is pushed during the stop bit, and the line is
-; watched again two instructions after the stop bit's centre. A byte that starts within
-; 2.5 bits of it (up to 2 idle bits: 1.5 and 2 stop bits too) is taken at once, and this
-; byte is pushed while the new one's samples are queued. Otherwise this byte is pushed
-; (a message's last byte, 2.5 bits after its stop's centre) and the line is watched again
-; four instructions later (16 ticks), without RDTIME. A start edge in those 16 ticks is
-; seen up to 16 ticks late, which still lands every sample inside its bit from 54 ticks
-; per bit. So every gap between bytes is read from 54 ticks per bit (460800 baud at
-; 25 MHz, 921600 at 50 MHz); from 28 (the clock floor below) every gap but 2 to 2.8 idle
-; bits (sw/tests/test_firmware.py sweeps both).
-; Found on a real STM32's continuous output (sw/tests/test_real_devices.py): the earlier
-; version pushed first and missed back-to-back bytes below about 100 ticks per bit.
+; The start edge is found with WAITP (quantised to the 4-tick slot plus the 2-tick
+; synchroniser: the edge happened 2..5 ticks before the observing commit). The bits are
+; then captured by SAMPLE events at exact ticks, each at its own nearest tick from the
+; edge, (k + 1.5) bits, so no rounding error builds up over the character (a step of one
+; rounded bit was up to 4.75 ticks off at the stop bit, a slow sender's corner). The edge
+; is taken as observed - 4 (the mean lag, 3.5, rounded to the early side), so over the
+; edge's four slot phases a sample is -2..+1 ticks off, plus under half a tick for the
+; rounding of (k + 1.5) bits (sw/tests/test_firmware.py measures it). The edge time comes
+; from RDTIME, which commits two slots (8 ticks) after the WAITP, the JNZ between them.
+;
+; The stop bit is sampled an eighth of a bit before its centre: a fast sender's shortened
+; stop ends 0.28 bits after the centre (basic range) and the next start edge may follow at
+; once, while a slow sender's stop starts 0.27 bits before it. The byte is checked and
+; pushed straight after (GETI, JZ, PUSH) and the line watched again in the fourth slot
+; after the stop's sample, so there is no window after which a start edge is seen late;
+; only the idle wait's timeout, every 0.67 s, leaves two slots unwatched. An earlier
+; version pushed each byte during the next one, watched the line for 2.5 bits and then
+; took 16 ticks to push and wait again: a start edge in those ticks was seen late, and
+; from its floor of 28 ticks per bit it lost bytes 2 to 2.8 idle bits apart even from an
+; exact sender.
+; Found on a real STM32's continuous output (sw/tests/test_real_devices.py): the version
+; before that pushed first and missed back-to-back bytes below about 100 ticks per bit.
 
 .default CTX, 1              ; module parameters
 .default RX_PIN, 1
 .equ RX,     1 << RX_PIN
 .default CLK_KHZ, 25000
 .default BAUD, 115200
+.default WAKE, 0xFFFFFF            ; the idle wait's timeout (0.67 s at 25 MHz)
 .equ BIT,    (CLK_KHZ * 1000 + BAUD // 2) // BAUD
-.equ FIRST,  (3 * BIT - 7) // 2    ; 1.5 bits after the edge, minus the mean detection lag (3.5)
-.equ NONE,   0xFFFF                ; r2: no byte waiting to be pushed
-.equ WIN,    (5 * BIT) // 2        ; 2.5 bits after the stop's centre: gaps of up to 2 idle bits
-.assert BIT >= 28, "escert certifies uart_rx from 28 ticks per bit"
+.default STOPE, BIT // 8           ; the stop bit is sampled this much before its centre
+; Each sample at its own nearest tick from the start edge, (k + 1.5) bits: no rounding
+; error builds up over the character
+.equ C0,     (3 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
+.equ C1,     (5 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
+.equ C2,     (7 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
+.equ C3,     (9 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
+.equ C4,     (11 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
+.equ C5,     (13 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
+.equ C6,     (15 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
+.equ C7,     (17 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
+.equ C8,     (19 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
+.equ FIRST,  C0 - 4                ; 1.5 bits after the edge, minus the detection lag (above)
+.assert BIT >= 30, "uart_rx reads every gap in V.14's basic range from 30 ticks per bit"
 
 .entry CTX, main
 
@@ -48,49 +65,39 @@ main:
 ferr:                          ; no stop bit: flag the byte, raise IRQ, push it
     XOR   r0, r3
     IRQ   0xFE
-    JMP   push_now
-idle:                          ; no next byte within the window: push this one
-    TSTI  r2, 1                ; the stop bit
-    JZ    ferr
-push_now:
     PUSH  r0
 rearm:
-    ADDT  0xFFFFFF             ; a long timeout (0.67 s) from the last deadline
+    ADDT  WAKE                 ; a long timeout from the last deadline
     WAITP RX, 0                ; wait for the line to go low (start bit)
     JNZ   rearm                ; timeout: keep waiting
     RDTIME r1
+start:
     ADDI  r1, FIRST - 8        ; RDTIME commits two slots (8 ticks) after the WAITP
     SETT  r1                   ; tmr = centre of data bit 0
-    MOVI  r2, NONE             ; no byte before this one to push
-go:
-    LDLC  8
-bits:
-    SAMPLE RX_PIN, LSB         ; exact-tick sample, shifted in LSB-first
-    ADDT  BIT
-    DJNZ  bits
+    SAMPLE RX_PIN, LSB         ; exact-tick samples, shifted in LSB-first
+    ADDT  C1 - C0
+    SAMPLE RX_PIN, LSB
+    ADDT  C2 - C1
+    SAMPLE RX_PIN, LSB
+    ADDT  C3 - C2
+    SAMPLE RX_PIN, LSB
+    ADDT  C4 - C3
+    SAMPLE RX_PIN, LSB
+    ADDT  C5 - C4
+    SAMPLE RX_PIN, LSB
+    ADDT  C6 - C5
+    SAMPLE RX_PIN, LSB
+    ADDT  C7 - C6
+    SAMPLE RX_PIN, LSB         ; data bit 7
+    ADDT  C8 - C7 - STOPE
     GETI  r0                   ; the data, at bit 7's centre: ish[31:24]
-    SAMPLE RX_PIN, MSB         ; the stop bit, at its centre: ish[0]
+    SAMPLE RX_PIN, MSB         ; the stop bit: ish[0]
     SHR   r0, 24
-    CMPI  r2, NONE             ; the byte before this one, if it is still to be pushed
-    JZ    watch
-    TSTI  r2, 0x100
-    JZ    push_prev
-    IRQ   0xFE
-push_prev:
-    PUSH  r2
-watch:
-    GETI  r2                   ; the stop bit (at its centre)
-    ADDT  WIN                  ; a start edge within 2.5 bits is the next byte
-    WAITP RX, 0
-    JNZ   idle
-chain:
-    RDTIME r1                  ; as after rearm: the same lag from WAITP
-    ADDI  r1, FIRST - 8
-    SETT  r1
-    SAMPLE RX_PIN, LSB         ; data bit 0 at once: 12 ticks after RDTIME, not 32 (at 28
-    ADDT  BIT                  ; ticks per bit its centre is 30 after RDTIME)
-    SHL   r2, 8                ; 0x100: stop bit seen
-    XOR   r2, r3               ; 0x100: no stop bit
-    OR    r2, r0               ; this byte, pushed after the next one's samples are queued
-    LDLC  7                    ; data bits 1 to 7
-    JMP   bits
+    ADDT  WAKE                 ; the timeout of the wait after this byte
+    GETI  r2                   ; the stop bit; Z: it is missing
+    JZ    ferr
+    PUSH  r0
+    WAITP RX, 0                ; the next start bit, the fourth slot after the stop's sample
+    JNZ   rearm
+    RDTIME r1                  ; as after rearm: two slots after the WAITP
+    JMP   start

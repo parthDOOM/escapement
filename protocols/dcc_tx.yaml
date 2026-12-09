@@ -3,14 +3,19 @@
 # then a 0 before each byte (address, instruction, and their XOR) and a 1 at the end.
 name: dcc_tx
 title: NMRA DCC three-byte packet for a booster; one packet per host word (address | instruction << 8 | check << 16), acknowledged
-refs: ["NMRA S-9.1 Electrical Standards for Digital Command Control: 1 bit half-period 58 us (52 to 64), 0 bit half-period 100 us nominal (95 to 9900)",
+refs: ["NMRA S-9.1 Electrical Standards for Digital Command Control (16 Jun 2026), Table 2.1, transmitted: 1 half bit t1 55-58-61 us, non-stretched 0 half bit t0 95-100-123 us, the halves of a bit within 3 us of each other (decoders accept 52-64 and 90-10000 us); both half-periods are rounded to the nearest tick and the asserts keep them inside t1 and t0",
        "NMRA S-9.2 Communications Standards: preamble of at least 14 one-bits, packet start bit 0, data byte start bits 0, error detection byte (XOR), packet end bit 1"]
 context: 0
 pins:
   DCC: {pin: 0, idle: 0}
 constants:
-  H1: CLK_KHZ * 58 // 1000                 # 58 us
-  H0: CLK_KHZ * 100 // 1000                # 100 us
+  H1: (CLK_KHZ * 58 + 500) // 1000         # 58 us, to the nearest tick
+  H0: (CLK_KHZ * 100 + 500) // 1000        # 100 us, to the nearest tick
+asserts:
+  - "H1 * 1000 >= 55 * CLK_KHZ, a 1 half bit of 55 us or more (S-9.1 Table 2.1 t1)"
+  - "H1 * 1000 <= 61 * CLK_KHZ, a 1 half bit of 61 us or less (S-9.1 Table 2.1 t1)"
+  - "H0 * 1000 >= 95 * CLK_KHZ, a 0 half bit of 95 us or more (S-9.1 Table 2.1 t0)"
+  - "H0 * 1000 <= 123 * CLK_KHZ, a 0 half bit of 123 us or less (S-9.1 Table 2.1 t0)"
 symbols:
   one:  [[{DCC: 1}, H1], [{DCC: 0}, H1]]
   zero: [[{DCC: 1}, H0], [{DCC: 0}, H0]]

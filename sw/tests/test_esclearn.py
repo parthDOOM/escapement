@@ -165,10 +165,11 @@ def test_words_regrouped_msb_first(ws_iss, tmp_path, capsys):
 
 
 def test_coarse_ws2812_is_not_manchester(ws_iss):
-    """At 6 MHz a half-bit window of T/3 is under two samples, and the strip's runs of
-    one, two and three 400 ns thirds all fit some T: Manchester needs four samples a
-    half-bit, and the strip stays a pulse-width code."""
-    q = 25 / 6
+    """At 8 MHz the strip's runs of one, two and three 320 ns quarter-bits (2.56 samples
+    each) all fit some half-bit T, but Manchester needs four samples a half-bit, and the
+    strip stays a pulse-width code. (8 MHz is the coarsest rate that still tells a
+    320 ns mark from a 640 ns one: at 6 and 7 MHz their sample counts touch.)"""
+    q = 25 / 8
     m = learn([(round(t), v) for t, v in quantise(ws_iss, q)], quant=q)
     assert m.coding == "pulse width" and m.frames[0] == [rev(c, 24) for c in COLOURS]
 
@@ -507,8 +508,9 @@ def test_dmx512_from_firmware():
 
 
 def test_a_pulse_code_is_not_serial(ws_iss):
-    """WS2812 also reads as 7N1 at 2.42 Mbaud (three of its bits make one character);
-    the pulse-width model is the plausible one."""
+    """WS2812 also reads as 9N2 serial at 3.125 Mbaud, idling low (its runs are whole
+    320 ns quarter-bits, and three of its bits make one 12-bit character); the
+    pulse-width model is the plausible one."""
     assert isinstance(learn(ws_iss), esclearn.PulseCode)
 
 

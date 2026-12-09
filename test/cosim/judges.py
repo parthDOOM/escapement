@@ -459,8 +459,8 @@ def oled_game_ok(lines: list[str]) -> bool:
 
 def can_ok(frames, allowed=("Identifier bits 10..4 must not be all recessive",)):
     """CAN frames [(id line, [data bytes])]; the only warning allowed is the decoder's on
-    identifier 0x7FF, which the cases send (ISO 11898-1 forbids standard identifiers whose
-    seven high bits are all recessive; a controller does not check it)."""
+    identifier 0x7FF, which the cases send (Bosch CAN 2.0 part B 3.2.1 forbids identifiers
+    whose seven high bits are all recessive; a controller does not check it)."""
     def f(lines):
         t = [x for x in text(lines) if not x.startswith("CRC-15 sequence")]
         want = []
@@ -876,8 +876,11 @@ JUDGES: list[Judge] = [
           "din", WS, "the line as undriven-low until the chip drives it", transform={"din": undriven_low}),
     Judge("ws2812_gen", ["rgb_led_ws281x:din=din"], {"din": 0}, eq(rgb([0x00FF00, 0xFF0000, 0x123456])), "din", WS,
           transform={"din": undriven_low}),
-    Judge("ws2812_lu", ["rgb_led_ws281x:din=din"], {"din": 0}, eq(rgb([0x00FF00, 0x123456, 0xABCDEF])), "din", WS,
-          transform={"din": undriven_low}),
+    # No judge for ws2812_lu: rgb_led_ws281x reads a 1 as a high over half the bit, and the
+    # line unit's equal cells cannot make one inside the WS2812B table (V5 to V6): T1L >= 580
+    # with T1H above it and T0L <= 1000 ns fit no symbol of up to its eight cells, so its 1s
+    # are half the bit (two of four 316 ns cells), which the table allows and the decoder
+    # reads as 0 (docs/04-VERIFICATION.md, outside judges).
     Judge("wiegand_tx", ["wiegand:d0=d0:d1=d1"], {"d0": 0, "d1": 1}, eq(wiegand_bits(_wiegand26())), "d0",
           "wiegand=bits"),
     Judge("wiegand_rx", ["wiegand:d0=d0:d1=d1"], {"d0": 0, "d1": 1},

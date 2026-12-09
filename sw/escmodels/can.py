@@ -1,18 +1,52 @@
 """Classic CAN bus (2.0A, and 2.0B's extended frames) with one receiving node, for
-checking a firmware transmitter.
+checking a firmware transmitter. The rules are Bosch's CAN Specification 2.0 (Sep. 1991),
+part B (both frame formats); ISO 11898-1:2024 is the current standard and is not read
+here (it is sold).
 
 The chip drives TXD (push-pull, 1 = recessive) into a modelled transceiver; the bus is
 dominant (0) when TXD is 0 or when this receiver drives it (ACK). The bus level is
-returned on RXD. The receiver hard-synchronises on the SOF edge after the bus has been
-idle (11 recessive bits), samples each bit at 70%, removes stuff bits (and flags a
-stuff error after six identical bits), checks the CRC-15 (ISO 11898-1 polynomial
-0x4599), checks the fixed-form delimiters, and drives the ACK slot dominant when the
-CRC matched. Decoded frames are kept in .frames.
+returned on RXD.
+
+The receiver keeps a bit clock as part B 10 defines it: a bit of SYNC_SEG, PROP_SEG,
+PHASE_SEG1 and PHASE_SEG2 time quanta (`timing`, default the one bit time Bosch fixes,
+for SLIO devices: 1 + 1 + 4 + 4 quanta, sample point at 60%, with the widest jump width
+min(4, PHASE_SEG1) = 4). It hard-synchronises on a recessive-to-dominant edge in bus
+idle and resynchronises on the others: one synchronisation a bit, only after a recessive
+sample; an edge before the sample point lengthens PHASE_SEG1, one after it shortens
+PHASE_SEG2, by its phase error or the jump width, whichever is less. It samples each bit,
+removes stuff bits (and flags a stuff error after six identical bits), checks the CRC-15
+(polynomial 0x4599, part B 3.2.1), checks the fixed-form delimiters, and drives the ACK
+slot dominant when the CRC matched.
+
+Between frames (part B 3.2.5): after a frame's end, three bits of intermission. A
+dominant bit sampled in the first or second is an overload condition (3.2.4), reported
+here as a violation: no node may start a frame then. One sampled in the third is a start
+of frame; after it the bus is idle, and any recessive-to-dominant edge is one. Before the
+first frame, and after a stuff error, the node integrates: 11 recessive bits first.
+
+The transmitter's bit rate: each recessive-to-dominant edge it sends, from the start of
+frame up to the ACK slot, against the nominal grid. The rate is the last of them
+against its bit count; it is a violation when it is off by more than `rate_tol`, by
+default the oscillator tolerance df the receiver's timing allows (Hartwich and Bassemir,
+"The Configuration of the CAN Bit Timing", Bosch, 6th iCC 1999: df <= min(PS1, PS2) /
+(2 (13 NBT - PS2)) and df <= SJW / (20 NBT); 1.587% for the SLIO timing, Bosch's
+1.58%, part B 9). A transmitter's own rounding counts against the same budget as its
+crystal, so this is the most a perfect crystal could leave. Decoded frames are kept in
+.frames, each with its measured "rate_err".
 """
 
 from __future__ import annotations
 
+import math
+
 from .board import Device
+
+
+def can_tolerance(prop: int, ps1: int, ps2: int, sjw: int) -> float:
+    """The oscillator tolerance df a CAN bit timing allows (time quanta), after Hartwich
+    and Bassemir, section 4: the smaller of its two conditions."""
+    nbt = 1 + prop + ps1 + ps2
+    return min(min(ps1, ps2) / (2 * (13 * nbt - ps2)), sjw / (20 * nbt))
 
 
 def crc15(bits: list[int]) -> int:
@@ -87,54 +121,117 @@ class CanSource(Device):
 
 
 class CanBus(Device):
-    def __init__(self, tx: int, rx: int, bit_ticks: int, sample: float = 0.7, ack: bool = True):
+    """bit_ticks may be fractional; `timing` is (PROP_SEG, PHASE_SEG1, PHASE_SEG2, SJW) in
+    time quanta; `sample`, if given, moves the sample point (a fraction of the bit) and
+    leaves the jump width and tolerance to `timing`."""
+
+    def __init__(self, tx: int, rx: int, bit_ticks: float, sample: float | None = None,
+                 ack: bool = True, timing: tuple[int, int, int, int] = (1, 4, 4, 4),
+                 rate_tol: float | None = None):
+        prop, ps1, ps2, sjw = timing
+        assert 1 <= sjw <= min(4, ps1, ps2), "SJW is 1 to min(4, PHASE_SEG1) (part B 10)"
+        assert 8 <= 1 + prop + ps1 + ps2 <= 25, "a bit is 8 to 25 time quanta (part B 10)"
         self.tx, self.rx, self.bit = tx, rx, bit_ticks
-        self.sp = int(round(sample * bit_ticks))
+        tq = bit_ticks / (1 + prop + ps1 + ps2)
+        self.sp = sample * bit_ticks if sample is not None else (1 + prop + ps1) * tq
+        self.sjw = sjw * tq
+        self.rate_tol = can_tolerance(*timing) if rate_tol is None else rate_tol
         self.ack = ack
         self.frames: list[dict] = []
         self.violations: list[str] = []
+        self._mode = "integrate"    # integrate (11 recessive bits), idle, frame, intermission
         self._idle_since = 0
         self._sof = None            # tick of the SOF edge of the frame being received
         self._raw: list[int] = []   # sampled bits (with stuff bits)
         self._bits: list[int] = []  # destuffed bits
+        self._edges: list[tuple[int, int]] = []   # (tick, bit) of each edge the sender made
         self._run_val, self._run = None, 0
         self._stuffing = True
         self._ack_from = self._ack_to = -1
         self._prev = 1
-        self._k = 0
+        self._t0 = 0.0              # start of the bit being received (its SYNC_SEG)
+        self._nb = 0.0              # start of the next bit
+        self._sampled = self._synced = False
+        self._last = 1              # the level at the last sample point
+        self._inter = 0             # intermission bits sampled
+        self._last_edge = 0         # tick of the last recessive-to-dominant edge
+        self._last_dom = 0          # tick of the last dominant level
 
     def step(self, t, bus):
         txd = (bus >> self.tx) & 1
         dominant = (txd == 0) or (self._ack_from <= t < self._ack_to)
         level = 0 if dominant else 1
-        if self._sof is None:
-            if level == 0 and self._prev == 1 and t - self._idle_since >= 11 * self.bit:
+        edge = level == 0 and self._prev == 1
+        if edge:
+            self._last_edge = t
+        if level == 0:
+            self._last_dom = t
+        if self._mode in ("integrate", "idle"):
+            if edge and (self._mode == "idle" or t - self._idle_since >= 11 * self.bit):
+                self._bit_at(t)                         # hard synchronisation
                 self._start(t)
             elif level == 0:
                 self._idle_since = t
         else:
-            if t == self._sof + self._k * self.bit + self.sp:
-                self._sample(t, level)
-        if level == 0 and self._sof is None:
-            self._idle_since = t
+            if self._sampled and t >= self._nb:
+                self._bit_at(self._nb)                  # the next bit time begins
+            if edge:
+                self._resync(t)
+            if not self._sampled and t >= self._t0 + self.sp:
+                self._sampled, self._last = True, level
+                if self._mode == "frame":
+                    self._sample(t, level)
+                else:
+                    self._intermission(t, level)
         self._prev = level
         return ((1 << self.rx) if dominant else 0), 0
 
+    # ------------------------------------------------------------ bit clock
+    def _bit_at(self, t0):
+        self._t0, self._nb = t0, t0 + self.bit
+        self._sampled = self._synced = False
+
+    def _resync(self, t):
+        if self._synced or self._last != 1:
+            return                                      # rules 1 and 2
+        if self._mode == "frame" and (self._ack_from < 0 or t < self._ack_from):
+            self._edges.append((t, len(self._raw)))
+        if not self._sampled:                           # phase error >= 0: lengthen PS1
+            self._bit_at(t if t - self._t0 <= self.sjw else self._t0 + self.sjw)
+        elif self._nb - t <= self.sjw:                  # phase error < 0: shorten PS2
+            self._bit_at(t)
+        else:
+            self._nb -= self.sjw
+        self._synced = True
+
+    def _intermission(self, t, b):
+        self._inter += 1
+        if b == 0 and self._inter < 3:
+            self.violations.append(f"t={t}: dominant in bit {self._inter} of intermission "
+                                   "(a frame may start only after its three bits)")
+        if b == 0:
+            self._start(self._last_edge)
+            self._sample(t, 0)                          # this bit is the start of frame
+        elif self._inter == 3:
+            self._mode = "idle"
+
     # ------------------------------------------------------------ receiver
     def _start(self, t):
-        self._sof, self._k = t, 0
-        self._raw, self._bits = [], []
+        self._mode = "frame"
+        self._sof = t
+        self._raw, self._bits, self._edges = [], [], []
         self._run_val, self._run, self._stuffing = None, 0, True
         self._crc_done = False
+        self._ack_from = self._ack_to = -1
 
     def _sample(self, t, b):
-        self._k += 1
         self._raw.append(b)
         if self._stuffing:
             if self._run == 5:
                 if b == self._run_val:
                     self.violations.append(f"t={t}: stuff error (six identical bits)")
-                    self._sof = None
+                    self._sof, self._mode = None, "integrate"
+                    self._idle_since = self._last_dom   # 11 recessive bits from the last dominant
                     return
                 self._run_val, self._run = b, 1       # stuff bit: dropped
                 if self._crc_done:                    # (a stuff bit may follow the CRC)
@@ -177,8 +274,8 @@ class CanBus(Device):
                 self.violations.append(f"t={t}: CRC delimiter not recessive")
             # the ACK slot is the bit after the CRC delimiter: drive it if the CRC matched
             if self.ack and self._crc_ok:
-                start = self._sof + self._k * self.bit
-                self._ack_from, self._ack_to = start, start + self.bit
+                self._ack_from = math.ceil(self._nb)
+                self._ack_to = math.ceil(self._nb + self.bit)
         elif n == end_crc + 3 and bits[-1] != 1:
             self.violations.append(f"t={t}: ACK delimiter not recessive")
         elif n == end_crc + 10:
@@ -186,12 +283,16 @@ class CanBus(Device):
                 self.violations.append(f"t={t}: end of frame not recessive")
             data = [self._field(hdr + 8 * i, 8) for i in range(ndata)]
             ident = (self._field(1, 11) << 18) | self._field(14, 18) if ext else self._field(1, 11)
+            te, k = self._edges[-1] if len(self._edges) > 1 else (self._sof, 0)
+            rate_err = (k * self.bit / (te - self._sof) - 1) if k else 0.0
+            if abs(rate_err) > self.rate_tol:
+                self.violations.append(f"t={t}: sender's bit rate {rate_err * 100:+.3f}% off, "
+                                       f"beyond the {self.rate_tol * 100:.3f}% this bit timing allows")
             self.frames.append({"id": ident, "rtr": rtr, "ide": bits[13],
                                 "dlc": self._field(hdr - 4, 4), "data": data,
                                 "crc_ok": self._crc_ok, "ack_seen": bits[end_crc + 1] == 0,
-                                "raw_bits": len(self._raw)})
-            self._sof = None
-            self._idle_since = t
+                                "raw_bits": len(self._raw), "rate_err": rate_err})
+            self._sof, self._mode, self._inter = None, "intermission", 0
 
     def errors(self):
         return list(self.violations[:5])

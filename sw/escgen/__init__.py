@@ -16,6 +16,9 @@ Table keys:
     pins        NAME: {pin: n, idle: 0|1, od: true}   (od: bank A only)
     constants   NAME: expression in assembler syntax; CLK_KHZ (default 25000) is defined,
                 so timings can be written in clock-independent form
+    asserts     optional list of "EXPR, message" strings, each an `.assert` after the
+                constants: the clocks at which the table's timing holds (a build at any
+                other clock does not assemble); no ';', which starts a comment
     carrier     {period: expr, high: expr}: the carrier for `carrier` phases, a pulse of
                 `high` ticks every `period` (one carrier per table), away from the pin's
                 idle level: high pulses on an idle-low pin, low pulses on an idle-high one
@@ -342,6 +345,10 @@ def generate(t: dict) -> str:
                 ".default CLK_KHZ, 25000                ; core clock in kHz"]
     for n, c in (t.get("constants") or {}).items():
         L.append(f".equ {n}, {c}")
+    for a in t.get("asserts") or []:
+        if ";" in str(a):                  # the assembler would read the rest as a comment
+            raise TableError(f"assert {a!r}: no ';' (it starts a comment)")
+        L.append(f".assert {a}")
     if "carrier" in t:
         L.append(f".equ C_PERIOD, {t['carrier']['period']}")
         L.append(f".equ C_HIGH, {t['carrier']['high']}")

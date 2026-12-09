@@ -14,12 +14,19 @@
 ;    exact wait: it completes on the first 4-tick slot whose sync shows the edge.
 ;  * Each pin change is RDTIME; ADDI LAT; SETT; EMIT: deadline lead exactly 2 ticks
 ;    (min_lead telemetry reads 2), or the chip refuses the edge (ADMIT/PAST).
-;  * The clock is stretched only BEFORE an ACK: SCL is held low within 28 ticks of the
+;  * The clock is stretched BEFORE an ACK: SCL is held low within 28 ticks of the
 ;    8th falling edge (Fast-mode tLOW >= 33), so the ACK decision and tape access run
 ;    while the bus waits. After the ACK clock the controller paces again: SDA is
-;    released (or read bit 7 driven) within 28 ticks of the 9th falling edge, and the
-;    next bit is sampled <= 11 ticks after its rising edge, before a repeated START can
-;    begin (tSU;STA >= 15). START/STOP polls run every 12 ticks (tHD;STA >= 15).
+;    released within 28 ticks of the 9th falling edge, and the next bit is sampled
+;    <= 11 ticks after its rising edge, before a repeated START can begin (tSU;STA >= 15).
+;    START/STOP polls run every 12 ticks (tHD;STA >= 15).
+;  * Each bit the device sends in a read is a stretch too: SCL is held low within 28
+;    ticks of the falling edge, the bit goes out 8 ticks later and SCL is released SU
+;    after it. A bit driven 26 ticks (1.04 us) after the edge with the clock left alone
+;    would miss Fast-mode's tVD;DAT, 0.9 us (UM10204 rev. 7.0, Table 11).
+;  * Every stretch, before an ACK and for each bit of a read, lets SCL go SU = 1,250 ns
+;    after SDA is set: Table 11's note [4], tr(max) + tSU;DAT of Standard-mode (1000 +
+;    250 ns), which a stretching device owes the bus; it covers Fast-mode's 300 + 100.
 
 .default CTX, 0
 .default SCL_PIN, 2
@@ -31,7 +38,7 @@
 .equ LAT, 14                    ; RDTIME..EMIT is 12 ticks: deadline lead 2
 .equ FAR, 0xFFFFFF              ; tmr this far ahead turns WAITP into an exact wait
 .default CLK_KHZ, 25000
-.equ SU_NS, (320 * CLK_KHZ + 999999) // 1000000  ; SDA set 320 ns before SCL is released (8 at 25 MHz)
+.equ SU_NS, (1250 * CLK_KHZ + 999999) // 1000000 ; SDA set 1,250 ns before SCL is released (32 at 25 MHz)
 .equ SU, SU_NS + (7 - SU_NS) * (SU_NS < 7)       ; and at least 7 ticks: the EMIT that releases
                                                 ; SCL commits 4 after the one that sets SDA
 
@@ -191,6 +198,7 @@ ack_rx:
     EMIT  SDA, 0, SDA           ; ACK
     ADDT  SU
     EMIT  SCL, SCL, SCL         ; release SCL: the controller clocks the ACK
+    WAITT                       ; SCL is ours until then: watch it only after
     ADDT  FAR
     MOVI  r0, 0
     LDLC  8
@@ -216,6 +224,7 @@ ack_tx:
     EMIT  SDA, 0, SDA           ; ACK
     ADDT  SU
     EMIT  SCL, SCL, SCL
+    WAITT                       ; SCL is ours until then: watch it only after
     ADDT  FAR
     LDLC  7
 at_hi:
@@ -227,7 +236,12 @@ at_lo:
     RDTIME r1
     ADDI  r1, LAT
     SETT  r1
-    EMITX SDA, MSB, SDA         ; bit 7
+    EMIT  SCL, 0, SCL           ; hold SCL low (a stretch) ...
+    ADDT  8
+    EMITX SDA, MSB, SDA         ; ... while bit 7 goes out
+    ADDT  SU
+    EMIT  SCL, SCL, SCL         ; release SCL tSU;DAT after it
+    WAITT                       ; SCL is ours until then: watch it only after
     ADDT  FAR
     JMP   tx_bit
 
@@ -241,6 +255,7 @@ tx_byte:
     EMITX SDA, MSB, SDA         ; bit 7 (open drain: a 1 releases)
     ADDT  SU
     EMIT  SCL, SCL, SCL
+    WAITT                       ; SCL is ours until then: watch it only after
     ADDT  FAR
     LDLC  7
 tx_bit:
@@ -252,7 +267,12 @@ tx_lo:
     RDTIME r1
     ADDI  r1, LAT
     SETT  r1
-    EMITX SDA, MSB, SDA         ; bits 6..0, each right after a falling edge
+    EMIT  SCL, 0, SCL           ; hold SCL low (a stretch) ...
+    ADDT  8
+    EMITX SDA, MSB, SDA         ; ... while bits 6..0 go out, one per falling edge
+    ADDT  SU
+    EMIT  SCL, SCL, SCL         ; release SCL tSU;DAT after it
+    WAITT                       ; SCL is ours until then: watch it only after
     ADDT  FAR
     DJNZ  tx_bit
 tx_hi2:

@@ -14,8 +14,12 @@
 .default CLK_KHZ, 25000
 .default BAUD, 19200
 .default TB, 0xF0                           ; tape: the frame's bytes (10 words), scratch
-.equ BIT, (CLK_KHZ * 1000 + BAUD // 2) // BAUD
+.equ BIT0, (CLK_KHZ * 1000) // BAUD                    ; whole ticks a bit
+.equ FRAC, ((CLK_KHZ * 1000) % BAUD) * 32768 // BAUD   ;   and 1/32768 tick
 .equ BREAK, (13 * CLK_KHZ * 1000 + BAUD - 1) // BAUD   ; at least 13 nominal bit times
+.equ DELIM, (CLK_KHZ * 1000 + BAUD - 1) // BAUD        ; at least one nominal bit time
+.assert BAUD >= 1000, "LIN runs at 1 to 20 kbit/s (LIN 2.2A 6.3)"
+.assert BAUD <= 20000, "LIN runs at 1 to 20 kbit/s (LIN 2.2A 6.3)"
 .equ TX, 1 << PIN
 .equ BUF, TB                                ; PID, data 1..8, checksum
 .equ SCR, TB + 12                           ; count; first byte the checksum covers
@@ -105,13 +109,14 @@ sum:
     XOR   r2, r3
     STT   r2, r0, BUF
     ADDI  r0, 1              ; bytes to send after the sync: PID, data, checksum
+    MOVI  r2, 0x4000         ; the fraction, 1/32768 tick, from a half: the nearest tick
     RDTIME r3
     SETT  r3
     ADDT  LEAD
     EMIT  TX, 0, TX          ; the break
     ADDT  BREAK
     EMIT  TX, TX, TX         ; its delimiter
-    ADDT  BIT
+    ADDT  DELIM
     MOVI  r3, 0x55
     CALL  byte               ; sync
     MOVI  r1, 0
@@ -126,15 +131,33 @@ send:
     PUSH  r1
     JMP   frame
 
-byte:                        ; r3[7:0], 8N1, LSB first, from tmr
+byte:                        ; r3[7:0], 8N1, LSB first, from tmr; r2 the fraction
     LDSH  r3
     EMIT  TX, 0, TX          ; start bit
-    ADDT  BIT
+    ADDT  BIT0
+    ADDI  r2, FRAC
+    TSTI  r2, 0x8000
+    JZ    b_s
+    ADDT  1                  ; the fraction carried: this bit is one tick longer
+    ADDI  r2, 0x8000         ; (clears bit 15; the carry goes on above, unused)
+b_s:
     LDLC  8
 bit:
     EMITX TX, LSB, TX
-    ADDT  BIT
+    ADDT  BIT0
+    ADDI  r2, FRAC
+    TSTI  r2, 0x8000
+    JZ    b_d
+    ADDT  1
+    ADDI  r2, 0x8000
+b_d:
     DJNZ  bit
     EMIT  TX, TX, TX         ; stop bit
-    ADDT  BIT
+    ADDT  BIT0
+    ADDI  r2, FRAC
+    TSTI  r2, 0x8000
+    JZ    b_p
+    ADDT  1
+    ADDI  r2, 0x8000
+b_p:
     RET

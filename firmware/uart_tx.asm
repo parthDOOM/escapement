@@ -1,10 +1,21 @@
 ; UART TX, 8N1, BAUD (115200) at CLK_KHZ (25 MHz: 217 ticks/bit; 0.0064% rate error).
-; Context 0 sends the bytes in TXDATA (low byte first) on pin 0, then halts.
+; Context 0 sends "U", "K", "!" and a newline on pin 0, then halts.
 ; Exact-tick output: every bit edge is a DRIVE event at an absolute deadline.
+;
+; The rate: ITU-T V.14 (03/93) 3 has a sender within +1% to -2.5% of nominal (the basic
+; range). The bit is the nearest whole tick unless that is more than 1% fast, which the
+; nearest tick can be below 50 ticks per bit (at 115200 baud, 532 clocks below 5.7 MHz);
+; then it is one tick longer, the fewest ticks no more than 1% fast. That is inside the
+; range from 29 ticks per bit; below, the asserts refuse a clock where no whole number of
+; ticks is.
 
 .default CLK_KHZ, 25000
 .default BAUD, 115200
-.equ BIT, (CLK_KHZ * 1000 + BAUD // 2) // BAUD
+.equ NEAR, (CLK_KHZ * 1000 + BAUD // 2) // BAUD                     ; the nearest tick
+.equ FAST, (CLK_KHZ * 100000 + 101 * BAUD - 1) // (101 * BAUD)      ; fewest within +1%
+.equ BIT, NEAR + (FAST - NEAR) * (FAST > NEAR)
+.assert CLK_KHZ * 100000 <= 101 * BAUD * BIT, "a rate no more than 1% fast (V.14 3)"
+.assert CLK_KHZ * 1000000 >= 975 * BAUD * BIT, "a rate no more than 2.5% slow (V.14 3)"
 .default CTX, 0              ; module parameters (override with .equ uart_tx.CTX, ...)
 .default PIN, 0
 .equ TX, 1 << PIN

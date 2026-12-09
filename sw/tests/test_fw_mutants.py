@@ -28,8 +28,8 @@ from escert import certify  # noqa: E402
 MADE_FOR = {
     "avr_isp_no_target": [("addt", 83, "ADDT  CLK_KHZ // 10"), ("waitt", 219, "WAITT")],
     "swim_host_nack": [("addt", 229, "ADDT  LONG")],
-    "cec_other_address": [("addt", 195, "ADDT  T_SA")],
-    "dali_query": [("addt", 204, "ADDT  TE")],
+    "cec_other_address": [("addt", 221, "ADDT  T_SA")],
+    "dali_query": [("addt", 213, "ADDT  TE")],
     "westminster_250k": [("addt", 138, "ADDT  HB3")],
     "morse_long_spaces": [("waitt", 179, "WAITT")],
     "swim_host_glitch": [("waitt", 282, "WAITT")],
@@ -123,9 +123,9 @@ def test_variant_bench_fails_the_default_build(var, name):
 def test_a_site_that_plants_nothing_is_not_drawn():
     """A delay of one tick cut to a quarter is still one tick: no mutant, so not a site."""
     src = (M.FW / "midi_tx.asm").read_text()
-    assert src.split("\n")[18].split(";")[0].strip() == "ADDT  1", "the firmware moved"
-    assert ("short", 19) in {(op, ln) for op, ln, _ in M.mutants(src)}
-    assert ("short", 19) not in {(op, ln) for op, ln, _ in M.sites("midi_tx.asm", src)}
+    assert src.split("\n")[20].split(";")[0].strip() == "ADDT  1", "the firmware moved"
+    assert ("short", 21) in {(op, ln) for op, ln, _ in M.mutants(src)}
+    assert ("short", 21) not in {(op, ln) for op, ln, _ in M.sites("midi_tx.asm", src)}
 
 
 def test_each_build_draws_from_the_lines_it_assembles():

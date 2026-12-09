@@ -153,17 +153,18 @@ def test_clock_pattern_on_n_shifts_spi_mode_0_at_10_mbit():
 
 
 def test_pulse_code_drives_ws2812_from_one_send_at_33_mhz():
-    """A WS2812 bit as three cells (0: high one cell, 1: high two), 13.75 ticks a cell at
-    33 MHz (0.417 us); the decoder model checks every pulse against the datasheet."""
+    """A WS2812 bit as four cells (0: high one cell, 1: high two), 10.43 ticks a cell at
+    33 MHz (316 ns, as ws2812_lu); the decoder model checks every pulse against the current
+    datasheet's table and latches the frame after its 280 us reset."""
     tick = 1e3 / 33.0
     cfg = (w0(d=0, diff=0, nrzi=0, lsb=0, N=0, eop=0, idle_drive=1, sync_skip=0, prefix=0),
-           w1(P=13, frac=192, S=4), w2x(poly=0, init_ones=0, inv=0, hdr=0, idle_min=0),
-           w3(cells=3, p0=0b001, p1=0b011), w4(ilow=1))          # WS2812 idles low
+           w1(P=10, frac=110, S=4), w2x(poly=0, init_ones=0, inv=0, hdr=0, idle_min=0),
+           w3(cells=4, p0=0b0001, p1=0b0011), w4(ilow=1))          # WS2812 idles low
     grb = [0x00FF00, 0x123456, 0xABCDEF]
     data = b"".join(c.to_bytes(3, "big") for c in grb)
     code = li(2, send_op(8 * len(data))) + " ADDT 64\n SEND r2\n ADDT 0xFFFFFF\n GETL r3\n HALT"
-    dec = Ws2812Decoder(0, tick_ns=tick, reset_us=60)
-    run(program(code, cfg, tape=bytes_to_words(data, lsb=False), own=(0,)), ticks=6000,
+    dec = Ws2812Decoder(0, tick_ns=tick)
+    run(program(code, cfg, tape=bytes_to_words(data, lsb=False), own=(0,)), ticks=13000,
         board=Board(dec), stop_when_idle=False)
     dec.finish()                                   # the frame latches after its reset gap
     assert dec.frames and dec.frames[0] == grb and not dec.violations, (dec.frames, dec.violations)

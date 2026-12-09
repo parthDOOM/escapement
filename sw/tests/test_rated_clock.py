@@ -275,7 +275,7 @@ def test_ws2812_chain(khz):
     board = Board(dec, script)
     m = Machine(build("ws2812", khz), board=board)
     script.machine = m
-    m.run(khz // 2, stop_when_idle=False)
+    m.run(khz * 7 // 10, stop_when_idle=False)             # 0.7 ms: the frame and its latch
     dec.finish()
     assert dec.frames == [[(0x102030 + i * 0x010203) & 0xFFFFFF for i in range(6)]]
     assert script.received[3] == [1] and not board.errors() and not m.ff.valid
@@ -378,7 +378,8 @@ def test_can_tx(khz):
 def test_spi_ctrl(mode, khz):
     """Every mode, SCK at its configured 500 kHz (1 us half periods) at any clock."""
     from escmodels import SpiTarget
-    tgt = SpiTarget(sck=4, mosi=5, miso=6, cs=7, mode=mode, reply=b"\x3C\xC3\x81")
+    tgt = SpiTarget(sck=4, mosi=5, miso=6, cs=7, mode=mode, reply=b"\x3C\xC3\x81",
+                    tick_ns=1e6 / khz)
     script = HostScript([(20, 2, mode), (100, 2, 0x1A5), (110, 2, 0x05A),
                          (2000 * khz // 25000, 2, 0x0F0)], drain=[2], poll=300)
     board = Board(tgt, script)
@@ -522,7 +523,7 @@ def _rated_lin_resp(khz):
     pushes = [(200 + k * khz * 5 // 4, 0, w) for k, w in enumerate(words)]
     start = 200 + 6 * khz * 5 // 4
     cmd = LinCommander(0, 1e6 / khz, [lin_pid(0x10), lin_pid(0x11)], start=start, slot_bits=90)
-    rx = LinReceiver(0, tick_ns=1e6 / khz)
+    rx = LinReceiver(0, tick_ns=1e6 / khz, response_tol=0.015)    # a responder: FTOL_RES_SLAVE
 
     def check(board, h):
         rx.finish()

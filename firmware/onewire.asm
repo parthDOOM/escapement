@@ -13,7 +13,16 @@
 .default DQ_PIN, 1
 .equ DQ,     1 << DQ_PIN
 .default CLK_KHZ, 25000
-.equ US,     CLK_KHZ // 1000 ; ticks per microsecond, rounded down (exact at whole MHz; 1% short at 33.333 MHz)
+.equ T_RSTL, (500 * CLK_KHZ + 999) // 1000 ; reset low 500 us, rounded up (tRSTL >= 480 us)
+.equ T_PD,   (70 * CLK_KHZ) // 1000         ; presence sample (the device is low 60-75 us)
+.equ T_RSTH, (500 * CLK_KHZ + 999) // 1000 ; release to the first slot (tRSTH >= 480 us)
+.equ T_W1,   (6 * CLK_KHZ) // 1000          ; write-1 low, rounded down (tLOW1 1-15 us)
+.equ T_SMP,  (15 * CLK_KHZ) // 1000         ; sample, rounded down (a 0 is valid 15 us, tRDV)
+.equ T_W0,   (60 * CLK_KHZ + 999) // 1000  ; write-0 low, rounded up (tLOW0 >= 60 us)
+.equ T_SLOT, (70 * CLK_KHZ + 999) // 1000  ; next slot, rounded up (tSLOT >= 60 us + tREC)
+; Each time is rounded toward its own limit, so it holds at any clock, not only at whole
+; MHz (rounding every time down, as a ticks-per-us constant does, made the write 0 59.4 us
+; at 33.333 MHz, and the reset 400 us at 4.999 MHz, where no device answers it).
 
 .entry CTX, main
 .own   DQ_PIN, CTX
@@ -34,11 +43,11 @@ cmd:
     JZ    no_reset
     ; ---- reset: low 500 us, release, sample presence at +70 us, recover 430 us
     EMIT  DQ, 0, DQ
-    ADDT  500*US
+    ADDT  T_RSTL
     EMIT  DQ, DQ, DQ
-    ADDT  70*US
+    ADDT  T_PD
     SAMPLE DQ_PIN, LSB       ; presence: device pulls low => sample 0
-    ADDT  430*US
+    ADDT  T_RSTH - T_PD
     WAITT
     GETI  r1                 ; bit 31 = DQ level at +70 us
     SHR   r1, 31
@@ -53,13 +62,13 @@ no_reset:
     SETT  r1
 slot:
     EMIT  DQ, 0, DQ          ; T        start of slot
-    ADDT  6*US
+    ADDT  T_W1
     EMITX DQ, LSB, DQ        ; T+6us    1 = release (read slot), 0 = stay low
-    ADDT  9*US
+    ADDT  T_SMP - T_W1
     SAMPLE DQ_PIN, LSB       ; T+15us   read the line
-    ADDT  45*US
+    ADDT  T_W0 - T_SMP
     EMIT  DQ, DQ, DQ         ; T+60us   release
-    ADDT  10*US              ; recovery, next slot at T+70us
+    ADDT  T_SLOT - T_W0      ; recovery, next slot at T+70us
     DJNZ  slot
     WAITT
     GETI  r1

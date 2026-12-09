@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 import escgen
+from escasm import AsmError
 from escmodels import Board, DmxRx, HostScript, UartRx, Ws2812Decoder
 from esciss import Machine
 
@@ -29,6 +30,7 @@ def test_generated_firmware_is_up_to_date():
 def test_a_late_table_is_refused():
     t = table("uart_tx_gen")
     t["constants"] = {"BIT": "3"}                 # 3 ticks per bit: no program keeps up
+    t["asserts"] = []                             # (its rate asserts would refuse it first)
     with pytest.raises(escgen.TableError, match="not CHECKED"):
         escgen.build(t)
 
@@ -52,6 +54,59 @@ def test_serial_bytes(name, baud):
     m.run(frame * (len(msg) + 2), stop_when_idle=False)
     assert rx.bytes == msg and not rx.framing_errors
     assert not m.ff.valid
+
+
+@pytest.mark.parametrize("khz", [217, 1515, 1516])
+def test_midi_rate_is_inside_one_percent_where_it_builds(khz):
+    """MIDI CA-033: 31.25 (+/- 1%) Kbaud. The bit is the nearest tick and the asserts refuse
+    a clock where no whole number of ticks is inside 1%: 217 kHz (7 ticks, 31,000 baud) and
+    1515 kHz (48 ticks, 31,562.5 baud, 1% exactly) build, and a receiver at the nominal rate
+    reads every byte."""
+    _, image = escgen.build(table("midi_tx"), CLK_KHZ=khz)
+    bit = (khz * 1000 + 15625) // 31250
+    assert abs(khz * 1000 / bit - 31250) <= 312.5
+    msg = [0x90, 0x3C, 0x7F, 0x55, 0xAA]
+    frame = 11 * bit
+    host = HostScript([(100 + frame * i, 0, b) for i, b in enumerate(msg)])
+    rx = UartRx(0, khz * 1000 / 31250)
+    m = Machine(image, board=Board(rx, host))
+    host.machine = m
+    m.run(400 + frame * (len(msg) + 2), stop_when_idle=False)    # at 217 kHz the first start
+    assert rx.bytes == msg and not rx.framing_errors and not m.ff.valid    # bit is a frame late
+
+
+@pytest.mark.parametrize("khz", [221, 1484])
+def test_midi_clock_with_no_bit_inside_one_percent_is_refused(khz):
+    """221 kHz: 7 ticks is 31,571 baud (the bit rounded down made every clock fast, and the
+    old table built here); 1484 kHz: 47 ticks is 31,574 baud, 48 is 30,917."""
+    with pytest.raises(AsmError, match="31.25 kbaud"):
+        escgen.build(table("midi_tx"), CLK_KHZ=khz)
+
+
+@pytest.mark.parametrize("khz", [275, 291, 310, 4000])
+def test_dcc_half_bits_are_inside_s91_at_low_clocks(khz):
+    """NMRA S-9.1 (Jun 2026) Table 2.1, transmitted: a 1 half bit 55-61 us, a 0 half bit
+    95-123 us. Measured from the pin, not by the decoder model (which takes the decoder's
+    wider 52-64 us): with H1 rounded down, 291 kHz gave 16 ticks, 54.98 us."""
+    _, image = escgen.build(table("dcc_tx"), CLK_KHZ=khz)
+    board = Board(pullups=0)
+    m = Machine(image, board=board)
+    m.host_rx_push(0, 0x03 | 0x74 << 8 | (0x03 ^ 0x74) << 16)
+    m.run(int(8 * khz), stop_when_idle=False)
+    lv = board.level(0)
+    edges = [k for k in range(1, len(lv)) if lv[k] != lv[k - 1]]
+    halves = [(b - a) * 1000 / khz for a, b in zip(edges, edges[1:])]
+    assert len(halves) >= 2 * (14 + 3 * 9 + 1) - 1
+    bad = [h for h in halves if not (55 <= h <= 61 or 95 <= h <= 123)]
+    assert not bad, bad[:4]
+    assert not m.ff.valid
+
+
+def test_an_assert_with_a_semicolon_is_refused():
+    t = table("midi_tx")
+    t["asserts"] = ["BIT > 0, a message; cut short by the assembler"]
+    with pytest.raises(escgen.TableError, match="comment"):
+        escgen.generate(t)
 
 
 def test_dmx512_packets():

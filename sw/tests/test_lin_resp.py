@@ -1,8 +1,8 @@
 """LIN responder (firmware/lin_resp.asm) against a commander model on the open-drain bus
 (escmodels.lin.LinCommander drives the headers) and the LinReceiver model, which decodes
 whole frames from the bus levels and checks break, sync, identifier parity and checksum.
-Most runs use a 4 MHz clock (the timing is in CLK_KHZ; escert proves the program at every
-clock from 4 to 50 MHz)."""
+Most runs use a 4 MHz clock (the timing is in CLK_KHZ; escert certifies the program from
+1.335 MHz)."""
 
 from __future__ import annotations
 
@@ -28,20 +28,20 @@ def publish(slot, ident, data):
     return words + [3 << 30 | slot << 12]
 
 
-def session(khz, config, headers, scale=1.0, baud=19200):
+def session(khz, config, headers, scale=1.0, baud=19200, slot_bits=200):
     """Configure through the mailbox (one word every 1.25 ms: the program looks at the host
     once a millisecond while the bus is idle), then let the commander send `headers`."""
     tick = 1e6 / khz
     pushes = [(2000 + k * khz * 5 // 4, 0, w) for k, w in enumerate(config)]
     start = 2000 + (len(config) + 2) * khz * 5 // 4
-    cmd = LinCommander(0, tick, headers, baud=baud, start=start, scale=scale)
-    rx = LinReceiver(0, tick, baud=baud)
+    cmd = LinCommander(0, tick, headers, baud=baud, start=start, scale=scale, slot_bits=slot_bits)
+    rx = LinReceiver(0, tick, baud=baud, response_tol=0.015)    # a responder: FTOL_RES_SLAVE
     host = HostScript(pushes, drain=[0], poll=khz // 2)
     board = Board(cmd, rx, host)
     m = Machine(image(khz), board=board)
     host.machine = m
     bit = khz * 1000 / baud
-    m.run(start + int((len(headers) * 200 + 40) * bit * scale), stop_when_idle=False)
+    m.run(start + int((len(headers) * slot_bits + 40) * bit * scale), stop_when_idle=False)
     rx.finish()
     return m, rx, host, cmd, board
 
@@ -129,3 +129,69 @@ def test_certificate_matches_telemetry():
     assert [(c.status, c.min_lead) for c in certs] == [("CHECKED", 13)]
     m, *_ = session(4000, publish(0, 0x10, [0x12, 0x34]), [lin_pid(0x10)])
     assert m.ctx[0].min_lead >= certs[0].min_lead
+
+
+@pytest.mark.parametrize("khz", [1335, 25000])
+def test_headers_at_lin_2_2as_longest_are_answered(khz):
+    """LIN 2.2A 2.3.2: a header may take 1.4 x 34 = 47.6 nominal bits, so with a 13-bit break
+    its delimiter may be 14.6 bits, or the space between the sync byte and the identifier
+    13.6. Headers of 47.55 bits each way (inside the limit once the commander rounds its
+    break and delimiter up to whole ticks), and one with a 4.5-bit space, are all answered,
+    at the escert floor and at 25 MHz. (lin_resp once gave the delimiter 14 bits and the
+    space 3: none of these was answered.)"""
+    heads = [{"pid": lin_pid(0x10), "delim": 14.55}, {"pid": lin_pid(0x10), "space": 13.55},
+             {"pid": lin_pid(0x10), "space": 4.5}]
+    m, rx, host, _, board = session(khz, publish(0, 0x10, [0x5A]), heads)
+    assert answered(rx) == [(0x10, [0x5A], False)] * 3, rx.violations
+    assert not rx.violations and not m.ff.valid
+
+
+@pytest.mark.parametrize("slot", [24, 26])
+def test_a_break_where_the_identifier_is_expected_starts_the_next_header(slot):
+    """LIN 2.2A 2.3.1.2: a responder "shall always be able to detect the break/sync field
+    sequence, even if it expects a byte field". The first header is cut by a new break right
+    after its sync byte (slot 24) or two bits into its identifier (26); the second header is
+    answered. (lin_resp once took the break for a framing error, waited for the bus to go
+    recessive and missed the next header.)"""
+    heads = [lin_pid(0x10), lin_pid(0x10)]
+    m, rx, host, _, board = session(4000, publish(0, 0x10, [0xC3]), heads, slot_bits=slot)
+    assert answered(rx) == [(0x10, [0xC3], False)], rx.violations
+    assert host.received[0] == [lin_pid(0x10) | 0x100] and not m.ff.valid
+
+
+def test_samples_inside_lin_2_2as_window_at_the_floor():
+    """LIN 2.2A 6.4.3: a byte is synchronised on its start edge to tBFS <= 2/16 bit, and each
+    data bit is sampled between 7/16 and 10/16 - tBFS of it. At the escert floor (1.335 MHz,
+    70-tick bits), from a nominal commander started at 8 phases a tick apart, the sync byte
+    and the identifier are both inside. (lin_resp once armed its wait for the identifier's
+    start edge about 40 ticks after the sync byte's stop sample, later than a back-to-back
+    edge at this clock: it placed that edge up to 2.07/16 late and sampled up to 10.99/16.)"""
+    import math
+    from esciss.machine import SAMPLE
+
+    class Rec(Machine):
+        def _record_commit(self, cm, t):
+            if cm.outcome == "C" and cm.append is not None and cm.append.kind == SAMPLE:
+                self.samples.append(cm.append.deadline)
+
+    khz = 1335
+    b = khz * 1000 / 19200
+    own = (khz * 1000 + 9600) // 19200
+    for ph in range(8):
+        tick = 1e6 / khz
+        cfg = publish(0, 0x10, [0x5A])
+        pushes = [(2000 + k * khz * 5 // 4, 0, w) for k, w in enumerate(cfg)]
+        start = 2000 + (len(cfg) + 2) * khz * 5 // 4 + ph
+        cmd = LinCommander(0, tick, [lin_pid(0x10)], start=start)
+        host = HostScript(pushes, drain=[0], poll=khz // 2)
+        m = Rec(image(khz), board=Board(cmd, host))
+        m.samples = []
+        host.machine = m
+        m.run(start + int(80 * b), stop_when_idle=False)
+        sync = start + math.ceil(13 * b) + math.ceil(b)
+        for edge, smp in ((sync, m.samples[0:8]), (sync + round(10 * b), m.samples[8:16])):
+            bfs = abs(smp[0] - 1.5 * own - edge) / b
+            assert bfs <= 2 / 16, (ph, edge, bfs * 16)
+            for k, s in enumerate(smp):
+                f = (s - edge) / b - (k + 1)
+                assert 7 / 16 <= f <= 10 / 16 - bfs, (ph, k, f * 16, bfs * 16)

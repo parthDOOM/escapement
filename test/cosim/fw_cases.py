@@ -441,7 +441,7 @@ def case_sent():
 
 def case_can_rx():
     """CAN receiver on the line unit: standard, extended and remote frames back to back
-    from other nodes, CRC-15 checked by the line unit's CRC engine."""
+    from other nodes, CRC-15 checked from the line unit's CRC register."""
     from escmodels import CanSource, encode_frame
     frames = [encode_frame(0x123, bytes((0x11, 0x22))), encode_frame(0x1ABCDE12, bytes(range(1, 9)), ext=True),
               encode_frame(0x7FF, b"", rtr=1, dlc=3)]
@@ -476,7 +476,7 @@ def case_cec():
 
 def case_dali():
     """DALI control gear at a 250 kHz timebase: QUERY CONTROL GEAR PRESENT, direct arc
-    power, QUERY ACTUAL LEVEL; the answers come 7.5 ms after each query."""
+    power, QUERY ACTUAL LEVEL; the answers come 7.5 ms after each query's last edge."""
     from escmodels import DaliController
     ctl = DaliController(0, [(1000, 0x0191), (11000, 0x0042), (21000, 0x01A0)], tick_ns=4000.0)
     host = HostScript([], drain=[0], poll=500)
@@ -508,7 +508,7 @@ def case_can_tx_lu():
 def case_spi_tx():
     """v1.6: write-only SPI through the line unit's clock pattern, 4 ticks a bit."""
     from escmodels import SpiTarget
-    tgt = SpiTarget(4, 5, 6, 7, 0)
+    tgt = SpiTarget(4, 5, 6, 7, 0, part="W25Q80DV")          # line rate: a fast listener
     host = HostScript([(100, 0, 3), (110, 0, 0xA53C0F00), (1500, 0, 5), (1510, 0, 0x01020304),
                        (1520, 0, 0x05000000)], drain=[0], poll=300)
 
@@ -962,15 +962,15 @@ def case_lin():
 
 
 def case_lin_resp():
-    """The LIN responder at 4 MHz (its lowest certified clock and the 64-tick bit floor):
-    a commander's headers for a published ID (answered) and an unpublished one."""
+    """The LIN responder at 4 MHz (208-tick bits; escert certifies it from 1.335 MHz): a
+    commander's headers for a published ID (answered) and an unpublished one."""
     khz = 4000
     from escmodels import LinCommander, LinReceiver, lin_pid
     words = [1 << 30 | 0x10 << 0 | 2 << 8, 2 << 30 | 0 << 8 | 0x12, 2 << 30 | 1 << 8 | 0x34, 3 << 30]
     host_pushes = [(200 + k * khz * 5 // 4, 0, w) for k, w in enumerate(words)]
     start = 200 + 6 * khz * 5 // 4
     cmd = LinCommander(0, 1e6 / khz, [lin_pid(0x10), lin_pid(0x11)], start=start, slot_bits=90)
-    rx = LinReceiver(0, tick_ns=1e6 / khz)
+    rx = LinReceiver(0, tick_ns=1e6 / khz, response_tol=0.015)    # a responder: FTOL_RES_SLAVE
 
     def check(board, h):
         rx.finish()
@@ -1196,9 +1196,9 @@ def case_morse():
 
 
 def case_ws2812_lu():
-    """v1.6: three LEDs from one line unit SEND, at 12 MHz (cells of 5 ticks)."""
+    """v1.6: three LEDs from one line unit SEND, at 20 MHz, its floor (cells of 6.32 ticks)."""
     from escmodels import Ws2812Decoder
-    dec = Ws2812Decoder(0, tick_ns=1e6 / 12000, reset_us=280)
+    dec = Ws2812Decoder(0, tick_ns=1e6 / 20000, reset_us=280)
     grb = [0x00FF00, 0x123456, 0xABCDEF]
     data = b"".join(c.to_bytes(3, "big") for c in grb) + b"\0\0\0"
     words = [int.from_bytes(data[i:i + 4], "big") for i in range(0, 9, 4)]
@@ -1570,7 +1570,7 @@ FIRMWARE_CASES = {
     "uart_rx": ("uart_rx.asm", 13500, case_uart_rx),
     "i2c_ctrl": ("i2c_ctrl.asm", 9000, case_i2c),
     "spi_mode3": ("spi_ctrl.asm", 2500, case_spi3),
-    "ws2812": ("ws2812.asm", 9000, case_ws2812),
+    "ws2812": ("ws2812.asm", 13500, case_ws2812),   # the frame and its 300 us latch
     "onewire": ("onewire.asm", 60000, case_onewire),
     "combo_uart_i2c": ("combo_uart_i2c.asm", 13000, case_combo),
     "i2c_eeprom": ("i2c_eeprom.asm", 110000, case_eeprom),
@@ -1585,7 +1585,7 @@ FIRMWARE_CASES = {
     # v1.3 protocols as data (escgen) and the demo board display
     "uart_tx_gen": ("uart_tx_gen.asm", 9000, serial_case(115200, b"Esc")),
     "midi_tx": ("midi_tx.asm", 30000, serial_case(31250, bytes((0x90, 0x3C, 0x7F)))),
-    "ws2812_gen": ("ws2812_gen.asm", 9000, case_ws2812_gen),   # ends inside the latch
+    "ws2812_gen": ("ws2812_gen.asm", 9800, case_ws2812_gen),   # ends inside the latch, past RES
     "gen_slow": ("../test/cosim/gen_cosim.asm", 130000, case_gen_slow),
     "nec_tx_gen": ("nec_tx_gen.asm", 300000, case_nec_gen),
     # v1.4 line unit
@@ -1652,7 +1652,7 @@ FIRMWARE_CASES = {
     "stepper": ("stepper.asm", 380_000, case_stepper),
     "nrf24_tx": ("nrf24_tx.asm", 125_000, case_nrf24_tx),
     "morse": ("morse.asm", 760_000, case_morse),
-    "ws2812_lu": ("ws2812_lu.asm", 8000, case_ws2812_lu),
+    "ws2812_lu": ("ws2812_lu.asm", 10000, case_ws2812_lu),
     "servo": ("servo.asm", 75000, case_servo),
     "i2c_burst": ("i2c_burst.asm", 80_000, case_i2c_burst),
     "i2c_stream": ("i2c_burst.asm", 60_000, case_i2c_stream),
@@ -1684,7 +1684,7 @@ FW_EQU = {"dht22": {"CLK_KHZ": 4000, "MIN_MS": 6},
           "oregon_tx": {"CLK_KHZ": 200, "RC": 0x3A},
           "ev1527_tx": {"CLK_KHZ": 2000}, "dcc_tx": {"CLK_KHZ": 4000},
           "wiegand_tx": {"CLK_KHZ": 1000}, "lin_tx": {"CLK_KHZ": 1000}, "lin_resp": {"CLK_KHZ": 4000}, "em4100_tag": {"CLK_KHZ": 4000}, "wiegand_rx": {"CLK_KHZ": 4000}, "dcf77_tx": {"CLK_KHZ": 10}, "qi_rx": {"CLK_KHZ": 2000},
-          "ws2812_lu": {"CLK_KHZ": 12000}, "servo": {"CLK_KHZ": 1500},
+          "ws2812_lu": {"CLK_KHZ": 20000}, "servo": {"CLK_KHZ": 1500},
           # slow timebases, so a frame takes thousands of ticks instead of millions (a CEC
           # frame of three bytes: about 19,000 at 250 kHz, 1.9 million at 25 MHz)
           "nec_tx_gen": {"CLK_KHZ": 2500}, "cec": {"CLK_KHZ": 250}, "dali": {"CLK_KHZ": 250},

@@ -2,12 +2,17 @@
 
 Open-drain: the model only ever pulls SCL/SDA low. It honours clock stretching (each
 high phase is timed from the moment SCL is actually seen high), and it checks the
-TARGET side of UM10204 rev. 7: SDA must not change while SCL is high except as START/
-STOP (which a target never generates), and data driven by the target must be set up
-tSU;DAT before SCL rises. Timing (ticks at 40 ns):
+TARGET side of UM10204 rev. 7.0 (1 October 2021, Table 11): SDA must not change while
+SCL is high except as START/STOP (which a target never generates), and each bit or ACK
+the target drives must be on SDA tSU;DAT + tr(max) before SCL rises (1,250 ns Standard,
+400 ns Fast). The model lets SCL go at the table's shortest low, so that rule is the
+table's tVD;DAT / tVD;ACK (tLOW(min) - tSU;DAT - tr(max): 3.45 us, 0.9 us) when the
+target leaves the clock alone, and note [4] when it stretches it ("it must output the
+next data bit to the SDA line tr(max) + tSU;DAT ... before the SCL line is released").
+Timing (ticks at 40 ns, scaled with `tick_ns` so the bus runs in real time):
 
-  standard (100 kHz): tLOW 130, tHIGH 120 (10 us period), tSU;DAT 250 ns
-  fast     (397 kHz): tLOW  38, tHIGH  25 (2.52 us period), tSU;DAT 100 ns
+  standard (99.6 kHz): tLOW 118 (4.72 us, the minimum 4.7), tHIGH 133 (10.04 us period)
+  fast     (390 kHz):  tLOW  33 (1.32 us, the minimum 1.3), tHIGH  31 (2.56 us period)
 
 Script operations (results appended to .results, one dict per operation):
   ("write", addr7, word, [bytes])  S A|W word data... P
@@ -18,13 +23,15 @@ Script operations (results appended to .results, one dict per operation):
 
 from __future__ import annotations
 
+import math
+
 from .board import Device
 
-TIMING = {
-    "standard": dict(tLOW=130, tHIGH=120, tHD_STA=110, tSU_STA=125, tSU_STO=110, tBUF=130,
-                     tHD_DAT=2, tSU_DAT_ns=250),
-    "fast":     dict(tLOW=38, tHIGH=25, tHD_STA=16, tSU_STA=16, tSU_STO=16, tBUF=34,
-                     tHD_DAT=2, tSU_DAT_ns=100),
+TIMING = {     # ticks at 40 ns, but the *_ns limits (tSU;DAT, tr(max))
+    "standard": dict(tLOW=118, tHIGH=133, tHD_STA=110, tSU_STA=125, tSU_STO=110, tBUF=130,
+                     tHD_DAT=2, tSU_DAT_ns=250, tR_ns=1000),
+    "fast":     dict(tLOW=33, tHIGH=31, tHD_STA=16, tSU_STA=16, tSU_STO=16, tBUF=34,
+                     tHD_DAT=2, tSU_DAT_ns=100, tR_ns=300),
 }
 STRETCH_LIMIT = 200_000          # ticks of SCL held low before the model gives up
 
@@ -34,8 +41,11 @@ class I2cController(Device):
                  start_at: int = 200, tick_ns: float = 40.0):
         self.scl, self.sda = scl, sda
         self.script = list(script)
-        self.p = dict(TIMING[mode])
+        # the 40 ns tick counts kept in real time at any tick (rounded up: never faster)
+        self.p = {k: v if k.endswith("_ns") else math.ceil(v * 40.0 / tick_ns - 1e-9)
+                  for k, v in TIMING[mode].items()}
         self.tsu_dat = self.p["tSU_DAT_ns"] / tick_ns
+        self.t_valid = (self.p["tSU_DAT_ns"] + self.p["tR_ns"]) / tick_ns
         self.start_at = start_at
         self.results: list[dict] = []
         self.violations: list[str] = []
@@ -77,9 +87,10 @@ class I2cController(Device):
         for _ in range(int(n)):
             yield
 
-    def _clock_high(self, check_target_sda: bool):
+    def _clock_high(self, check_target_sda: bool, what: str = "tVD;DAT"):
         """Release SCL, wait until it is high (stretching), hold tHIGH; return SDA sampled
-        at the end of the high phase. Leaves SCL pulled low."""
+        at the end of the high phase. Leaves SCL pulled low. `what`: the target's bit
+        (tVD;DAT) or ACK (tVD;ACK), when check_target_sda."""
         self._scl_lo = False
         t0 = self.t
         while not self._lvl(self.scl):
@@ -92,6 +103,11 @@ class I2cController(Device):
         if check_target_sda and rise - self._last_sda_change < self.tsu_dat:
             self.violations.append(f"t={rise}: target tSU;DAT {rise - self._last_sda_change} "
                                    f"ticks < {self.tsu_dat:.1f}")
+        # tVD at the shortest low (SCL let go at tLOW(min)), note [4] when stretched
+        if check_target_sda and rise - self._last_sda_change + 1 < self.t_valid:
+            self.violations.append(f"t={rise}: target {what}: bit set up "
+                                   f"{rise - self._last_sda_change} ticks before SCL rose "
+                                   f"< tSU;DAT + tr(max) {self.t_valid:.1f}")
         first = self._lvl(self.sda)
         for _ in range(self.p["tHIGH"]):
             yield
@@ -108,17 +124,17 @@ class I2cController(Device):
         yield from self._hold(self.p["tLOW"] - self.p["tHD_DAT"])
         yield from self._clock_high(check_target_sda=False)
 
-    def _bit_in(self):
+    def _bit_in(self, what="tVD;DAT"):
         yield from self._hold(self.p["tHD_DAT"])
         self._sda_lo = False
         yield from self._hold(self.p["tLOW"] - self.p["tHD_DAT"])
-        b = yield from self._clock_high(check_target_sda=True)
+        b = yield from self._clock_high(check_target_sda=True, what=what)
         return b
 
     def _byte_out(self, v):
         for i in range(7, -1, -1):
             yield from self._bit_out((v >> i) & 1)
-        ack = yield from self._bit_in()
+        ack = yield from self._bit_in("tVD;ACK")
         return ack == 0
 
     def _byte_in(self, ack):
