@@ -98,8 +98,9 @@ packet: {before: [leader], after: [stop, gap]}
      pulse length, or any two symbols; leaders and trailers are the outliers at the
      ends.
 
-   Some signals fit more than one model. A WS2812 stream also reads as 7N1 serial at
-   2.42 Mbaud (three of its bits are one character), and NEC's runs are all whole
+   Some signals fit more than one model. A WS2812 stream also reads as 9N2 serial at
+   3.125 Mbaud, idling low (its runs are whole 320 ns quarter-bits, and three of its bits
+   are one character), and NEC's runs are all whole
    multiples of 562.5 µs, so it reads as serial too, with its leader as a line break.
    The choice is by minimum description length: of every model at every framing, the
    one that writes the recording down in the fewest bits. A NEC frame costs 32 bits as a
@@ -311,8 +312,9 @@ numbers for a phase the part accepted at the shortest value sent are bounds.
   receiver's output (low while the carrier is on, so an RC-5 1 falls). esclearn uses
   the first convention and prints the other reading as well.
 - **Resolve what was not sampled.** A Manchester half-bit and a serial bit must span at
-  least 4 samples. At 6 MHz, a WS2812 stream's runs fit some half-bit, so it stays a
-  pulse-width code. A raw carrier needs a few samples per pulse.
+  least 4 samples. At 8 MHz, a WS2812 stream's runs fit some half-bit, so it stays a
+  pulse-width code (at 6 and 7 MHz its 320 and 640 ns marks are no longer told apart).
+  A raw carrier needs a few samples per pulse.
 - **Drive several wires, or receive codes that edges do not delimit.** It generates
   transmitters for single-wire, self-timed codes, and receivers for the pulse codes among
   them. Clocked buses (SPI, I2C) already have firmware, and checksums beyond the simple

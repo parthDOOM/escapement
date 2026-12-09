@@ -65,7 +65,12 @@ escert proves each segment on its own.
 **4. Make WAITP exact.** `WAITP` completes on a match or when `tmr` is reached. Keep
 `tmr` far in the future (`ADDT 0xFFFFFF` after each EMIT) and it completes on the first
 4-tick slot that sees the edge. Then it is a precise wait, not an 8-tick poll loop.
-`i2c_eeprom` meets Fast-mode I2C this way.
+`i2c_eeprom` meets Fast-mode I2C this way. Even with an exact wait, answering an edge takes
+about 26 ticks (the pin's synchroniser, the 4-tick slot, three instructions and the 2-tick
+lead): 1.04 µs at 25 MHz, longer than Fast-mode's 0.9 µs data valid time (UM10204,
+Table 11). So `i2c_eeprom` holds SCL low while it puts each bit of a read on SDA, a
+clock stretch, which the specification allows a target: the bit then has to be on SDA
+tr(max) + tSU;DAT, 1,250 ns, before the clock is let go (the table's note [4]).
 
 **5. Let data choose the edge.** `EMITX` drives a pin from the shifted-out bit, so a
 data-dependent waveform needs no branch: WS2812 pulse widths, open-drain I2C data,
@@ -234,7 +239,7 @@ in one page.
 - `LDT`/`STT` take a register as base address; keep one register at 0 while working
   with fixed scratch words (`can_tx`).
 - A page holds 256 words. Programs assembled into one image share a page, so `can_tx`
-  (157 words) and `can_rx` (179) do not fit in one image; assembled separately and placed
+  (190 words) and `can_rx` (178) do not fit in one image; assembled separately and placed
   on two pages with `escasm.paged()`, they run side by side (idiom 19). One program longer
   than a page spans two, at the cost of its partner context (idiom 20).
 - Four contexts run independently. A slow protocol in one context never changes another

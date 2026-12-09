@@ -516,8 +516,8 @@ c a line bit L drives L' = bit c of `p1` (L = 1) or of `p0` (L = 0) on `d`, and 
 `clk`, `n` shows `pc`'s bit c), and an SE0 symbol drives SE0 in every cell. Each cell's
 levels are applied at the edge that starts it. With the legacy values a symbol is one
 cell and drives L, as in version 1.4. (802.3 Manchester, for example, is two cells with
-`p0` = 0b01 and `p1` = 0b10; a WS2812 bit is three cells with `p0` = 0b001 and `p1` =
-0b011.)
+`p0` = 0b01 and `p1` = 0b10; a WS2812 bit is four cells with `p0` = 0b0001 and `p1` =
+0b0011.)
 
 **Stream words.** Without `ext`: if stream bits from 32(m+1) remain, stream word m+1 is
 read in the first owner commit cycle u > B, where E_B drives stream bit 32m + 31. (It is

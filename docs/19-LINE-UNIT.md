@@ -107,7 +107,7 @@ outside test environments.
 
 ## A CAN receiver
 
-`firmware/can_rx.asm` (179 instructions) receives every frame on a CAN bus, standard and
+`firmware/can_rx.asm` (178 instructions) receives every frame on a CAN bus, standard and
 extended identifiers, data and remote frames, and hands each to the host with its CRC
 checked. It listens only: it drives no pin and never acknowledges, like an analyser in
 listen-only mode, so another node on the bus must acknowledge.
@@ -117,17 +117,27 @@ listen-only mode, so another node on the bus must acknowledge.
   a sample at 75% of each bit. A reception starts on the start-of-frame edge after one
   idle bit, and ends at the first stuffing violation, which in a good frame is the sixth
   recessive bit: the ACK delimiter and five end-of-frame bits.
-- The firmware then reads the frame's format and DLC from the stored bits, so it knows
-  how many bits run from SOF to the end of the CRC (19 + 8n + 15 standard, 39 + 8n + 15
-  extended), and has the CRC engine run over exactly those: a good frame leaves 0.
-- It re-arms the receiver into the other of two buffers before it parses and pushes the
-  frame, so a host that drains slowly costs frames, never corrupts them. Frames back to
-  back (three bits of intermission) are all caught at 250 kbit/s; at 500 kbit/s the bus
-  must leave two more idle bits.
+- The firmware re-arms the receiver into the other of two buffers first, so the next frame
+  is caught however soon it starts.
+- It then reads the frame's format and DLC from the stored bits, so it knows how many bits
+  run from SOF to the end of the CRC (19 + 8n + 15 standard, 39 + 8n + 15 extended). Every
+  stored bit also went through the CRC register, which a good frame leaves at 0 at the end
+  of its CRC field. The bits stored after that are fixed: the CRC delimiter, the ACK slot
+  and the recessive bits up to the stuffing violation (1011111 with the ACK slot dominant,
+  otherwise one to six 1s). So the register a good frame leaves is one of eight values,
+  picked by how many bits were stored past the CRC field, and the firmware compares it
+  with a table of them. No second pass over the bits is needed.
+- Only then does it parse and push the frame, so a host that drains slowly costs frames,
+  never corrupts them. Frames back to back at Bosch's three bits of intermission are all
+  caught at every rate up to 1 Mbit/s at 25 MHz, from senders up to 1.58% fast or slow,
+  and at 250 kbit/s from 11 ticks a bit (an assert keeps 12).
 
-The certificate needed escert to learn one thing: the CRC job's length comes from the
-frame, so its operand is known only down to bits 31:16 (`MOVHI`). escert now takes that as
-a CRC job of 0 to 255 ticks that writes no tape word ([verification](04-VERIFICATION.md#timing-certificates)).
+The first version ran the CRC engine over exactly SOF to the CRC field before re-arming,
+which took up to about 240 ticks: frames back to back were caught at 250 kbit/s, but at
+500 kbit/s the bus had to leave two more idle bits, and at 1 Mbit/s eight more. escert
+learnt to bound that CRC job, whose operand is known only down to bits 31:16 (`MOVHI`), as
+0 to 255 ticks that write no tape word
+([verification](04-VERIFICATION.md#timing-certificates)); a unit test keeps that case.
 
 ## Symbols and cells: the extended configuration
 
@@ -141,7 +151,7 @@ for a 0 and one for a 1, and the cell period is W1's period (2 ticks or more).
 | 10BASE-T frame | 2 cells of 2 ticks at 40 MHz; 0 = high-low, 1 = low-high (802.3 Manchester) | prefix 0x55 seven times, SFD 0xD5 as the header, CRC-32 (`poly_hi` 0x04C1, `poly` 0x1DB7) from all ones, inverted, LSB first; end symbols L = 1 for 3 bit times; released when idle | preamble, SFD, frame, FCS and TP_IDL from one `SEND` |
 | 10BASE-T link pulse | as above | no prefix, header or data; one end symbol | one 100 ns pulse per `SEND` |
 | SPI controller, mode 0 | 2 cells; data held for both | `clk`: `n` carries the clock pattern 0 then 1, idle low (`cidle`) | MOSI and SCK at one bit per 4 ticks (10 Mb/s at 40 MHz) |
-| WS2812 | 3 cells of 0.42 µs; 0 = high one cell, 1 = high two | idle low (`ilow`) | a whole LED string from one `SEND` |
+| WS2812 | 4 cells of 316 ns; 0 = high one cell, 1 = high two | idle low (`ilow`) | a whole LED string from one `SEND` |
 
 Streams can be up to 8191 bits (the SEND operand's bits 29:24 extend the length), with
 the next tape word fetched halfway through the current one, so 4-tick bits never wait
@@ -291,7 +301,7 @@ boundary: one tick less and the simulator faults.
 | `sw/tests/test_spi_sniff.py` | 6 | `spi_sniff.asm` logging every frame in all four SPI modes, bits two ticks apart, pauses inside a frame, and a quiet time past the bit timer still ending the frame |
 | `formal/esc_line.sby` (`make formal-props`, `make formal-v2`) | T1–T9 | The unit against reference models written from §6.6 alone: every transmit boundary on its tick with exactly the levels §6.6 gives (T1, T2); a receive's start, samples and decoded bits (T3); what it then does with each bit, through destuffing, the sync hunt, the stored bits and tape writes, the CRC and the end (T4–T6); and the CONFIG and CRC jobs (T7–T9). k-induction, and bounded from reset to depth 40; these proofs found the three RTL bugs fixed in versions 3.3 and 3.4 ([verification](04-VERIFICATION.md#formal-proofs)) |
 | `make line-test` (`test/line/`) | 19 runs (8 seeds, 11 profiles) | The line unit RTL against the simulator's model, every output on every cycle: configurations from USB-like, CAN-like, 10BASE-T, SPI-clock, pulse-code and random profiles, forced receive profiles for the cell decoder (with and without both-edge sampling) and the external clock, packets at offset clocks with jitter and glitches, noise, the unit's own pins read back, owner faults, stop and start, tape writes from elsewhere. In the final run, 3.8 million edges with no difference, including 555 cell-decoder receives, 489 external-clock receives and 77 with both-edge sampling. |
-| `sw/tests/test_firmware.py` | 6 | `can_rx` against a bus model: every frame type, 40 random frames back to back from nodes 0.5% slow or fast, bad CRCs, error flags, DLC over 8, 500 kbit/s |
+| `sw/tests/test_firmware.py` | 13 | `can_rx` against a bus model: every frame type, 40 random frames back to back from nodes 0.5% slow or fast, bad CRCs, error flags, DLC over 8, three bits of intermission at 500 kbit/s and 1 Mbit/s from nodes 1.58% slow or fast, and the 12-tick floor |
 | `make cosim` | 4 jobs more | The whole chip, RTL against simulator, tick for tick and the final state of every debug register: `usb_hid.asm` enumerating and sending key reports to the USB host model, `can_rx.asm` receiving standard, extended and remote frames back to back, 40 firmware-shaped line unit programs (receives, packets at end-tick deadlines, CRC jobs, GETL timeouts, owner LDT/STT in the unit's tape cycles, another context's traffic), and random programs with line unit instructions from any context |
 
 Planted bugs check that these tests can fail. While the line unit was first built, 18 bugs planted by
