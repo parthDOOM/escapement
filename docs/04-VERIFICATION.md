@@ -1336,7 +1336,7 @@ timing. The certified minimum leads, in ticks, per context:
 
 | Lead | Contexts | Programs |
 | ---: | ---: | --- |
-| 1 | 10 | `can_tx_lu`, `eth_tx`, `puzzle_chip` (contexts 0 and 1), `spdif_tx`, `spi_target`, `spi_tx`, `udp_tx`, `usb_hid` (context 0), `ws2812_lu` |
+| 1 | 8 | `can_tx_lu`, `puzzle_chip` (contexts 0 and 1), `spdif_tx`, `spi_target`, `spi_tx`, `usb_hid` (context 0), `ws2812_lu` |
 | 2 | 5 | `combo_uart_i2c` (context 0), `i2c_burst`, `i2c_ctrl`, `i2c_eeprom`, `oled_disp` |
 | 3 | 3 | `can_tx`, `jtag_idcode`, `swd_idcode` |
 | 4 | 7 | `cec`, `combo_two_banks` (contexts 0 and 1), `onewire`, `onewire_dev`, `ps2_device`, `sent_tx` (context 0) |
@@ -1347,7 +1347,7 @@ timing. The certified minimum leads, in ticks, per context:
 | 9 | 29 | `dcc_tx`, `dcf77_tx`, `dmx512_tx`, `em4100_tag`, `ev1527_tx`, `flexray_tx`, `j1850_vpw`, `jvc_tx`, `lin_tx`, `midi_tx`, `modbus_full`, `modbus_rtu`, `nec_tx`, `nec_tx_gen`, `oregon_tx`, `panasonic_tx`, `rc5_tx`, `rc6_tx`, `samsung_tx`, `seven_seg`, `sharp_tx`, `sirc_tx`, `swim_host`, `uart_tx`, `uart_tx_gen`, `usbpd_tx`, `wiegand_tx`, `ws2801_tx`, `xy2_100` (context 0) |
 | 10 | 1 | `ws2812` |
 | 12 | 2 | `mbus_slave`, `ps2_host` |
-| 13 | 3 | `dali`, `lin_resp`, `qi_rx` |
+| 13 | 5 | `dali`, `eth_tx`, `lin_resp`, `qi_rx`, `udp_tx` |
 | 14 | 1 | `mil1553_rt` (context 0, at its default 50 MHz) |
 | 15 | 1 | `biss_c` |
 | 20 | 1 | `dht22` |
@@ -1488,8 +1488,8 @@ measured it, and fails the table. The RTL's leads come from the co-simulation it
 `COSIM_PROOF_OUT=file`, `test_cosim.py` records the RTL's telemetry and digest for each
 firmware case.
 
-In the final run, the 85 co-simulation cases with their bus models and host traffic have 105
-contexts:
+The full proof table before the specification audit has 105 contexts across 85 board-model
+and host-traffic cases:
 
 | | Contexts |
 | --- | ---: |
@@ -1807,7 +1807,8 @@ not a mutant, breaks its specification:
   enable (the line level alone cannot show it, since CC idles low) and checks tStartDrive,
   tHoldLowBMC (at least 1 us) and tEndDriveBMC (23 us at most); the old program fails it.
   The certificate is unchanged (lead 9). The FPGA bench's runs of `usbpd_tx` are of the
-  earlier image.
+  earlier image. The USB PD specification audit below revisits the waveform against
+  Release 3.3.
 - `onewire_dev` missed a read slot in Search ROM when the master held the line low for
   1 us, the datasheet's minimum. After each search bit the device waited for the line to
   rise, then worked out the next bit, up to about 10 us for the last bit of a byte, and only
@@ -1829,7 +1830,8 @@ FILE --ref COMMIT` (the JSON of a fw-mutants run and the commit it ran on: mutan
 program changed since are skipped), `waveforms`, `margins` and `report`; with
 `JUDGE_PROBE_DIR` set, `python -m pytest -p judge_probe` records the unit tests. It runs on
 the laptop, not in CI. Its figures here are for the models as they stood before the
-specification audit below, which changed fourteen of them.
+specification audit below, which changed fifteen of them and added a 10BASE-T transmit
+judge.
 
 **After the fixes.** The 305 of the 312 mutants whose program had not changed were run
 again with the new checks, before the 1-Wire device's fix and with the aimed bench's 15 us
@@ -1853,12 +1855,10 @@ limit; that is the next step, below.
 
 ### The models against their specifications' timing tables
 
-Each bus model is read against the timing table of the specification it cites, limit by
-limit, from the specification itself (its current revision, fetched from the publisher):
-for each limit, whether the model checks it and with what value. Then every program the
-model judges is measured against every limit of the table, from the bus waveform of its
-co-simulation case, by a script that decodes the bus on its own rather than with the
-model's checks, so a limit the model leaves out is measured too. One model at a time.
+Each audit names the edition and clauses it uses and checks which timing limits the
+model enforces. Independent scripts measure the firmware's bus waveforms, including
+limits the model omits. The entries below record the tested ranges, gaps in the
+available specifications and limits that require measurements beyond digital pins.
 
 **I2C** (`escmodels.i2c`, the target that judges a controller; `escmodels.i2c_ctrl`, the
 controller that judges a target; `escmodels.ssd1306`, a target with the same checks).
@@ -2745,6 +2745,218 @@ requests the program still answers byte for byte as the module did. On the RTL t
 matches the simulator, passes the pad audit up to 3 ticks each way and its judge, and a
 request with 22 bit times inside it, run as an extra case, is dropped there too.
 
+**Low-speed USB** (`escmodels.usb`, the host that judges `usb_hid`). The model cited USB
+2.0 without an edition. The audit uses revision 2.0 of 27 April 2000, from the USB-IF
+package of 3 June 2025, with its errata and the Connect Timing ECN. Sections 7.1.11 and
+7.1.13, Table 7-10 and Figures 7-49 to 7-51 give the wire limits. A low-speed function
+transmits at 1.5 Mb/s ±1.5%, while the host's rate is within ±500 ppm. The source's EOP
+drives SE0 for 1.25 to 1.50 us and then J for one bit time (Table 7-2). At the receiver,
+SE0 can be as short as 670 ns. The delay from SE0-to-J to the next J-to-K is at least two
+bit times, with a 6.5-bit maximum for replies measured at the device's detachable-cable
+connector (7.1.18.1). The host waits 18 bit times from SE0-to-J before starting another
+transaction if the device is silent (7.1.19.1).
+
+The host model allowed an extra tick on each side of the source's SE0 window and could
+read a pulled-up J as a driven one. It rounded run lengths to bits without checking
+whether one legal bit period and the source's jitter limits explained the edges. Its
+nominal two-bit gap between consecutive host packets included a further bit of J, and its
+reply timeout counted from the end of that J. The model now checks the differential
+intervals, the final transition into SE0, SE0 width and the driven J before release. It
+also checks the source's full SYNC, final stuffing, PID, packet length and data CRC, and
+measures its own gap and timeout from SE0-to-J. The transaction helpers discard malformed
+replies and keep them in the capture for diagnosis. A malformed request without a final J
+gets a fresh listen window so any unexpected reply can still be caught. These are digital
+pin checks. Crossover voltages, rise and fall times, impedance, suspend and resume, and
+electrical testing on a compliance fixture are outside the audit.
+
+**The keyboard used to answer an overlong token or one whose SE0 ended in K.** A long
+ACK could also advance the data toggle, and a good data CRC could hide a bad PID. The
+firmware now checks for J, the receive cause and packet length, and the data PID. Tokens
+and ACKs may end with one repeated bit before EOP (dribble, 7.1.9.1). For DATA the
+firmware checks the CRC residue for the received length, including the residue produced
+by one repeated bit. This check also admits a bad CRC if an extra transition leaves the
+same residue. The receiver gives the firmware a packet end tick and status, so the J
+check samples the pins after that tick. The firmware keeps the same
+72-tick deadline from the recorded end (75 between the pins) by taking its partner's
+scheduling slot. It uses 249 of 256 instruction words, up from 187, and keeps its
+certificate. A standalone SE0 of 60 ticks or less stays below reset detection. At 61
+ticks it resets, the first whole tick above the 2.5 us threshold. A keep-alive is an EOP
+(11.8.4.1), so it leaves the device's address and data toggle alone.
+
+The simulator transfers a descriptor at the minimum inter-packet delay with the host at
+both rate limits and nominal, with 17-, 30-, 32- and 36-tick SE0. At the device pins it
+measures bit intervals in multiples of 16 ticks, SE0 for 32 and driven J for 16. Tests
+stretch the last data bit, send overlong tokens and handshakes, use a bad PID with a good
+CRC, and cross the reset threshold. Synthetic device waveforms exercise the source limits,
+including the first tick outside each end of the SE0 and turnaround windows. A 17-tick
+transmitter and a bad reply PID both passed the old model's waveform checks and are
+reported now.
+The keyboard matches the simulator on the RTL in the enumeration case and in a separate
+case with a 17-tick EOP and malformed tokens and ACKs. It passes the pad audit up to three
+ticks each way and passes sigrok with its failing control.
+
+**10BASE-T** (`escmodels.eth`: `EthSource` drives `eth_rx`, and `EthTxMonitor` now judges
+`eth_tx` and `udp_tx`). The code cited IEEE 802.3 without an edition. The audit reads
+IEEE Std 802.3-2012, Section One. The current 802.3-2022 edition is listed through the IEEE
+GET program. The download returned a browser challenge, so the limits here come from the
+2012 edition. The published 2022 errata were also checked.
+
+The signaling rate in 7.3.2 is 10 Mb/s ±100 ppm. Table 4-2 gives the minimum 64-byte MAC
+frame with FCS and 96-bit interpacket gap. Clause 14.2.1.1 calls for 8 to 24 ms of silence
+before a normal link pulse. The transmitters use a 100 ns pulse. They follow the last bit
+with 300 ns of positive TP_IDL from its boundary, which gives 300 ns from the last rising
+edge for a final 0 and 350 ns for a final 1. The voltage templates for both signals are
+Figures 14-11 and 14-13. The digital judge verifies the programmed pulse width and the
+polarity and hold at TP_IDL. The templates require an analogue measurement under load.
+
+The earlier transmit cases decoded the Manchester data at two points per bit and compared
+the frame and FCS. The new judge checks both cells throughout each bit, preamble and SFD,
+frame length and FCS, the positive idle tail, the gap from the last FCS bit to the next
+frame, and the silence between bursts. Controls exercise the exact gap and link-silence
+limits, a short or missing pulse, short and long tails, a runt, a bad SFD or FCS, and
+a burst still active at the end of the capture.
+
+**Both transmitters could stop maintaining the link while waiting for the host.** A
+26 ms pause after the length word left the old programs silent until the host resumed.
+The new programs keep their link-pulse counter running while the input mailbox is empty or
+the status mailbox is full. Both wait for the line job to finish and leave a full MAC gap
+before starting the next frame. `eth_tx` refuses lengths below 60 bytes before writing
+the tape, so a host sending a short payload supplies its own padding. The previous image
+sent a 14-byte body and FCS. At 40 MHz the pulse is four ticks wide, and the new images
+produce an extra pulse about 16 ms into the stalled transfer. Both certify with a minimum
+lead of 13 ticks for frame transmission and 48 for a link pulse, with all sends on time.
+
+On receive, the 50 MHz both-edge sampler receives consecutive 64-byte frames at the
+96-bit gap with up to seven initial preamble bits missing in the test. The 896-byte tape
+buffer is drained before the receiver rearms. At that gap the second frame fails the FCS
+check in the 304- and 884-byte trials. Clause 14.3.1.3.1 includes ±13.5 ns input crossing
+jitter in its electrical receiver test. In the ideal comparator model the three test frames
+pass with every edge moved by up to 10 ns and fail at 13.5 ns across the four seeds. The
+simple fixed mask between accepted edges has a limited timing window. The receive image
+is rated at 40 or 50 MHz and checks its FCS on buffered captures. Line-rate capture at all
+frame sizes, the analogue templates and link integrity negotiation are outside that claim.
+
+All three firmware cases match the RTL and pass with three ticks of pad delay each way.
+In the additional RTL cases the link-pulse timer is shortened so the host pause fits in
+7,000 cycles. Each transmitter sends a pulse during the pause and delivers the frame when
+the data arrives. The simulator runs the full 26 ms pause at 40 MHz. Sigrok and `tshark`
+read both transmitters' frames and reject their controls.
+
+**USB Power Delivery** (`escmodels.usbpd`, the model that judges `usbpd_tx`). The
+model cited USB PD 3.x, and the earlier timing check used Release 3.0 Version 1.1. The
+audit reads USB-IF Release 3.3 Version 1.0, dated 16 October 2026, and checks the same
+limits in the bundled Release 3.2 Version 1.2. Sections 5.3.1.1 and 5.3.4 give the frame
+and BMC waveform. The rate is 270–330 kbit/s (Table 5.9). Section 5.3.4.8 measures it
+over 32 bits and limits drift to below 0.25% relative to the last 32 preamble bits.
+The driver starts within 1 us of the first preamble bit. The final bit has a trailing
+edge. If that edge rises, the line stays high for one bit before falling. The minimum
+low hold is 1 us, release is within 23 us of the trailing edge, and the next preamble
+starts at least 25 us after that edge (Figures 5.7–5.11 and Table 5.10).
+
+The old judge accepted a high opening bit and flagged a correct low opening as a short
+preamble when the idle level hid its first edge. It used a single mean rate per message
+and could infer a final zero even when no trailing edge arrived. The transmitter judge
+now checks the preamble, the rate and drift, the midpoint crossings on ideal pins, the
+final edge and both release sequences. It measures the gap from that edge to the next
+preamble. The board supplies output enable along with the CC level, so the judge can tell
+when the chip drives low and when it releases. The separate capture decoder still
+recovers messages from logic-analyser traces with a missing first edge or threshold skew.
+
+**The transmitter drove the first preamble bit high and could omit the last edge.** The
+first preamble bit now stays low. The firmware toggles the line at the end of EOP and
+holds it high for one bit if the edge rises. It then holds low for at least 1 us and
+releases. A timed wait enforces the inter-frame gap even when the host queues messages.
+The program still emits SOP packets with host-supplied headers and data and computes
+their CRC-32. The audit covers digital CC signalling. The analogue masks, termination,
+receive PHY, GoodCRC response timing and power negotiation are outside that scope.
+
+An independent pin script runs zero-, one- and seven-object packets at 20, 25, 33.333
+and 50 MHz. All 12 waveforms now pass, against none from the old image. At the four
+clocks, the low hold measures 1.02–1.05 us and the shortest measured gap is 137 us. The
+model controls bracket the rate, drift, midpoint, enable, release and gap limits. Four
+firmware controls exercise inverted polarity, a forced-low ending, a short high tail and
+a short low hold. The 192-word image is CHECKED with lead 9 at 25 MHz. Both EOP polarities
+match on the RTL. The program passes the pad audit with three ticks each way. Sigrok
+decodes the transmitted packets and detects the flipped pulse in its control.
+
+**MIL-STD-1553B** (`escmodels.mil1553`, the controller and transceiver model that judges
+`mil1553_rt`). The held-out program cited Revision B of 21 September 1978. The audit
+reads that revision with Notices 1, 2 and 4. DLA lists Revision C of 28 February 2018 as
+active. Its corresponding clauses give the same timing limits used here.
+
+A word has a three-bit sync, 16 bits and odd parity at 1 Mbit/s (4.3.3.2–5). The bit
+rate allowance is 1000 ppm. The transmitted zero-crossing interval can deviate by up
+to 25 ns (4.5.2.1.1.2). The receiver test allows that interval to deviate from ideal
+by up to 150 ns (4.5.2.1.2.1). In Figure 8 the 4 us minimum intermessage gap and the
+4–12 us reply window run from the preceding word's parity midpoint to the next sync
+midpoint (4.3.3.7–8). With ideal edges, a 4 us gap leaves 2 us of bus idle. The
+controller must wait at least 14 us before declaring no response (4.3.3.9).
+
+The model now measures that gap on request, including a prior reply when there is one.
+It checks the status address and reserved bits and distinguishes the controller's
+configurable time-out from the terminal's 12 us deadline. Its existing waveform checks
+cover Manchester coding, parity, contiguous output, unasked transmissions and the
+800 us maximum burst. Controls straddle the 4 us and 12 us reply bounds, the controller
+gap and the crossing tolerance, and check status words with an incorrect address or
+reserved bit set.
+
+**The terminal accepted an overlong command sync and missed commands at the minimum
+gap after a silent receive.** The idle-bus sync hunt now limits the positive half of
+the sync. The firmware checks for the next word earlier and prepares the host notice
+while data is arriving. It publishes the notice after validation and rearms promptly
+after a broadcast or a receive deliberately aborted before its first data word. The
+old image accepted a sync with 500 ns added to its first half and missed the tested
+4 us successors. The new image rejects that sync and receives both successors at all
+six supported clocks in all four scheduler phases. It uses 487 words. The 50 MHz
+image is CHECKED with lead 14 and measures lead 16 on RTL. The RTL case includes both
+minimum-gap paths, and the model passes with three ticks of pad delay each way.
+
+The input sampler still times a word from one sync. In 32-word tests with a
++1000 ppm controller, all four seeds passed at 90 ns crossing distortion and all
+four failed at 150 ns, at both 40 and 50 MHz. At 40 MHz both images accepted a
+0.5 us interword gap in a nominal one-word receive. Addressed synchronize and reset
+commands without data return status only. The audit covers the digital transceiver
+pins of one bus. Analogue waveform qualification, redundant buses and the standard's
+hardware fail-safe are outside that scope.
+
+**SD card in SPI mode** (`escmodels.sdcard`, the SDHC model that judges `sd_spi`). The
+model cited the Physical Layer Simplified Specification without an edition. The audit
+reads SD Association Part 1 v9.10 of 1 December 2023 and checks the earlier v3.01.
+The public revisions omit the detailed SPI timing table. SanDisk's SD Card Product
+Manual rev. 2.2, section 5.23.1 and Table 5-5, defines Ncr as up to eight byte times
+between the command and the response. The response itself can occupy the ninth byte.
+
+Part 1 section 6.4.1 requires 74 start-up clocks with CS and MOSI high before CMD0.
+Identification uses a ceiling of 400 kHz (4.3 and 4.4). In SPI mode, CMD8 verifies
+voltage and the check pattern, the first ACMD41 supplies HCS, and CMD58 reports CCS
+after readiness (7.2.1). CMD0 for SPI entry and CMD8 require valid CRC7. CMD59 controls
+CRC verification in SPI mode, and 7.2.2 recommends enabling it before ACMD41.
+Section 4.2.3.1 gives a one-second initialization budget for SD mode, which the firmware
+now uses for SPI polling as well. Section 4.6.2.1 gives a minimum host read timeout of
+100 ms for SDHC and SDXC.
+
+The old model started accepting commands without counting the initial clocks, applied
+command CRC checking even while SPI CRC was disabled, and lifted the 400 kHz limit when
+it queued the ready reply. The new check waits until the host clocks the last bit of
+that reply. The model follows CMD59, samples HCS with the first ACMD41, and discards a
+partial command or pending single-block data when CS goes high. Controls bracket 74
+clocks and 400 kHz and exercise CRC mode changes, HCS and deselection.
+
+**The host missed the latest R1 and could give up on a card that was still within its
+initialization or read timing.** The firmware now allows eight fill bytes before R1,
+enables CRC with CMD59 and derives the two polling budgets from the minimum time each
+transfer takes. By default the first-to-last ACMD41 attempts span more than one second
+at the fastest possible cadence. The read-token poll lasts at least 100 ms. The old
+image failed with eight fill bytes, timed out on a token that the new image reads at
+81.5 ms, and stopped initialization after 795 ms in the slow-card test. The new image
+reads readiness after 971 ms. It is 254 words with certified lead 21 at 25 MHz.
+
+The RTL case exercises the eight-fill-byte response and a single-block read and the
+pad audit passes with three ticks each way. Sigrok checks the command transcript and
+all 512 payload bytes. The flipped-pulse control fails. The demonstration covers
+digital, read-only SPI on a CMD8-capable card. Card write responses, write-busy release,
+analogue power-up and legacy initialization are outside this scope.
+
 ## Protocol coverage
 
 Each program runs against an independent bus model in `sw/escmodels` on the simulator
@@ -2790,11 +3002,11 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | SENT (SAE J2716) sensor, with or without a pause pulse | `sent_tx` | Receiver model that calibrates from the sync pulse and checks the recommended CRC-4 (and the CRC against polynomial division); frames back to back to the tick, values changing mid-run never mixing frames; the community `sae_j2716_sent` decoder, with a pause pulse |
 | HDMI-CEC adapter: follower and initiator | `cec` | CEC device model held to HDMI 1.3's CEC supplement: every bit in its windows, acknowledgement of its own address only, broadcast never driven, line errors notified with a 3.6 ms low, sending with arbitration (the loser follows and acknowledges the winning frame, then retries), retransmission after a refusal or a notified error, Table 4's signal free time before every frame (7 to 10 bit periods after its own, 5 to 7 as a new initiator, 3 to 5 for a retry), a host-set logical address; a real Sony TV and Denon amplifier read block for block as the model reads them |
 | DALI control gear (IEC 62386-102 commands and queries) | `dali` | Controller model held to IEC 62386-101 edition 2's tables as Renesas reproduces them: the gear driven at nominal and ±10% bit timing and at the receiver's corners (every half bit 333.3 or 500 µs, alternating, or at random between); levels, OFF, RECALL, queries answered 7.5 ms after the forward frame's last edge, every backward-frame interval inside the transmitter's half and double half bit; no frame taken before its stop condition; other addresses, groups, broadcast |
-| USB 1.1 low-speed HID keyboard on the line unit | `usb_hid` | Reactive USB host model from the USB 2.0 text that checks every device packet and its turnaround: enumeration, lost and corrupted handshakes, corrupt tokens and data, bus resets at every stage, host clock ±5%, hostile traffic (74 tests); and the Linux kernel itself, which enumerates the simulated chip over USB/IP and receives typed text |
+| USB 1.1 low-speed HID keyboard on the line unit | `usb_hid` | USB 2.0 rev. 2.0, 7.1, Table 7-10 and 8.4: device symbol timing, EOP, packet framing and turnaround. Minimum host gaps, receiver EOP down to 17 ticks, reset, keep-alive, dribble, clock stress and planted controls. Sigrok decodes the packets, and Linux enumerates the simulated chip over USB/IP and receives typed text |
 | CAN 2.0A at 1 Mbit/s on the line unit | `can_tx_lu` | CAN bus model held to Bosch CAN 2.0 part B (resynchronises, destuffs, checks the CRC-15, acknowledges, measures the rate) at 40 MHz |
-| 10BASE-T Ethernet transmitter: link pulses, preamble, SFD, the CRC-32 frame check sequence | `eth_tx` | The pins decoded as 802.3 Manchester, the frame check sequence against zlib, link pulses 16 ms apart while idle |
-| 10BASE-T Ethernet receiver on the line unit's cell decoder, with both-edge sampling | `eth_rx` | 802.3 frames from a source model whose clock is 100 ppm off either way, with every edge moved by up to 10 ns; each frame received byte for byte, its frame check sequence judged as zlib judges it; at 50 MHz |
-| UDP over IPv4 over 10BASE-T | `udp_tx` | What a receiving stack checks: the frame check sequence (zlib), the IPv4 header and its checksum, the UDP header, the payload |
+| 10BASE-T Ethernet transmitter: link pulses, preamble, SFD, the CRC-32 frame check sequence | `eth_tx` | IEEE 802.3-2012 clauses 4, 7 and 14. Digital Manchester, minimum frame and gap, TP_IDL and normal link pulses during host pauses, with `ook` and `tshark` as outside judges |
+| 10BASE-T Ethernet receiver on the line unit's cell decoder, with both-edge sampling | `eth_rx` | At 50 MHz the test frames decode byte for byte with relative clock offsets of 100 or 200 ppm either way and up to 10 ns of jitter per edge. The tests check the FCS against zlib |
+| UDP over IPv4 over 10BASE-T | `udp_tx` | The same line checks as `eth_tx`, plus the IPv4 header and checksum, UDP header and payload, and `tshark` |
 | LIN commander frames at 19,200 baud | `lin_tx` | Responder-side model held to LIN 2.2A: break and delimiter of at least 13 and 1 nominal bits, sync, identifier parity, enhanced and classic checksums, header and response maxima, the commander's rate within 0.5%; every edge within half a tick of its place at five clocks from the 653 kHz floor |
 | Modbus RTU server: functions 03, 06 and 16, exceptions 01 to 03 | `modbus_rtu` | Client bus model from Modbus over Serial Line V1.02: reads and writes, broadcast, the longest frames, bad frames dropped, gaps between characters (a frame with more than t1.5 inside it dropped, at 19200 and 115200 baud), each reply t3.5 after its request and without gaps over t1.5, parity modes, a slow baud rate and clock error |
 | S.BUS receiver: 16 channels, two digital channels, frame-lost and failsafe, decoded into the tape | `sbus_rx` | S.BUS sender model: the flags and the S.BUS2 footer, bad frames dropped, not inverted, back to back |
@@ -2809,9 +3021,9 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | LIN 2.x responder: break and sync, identifier parity, published IDs answered with the enhanced or classic checksum computed on the chip | `lin_resp` | Commander and frame receiver models (LIN 2.x worked values, a 10-bit break and a bad parity not answered, a commander 2% fast or slow, the response space and its rate within a responder's 1.5%, headers at LIN 2.2A's longest, a break where the identifier is expected, and the sample window at the 1.335 MHz floor) and sigrok's `lin` decoder |
 | EM4100 RFID tag: Manchester at RF/64, header, row and column parity | `em4100_tag` | Reader model and a frame worked by hand from the datasheet; every edge on the half-bit grid; sigrok's `em4100` decoder |
 | Wiegand panel receiver, up to 64 bits | `wiegand_rx` | Reader model at the interface's limits (20 and 100 µs pulses, 200 µs and 20 ms intervals), a stuck line flagged, and the chip's own `wiegand_tx` on another context |
-| USB Power Delivery transmitter: BMC, 4b5b, the CRC-32 computed on the chip | `usbpd_tx` | CC receiver model (CRC-32 checked with zlib), bit rate and the end of the line; sigrok's `usb_power_delivery` decoder |
+| USB Power Delivery transmitter: BMC, 4b5b, the CRC-32 computed on the chip | `usbpd_tx` | USB PD 3.3 v1.0 chapter 5. The digital CC judge checks rate and drift, preamble polarity, both EOP tails, drive and release, and the 25 µs minimum frame gap. Zlib checks the CRC and sigrok decodes the packets independently |
 | DCF77 time code: minute frames with the parities computed on the chip | `dcf77_tx` | Receiver model; every second a whole second apart; a missing frame repeated with an IRQ; sigrok's `dcf77` decoder |
-| SD card host in SPI mode: CMD0, CMD8, ACMD41, CMD58, CMD17, CRC7 and CRC-16 on the chip | `sd_spi` | Card model (start-up, OCR, blocks, a CRC-16 error, a card that stays idle) and sigrok's `sdcard_spi` decoder |
+| SD card host in SPI mode: CMD0, CMD8, CMD59, ACMD41, CMD58, CMD17, CRC7 and CRC-16 on the chip | `sd_spi` | SD Part 1 v9.10 and SanDisk's SPI timing table. Initial clocks, rate through readiness, eight fill bytes before R1, slow initialization, delayed and corrupted data blocks, and sigrok's `sdcard_spi` decoder |
 | 1-Wire device in the DS18B20 role: presence, Read, Match, Skip and Search ROM, scratchpad, both CRC-8s on the chip | `onewire_dev` | Bus master model at AN126 timing and at the device's limits, with AN187's search; sigrok's `onewire_link` and `onewire_network` decoders |
 | AVR in-system programmer (ATmega328P serial downloading) | `avr_isp` | ATmega328P model written from the datasheet (Programming Enable echo, a target out of step, page load, write, BUSY poll) and sigrok's `avr_isp` decoder |
 | Qi power receiver communications (Baseline Protocol): differential bi-phase, SIG, ID, CFG, CE, RP8, EPT | `qi_rx` | Power Transmitter model written from the specification: every bit, parity and checksum, tWake, tStart, CE interval, the spacing after a CE, loss of the Power Signal; sigrok's `qi` decoder |
@@ -2827,7 +3039,7 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | Oregon Scientific v2.1 sensor (THGR122NX): Manchester with doubled bits, the reading in BCD, the checksum computed on the chip, the message sent twice | `oregon_tx` | Weather-station model: preamble, sync, every doubled bit, the checksum, negative temperatures and low battery; planted checksum and doubling bugs caught; rtl_433 and sigrok's `ook_oregon`; lockstep at 200 kHz |
 | FlexRay static frame at 2.5 Mbit/s: TSS, FSS, a BSS before every byte, header CRC-11 and frame CRC-24 computed on the chip | `flexray_tx` | Receiver model with the specification's bit strobing: both CRCs (checked against the specification's examples), the sync and startup indicators, payload lengths; planted CRC, FSS and BSS bugs caught; sigrok's `flexray`; at every clock from 25 to 50 MHz in 2.5 MHz steps |
 | STM8 SWIM debug host: entry sequence, synchronisation, SWIM_CSR written, memory read on request | `swim_host` | STM8 target model from ST's UM0470: the entry sequence, every host bit's lengths, headers, parity and acknowledges, reads up to 8 bytes, no target; planted parity, entry and bit-length bugs caught; sigrok's `swim`; at 33 and 50 MHz |
-| MIL-STD-1553B remote terminal (held-out round): Manchester II at 1 Mbit/s, receive and transmit of 1 to 32 words, broadcast, mode codes, invalid-word checks, status response 8 to 11 µs after the command | `mil1553_rt` | Bus controller model from MIL-STD-1553B (word formats, validation, response time, crossing distortion with a 1000 ppm rate); 30 tests with three controls; at 40 to 50 MHz in 2 MHz steps |
+| MIL-STD-1553B remote terminal (held-out round): Manchester II at 1 Mbit/s, receive and transmit of 1 to 32 words, broadcast and selected mode replies | `mil1553_rt` | Revision B clauses 4.3.3–4.5.2. The controller model checks crossings, parity, status fields and the 4–12 µs response window. The 4 µs command gap is tested after silent receive paths at 40–50 MHz in 2 MHz steps |
 | S/PDIF transmitter (held-out round): biphase mark on the line unit, preambles, validity, channel status with its CRCC | `spdif_tx` | Receiver model from EBU Tech 3250 (preambles, parity, the block of 192 frames, validity on underrun); sigrok's `spdif` |
 | Microwire EEPROM master for the 93C46 (held-out round): READ, WRITE, ERASE, ERAL, WRAL, EWEN and EWDS, the busy poll | `microwire_93c46` | 93C46 model from Microchip's DS21749 (setup, hold and clock times, write protection, x16 and x8); sigrok's `microwire` and `eeprom93xx` |
 | DHT22 (AM2302) sensor host (held-out round): start signal, 40 bits timed by their own edges, checksum | `dht22` | Sensor model from the AM2302 manual at its minimum, typical, maximum and random timing; sigrok's `am230x` |

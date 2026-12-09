@@ -756,10 +756,11 @@ CHECKED, with the bound; REFUTED, with inputs that the simulator replays into th
 or NOT\_PROVEN, which is never counted as safe. A program whose contexts are all CHECKED
 can never be refused at admission, under any of its five rules, for any input and with no
 assumption about the timing of the devices it talks to, provided that \texttt{escert}'s
-analysis is sound; a SEND it cannot prove admitted is reported as MAY DROP (six
-programs have one, a packet that would be dropped, never late; in a seventh, the USB
-keyboard, every reply is proved on time but may be dropped if the line unit is still busy
-with a packet the program did not wait for). That has no formal proof. Planted bugs and
+analysis is sound. The certificate reports MAY DROP when admission of a SEND cannot be
+proved. The two Ethernet transmitters have proved leads of 13 ticks for frames and 48 for
+link pulses. Every USB keyboard reply is proved on time when the line unit is ready. If
+the unit is still busy with an unwaited packet, the reply may be dropped. The checker's
+soundness has no formal proof. Planted bugs and
 the leads the chip measures test it without proving it. The held-out round found a gap in
 it, a line-unit configuration it never checked (Section~\ref{sec:apps}), and a review after
 version 3.4, reading its handling of each instruction against the simulator's, found four
@@ -1115,9 +1116,10 @@ HDMI-CEC, DALI, SENT, DShot, low-speed USB and 10BASE-T Ethernet; none of these 
 is in the hardware. The examples below show the reach of the mechanisms, and the held-out
 round tests it.
 
-\textbf{A USB keyboard.} A 187-instruction program enumerates on a real Linux kernel
+\textbf{A USB keyboard.} The low-speed keyboard enumerated on a real Linux kernel
 through USB/IP \cite{usbip}, with the simulated chip at the other end, and on a laptop's
-USB port with the FPGA build of the chip. The certificate
+USB port with the FPGA build of the chip. The audited program uses 249 instructions and
+checks packet framing before replying. The certificate
 checker proves that every reply's deadline is exactly 72 ticks after the end tick the line
 unit records for the host's packet. The unit records that tick from its synchronised
 input: a change at the pin is first sampled on the next clock edge and reaches the logic

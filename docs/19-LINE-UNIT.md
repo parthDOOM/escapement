@@ -85,13 +85,13 @@ at 25 MHz by default and is rated up to 50 MHz.
 
 ## A USB keyboard
 
-`firmware/usb_hid.asm` is a self-contained low-speed HID boot keyboard in 187
+`firmware/usb_hid.asm` is a self-contained low-speed HID boot keyboard in 249
 instructions:
 
-- **Context 0** is the device: enumeration and the standard requests (descriptors,
-  strings, status, configuration, SET_ADDRESS, SET_IDLE, SET_REPORT for the LEDs),
-  STALL for requests it does not support, data toggles, the address change after the
-  status stage, and bus reset.
+- **Context 0** is the device and takes its partner's slot. It handles enumeration and the
+  requests for descriptors, strings, status, configuration, SET_ADDRESS, SET_IDLE and
+  SET_REPORT for the LEDs. It stalls unsupported requests, tracks data toggles, applies
+  the new address after the status stage, and handles bus reset.
 - **Context 1** feeds key reports from its host mailbox into the tape, two words per
   report.
 
@@ -161,13 +161,12 @@ more than one cell ends at once (cause VIOL), except for two cells with the cell
 which is how Manchester is received (next section).
 
 `firmware/eth_tx.asm` is a 10BASE-T transmitter: link pulses every 16 ms while idle, and
-each frame the host sends through the mailbox as one packet, of up to 960 bytes, the size
-of its tape buffer. Since version 3.4 a longer length is refused: the program halts before
-storing any of it, where before its stores wrapped into its own line configuration
-([verification](04-VERIFICATION.md#timing-certificates)). A length of 0 is refused the
-same way. It needs a 40 MHz clock
-(half-bits of exactly 2 ticks; an `.assert` stops the assembly at any other `CLK_KHZ`) and
-a transformer or an RJ45 jack with magnetics on two pins.
+each frame the host sends through the mailbox as one packet, from 60 to 960 bytes before
+FCS. The host supplies the padding. A length outside that range halts the program before
+it writes the tape. Normal link pulses continue while the host supplies the frame or waits
+to read the status. The firmware leaves at least 96 bit times between frames. It needs a
+40 MHz clock (half-bits of exactly 2 ticks), plus a transformer or an RJ45 jack with
+magnetics on two pins. The assembler enforces the clock with an `.assert`.
 
 ## Receiving: three strobes
 
@@ -222,21 +221,19 @@ from disturbing the finished word.
 
 ### 10BASE-T receive
 
-`firmware/eth_rx.asm` receives every frame on a 10BASE-T link, checks its frame check
-sequence and hands it to the host. The line reaches the chip through a transformer and a
-line comparator, biased so that an idle line reads 1. The firmware drives no pin, so
-`eth_tx.asm` in another context can share the jack's transmit pair. The firmware needs a
-clock that gives a whole number of ticks per bit, 40 or 50 MHz, and uses both-edge
-sampling by default. The line unit runs the CRC-32 over the frame and its FCS, so a good
-frame leaves the fixed residue 0xC704DD7B. Each reception reaches the host as a header word (FCS good, cause, bits
-received) followed by the received words; the receiver is armed again once the words are
-pushed, so a frame that arrives in that gap is missed, never corrupted.
+`firmware/eth_rx.asm` captures 10BASE-T frames and reports them to the host with their FCS
+status. The line reaches the chip through a transformer and a comparator biased so that an
+idle line reads 1. The receive program leaves the jack's transmit pair free. The firmware
+uses a 40 or 50 MHz clock and defaults to both-edge sampling. The line unit runs CRC-32
+over the frame and its FCS, so a good frame leaves the fixed residue 0xC704DD7B. The host
+gets a header word (FCS good, cause, bits received) followed by the received words.
+The receiver rearms once those words have been pushed. At the minimum interpacket gap it
+can miss enough of the next frame for that frame to fail its FCS check.
 
-The simulator measures the margin directly ([`sw/tests/test_eth_rx.py`](../sw/tests/test_eth_rx.py),
-a transmitter 100 ppm off frequency): with both-edge sampling every frame decodes with
-each edge moved by up to 10 ns, and with one sample a tick only up to 5 ns, which is less
-than the standard allows. The co-simulation case for this firmware fails on purpose
-without the half-tick sample, so the RTL's falling-edge sampler is tested by it.
+The simulator measures the margin with a transmitter 100 ppm off frequency. With both-edge
+sampling, the test frames decode with each edge moved by up to 10 ns. With one sample a
+tick, the test demonstrates up to 5 ns. The audit's frames fail at 13.5 ns. The RTL
+co-simulation needs both samples. [Receiver tests](../sw/tests/test_eth_rx.py)
 
 ### SPI sniffing
 
@@ -256,14 +253,14 @@ pauses inside a frame must be shorter than the quiet time.
 each reply leaves:
 
 ```
-ctx 0: CHECKED, min_lead >= 1 (20 event sites, 2229 states)
-  SEND pc 46: deadline = ge + 72, lead >= 16: on time; may be dropped if the line was busy unwaited
-  SEND pc 63: deadline = ge + 72, lead >= 4: on time; may be dropped if the line was busy unwaited
-  SEND pc 90: deadline = ge + 72, lead >= 28: on time; may be dropped if the line was busy unwaited
-  GETL pc 23: waits within 376 ticks of the arm or its last timeout
-  GETL pc 78: waits within 16 ticks of the arm or its last timeout
-  GETL pc 96: waits within 44 ticks of the arm or its last timeout
-  GETL pc 168: waits within 52 ticks of the arm or its last timeout
+ctx 0: CHECKED, min_lead >= 1 (18 event sites, 2841 states)
+  SEND pc 62: deadline = ge + 72, lead >= 12: on time; may be dropped if the line was busy unwaited
+  SEND pc 79: deadline = ge + 72, lead >= 4: on time; may be dropped if the line was busy unwaited
+  SEND pc 120: deadline = ge + 72, lead >= 4: on time; may be dropped if the line was busy unwaited
+  GETL pc 25: waits within 258 ticks of the arm or its last timeout
+  GETL pc 94: waits within 8 ticks of the arm or its last timeout
+  GETL pc 126: waits within 40 ticks of the arm or its last timeout
+  GETL pc 208: waits within 44 ticks of the arm or its last timeout
 ctx 1: CHECKED, min_lead >= inf (0 event sites, 16 states)
 ```
 
@@ -271,11 +268,12 @@ ctx 1: CHECKED, min_lead >= inf (0 event sites, 16 states)
   the handshake after a SETUP or OUT) have their deadline exactly 72 ticks after `ge`,
   the end tick `GETL` returned, on every path. Each is admitted with at least 4 ticks
   to spare whenever the packet it answers ended after its `GETL` began waiting.
-- **Every `GETL` that waits on a reception** begins waiting within 376 ticks of arming
+- **Every `GETL` that waits on a reception** begins waiting within 258 ticks of arming
   the receiver (or of its previous timeout). The shortest packet the firmware answers
-  is a token: SYNC, 24 bits and an end-of-packet, 34 bit times, about 536 ticks even
-  from a host running 1.5% fast. So with a host that keeps to USB timing, every reply
-  is on time; a host that does not costs a dropped reply and a retry, never a fault.
+  is a token: eight SYNC bits, 24 token bits and a receiver EOP of at least 670 ns.
+  At 24 MHz that is about 528 ticks for a host at its +500 ppm limit. That leaves ample
+  time for the waiting instruction to begin. A reply that misses its deadline is dropped
+  and the host retries.
 
 How it models the line unit: the zone also tracks the job's end tick, the tick the
 receiver was armed and the end tick `GETL` returned. The unit is idle, armed (a
@@ -284,20 +282,21 @@ reception may be under way, its end an input), running a job the program started
 completes in the first slot after the job ends, one slot later after a reception, whose
 last tape word is written after its end. The owner's tape accesses wait on the unit's
 own. Tape words that no `STT` can write and no receive buffer covers are read as
-constants, so the analysis knows which `LINE` operation runs. Waits are rounded to the
-context's 4-tick slots. These bounds are tested against the simulator at the exact
-boundary: one tick less and the simulator faults.
+constants, so the analysis knows which `LINE` operation runs. A paired context can
+complete instructions two ticks apart and rechecks a waiting instruction every four
+ticks. The simulator tests cover the exact admission boundary and the fault one tick
+below it.
 
 ## Verification
 
 | Suite | Tests | What |
 | --- | ---: | --- |
 | `sw/tests/test_line.py` | 117 | Every rule of §6.6 on the simulator: configuration timing and faults, waveforms against an independent USB model written from the USB 2.0 text, packets of 0 to 8 bytes, stuffing including after the CRC, fractional bit periods, reception at ±5% clock and with jitter, truncated SYNC, dribble bits, stuffing errors, keep-alives, resets, CAN frames through the CAN bus model, late `SEND`s dropped |
-| `sw/tests/test_usb_hid.py` | 74 | The keyboard against a reactive USB host model that checks every device packet (EOP, stuffing, CRC, turnaround) and flags a device that drives the bus unasked: enumeration with exact descriptors, host clock ±1.5% and ±5%, random host gaps down to 2 bit times, keep-alives, `wLength` from 0 to 65535 around every packet boundary, standard and class requests, lost and corrupted handshakes, corrupted tokens and data, foreign addresses, bus reset at every stage, 10 ms resets with keep-alives every millisecond, long report sequences, glitches, hostile traffic |
+| `sw/tests/test_usb_hid.py` | 94 | The keyboard against a reactive USB host. Exact descriptors, minimum gaps, both host clock limits and stress clocks, EOP as short as 17 ticks, keep-alive, dribble and malformed packets, reset detection and recovery, requests and report sequences |
 | `sw/tests/test_escert.py` | 23 more | The certificate above, checked against measured leads; exact boundaries for CONFIG, CRC and reception waits; a CRC job of input-dependent length; the path after a dropped `SEND`; ownership (a `SEND` one tick before the first CONFIG completes, OFF, use before any CONFIG, no `tx_pins`); claimed pins and `tx_pins` taken from the configuration in force at each commit, so a context can switch between a transmit and a receive configuration (an `EMIT` on a pin the old one claims faults until the new one completes, as the simulator does); random programs on the line unit, with operands from the tape and from `MOVI`/`MOVHI` (wherever escert says CHECKED, the simulator never faults and measures no lead below the bound; every OWNER fault is flagged) |
 | `sw/tests/test_usbip.py` | 4 | The USB/IP bridge, with the test playing the kernel's side |
-| `sw/tests/test_line_ext.py`, `test_eth.py` | 6 + 3 | Symbol coding: a 10BASE-T frame decoded as 802.3 Manchester with its FCS checked against zlib's CRC-32, the link pulse, SPI sampled at the clock's rising edges, WS2812 through the LED model, the CRC-32 job, RECV with cells; `eth_tx.asm` sending link pulses and a frame from the host, and refusing a length of 0 or 961 |
-| `sw/tests/test_eth_rx.py` | 5 | `eth_rx.asm` against an 802.3 waveform model with clock offset and jitter at half-tick resolution: frames at several ppm offsets with every edge moved, a frame longer than the buffer cut and flagged, one sample a tick shown to be not enough, and the co-simulation case shown to need the falling-edge sample |
+| `sw/tests/test_line_ext.py`, `test_eth.py` | 6 + 10 | Symbol coding, 10BASE-T frame and FCS, SPI, WS2812, CRC-32 and RECV with cells. Ethernet length refusal, link pulses under host backpressure and the minimum interpacket gap |
+| `sw/tests/test_eth_rx.py` | 14 | Clock offsets, jitter, preamble loss at the minimum MAC gap, a frame cut at the buffer limit, sampling configuration and the falling-edge control |
 | `sw/tests/test_spi_sniff.py` | 6 | `spi_sniff.asm` logging every frame in all four SPI modes, bits two ticks apart, pauses inside a frame, and a quiet time past the bit timer still ending the frame |
 | `formal/esc_line.sby` (`make formal-props`, `make formal-v2`) | T1–T9 | The unit against reference models written from §6.6 alone: every transmit boundary on its tick with exactly the levels §6.6 gives (T1, T2); a receive's start, samples and decoded bits (T3); what it then does with each bit, through destuffing, the sync hunt, the stored bits and tape writes, the CRC and the end (T4–T6); and the CONFIG and CRC jobs (T7–T9). k-induction, and bounded from reset to depth 40; these proofs found the three RTL bugs fixed in versions 3.3 and 3.4 ([verification](04-VERIFICATION.md#formal-proofs)) |
 | `make line-test` (`test/line/`) | 19 runs (8 seeds, 11 profiles) | The line unit RTL against the simulator's model, every output on every cycle: configurations from USB-like, CAN-like, 10BASE-T, SPI-clock, pulse-code and random profiles, forced receive profiles for the cell decoder (with and without both-edge sampling) and the external clock, packets at offset clocks with jitter and glitches, noise, the unit's own pins read back, owner faults, stop and start, tape writes from elsewhere. In the final run, 3.8 million edges with no difference, including 555 cell-decoder receives, 489 external-clock receives and 77 with both-edge sampling. |

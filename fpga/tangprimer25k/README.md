@@ -496,14 +496,17 @@ cable. With 3.3 V outputs the laptop sees about 1.3 to 1.5 V peak, below the 2.2
 asks of a transmitter but well above the 585 mV every receiver must accept. The circuit sends
 on pins 3 and 6, as a switch port does, which is where a laptop receives.
 
-`eth_tx` sends a link pulse every 16 ms while idle, and the laptop reports a 10 Mb/s link from
-them alone. `ethbench` then pushes each frame into `eth_tx`'s mailbox. `POP` waits for each
-word, so `eth_tx` sends no link pulse while a frame arrives, and a receiver drops the link after
-50 to 150 ms without one. The bring-up link takes about 105 ms for a 60-byte frame (68 µs per
-SCK half period), so `ethbench` sends the 16 pushes from a precomputed table of GPIO writes, in
-a MicroPython viper loop that writes the GPIO register through a pointer: 0.9 ms a frame on the
-bench (the versions are below). `eth_tx` reads its mailbox again only
-after the link pulse that follows a frame, 16 ms later, so frames are at least 20 ms apart.
+`eth_tx` sends a link pulse every 16 ms while idle. In the FPGA bench run, the laptop reported
+a 10 Mb/s link from the pulses alone. `ethbench` pushes each frame into `eth_tx`'s mailbox
+from a precomputed table of GPIO writes. A MicroPython viper loop writes the GPIO register
+through a pointer and took 0.9 ms per 60-byte frame on the bench.
+
+The earlier FPGA image stopped sending pulses during uploads and resumed mailbox polling
+after the next pulse. The bench script spaces frames at least 20 ms apart for that image.
+The audited firmware continues sending pulses during host pauses and enforces the 96-bit
+interpacket gap in simulation. See the [timing audit][timing-audit].
+
+[timing-audit]: ../../docs/04-VERIFICATION.md#the-models-against-their-specifications-timing-tables
 
 Three points matter on the bench:
 
@@ -515,8 +518,8 @@ Three points matter on the bench:
 - **A twisted pair all the way.** The two wires from the Dock to the cable are twisted together,
   as the pair is inside the cable.
 
-The upload went through three versions, for one reason: no link pulse goes out while a frame
-uploads, and the laptop drops the link after 50 to 150 ms without one.
+The upload went through three versions because the earlier image sent no pulses while a
+frame uploaded and the receiver could drop the link after 50 to 150 ms without a pulse.
 
 | Upload | Time for a 60-byte frame | Why the next |
 | --- | --- | --- |

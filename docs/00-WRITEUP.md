@@ -182,8 +182,8 @@ unit recovers the bit clock (UART-like, USB, CAN), decodes Manchester cells (10B
 follows an external clock pin, checks the CRC, writes the bits to the tape and records the
 tick on which the packet ended. That tick makes certified replies possible: the firmware
 sets its deadline to "end of the host's packet plus a constant", and the certificate
-checker proves the constant. A 187-instruction USB keyboard's every reply is proved to
-have its deadline 72 ticks after the end tick the line unit records for the host's packet.
+checker proves the constant. Every reply from the 249-instruction USB keyboard has a
+deadline 72 ticks after the end tick the line unit records for the host's packet.
 The unit takes that tick from its synchronised input, so between the pins the gap is 75
 ticks, 4.69 bit times, inside USB's 2 to 6.5.
 
@@ -324,21 +324,20 @@ analysis over every path of a firmware and proves a lower bound on how early eac
 queued before its deadline. A program whose contexts are all certified can never be refused
 at admission, under any of its five rules, for any input and with no assumption about the
 timing of the devices it talks to, provided that `escert`'s analysis is sound; a SEND it
-cannot prove admitted is reported as MAY DROP in the certificate, and six programs have
-one (the packet is then dropped, never late: `can_tx_lu`, `eth_tx`, `udp_tx`, `spi_tx`,
-`ws2812_lu` and `spdif_tx`). In `usb_hid` every reply is proved on time, and the
-certificate notes that one may still be dropped if the line unit is busy with a packet the
-program did not wait for. That has no
-formal proof. Planted bugs and the leads the chip measures test it without proving it, and
-the held-out round found a gap in it, a line-unit configuration it never checked
-(section 10). It analyses each context alone, as the barrel allows: a commit moves time by
-four ticks, or two in pair mode; each wait moves it as the specification says, a WAITT to
-the first slot at or after its deadline and a wait for an input or a mailbox word by any
-amount; and the pins, the tape and the mailboxes are unknown inputs, apart from tape words
-holding a line-unit configuration, which are read as constants the host must not change
-during the run. The chip measures the same quantity while it runs, the
-minimum lead of every context, so the certificate and the chip check each other. In the VGA Pong firmware, for example, the
-certificate proves that every edge of the video signal is queued at least 1,597 ticks
+cannot prove admitted is reported as MAY DROP in the certificate. Examples include
+`can_tx_lu`, `spi_tx`, `ws2812_lu` and `spdif_tx`. The two Ethernet transmitters have
+proved leads of 13 ticks for frames and 48 for link pulses. In `usb_hid`, every reply is
+proved on time when the line unit is ready. A busy line unit can drop a reply if the
+program has yet to wait for the packet in progress. Planted bugs and the measured leads
+exercise the checker's soundness. The held-out round found a gap in its treatment of a
+line-unit configuration (section 10). The checker analyses each context alone, as the
+barrel allows. A commit moves time by four ticks, or two in pair mode. WAITT resumes
+at the first eligible slot at or after its deadline. A wait for an input or a mailbox
+word can take any amount of time. The pins, the tape and the mailboxes are unknown
+inputs. The checker reads tape words holding a line-unit configuration as constants
+that the host must preserve during the run. The chip measures the minimum lead of each
+context as it runs. In the VGA Pong firmware, the certificate proves that every edge
+of the video signal is queued at least 1,597 ticks
 early in the sync context and 8 ticks early in the picture context, and the simulator, the
 RTL, the gate-level netlist and the FPGA all measure exactly 1,597 and 8. All 91 programs
 are certified for every input, by the checker as corrected after the held-out round
