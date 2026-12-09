@@ -1339,8 +1339,8 @@ timing. The certified minimum leads, in ticks, per context:
 | 1 | 10 | `can_tx_lu`, `eth_tx`, `puzzle_chip` (contexts 0 and 1), `spdif_tx`, `spi_target`, `spi_tx`, `udp_tx`, `usb_hid` (context 0), `ws2812_lu` |
 | 2 | 5 | `combo_uart_i2c` (context 0), `i2c_burst`, `i2c_ctrl`, `i2c_eeprom`, `oled_disp` |
 | 3 | 3 | `can_tx`, `jtag_idcode`, `swd_idcode` |
-| 4 | 6 | `cec`, `combo_two_banks` (context 1), `onewire`, `onewire_dev`, `ps2_device`, `sent_tx` (context 0) |
-| 5 | 3 | `combo_two_banks` (context 0), `xy2_100` (context 1), `xy2_100` (context 2) |
+| 4 | 7 | `cec`, `combo_two_banks` (contexts 0 and 1), `onewire`, `onewire_dev`, `ps2_device`, `sent_tx` (context 0) |
+| 5 | 2 | `xy2_100` (contexts 1 and 2) |
 | 6 | 2 | `combo_two_banks` (context 3), `ws2812_gen` |
 | 7 | 4 | `combo_two_banks` (context 2), `combo_uart_i2c` (context 2), `pwm_audio`, `spi_ctrl` |
 | 8 | 2 | `dshot_tx` (context 0), `vga_pong` (context 1) |
@@ -1829,7 +1829,7 @@ FILE --ref COMMIT` (the JSON of a fw-mutants run and the commit it ran on: mutan
 program changed since are skipped), `waveforms`, `margins` and `report`; with
 `JUDGE_PROBE_DIR` set, `python -m pytest -p judge_probe` records the unit tests. It runs on
 the laptop, not in CI. Its figures here are for the models as they stood before the
-specification audit below, which changed eleven of them.
+specification audit below, which changed fourteen of them.
 
 **After the fixes.** The 305 of the 312 mutants whose program had not changed were run
 again with the new checks, before the 1-Wire device's fix and with the aimed bench's 15 us
@@ -2586,6 +2586,165 @@ rated-clock checks, the Rako controller recording, the learner's DALI frames and
 bench. On the RTL, with the new model, it matches the simulator, passes the pad audit up to
 3 ticks each way, and its judge passes with the control failing.
 
+**PS/2** (`escmodels.ps2`: `Ps2Host`, the host that judges `ps2_device`). The model cited
+"IBM PS/2 technical reference" with no edition, and Adam Chapweske's PS/2 notes for the
+50 us of idle before a frame and the limits on each DATA change. PS/2 never had a standard
+beyond IBM's own references, so the audit reads their last editions, the ones `ps2_host`
+and its keyboard model were written from in the held-out round: the Personal System/2
+Hardware Interface Technical Reference, Common Interfaces (84F9735, October 1990, whose
+Keyboard/Auxiliary Device Controller pages are dated September 1991), System Receiving Data
+and Figure 8, and Keyboards (101- and 102-Key) (October 1990), Data Output and Data Input.
+The limits:
+
+- Figure 8, device to host: T1, a DATA change to the CLK fall that samples it, 5 to 25 us,
+  drawn for the start bit as for every other; T2, a CLK rise to the next DATA change, 5 us
+  to T4 - 5; T3 and T4, CLK low and high, 30 to 50 us each. T5: the host may inhibit up to
+  50 us after clock 11, drawn from its rising edge, and still stop the next byte, so a
+  device begins a frame only after 50 us of CLK high.
+- System Receiving Data, steps 3 and 4: while it sends, the device looks at CLK "at
+  intervals not exceeding 100 microseconds"; the host "can terminate transmission anytime
+  during the first 10 clock cycles"; a final check comes at least 5 us after the 10th
+  clock. Data Output calls the host's pull line contention: before the leading edge of the
+  10th clock the keyboard lets both lines go, after it the keyboard completes the byte. It
+  sends only when CLK and DATA are both high: DATA low with CLK high is the host's request
+  to send.
+
+The model checked Figure 8's numbers, with Chapweske as their source. It held the first
+frame's start bit to T1's 5 us minimum but not its 25 us maximum (every later frame was
+held to both), and it could never stop a byte or ask to send, so the device's duties while
+it sends were not tested. It now cites IBM for every limit (the 50 us is T5), checks the
+first start bit as it checks the rest, and has two new host actions. `terminate` pulls CLK
+low 10 us after a chosen clock of a chosen byte (0, the start bit's DATA fall, to 9) for
+250 us; the device must change DATA no later than 100 us into the pull, have let both lines
+go when the host lets CLK go, and send the byte again from the start. `rts` holds CLK low
+100 us, pulls DATA low, lets CLK go and gives up after a set time, during which the device
+must not pull CLK low. Five new model tests, on a waveform written for them, give the start
+bit's T1 20 and 25 us (pass), 30 us in the first and in the second frame, and 4 us
+(reported); the old model passed the first frame's 30 us.
+
+**`ps2_device` did not listen while it sent.** It queued each frame's events ahead and
+never read CLK, so it clocked straight through a host's termination: its DATA changed under
+the host's pull for the rest of the frame, the cut byte came out garbled or not at all
+(0xF0 as 0x3F, 0x1F, 0x8F, 0xC7, 0xE3, 0x71 or 0x38, or dropped), and nothing sent it
+again. It began a byte after 50 us of CLK high whatever DATA was, so it also clocked its
+byte over a host's request to send. It now reads CLK 5 us after each of the first ten
+clocks rises, every 80 us, the tenth being IBM's final check. If the host holds CLK low it
+lets both lines go and sends the byte again from the start once the bus is idle; after the
+tenth clock it completes the byte. It begins a byte only if DATA is high at the end of the
+50 us, and since it takes no commands it waits until the host gives up. Not done: taking a
+host's commands, and with them the Resend a host could send instead of waiting for the
+byte to come again. Its timing is unchanged: DATA 20 us before each fall, CLK 40 us low and
+40 us high, DATA changed 20 us after each rise. It is 65 words (46 before) and escert
+certifies it with the same lead of 4 (`combo_two_banks`'s PS/2 context goes from 5 to 4).
+Ten new tests cut the second of three bytes after clocks 0 to 9, and two make a request to
+send that the host abandons after 1 and 3 ms; each also runs the program with the new check
+deleted, which loses or garbles the byte, or clocks under the request. Every PS/2 test
+passes, among them the PC that inhibits after every frame. On the RTL, `ps2_device` and
+`combo_two_banks` match the simulator, pass the pad audit up to 3 ticks each way and pass
+their judges with the controls failing; a termination after clock 4 and a 1 ms request
+to send, run on the RTL as an extra case, match too.
+
+**PS/2 keyboard** (`escmodels.ps2kbd`: `Ps2Keyboard`, the keyboard that judges
+`ps2_host`). The model was written in the held-out round from the same two IBM references,
+with each rule cited by section, so the audit checked every number it uses against the
+text: Figure 8 for its own clock (T1 5 to 25 us, T2 5 us to T4 - 5, T3 and T4 30 to 50 us),
+Figure 9 for the host's bytes (T7 and T8 30 to 50 us, T9 5 to 25 us), System Sending Data
+step 5 (the host's DATA stable within 1 us of the rising edge), and from the keyboard's
+reference a request to send of more than 60 us, a look for one every 10 ms or less, an
+answer within 20 ms, line contention before the 10th clock's leading edge, the Reset's ACK
+accepted after 500 us of both lines high, the BAT's 300 to 500 ms after it, and Read ID's
+second byte within 500 us of the first. All of them agree, and the code checks what its
+text says, so the model is unchanged. Its tests, though, ran the keyboard only with a
+100 us poll and a 1 ms answer. Three new tests take both to the limit, a request looked for
+every 10 ms and each answer 20 ms late, at the shortest, longest and random clock, at the
+lowest clock its source supports, 4 MHz: `ps2_host` gets every answer and both scan codes
+with nothing broken, so these add coverage, not a fault found. A new control waits only
+5 ms for the keyboard's first clock and reports the send as never started.
+
+**SWD** (`escmodels.swd`: `SwdTarget`, the SW-DP that judges `swd_idcode`). The model and
+the program cite Arm's Debug Interface Architecture Specification ADIv5.0 to ADIv5.2, IHI
+0031G, section by section. Issue G (25 February 2022) is the last issue for ADIv5, and the
+audit read it. ADIv6 (IHI 0074) is a later architecture with its own debug port, DPv3;
+neither the model nor the program claims it. ADIv5 has almost no timing: the target
+samples SWDIO on SWCLK's rising edge and changes it on the rising edge (B4.3.1), a
+turnaround is a cycle in which neither side drives (B4.1.3), a line reset is at least 50
+cycles high and then at least two idle cycles (B4.3.3), and after a transaction the host
+starts the next, keeps clocking idle cycles, or clocks at least 8 idle cycles before it
+stops SWCLK (B4.1.1). It sets no clock rate and no setup or hold time; those are each
+device's own. Every sequence the model and the program use matches the text: the
+JTAG-to-SWD select 0xE79E and the SWD-to-dormant select 0xE3BC, LSB first; the 128-bit
+selection alert 0x19BC0EA2 E3DDAFE9 86852D95 6209F392, LSB first; four low cycles; the SW-DP
+activation code 0b0101_1000, MSB first; and in the reset state, only a DPIDR read, a select
+sequence or a TARGETSEL write. So do the ACK tables, the posted AP reads and the multi-drop
+selection. One rule had no check: the 8 idle cycles. The model now counts the idle cycles
+after each transaction and reports a host that stops clocking with fewer. `swd_idcode`
+already ends every transaction, read, write, WAIT or FAULT, with a turnaround and 8 idle
+cycles. A new test passes with them and fails with the tail cut to 2. Of the four OpenOCD
+captures, the FTDI adapter's end with 8 idle cycles after the last transaction; the
+ST-Link's stop within half a microsecond of the last turnaround, so they cannot show it.
+
+Two limits stay as they were. A turnaround's level is undefined on a real wire, and the
+target's 100K pull-up (B4.3.2) takes many clock periods to bring a released low line back.
+The simulated pull-up is immediate, so the model's report of a low turnaround means
+someone drove it there, which is what it is for. The program rests SWCLK high between the
+segments of a packet, for 48 to 143 ticks instead of H. ADIv5 lets the clock stop only
+"when the debug port is idle", but it sets no clock rate, and a target acts only on rising
+edges, so a long high phase is a slow cycle, not a stopped clock. Bit-banged probes do the
+same, and the real RP2040 on the FPGA bench answered it. On the RTL `swd_idcode` matches the
+simulator with the new model, passes the pad audit up to 3 ticks each way, and its judge
+passes with the control failing.
+
+**Modbus** (`escmodels.modbus`: `ModbusClient`, the client that judges `modbus_rtu` and
+`modbus_full`). The model and both programs cite Modbus over Serial Line V1.02 and the
+Modbus Application Protocol V1.1b3. Both are the current editions on modbus.org (V1.02 is
+dated 20 December 2006), and the audit read both from there. The timing is in section
+2.5.1.1:
+
+- Frames are separated by at least 3.5 character times of silence, t3.5.
+- A frame is "a continuous stream of characters". More than 1.5 character times, t1.5,
+  between two characters make it incomplete, to be discarded.
+- "These two timers must be strictly respected" at 19200 baud and below. Above 19200 the
+  fixed values "should be used": 750 us for t1.5 and 1.75 ms for t3.5.
+- The state diagram (Figure 14) lets a device emit only from the idle state, which it
+  reaches when t3.5 has expired.
+
+The programs kept t3.5, with the fixed value above 19200 baud, but said in their headers
+that the 1.5-character limit was not enforced. A frame with 2 character times of silence
+inside it was taken and answered, and a test asserted that it should be. That is a
+violation at the default 19200 baud. The model sent requests 4 character times apart at any
+rate, 0.38 ms at 115200 baud, under the 1.75 ms the specification recommends there. It
+checked nothing about the timing of the server's replies.
+
+**`modbus_rtu` and `modbus_full` took incomplete frames.** After each character they now
+wait t1.5 for the next (from the stop bit's centre, 1.5 characters or 750 us above 19200
+baud); a character that comes later but inside t3.5 marks the frame incomplete. They keep
+receiving it to its end, 3.5 characters of silence, and drop it, as the state diagram does.
+The silence before the first frame goes through the same path, so whatever arrives before
+it is received and dropped too. `modbus_rtu` fills its 256-word page, so the change is paid
+for. The startup block goes, and the exception path no longer reloads a register that is
+already 0 on every way into it, the Read Holding Registers check now coming before that
+register moves. It stays at 256 words; `modbus_full` grows from 419 to 420. Both keep
+escert's lead of 9.
+
+The model now:
+
+- checks that each reply begins at least t3.5 after the request's last stop bit and that
+  no two of its characters are more than t1.5 apart (the fixed values above 19200 baud,
+  given the tick by a new `tick_ns`);
+- waits 2 ms between its own requests above 19200 baud.
+
+On the simulator the programs drop a request with 18 bit times of silence inside it at
+19200 baud and keep one with 16, against t1.5's 16.5. At 115200 baud they drop one with 92
+and keep one with 80, against 86.4. The old programs answered all four frames over the
+limit. Two controls check the model's new reply checks: the program with its frame end cut
+to t1.5, which answers too early, and with 19 bit times between the characters of its
+reply. The model reports both. In the test suite the gap test now has 1, 2 and 4 character
+times of silence at 19200 baud (the 2 dropped, as the 4 always were), and a new test has 2
+and 12 at 115200. Every Modbus test passes, among them the PC polling an IO module, whose
+requests the program still answers byte for byte as the module did. On the RTL the program
+matches the simulator, passes the pad audit up to 3 ticks each way and its judge, and a
+request with 22 bit times inside it, run as an extra case, is dropped there too.
+
 ## Protocol coverage
 
 Each program runs against an independent bus model in `sw/escmodels` on the simulator
@@ -2610,11 +2769,11 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | WS2812, WorldSemi's current table (V5 to V6) | `ws2812` | LED chain model: each high and low against the table, a frame only after the 280 µs reset; sigrok's `rgb_led_ws281x` |
 | 1-Wire, open-drain with timed sampling | `onewire` | 1-Wire device model (ROM read; the master's side of the DS18B20 timing table: slot, recovery, write and reset lows, a 0 valid only tRDV) |
 | CAN 2.0A transmitter, 250 kbit/s | `can_tx` | Receiving node held to Bosch CAN 2.0 part B: it resynchronises with the SLIO bit timing, destuffs, checks CRC-15 and acknowledges, and measures the sender's rate (within 0.05% at five clocks from the 8.75 MHz floor, 43.5-tick bits among them) |
-| PS/2 device | `ps2_device` | PS/2 host model, back-to-back scancodes, and a host that inhibits after every frame as a real PC does (50 µs of CLK high before each frame) |
+| PS/2 device | `ps2_device` | PS/2 host model against IBM's Figure 8 (T1 to T5): back-to-back scancodes, a host that inhibits after every frame as a real PC does (50 µs of CLK high before each frame), one that terminates a byte after any of the first ten clocks (the byte comes again whole), and one that asks to send |
 | JTAG IDCODE read | `jtag_idcode` | JTAG TAP model, back-to-back requests |
 | SPI target: a 256-byte 25xx-style memory (READ, WRITE) in the tape, modes 0 and 3 up to 416 kHz, and modes 1 and 2 (`MODE`, 3.4) up to 328 kHz | `spi_target` | SPI controller model that checks MISO setup and hold at every sampling edge (at the rated period in modes 0 and 3, the source's own bound: set up period - 51 ticks, held 36); every edge alignment at the rated period, CS_n rising after every bit, back-to-back frames, in all four modes; the default build on a mode 1 bus must fail |
 | NEC infrared transmitter with 38 kHz carrier (repeat codes, extended address) and receiver | `nec_tx`, `nec_rx` | Receiver model that demodulates the carrier and checks frequency, duty and the Linux decoder's timing windows; remote-control model with ±10% clock error; transmitter → IR receiver module model → receiver loopback |
-| ARM Serial Wire Debug host: JTAG-to-SWD switch, wake from dormant and TARGETSEL (SWD protocol version 2, multi-drop), DPIDR read, DP and AP reads and writes | `swd_idcode` | SW-DP target model from ADIv5.2 (IHI 0031G): WAIT retries, FAULT and ABORT, read parity errors, no-response back-off, turnaround contention; dormant state and multi-drop selection, with RP2040's three DPs on one bus (each selected in turn, and no answer without the wake or with a TARGETSEL that names none) |
+| ARM Serial Wire Debug host: JTAG-to-SWD switch, wake from dormant and TARGETSEL (SWD protocol version 2, multi-drop), DPIDR read, DP and AP reads and writes | `swd_idcode` | SW-DP target model from ADIv5.2 (IHI 0031G): WAIT retries, FAULT and ABORT, read parity errors, no-response back-off, turnaround contention, 8 idle cycles after each transaction; dormant state and multi-drop selection, with RP2040's three DPs on one bus (each selected in turn, and no answer without the wake or with a TARGETSEL that names none) |
 | UART and I2C concurrently | `combo_uart_i2c` | Both models at once, on separate contexts |
 | PS/2 and JTAG on bank A, SPI and UART on bank B, concurrently | `combo_two_banks` | All four models at once; the bank B ones see only the split pins |
 | Westminster Quarters, the hour chime of Big Ben, on a buzzer on bank B | `westminster` | Note decoder at a hundredth of real time: all 17 notes in order, each at its pitch (within 0.2%) and length, and every silence to the tick |
@@ -2637,7 +2796,7 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | 10BASE-T Ethernet receiver on the line unit's cell decoder, with both-edge sampling | `eth_rx` | 802.3 frames from a source model whose clock is 100 ppm off either way, with every edge moved by up to 10 ns; each frame received byte for byte, its frame check sequence judged as zlib judges it; at 50 MHz |
 | UDP over IPv4 over 10BASE-T | `udp_tx` | What a receiving stack checks: the frame check sequence (zlib), the IPv4 header and its checksum, the UDP header, the payload |
 | LIN commander frames at 19,200 baud | `lin_tx` | Responder-side model held to LIN 2.2A: break and delimiter of at least 13 and 1 nominal bits, sync, identifier parity, enhanced and classic checksums, header and response maxima, the commander's rate within 0.5%; every edge within half a tick of its place at five clocks from the 653 kHz floor |
-| Modbus RTU server: functions 03, 06 and 16, exceptions 01 to 03 | `modbus_rtu` | Client bus model: reads and writes, broadcast, the longest frames, bad frames dropped, gaps between characters, parity modes, a slow baud rate and clock error |
+| Modbus RTU server: functions 03, 06 and 16, exceptions 01 to 03 | `modbus_rtu` | Client bus model from Modbus over Serial Line V1.02: reads and writes, broadcast, the longest frames, bad frames dropped, gaps between characters (a frame with more than t1.5 inside it dropped, at 19200 and 115200 baud), each reply t3.5 after its request and without gaps over t1.5, parity modes, a slow baud rate and clock error |
 | S.BUS receiver: 16 channels, two digital channels, frame-lost and failsafe, decoded into the tape | `sbus_rx` | S.BUS sender model: the flags and the S.BUS2 footer, bad frames dropped, not inverted, back to back |
 | Eight RC servo pulses per 22 ms frame, widths from the host in microseconds | `servo` | Every width and the frame period, at 8 and 25 MHz |
 | Write-only SPI at line rate on the line unit, every mode, 10 Mbit/s at 40 MHz | `spi_tx` | SPI target model held to a W25Q80DV's AC table: SCK's idle level at CS_n edges, its period and phases, CS_n's setup, hold and high time, MOSI set up before and held after each sampling edge |
@@ -2673,7 +2832,7 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | Microwire EEPROM master for the 93C46 (held-out round): READ, WRITE, ERASE, ERAL, WRAL, EWEN and EWDS, the busy poll | `microwire_93c46` | 93C46 model from Microchip's DS21749 (setup, hold and clock times, write protection, x16 and x8); sigrok's `microwire` and `eeprom93xx` |
 | DHT22 (AM2302) sensor host (held-out round): start signal, 40 bits timed by their own edges, checksum | `dht22` | Sensor model from the AM2302 manual at its minimum, typical, maximum and random timing; sigrok's `am230x` |
 | BiSS C encoder master, point to point (held-out round): line delay counted, processing time, CDS, CRC-6, timeouts | `biss_c` | Encoder model from iC-Haus's BiSS C description (line delay 0 to 9 µs, static and adaptive timeouts, 1 to 31 data bits) |
-| PS/2 host on the keyboard port (held-out round): request to send, both directions, parity, the slow host holding CLK low | `ps2_host` | Keyboard model from IBM's PS/2 reference (T1 to T9 at minimum, typical, maximum and random timing; Echo, Reset, Read ID, Set indicators); sigrok's `ps2` |
+| PS/2 host on the keyboard port (held-out round): request to send, both directions, parity, the slow host holding CLK low | `ps2_host` | Keyboard model from IBM's PS/2 references, 84F9735 and the 101/102-key keyboard's of October 1990 (T1 to T9 at minimum, typical, maximum and random timing; Echo, Reset, Read ID, Set indicators; a keyboard that looks for a request only every 10 ms and answers 20 ms later); sigrok's `ps2` |
 | SNES controller reader (held-out round): latch and 16 clocked bits plus the 17th-bit connection test | `snes_pad` | Pad model from the CD4021B data sheet's 5 V limits (the pad's shift register); sigrok's `spi` |
 | M-Bus slave, data link layer (held-out round): SND_NKE, SND_UD, REQ_UD2 with RSP_UD, addresses 254 and 255, 8E1 at 300 to 38400 baud | `mbus_slave` | Master model from "The M-Bus: A Documentation" (telegram formats, check sum, no reply sooner than 11 bit times, faulty telegrams unanswered); sigrok's `uart` |
 
@@ -2786,9 +2945,10 @@ would fail on the old code:
 - **`ps2_device` began a frame 2 µs after a PC stopped inhibiting.** The PC in the
   capture holds CLK low after every frame, for 250 µs after a break prefix (F0h) and
   525 µs after other bytes, and a device must see CLK high for 50 µs before it begins
-  (Chapweske's PS/2 notes). The firmware waited for CLK high only, so a byte queued
-  behind another, as every break code is, started at once. It now waits for CLK to stay
-  high 50 µs; the host model checks that rule, and can inhibit as that PC does.
+  (IBM's T5: a host may inhibit up to 50 µs after the 11th clock). The firmware waited
+  for CLK high only, so a byte queued behind another, as every break code is, started at
+  once. It now waits for CLK to stay high 50 µs; the host model checks that rule, and can
+  inhibit as that PC does.
 - **The flash model cleared WEL when a program or erase began.** The W25Q80DV data
   sheet clears it when the program or erase finishes, and the Macronix part reads
   status 03h while busy. `spi_flash` polls BUSY alone, so its results do not change;
