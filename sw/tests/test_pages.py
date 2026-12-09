@@ -115,7 +115,7 @@ def test_modbus_and_cec_run_together_on_two_pages():
     reqs = [(adu(1, bytes([3, 0, 5, 0, 3])), True), (adu(1, bytes([6, 0, 9, 0xBE, 0xEF])), True),
             (adu(1, bytes([3, 0, 9, 0, 1])), True)]
     cl = ModbusClient(ro=1, di=0, de=2, ticks_per_bit=bit, requests=reqs, parity="E",
-                      silence=silence, start=60 * ms)
+                      silence=silence, start=60 * ms, tick_ns=1e6 / KHZ)
     tv = CecDevice(3, 0, tick_ns=400.0, retries=1,
                    send=[(20 * ms, [0x04, 0x83]), (120 * ms, [0x0F, 0x36]), (220 * ms, [0x05, 0x8F])])
     board = Board(cl, tv)

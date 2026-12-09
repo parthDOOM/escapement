@@ -536,6 +536,64 @@ def test_ps2_device_back_to_back_scancodes():
     assert not m.ff.valid
 
 
+PS2_CONTEND = "    JZ    contend\n"                      # the check after each clock
+PS2_RTS = "    GETP  r1                     ; DATA high too: low is a request to send\n"
+
+
+def ps2_device_run(src=None, codes=(0x1C, 0xF0, 0x1C), **kw):
+    """ps2_device (or a variant source) sending `codes` to a host model built with kw;
+    returns the host, the acks and the board's errors."""
+    from escmodels import Ps2Host
+    from esciss import Machine
+    from escasm import assemble
+    host = Ps2Host(4, 5, **kw)
+    board = Board(host)
+    src = src if src is not None else (FW / "ps2_device.asm").read_text()
+    m = Machine(assemble(src, base_dir=FW), board=board)
+    for c in codes:
+        m.host_rx_push(1, c)
+        m.run(20, stop_when_idle=False)
+    acks = []
+    for _ in range(200):
+        m.run(1000, stop_when_idle=False)
+        while (a := m.host_tx_pop(1)) is not None:
+            m.run(1, stop_when_idle=False)
+            acks.append(a)
+    return host, acks, board.errors() + ([str(m.ff)] if m.ff.valid else [])
+
+
+@pytest.mark.parametrize("n", range(10))
+def test_ps2_device_stops_and_resends_when_the_host_cuts_a_byte(n):
+    """IBM: "The system can terminate transmission anytime during the first 10 clock
+    cycles" (84F9735, System Receiving Data, step 3), and the keyboard then lets both lines
+    go (Keyboards 101/102-key, Data Output: line contention). A host pulls CLK low 10 us
+    after clock n of the second byte: ps2_device sees CLK low at its next check, stops and
+    sends the byte again whole. Without the check it kept clocking under the host's pull
+    and the byte was lost or garbled."""
+    host, acks, errs = ps2_device_run(terminate=[(1, n)])
+    assert host.bytes == [0x1C, 0xF0, 0x1C] and host.contentions == 1, host.bytes
+    assert acks == [1] * 3 and not errs, errs
+    src = (FW / "ps2_device.asm").read_text()
+    assert src.count(PS2_CONTEND) == 1
+    host, acks, errs = ps2_device_run(src.replace(PS2_CONTEND, ""), terminate=[(1, n)])
+    assert host.bytes != [0x1C, 0xF0, 0x1C] or errs
+
+
+@pytest.mark.parametrize("give_up_ms", [1.0, 3.0])
+def test_ps2_device_waits_out_a_request_to_send(give_up_ms):
+    """A host asks to send (CLK low 100 us, then DATA low, CLK let go). ps2_device takes no
+    commands, and a keyboard sends only when CLK and DATA are both high (Keyboards 101/
+    102-key, Data Output): it waits until the host gives up and lets DATA go, then sends.
+    Without the DATA check it clocked its byte over the host's start bit."""
+    host, acks, errs = ps2_device_run(rts=[(200.0, give_up_ms * 1000)])
+    assert host.bytes == [0x1C, 0xF0, 0x1C] and host.requests == 1 and not errs, errs
+    src = (FW / "ps2_device.asm").read_text()
+    i = src.index(PS2_RTS)
+    old = src[:i] + src[src.index("    ADDT  40\n", i):]                 # no DATA check
+    host, acks, errs = ps2_device_run(old, rts=[(200.0, give_up_ms * 1000)])
+    assert any("request to send" in e for e in errs), errs
+
+
 def test_jtag_idcode_back_to_back():
     """JTAG controller: TAP reset, Shift-DR, IDCODE read, back to Run-Test/Idle; two
     requests back to back (the pre-fix firmware re-anchored under queued events)."""
@@ -615,6 +673,24 @@ def test_swd_connect_and_read_dpidr(dpidr):
     assert not board.errors(), board.errors()
     assert swclk_phases(board) >= (16, 16)
     assert not m.ff.valid and m.ctx[SWD].min_lead >= 3            # escert: >= 3
+
+
+SWD_TAIL = "    ADDT  H\n    LDLC  8\nidle_bit:\n"
+
+
+@pytest.mark.parametrize("idle, bad", [(8, False), (2, True)])
+def test_swd_host_clocks_eight_idle_cycles_after_a_transaction(idle, bad):
+    """ADIv5.2 (IHI 0031G) B4.1.1: after a transaction the host starts the next, keeps
+    clocking idle cycles, or clocks at least 8 before it stops SWCLK. swd_idcode ends each
+    one with a turnaround and 8 idle cycles; with its tail cut to 2 the model reports it."""
+    from escmodels import SwdTarget
+    src = (FW / "swd_idcode.asm").read_text()
+    assert src.count(SWD_TAIL) == 1
+    src = src.replace(SWD_TAIL, SWD_TAIL.replace("LDLC  8", f"LDLC  {idle}"))
+    tgt = SwdTarget(4, 5)
+    replies, board, m = swd_session(tgt, [(SWD_CONNECT_DPIDR,), (SWD_DPIDR,)], source=src)
+    assert replies == [(1, 0x2BA01477)] * 2
+    assert any("idle cycles after its last transaction" in e for e in board.errors()) == bad
 
 
 def test_swd_ap_read_through_select_with_waits():

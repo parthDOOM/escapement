@@ -33,7 +33,7 @@ MADE_FOR = {
     "westminster_250k": [("addt", 138, "ADDT  HB3")],
     "morse_long_spaces": [("waitt", 179, "WAITT")],
     "swim_host_glitch": [("waitt", 282, "WAITT")],
-    "modbus_rtu_noise": [("waitt", 319, "WAITT")],
+    "modbus_rtu_noise": [("waitt", 326, "WAITT")],
 }
 # bench: certified mutants whose protocol only it judges broken (its check, not a fault)
 PROTOCOL_FOR = {

@@ -126,6 +126,28 @@ def test_send_faults_reported(fault, word):
     assert got[0] == word
 
 
+@pytest.mark.parametrize("timing", ["min", "max", "random"])
+def test_a_keyboard_at_its_slowest_legal_answers(timing):
+    """IBM's Keyboards (101- and 102-Key), October 1990, Data Input: the keyboard looks for
+    a request to send "at intervals of no more than 10 milliseconds" and "will respond
+    within 20 milliseconds". A keyboard that takes both to the limit, at Figure 8's and
+    Figure 9's shortest, longest or random clock (84F9735), at 4 MHz, the lowest clock the
+    program supports: both commands get their answers, both scan codes arrive, nothing is
+    broken."""
+    pushes = [(int(t * 4000), 0, b) for t, b in ((0.2, 0xEE), (40.0, 0xF2))]
+    host = HostScript(pushes, drain=[0], poll=80)
+    kbd = Ps2Keyboard(0, 1, tick_ns=250.0, send=[(100, 0x1C), (8000, 0x32)], timing=timing,
+                      seed=7, poll_us=10000, reply_us=20000)
+    m = Machine(image(4000), board=Board(kbd, host))
+    host.machine = m
+    m.run(90 * 4000, stop_when_idle=False)
+    kbd.finish()
+    clean(kbd, m)
+    got = host.received[0]
+    assert sorted(got) == sorted([SENT, 0xEE, SENT, 0xFA, 0xAB, 0x83, 0x1C, 0x32]), got
+    assert got.index(0xEE) < got.index(0xFA)
+
+
 # ------------------------------------------------------------ negative controls
 
 def test_negative_control_rts_too_short():
@@ -145,6 +167,20 @@ def test_negative_control_data_changed_with_clk_high():
               "    ADDI  r2, 40 * US\n    SETT  r2\n    EMITX DATM, LSB, DATM\n")]
     kbd, m, got = session(5, cmds=[(0.2, 0xEE)], patch=patch, timing="min")
     assert kbd.errors()
+
+
+def test_negative_control_first_clock_wait_shorter_than_the_keyboards_poll():
+    """A host that waits only 5 ms for the first clock of its byte gives up on a keyboard
+    that looks for a request every 10 ms, as IBM allows: the send is reported as never
+    started (bit 1), where FIRST_MS = 15 waits it out."""
+    patch = [(".default FIRST_MS, 15\n", ".default FIRST_MS, 5\n")]
+    pushes = [(int(0.2 * 4000), 0, 0xEE)]
+    host = HostScript(pushes, drain=[0], poll=80)
+    kbd = Ps2Keyboard(0, 1, tick_ns=250.0, timing="max", poll_us=10000)
+    m = Machine(image(4000, patch), board=Board(kbd, host))
+    host.machine = m
+    m.run(40 * 4000, stop_when_idle=False)
+    assert host.received[0][:1] == [SENT | 2], host.received[0]
 
 
 def test_negative_control_parity_wrong():

@@ -161,11 +161,25 @@ def test_bad_frames_dropped():
 
 
 def test_gaps_between_characters():
-    """2 character times of silence inside a frame keep it one frame; 4 split it in two,
-    both halves failing their CRC (no reply)."""
-    reqs = [(read(1, 1, 1), True), (read(1, 1, 1), False), (read(1, 1, 1), True)]
+    """Modbus over Serial Line V1.02, 2.5.1.1: more than 1.5 character times of silence
+    between two characters make the frame incomplete, and at 19200 baud and below that
+    "must be strictly respected". 1 character time inside a frame keeps it one frame
+    (answered); 2 make it incomplete (received to its end and dropped: no reply); 4 split
+    it in two, both halves failing their CRC. The programs once answered the frame with
+    2 character times in it."""
+    reqs = [(read(1, 1, 1), True), (read(1, 1, 1), False), (read(1, 1, 1), False),
+            (read(1, 1, 1), True)]
     cl, m, notes = serve(reqs, baud=19200, tape={1: 0x0101},
-                         gaps={0: 22.0, 1: 44.0})
+                         gaps={0: 11.0, 1: 22.0, 2: 44.0})
+    assert cl.errors() == [] and [r["req"] for r in cl.replies] == [0, 3]
+
+
+def test_gaps_between_characters_above_19200_baud():
+    """Above 19200 baud the fixed values apply: t1.5 750 us, t3.5 1.75 ms. At 115200 baud
+    2 character times (191 us) keep the frame whole; 12 (1.15 ms, past t1.5, short of
+    t3.5) make it incomplete, so it is dropped."""
+    reqs = [(read(1, 1, 1), True), (read(1, 1, 1), False), (read(1, 1, 1), True)]
+    cl, m, notes = serve(reqs, baud=115200, tape={1: 0x0101}, gaps={0: 22.0, 1: 132.0})
     assert cl.errors() == [] and [r["req"] for r in cl.replies] == [0, 2]
 
 

@@ -905,3 +905,39 @@ def test_dali_model_counts_the_settling_time_from_the_last_edge(frame, settle, b
     ctl = _dali_answer(frame, settle)
     assert abs(ctl.answers[0][1] - settle) < 0.01
     assert any("settling time" in v for v in ctl.violations) == bad, ctl.violations
+
+
+def _ps2_frames(t1s, us=25):
+    """A PS/2 device's frames on CLK (bit 0) and DATA (bit 1), as (tick, bus) changes:
+    one frame of 0x1C per entry of t1s, the start bit's T1 (DATA fall to the first CLK
+    fall) in us as given, every other bit T1 = 20, CLK low and high 40 us, 200 us apart."""
+    out, t, clk, data = [(0, 3)], 1000, 1, 1
+    for t1 in t1s:
+        bits = [0] + [(0x1C >> i) & 1 for i in range(8)] + [0, 1]     # 0x1C: odd as it is
+        for i, b in enumerate(bits):
+            data = b
+            out.append((t, clk | data << 1))
+            t += (t1 if i == 0 else 20) * us
+            clk = 0
+            out.append((t, clk | data << 1))
+            t += 40 * us
+            clk = 1
+            out.append((t, clk | data << 1))
+            t += 20 * us
+        t += 200 * us
+    return out
+
+
+@pytest.mark.parametrize("t1s, bad", [((20, 20), False), ((25, 25), False), ((30, 20), True),
+                                      ((20, 30), True), ((4, 20), True)])
+def test_ps2_host_model_holds_the_start_bit_to_t1(t1s, bad):
+    """IBM 84F9735 Figure 8 draws T1, 5 to 25 us, from the start bit's DATA fall to the
+    first CLK fall as from every other bit's change. The model checked the start bit's
+    maximum only after a previous frame's clock; now the first frame's too."""
+    from escmodels import Ps2Host
+    h = Ps2Host(0, 1)
+    for t, v in _ps2_frames(t1s):
+        h.step(t, v)
+    assert h.bytes == [0x1C, 0x1C]
+    assert any("DATA to CLK fall" in v or "before the falling edge" in v
+               for v in h.violations) == bad, h.violations

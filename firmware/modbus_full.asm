@@ -15,8 +15,9 @@
 ; 8 data bits LSB first with even parity by default (PARITY 1 odd, 2 none with two stop
 ; bits); a frame ends after 3.5 character times of silence (at least 1.75 ms above 19200
 ; baud), and its CRC-16 must check. A frame with a parity or stop-bit error, a bad CRC,
-; under 4 or over 123 bytes is dropped silently. So a write is at most 57 registers (16),
-; 55 (23) or 912 coils (15).
+; under 4 or over 123 bytes is dropped silently; so a write is at most 57 registers (16),
+; 55 (23) or 912 coils (15). So is a frame with more than 1.5 character times of silence
+; between two of its characters (750 us above 19200 baud), received to its end.
 ;
 ; Pins: TXP to the transceiver's DI, RXP from its RO, DEP to DE (and /RE).
 ;
@@ -61,6 +62,9 @@
 .equ CHAR35, 77 * BIT // 2                  ; 3.5 characters of 11 bits
 .equ MIN35, CLK_KHZ * 7 // 4                ; 1.75 ms
 .equ T35, BIT // 2 + CHAR35 + (MIN35 - CHAR35) * (MIN35 > CHAR35)   ; from the last stop bit's centre
+.equ CHAR15, 33 * BIT // 2                  ; 1.5 characters
+.equ MIN15, CLK_KHZ * 3 // 4                ; 750 us
+.equ T15, BIT // 2 + CHAR15 + (MIN15 - CHAR15) * (MIN15 > CHAR15)   ; from the last stop bit's centre
 .equ POLL, CLK_KHZ                          ; host mailbox checked every 1 ms while idle
 .equ LEAD, 64
 .equ TX, 1 << TXP
@@ -83,12 +87,8 @@
 main:
     ADDT  16
     EMIT  TXDE, TX, TXDE     ; driver off, TX idle high
-sync:
-    RDTIME r3                ; 3.5 characters of silence before the first frame
-    SETT  r3
-    ADDT  T35
-    WAITP RX, 0
-    JZ    sync
+    MOVI  r1, MAXLEN         ; 3.5 characters of silence before the first frame: what
+    JMP   rfull              ; comes before them is received and dropped
 
 idle:
     MOVI  r1, 0              ; bytes received
@@ -112,6 +112,9 @@ hostw:
     STT   r0, r2, REGS
     JMP   idle
 
+late:                        ; a character more than 1.5 character times after the one
+    MOVI  r1, MAXLEN         ; before it: the frame is incomplete, dropped once it ends
+
 ; A character: 8 data bits and the parity bit sampled at their centres from the start
 ; edge, the stop bit read at its centre; stored raw (checked once the frame has ended).
 rx_byte:
@@ -132,9 +135,12 @@ rbit:
     JZ    rfull
     ADDI  r1, 1
 rfull:
-    ADDT  T35
+    ADDT  T15
     WAITP RX, 0
-    JZ    rx_byte
+    JZ    rx_byte            ; within 1.5 characters: the same frame
+    ADDT  T35 - T15
+    WAITP RX, 0
+    JZ    late               ; after 1.5 but within 3.5: an incomplete frame
 
 ; The frame has ended: r1 bytes (MAXLEN: too long).
     CMPI  r1, MAXLEN

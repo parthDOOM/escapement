@@ -728,7 +728,8 @@ def _rated_modbus(khz):
     reqs = [(adu(1, bytes([16, 0, 4, 0, 2, 4, 0xBE, 0xEF, 0x12, 0x34])), True),
             (adu(1, bytes([3, 0, 3, 0, 4])), True), (adu(1, bytes([5, 0, 0, 0xFF, 0])), True)]
     cl = ModbusClient(ro=1, di=0, de=2, ticks_per_bit=khz * 1000 / 19200, requests=reqs,
-                      start=khz * 12 // 5, turn=khz // 5)       # 2.4 ms, 0.2 ms
+                      start=khz * 12 // 5, turn=khz // 5,       # 2.4 ms, 0.2 ms
+                      tick_ns=1e6 / khz)
 
     def check(board, h):
         out = [bytes(r["bytes"]) for r in cl.replies]

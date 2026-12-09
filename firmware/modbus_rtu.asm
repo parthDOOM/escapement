@@ -10,8 +10,11 @@
 ; ends after 3.5 character times of silence (at least 1.75 ms above 19200 baud), and its
 ; CRC-16 (polynomial 0xA001 reflected, from 0xFFFF, low byte first) must check. A frame
 ; with a parity or stop-bit error, a bad CRC, under 4 or over 123 bytes is dropped
-; silently, as the standard requires. The 1.5-character limit between the characters of
-; a frame is not enforced. At power-up the server waits for 3.5 characters of silence.
+; silently, as the standard requires. So is a frame with more than 1.5 character times of
+; silence between two of its characters (750 us above 19200 baud): it is received to its
+; end, 3.5 characters of silence, and dropped (sec. 2.5.1.1; both times "must be strictly
+; respected" at 19200 baud and below). At power-up the server waits for 3.5 characters of
+; silence, dropping whatever comes before them.
 ; A frame for another server is recognised by its first byte and the server listens
 ; again at once, so a frame that follows it 3.5 characters later is received; a frame
 ; for this server is checked and answered before it listens again.
@@ -46,6 +49,9 @@
 .equ CHAR35, 77 * BIT // 2                  ; 3.5 characters of 11 bits
 .equ MIN35, CLK_KHZ * 7 // 4                ; 1.75 ms
 .equ T35, BIT // 2 + CHAR35 + (MIN35 - CHAR35) * (MIN35 > CHAR35)   ; from the last stop bit's centre
+.equ CHAR15, 33 * BIT // 2                  ; 1.5 characters
+.equ MIN15, CLK_KHZ * 3 // 4                ; 750 us
+.equ T15, BIT // 2 + CHAR15 + (MIN15 - CHAR15) * (MIN15 > CHAR15)   ; from the last stop bit's centre
 .equ POLL, CLK_KHZ                          ; host mailbox checked every 1 ms while idle
 .equ LEAD, 64
 .equ TX, 1 << TXP
@@ -67,12 +73,8 @@
 main:
     ADDT  16
     EMIT  TXDE, TX, TXDE     ; driver off, TX idle high
-sync:
-    RDTIME r3                ; 3.5 characters of silence before the first frame
-    SETT  r3
-    ADDT  T35
-    WAITP RX, 0
-    JZ    sync
+    MOVI  r1, MAXLEN         ; 3.5 characters of silence before the first frame: what
+    JMP   rfull              ; comes before them is received and dropped
 
 idle:
     MOVI  r1, 0              ; bytes received
@@ -96,6 +98,9 @@ hostw:
     STT   r0, r2, REGS
     JMP   idle
 
+late:                        ; a character more than 1.5 character times after the one
+    MOVI  r1, MAXLEN         ; before it: the frame is incomplete, dropped once it ends
+
 ; A character: 8 data bits and the parity bit sampled at their centres from the start
 ; edge, the stop bit read at its centre; stored raw (checked once the frame has ended).
 rx_byte:
@@ -116,9 +121,12 @@ rbit:
     JZ    rfull
     ADDI  r1, 1
 rfull:
-    ADDT  T35
+    ADDT  T15
     WAITP RX, 0
-    JZ    rx_byte
+    JZ    rx_byte            ; within 1.5 characters: the same frame
+    ADDT  T35 - T15
+    WAITP RX, 0
+    JZ    late               ; after 1.5 but within 3.5: an incomplete frame
 
 ; The frame has ended: r1 bytes (MAXLEN: too long).
     CMPI  r1, MAXLEN
@@ -207,10 +215,10 @@ fields:                      ; r2: bytes 2-3 (the first register), r1: 4-5 (coun
 f03:                         ; Read Holding Registers: count 1..125
     CMPI  r1, 126
     JNC   exc3
-    MOV   r0, r2             ; r0: the first register
-    ADD   r1, r0             ; r1: past the last
+    ADD   r1, r2             ; r1: past the last
     CMPI  r1, NREG + 1
     JNC   exc2
+    MOV   r0, r2             ; r0: the first register
     CALL  begin              ; (the address)
     MOVI  r3, 3
     CALL  put
@@ -297,9 +305,8 @@ exc2:
     JMP   exc
 exc3:
     MOVI  r1, 3
-exc:                         ; exception r1: address, function | 0x80, code
+exc:                         ; exception r1: address, function | 0x80, code (r0 is 0)
     CALL  begin              ; (the address)
-    MOVI  r0, 0
     LDT   r3, r0, BUF + 1
     MOVI  r2, 0x80
     OR    r3, r2

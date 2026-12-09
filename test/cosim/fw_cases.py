@@ -721,7 +721,7 @@ def case_modbus():
     reqs = [(adu(1, bytes([16, 0, 4, 0, 2, 4, 0xBE, 0xEF, 0x12, 0x34])), True),
             (adu(1, bytes([3, 0, 3, 0, 4])), True), (adu(1, bytes([5, 0, 0, 0xFF, 0])), True)]
     cl = ModbusClient(ro=1, di=0, de=2, ticks_per_bit=3e6 / 19200, requests=reqs,
-                      start=7200, turn=600)
+                      start=7200, turn=600, tick_ns=1e6 / 3000)
     host = HostScript([], drain=[0], poll=500)
 
     def check(board, h):

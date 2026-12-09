@@ -1,9 +1,14 @@
 """ARM Serial Wire Debug target: an SW-DP (SWD protocol version 1, DPv1 register map, by
 default; version 2 with `targetsel`, below)
 behind an SWJ-DP, from the Arm Debug Interface Architecture Specification ADIv5.0 to
-ADIv5.2, ARM IHI 0031G:
+ADIv5.2, ARM IHI 0031G (25 February 2022, the last issue for ADIv5; ADIv6, IHI 0074,
+and its DPv3 are not modelled):
 
   B4.1    request/ACK/data phases, one-cycle turnaround, LSB first, even parity
+  B4.1.1  after a transaction the host starts the next, keeps clocking idle cycles, or
+          clocks at least 8 idle cycles before it stops SWCLK: errors() reports a host
+          that went quiet with fewer after its last transaction (so call it once the
+          host is done)
   B4.2    OK / WAIT / FAULT responses and protocol errors; Tables B4-2 to B4-5 decide
           the ACK for every DP and AP access (DPIDR and CTRL/STAT reads and ABORT writes
           are always OK; anything else FAULTs while a sticky flag is set and WAITs
@@ -38,8 +43,12 @@ Electrically the target drives SWDIO push-pull only in its own phases and otherw
 leaves it to the board's pull-up. Contention is reported when the line does not show
 the level the target is driving (the host is fighting it; the board also records a
 host-high/target-low fight), and when the line reads low on a turnaround edge, when
-neither side may drive and the pull-up holds it high. Two drivers at the same level
-carry no current and cannot be told apart from one on the line levels.
+neither side may drive. On a real wire the turnaround's level is undefined and the
+100K pull-up (B4.3.2) takes many clock periods to bring a released low line back; the
+simulated pull-up is immediate, so there a low means a driver. Two drivers at the same
+level carry no current and cannot be told apart from one on the line levels. ADIv5 sets
+no clock rate and no setup or hold time (B4.3.1 gives only the edges): those are each
+device's own, and the model samples the level the line has on the rising edge's tick.
 
 Configuration: `waits` WAIT responses (a busy AP) before the next WAIT-able access
 completes, `sticky` initial CTRL/STAT sticky flags (FAULT until an ABORT clears them),
@@ -106,6 +115,7 @@ class SwdTarget(Device):
         self._out = None                               # level driven this cycle
         self._drove = None                             # level driven last cycle
         self._pclk = None
+        self._idle_after = None                        # idle cycles since the last transaction
 
     # ------------------------------------------------------------------ helpers
 
@@ -294,8 +304,14 @@ class SwdTarget(Device):
                     self._write(t, apndp, a, value)
             if not self._plan:
                 self.state = "idle"
+                self._idle_after = 0                   # B4.1.1: count the idle cycles
             return
         self._line_reset_watch(t, b)
+        if self._idle_after is not None:
+            if b or self.state != "idle":
+                self._idle_after = None                # a new operation began
+            else:
+                self._idle_after += 1
         if self.state == "idle":
             if b:
                 self._hdr = [1]
@@ -319,4 +335,8 @@ class SwdTarget(Device):
         return (0, 1 << self.dio) if self._out else (1 << self.dio, 0)
 
     def errors(self):
-        return [f"SWD: {v}" for v in self.violations[:10]]
+        out = [f"SWD: {v}" for v in self.violations[:10]]
+        if self._idle_after is not None and self._idle_after < 8:
+            out.append(f"SWD: the host stopped SWCLK {self._idle_after} idle cycles after its last "
+                       f"transaction (B4.1.1: at least 8)")
+        return out

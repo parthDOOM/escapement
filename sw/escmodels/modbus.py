@@ -1,11 +1,21 @@
 """Modbus RTU client on an RS-485 bus, as the server's transceiver pins see it.
 
-Written from Modbus over Serial Line V1.02 (sec. 2.5: 11-bit characters, 8 data bits LSB
-first, even, odd or no parity (then two stop bits); frames separated by 3.5 character
-times of silence; CRC-16 polynomial 0xA001 reflected from 0xFFFF, low byte first) and
-the Modbus Application Protocol V1.1b3 (the PDUs). The client drives the server's RO
-pin; it decodes the server's DI pin while DE is high, one reply per DE pulse, and flags
-any character the server starts with DE low.
+Written from Modbus over Serial Line V1.02 (Modbus.org, 20 December 2006; sec. 2.5:
+11-bit characters, 8 data bits LSB first, even, odd or no parity (then two stop bits);
+CRC-16 polynomial 0xA001 reflected from 0xFFFF, low byte first) and the Modbus
+Application Protocol V1.1b3 (the PDUs). The client drives the server's RO pin; it
+decodes the server's DI pin while DE is high, one reply per DE pulse, and flags any
+character the server starts with DE low.
+
+Timing (sec. 2.5.1.1): frames are separated by at least t3.5, 3.5 character times of
+silence, and a frame is a continuous stream: more than t1.5, 1.5 character times, of
+silence between two characters makes it incomplete. Both "must be strictly respected" at
+19200 baud and below; above it the fixed values 750 us (t1.5) and 1.75 ms (t3.5) "should
+be used". The reply is checked against both: it starts at least t3.5 after the request's
+last stop bit (Figure 14: the server emits only from the idle state, reached when t3.5
+has expired), and no two of its characters are more than t1.5 apart. The client's own
+requests wait `silence` after the last frame (by default 4 characters, and 2 ms above
+19200 baud: t3.5 rounded up); `tick_ns` gives the tick for the microsecond values.
 """
 
 from __future__ import annotations
@@ -46,12 +56,19 @@ class ModbusClient(Device):
     def __init__(self, ro: int, di: int, de: int, ticks_per_bit: float, requests,
                  parity: str = "E", start: int = 2000, turn: int = 2000, gaps=None,
                  bad_bit=None, timeout: int = 400_000, silence: int | None = None,
-                 noreply: int | None = None):
+                 noreply: int | None = None, tick_ns: float = 40.0):
         self.ro, self.di, self.de, self.tpb = ro, di, de, ticks_per_bit
+        baud = 1e9 / (ticks_per_bit * tick_ns)
+        fixed = baud > 1.1 * 19200                     # sec. 2.5.1.1: the fixed values (a
+                                                       # 19200 client a few % off is 19200)
+        self.t35 = 1750e3 / tick_ns if fixed else 3.5 * 11 * ticks_per_bit
+        self.t15 = 750e3 / tick_ns if fixed else 1.5 * 11 * ticks_per_bit
         # the next request waits `turn` after the reply, and at least `silence` after the
-        # end of the last frame on the bus (by default 4 characters: the 3.5 of sec. 2.5.1.1,
-        # rounded up)
-        self.silence = round(4 * 11 * ticks_per_bit) if silence is None else silence
+        # end of the last frame on the bus (by default t3.5 rounded up: 4 characters, or
+        # 2 ms above 19200 baud)
+        if silence is None:
+            silence = round(max(4 * 11 * ticks_per_bit, 2000e3 / tick_ns if fixed else 0))
+        self.silence = silence
         self.last_end = 0
         self.noreply = 2 * self.silence if noreply is None else noreply
         self.requests, self.parity, self.turn = list(requests), parity, turn
@@ -151,6 +168,17 @@ class ModbusClient(Device):
             ok = b[9] == want and b[10] == 1
         if not ok:
             self._cur["errors"].append(f"parity or stop, byte {len(self._cur['bytes'])}")
+        starts = self._cur["starts"]
+        if not starts and self._cur["req"] < len(self.sent):
+            quiet = self._ch - self.sent[self._cur["req"]][1]
+            if quiet < self.t35 - 1:
+                self._cur["errors"].append(f"began {quiet} ticks after the request, under "
+                                           f"t3.5 ({self.t35:.0f})")
+        elif starts:
+            quiet = self._ch - round(starts[-1] + 11 * self.tpb)
+            if quiet > self.t15 + 1:
+                self._cur["errors"].append(f"{quiet} ticks of silence before byte "
+                                           f"{len(starts)}, over t1.5 ({self.t15:.0f})")
         self._cur["bytes"].append(d)
         self._cur["starts"].append(self._ch)
         self._cur["end"] = round(self._ch + 11 * self.tpb)
