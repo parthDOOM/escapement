@@ -163,8 +163,9 @@ replay.
   four-entry queue absorbs short bursts.
 - **Capture** sees the synchronised inputs, so it has their two-tick lag, and a pulse
   shorter than a tick may not be seen.
-- **The EEPROM** stretches the clock before each ACK, which a real 24C02 does not. Its
-  Fast-mode timing relies on holding SCL low within 28 ticks of the eighth falling edge,
-  inside the 33-tick minimum low time at 25 MHz; this is measured in simulation against
+- **The EEPROM** stretches the clock before each ACK and for each bit of a read, which a
+  real 24C02 does not. Its Fast-mode timing relies on holding SCL low within 18 ticks of
+  a falling edge (its context is paired), inside the 33-tick minimum low time at 25 MHz
+  with 15 to spare for the pads and the board; this is measured in simulation against
   the controller model, and the firmware has also stood in for a real 24LC02B on a real bus
   recording ([04-VERIFICATION](04-VERIFICATION.md)).

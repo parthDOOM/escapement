@@ -1,7 +1,8 @@
 ; I2C EEPROM emulator: a 24C02-compatible target (256 bytes, 8-byte write pages) whose
 ; memory is the TAPE (one byte per tape word). The chip becomes a real device on a
 ; real bus - a protocol it was never designed for, in firmware (the tape, D-24).
-; Context 0, SCL on pin 2, SDA on pin 3, both open-drain (value 1 = release).
+; Context 0, paired (context 2 stays off), SCL on pin 2, SDA on pin 3, both open-drain
+; (value 1 = release).
 ;
 ; Supported: byte/page write (S A|W word data.. P), random read (S A|W word Sr A|R ..),
 ; current-address read (S A|R ..), sequential reads with auto-increment, NACK on a
@@ -10,20 +11,24 @@
 ;
 ; Timing, Standard and Fast mode (ticks at 25 MHz, 40 ns; every response is faster in real
 ; time at a faster clock, and the one minimum, SDA setup, is in ns):
-;  * tmr is kept far in the future (ADDT FAR after every EMIT), so every WAITP is an
-;    exact wait: it completes on the first 4-tick slot whose sync shows the edge.
+;  * The context is paired: an instruction commits every 2 ticks, and a wait is retried
+;    every 4. tmr is kept far in the future (ADDT FAR after every EMIT), so every WAITP
+;    is an exact wait: it completes 2 to 5 ticks after the edge.
 ;  * Each pin change is RDTIME; ADDI LAT; SETT; EMIT: deadline lead exactly 2 ticks
-;    (min_lead telemetry reads 2), or the chip refuses the edge (ADMIT/PAST).
-;  * The clock is stretched BEFORE an ACK: SCL is held low within 28 ticks of the
-;    8th falling edge (Fast-mode tLOW >= 33), so the ACK decision and tape access run
-;    while the bus waits. After the ACK clock the controller paces again: SDA is
-;    released within 28 ticks of the 9th falling edge, and the next bit is sampled
-;    <= 11 ticks after its rising edge, before a repeated START can begin (tSU;STA >= 15).
-;    START/STOP polls run every 12 ticks (tHD;STA >= 15).
-;  * Each bit the device sends in a read is a stretch too: SCL is held low within 28
+;    (min_lead telemetry reads 2), or the chip refuses the edge (ADMIT/PAST). An answer
+;    to an edge (WAITP, JNZ, RDTIME, then LAT) lands <= 18 ticks after it.
+;  * The clock is stretched BEFORE an ACK: SCL is held low within 18 ticks of the
+;    8th falling edge (Fast-mode tLOW >= 33, which leaves 15 for the pads and the board),
+;    so the ACK decision and tape access run while the bus waits. After the ACK clock
+;    the controller paces again: SDA is released within 18 ticks of the 9th falling
+;    edge, and the next bit is sampled <= 7 ticks after its rising edge, before a
+;    repeated START can begin (tSU;STA >= 15). START/STOP polls run every 6 ticks
+;    (tHD;STA >= 15).
+;  * Each bit the device sends in a read is a stretch too: SCL is held low within 18
 ;    ticks of the falling edge, the bit goes out 8 ticks later and SCL is released SU
-;    after it. A bit driven 26 ticks (1.04 us) after the edge with the clock left alone
-;    would miss Fast-mode's tVD;DAT, 0.9 us (UM10204 rev. 7.0, Table 11).
+;    after it. A bit driven 18 ticks after the edge with the clock left alone would meet
+;    Fast-mode's tVD;DAT, 0.9 us (UM10204 rev. 7.0, Table 11), only from 20 MHz up and
+;    with nothing left for the pads; the stretch meets it at any clock.
 ;  * Every stretch, before an ACK and for each bit of a read, lets SCL go SU = 1,250 ns
 ;    after SDA is set: Table 11's note [4], tr(max) + tSU;DAT of Standard-mode (1000 +
 ;    250 ns), which a stretching device owes the bus; it covers Fast-mode's 300 + 100.
@@ -35,27 +40,29 @@
 .equ SCL, 1 << SCL_PIN
 .equ SDA, 1 << SDA_PIN
 .equ BUS, SCL | SDA
-.equ LAT, 14                    ; RDTIME..EMIT is 12 ticks: deadline lead 2
+.equ LAT, 8                     ; RDTIME..EMIT is 6 ticks (paired): deadline lead 2
 .equ FAR, 0xFFFFFF              ; tmr this far ahead turns WAITP into an exact wait
 .default CLK_KHZ, 25000
 .equ SU_NS, (1250 * CLK_KHZ + 999999) // 1000000 ; SDA set 1,250 ns before SCL is released (32 at 25 MHz)
 .equ SU, SU_NS + (7 - SU_NS) * (SU_NS < 7)       ; and at least 7 ticks: the EMIT that releases
-                                                ; SCL commits 4 after the one that sets SDA
+                                                ; SCL commits 4 after the one that sets SDA,
+                                                ; whose deadline is 2 ahead (3 would do)
 
 .entry CTX, main
+.pair CTX                       ; and context CTX ^ 2's slot: a slot every 2 ticks
 .own SCL_PIN, CTX
 .own SDA_PIN, CTX
 .od SCL_PIN
 .od SDA_PIN
 
 main:
-    ADDT  10                    ; first EMIT commits at tick 7: deadline 10
+    ADDT  10                    ; first EMIT commits at tick 5: deadline 10
     EMIT  BUS, BUS, BUS         ; release both lines
     ADDT  FAR
     MOVI  r3, 0                 ; r3 = EEPROM address pointer
 
 ; ---- START = SDA falls while SCL stays high: wait for the SDA edge exactly, then look
-; at SCL <= 11 ticks after it.
+; at SCL <= 7 ticks after it.
 idle:
     WAITP BUS, BUS              ; both high
     JNZ   idle
@@ -142,7 +149,7 @@ rx_byte:
 rx_hi:
     WAITP SCL, SCL
     JNZ   rx_hi
-    GETP  r1                    ; pins while SCL is high (<= 11 ticks after the edge)
+    GETP  r1                    ; pins while SCL is high (<= 7 ticks after the edge)
     DJNZ  rx_more
 rx_f:                           ; bit 8: stretch as soon as SCL falls
     WAITP SCL, 0
@@ -162,7 +169,7 @@ rx_more:                        ; poll for the next event FIRST and shift the bi
     TSTI  r1, SDA               ; after SCL falls (the low phase has >= 33 ticks): a
     JZ    lo0                   ; repeated START can begin 15 ticks into the high phase.
 lo1:                            ; After a 1: SCL falls, or SDA falls = repeated START.
-    GETP  r2                    ; 12-tick poll; first look <= 27 ticks after the edge
+    GETP  r2                    ; 6-tick poll; first look <= 15 ticks after the edge
     CMP   r2, r1
     JZ    lo1
     TSTI  r2, SCL
@@ -176,7 +183,7 @@ sh1:
     ADDI  r0, 1
     JMP   rx_hi
 lo0:                            ; After a 0: SCL falls, or SDA rises = STOP, which
-    GETP  r2                    ; reaches `stopped` <= 42 ticks after the edge
+    GETP  r2                    ; reaches `stopped` <= 22 ticks after the edge
     CMP   r2, r1                ; (Fast-mode tBUF + tHD;STA leave 52).
     JZ    lo0
     TSTI  r2, SCL
@@ -211,7 +218,7 @@ ar_lo:
     RDTIME r1
     ADDI  r1, LAT
     SETT  r1
-    EMIT  SDA, SDA, SDA         ; release SDA (<= 28 ticks after the 9th falling edge)
+    EMIT  SDA, SDA, SDA         ; release SDA (<= 18 ticks after the 9th falling edge)
     ADDT  FAR
     JMP   rx_hi
 

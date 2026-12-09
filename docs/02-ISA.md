@@ -85,7 +85,7 @@ assembler accepts the names `LSB` and `MSB`. `mode` is 0 for HOLD and 1 for ARRI
 
 Instructions marked **W** are **wait-class**: when they cannot complete yet, they keep
 their program counter and are tried again at the context's next slot. A wait therefore
-ends within one slot period (four ticks, or two when paired) of its condition, which is
+ends within one slot period (four ticks, paired or not) of its condition, which is
 why waits are used to pace a program and events are used for anything that must be exact.
 
 ### Data

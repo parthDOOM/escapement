@@ -66,11 +66,15 @@ escert proves each segment on its own.
 `tmr` far in the future (`ADDT 0xFFFFFF` after each EMIT) and it completes on the first
 4-tick slot that sees the edge. Then it is a precise wait, not an 8-tick poll loop.
 `i2c_eeprom` meets Fast-mode I2C this way. Even with an exact wait, answering an edge takes
-about 26 ticks (the pin's synchroniser, the 4-tick slot, three instructions and the 2-tick
-lead): 1.04 µs at 25 MHz, longer than Fast-mode's 0.9 µs data valid time (UM10204,
-Table 11). So `i2c_eeprom` holds SCL low while it puts each bit of a read on SDA, a
-clock stretch, which the specification allows a target: the bit then has to be on SDA
-tr(max) + tSU;DAT, 1,250 ns, before the clock is let go (the table's note [4]).
+up to 28 ticks (the pin's synchroniser, the 4-tick slot, three instructions and the 2-tick
+lead), so `i2c_eeprom` pairs its context (idiom 15), which brings that down to 18: the
+wait still retries every 4 ticks, but the three instructions take 2 each. At 25 MHz that
+is 0.72 µs, inside Fast-mode's 0.9 µs data valid time (UM10204, Table 11), but only from
+20 MHz up and with nothing left for the pads. So `i2c_eeprom` also holds SCL low while it
+puts each bit of a read on SDA, a clock stretch, which the specification allows a target:
+the bit then has to be on SDA tr(max) + tSU;DAT, 1,250 ns, before the clock is let go
+(the table's note [4]), at any clock. The stretch itself has to land inside the
+controller's shortest low, 33 ticks at 25 MHz: 18 leaves 15 for the pads and the board.
 
 **5. Let data choose the edge.** `EMITX` drives a pin from the shifted-out bit, so a
 data-dependent waveform needs no branch: WS2812 pulse widths, open-drain I2C data,
@@ -85,7 +89,8 @@ the bit stream in the tape first, with no deadline, then play it with one `EMITR
 bit. `can_tx` computes CRC-15 and stuffing this way and still runs at 250 kbit/s.
 
 **8. Stretch, then think (clocked targets).** As an I2C target, hold SCL low as soon as
-the 8th falling edge is seen (≤ 28 ticks), then do the slow work while the bus waits.
+the 8th falling edge is seen (≤ 18 ticks, paired), then do the slow work while the bus
+waits.
 
 **9. Put each protocol on the bank that suits it.** Bank A pins are bidirectional and
 can be open-drain: I2C, PS/2, 1-Wire, SWD's SWDIO, anything that turns a line around.

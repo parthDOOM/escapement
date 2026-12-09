@@ -1907,6 +1907,12 @@ SCL low while it puts each bit of a read out too, and every stretch lets SCL go 
 after the bit: legal in either mode at any clock, at the cost of slower reads. Waiting
 for that release before it watches SCL again (it cannot rise before then) keeps the
 program certified at every clock from 500 kHz to 50 MHz (lead 2 at 25 MHz, as before).
+The model's own lows then made a third gap show. Cut to the table's 1.3 us (33 ticks at
+25 MHz, 38 before), they left the stretches and the ACK release, each up to 28 ticks
+after SCL fell, five ticks to spare, and the [pad audit](#pads-and-board) failed at three
+ticks each way: the stretch reached the bus after the controller had let SCL go. The
+program now runs paired (idiom 15 of [14-FIRMWARE-GUIDE](14-FIRMWARE-GUIDE.md)), so each
+answer comes within 18 ticks, and it passes the pad audit up to seven ticks each way.
 The two recorded buses it stands in on, a Cypress FX2's boot and a Tektronix scope's
 EEPROMs, still see every bit as recorded, its stretches hidden inside their own lows.
 
