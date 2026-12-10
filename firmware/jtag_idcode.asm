@@ -4,10 +4,9 @@
 ; TCK = TCK_KHZ (625 kHz: 40 ticks at 25 MHz). Host: POP anything; the chip PUSHes the
 ; IDCODE.
 ;
-; One TCK cycle from slot T: TCK low at T, TMS/TDI at T + 1 (EMITX from sh), TDO sampled
-; at T + H - 1 (an exact-tick SAMPLE, while TDO is stable since the falling edge), TCK
-; high at T + H (the target samples TMS/TDI). The TMS path is a bit pattern in sh, so the
-; TAP state machine is walked by data, not by code.
+; TMS changes with falling TCK during the scan. At the beginning of a request it is
+; prepared during the idle low phase. TDI stays low. TDO is sampled one tick before
+; rising TCK, where the target samples TMS and TDI.
 
 .default CTX, 2
 .default TCK_PIN, 4
@@ -20,7 +19,7 @@
 .default CLK_KHZ, 25000
 .default TCK_KHZ, 625
 .equ H, (CLK_KHZ + 2 * TCK_KHZ - 1) // (2 * TCK_KHZ)   ; rounded up: TCK never above TCK_KHZ
-.assert H >= 3, the TCK timeline needs a half period of 3 ticks or more
+.assert H >= 14, the seven instructions per shift need at least 28 ticks per TCK
 
 .entry CTX, main
 .own TCK_PIN, CTX
@@ -36,17 +35,28 @@ next:
     ADDI  r1, 40
     SETT  r1
     ; ---- TMS = 1,1,1,1,1 (Test-Logic-Reset), 0 (Idle), 1 (Select-DR), 0 (Capture), 0 (Shift)
-    MOVI  r0, 0b001011111           ; LSB first
-    LDSH  r0
-    LDLC  9
-nav:
-    EMIT  TCK, 0, TCK               ; T: TCK low
-    ADDT  1
-    EMITX TMS, LSB, TMS             ; T + 1: TMS
-    ADDT  H - 1
-    EMIT  TCK, TCK, TCK             ; T + H: TCK high
+    LDLC  5
+reset:
+    EMIT  TCK | TMS, TMS, TCK | TMS
     ADDT  H
-    DJNZ  nav
+    EMIT  TCK, TCK, TCK
+    ADDT  H
+    DJNZ  reset
+    EMIT  TCK | TMS, 0, TCK | TMS   ; Run-Test/Idle
+    ADDT  H
+    EMIT  TCK, TCK, TCK
+    ADDT  H
+    EMIT  TCK | TMS, TMS, TCK | TMS ; Select-DR
+    ADDT  H
+    EMIT  TCK, TCK, TCK
+    ADDT  H
+    LDLC  2
+enter_shift:
+    EMIT  TCK | TMS, 0, TCK | TMS   ; Capture-DR, then Shift-DR
+    ADDT  H
+    EMIT  TCK, TCK, TCK
+    ADDT  H
+    DJNZ  enter_shift
     ; ---- Shift-DR: 32 bits, TMS 0 except the last (to Exit1-DR); TDI 0; sample TDO
     LDLC  31
 shift:
@@ -57,10 +67,8 @@ shift:
     EMIT  TCK, TCK, TCK
     ADDT  H
     DJNZ  shift
-    EMIT  TCK, 0, TCK               ; last bit: TMS 1 to leave Shift-DR
-    ADDT  1
-    EMIT  TMS, TMS, TMS
-    ADDT  H - 2
+    EMIT  TCK | TMS, TMS, TCK | TMS ; last bit: TMS 1 to leave Shift-DR
+    ADDT  H - 1
     SAMPLE TDO_PIN, LSB
     ADDT  1
     EMIT  TCK, TCK, TCK
@@ -70,10 +78,8 @@ shift:
     ADDT  H
     EMIT  TCK, TCK, TCK
     ADDT  H
-    EMIT  TCK, 0, TCK
-    ADDT  1
-    EMIT  TMS, 0, TMS
-    ADDT  H - 1
+    EMIT  TCK | TMS, 0, TCK | TMS   ; same falling edge moves TMS low
+    ADDT  H
     EMIT  TCK, TCK, TCK
     ADDT  H
     EMIT  TCK, 0, TCK

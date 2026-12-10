@@ -48,7 +48,7 @@ The timeout is "static": `tto_us` (No. 5, 12.5-40 us), or "adaptive": tTOA_ref, 
 from the first falling to the second rising edge at MAI (1.5 TMA at a 50 % duty cycle;
 No. 6 note 3, Figure 12), measured afresh in every frame and used from the ACK edge on;
 before the ACK edge the static timeout is the limit (D2 Adaptive Timeout). The model's
-sample clock is the chip tick, so tTOA = tTOA_ref + 0 TCLK (within No. 6).
+sample clock is the chip tick. `adaptive_slack_ticks` selects the extra 0–3 TCLK (No. 6).
 
 CDM mapping (D2 Timeout, Figure 9; CONTROL COMMUNICATION: "CDM bits (inverted before
 transmission)"): the slave samples MAI when the timeout expires; MAI high means CDM = 0,
@@ -70,6 +70,7 @@ Faults: `faults` maps a fault name to a frame index or a collection of frame ind
   * "crc": the CRC sent is wrong (its LSB flipped after inversion);
   * "silent": the slave does not answer: SL stays 1 for the whole frame (no ACK);
   * "no_start": ACK is sent, the start bit never comes (SL stays 0 until the timeout);
+  * "no_stop": SL rises at STP, omitting the stop bit;
   * "null": the Null Value (all data bits 0, with its correct CRC) is sent instead.
 The frame-structure checks (cut short, extra clocks) are skipped in "silent" and
 "no_start" frames, because the master can only give up on them. All but "null" count as
@@ -94,7 +95,7 @@ event. `errors()` returns them all; `finish()` closes an open frame and returns 
 Checks (each failure appends a violation; each kind at most once per frame)
 -----------------------------------------------------------------------------
   1. D2 Table 10 No. 1: every clock period of a frame (rising to rising MAI edge) is
-     within 80 kHz .. 10 MHz (12.5 us .. 100 ns).
+     within 80 kHz .. 10 MHz (12.5 us .. 100 ns) and at least the slave's TMA_min.
   2. D2 Table 10 Nos. 3/4: every MAI low phase (falling to rising, LAT's included) and
      every high phase of a frame is at least 40 % of TMA_min, the slave's minimum clock
      period, `tma_min_ns` (No. 1 note 1: stored in the EDS; default 100 ns = 10 MHz).
@@ -141,6 +142,8 @@ Checks (each failure appends a violation; each kind at most once per frame)
      nor the slave's absolute minimum, if it has one. `cycle_min_us` (default None: no
      check) is that absolute minimum (<= 250 us by No. 12); frame starts closer than it
      (falling edge to falling edge) are a violation.
+  8. LAT to STR, including the additional start delay, stays within 40 us (Nos. 10a/10b).
+     The measured interval includes rounding up to the slave's next rising MAI edge.
   Configuration limits are checked at construction (ValueError): No. 5 (tto 12.5-40 us),
   No. 7 (line delay <= 40 us), No. 10a (busy_ns <= 40 us), No. 10b (busy_clocks 0-8),
   No. 12 (cycle_min_us <= 250), dlen 1-64 (D2 Data Channels: up to 64 bits), CRC length.
@@ -155,8 +158,8 @@ from collections import deque
 from .board import Board, Device
 
 CRC_POLYS = {4: 0x13, 5: 0x25, 6: 0x43, 16: 0x190D9}   # AN3 Table 1
-FAULTS = ("crc", "silent", "no_start", "null")
-ERROR_FAULTS = ("crc", "silent", "no_start")
+FAULTS = ("crc", "silent", "no_start", "null", "no_stop")
+ERROR_FAULTS = ("crc", "silent", "no_start", "no_stop")
 _REF_TO = "D2 BiSS FRAME, Timeout, Figure 9"
 
 
@@ -188,7 +191,7 @@ class BissSlave(Device):
     def __init__(self, ma=0, sl=1, tick_ns=40.0, dlen=26, data=0, crc_bits=6,
                  line_delay_ns=0.0, busy_ns=0.0, busy_clocks=0, timeout="static",
                  tto_us=20.0, cds=0, faults=None, tma_min_ns=100.0, master_lag_ns=80.0,
-                 ma_delay_share=0.5, cycle_min_us=None, reduced_ok=False):
+                 ma_delay_share=0.5, cycle_min_us=None, reduced_ok=False, adaptive_slack_ticks=0):
         if not 1 <= dlen <= 64:
             raise ValueError("dlen must be 1..64 (D2 Data Channels)")
         if crc_bits and crc_bits not in CRC_POLYS:
@@ -197,12 +200,16 @@ class BissSlave(Device):
             raise ValueError('timeout must be "static" or "adaptive"')
         if not 12.5 <= tto_us <= 40.0:
             raise ValueError("tto_us must be 12.5..40 us (D2 Table 10 No. 5)")
+        if adaptive_slack_ticks not in (0, 1, 2, 3):
+            raise ValueError("adaptive_slack_ticks must be 0..3 (D2 Table 10 No. 6)")
         if not 0 <= line_delay_ns <= 40000:
             raise ValueError("line_delay_ns must be 0..40 us (D2 Table 10 No. 7)")
         if not 0 <= busy_ns <= 40000:
             raise ValueError("busy_ns must be <= 40 us (D2 Table 10 No. 10a)")
         if not 0 <= busy_clocks <= 8:
             raise ValueError("busy_clocks must be 0..8 (D2 Table 10 No. 10b)")
+        if not 100 <= tma_min_ns <= 12500:
+            raise ValueError("tma_min_ns must be 100..12500 ns (D2 Table 10 No. 1)")
         if cycle_min_us is not None and not 0 < cycle_min_us <= 250:
             raise ValueError("cycle_min_us must be <= 250 us (D2 Table 10 No. 12)")
         self.ma, self.sl = ma, sl
@@ -231,11 +238,12 @@ class BissSlave(Device):
         self._qout = deque([1] * self._dout)
         self._lag = tk(master_lag_ns)
         self._adaptive = timeout == "adaptive"
+        self._adaptive_slack = adaptive_slack_ticks
         self._tto_static = max(1, round(tk(tto_us * 1000.0)))
         self._busy = tk(busy_ns)
         self._busy_clocks = busy_clocks
         self._ph_min = 0.4 * tk(tma_min_ns)            # Nos. 3/4, in ticks
-        self._per_min, self._per_max = tk(100.0), tk(12500.0)   # No. 1
+        self._per_min, self._per_max = tk(tma_min_ns), tk(12500.0)   # No. 1
         self._t40 = tk(40000.0)                         # Bus Reset: 40 us
         self._cyc = None if cycle_min_us is None else tk(cycle_min_us * 1000.0)
         self.reduced_ok = reduced_ok
@@ -367,14 +375,14 @@ class BissSlave(Device):
             per = t - self._t_rise
             if not self._per_min <= per <= self._per_max:
                 self._viol("no1", t, f"MA clock period {per * self.tick_ns:.0f} ns "
-                           f"({1e6 / (per * self.tick_ns):.1f} kHz) outside 80 kHz..10 MHz "
+                           f"outside {self._per_min * self.tick_ns:.0f}..12500 ns "
                            f"(D2 Table 10 No. 1)")
             self._t_last_legit, self._n_legit = t, k
         self._t_rise = t
         fr = self._fr
         if k == 1:                           # ACK
             if self._adaptive:
-                self._tto = t - self._t_fall0    # tTOA_ref (No. 6 note 3, Figure 12)
+                self._tto = t - self._t_fall0 + self._adaptive_slack  # No. 6, Figure 12
             self._sl = 0
             return
         if stp is not None:                  # after STP
@@ -407,6 +415,9 @@ class BissSlave(Device):
             self._bi = 0
             fr["data"] = None if self._mute else fr["latched"]
             fr["tbusy_ns"] = (t - self._t_lat) * self.tick_ns
+            if fr["tbusy_ns"] > 40000 + 1e-6:
+                self._viol("busy", t, f"LAT to STR {fr['tbusy_ns']:.0f} ns exceeds 40 us "
+                           f"including start delay (D2 Table 10 Nos. 10a/10b)")
             self._sl = 1                     # STR
             return
         bi = self._bi + 1
@@ -416,7 +427,7 @@ class BissSlave(Device):
             self._sl = bits[bi]
             return
         # STP: stop bit
-        self._sl = 0
+        self._sl = int(fr["fault"] == "no_stop")
         self._stp = k
         fr["complete"] = not self._mute
         self._tavg = (t - self._t_lat) / k

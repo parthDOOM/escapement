@@ -1412,3 +1412,192 @@ def test_ethernet_monitor_checks_the_whole_burst(case, want):
             wave[7] = wave[5]
         _eth_burst(m, 100, wave)
     assert any(want in err for err in m.errors()), m.errors()
+def _swim_entry(target, first_fast_high=250):
+    """Drive the entry edges in microseconds on a 20 ns model grid."""
+    target.step(0, 1)
+    t = 50
+    target.step(t, 0)
+    t += 16 * 50
+    target.step(t, 1)
+    for high, low in [(500, 500)] * 4 + [(first_fast_high, 250)] + [(250, 250)] * 3:
+        t += high * 50
+        target.step(t, 0)
+        t += low * 50
+        target.step(t, 1)
+
+
+@pytest.mark.parametrize("first_fast_high, active", [(250, True), (500, False)])
+def test_swim_model_checks_the_first_fast_half(first_fast_high, active):
+    from escmodels.swim import SwimTarget
+
+    target = SwimTarget(0, tick_ns=20)
+    _swim_entry(target, first_fast_high)
+    assert (target.entered_at is not None) == active
+
+
+@pytest.mark.parametrize("idle_ns, spacing_ns, want", [
+    (300, 2760, []),
+    (280, 2760, ["post-sync idle"]),
+    (300, 2600, ["host bit interval"]),
+])
+def test_swim_model_checks_sync_idle_and_bit_spacing(idle_ns, spacing_ns, want):
+    from escmodels.swim import SwimTarget
+
+    target = SwimTarget(0, tick_ns=20)
+    _swim_entry(target)
+    start, end = target._drive[-1]
+    target.step(start + 1, 0)
+    target.step(end + 1, 1)
+    first = end + 1 + idle_ns // 20
+    target.step(first, 0)
+    target.step(first + 125, 1)
+    second = first + spacing_ns // 20
+    target.step(second, 0)
+    target.step(second + 13, 1)
+    assert len(target.violations) == len(want)
+    assert all(needle in message for needle, message in zip(want, target.violations))
+
+
+@pytest.mark.parametrize("period, bad", [(30, False), (26, True)])
+def test_biss_model_checks_the_configured_minimum_period(period, bad):
+    from escmodels.biss import BissSlave, _Master
+
+    slave = BissSlave(dlen=8, tma_min_ns=1200)
+    master = _Master(slave)
+    master.frame(period // 2, period // 2, 8, 6)
+    assert bool(slave.errors()) == bad
+    assert all("No. 1" in message for message in slave.errors())
+
+
+@pytest.mark.parametrize("busy_ns, want_ns", [(8000, 40000), (12000, 44000)])
+def test_biss_model_bounds_combined_processing_and_start_delay(busy_ns, want_ns):
+    from escmodels.biss import BissSlave, _Master
+
+    slave = BissSlave(dlen=8, busy_ns=busy_ns, busy_clocks=8)
+    master = _Master(slave)
+    master.frame(50, 50, 8, 6)
+    assert slave.frames[0]["tbusy_ns"] == want_ns
+    assert bool(slave.errors()) == (want_ns > 40000)
+    assert all("Nos. 10a/10b" in message for message in slave.errors())
+
+
+def test_jtag_capture_shift_and_release_follow_tck_edges():
+    from escmodels.jtag import JtagTap
+
+    tap = JtagTap(0, 1, 2, 3)
+    tap.state = "SDR"
+    tap.step(0, 0)
+    tap.step(1, 1)                          # enter Capture-DR
+    assert tap.state == "CDR" and tap.sr == 0
+    assert tap.step(2, 0) == (0, 0)
+    assert tap.step(3, 1) == (0, 0)         # capture and enter Shift-DR
+    assert tap.sr == tap.idcode
+    assert tap.step(4, 0) == (0, 8)         # drive IDCODE bit 0 high
+    assert tap.step(5, 1) == (0, 8)         # shift but retain the sampled output
+    assert tap.step(6, 0) == (0, 8)         # drive IDCODE bit 1 high
+    assert tap.step(7, 1) == (0, 8)
+    assert tap.step(8, 2) == (0, 8)         # drive IDCODE bit 2 high and set TMS
+    assert tap.step(9, 3) == (0, 8)         # exit Shift-DR
+    assert tap.step(10, 2) == (0, 0)        # release on falling TCK
+    assert tap.step(11, 3) == (0, 0)        # enter Update-DR
+    assert not tap.dr_out
+    tap.step(12, 0)
+    assert tap.dr_out == [tap.idcode >> 3]
+
+
+def test_jtag_bypass_selects_on_falling_tck_and_captures_zero():
+    from escmodels.jtag import BYPASS, IDCODE, JtagTap
+
+    tap = JtagTap(0, 1, 2, 3)
+    tap.state, tap.sr = "SIR", BYPASS
+    tap.step(0, 0)
+    tap.step(1, 1)
+    assert tap.state == "CIR" and tap.sr == BYPASS
+    tap.step(2, 4)
+    tap.step(3, 5)
+    assert tap.state == "SHIR" and tap.sr == 1
+    for bit in range(4):                    # shift in 1111, then enter Exit1-IR
+        inputs = 6 if bit == 3 else 4
+        tap.step(4 + 2 * bit, inputs)
+        tap.step(5 + 2 * bit, inputs | 1)
+    tap.step(12, 2)
+    tap.step(13, 3)
+    assert tap.state == "UIR" and tap.ir == IDCODE
+    tap.step(14, 0)
+    assert tap.ir == BYPASS
+    tap.step(15, 1)                         # Run-Test/Idle
+    tap.step(16, 2)
+    tap.step(17, 3)                         # Select-DR
+    tap.step(18, 0)
+    tap.step(19, 1)                         # Capture-DR
+    tap.step(20, 4)
+    tap.step(21, 5)                         # capture zero and enter Shift-DR
+    assert tap.step(22, 4) == (8, 0)
+    assert tap.step(23, 5) == (8, 0)        # shift in a one
+    assert tap.step(24, 4) == (0, 8)
+
+
+def _dcf77_minute(bits, width_bias=0, spacing=1000):
+    from escmodels.dcf77 import Dcf77Receiver
+
+    rx = Dcf77Receiver(0, 1e6)             # one tick per ms
+    rx.levels = [1]
+    for bit in bits:
+        width = 100 + 100 * bit + width_bias
+        rx.levels.extend([0] * width + [1] * (spacing - width))
+    rx.levels.extend([1] * spacing + [0] * 100 + [1])  # no mark at 59, then next minute
+    rx.finish()
+    return rx
+
+
+@pytest.mark.parametrize("width_bias,spacing,violation", [
+    (1, 1000, None),
+    (20, 1000, "mark of"),
+    (0, 1005, "seconds 1005.0 ms apart"),
+])
+def test_dcf77_digital_judge_checks_ptb_mark_lengths_and_cadence(width_bias, spacing, violation):
+    from escmodels.dcf77 import encode
+
+    bits = encode(42, 16, 23, 6, 5, 26)
+    rx = _dcf77_minute(bits, width_bias, spacing)
+    if violation is None:
+        assert not rx.violations and rx.minutes[0]["minute"] == 42
+    else:
+        assert not rx.minutes and any(violation in message for message in rx.violations)
+
+
+@pytest.mark.parametrize("start,invalid,violation", [
+    (17, [1, 1], "CET/CEST"),
+    (21, [0, 1, 0, 1, 0, 0, 0, 0], "minute BCD"),   # A as a units digit; P1 even
+    (29, [0, 0, 1, 0, 0, 1, 0], "hour BCD"),      # 24: valid digits, invalid hour, P2 even
+])
+def test_dcf77_rejects_parity_valid_bad_fields(start, invalid, violation):
+    from escmodels.dcf77 import encode
+
+    bits = encode(42, 16, 23, 6, 5, 26)
+    bits[start:start + len(invalid)] = invalid
+    rx = _dcf77_minute(bits)
+    assert not rx.minutes and any(violation in message for message in rx.violations)
+
+
+@pytest.mark.parametrize("ticks", [150, 250])
+def test_dcf77_checks_an_initial_partial_mark_for_overrun(ticks):
+    from escmodels.dcf77 import Dcf77Receiver
+
+    rx = Dcf77Receiver(0, 1e6)
+    rx.levels = [0] * ticks
+    rx.finish()
+    assert bool(rx.violations) == (ticks > 200)
+
+
+def test_dht22_power_up_and_read_interval_use_first_edges():
+    from escmodels.dht22 import Dht22, _run
+
+    sensor = Dht22(tick_ns=1000, startup_s=0.002)
+    _run(sensor, 8000, low=[(1500, 2500)])
+    assert not sensor.reads[0]["answered"]
+    assert any("startup" in error for error in sensor.errors())
+
+    sensor = Dht22(tick_ns=1000, startup_s=0, min_interval_s=0.010)
+    _run(sensor, 19000, low=[(2000, 3000), (11750, 13750)])
+    assert any("apart" in error for error in sensor.errors())

@@ -845,10 +845,10 @@ JUDGES: list[Judge] = [
           "2.5 Mbit/s from 25 MHz", flip_at=0.4),
     Judge("ws2801_tx", ["spi:clk=ci:mosi=di:wordsize=8", "rgb_led_spi"], {"ci": 0, "di": 1},
           eq(["#102030", "#a5c30f"] * 2), "di", "rgb_led_spi", "two latches of the two colours"),
-    # the activation (both synchronization frames: the host's 16 us low and the target's
-    # answer), SWIM_CSR = 0xA0 by WOTF, then a 4-byte ROTF at 0x004865
+    # The decoder labels the host's first low as a synchronization frame, then detects
+    # the eight entry pulses and the target's sync. It reads the CSR write and four bytes.
     Judge("swim_host", ["swim:swim=swim"], {"swim": 0},
-          eq(["synchronization frame", "synchronization frame", "write on-the-fly", "byte count 0x01",
+          eq(["synchronization frame", "enter sequence", "synchronization frame", "write on-the-fly", "byte count 0x01",
               "address 0x007f80", "0xa0", "read on-the-fly", "byte count 0x04", "address 0x004865",
               "0x00", "0x5a", "0x00", "0x3c"]), "swim", "swim=enterseq:cmd:cmd-unknown:bytes:address:data-write:data-read:nack",
           "every packet's start, parity and acknowledge decoded", sr=True, flip_at=0.97),

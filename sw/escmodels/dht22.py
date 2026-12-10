@@ -1,24 +1,22 @@
 """AM2302 / DHT22 temperature and humidity sensor: the SENSOR side of its single-wire bus.
 
-Specification: Aosong, "Temperature and humidity module AM2302 Product Manual" (sections
-cited as "AM2302 x.y"). The chip is the host; this model is the sensor on one open-drain
-data line (SDA, `pin`) with the board's pull-up, so the line idles high (4.3, 7.2 "Single
-bus Description"). The sensor only ever pulls the line low or releases it; it never drives
-it high.
+Specification: Aosong, "AM2302 Technical Manual" V1.0 (March 2019), sections 4.3
+and 5.1–5.4. The chip is the host. This model is the sensor on one open-drain data
+line (SDA, `pin`) with the board's pull-up, so the line idles high.
 
-One read (7.3 Pic 6, 7.4 steps 2-3), every duration from Table 6:
+One read (Figure 8 and section 5.4), with durations from Table 7:
 
   host:   SDA low for Tbe (0.8 / 1 / 20 ms), then releases the line
-  sensor: waits Tgo (20 / 30 / 200 us) after the release ("bus master has released time"),
+  sensor: waits Tgo (10 / 30 / 200 us) after the release,
           pulls low Trel (75 / 80 / 85 us), releases for Treh (75 / 80 / 85 us),
           then 40 bits MSB first, each TLOW low (48 / 50 / 55 us) followed by a release
           of TH0 (22 / 26 / 30 us) for a 0 or TH1 (68 / 70 / 75 us) for a 1,
-          then pulls low Ten (45 / 50 / 55 us) and releases the bus (end of 7.4 step 3).
+          then pulls low Ten (45 / 50 / 55 us) and releases the bus.
 
-The 40 bits (7.2 Table 5): humidity x10 (16 bit), temperature x10 (16 bit, bit 15 = 1 for a
+The 40 bits (section 5.2): humidity x10 (16 bit), temperature x10 (16 bit, bit 15 = 1 for a
 negative temperature, bits 14..0 the magnitude), parity byte = low 8 bits of the sum of the
 four data bytes; sent humidity high, humidity low, temperature high, temperature low,
-parity (7.3). Worked example 1 of 7.2: 65.8 %RH, 26.9 C -> 02 92 01 0D A2; the special
+parity. Worked example 1: 65.8 %RH, 26.9 C -> 02 92 01 0D A2; the special
 instruction: -10.1 C -> temperature 0x8065.
 
 Constructor
@@ -32,18 +30,18 @@ Dht22(pin=0, tick_ns=40.0, humidity=65.8, temperature=26.9, raw=None, timing="ty
   raw : 5 bytes sent as they are (parity NOT recomputed), or a list of such 5-byte items
       consumed one per answered read; overrides humidity/temperature.
   timing : "typ", "min" or "max" puts every sensor-driven duration (Tgo, Trel, Treh, TLOW,
-      TH0, TH1, Ten) at that column of Table 6; "random" draws each duration, every time it
+      TH0, TH1, Ten) at that column of Table 7; "random" draws each duration, every time it
       is used, uniformly within min..max (in whole ticks, seeded by `seed`). Durations are
       whole ticks: min rounds up, max rounds down, typ rounds to nearest, so a duration
-      never leaves the Table 6 range.
-  startup_s : the sensor does not answer a start signal that ends before this time after
-      tick 0 (7.4 step 1: 2 s after power-up). Tests pass small values to keep runs short.
-  min_interval_s : start signals closer than this are a violation (7.1 item 3; Table 4
-      sampling period 2 s). Small values keep test runs short.
+      never leaves the Table 7 range.
+  startup_s : the sensor does not answer a request begun before this time after tick 0
+      (section 5.4 step 1: 2 s after power-up). Tests pass small values to keep runs short.
+  min_interval_s : start pulses whose falling edges are closer than this are a violation
+      (section 4.3 and Table 2, sampling period 2 s). Tests can shorten the interval.
   faults : dict making chosen reads bad, for host tests. Keys and values (a value may also
       be a list of such entries, one per read to break); read_index is the position of the
       read in `reads` (every valid start signal counts, answered or not):
-        {"checksum": read_index}                parity byte XOR 0x10 (7.2 example 2's error)
+        {"checksum": read_index}                parity byte XOR 0x10 (section 5.2 example 2)
         {"no_response": read_index}             the sensor ignores that start signal
         {"truncate": (read_index, nbits)}       only the first nbits (0..39) bits are sent,
                                                 then the line is released: no Ten
@@ -73,28 +71,24 @@ Ticks are those of the line level: a change the model sees at step t happened at
 
 Checks (each failure appends a violation; durations are compared with 0.1 us tolerance)
 ------
-  1. Host start low shorter than Tbe min (0.8 ms; Table 6 Tbe, 7.2 Table 5 "at least
-     800 us", 7.4 step 2): not a start signal. The sensor ignores it and records no read;
-     it is reported as noise on the line. This is every low pulse on an idle line that
+  1. Host start low shorter than Tbe min (0.8 ms, Table 7). The sensor ignores it and
+     reports noise on the line. This is every low pulse on an idle line that
      ends before 0.8 ms (glitches included). Before the line has first been seen high, a
      low is ignored (pin not yet idle, like UartRx).
-  2. Host start low longer than Tbe max (20 ms; Table 6 Tbe): flagged the moment it passes
+  2. Host start low longer than Tbe max (20 ms; Table 7 Tbe): flagged the moment it passes
      20 ms (so a line stuck low is caught); the sensor still answers when it ends.
   3. Host pulls SDA low during Tgo, after its start signal and before the sensor's
-     response (7.4 step 2: the host releases the bus and the sensor answers; Table 6 Tgo
-     is the sensor's time): the read is aborted ("aborted", not answered) and the new low
+     response (section 5.4 step 2): the read is aborted ("aborted", not answered) and the new low
      is treated as a candidate start signal.
   4. Host pulls SDA low while the sensor releases it, from the response until the end of
-     Ten (7.3 Pic 6; 7.4 steps 2-3; 4.3 / 7.2 single-bus: the host must leave the bus
-     released while the sensor sends). Seen as the line low on a tick the sensor released
+     Ten (sections 5.1 and 5.4). Seen as the line low on a tick the sensor released
      it. One message per episode; the sensor carries on sending.
   5. Line high while the sensor pulls it low: the host drives SDA high push-pull
-     (contention; 4.3 / 7.2: devices on the single bus are open-drain). One message per
-     episode.
-  6. Two start signals (ends) closer than min_interval_s (7.1 item 3, 7.3 note, Table 4
-     sampling period 2 s). The sensor still answers.
-  7. A start signal ending before startup_s (7.4 step 1): the sensor does not answer; the
-     read is recorded with answered False.
+     (section 5.1). One message per episode.
+  6. Two start signals beginning less than min_interval_s apart (section 4.3). The sensor
+     still answers.
+  7. A start signal beginning before startup_s (section 5.4 step 1). The read is recorded
+     with answered False.
   8. finish(): a start low still in progress, or the run ending during the sensor's
      answer (the host stopped before the read completed).
 """
@@ -106,10 +100,10 @@ import random
 
 from .board import Board, Device
 
-# AM2302 Table 6: symbol -> (min, typ, max) in microseconds.
-TABLE6 = {
+# AM2302 Table 7: symbol -> (min, typ, max) in microseconds.
+TABLE7 = {
     "Tbe": (800.0, 1000.0, 20000.0),   # host start signal low time (0.8 / 1 / 20 ms)
-    "Tgo": (20.0, 30.0, 200.0),        # bus master released time
+    "Tgo": (10.0, 30.0, 200.0),        # bus master released time
     "Trel": (75.0, 80.0, 85.0),        # response low time
     "Treh": (75.0, 80.0, 85.0),        # response high time
     "TLOW": (48.0, 50.0, 55.0),        # signal "0", "1" low time
@@ -122,7 +116,7 @@ FAULT_KINDS = ("checksum", "no_response", "truncate", "stretch")
 
 
 def encode(humidity: float, temperature: float) -> bytes:
-    """The 5 bytes of AM2302 7.2 Table 5 for a reading (x10, sign bit 15, parity sum)."""
+    """The 5 bytes of AM2302 section 5.2 for a reading (x10, sign bit 15, parity sum)."""
     h = math.floor(humidity * 10 + 0.5)
     tm = math.floor(abs(temperature) * 10 + 0.5)
     if not 0 <= h <= 0xFFFF:
@@ -136,7 +130,7 @@ def encode(humidity: float, temperature: float) -> bytes:
 
 
 def decode(data: bytes) -> tuple[float, float, bool]:
-    """(humidity %RH, temperature C, parity ok) from 5 bytes (7.2 Table 5)."""
+    """(humidity %RH, temperature C, parity ok) from 5 bytes (section 5.2)."""
     h = (data[0] << 8) | data[1]
     tm = (data[2] << 8) | data[3]
     temp = (tm & 0x7FFF) / 10.0
@@ -163,7 +157,7 @@ class Dht22(Device):
         self._tol = TOL_US * self.us
         self._rng = random.Random(seed)
         self._ticks = {}                             # symbol -> (min, typ, max) in ticks
-        for sym, (lo, typ, hi) in TABLE6.items():
+        for sym, (lo, typ, hi) in TABLE7.items():
             lo_t = max(1, math.ceil(lo * self.us - 1e-9))
             hi_t = max(lo_t, math.floor(hi * self.us + 1e-9))
             self._ticks[sym] = (lo_t, min(max(round(typ * self.us), lo_t), hi_t), hi_t)
@@ -254,7 +248,7 @@ class Dht22(Device):
                 if not self._long and tl - self._t_fall > self._ticks["Tbe"][2] + self._tol:
                     self._long = True
                     self._v(tl, f"start signal low for more than Tbe max 20 ms, since "
-                                f"t={self._t_fall} (AM2302 Table 6 Tbe)")
+                                f"t={self._t_fall} (AM2302 Table 7 Tbe)")
                 return 0, 0
             self._start_end(tl, tl - self._t_fall)
             return 0, 0
@@ -266,7 +260,7 @@ class Dht22(Device):
                     rec = self._rec
                     self._v(tl, f"host pulled SDA low {(tl - rec['t']) / self.us:.1f} us after "
                                 f"releasing it, during Tgo, before the sensor's response: read "
-                                f"{len(self.reads) - 1} aborted (AM2302 7.4 step 2, Table 6 Tgo)")
+                                f"{len(self.reads) - 1} aborted (AM2302 5.4 step 2, Table 7 Tgo)")
                     rec.update(answered=False, data=None, aborted=True)
                     for k in ("bits", "segments", "end"):
                         rec.pop(k, None)
@@ -277,8 +271,8 @@ class Dht22(Device):
                     self._lo_ep = True
                     self._v(tl, f"host pulled SDA low while the sensor released it, in "
                                 f"{self._phase()} of read {len(self.reads) - 1}; the host must "
-                                f"keep the bus released until the end of Ten (AM2302 7.3 Pic 6, "
-                                f"7.4 steps 2-3)")
+                                f"keep the bus released until the end of Ten (AM2302 Figure 8, "
+                                f"5.4 steps 2-3)")
             else:
                 self._lo_ep = False
         else:
@@ -287,7 +281,7 @@ class Dht22(Device):
                     self._hi_ep = True
                     self._v(tl, f"SDA high while the sensor pulls it low, in {self._phase()} of "
                                 f"read {len(self.reads) - 1}: the host drives the line high "
-                                f"(contention; AM2302 4.3, 7.2 single bus is open-drain)")
+                                f"(contention; AM2302 5.1 single bus is open-drain)")
             else:
                 self._hi_ep = False
         sched, i = self._sched, self._si
@@ -322,23 +316,22 @@ class Dht22(Device):
         self._state = _IDLE
         if dur < self._ticks["Tbe"][0] - self._tol:   # check 1: noise, not a start
             self._v(end, f"SDA low for {us:.1f} us from t={self._t_fall}: shorter than Tbe min "
-                         f"0.8 ms, not a start signal; ignored as noise (AM2302 Table 6 Tbe, "
-                         f"7.2 Table 5, 7.4 step 2)")
+                         "0.8 ms, not a start signal; ignored as noise (AM2302 Table 7 Tbe)")
             return
         idx = len(self.reads)
         rec = {"t": end, "start_us": us, "data": None, "answered": False}
         self.reads.append(rec)
-        if us > TABLE6["Tbe"][2] + TOL_US and not self._long:   # check 2 (normally caught live)
-            self._v(end, f"start signal low {us:.1f} us, over Tbe max 20 ms (AM2302 Table 6 Tbe)")
-        if self._last_start is not None and end - self._last_start < self._interval_t:
-            gap = (end - self._last_start) / self.us / 1e6        # check 6
+        if us > TABLE7["Tbe"][2] + TOL_US and not self._long:   # check 2 (normally caught live)
+            self._v(end, f"start signal low {us:.1f} us, over Tbe max 20 ms (AM2302 Table 7 Tbe)")
+        start = self._t_fall
+        if self._last_start is not None and start - self._last_start < self._interval_t:
+            gap = (start - self._last_start) / self.us / 1e6      # check 6
             self._v(end, f"read {idx} starts {gap:.6f} s after read {idx - 1}; reads must be at "
-                         f"least {self.min_interval_s} s apart (AM2302 7.1 item 3, 7.3 note, "
-                         f"Table 4 sampling period)")
-        self._last_start = end
-        if end < self._startup_t:                                 # check 7
-            self._v(end, f"read {idx} at {end / self.us / 1e6:.6f} s after power-up, before "
-                         f"startup {self.startup_s} s: the sensor does not answer (AM2302 7.4 "
+                         f"least {self.min_interval_s} s apart (AM2302 4.3, Table 2 sampling period)")
+        self._last_start = start
+        if start < self._startup_t:                               # check 7
+            self._v(end, f"read {idx} at {start / self.us / 1e6:.6f} s after power-up, before "
+                         f"startup {self.startup_s} s: the sensor does not answer (AM2302 5.4 "
                          f"step 1)")
             return
         faults = self._fault_at.get(idx, {})
@@ -381,10 +374,10 @@ class Dht22(Device):
             self._finished = True
             if self._state == _START:
                 self._v(self._t, f"run ended with SDA held low since t={self._t_fall} "
-                                 f"(start signal never released; AM2302 Table 6 Tbe)")
+                                 f"(start signal never released; AM2302 Table 7 Tbe)")
             elif self._state == _ANSWER:
                 self._v(self._t, f"run ended during the sensor's answer to read "
-                                 f"{len(self.reads) - 1} (in {self._phase()}; AM2302 7.3, 7.4 step 3)")
+                                 f"{len(self.reads) - 1} (in {self._phase()}; AM2302 5.4 step 3)")
         return self.errors()
 
     def errors(self) -> list[str]:
@@ -425,7 +418,7 @@ def _symbols(nbits, full=True):
 
 def _host_decode(board, dev, rec, fails, tag, mode=None):
     """Decode one answered read from the bus as a host would and check it against the
-    model's record and Table 6."""
+    model's record and Table 7."""
     lv = board.level(dev.pin)
     segs = rec["segments"]
     runs = _runs(lv, rec["t"], rec["end"] + 5)
@@ -452,10 +445,10 @@ def _host_decode(board, dev, rec, fails, tag, mode=None):
             if want is not None and n != want:
                 fails.append(f"{tag}: {sym} {n} ticks, want {want} ({mode})")
             if not lo <= n <= hi:
-                fails.append(f"{tag}: {sym} {n} ticks outside Table 6 {lo}..{hi}")
-            umin, _, umax = TABLE6[sym]
+                fails.append(f"{tag}: {sym} {n} ticks outside Table 7 {lo}..{hi}")
+            umin, _, umax = TABLE7[sym]
             if not umin - TOL_US <= n / dev.us <= umax + TOL_US:
-                fails.append(f"{tag}: {sym} {n / dev.us:.2f} us outside Table 6")
+                fails.append(f"{tag}: {sym} {n / dev.us:.2f} us outside Table 7")
     data = bytes(sum(bits[8 * i + j] << (7 - j) for j in range(8)) for i in range(len(bits) // 8))
     return data
 
@@ -467,14 +460,14 @@ def _selftest() -> bool:
         if not cond:
             fails.append(msg)
 
-    # 7.2 worked examples
+    # Section 5.2 worked examples
     ex1 = bytes([0b00000010, 0b10010010, 0b00000001, 0b00001101, 0b10100010])
-    check(encode(65.8, 26.9) == ex1, "7.2 example 1 encoding")
-    check(decode(ex1) == (65.8, 26.9, True), "7.2 example 1 decoding")
+    check(encode(65.8, 26.9) == ex1, "example 1 encoding")
+    check(decode(ex1) == (65.8, 26.9, True), "example 1 decoding")
     ex2 = ex1[:4] + bytes([0b10110010])
-    check(decode(ex2)[2] is False, "7.2 example 2 parity error")
+    check(decode(ex2)[2] is False, "example 2 parity error")
     neg = encode(45.0, -10.1)
-    check(neg[2:4] == bytes([0x80, 0x65]), "7.2 special instruction -10.1 C")
+    check(neg[2:4] == bytes([0x80, 0x65]), "example of -10.1 C")
     check(decode(neg)[:2] == (45.0, -10.1), "negative temperature decode")
 
     # legal host, all four timing modes (1 us ticks keep the runs short)
@@ -499,7 +492,7 @@ def _selftest() -> bool:
             got = _host_decode(board, dev, rec, fails, f"legal {mode} read {k}", mode)
             check(got == want[k] and rec["data"] == want[k], f"legal {mode} read {k}: {got!r}")
 
-    # 40 ns ticks (the chip clock), typ and random, raw 7.2 example bytes
+    # 40 ns ticks (the chip clock), typ and random, raw example bytes
     for mode in ("typ", "random"):
         dev = Dht22(pin=0, tick_ns=40.0, raw=ex1, timing=mode, seed=3, startup_s=0.0002,
                     min_interval_s=0.01)
@@ -537,7 +530,7 @@ def _selftest() -> bool:
                      want_sub=["contention"])
     check(board.contention, "board saw no contention")
     dev, _ = one("reads too close", 24000, low=[(2000, 3000), (10000, 11000)],
-                 want_sub=["7.1 item 3"])
+                 want_sub=["apart"])
     check(len(dev.reads) == 2, "too-close reads not both recorded")
     dev, _ = one("before startup", 12000, low=[(500, 1500)], startup_s=0.005,
                  want_sub=["does not answer"])

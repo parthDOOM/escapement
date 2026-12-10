@@ -1475,15 +1475,18 @@ def case_biss_c():
     second with a wrong CRC."""
     from escmodels import BissSlave
     slave = BissSlave(0, 1, tick_ns=40.0, dlen=26, data=[0x2ABCDE7, 0x0000155],
-                      line_delay_ns=1300.0, busy_ns=10_000.0, faults={"crc": 1})
+                      line_delay_ns=1300.0, busy_ns=10_000.0, faults={"crc": 2})
     host = HostScript([(2500, 0, 1), (14000, 0, 1)], drain=[0], poll=250)
 
     def check(board, h):
         slave.finish()
         r = h.received[0]
         # frame 1: CRC good, line delay 1 clock, its data; frame 2: the CRC wrong
-        ok = r == [0x101, 0x2ABCDE7, 0x100, 0x0000155]
-        return ([] if ok else [f"biss {[hex(x) for x in r]}"]) + slave.errors() + board.errors()
+        frames = [f["init"] for f in slave.frames]
+        errors = slave.errors() + board.errors()
+        if frames != [True, False, False] or r != [0x101, 0x2ABCDE7, 0x100, 0x0000155]:
+            errors.insert(0, f"biss INIT flags {frames}, reply {[hex(x) for x in r]}")
+        return errors
     return Board(slave, host), host, check
 
 

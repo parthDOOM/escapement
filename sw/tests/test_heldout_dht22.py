@@ -1,6 +1,6 @@
 """DHT22 (AM2302) host (firmware/dht22.asm, held-out round) against the sensor model
-escmodels.dht22.Dht22, written apart from the firmware from the Aosong AM2302 Product
-Manual alone. The model answers a start signal with Table 6's timings (typical, minimum,
+escmodels.dht22.Dht22, written apart from the firmware from the Aosong AM2302 manual.
+The model answers a start signal with V1.0 Table 7's timings (typical, minimum,
 maximum or random within them) and checks the host's start low (Tbe), that it keeps off the
 line while the sensor sends, and the 2 s read interval (shortened here so runs stay short).
 What the host should report is decided here.
@@ -52,17 +52,17 @@ def clean(sensor, m):
     assert not sensor.errors(), sensor.errors()[:5]
 
 
-@pytest.mark.parametrize("khz", [4000, 25000])
+@pytest.mark.parametrize("khz", [4000, 4999, 25000])
 def test_reads_the_worked_example(khz):
-    """7.2's example: 65.8 %RH and 26.9 C arrive as 0x0292 and 0x010D."""
+    """Section 5.2's example: 65.8 %RH and 26.9 C arrive as 0x0292 and 0x010D."""
     sensor, m, got = session(1, khz, humidity=65.8, temperature=26.9)
     clean(sensor, m)
     assert got == [0x0292_010D]
-    assert sensor.reads[0]["answered"] and 800 <= sensor.reads[0]["start_us"] <= 1100
+    assert sensor.reads[0]["answered"] and sensor.reads[0]["start_us"] == pytest.approx(1000)
 
 
 def test_negative_temperature_and_extremes():
-    """-10.1 C (bit 15 set, 7.2's special instructions), 0 %RH at -40 C, 99.9 %RH at 80 C."""
+    """Section 5.2 uses bit 15 for negative temperatures. Also check both measurement limits."""
     raws = [(50.0, -10.1), (0.0, -40.0), (99.9, 80.0)]
     sensor, m, got = session(3, humidity=[h for h, _ in raws], temperature=[t for _, t in raws])
     clean(sensor, m)
@@ -75,12 +75,14 @@ def test_sensor_timing_extremes(timing, seed):
                              temperature=[-0.1, 0.0, 33.3])
     clean(sensor, m)
     assert got == [123 << 16 | 0x8001, 456 << 16 | 0, 789 << 16 | 333]
+    if timing == "min":
+        assert sensor.reads[0]["segments"][0] == (1, 40)   # Table 7 Tgo min, 10 us at 4 MHz
 
 
 def test_reads_are_spaced_by_min_ms():
     """The host asks three times 1 ms apart (the mailbox holds two words while the first
     read waits); the program keeps MIN_MS between start signals, so the sensor sees no read
-    too soon (7.1 item 3)."""
+    too soon (section 4.3)."""
     sensor, m, got = session(3, every_ms=1, humidity=55.5, temperature=22.2)
     clean(sensor, m)
     assert got == [555 << 16 | 222] * 3
@@ -98,11 +100,26 @@ def test_bad_reads_are_reported(fault, code):
     assert got == [0xFFFF0000 | code, 0x0292_010D]
 
 
+@pytest.mark.parametrize("release_us", [20, 100])
+def test_bad_final_low_is_reported(release_us, monkeypatch):
+    normal_duration = Dht22._dur
+
+    def duration(sensor, symbol):
+        if symbol == "Ten" and len(sensor.reads) == 1:
+            return round(release_us * sensor.us)
+        return normal_duration(sensor, symbol)
+
+    monkeypatch.setattr(Dht22, "_dur", duration)
+    sensor, m, got = session(2)
+    clean(sensor, m)
+    assert got == [0xFFFF0003, 0x0292010D]
+
+
 # ------------------------------------------------------------ negative controls
 
 def test_negative_control_start_too_short():
     """A start low of 0.7 ms, below Tbe's 0.8 ms: the model must flag it."""
-    sensor, m, got = session(1, patch=[("    ADDT  START_US * US\n", "    ADDT  700 * US\n")])
+    sensor, m, got = session(1, patch=[("    ADDT  START_T\n", "    ADDT  700 * CLK_KHZ // 1000\n")])
     assert sensor.errors()
 
 
@@ -115,8 +132,7 @@ def test_negative_control_reads_too_close():
 
 def test_negative_control_bit_threshold_wrong():
     """A 0/1 threshold above TH1 (every bit read as 0): the reading is wrong."""
-    patch = [("    CMPI  r3, 36 * US + 1\n    JC    b_ok                 ; a 0\n",
-              "    CMPI  r3, 80 * US + 1\n    JC    b_ok                 ; a 0\n")]
+    patch = [("    CMPI  r3, 36 * CLK_KHZ // 1000 + 1\n", "    CMPI  r3, 80 * CLK_KHZ // 1000 + 1\n")]
     sensor, m, got = session(1, patch=patch, humidity=65.8, temperature=26.9)
     assert got != [0x0292_010D]
 

@@ -39,12 +39,12 @@ def image(khz=25000, ma=250, dlen=26, patch=()):
 
 
 def session(n=3, khz=25000, ma=250, dlen=26, patch=(), every_us=400, **kw):
-    pushes = [(khz // 10 + i * every_us * khz // 1000, 0, 1) for i in range(n)]
+    pushes = [(khz // 5 + i * every_us * khz // 1000, 0, 1) for i in range(n)]
     host = HostScript(pushes, drain=[0], poll=khz // 100)
     slave = BissSlave(0, 1, tick_ns=1e6 / khz, dlen=dlen, **kw)
     m = Machine(image(khz, ma, dlen, patch), board=Board(slave, host))
     host.machine = m
-    m.run(khz // 10 + (n + 1) * every_us * khz // 1000, stop_when_idle=False)
+    m.run(khz // 5 + (n + 1) * max(every_us, 250) * khz // 1000, stop_when_idle=False)
     slave.finish()
     return slave, m, host.received[0]
 
@@ -71,10 +71,12 @@ def test_reads_position(khz, ma):
     r = replies(got)
     assert [d for _, d in r] == data
     assert all(s & 0xFF == CRC_OK for s, _ in r), [hex(s) for s, _ in r]
-    assert [f["data"] for f in slave.frames] == data and all(f["complete"] for f in slave.frames)
+    init, *process = slave.frames
+    assert init["init"] and init["clocks"] == 2 and init["cdm"] == 0
+    assert [f["data"] for f in process] == data and all(f["complete"] for f in process)
 
 
-@pytest.mark.parametrize("delay_ns,clocks", [(0, 1), (1300, 1), (9000, 3)])
+@pytest.mark.parametrize("delay_ns,clocks", [(0, 1), (1300, 1), (9000, 3), (40000, 11)])
 def test_line_delay_compensated(delay_ns, clocks):
     """Line delay (No. 7): the master clocks until ACK; whole clocks are counted."""
     slave, m, got = session(2, data=[0x1234567, 0x3654321], line_delay_ns=delay_ns)
@@ -84,7 +86,7 @@ def test_line_delay_compensated(delay_ns, clocks):
     assert all(s & 0xFF == CRC_OK and (s >> 8) == clocks for s, _ in r), [hex(s) for s, _ in r]
 
 
-@pytest.mark.parametrize("busy_ns,busy_clocks", [(10_000, 0), (0, 3), (39_000, 8)])
+@pytest.mark.parametrize("busy_ns,busy_clocks", [(10_000, 0), (0, 3), (39_000, 0), (8_000, 8)])
 def test_processing_time(busy_ns, busy_clocks):
     """A start bit delayed by the slave's processing time (No. 10a, 10b)."""
     slave, m, got = session(2, data=0x15A5A5A, busy_ns=busy_ns, busy_clocks=busy_clocks)
@@ -92,9 +94,12 @@ def test_processing_time(busy_ns, busy_clocks):
     assert replies(got) == [(CRC_OK | 1 << 8, 0x15A5A5A)] * 2
 
 
-@pytest.mark.parametrize("timeout,tto", [("static", 20.0), ("static", 40.0), ("adaptive", 20.0)])
-def test_timeouts(timeout, tto):
-    slave, m, got = session(3, data=[1, 2, 3], timeout=timeout, tto_us=tto)
+@pytest.mark.parametrize("timeout,tto,slack", [
+    ("static", 20.0, 0), ("static", 40.0, 0), ("adaptive", 20.0, 0), ("adaptive", 20.0, 3),
+])
+def test_timeouts(timeout, tto, slack):
+    slave, m, got = session(3, data=[1, 2, 3], timeout=timeout, tto_us=tto,
+                            adaptive_slack_ticks=slack)
     clean(slave, m)
     assert [d for _, d in replies(got)] == [1, 2, 3]
 
@@ -108,7 +113,7 @@ def test_data_lengths(dlen):
 
 
 def test_faults_reported():
-    slave, m, got = session(4, data=[10, 11, 12, 13], faults={"crc": 0, "silent": 1, "no_start": 2})
+    slave, m, got = session(4, data=[10, 11, 12, 13], faults={"crc": 1, "silent": 2, "no_start": 3})
     assert not m.ff.valid
     r = replies(got)
     assert r[0][0] & CRC_OK == 0 and r[0][1] == 10
@@ -129,13 +134,37 @@ def back_to_back(fault, patch=()):
     return slave, m, host.received[0]
 
 
-@pytest.mark.parametrize("fault", [{"crc": 0}, {"silent": 0}, {"no_start": 0}])
+@pytest.mark.parametrize("fault", [{"crc": 1}, {"silent": 1}, {"no_start": 1}, {"no_stop": 1}])
 def test_break_after_an_error(fault):
     """After an error frame the master keeps MA high 40 us (Bus Reset/Initialization,
     Application Hints step 5) before the next frame."""
     slave, m, got = back_to_back(fault)
     clean(slave, m)
     assert replies(got)[1] == (CRC_OK | 1 << 8, 11)
+    if "no_stop" in fault:
+        assert replies(got)[0] == (CRC_OK | NO_STOP | 1 << 8, 10)
+
+
+def test_real_clock_period_stays_in_range_at_80_khz():
+    slave, m, got = session(1, ma=80, data=0x15)
+    clean(slave, m)
+    assert replies(got) == [(CRC_OK | 1 << 8, 0x15)]
+    assert slave.frames[1]["tma_ns"] <= 12500
+
+
+def test_stuck_low_after_init_stops_further_clocks():
+    from escmodels.board import Device
+
+    class StuckLow(Device):
+        def step(self, t, bus):
+            return 2, 0
+
+    host = HostScript([(5000, 0, 1), (9000, 0, 1)], drain=[0], poll=250)
+    m = Machine(image(), board=Board(StuckLow(), host))
+    host.machine = m
+    m.run(13000, stop_when_idle=False)
+    assert not m.ff.valid and replies(host.received[0]) == [(NO_TO, 0)] * 2
+    assert all(p["uio_out"] & 1 for p in m.pins if p["t"] >= 5000)
 
 
 # ------------------------------------------------------------ negative controls
@@ -154,17 +183,18 @@ def test_negative_control_clock_high_too_short():
     assert slave.errors()
 
 
-def test_negative_control_no_timeout_wait():
-    """The next frame started without waiting for SL to rise after the timeout."""
+def test_negative_control_truncated_timeout_is_reported():
+    """A shortened wait reports a timeout error. Recovery still waits out the sensor."""
     wait = "    WAITP 1 << SL_PIN, 1 << SL_PIN   ; the slave's timeout ends: SL rises\n"
     patch = [("    ADDT  TO_WAIT\n" + wait, "    ADDT  4\n" + wait)]
-    slave, m, got = session(3, data=5, patch=patch, every_us=20)
-    assert slave.errors()
+    slave, m, got = session(2, data=5, patch=patch, every_us=20, tto_us=40)
+    clean(slave, m)
+    assert replies(got) == [(CRC_OK | NO_TO | 1 << 8, 5)] * 2
 
 
 def test_negative_control_no_break_after_crc_error():
     """The 40 us break after a CRC error left out."""
-    slave, m, got = back_to_back({"crc": 0}, patch=[("    ADDI  r1, BRK ", "    ADDI  r1, 4 ")])
+    slave, m, got = back_to_back({"crc": 1}, patch=[("    ADDI  r1, BRK ", "    ADDI  r1, 4 ")])
     assert any("40 us" in e for e in slave.errors()), slave.errors()
 
 

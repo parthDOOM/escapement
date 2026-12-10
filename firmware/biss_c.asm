@@ -15,8 +15,9 @@
 ; - Header: MA keeps clocking; SL is sampled just before each rising edge. The first 0 is the
 ;   acknowledge bit (ACK). Further clocks before it are the line delay (Line Delay: whole
 ;   clocks; No. 7 allows 40 us); more than ACK_MAX clocks without it: no slave. Then the
-;   start bit (1) may be delayed by the slave's processing time (No. 10a/10b, at most 40 us
-;   plus 8 clocks): up to STR_MAX clocks.
+;   start bit (1) may be delayed by the slave's processing and start delay (No. 10a/10b).
+;   Sampling stays at a fixed phase within each clock, so the receive margin depends on
+;   the fractional part of the line delay.
 ; - CDS, then DLEN data bits, MSB first, then the 6-bit CRC, inverted (AN3: polynomial 0x43,
 ;   start value 0, over every data bit, MSB first).
 ; - One more rising edge (STP): the slave's stop bit (0). MA then stays high, so the slave
@@ -26,12 +27,16 @@
 ; Every MA edge and SL sample is a timed event: MA never pauses within a frame (a pause
 ; longer than the slave's timeout would end the frame). The next clock is always queued
 ; before the master looks at a sample.
+; At power-up the master sends two INIT clocks and lets the timeout expire. A process
+; frame requires SL high. A frame error is followed by at least 40 us with MA high.
+; The host spaces requests to meet any configured sensor minimum cycle time.
 ; Not done: control communication (register access, commands), multi-slave chains, data
 ; channels longer than 31 bits, CRCs other than 6 bits.
 ;
 ; Host (mailbox, context CTX), per request (any word), two words back:
 ;   status: [0] CRC good, [1] no ACK, [2] no start bit, [3] no timeout end, [4] the CDS
 ;           bit, [5] no stop bit, [15:8] the clocks before ACK (line delay)
+;           If SL is stuck low before a frame, only [3] is set and MA stays idle.
 ;   data:   the DLEN data bits (DMSB at bit DLEN-1), 0 when there was no frame
 
 .default CTX, 0
@@ -41,17 +46,22 @@
 .default MA_PIN, 0
 .default SL_PIN, 1
 .equ MA, 1 << MA_PIN
-.equ HT, (CLK_KHZ + 2 * MA_KHZ - 1) // (2 * MA_KHZ)   ; half a clock period, rounded up
+.equ HALF_UP, (CLK_KHZ + 2 * MA_KHZ - 1) // (2 * MA_KHZ)
+.if 160 * HALF_UP > CLK_KHZ
+.equ HT, CLK_KHZ // 160                             ; keep the actual clock at least 80 kHz
+.else
+.equ HT, HALF_UP
+.endif
 .equ T, 2 * HT
 .assert 80 <= MA_KHZ <= 10000, No. 1: 80 kHz to 10 MHz
 ; a header clock is a look at SL and 8 instructions, so MA_KHZ is at most CLK_KHZ / 72
 .assert HT >= 36, a half period of 36 ticks or more
 .assert 1 <= DLEN <= 31, one data word of 1 to 31 bits
-.equ US, CLK_KHZ // 1000
-.equ ACK_MAX, (40 * US + T - 1) // T + 3             ; No. 7: line delay up to 40 us
-.equ STR_MAX, (40 * US + T - 1) // T + 8 + 3         ; No. 10a, 10b
-.equ TO_WAIT, 100 * US                               ; the slave's timeout: up to 40 us
-.equ BRK, 41 * US                                    ; the break after an error frame
+.equ T40, (40 * CLK_KHZ + 999) // 1000
+.equ ACK_MAX, (T40 + T - 1) // T + 3                 ; No. 7: line delay up to 40 us
+.equ STR_MAX, (T40 + T - 1) // T + 3                 ; No. 10a/10b: combined budget, plus sampling margin
+.equ TO_WAIT, (100 * CLK_KHZ + 999) // 1000           ; timeout plus line delay
+.equ BRK, (41 * CLK_KHZ + 999) // 1000                ; the break after an error frame
 .equ NA, DLEN + 1                                    ; CDS and the data
 .equ NB, 6                                           ; the CRC
 
@@ -61,10 +71,26 @@
 main:
     ADDT  40
     EMIT  MA, MA, MA           ; MA idle high
-    ADDT  50 * US
-    WAITT                      ; 40 us with MA idle before the first frame (Bus Reset)
+    ADDT  BRK                  ; 40 us with MA idle before INIT (Bus Reset)
+    LDLC  2
+init:
+    EMIT  MA, 0, MA
+    ADDT  HT
+    EMIT  MA, MA, MA           ; LAT, then ACK
+    ADDT  HT
+    DJNZ  init
+    ADDT  TO_WAIT              ; hold MA high until the INIT response has expired
+    WAITT
 loop:
     POP   r0
+    RDTIME r1
+    SETT  r1
+    ADDT  TO_WAIT
+    WAITP 1 << SL_PIN, 1 << SL_PIN
+    JZ    ready
+    MOVI  r0, 8                ; SL is still low: report no timeout end
+    JMP   empty_reply
+ready:
     RDTIME r1
     ADDI  r1, 40
     SETT  r1
@@ -177,14 +203,15 @@ cb1:
     LDT   r2, r3, CRCW
     STSH  r0                   ; the status
     CMP   r1, r2
-    JZ    crc_ok
+    JNZ   recover
+    ADDI  r0, 1                ; CRC good, independent of the framing flags
+    TSTI  r0, 8 | 32
+    JZ    reply
+recover:
     RDTIME r1                  ; an error: 40 us with MA high before the next frame (Bus
     ADDI  r1, BRK              ; Reset/Initialization, Application Hints step 5), counted
     SETT  r1                   ; from now, after the timeout's end
     WAITT
-    JMP   reply
-crc_ok:
-    ADDI  r0, 1                ; CRC good
 reply:
     PUSH  r0
     LDT   r1, r3, DATAW
@@ -193,6 +220,7 @@ reply:
 abort:                         ; no frame: stop clocking, MA high; wait out the timeout
     ADDT  TO_WAIT
     WAITT
+empty_reply:
     PUSH  r0
     MOVI  r1, 0
     PUSH  r1

@@ -5,7 +5,8 @@
 ;
 ; (ST UM0470, "STM8 SWIM communication protocol and debug module", rev. 4.) Entry: the pin
 ; low for 16 us, then four pulses at 1 kHz and four at 2 kHz, ending high; the target
-; answers with 128 SWIM clocks low. Low speed bit format, SWIM clock 8 MHz (HSI / 2): a
+; answers with 128 SWIM clocks low. This host checks for 12 to 20 us around the nominal
+; 16 us frame and works at a fixed 8 MHz target SWIM clock (HSI / 2). Low speed format: a
 ; bit is 22 clocks, a 1 is 2 clocks low and a 0 is 20; the receiver counts the low
 ; samples (8 or fewer: 1). Every packet is a header bit (0 from the host, 1 from the
 ; target), the bits MSB first, an XOR parity bit, and the receiver's acknowledge (1 = ACK).
@@ -32,7 +33,9 @@
 .equ SHORT, (CLK_KHZ * 250 + 999999) // 1000000   ; 2 clocks low: a 1
 .equ LONG, CLK_KHZ * 2500 // 1000000              ; 20 clocks low: a 0
 .equ MID, CLK_KHZ * 1400 // 1000000               ; a target bit is taken here
-.equ LOW16, CLK_KHZ * 16 // 1000
+.equ LOW16, (CLK_KHZ * 16 + 999) // 1000          ; at least 16 us
+.equ SYNC_MIN, CLK_KHZ * 12 // 1000               ; nominal 16 us with a host acceptance window
+.equ SYNC_MAX, (CLK_KHZ * 20 + 999) // 1000
 .equ P1, CLK_KHZ // 2                             ; half of 1 kHz
 .equ P2, CLK_KHZ // 4                             ; half of 2 kHz
 .equ TO_SYNC, CLK_KHZ * 2                         ; 2 ms for the synchronization frame
@@ -64,24 +67,20 @@ req:
     EMIT  SW, 0, SW
     ADDT  LOW16
     EMIT  SW, SW, SW
-    ADDT  P1
     LDLC  4
 e1:
+    ADDT  P1
     EMIT  SW, 0, SW
     ADDT  P1
     EMIT  SW, SW, SW
-    ADDT  P1
     DJNZ  e1
-    LDLC  3
+    LDLC  4
 e2:
+    ADDT  P2
     EMIT  SW, 0, SW
     ADDT  P2
     EMIT  SW, SW, SW
-    ADDT  P2
     DJNZ  e2
-    EMIT  SW, 0, SW                     ; the eighth pulse
-    ADDT  P2
-    EMIT  SW, SW, SW
     WAITT                               ; its rising edge: the sequence is on the wire
     ; ---- the synchronization frame: a low, then high again, within 2 ms
     RDTIME r1
@@ -89,8 +88,15 @@ e2:
     ADDT  TO_SYNC
     WAITP SW, 0                         ; (Z = 0: timed out)
     JNZ   fail
+    RDTIME r2
     WAITP SW, SW
     JNZ   fail
+    RDTIME r1
+    SUB   r1, r2
+    CMPI  r1, SYNC_MIN
+    JC    fail
+    CMPI  r1, SYNC_MAX + 1
+    JNC   fail
     ; ---- WOTF 1 byte to SWIM_CSR (0x007F80): 0xA0, debug mode and the whole memory
     MOVI  r0, 0                         ; WOTF 010, parity 1: 0 010 1 << 27
     MOVHI r0, 0x2800
@@ -146,10 +152,10 @@ read:
     LDT   r0, r3, REQ
     MOVI  r1, 0xFF
     AND   r0, r1
+    MOVI  r2, BUF                       ; be ready for data immediately after the ACK
     CALL  txb                           ; @L
     JZ    fail
     ; ---- N data packets from the target, each ACKed
-    MOVI  r2, BUF
 rd_byte:                                ; (tmr: the timeout for the header, set by whoever
     LDLC  10                            ; came here, so the target's first bit is not missed)
     MOVI  r0, 0
@@ -289,7 +295,6 @@ tx_next:
     WAITT
     GETP  r1
     ADDT  TO_BIT                        ; (the timeout for whatever the caller waits for next)
-    WAITP SW, SW
     TSTI  r1, SW                        ; high at MID: a 1, ACK (Z = 0)
     RET
 tx_none:

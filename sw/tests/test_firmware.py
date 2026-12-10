@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from escasm import assemble_file
+from escasm import assemble, assemble_file
 from escmodels import (Board, Device, HostScript, I2cTarget, OneWireDevice, SpiTarget, UartRx, UartTx,
                        Ws2812Decoder, crc8_maxim)
 
@@ -612,6 +612,34 @@ def test_jtag_idcode_back_to_back():
         m.run(1, stop_when_idle=False)
     assert got == [0x4BA00477, 0x4BA00477] and tap.state == "RTI"
     assert not board.errors() and not m.ff.valid
+
+
+def test_jtag_resets_from_every_tap_state_at_the_half_period_floor():
+    from escmodels.jtag import BYPASS, JtagTap, NEXT
+    from escert import certify
+    from esciss import Machine
+
+    src = (FW / "jtag_idcode.asm").read_text()
+    im = assemble(".equ CLK_KHZ, 17500\n" + src, base_dir=FW)
+    assert [c.status for c in certify(im)] == ["CHECKED"]
+    for state in NEXT:
+        tap = JtagTap(4, 5, 6, 7, idcode=0x96A53C81)
+        tap.state, tap.ir = state, BYPASS
+        board = Board(tap)
+        m = Machine(im, board=board)
+        m.host_rx_push(2, 0)
+        m.run(2500, stop_when_idle=False)
+        assert m.host_tx_pop(2) == tap.idcode and tap.state == "RTI", state
+        assert tap.states[4] == "TLR" and len(tap.states) == 43, tap.states
+        assert not board.errors() and not m.ff.valid, state
+
+
+def test_jtag_rejects_the_uncertifiable_clock():
+    from escasm import AsmError
+
+    src = (FW / "jtag_idcode.asm").read_text()
+    with pytest.raises(AsmError, match="at least 28 ticks"):
+        assemble(".equ CLK_KHZ, 16250\n" + src, base_dir=FW)
 
 
 # --------------------------------------------------------------------------- SWD

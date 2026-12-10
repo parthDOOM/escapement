@@ -2957,6 +2957,179 @@ all 512 payload bytes. The flipped-pulse control fails. The demonstration covers
 digital, read-only SPI on a CMD8-capable card. Card write responses, write-busy release,
 analogue power-up and legacy initialization are outside this scope.
 
+**STM8 SWIM** (`escmodels.swim`, the target that judges `swim_host`). The model cited
+ST's UM0470 revision 4. The audit reads that edition (August 2016), which ST still
+lists for the STM8 family.
+
+Section 3.2 and Figure 5 give an initial 16 us low and eight high-low periods. The
+first four are 1 ms and the last four are 500 us. The target sends 128 SWIM clocks
+low, nominally 16 us at 8 MHz, and the host leaves at least 300 ns high before its
+first command. Low-speed bits take 22 clocks (3.3.2). A one is low for two clocks
+and a zero is low for 20. The receiver distinguishes eight low samples from nine.
+Following the header and parity (3.4), a zero ACK slot is a NACK. The target repeats
+a read byte when the host NACKs it (3.5.2). Table 3 allows zero interframe time and
+lists electrical timing at its stated 10 MHz HSI condition. The 8 MHz digital
+checks use the cycles in 3.3.2. The table leaves its generic electrical formulas open.
+
+The old target model checked three periods within each frequency group and could
+miss a malformed transition. It checked low widths and classified bits without
+checking their spacing. The model now checks all eight high-low pairs, the spacing
+within a frame to one tick, and the 300 ns guard after sync. Its entry detector uses
+a 20% window around each half-period as a model setting. The target can start its
+ACK or next packet on the next bit boundary. Synthetic controls check the first
+fast half, 280 and 300 ns of post-sync idle, and early and nominal bit starts.
+
+**The host used the slow half-period at the change to 2 kHz and accepted malformed
+synchronization pulses.** It now uses the fast half for both parts of the first fast
+period. At 33.333 MHz it rounds the initial low up from 15.990 to 16.020 us. It checks
+the sync width against a host window of 12–20 us around the nominal 16 us and
+reports failure before the first command on the 2 us and 30 us controls. The old
+firmware read successfully with either pulse. At 33 MHz the original receive setup
+missed the first data header when the target started immediately after its ACK.
+Preparing the buffer earlier and removing the extra wait after sampling the ACK
+allow that handoff. The 220-word program remains CHECKED with lead 9.
+
+Pin traces cover the immediate handoff at 33, 33.333, 40 and 50 MHz, with the target
+reply shifted by up to three host ticks. RTL lockstep covers the 50 MHz session, the
+33 MHz handoff and the short-sync rejection. The standard case passes with three
+ticks of pad delay each way. Sigrok identifies the entry sequence and decodes the
+control-register write and all four read bytes. Its flipped-pulse control fails.
+
+The scope is a low-speed session with an already calibrated, nominal 8 MHz target.
+The host uses the synchronization pulse as a check before sending fixed-rate bits.
+NRST wiring, clock calibration, high-speed switching and analogue rise and fall
+times are outside this test. WOTF sets the control register for the demonstration,
+which then reads up to eight bytes per request.
+
+**BiSS C** (`escmodels.biss`, the point-to-point slave that judges `biss_c`). The
+held-out round used the BiSS C Protocol Description rev. D2 and AN3 rev. E3. The audit
+reads the editions linked by the BiSS Association and checks the CRC examples in AN21
+rev. A1. The default 6-bit CRC is the inverted result of polynomial 0x43 with seed zero,
+over the data bits only, most significant first.
+
+Table 10 gives a clock range of 80 kHz to 10 MHz, subject to the slave's own minimum
+period. Both MAI phases are at least 40% of that minimum. Static timeout is 12.5–40 us.
+The adaptive base runs from the first falling edge to the second rising edge, with up to
+three slave sampling ticks added. The ACK falling edge can trail the second MA rise by
+40 us. LAT to STR, including up to eight additional start-delay clocks, is at most 40 us.
+The master leaves 40 us idle at power-up and after an error. Figure 22 shows INIT with
+two clock pulses and a timeout before process traffic.
+
+The old model enforced the global period range and the per-slave phase widths. It could
+still accept a clock faster than the selected slave's minimum period, and it allowed
+40 us of processing plus eight more clocks. It now checks the slave's full period and
+the combined LAT-to-STR budget. The tests bracket both limits and use both ends of the
+adaptive timeout allowance. The model keeps separate records for INIT and process data.
+
+**The host skipped INIT, rounded a requested 80 kHz below the permitted floor and could
+restart less than 40 us after an invalid stop bit.** It now sends two INIT clocks after
+the power-up break and lets their response time out. An 80 kHz request at 25 MHz now
+produces a 12.480 us period. The old image produced 12.560 us. A missing stop with a
+correct CRC now holds MA high for the recovery break. The measured gap grew from 31.24
+to 72.92 us at 50 MHz with a queued request. The master checks for SL high before
+starting a frame and reports a timeout while leaving MA high if the line stays low.
+
+The 138-word image is CHECKED with lead 15 and measures 16 in RTL. The standard case and
+missing-stop recovery match in lockstep. The standard case passes three ticks of pad
+delay each way. The held-out bench judge still checks missing ACK through the simulated
+Pico. The audit exercises stable line delays from the model's zero-delay setting to
+40 us, with 1–31 data bits and both timeout types.
+
+The master compensates whole clocks of line delay. Its fixed sampling phase limits the
+fractional delay and jitter it can tolerate. At 250 kHz, delaying rising data edges by
+1 us with nominal line delays of 3.6 or 3.8 us corrupts the sampled payload. The CRC
+flags both measured errors. The 1 us shift is within Table 10's ±25% jitter limit. The
+host sets the request rate for the selected sensor. Register access, multi-slave chains,
+BiSS Safety and the analogue RS-422 link are outside this scope.
+
+**JTAG** (`escmodels.jtag`, the TAP that judges `jtag_idcode` and the JTAG part of
+`combo_two_banks`). The model cited IEEE 1149.1 without an edition. IEEE lists the
+published 2013 edition as inactive-reserved, with purchase or subscription access.
+This audit uses TI's SSYA002D primer and LM3S2678 datasheet, and AMD's UG570 TAP state
+descriptions. The IEEE text is an access gap.
+
+TI's Figure 3-3 gives the 16-state TAP and five TMS-high rising edges for reset.
+TMS and TDI are sampled on rising TCK. UG570 describes capture and shift on rising
+TCK and instruction update on falling TCK. TDO drives the selected scan register
+on falling TCK while shifting. TI LM3S2678 Table 20-12 supplies a device example.
+It sets a 100 ns minimum TCK period, TMS setup and hold of 20 ns each, TDI setup and
+hold of 25 ns each, and up to 35 ns from falling TCK to valid TDO.
+
+The old model loaded the capture register as it entered Capture-IR or Capture-DR,
+and latched the instruction on the rising edge entering Update-IR. The model now
+captures and updates on the documented edges. During shifts it drives a high bit
+from the TAP itself. It releases TDO on the falling edge after leaving Shift-IR or
+Shift-DR. Synthetic TAP tests check capture, shift, release, update and a BYPASS scan.
+
+**The assembler allowed half-periods at which the scan could fault.** A 13-tick
+half-period assembled and faulted. The seven instructions per shift need at least
+28 ticks per TCK cycle. The assembler now enforces the 14-tick half-period, and the
+firmware changes TMS with falling TCK during the scan. It sets up TMS during idle-low
+TCK at the start of each request. At 625 kHz TCK and 25 MHz core clock the measured
+setup and hold are both 800 ns. The pin checks exercise a 35 ns target TDO delay
+rounded up to the model tick, and the firmware resets from all 16 initial states.
+
+The 53-word image is CHECKED with lead 3. It matches RTL alone and beside the other
+protocols in `combo_two_banks`. Both cases tolerate three ticks of delay each way.
+The two-bank pin test and the JTAG playground pass. Sigrok decodes both IDCODE
+reads and rejects the flipped-clock control. This is a digital, single-TAP IDCODE
+demonstration. The public timing table is for one device. Boundary scan, multi-TAP
+chains and analogue rise and fall times are outside the audit.
+
+**DCF77** (`escmodels.dcf77`, the receiver that judges `dcf77_tx`). PTB's time-code
+description and Figure 5 of its 2009 special issue give the ordinary-minute format.
+A mark starts each second, lasts 100 ms for a zero or 200 ms for a one, and is
+omitted in second 59. The BCD time and date apply to the following minute. Bits 0
+and 20 are fixed, exactly one of the CET/CEST bits is set, and the minute, hour and
+date groups each have even parity.
+
+The old digital judge accepted 120 and 220 ms marks and seconds 1005 ms apart. It
+also accepted parity-valid frames with an invalid BCD digit or both time-zone bits
+set. The model now allows one sample of deviation from the nominal mark widths and
+spacing, flags a low longer than 200 ms even when it begins before the trace, and
+checks the BCD digits, field ranges and zone bits. The off-air receiver uses its own
+timing windows and decodes 17 minutes across two recordings.
+
+Independent pin traces at 10 and 11 kHz show all 59 marks at the specified widths
+and times, including the two-second gap from the last mark to the next minute.
+The transmitter sets the fixed bits and recomputes parity even when the host supplies
+incorrect values for them. The 153-word image is CHECKED with lead 9, matches RTL,
+and passes with up to three ticks of pad delay each way. Sigrok decodes the emitted
+time and rejects a flipped-pulse control. The host supplies the time and announcement
+bits. If its next frame is late, the transmitter repeats the previous one and raises
+an IRQ. The audit covers ordinary minutes at the digital pin. Leap-second insertion,
+carrier modulation and alignment to a UTC reference are outside that scope.
+
+**DHT22** (`escmodels.dht22`, the AM2302 sensor that judges `dht22`). The original
+model used Table 6 of the Aosong product manual. Table 7 of Aosong's AM2302 Technical
+Manual V1.0 (March 2019) specifies a 0.8–20 ms start low and a 10–200 us delay to the
+sensor's response. Its low and high halves are 75–85 us each. Every data bit starts
+with 48–55 us low, then stays high for 22–30 us for a zero or 68–75 us for a one.
+After the 40th bit the sensor holds low for 45–55 us before releasing SDA. Sections
+4.3 and 5.4 give the two-second sampling interval and power-up wait.
+
+The old model started its response delay at 20 us and checked read spacing and
+power-up against the ends of the host pulses. The model now generates the 10 us
+corner and checks both intervals from the falling edges. A longer second pulse can
+no longer hide an early request, and a start pulse that begins before the power-up
+wait expires gets no answer.
+
+**Fractional clocks could make the host reject a valid reply.** At 4.999 MHz the
+old image sent 800.16 us for a nominal 1 ms start and rejected legal responses at
+both timing extremes. The host now rounds the start pulse up to a tick and calculates
+receive limits using the selected clock. The same 1 ms request measures 1 ms at
+4.999 MHz, and both replies decode. The host waits for SDA to rise after release
+before looking for the response. It checks the final low and reports a bit-timing
+error for a 100 us tail that previously passed the checksum and returned data. The
+receive windows retain margins around the sensor's timing ranges.
+
+The 138-word image is CHECKED with lead 20 at six clocks from 4 to 50 MHz. RTL matches
+at 4 MHz with the slow sensor and at 4.999 MHz with the earliest response. The stock
+case passes with three pad-delay ticks each way. Sigrok decodes the positive and
+negative temperature readings and rejects the flipped-pulse control. The simulated
+bench checks the start pulse and no-response result. The audit covers the digital
+exchange through the final release.
+
 ## Protocol coverage
 
 Each program runs against an independent bus model in `sw/escmodels` on the simulator
@@ -2982,7 +3155,7 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | 1-Wire, open-drain with timed sampling | `onewire` | 1-Wire device model (ROM read; the master's side of the DS18B20 timing table: slot, recovery, write and reset lows, a 0 valid only tRDV) |
 | CAN 2.0A transmitter, 250 kbit/s | `can_tx` | Receiving node held to Bosch CAN 2.0 part B: it resynchronises with the SLIO bit timing, destuffs, checks CRC-15 and acknowledges, and measures the sender's rate (within 0.05% at five clocks from the 8.75 MHz floor, 43.5-tick bits among them) |
 | PS/2 device | `ps2_device` | PS/2 host model against IBM's Figure 8 (T1 to T5): back-to-back scancodes, a host that inhibits after every frame as a real PC does (50 µs of CLK high before each frame), one that terminates a byte after any of the first ten clocks (the byte comes again whole), and one that asks to send |
-| JTAG IDCODE read | `jtag_idcode` | JTAG TAP model, back-to-back requests |
+| JTAG IDCODE read | `jtag_idcode` | TI SSYA002D and LM3S2678 Table 20-12, and AMD UG570. Tests cover reset from all 16 TAP states, capture and shift edges, the 14-tick TCK half-period floor and back-to-back reads. Sigrok decodes both IDCODEs. IEEE 1149.1-2013 requires purchase or subscription |
 | SPI target: a 256-byte 25xx-style memory (READ, WRITE) in the tape, modes 0 and 3 up to 416 kHz, and modes 1 and 2 (`MODE`, 3.4) up to 328 kHz | `spi_target` | SPI controller model that checks MISO setup and hold at every sampling edge (at the rated period in modes 0 and 3, the source's own bound: set up period - 51 ticks, held 36); every edge alignment at the rated period, CS_n rising after every bit, back-to-back frames, in all four modes; the default build on a mode 1 bus must fail |
 | NEC infrared transmitter with 38 kHz carrier (repeat codes, extended address) and receiver | `nec_tx`, `nec_rx` | Receiver model that demodulates the carrier and checks frequency, duty and the Linux decoder's timing windows; remote-control model with ±10% clock error; transmitter → IR receiver module model → receiver loopback |
 | ARM Serial Wire Debug host: JTAG-to-SWD switch, wake from dormant and TARGETSEL (SWD protocol version 2, multi-drop), DPIDR read, DP and AP reads and writes | `swd_idcode` | SW-DP target model from ADIv5.2 (IHI 0031G): WAIT retries, FAULT and ABORT, read parity errors, no-response back-off, turnaround contention, 8 idle cycles after each transaction; dormant state and multi-drop selection, with RP2040's three DPs on one bus (each selected in turn, and no answer without the wake or with a TARGETSEL that names none) |
@@ -3022,7 +3195,7 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | EM4100 RFID tag: Manchester at RF/64, header, row and column parity | `em4100_tag` | Reader model and a frame worked by hand from the datasheet; every edge on the half-bit grid; sigrok's `em4100` decoder |
 | Wiegand panel receiver, up to 64 bits | `wiegand_rx` | Reader model at the interface's limits (20 and 100 µs pulses, 200 µs and 20 ms intervals), a stuck line flagged, and the chip's own `wiegand_tx` on another context |
 | USB Power Delivery transmitter: BMC, 4b5b, the CRC-32 computed on the chip | `usbpd_tx` | USB PD 3.3 v1.0 chapter 5. The digital CC judge checks rate and drift, preamble polarity, both EOP tails, drive and release, and the 25 µs minimum frame gap. Zlib checks the CRC and sigrok decodes the packets independently |
-| DCF77 time code: minute frames with the parities computed on the chip | `dcf77_tx` | Receiver model; every second a whole second apart; a missing frame repeated with an IRQ; sigrok's `dcf77` decoder |
+| DCF77 ordinary-minute time code | `dcf77_tx` | PTB time code and Figure 5. Checks 100/200 ms marks, one-second cadence, the omitted second 59, fixed bits, BCD, zone bits and parity. Firmware computes parity and repeats a missing frame with an IRQ. Sigrok and two off-air recordings check decoding |
 | SD card host in SPI mode: CMD0, CMD8, CMD59, ACMD41, CMD58, CMD17, CRC7 and CRC-16 on the chip | `sd_spi` | SD Part 1 v9.10 and SanDisk's SPI timing table. Initial clocks, rate through readiness, eight fill bytes before R1, slow initialization, delayed and corrupted data blocks, and sigrok's `sdcard_spi` decoder |
 | 1-Wire device in the DS18B20 role: presence, Read, Match, Skip and Search ROM, scratchpad, both CRC-8s on the chip | `onewire_dev` | Bus master model at AN126 timing and at the device's limits, with AN187's search; sigrok's `onewire_link` and `onewire_network` decoders |
 | AVR in-system programmer (ATmega328P serial downloading) | `avr_isp` | ATmega328P model written from the datasheet (Programming Enable echo, a target out of step, page load, write, BUSY poll) and sigrok's `avr_isp` decoder |
@@ -3038,12 +3211,12 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | SAE J1850 VPW (the GM OBD-II bus): pulse widths, start and end of frame, the CRC-8 computed on the chip from a nibble table | `j1850_vpw` | Receiver model from SAE J1850: every pulse's width and polarity, SOF, EOD, the 11-byte limit, the full interframe space before a waiting frame, the CRC against the catalogue's CRC-8/SAE-J1850; planted CRC, pulse and spacing bugs caught; sigrok's `sae_j1850_vpw`; lockstep at 4 MHz |
 | Oregon Scientific v2.1 sensor (THGR122NX): Manchester with doubled bits, the reading in BCD, the checksum computed on the chip, the message sent twice | `oregon_tx` | Weather-station model: preamble, sync, every doubled bit, the checksum, negative temperatures and low battery; planted checksum and doubling bugs caught; rtl_433 and sigrok's `ook_oregon`; lockstep at 200 kHz |
 | FlexRay static frame at 2.5 Mbit/s: TSS, FSS, a BSS before every byte, header CRC-11 and frame CRC-24 computed on the chip | `flexray_tx` | Receiver model with the specification's bit strobing: both CRCs (checked against the specification's examples), the sync and startup indicators, payload lengths; planted CRC, FSS and BSS bugs caught; sigrok's `flexray`; at every clock from 25 to 50 MHz in 2.5 MHz steps |
-| STM8 SWIM debug host: entry sequence, synchronisation, SWIM_CSR written, memory read on request | `swim_host` | STM8 target model from ST's UM0470: the entry sequence, every host bit's lengths, headers, parity and acknowledges, reads up to 8 bytes, no target; planted parity, entry and bit-length bugs caught; sigrok's `swim`; at 33 and 50 MHz |
+| STM8 SWIM host: entry, synchronisation, SWIM_CSR write and reads of up to eight bytes | `swim_host` | ST UM0470 rev. 4, sections 3.2–3.6. Checks the 16 µs entry low, both pulse rates, sync width and the 300 ns quiet time. Tests cover immediate ACK and data handoff, parity and missing targets. Sigrok's `swim` checks entry and the byte transcript |
 | MIL-STD-1553B remote terminal (held-out round): Manchester II at 1 Mbit/s, receive and transmit of 1 to 32 words, broadcast and selected mode replies | `mil1553_rt` | Revision B clauses 4.3.3–4.5.2. The controller model checks crossings, parity, status fields and the 4–12 µs response window. The 4 µs command gap is tested after silent receive paths at 40–50 MHz in 2 MHz steps |
 | S/PDIF transmitter (held-out round): biphase mark on the line unit, preambles, validity, channel status with its CRCC | `spdif_tx` | Receiver model from EBU Tech 3250 (preambles, parity, the block of 192 frames, validity on underrun); sigrok's `spdif` |
 | Microwire EEPROM master for the 93C46 (held-out round): READ, WRITE, ERASE, ERAL, WRAL, EWEN and EWDS, the busy poll | `microwire_93c46` | 93C46 model from Microchip's DS21749 (setup, hold and clock times, write protection, x16 and x8); sigrok's `microwire` and `eeprom93xx` |
-| DHT22 (AM2302) sensor host (held-out round): start signal, 40 bits timed by their own edges, checksum | `dht22` | Sensor model from the AM2302 manual at its minimum, typical, maximum and random timing; sigrok's `am230x` |
-| BiSS C encoder master, point to point (held-out round): line delay counted, processing time, CDS, CRC-6, timeouts | `biss_c` | Encoder model from iC-Haus's BiSS C description (line delay 0 to 9 µs, static and adaptive timeouts, 1 to 31 data bits) |
+| DHT22 (AM2302) sensor host | `dht22` | Aosong V1.0 Table 7. Tests cover the start and retry spacing, 10–200 µs response delay, 40 data bits, checksum and final release at minimum, typical, maximum and random timing. Sigrok's `am230x` checks decoded readings |
+| BiSS C encoder master, point to point (held-out round): INIT, process data, CDS, CRC-6 and timeouts | `biss_c` | BiSS C rev. D2 and AN3 rev. E3. Tests cover INIT and error recovery, 80 kHz clock floor, stable line delays up to 40 µs, both timeout types and 1–31 data bits. The fixed sample phase has the measured jitter limit described above |
 | PS/2 host on the keyboard port (held-out round): request to send, both directions, parity, the slow host holding CLK low | `ps2_host` | Keyboard model from IBM's PS/2 references, 84F9735 and the 101/102-key keyboard's of October 1990 (T1 to T9 at minimum, typical, maximum and random timing; Echo, Reset, Read ID, Set indicators; a keyboard that looks for a request only every 10 ms and answers 20 ms later); sigrok's `ps2` |
 | SNES controller reader (held-out round): latch and 16 clocked bits plus the 17th-bit connection test | `snes_pad` | Pad model from the CD4021B data sheet's 5 V limits (the pad's shift register); sigrok's `spi` |
 | M-Bus slave, data link layer (held-out round): SND_NKE, SND_UD, REQ_UD2 with RSP_UD, addresses 254 and 255, 8E1 at 300 to 38400 baud | `mbus_slave` | Master model from "The M-Bus: A Documentation" (telegram formats, check sum, no reply sooner than 11 bit times, faulty telegrams unanswered); sigrok's `uart` |

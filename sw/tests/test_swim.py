@@ -31,8 +31,8 @@ def req(addr, n):
     return (n - 1) << 24 | addr
 
 
-def run(reqs, khz=50000, src=None, target=True, ms=14):
-    tgt = SwimTarget(0, tick_ns=1e6 / khz, mem=MEM)
+def run(reqs, khz=50000, src=None, target=SwimTarget, ms=14):
+    tgt = (target or SwimTarget)(0, tick_ns=1e6 / khz, mem=MEM)
     host = HostScript([(100 + int(k * 6 * khz), 0, w) for k, w in enumerate(reqs)], drain=[0], poll=300)
     devs = [tgt, host] if target else [host]
     m = Machine(image(khz, src), board=Board(*devs, pullups=0x01))
@@ -42,7 +42,7 @@ def run(reqs, khz=50000, src=None, target=True, ms=14):
     return tgt, host.received[0]
 
 
-@pytest.mark.parametrize("khz", [33000, 50000])
+@pytest.mark.parametrize("khz", [33000, 33333, 50000])
 def test_activate_and_read(khz):
     tgt, got = run([req(UID, 6), req(0x8000, 4)], khz)
     assert tgt.violations == []
@@ -61,6 +61,18 @@ def test_eight_bytes_and_a_one_byte_read():
 def test_no_target_reports_a_failure_and_tries_again():
     _, got = run([req(UID, 2), req(UID, 2)], target=False, ms=24)   # entry and a 2 ms wait, twice
     assert got == [0xFFFFFFFF, 0xFFFFFFFF]
+
+
+@pytest.mark.parametrize("width_ns", [2000, 30000])
+def test_malformed_sync_fails_before_the_first_command(width_ns):
+    class BadSync(SwimTarget):
+        def _send_sync(self, start):
+            self._sync_end = start + self.t_of(width_ns)
+            self._drive.append((start, self._sync_end))
+
+    tgt, got = run([req(UID, 1)], target=BadSync, ms=7)
+    assert tgt.entered_at is not None and tgt.host_packets == []
+    assert got == [0xFFFFFFFF]
 
 
 def _planted(old, new):

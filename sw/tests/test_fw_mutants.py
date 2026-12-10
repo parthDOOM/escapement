@@ -27,12 +27,12 @@ from escert import certify  # noqa: E402
 # bench: the mutants it was made for, each (operator, line, the line's source before it)
 MADE_FOR = {
     "avr_isp_no_target": [("addt", 83, "ADDT  CLK_KHZ // 10"), ("waitt", 219, "WAITT")],
-    "swim_host_nack": [("addt", 229, "ADDT  LONG")],
+    "swim_host_nack": [("addt", 235, "ADDT  LONG")],
     "cec_other_address": [("addt", 221, "ADDT  T_SA")],
     "dali_query": [("addt", 213, "ADDT  TE")],
     "westminster_250k": [("addt", 138, "ADDT  HB3")],
     "morse_long_spaces": [("waitt", 179, "WAITT")],
-    "swim_host_glitch": [("waitt", 282, "WAITT")],
+    "swim_host_glitch": [("waitt", 288, "WAITT")],
     "modbus_rtu_noise": [("waitt", 326, "WAITT")],
 }
 # bench: certified mutants whose protocol only it judges broken (its check, not a fault)
