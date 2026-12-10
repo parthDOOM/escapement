@@ -40,6 +40,7 @@ except ImportError:                       # on a PC (tests): sw/eschost
 
 PROJECT = "tt_um_escapement"
 F_CLK = 25000000
+STEADY_GUARD_US = 1000                     # wait this long past the predicted t0
 VERSION = 11                              # span (3.1)
 OLDER = {5: "v1.0", 6: "v1.1", 7: "v1.2", 8: "v1.3 to v1.6", 9: "v1.7 (no program pages)",
          10: "v2 or v3.0 (no span)"}             # earlier protocol versions: the design
@@ -907,7 +908,7 @@ class Bringup:
             dg_ok = dg == e["digest"]
             result = "digest 0x%08x model 0x%08x" % (dg, e["digest"])
         elif e["kind"] == "steady":
-            wait_us = int(e["t0"] * 1000000 / f_lo) + 1000
+            wait_us = int(e["t0"] * 1000000 / f_lo) + STEADY_GUARD_US
             while io.ticks_diff(io.ticks_us(), t_start) < wait_us:
                 io.sleep_us(200)
             # The pins while it runs, then STOP at once and the registers after it, when

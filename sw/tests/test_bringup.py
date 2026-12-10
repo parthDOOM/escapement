@@ -297,6 +297,15 @@ def test_a_run_past_a_parked_wait_is_not_judged(bundles, tmp_path):
     assert "past the prediction's end" in log, log
 
 
+def test_sd_bundle_predicts_the_halt_after_startup(tmp_path):
+    fw = ROOT / "firmware" / "sd_spi.asm"
+    b = make_bundle.bundle(fw)
+    assert b["expect"]["kind"] == "halt", b["expect"]
+    make_bundle.write_bundle(tmp_path, fw.stem, b)
+    ok, _, log = run_on(SimChip(), tmp_path, stages=(5,))
+    assert ok, log
+
+
 def test_chip_telemetry_is_checked_against_the_certificates(bundles, tmp_path):
     small = subset(bundles, tmp_path, ["uart_tx.json"])
     proof = tmp_path / "proof.json"

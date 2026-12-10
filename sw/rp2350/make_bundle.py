@@ -44,6 +44,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "sw"))
 
+from bringup import F_CLK, STEADY_GUARD_US  # noqa: E402
 from escasm import assemble, assemble_file  # noqa: E402
 from escert import certify  # noqa: E402
 from escmodels import Board, UartRx  # noqa: E402
@@ -223,10 +224,14 @@ def predict(image) -> dict:
         m.xs = [(t, x) for t, x in m.xs if t >= m.now - 3 * MAX_PERIOD]
         L = _period(m, history)
         if L is not None:
+            parked = _parked_until(m, L)
+            # Stage 5 waits past t0 before sampling. Continue the model if that
+            # delay alone outlasts this period of steady behaviour, as in SD start-up.
+            if parked is not None and parked <= STEADY_GUARD_US * F_CLK // 1_000_000:
+                continue
             t0, dg0 = m.now, m.dg
             folds = [x for t, x in m.xs if t >= t0 - L]       # one period, in order
             snap = snapshot(m)
-            parked = _parked_until(m, L)
             # The state after each fold of the next period: a program that polls in a loop
             # of several instructions (the capture-unit readers) stops at any point of it,
             # and the orbit index says which. Kept only where it varies. The bench reads the
