@@ -377,9 +377,10 @@ fails on the old code.
 **Outside judges.** For every program whose protocol someone else's software can read,
 that software reads the pins of its simulated run and must decode what the test asked for:
 sigrok's decoders, the IRMP infrared library, Wireshark's dissectors, the rtl_433 receiver
-and rc-switch's receiver code. They agree with all 79 of the 91 programs they can read (the other twelve have no outside decoder, nothing for one to read, or, for `ws2812_lu`, a decoder stricter than the datasheet). The
-puzzle chip ([firmware 91](26-PUZZLE-CHIP.md)), an emulation of a chip known only from its layout, has judges of
-its own: the gate netlist recovered from that layout and the puzzle's own waveform. Each judge has a
+and rc-switch's receiver code. The decoders agree on 79 of the 91 programs in v3.4.
+The [verification chapter](04-VERIFICATION.md#outside-judges) lists the other twelve.
+The puzzle chip ([firmware 91](26-PUZZLE-CHIP.md)) has judges of its own: the gate
+netlist recovered from its layout and the puzzle's own waveform. Each judge has a
 control: the same recording with one pulse inverted must fail it. The same runs are
 repeated with every pin delayed by up to three ticks each way, 60 ns at 50 MHz, a margin
 meant to cover the pads and the board, whose delay on this process has not been

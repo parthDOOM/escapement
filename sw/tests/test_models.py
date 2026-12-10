@@ -1601,3 +1601,25 @@ def test_dht22_power_up_and_read_interval_use_first_edges():
     sensor = Dht22(tick_ns=1000, startup_s=0, min_interval_s=0.010)
     _run(sensor, 19000, low=[(2000, 3000), (11750, 13750)])
     assert any("apart" in error for error in sensor.errors())
+
+
+@pytest.mark.parametrize("last_high,valid", [(1, False), (13, True)])
+def test_eeprom93_checks_final_clk_and_di_timing_on_deselect(last_high, valid):
+    from escmodels import Board, Eeprom93
+
+    sensor = Eeprom93(tick_ns=20)
+    board = Board(sensor)
+    bits = [1, 0, 0, 1, 1, 0, 0, 0, 1]  # EWEN with a 1 in the last don't-care position.
+    levels = [0] * 40
+    for i, bit in enumerate(bits):
+        selected = 1 | (bit << 2)
+        high = last_high if i == len(bits) - 1 else 25
+        levels.extend([selected] * 25 + [selected | 2] * high)
+    levels.extend([0] * 40)  # Drop CS, CLK and DI together.
+    for tick, level in enumerate(levels):
+        board(tick, level, 7)
+    if valid:
+        assert not sensor.errors()
+    else:
+        assert any("A2 TCKH" in error for error in sensor.errors())
+        assert any("A8 TDIH" in error for error in sensor.errors())

@@ -343,8 +343,9 @@ the end of cycle $t+3$, before the context's next fetch.}
 \end{figure}
 
 \textbf{Pair mode and pages.} Some protocols want more throughput from one program. When
-a context's partner (context $k \oplus 2$) is switched off, pair mode lets the context
-use both slots and issue every two ticks. Two slots apart there is still no hazard: an
+a context's partner (context $k \oplus 2$, where $\oplus$ is bitwise XOR) is switched off,
+pair mode lets the context use both slots and issue every two ticks. Two slots apart there
+is still no hazard: an
 instruction reaches X a cycle after the one before it has committed, whereas issuing in
 every cycle would put the commit logic, the slowest path, in front of X's own compares.
 The context's next fetch is made while the instruction before it is in X. That
@@ -760,12 +761,12 @@ analysis is sound. The certificate reports MAY DROP when admission of a SEND can
 proved. The two Ethernet transmitters have proved leads of 13 ticks for frames and 48 for
 link pulses. Every USB keyboard reply is proved on time when the line unit is ready. If
 the unit is still busy with an unwaited packet, the reply may be dropped. The checker's
-soundness has no formal proof. Planted bugs and
-the leads the chip measures test it without proving it. The held-out round found a gap in
-it, a line-unit configuration it never checked (Section~\ref{sec:apps}), and a review after
-version 3.4, reading its handling of each instruction against the simulator's, found four
-more, each shown by a short program that the old checker certified and the simulator
-refuses or faults; all are fixed, and every shipped program keeps its status and its bound. It analyses each context alone,
+soundness is tested empirically with planted bugs and the leads the chip measures.
+Three rounds found distinct bugs in the checker. The held-out round found one missing line-unit configuration
+check (Section~\ref{sec:apps}). The v3.4 differential campaign found six bugs using generated
+programs (Section~\ref{sec:history}). The review after v3.4 compared the checker against the
+simulator instruction by instruction and found four more. All eleven were fixed. Every
+shipped program kept its status and bound across the last four fixes. The checker analyses each context alone,
 as the barrel allows: a commit moves time by four ticks, or two in pair mode; each wait
 moves it as the specification says, a WAITT to the first slot at or after its deadline and
 a wait for an input or a mailbox word by any amount; and the pins, the tape and the
@@ -814,6 +815,12 @@ specification allows 1; the 1-Wire device missed read slots of the shortest lega
 because it worked out its next bit after the line rose instead of before. Both are
 corrected.
 
+Subsequent specification audits checked models and firmware waveforms against published
+timing limits. The latest set covered low-speed USB, 10BASE-T, USB Power Delivery, MIL-STD-1553B, SD SPI,
+SWIM, BiSS C, JTAG, DCF77, DHT22, 93C46 Microwire, EM4100, SPI NOR flash and AVR ISP.
+The JTAG audit used public TAP descriptions and a device datasheet. The repository's
+\texttt{docs/04-VERIFICATION.md} records the editions, limits, and tests for each audit.
+
 Models written from datasheets can share a misreading with the firmware they test, so
 recordings of real hardware, many of them from the sigrok-dumps collection \cite{sigrok},
 are used as oracles: a USB Power Delivery charger, a DS18B20 temperature sensor, an SD
@@ -832,10 +839,12 @@ For every program whose protocol someone else's software can read, that software
 the pins of the simulated run and must decode what the test asked for: sigrok's decoders
 \cite{sigrok}, the IRMP infrared library \cite{irmp}, Wireshark's dissectors
 \cite{wireshark}, the rtl\_433 receiver \cite{rtl433} and rc-switch's receiver code
-\cite{rcswitch}. They agree with all 79 of the 91 programs they can read (the other twelve
-have no outside decoder, nothing for one to read, or, for one, a decoder stricter than the
-datasheet; the puzzle chip of
-Section~\ref{sec:apps} has judges of its own), and each judge has a control: the same recording with one pulse inverted must fail it. The same runs are repeated with every pin delayed by up to three
+\cite{rcswitch}. These decoders agree on 79 of the 91 programs in the v3.4 corpus.
+The v3.3 runs covered 80 of 90. The WS2812 timing audit retired the decoder for the
+line-unit variant because it rejected legal pulse widths. The puzzle chip added in
+v3.4 has judges of its own (Section~\ref{sec:apps}). Every decoder run has a control:
+the same recording with one pulse
+inverted must fail it. The v3.3 firmware cases were also run with every pin delayed by up to three
 ticks each way, 60\,ns at 50\,MHz, a margin meant to cover the pads and the board, whose
 delay on this process has not been characterised, and every protocol still works.
 
@@ -856,7 +865,7 @@ Netlist vs.\ RTL & Sequentially equivalent (337 output bits) \\
 Lockstep co-simulation & 191 random programs, 100 corner programs, 85 firmware cases: no difference; the instruction checker satisfied on every commit \\
 Timing certificates & 91 of 91 certified; on v3.3, measured lead equals the bound in 64 of 84 contexts, never below \\
 Mutation testing & 1,027 faults: 935 caught, 33 proved harmless, 59 argued, 0 surviving \\
-Outside judges (v3.3) & decoders by others agree with 80 of 91 programs, every one they can read; every control fails \\
+Outside judges (v3.4 corpus) & decoders by others agree on 79 of 91 programs; every control fails \\
 Planted firmware bugs & 840 timing bugs: 203 refuted, 26 not proven, 611 certified, 0 certified that fault \\
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
 Test suites & 2,053 software, 12 chip (RTL and netlist), 9 through the pins \\
@@ -1320,9 +1329,10 @@ decoding a bit to the tape port, the digest and the host interface, was restated
 specification alone and proved against the design. Two of those proofs found bugs: a
 receive that ended just after a word could lose it, and a command refused during live
 reload could still write the rest of its frame. Version 3.4 fixes both; its layout has 61
-more standard cells than version 3.3. The same search found six ways the timing certifier could be
-wrong, now closed, and two shipped programs whose certificates did not cover every
-length they accepted, which now refuse those lengths.
+more standard cells than version 3.3. The v3.4 differential campaign generated
+15{,}174 programs and ran their certified contexts on the simulator. It found six
+certifier soundness bugs, now fixed, and exposed two shipped programs whose certificates
+did not cover every length they accepted. Both programs now refuse those lengths.
 
 % =====================================================================================
 \section{Limits}

@@ -26,7 +26,7 @@ from escert import certify  # noqa: E402
 
 # bench: the mutants it was made for, each (operator, line, the line's source before it)
 MADE_FOR = {
-    "avr_isp_no_target": [("addt", 83, "ADDT  CLK_KHZ // 10"), ("waitt", 219, "WAITT")],
+    "avr_isp_no_target": [("addt", 94, "ADDT  RESET_HI"), ("waitt", 230, "WAITT")],
     "swim_host_nack": [("addt", 235, "ADDT  LONG")],
     "cec_other_address": [("addt", 221, "ADDT  T_SA")],
     "dali_query": [("addt", 213, "ADDT  TE")],

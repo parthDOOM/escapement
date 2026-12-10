@@ -1,4 +1,4 @@
-; SPI NOR flash programmer (Winbond W25Q80DV datasheet, the 25-series instruction set): the
+; SPI NOR flash programmer (Winbond W25Q80DV datasheet, Revision H): the
 ; chip reads, programs and erases a serial flash through its SPI pins. Mode 0, MSB first,
 ; SCK at SCK_KHZ, /CS low for each instruction. Every 4 bytes go as one 32-bit transfer; the
 ; flash's 4 bytes come back in r0.
@@ -11,7 +11,8 @@
 ;   3: Page Program (02h) at address [23:0]: Write Enable (06h), then the next word N (1 to
 ;      64) and N words of data (4 bytes each, from [31:24]); /CS high after the last byte,
 ;      then Read Status Register-1 (05h) until BUSY (bit 0) clears; reply: status (0 done;
-;      1 WEL was not set after Write Enable, nothing sent; 2 still busy after POLLS reads)
+;      1 WEL was not set after Write Enable; 2 BUSY at entry or after POLLS reads).
+;      The command's data words are consumed even when programming is refused.
 ;   4: Sector Erase (20h) of the 4 KB sector holding address [23:0]: as 3, no data
 ;   5: Read Status Register-1; reply: [7:0]
 ; A page holds 256 bytes and the flash wraps a program within its page: the host splits
@@ -103,6 +104,13 @@ prog:
 erase:
     MOVI  r3, 0x2000
 wcmd:                        ; r3[15:8] = the instruction
+    MOVI  r2, 0              ; WEL can remain set while an earlier operation is busy
+    MOVHI r2, 0x0500
+    CALL  csl
+    CALL  x4
+    CALL  csh
+    TSTI  r0, 1
+    JNZ   wbusy
     MOVI  r2, 0
     MOVHI r2, 0x0600         ; Write Enable: 8 bits alone
     CALL  csl
@@ -116,6 +124,10 @@ wcmd:                        ; r3[15:8] = the instruction
     TSTI  r0, 2
     JNZ   wel
     MOVI  r0, 1
+    JMP   wrefused
+wbusy:
+    MOVI  r0, 2
+wrefused:
     PUSH  r0
     CMPI  r3, 0x2000         ; a program's data words are still to come: take them
     JZ    cmd

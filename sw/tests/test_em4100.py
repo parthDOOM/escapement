@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from escasm import assemble
-from escmodels import Board
+from escmodels import Board, HostScript
 from escmodels.em4100 import Em4100Reader, frame, words
 from esciss import Machine
 
@@ -28,7 +28,7 @@ def run(khz, idents, frames_each=3):
     """The tag at `khz` (bit = 64 periods of a 125 kHz field), loaded with each ID in turn."""
     im = assemble(f'.equ em4100_tag.CLK_KHZ, {khz}\n.include "em4100_tag.asm"\n', base_dir=FW)
     bit = khz * 64 // 125
-    rd = Em4100Reader(0, bit / 2)
+    rd = Em4100Reader(0, khz * 32 / 125)
     board = Board(rd)
     m = Machine(im, board=board)
     for ident in idents:
@@ -50,7 +50,7 @@ def test_reader_decodes_the_ids_continuously(khz):
     m, rd, board = run(khz, ids, frames_each=3 if khz == 4000 else 2)
     got = rd.ids()
     assert not rd.bad_runs, rd.bad_runs[:3]
-    # each ID repeats; the first repetition after a change may start mid-frame in the reader
+    # Each ID repeats, and the capture may end part-way through a frame.
     seq = [g for k, g in enumerate(got) if k == 0 or g != got[k - 1]]
     assert seq == ids, [hex(g) for g in got]
     assert all(got.count(i) >= 2 for i in ids)
@@ -66,6 +66,50 @@ def test_edges_on_the_half_bit_grid():
     lv = board.level(0)
     edges = [t for t in range(1, len(lv)) if lv[t] != lv[t - 1]][1:]   # after the first OFF
     assert edges and all((e - edges[0]) % half == 0 for e in edges)
+
+
+def test_partial_update_keeps_the_previous_frame_on_the_grid():
+    old_id, new_id = 0x0123456789, 0xFFFFFFFFFF
+    half = 256  # 1 MHz core, 125 kHz field, 32 RF periods per half-bit.
+    span = 128 * half
+    a, b = words(old_id), words(new_id)
+    host = HostScript([(100, 0, a[0]), (120, 0, a[1]),
+                       (span // 2, 0, b[0]), (3 * span + span // 2, 0, b[1])])
+    rd = Em4100Reader(0, half)
+    board = Board(rd, host)
+    im = assemble('.equ em4100_tag.CLK_KHZ, 1000\n.include "em4100_tag.asm"\n', base_dir=FW)
+    m = Machine(im, board=board)
+    host.machine = m
+    m.run(6 * span + half * 4, stop_when_idle=False)
+    assert not m.ff.valid
+    assert rd.ids() == [old_id] * 4 + [new_id] * 2
+    assert not rd.bad_runs
+    levels = board.level(0)
+    edges = [i for i in range(1, len(levels)) if levels[i] != levels[i - 1]]
+    assert all((tick - edges[0]) % half == 0 for tick in edges)
+
+
+@pytest.mark.parametrize("real,width,valid", [(False, 101, True), (False, 108, False), (True, 10, False)])
+def test_reader_distinguishes_sample_tolerance_from_invalid_runs(real, width, valid):
+    rd = Em4100Reader(0, 100, real_line=real)
+    rd.levels = [1] * 100 + [0] * width + [1] * 100
+    assert rd._halves() == ([0] if valid else [None])
+
+
+@pytest.mark.parametrize("flipped", [None, 13, 59, 63])
+def test_reader_checks_row_column_and_stop_bits(flipped):
+    ident, half = 0x0123456789, 16
+    encoded = frame(ident)
+    if flipped is not None:
+        encoded ^= 1 << (63 - flipped)
+    levels = []
+    for bit in f"{encoded:064b}":
+        first = int(bit == "0")
+        levels.extend([first] * half + [1 - first] * half)
+    rd = Em4100Reader(0, half)
+    rd.levels = [1] * half + levels + [1 - levels[-1]] * half
+    assert rd.ids() == ([ident] if flipped is None else [])
+    assert not rd.bad_runs
 
 
 def test_certificate_matches_telemetry():

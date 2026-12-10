@@ -10,7 +10,8 @@
 ;
 ; Host (POP): the 64 bits as two words, bits 63..32 then 31..0, MSB first (sw/escmodels/
 ; em4100.py builds them from a 40-bit ID). The tag stays OFF until the first pair; a new
-; pair is taken between two repetitions.
+; pair is applied between two repetitions. While either word of an update is missing,
+; the previous frame repeats on its original schedule.
 
 .default CTX, 0
 .default PIN, 0
@@ -35,11 +36,11 @@ main:
     STT   r0, r3, W0
     POP   r0
     STT   r0, r3, W1
-anchor:                      ; a fresh schedule after waiting on the host
     WAITT
     RDTIME r1
     ADDI  r1, 64
     SETT  r1
+    MOVI  r1, 0              ; one when r2 holds the first word of an update
 frame:                       ; the 64 bits, then at once the next repetition
     MOVI  r3, 0
     LDT   r0, r3, W0
@@ -49,12 +50,18 @@ frame:                       ; the 64 bits, then at once the next repetition
     CALL  word
     RXREADY
     JZ    frame
-    POP   r0                 ; a new frame: (RXREADY saw its first word)
-    MOVI  r3, 0
-    STT   r0, r3, W0
+    CMPI  r1, 0
+    JNZ   replace
+    POP   r2                 ; stage the first word, leaving the active frame intact
+    MOVI  r1, 1
+    RXREADY
+    JZ    frame
+replace:
     POP   r0
+    STT   r2, r3, W0
     STT   r0, r3, W1
-    JMP   anchor
+    MOVI  r1, 0
+    JMP   frame
 
 word:                        ; the 32 bits of r0, MSB first
     LDLC  32

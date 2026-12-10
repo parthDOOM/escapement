@@ -1,0 +1,17 @@
+/dev/bus/usb/001/001
+/dev/bus/usb/001/002
+/dev/bus/usb/002/001
+1-0:1.0
+1-1
+1-1:1.0
+1-1:1.1
+2-0:1.0
+usb1
+usb2
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz
+index 0:
+	idcode 0x1281b
+	manufacturer Gowin
+	family GW5A
+	model  GW5A-25
+	irlength 8

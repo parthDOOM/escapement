@@ -1,7 +1,8 @@
 ; Microwire controller for a 93xx46 serial EEPROM (93AA46, 93LC46, 93C46: 1 Kbit, x16 or x8):
 ; read, write, erase, erase all, write all, erase/write enable and disable, with the
 ; Ready/Busy poll after every programming instruction. Held-out round, written 2026-11-24 on
-; v3.1 (cb47436), from Microchip DS21749H (2010), 93AA46A/B/C, 93LC46A/B/C, 93C46A/B/C.
+; v3.1 (cb47436), from Microchip DS21749H. Audited against DS20001749L (July 2022),
+; 93AA46A/B/C, 93LC46A/B/C, 93C46A/B/C.
 ;
 ;   pin CS_PIN (0)    out: CS (chip select, active high)
 ;   pin CLK_PIN (1)   out: CLK (serial clock, idle low)
@@ -13,14 +14,14 @@
 ; part with ORG high: 64 words, 6 address bits), 0 for x8 (an 'A' part, or ORG low: 128 bytes,
 ; 7 address bits).
 ;
-; Timing (Table 1-2, the rows for 2.5 V <= VCC <= 5.5 V, which also hold from 4.5 V): CLK at
+; Timing (Table 1-2, the conservative limits for supplies from 2.5 V): CLK at
 ; SK_KHZ (A1, at most 2 MHz) with high and low times of H ticks each (A2 >= 250 ns, A3 >= 200
 ; ns); CS rises H ticks before the first DI change and 2H - 1 before the first rising edge
 ; (A4 >= 100 ns); DI changes 1 tick after CLK falls, so it is set up H - 1 ticks before the
 ; rising edge and held H + 1 after it (A7, A8 >= 100 ns); CS falls after the last falling
-; edge (A5 >= 0) and stays low at least 2H ticks (A6 >= 250 ns). DO is sampled 2H - 2 ticks
-; after the rising edge that puts the bit out (A9 <= 250 ns), and the Ready/Busy level 2H
-; ticks after CS rises (A11 <= 300 ns).
+; edge (A5 >= 0) and stays low at least 2H ticks (A6 >= 250 ns). DO is sampled in the low
+; half, 2H - 2 ticks after the rising edge that launches the bit (A9 <= 250 ns). The
+; Ready/Busy check starts at least 2H ticks after CS rises (A11 <= 300 ns).
 ;
 ; Instructions (Tables 1-3 and 1-4; section 2): a start bit, two opcode bits, the address
 ; (6 or 7 bits), then for WRITE and WRAL the data (16 or 8 bits). READ: the dummy zero that
@@ -216,11 +217,11 @@ rbits:
     ADDT  2
 rb:
     EMIT  SK, SK, SK            ; T + H: CLK rises: the next data bit comes out
-    ADDT  H - 2
-    SAMPLE DO_PIN, MSB          ; T + 2H - 2
-    ADDT  2
-    EMIT  SK, 0, SK             ; T + 2H
     ADDT  H
+    EMIT  SK, 0, SK             ; T + 2H: CLK falls, DO stays stable
+    ADDT  H - 2
+    SAMPLE DO_PIN, MSB          ; T + 3H - 2: just before the next rising edge
+    ADDT  2
     DJNZ  rb
     RET
 

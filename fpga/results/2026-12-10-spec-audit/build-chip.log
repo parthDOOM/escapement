@@ -1,0 +1,11 @@
+wsl.exe : fpga/escapement_board.v:32: Warning: Yosys has only limited support for tri-state logic at the moment.
+At line:2 char:88
++ ... pec-audit'; wsl.exe -e env WORK=/tmp/esc-tp25k-spec-audit-2026-12-10  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (fpga/escapement... at the moment.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+Warning: Feature 'write_xaiger2' is experimental.
+Warning: Failed to route net 'chip.ui_in[3]' from X0Y4/F5 to X2Y1/D4 using dedicated routing.
+Warning: Failed to route net 'chip.ui_in[3]' from X0Y4/F5 to X3Y2/D5 using dedicated routing.
+Warning: Failed to route net 'chip.rst_n' from X91Y30/F5 to X86Y29/A1 using dedicated routing.

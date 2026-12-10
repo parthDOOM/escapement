@@ -1,10 +1,9 @@
 """EM4100 read-only RFID tag: the 64-bit frame and a reader for the modulator signal.
 
-Written from the EM Microelectronic EM4100 datasheet (2004), not from any firmware: the
-memory array is 9 header bits (1), 10 rows of 4 data bits each with an even row parity bit,
-4 even column parity bits and a stop bit 0, sent MSB of each row first and repeated while
-the tag is powered. Manchester (Fig. 6): a transition in the middle of every bit; with the
-modulator control low meaning ON, a 1 is ON then OFF (low, high), a 0 OFF then ON.
+EM Microelectronic's EM4100 datasheet (2004), page 5 and Figure 6, give 9 header ones,
+10 rows of 4 data bits with an even row parity bit, 4 even column parity bits and a
+stop zero. The array is sent MSB of each row first and repeats continuously while the
+tag has power. The Manchester control is low then high for a 1, high then low for a 0.
 """
 
 from __future__ import annotations
@@ -35,15 +34,14 @@ def words(ident: int) -> tuple[int, int]:
 
 class Em4100Reader(Device):
     """Decodes IDs from the modulator signal on `pin`: the line is split into half bits of
-    `half` ticks (every run of one level must last one or two halves, within +/-10%), half
+    `half` ticks (one or two halves per run, with one input tick of tolerance), half
     pairs are read as Manchester bits at both alignments, and a frame is accepted only with
     its header, every row parity, the column parities and the stop bit right."""
 
     def __init__(self, pin: int, half: float, real_line: bool = False):
-        """real_line: for a recording of a real tag's demodulated signal, a run is one half
-        below 1.5 halves and two below 2.5 (a weakly coupled tag moves its edges by up to a
-        fifth of a half), instead of the +/-10% that judges the chip's own output; every
-        frame still needs its header and every parity."""
+        """real_line: allow wider widths for a demodulated recording. A run of 0.5 to
+        under 1.5 halves counts as one, and 1.5 to under 2.5 counts as two. Both modes
+        require a valid header, parities and stop bit."""
         self.pin, self.half, self.real_line = pin, half, real_line
         self.levels: list[int] = []
         self.bad_runs: list[tuple[int, int]] = []
@@ -54,6 +52,7 @@ class Em4100Reader(Device):
 
     def _halves(self):
         lv, out, t = self.levels, [], 0
+        self.bad_runs.clear()
         runs = []
         while t < len(lv):
             s = t
@@ -61,12 +60,12 @@ class Em4100Reader(Device):
                 t += 1
             runs.append((s, t - s, lv[s]))
         for s, n, v in runs[1:-1]:                      # the first and last runs are cut
-            k = round(n / self.half)
             if self.real_line:
-                k = 1 if 0.5 * self.half <= n < 1.5 * self.half else 2 if n < 2.5 * self.half else 0
-                bad = k == 0
+                k = int(n / self.half + 0.5)
+                bad = k not in (1, 2)
             else:
-                bad = k not in (1, 2) or abs(n - k * self.half) > 0.1 * self.half
+                k = round(n / self.half)
+                bad = k not in (1, 2) or abs(n - k * self.half) > 1 + 1e-9
             if bad:
                 self.bad_runs.append((s, n))
                 out.append(None)

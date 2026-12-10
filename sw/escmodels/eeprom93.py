@@ -1,6 +1,6 @@
 """Microwire serial EEPROM model: 93AA46 / 93LC46 / 93C46 (1 Kbit), as the device on the bus.
 
-Source: Microchip DS21749H (2010), "93AA46A/B/C, 93LC46A/B/C, 93C46A/B/C 1K Microwire
+Source: Microchip DS20001749L (July 2022), "93AA46A/B/C, 93LC46A/B/C, 93C46A/B/C 1-Kbit Microwire
 Compatible Serial EEPROM". The chip under test is the Microwire controller: it drives CS, CLK
 and DI; this model drives DO push-pull or releases it (High-Z, the board's pull-up shows).
 
@@ -25,7 +25,7 @@ starting state (the level step(0) sees is the board's pull-up default, not a tic
 
 Checks (each failure appends to `violations`):
   A1  FCLK   rising CLK to rising CLK while CS high >= 1/FCLK.
-  A2  TCKH   CLK high (rise to fall, CS high) >= TCKH.
+  A2  TCKH   CLK high (rise to fall while selected, including a fall with CS) >= TCKH.
   A3  TCKL   CLK low (fall to rise, CS high) >= TCKL.
   A4  TCSS   CS rise to the first rising CLK edge >= TCSS.
   A5  TCSH   0 ns: CS must not fall while CLK is still high (TCSH runs from the CLK fall,
@@ -83,9 +83,8 @@ early sees the old level):
 
 Self-timed cycle start (2.4, 2.5, 2.8, 2.9):
   AA, LC: the falling edge of CS after a complete ERASE/ERAL/WRITE/WRAL starts the cycle.
-  C:      the rising CLK edge of the last required bit starts it (2.8/2.9 "rising edge of CLK
-          on the last data bit"; 2.4/2.5 say "before the last address/data bit", read here as
-          the edge that clocks that bit in, since the address must be known).
+  C:      the rising CLK edge that samples the last required bit starts it. Figure 2-2
+          starts TWC at the rise that samples A0, and Figure 2-9 shows the same for D0.
   The memory array changes when the cycle starts (3.1: a started cycle completes regardless
   of CS); the part is busy for the cycle time. Defaults: TWC = 6 ms (A12, AA/LC) or 2 ms (A13,
   93C), TEC = 6 ms (A14, ERAL), TWL = 15 ms (A15, WRAL). `twc_us` overrides TWC; `tec_us` and
@@ -271,7 +270,7 @@ class Eeprom93(Device):
         self._lcs, self._lclk, self._ldi = cs, clk, di
         lim = self.lim
         if di != pdi:
-            if pcs and cs and self._samp_rise is not None:
+            if pcs and self._samp_rise is not None:
                 self._short(T, T - self._samp_rise, lim["TDIH"], "A8 TDIH: DI hold after rising CLK")
             self._di_t = T
         if cs != pcs:
@@ -279,13 +278,12 @@ class Eeprom93(Device):
                 self._cs_up(T, clk, di)
             else:
                 self._cs_down(T, clk)
-        if cs and clk != pclk:
-            if clk:
-                self._rise(T, di)
-            else:
-                if self._rise_t is not None:
-                    self._short(T, T - self._rise_t, lim["TCKH"], "A2 TCKH: CLK high")
-                self._fall_t = T
+        if cs and clk and not pclk:
+            self._rise(T, di)
+        elif pclk and not clk and (pcs or cs):
+            if self._rise_t is not None:
+                self._short(T, T - self._rise_t, lim["TCKH"], "A2 TCKH: CLK high")
+            self._fall_t = T
 
     def _cs_up(self, T, clk, di):
         if self._cs_fall_t is not None:

@@ -937,7 +937,7 @@ def _flash_session(name, mem):
     from recording import DATA
     from escmodels.spiflash import SpiFlashW25
     cs, miso, sck, mosi = 0, 1, 2, 3                       # CS#, MISO, SCLK, MOSI
-    fl = SpiFlashW25(sck, mosi, miso, cs, sample_ns(name))
+    fl = SpiFlashW25(sck, mosi, miso, cs, sample_ns(name), check_timing=False)
     fl.mem.update(mem)
     out, cur, prev = [], None, None
     for t, v in read_sr(DATA / name)[0]:

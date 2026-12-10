@@ -1,0 +1,19 @@
+target: chip
+built: 2026-12-03T09:19:26+05:30
+tools: Yosys 0.69+190 (git sha1 0e8336b4e, Release, Clang /usr/bin/clang++ 21.1.8); "nextpnr-himbaechel" -- Next Generation Place and Route (Version nextpnr-0.11.1-47-ge2fe86b3)
+repo: 27b6e493b8f0005d27a9946f399e7649cac9d91f (v34)
+3836e5c9515b53d415b3eec2fd086595bd258d5165cab88d78fcfdaca7cbff5f  src/project.v
+1bde62c3bc51a4122c335ce46246721112882204ba56a5228351e5a8e02d4b0c  src/escapement_host.v
+cfbd55f60a93fb9573fd12ea3eaf18652f71f05fb734578252c87db48a942291  src/escapement_pstore.v
+23fb21f04d98ef04645cfcaae528b1147d41bf8abcba343ebd204a3ded64b808  src/esc_core.v
+b9dcbba3bb9c247fba3016deeaeaaf6a2f54760b512f7f743016f5bcf5ec6ade  src/esc_ctx.v
+040d6d8bf0ba3d91ee051953769510e13febfe1b9909c45aefa56d630fcb64f7  src/esc_cap.v
+7366168c3671196c720cab6978240668663bdb646657cd6d07396c0e9d698039  src/esc_mon.v
+6e0b0117b1d0547c95403427e4ed1602f0fb12e17aad3970bdb4660e99bff5b4  src/esc_line.v
+7d7f38fae27ef075004763a5ca26146eba031af601cb8be81142dd1972ba8721  src/esc_greg.v
+51ba8c4098cc3e6d99ecd97bf2878d15dcabc6fb7df9a18966848892844866ef  src/escapement_art.v
+e9e8c90b838685069a1ed10784c58a82daf80c2362c537231e7100e7852deb8a  fpga/escapement_sram_fpga.v
+8b2bc7b423c98980c83efea7255a28377a1b15bba9a18f6721d230a1dcda659d  fpga/escapement_board.v
+timing: clock skew 0.000 ns; 0 hold flags, all on block RAM address pins; Max frequency for clock 'chip.clk': 51.03 MHz (PASS at 25.00 MHz)
+a855e31d3791903e1b9b62638055ab9aa8dbd8f92ca20ee182dc8918a68fe9d7  chip.cst
+fb1d4f119f60e974decd342877d6cf9b10bb3552ffdd79c1eab6c800411a6346  chip.fs

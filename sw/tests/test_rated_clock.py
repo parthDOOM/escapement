@@ -538,7 +538,7 @@ def _rated_lin_resp(khz):
 def _rated_em4100(khz):
     """The EM4100 tag: one whole 64-bit repetition of ID 0x0123456789, read back."""
     from escmodels.em4100 import Em4100Reader, words
-    rd = Em4100Reader(0, khz * 64 // 125 / 2)
+    rd = Em4100Reader(0, khz * 32 / 125)
     w0, w1 = words(0x0123456789)
 
     def check(board, h):

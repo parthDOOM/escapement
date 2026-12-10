@@ -1,0 +1,13 @@
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz
+Parse file Parse fpga/tangprimer25k/build/pinid/pinid.fs:
+Done
+DONE
+Erase SRAM Load SRAM
+Load SRAM: [=======================                           ] 44.16%
+
+Load SRAM: [================================================= ] 97.16%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE

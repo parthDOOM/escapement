@@ -954,7 +954,7 @@ def case_lin_resp():
 def case_em4100():
     """The EM4100 tag at 4 MHz: one whole repetition of ID 0x0123456789 read back."""
     from escmodels.em4100 import Em4100Reader, words
-    rd = Em4100Reader(0, 4000 * 64 // 125 / 2)
+    rd = Em4100Reader(0, 4000 * 32 / 125)
     w0, w1 = words(0x0123456789)
     host = HostScript([(100, 0, w0), (110, 0, w1)], drain=[0], poll=500)
 

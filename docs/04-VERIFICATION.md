@@ -43,10 +43,9 @@ gives version 3.4's (run 47017327949); the planted firmware bugs and the planted
 give the newest runs: the firmware bugs master's on `8050ba3` (run 47673737354), after the
 puzzle chip's timing fix, and the proof bugs master's on `1991c4b` (run 47551135011), both of
 which build the same netlist; the
-outside judges and the pad audit give the final runs on version 3.3 (commit `798c8b7`), and
-the held-out round was run on version 3.1, as the rows below say. The software test count is
-the newest run, master's on `d43659d` (run 47185523250: 1,928 passed, 5 skipped), which has
-the 52 tests added after `27b6e49` and builds the same netlist. The final runs at a glance:
+pad audit gives the baseline runs on version 3.3 (commit `798c8b7`), and the held-out
+round was run on version 3.1. The table uses master's software test count
+from run 47673737362, before the specification audits. The results at a glance:
 
 | Check | Result |
 | --- | --- |
@@ -56,7 +55,7 @@ the 52 tests added after `27b6e49` and builds the same netlist. The final runs a
 | Lockstep co-simulation | 191 random programs, 100 corner programs and 85 firmware cases: no difference, and the instruction checker satisfied on every commit (on both builds of the RTL, the behavioural RTL and the standard-cell build, in CI on master's `8050ba3`, run 47673737362, with the puzzle chip's timing fix) |
 | Timing certificates | 91 of 91 programs certified, 105 checked lines and none possible, unknown or refused; on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
 | Mutation testing | 1,027 planted RTL faults: 935 caught, 33 proved harmless, 59 excluded with an argument, none surviving (run 47017327949, less 47 edits to proof-only code it also ran; version 3.3: 1,018, 925, 33 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
-| Outside judges (3.3) | decoders written by other people agree with all 79 of the 91 programs they can read (the other twelve have no outside decoder, nothing for one to read, or, for `ws2812_lu`, a decoder stricter than the datasheet); the puzzle chip's own waveform and the netlist recovered from its layout agree with its emulation ([the puzzle chip](26-PUZZLE-CHIP.md)); every control fails |
+| Outside judges (v3.4 corpus) | decoders written by other people agree on 79 of 91 programs, and every control fails. The puzzle chip's own waveform and the netlist recovered from its layout agree with its emulation ([the puzzle chip](26-PUZZLE-CHIP.md)) |
 | Planted firmware bugs | 840 timing bugs in 88 programs, two of them also as a build of their own: 203 refuted with a reproducer, 26 not proven, 611 certified, none certified that can fault (run 47673737354, with firmware 91 after its timing fix; version 3.4's run: 824, 196, 26 and 602; version 3.3: 823, 196, 23 and 604) |
 | Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
 | Pads and board (3.3) | every firmware case still passes with its pins up to three ticks slower each way |
@@ -3130,6 +3129,159 @@ negative temperature readings and rejects the flipped-pulse control. The simulat
 bench checks the start pulse and no-response result. The audit covers the digital
 exchange through the final release.
 
+**93C46 Microwire** (`escmodels.eeprom93`, the EEPROM that judges `microwire_93c46`).
+The held-out round used Microchip DS21749H. The current product page links DS20001749L
+(July 2022). Table 1-2 and Figure 1-1 give a 2 MHz ceiling for the ordinary rows from
+2.5 V, 250 ns high and 200 ns low minimums, 100 ns DI setup and hold, and 250 ns of
+CS low between instructions. Table 1-2 gives up to 250 ns for DO after rising CLK
+and 300 ns for status after CS rises in the 2.5 V to below 4.5 V range. It also gives
+separate limits for other supply bands and the ORG-pin parts.
+
+The old model skipped the final clock-high and DI hold checks when the corresponding
+pins fell with CS. The model now rejects a 20 ns final high and 20 ns hold, while
+accepting a simultaneous CLK and CS fall after a legal 260 ns high. Figure 1-1 and
+Table 1-2 allow zero hold between falling CLK and falling CS.
+
+**The fastest builds could silently read the previous bit.** With a 50 MHz core, a
+16-tick half-period and the 2.5 V model, the old sampling point could return `0x552A`
+after writing `0xAA55`. The firmware now schedules its sample 600 ns after rising CLK
+at that clock, during the low half and before the next rising edge. Both x8 and x16
+reads pass at 2.5 and 5 V with up to three ticks of pad delay each way at this corner.
+
+Figures 2-1, 2-2, 2-8 and 2-9 locate programming start at falling CS for 93AA and
+93LC parts, and at the last rising CLK for 93C parts. A queued read waits through
+the 6 ms AA write, 2 ms C write, 6 ms erase-all and 15 ms write-all maxima. Erase-all
+and write-all use the datasheet's 4.5 V minimum. The host issues a separate command
+per word. Sequential reads are exercised in the EEPROM model. The programming reply
+reports the DO ready level, including when write protection prevents programming.
+
+Both organizations fit in 133 words and are CHECKED at the tested clocks from 16 to
+50 MHz, with lead 28 in the stock build. The stock case and both fastest cases match
+RTL. The stock pad run, simulated bench and sigrok decoders pass. The latter reject
+their flipped-pulse control. This checks the digital bus with distinct DI and DO pins.
+
+**EM4100** (`escmodels.em4100`, the reader that judges `em4100_tag`). The 2004
+EM4100 datasheet gives the A6 option's 64 RF periods per bit and Figure 6 gives its
+Manchester polarity. The modulator control is low then high for one, and high then
+low for zero. The 64-bit frame has nine header ones, ten four-bit rows with even
+row parity, four even column parity bits and a stop zero. A powered tag repeats the
+frame continuously. EM Microelectronic lists the EM4100 as obsolete in AN428. The
+EM4200 datasheet v3.2 documents the compatible Manchester 64 format.
+
+**A partial host update could stop the stream.** The old firmware waited at the
+frame boundary if the first replacement word arrived alone. In a split-update test
+at 1 MHz, the modulator control stayed low for 82.316 ms. The tag now stages the
+first word while repeating the current frame and installs the pair on a frame
+boundary. The same test sends four old frames and two new ones with every edge on
+the half-bit grid. Its longest complete run is 512 us at a 125 kHz reference.
+
+The digital judge now allows one input tick of timing error. At a nominal half-bit
+of 100 ticks, a 101-tick run passes and a 108-tick run fails. The off-air judge still
+uses a wider window and treats a run shorter than a quarter of a bit as invalid. Tests
+check a hand-built frame and reject separately corrupted row parity, column parity
+and stop bits. The off-air judge decodes all eleven existing captures.
+
+The 46-word firmware is CHECKED with lead 9 at the tested clocks. The standard case
+and the split update match RTL. The standard case passes with up to three ticks of
+pad delay each way, and sigrok decodes the waveform and rejects its flipped-pulse
+control. The simulated Stage 5 bundle matches its digest and lead certificate.
+The audit covers the RF/64 logic-level envelope from the configured clock,
+with the period quantized to whole ticks.
+The coil, field recovery and other coding options are outside that scope.
+
+**SPI flash** (`escmodels.spiflash`, the W25Q80DV model that judges `spi_flash`).
+The audit uses Winbond's W25Q80DV/DL Revision H (2 October 2015). Section 9.6 gives
+the DV part a 50 MHz ceiling and 6 ns minimum high and low phases for Read Data
+(03h). The other implemented opcodes use the 104 MHz and 4 ns limits. Section 9.6
+also gives 50 ns minimum deselect time, 2 ns DI setup, 3 ns hold, and up to 6 ns
+from falling CLK to valid DO. The model uses the shared W25Q80DV pin checker and
+applies the 03h profile to the opcode as well as the address and data. In the
+62.5 MHz opcode control, Read Data fails and Read Status Register passes.
+
+The model now refreshes each status byte while CS stays low, so a single status
+read can observe BUSY and WEL clear. An opcode decoded while busy stays ignored
+even if programming ends before CS rises. Read Data streams from the array, and a
+515-byte test reads through the end of the array and over the old 512-byte limit.
+Page Program writes the last byte loaded for each page-buffer slot when the host
+sends more than 256 bytes, as section 8.5.13 specifies. It then programs those
+bytes into the existing flash contents. The Macronix flashrom captures check the
+common transaction behavior. Synthetic Winbond waveforms check the AC limits.
+
+**The programmer could report a false success after a timeout.** In the control,
+a second write began while the first was still busy and WEL was still set. The
+second Page Program was ignored, but the firmware reported success when the first
+one finished. The programmer now checks BUSY before sending Write Enable for either
+program or erase. It returns status 2 and consumes the programming payload when
+busy. The control now reports two BUSY results and issues only one Page Program.
+The default poll budget covers the 3 ms Page Program and 300 ms Sector Erase limits,
+both exercised in simulation. After a timeout, the host can query status before
+issuing a read.
+
+At a 50 MHz core clock and an 18-tick SCK half-period, the measured minimum SCK high
+and low phases are 360 ns each. The minimum DI setup and hold are 340 and 380 ns,
+and CS remains high for at least 1280 ns between instructions. The 156-word image
+is CHECKED with lead 28 at its stock clock. Both RTL cases, stock pad delay through
+three ticks each way, the simulated Stage 5 bundle and sigrok with its negative
+control pass. The programmer uses SPI mode 0 on a powered-up part with host-managed
+page boundaries. The model also exercises mode 3.
+
+**AVR ISP** (`escmodels.avr`, the ATmega328P that judges `avr_isp`). The audit uses
+Microchip DS40002061B (August 2020), section 28.8. The programmer waits at least
+20 ms before starting Programming Enable, checks the `53h` echo in the third byte,
+and sends all four bytes on each attempt. Section 28.8 calls for a positive RESET
+pulse of at least two target cycles when resynchronizing. It requires SCK high and
+low to exceed two target cycles below 12 MHz, and to last at least three cycles at
+12 MHz and above. Table 29-13 gives 10 ns of MOSI setup and one target cycle of hold.
+
+**Re-entry sent the first enable command with RESET high.** The old program clocked
+32 edges while the target was out of programming mode, then recovered on a retry.
+It now asserts RESET before each entry wait and holds RESET high for at least 100 us
+on leave, including when the next entry is already queued. The same enter, leave,
+enter control completes both entries by 46 ms without clocking SCK with RESET high.
+The assembler checks the chosen SCK against the configured target clock. The stock
+1 MHz target sees 4 us SCK phases.
+
+The model measures the 20 ms wait from the first SCK edge of Programming Enable.
+It rejects an enable that begins early and ends after the deadline, a short RESET
+pulse, and 150 ns SCK phases at a 16 MHz target. The 188 ns control passes. The model
+also checks MOSI setup and hold, requires the low byte before the high byte of each
+page-buffer word, and flags and ignores a new frame started while a page write is
+busy. Table 28-18 gives a 4.5 ms wait for a flash page and 9 ms for chip erase.
+
+The 167-word firmware is CHECKED at the tested clocks, with lead 21 at 25 MHz. The
+stock exchange and queued re-entry match RTL. The full 64-word write and readback,
+timeout, sigrok control, pad delays and simulated Stage 5 cover the digital ISP
+session. The target clock and power supply are assumed valid. The firmware's page
+programmer uses word addresses and the ATmega328P's 64-word pages.
+
+**Models outside this specification audit.** For `sbus`, the model uses open
+implementations of Futaba's proprietary interface. For `snes`, the timing comes from
+the CD4021B datasheet and the behaviour from Nintendo's patent and development manual.
+`oregon` uses a reverse-engineered Oregon Scientific v2.1 description, `dshot` uses
+the community DShot handbook, and `xy2` uses SCANLAB and Raylase interface notes.
+Those sources describe implementations and observed behaviour, so the audit leaves
+interface-level conformance open. `stepper` checks the A4988's STEP and DIR limits
+and the motion ramp, and `pwm_audio` checks the project's own sample and carrier
+schedule. Both have timing tied to the chosen device or program. A second timing
+review was a lower priority for `morse`, whose listener already checks ITU-R
+M.1677-1's dot and spacing ratios, and for `ws2801`, `max7219`,
+and `nrf24`, whose models already cover the device-specific clocked interfaces from
+the Worldsemi and Maxim datasheets and Nordic's nRF24L01+ Product Specification.
+The pass left comparisons against the sold standards open for `sent` (NXP and
+Microchip notes for SAE J2716), `spdif` (EBU Tech 3250 for digital framing, with
+IEC 60958-3 deferred), `flexray` (the consortium protocol specification, with
+ISO 17458-2 deferred), `j1850` (Motorola/Freescale and TI VPW notes for SAE J1850),
+`mbus` (the M-Bus Usergroup's Rev. 4.8 guide, with EN 13757 deferred), and
+`wiegand` (vendor timing limits from SIA AC-01). `qi` models the v1.3 Baseline
+Protocol. WPC reserves v2.3 for members, and the public 2.x editions were outside
+this pass. `nec` uses Vishay and
+SB-Projects, and `ir` collects individual formats from vendor and community
+descriptions alongside NMRA DCC. Those formats have separate references, so the
+coverage table reports the evidence by format. [IEC 60958-3](https://webstore.iec.ch/en/publication/62827),
+[ISO 17458-2](https://www.iso.org/standard/59806.html),
+[SIA AC-01](https://www.securityindustry.org/industry-standards/sia-ac-01-1996-10/),
+[WPC Qi specifications](https://www.wirelesspowerconsortium.com/knowledge-base/qi-specification/).
+
 ## Protocol coverage
 
 Each program runs against an independent bus model in `sw/escmodels` on the simulator
@@ -3192,15 +3344,15 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | Sony SIRC, RC5, JVC and EV1527 remotes, NMRA DCC and Wiegand 26 output, from timing tables ([Protocols as data](18-PROTOCOLS-AS-DATA.md)) | `sirc_tx`, `rc5_tx`, `jvc_tx`, `ev1527_tx`, `dcc_tx`, `wiegand_tx` | A receiver model for each; lockstep |
 | Philips RC-6 mode 0 infrared from a timing table | `rc6_tx` | RC-6 receiver model and sigrok's `ir_rc6` decoder; lockstep at 8 MHz |
 | LIN 2.x responder: break and sync, identifier parity, published IDs answered with the enhanced or classic checksum computed on the chip | `lin_resp` | Commander and frame receiver models (LIN 2.x worked values, a 10-bit break and a bad parity not answered, a commander 2% fast or slow, the response space and its rate within a responder's 1.5%, headers at LIN 2.2A's longest, a break where the identifier is expected, and the sample window at the 1.335 MHz floor) and sigrok's `lin` decoder |
-| EM4100 RFID tag: Manchester at RF/64, header, row and column parity | `em4100_tag` | Reader model and a frame worked by hand from the datasheet; every edge on the half-bit grid; sigrok's `em4100` decoder |
+| EM4100 logic-level Manchester waveform at RF/64 | `em4100_tag` | EM4100 Figure 6 and EM4200's compatible mode. Tests cover the header, row and column parity, stop bit and uninterrupted repetition during a split host update. Sigrok's `em4100` decoder and eleven off-air captures check decoding |
 | Wiegand panel receiver, up to 64 bits | `wiegand_rx` | Reader model at the interface's limits (20 and 100 µs pulses, 200 µs and 20 ms intervals), a stuck line flagged, and the chip's own `wiegand_tx` on another context |
 | USB Power Delivery transmitter: BMC, 4b5b, the CRC-32 computed on the chip | `usbpd_tx` | USB PD 3.3 v1.0 chapter 5. The digital CC judge checks rate and drift, preamble polarity, both EOP tails, drive and release, and the 25 µs minimum frame gap. Zlib checks the CRC and sigrok decodes the packets independently |
 | DCF77 ordinary-minute time code | `dcf77_tx` | PTB time code and Figure 5. Checks 100/200 ms marks, one-second cadence, the omitted second 59, fixed bits, BCD, zone bits and parity. Firmware computes parity and repeats a missing frame with an IRQ. Sigrok and two off-air recordings check decoding |
 | SD card host in SPI mode: CMD0, CMD8, CMD59, ACMD41, CMD58, CMD17, CRC7 and CRC-16 on the chip | `sd_spi` | SD Part 1 v9.10 and SanDisk's SPI timing table. Initial clocks, rate through readiness, eight fill bytes before R1, slow initialization, delayed and corrupted data blocks, and sigrok's `sdcard_spi` decoder |
 | 1-Wire device in the DS18B20 role: presence, Read, Match, Skip and Search ROM, scratchpad, both CRC-8s on the chip | `onewire_dev` | Bus master model at AN126 timing and at the device's limits, with AN187's search; sigrok's `onewire_link` and `onewire_network` decoders |
-| AVR in-system programmer (ATmega328P serial downloading) | `avr_isp` | ATmega328P model written from the datasheet (Programming Enable echo, a target out of step, page load, write, BUSY poll) and sigrok's `avr_isp` decoder |
-| Qi power receiver communications (Baseline Protocol): differential bi-phase, SIG, ID, CFG, CE, RP8, EPT | `qi_rx` | Power Transmitter model written from the specification: every bit, parity and checksum, tWake, tStart, CE interval, the spacing after a CE, loss of the Power Signal; sigrok's `qi` decoder |
-| SPI NOR flash programmer: JEDEC ID, Read Data, Page Program, Sector Erase, Write Enable checked, BUSY polled | `spi_flash` | W25Q80DV model written from its datasheet (WEL, page wrap, /CS on a byte boundary, nothing while BUSY), checked against a real flash under flashrom, and sigrok's `spiflash` decoder |
+| AVR in-system programmer (ATmega328P serial downloading) | `avr_isp` | Microchip DS40002061B section 28.8 and Table 29-13. Checks RESET, the enable wait and echo, clock and MOSI timing, low/high page loads, RDY/BSY polling and re-entry. Sigrok's `avr_isp` checks the exchange |
+| Qi power receiver communications (Baseline Protocol): differential bi-phase, SIG, ID, CFG, CE, RP8, EPT | `qi_rx` | Power Transmitter model written from Qi v1.3: every bit, parity and checksum, tWake, tStart, CE interval, the spacing after a CE, loss of the Power Signal; sigrok's `qi` decoder |
+| SPI NOR flash programmer: JEDEC ID, Read Data, Page Program and Sector Erase | `spi_flash` | W25Q80DV Revision H sections 8.5 and 9.6. Checks per-opcode timing, continuous reads and status, page-buffer wrap, and write refusal after a BUSY timeout. Flashrom replay and sigrok check command behavior |
 | MAX7219 LED display driver, chains of up to 8, numbers divided into decimal on the chip | `max7219` | MAX7219 chain model written from the datasheet (packet alignment, tCH, tCL, tCP, tDS, tCSW, tLDCK, code B) and sigrok's `max7219` decoder |
 | Stepper motion: STEP and DIR with a linear speed ramp (AVR446) computed on the chip | `stepper` | Step/direction model with the A4988's logic timing; the ramp checked against physics (the acceleration from v² = 2As, to 2%); sigrok's `stepper_motor` decoder |
 | nRF24L01+ transmitter (Enhanced ShockBurst: auto-acknowledge, retransmits, MAX_RT) | `nrf24_tx` | Radio model written from the Product Specification (SPI commands, registers, Thce, Tpd2stby, Tpece2csn, time on air, ARD and ARC) and sigrok's `nrf24l01` decoder |
@@ -3208,13 +3360,13 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | Samsung32, Sharp and Panasonic (Kaseikyo) infrared from timing tables; Sharp's frame and its inverted partner 40 ms later; Panasonic's vendor code and its parity nibble written in the table, the host word holding the rest | `samsung_tx`, `sharp_tx`, `panasonic_tx` | A receiver model for each, written from the datasheet or the IRMP and IRremote figures: carrier, every burst and space, the data byte's complement, Sharp's pair, both Kaseikyo parities; a planted wrong vendor bit seen; IRMP; lockstep at 2 MHz |
 | WS2801 LED chain, clock and data, from a timing table | `ws2801_tx` | Chain model: every bit sampled on CKI's rising edge, 24 bits an LED, the 500 µs latch; at 25, 33 and 50 MHz; sigrok's `spi` and `rgb_led_spi` |
 | XY2-100 galvo scanner: clock and sync, the X and Y streams and a frame builder in four contexts, parity on the chip | `xy2_100` | Scanner model from the protocol's timing: every 20-bit frame of both axes and its parity; a host figure with every parity; planted parity and late-data bugs caught; sigrok's `xy2-100`; at every clock from 40 to 50 MHz in 2 MHz steps |
-| SAE J1850 VPW (the GM OBD-II bus): pulse widths, start and end of frame, the CRC-8 computed on the chip from a nibble table | `j1850_vpw` | Receiver model from SAE J1850: every pulse's width and polarity, SOF, EOD, the 11-byte limit, the full interframe space before a waiting frame, the CRC against the catalogue's CRC-8/SAE-J1850; planted CRC, pulse and spacing bugs caught; sigrok's `sae_j1850_vpw`; lockstep at 4 MHz |
+| SAE J1850 VPW (the GM OBD-II bus): pulse widths, start and end of frame, the CRC-8 computed on the chip from a nibble table | `j1850_vpw` | Receiver model from Motorola/Freescale and TI VPW application notes: every pulse's width and polarity, SOF, EOD, the 11-byte limit, the full interframe space before a waiting frame, the CRC against the catalogue's CRC-8/SAE-J1850; planted CRC, pulse and spacing bugs caught; sigrok's `sae_j1850_vpw`; lockstep at 4 MHz |
 | Oregon Scientific v2.1 sensor (THGR122NX): Manchester with doubled bits, the reading in BCD, the checksum computed on the chip, the message sent twice | `oregon_tx` | Weather-station model: preamble, sync, every doubled bit, the checksum, negative temperatures and low battery; planted checksum and doubling bugs caught; rtl_433 and sigrok's `ook_oregon`; lockstep at 200 kHz |
 | FlexRay static frame at 2.5 Mbit/s: TSS, FSS, a BSS before every byte, header CRC-11 and frame CRC-24 computed on the chip | `flexray_tx` | Receiver model with the specification's bit strobing: both CRCs (checked against the specification's examples), the sync and startup indicators, payload lengths; planted CRC, FSS and BSS bugs caught; sigrok's `flexray`; at every clock from 25 to 50 MHz in 2.5 MHz steps |
 | STM8 SWIM host: entry, synchronisation, SWIM_CSR write and reads of up to eight bytes | `swim_host` | ST UM0470 rev. 4, sections 3.2–3.6. Checks the 16 µs entry low, both pulse rates, sync width and the 300 ns quiet time. Tests cover immediate ACK and data handoff, parity and missing targets. Sigrok's `swim` checks entry and the byte transcript |
 | MIL-STD-1553B remote terminal (held-out round): Manchester II at 1 Mbit/s, receive and transmit of 1 to 32 words, broadcast and selected mode replies | `mil1553_rt` | Revision B clauses 4.3.3–4.5.2. The controller model checks crossings, parity, status fields and the 4–12 µs response window. The 4 µs command gap is tested after silent receive paths at 40–50 MHz in 2 MHz steps |
 | S/PDIF transmitter (held-out round): biphase mark on the line unit, preambles, validity, channel status with its CRCC | `spdif_tx` | Receiver model from EBU Tech 3250 (preambles, parity, the block of 192 frames, validity on underrun); sigrok's `spdif` |
-| Microwire EEPROM master for the 93C46 (held-out round): READ, WRITE, ERASE, ERAL, WRAL, EWEN and EWDS, the busy poll | `microwire_93c46` | 93C46 model from Microchip's DS21749 (setup, hold and clock times, write protection, x16 and x8); sigrok's `microwire` and `eeprom93xx` |
+| 93xx46 Microwire EEPROM host, x8 and x16 | `microwire_93c46` | Microchip DS20001749L Table 1-2. Tests cover READ, WRITE, ERASE, ERAL, WRAL, EWEN and EWDS, clock and DI timing at deselection, data sampling at the 16-tick half-period and the busy poll. Sigrok's `microwire` and `eeprom93xx` check the transcript |
 | DHT22 (AM2302) sensor host | `dht22` | Aosong V1.0 Table 7. Tests cover the start and retry spacing, 10–200 µs response delay, 40 data bits, checksum and final release at minimum, typical, maximum and random timing. Sigrok's `am230x` checks decoded readings |
 | BiSS C encoder master, point to point (held-out round): INIT, process data, CDS, CRC-6 and timeouts | `biss_c` | BiSS C rev. D2 and AN3 rev. E3. Tests cover INIT and error recovery, 80 kHz clock floor, stable line delays up to 40 µs, both timeout types and 1–31 data bits. The fixed sample phase has the measured jitter limit described above |
 | PS/2 host on the keyboard port (held-out round): request to send, both directions, parity, the slow host holding CLK low | `ps2_host` | Keyboard model from IBM's PS/2 references, 84F9735 and the 101/102-key keyboard's of October 1990 (T1 to T9 at minimum, typical, maximum and random timing; Echo, Reset, Read ID, Set indicators; a keyboard that looks for a request only every 10 ms and answers 20 ms later); sigrok's `ps2` |
@@ -3437,8 +3589,10 @@ little, and both now compare more: the 1-Wire judge read only the network layer'
 so it now also compares every bit the master read, and the MAX7219 judge skipped the seven
 blanked digits of the set-up.
 
-In the final run all 62 judges in `judges.py` and all 20 in `test_sigrok_judge.py` agree,
-and all 82 controls fail. Together they judge 79 of the 91 programs. The other twelve:
+All 62 judges in `judges.py` and all 20 in `test_sigrok_judge.py` agree, and all 82 controls
+fail. Together they cover 79 programs in the v3.4 corpus of 91. The v3.3 baseline
+(`798c8b7`) covered 80 of 90. The WS2812 timing audit removed one decoder, for
+`ws2812_lu`, and v3.4 added the puzzle chip with its own judges. The other twelve:
 
 - The puzzle chip (`puzzle_chip`): no decoder knows its protocol, which existed only in a
   chip's layout. It has judges of its own, from other people too: the puzzle's waveform,

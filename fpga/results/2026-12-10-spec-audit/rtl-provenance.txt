@@ -1,0 +1,14 @@
+11 active FPGA Verilog inputs match 27b6e49 after preprocessing with ESC_NO_CG and SYNTHESIS and removing comments.
+Tang Primer constraints match byte for byte.
+src/project.v
+src/escapement_host.v
+src/escapement_pstore.v
+src/esc_core.v
+src/esc_ctx.v
+src/esc_cap.v
+src/esc_mon.v
+src/esc_line.v
+src/esc_greg.v
+fpga/escapement_sram_fpga.v
+fpga/escapement_board.v
+91 library programs reassembled to the staged words and tape. All staged files match inputs.sha256.

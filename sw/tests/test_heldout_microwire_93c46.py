@@ -1,6 +1,6 @@
 """Microwire controller for a 93xx46 EEPROM (firmware/microwire_93c46.asm, held-out round)
 against the EEPROM model escmodels.eeprom93.Eeprom93, written apart from the firmware from
-Microchip DS21749H alone. The model checks the controller's timing (Table 1-2, A1-A8), the
+Microchip's datasheet alone. The model checks the controller's timing (DS20001749L Table 1-2), the
 instruction framing, instructions sent while the part is busy and DO contention, and
 models DO (TPD, TCZ, TSV at their maxima) and the self-timed cycle. What the memory should
 hold is decided here."""
@@ -35,13 +35,13 @@ def image(khz=25000, org16=1, sk=None, tout_ms=None, patch=()):
 
 
 def session(cmds, khz=25000, org16=1, sk=None, twc_us=50, tout_ms=None, patch=(), init=None,
-            grade="LC", gap_us=None, board_out=False):
+            grade="LC", gap_us=None, board_out=False, vcc=5.0):
     """Push the host commands one at a time, each after the reply to the one before could
     have come (programming waits up to twc_us). Returns the model, machine and replies."""
     gap = gap_us if gap_us is not None else 200 + 2 * twc_us
     pushes = [(100 + i * gap * khz // 1000, 0, c) for i, c in enumerate(cmds)]
     host = HostScript(pushes, drain=[0], poll=khz // 20)
-    ee = Eeprom93(tick_ns=1e6 / khz, org16=bool(org16), grade=grade, twc_us=twc_us, init=init)
+    ee = Eeprom93(tick_ns=1e6 / khz, org16=bool(org16), grade=grade, vcc=vcc, twc_us=twc_us, init=init)
     board = Board(ee, host)
     m = Machine(image(khz, org16, sk, tout_ms, patch), board=board)
     if board_out:
@@ -78,6 +78,14 @@ def test_write_and_read_back(khz, org16, sk):
         assert ee.mem[a] == v
     assert [op for op, _ in executed(ee)] == ["EWEN", "WRITE", "WRITE", "WRITE",
                                                "READ", "READ", "READ", "READ", "EWDS"]
+
+
+@pytest.mark.parametrize("org16,value", [(0, 0x55), (1, 0xAA55)])
+def test_read_at_max_tpd_and_min_half_period(org16, value):
+    cmds = [cmd(EWEN), cmd(WRITE, 5, value), cmd(READ, 5)]
+    ee, m, got = session(cmds, khz=50000, sk=1563, org16=org16, vcc=2.5)
+    clean(ee, m)
+    assert got == [1, 1, value]
 
 
 def test_write_protected_until_ewen_and_after_ewds():
@@ -149,10 +157,11 @@ def test_negative_control_clock_high_too_short():
 def test_negative_control_sampling_before_tpd():
     """DO sampled 1 tick after the rising edge, before A9's 250 ns: the data read back is
     wrong."""
-    patch = [("    EMIT  SK, SK, SK            ; T + H: CLK rises: the next data bit comes out\n"
-              "    ADDT  H - 2\n    SAMPLE DO_PIN, MSB          ; T + 2H - 2\n    ADDT  2\n",
-              "    EMIT  SK, SK, SK            ; T + H: CLK rises: the next data bit comes out\n"
-              "    ADDT  1\n    SAMPLE DO_PIN, MSB          ; T + 2H - 2\n    ADDT  H - 1\n")]
+    rise = "    EMIT  SK, SK, SK            ; T + H: CLK rises: the next data bit comes out\n"
+    fall = "    EMIT  SK, 0, SK             ; T + 2H: CLK falls, DO stays stable\n"
+    sample = "    SAMPLE DO_PIN, MSB          ; T + 3H - 2: just before the next rising edge\n"
+    patch = [(rise + "    ADDT  H\n" + fall + "    ADDT  H - 2\n" + sample + "    ADDT  2\n",
+              rise + "    ADDT  1\n" + sample + "    ADDT  H - 1\n" + fall + "    ADDT  H\n")]
     ee, m, got = session([cmd(EWEN), cmd(WRITE, 1, 0x1234), cmd(READ, 1)], patch=patch)
     assert got[:2] == [1, 1] and got[2] != 0x1234
 

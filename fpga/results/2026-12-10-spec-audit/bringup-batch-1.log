@@ -1,0 +1,60 @@
+/remote/bringup.py /remote/barepico.py
+[0] board and project ...
+[0] PASS  RP2040, SDK bare-pico, shuttle fpga
+[1] clock and reset ...
+[1] PASS  PWM 25000000 Hz (RP 125000000 Hz), uo = 11111000 in and after reset, uio released
+[2] host link ...
+[2] PASS  STATUS 0b 00 0f 00 x 201; one pin write 36068 ns; SCK half period about 68167 ns (fast) and 324375 ns (slow)
+[5] firmware digests ...
+    oled_menu.asm          steady ok    digest 0xa3a17384 = model at tick 53728
+    oled_pong.asm          steady ok    digest 0x20eee90e = model at tick 54029
+    oled_text.asm          steady ok    digest 0xf68f4d69 = model at tick 54058
+    onewire.asm            steady ok    digest 0x93af135d = model at tick 55316; min lead 3:30 (cert 4)
+    onewire_dev.asm        replay rec   digest 0x1f93f43c after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:13 (cert 4)
+    oregon_tx.asm          steady ok    digest 0xb009b8c0 = model at tick 54956; min lead 0:9 (cert 9)
+    panasonic_tx.asm       steady ok    digest 0x584b2255 = model at tick 55152; min lead 0:9 (cert 9)
+    ps2_device.asm         steady ok    digest 0x0bf2e0c6 = model at tick 55068; min lead 1:4 (cert 4)
+    ps2_host.asm           replay rec   digest 0x05d34579 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:33 (cert 12)
+    puzzle_chip.asm        steady ok    digest 0x6a9a322f = model at tick 55134; min lead 0:1 (cert 1), 1:1 (cert 1)
+    pwm_audio.asm          replay rec   digest 0xdb068cfc after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 1:12 (cert 7)
+    qi_rx.asm              steady ok    digest 0xde5e6332 = model at tick 54564; min lead 0:13 (cert 13)
+    quadrature.asm         steady ok    digest 0x4d4e46ff = model at tick 54956
+    rc5_tx.asm             steady ok    digest 0xafe2158b = model at tick 55304; min lead 0:9 (cert 9)
+    rc6_tx.asm             steady ok    digest 0x056a177d = model at tick 55032; min lead 0:9 (cert 9)
+    samsung_tx.asm         steady ok    digest 0xe9c6f759 = model at tick 55288; min lead 0:9 (cert 9)
+    sbus_rx.asm            replay rec   digest 0xef41ded2 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:347 (cert 347)
+    sd_spi.asm             halt   ok    digest 0x354d93ae model 0x354d93ae; min lead 0:21 (cert 21)
+    sent_tx.asm            replay rec   digest 0xed790560 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:4 (cert 4)
+    servo.asm              replay rec   digest 0x7f04cbc6 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:57 (cert 57)
+    seven_seg.asm          replay rec   digest 0x6cc0cb09 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:9 (cert 9)
+    sharp_tx.asm           steady ok    digest 0x8d6e3d69 = model at tick 54792; min lead 0:9 (cert 9)
+    sirc_tx.asm            steady ok    digest 0xf7d4f6f7 = model at tick 54952; min lead 0:9 (cert 9)
+    snes_pad.asm           steady ok    digest 0x819f02f3 = model at tick 55128; min lead 0:33 (cert 28)
+    spdif_tx.asm           replay rec   digest 0xe0ace716 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:14 (cert 1)
+    spi_ctrl.asm           steady ok    digest 0x6b1dcdf5 = model at tick 55256; min lead 2:31 (cert 7)
+    spi_flash.asm          steady ok    digest 0x8c6ab564 = model at tick 55228; min lead 0:33 (cert 28)
+    spi_sniff.asm          steady ok    digest 0x0aaf9f13 = model at tick 55636
+    spi_target.asm         steady ok    digest 0xf9aab6b0 = model at tick 54728; min lead 2:none (cert 1)
+    spi_tx.asm             steady ok    digest 0x7f54475e = model at tick 54904; min lead 0:1 (cert 1)
+    stepper.asm            steady ok    digest 0xfaf61dd9 = model at tick 54764; min lead 0:57 (cert 40)
+    swd_idcode.asm         steady ok    digest 0x36722908 = model at tick 54588; min lead 2:3 (cert 3)
+    swim_host.asm          steady ok    digest 0x6f4cb9b3 = model at tick 55564; min lead 0:9 (cert 9)
+    uart_rx.asm            steady ok    digest 0x2bcbb955 = model at tick 55016; min lead 1:none (cert 179)
+    uart_tx.asm            halt   ok    digest 0x63114ed9 model 0x63114ed9; min lead 0:9 (cert 9)
+    uart_tx_gen.asm        steady ok    digest 0x1236b13b = model at tick 54764; min lead 0:9 (cert 9)
+    udp_tx.asm             replay rec   digest 0x4b3e2543 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:48 (cert 13)
+    usb_hid.asm            steady ok    digest 0xbe97b06c = model at tick 54714; min lead 0:none (cert 1)
+    usbpd_tx.asm           steady ok    digest 0x387ab6af = model at tick 55072; min lead 0:9 (cert 9)
+    vga_pong.asm           replay rec   digest 0x87aecd72 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:1597 (cert 1597), 1:8 (cert 8)
+    westminster.asm        halt   ok    digest 0x6531100e model 0x6531100e; min lead 0:57 (cert 57)
+    wiegand_rx.asm         steady ok    digest 0xe6575203 = model at tick 54924
+    wiegand_tx.asm         steady ok    digest 0x5a526944 = model at tick 55052; min lead 0:9 (cert 9)
+    ws2801_tx.asm          replay rec   digest 0x49e898b2 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:9 (cert 9)
+    ws2812.asm             steady ok    digest 0xe0fef432 = model at tick 55148; min lead 3:10 (cert 10)
+    ws2812_gen.asm         replay rec   digest 0x4b1b7c15 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 3:6 (cert 6)
+    ws2812_lu.asm          steady ok    digest 0x6ea76f8a = model at tick 55392; min lead 0:none (cert 1)
+    xy2_100.asm            steady ok    digest 0xc525dc46 = model at tick 61628; min lead 0:9 (cert 9), 1:8 (cert 5), 2:7 (cert 5)
+[5] PASS  36 of 48 firmware match the model and their certificates; 12 more within their certificates, recorded for replay_check.py (/specaudit_20261210_1/proof.json)
+bring-up PASSED
+Local directory fpga\tangprimer25k\build\bench-stage is mounted at /remote
+Verified 1 Pico files by SHA-256
