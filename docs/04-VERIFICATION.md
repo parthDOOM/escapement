@@ -1070,6 +1070,46 @@ abstracted to their Metal1, so devices are not extracted, and a fault inside a c
 its Metal1, is LVS's job. The macros are abstracted to their pins, as in the equivalence
 proof.
 
+### The Tang Primer FPGA synthesis netlist
+
+The 10 December 2026 bench used the Tang Primer 25K bitstream built from `27b6e49`.
+The archived bitstream and the constraints match the bench manifest by SHA-256.
+Replaying the Gowin synthesis with the manifest's sources and Yosys 0.69+190 reproduced
+the archived `synth.json` byte for byte
+(`d2a61b82059bf00399030c08eea1e8ef8be3386ea43ada56600f3b4be0f08cd7`).
+[Bench run and input hashes](../fpga/results/2026-12-10-spec-audit/RUNLOG.md).
+
+Three sequential miters use the same clock and reset sequence as `make equiv`.
+The first proves the line unit's FSM recoding at its 156 output bits. The second
+compares the `ESC_NO_CG` board RTL with the checkpoint just before Gowin flip-flop
+mapping. It shares the two SRAM read buses and compares 111 bits, including the
+logical SRAM requests, the reset synchroniser output, and the digital pad drives
+and enables. The third compares that checkpoint with the archived synthesis
+netlist using Yosys's Gowin cell models. It shares the three `SPX9` read buses and
+compares 198 bits at the board outputs and block RAM inputs. The I/O pad samples
+are free inputs, so the comparison covers every sequence of sampled pin values.
+
+At the block RAMs, the checkpoint check verifies the bypass-read and normal-write modes,
+the clock, address and data wiring, byte enables and zero-filled storage. It enumerates
+all eight combinations of reset, read and write to verify the enables. The tape occupies
+one `SPX9` in 36-bit mode and the program store occupies two in 18-bit mode. The connection
+to the single-port SRAM contract uses the documented normal-write and bypass-read
+behaviour. [Gowin BSRAM & SSRAM User Guide UG285-1.5E, §3.2 and Figure 3-1](https://cdn.gowinsemi.com.cn/UG285E.pdf).
+
+The FPGA and ASIC wrappers implement the same port contract for 256, 512 and
+1,024 words. The inductive proof drives the inferred FPGA SRAM and the vendored IHP
+functional model with the same free port inputs. It watches an arbitrary address
+from the first write and proves that a read returns the word on the next cycle.
+The result holds on idle, write and reset cycles. A simultaneous read and write
+stores the write without updating the read result. The IHP model leaves unwritten
+contents undefined, so data equality starts at the first write to each address.
+
+The connection from `ESC_NO_CG` logic to the hardened RTL uses the existing gated-bank
+proofs G1–G3, the latch-bank proof L1–L2 and the checks that feed the latch banks their
+registered data. The new netlist proofs cover digital synthesis behaviour after
+reset. The bench run, placement and routing reports supply the hardware and timing
+evidence. [Proof results and reproduction](../fpga/results/2026-12-10-spec-audit/FPGA-EQUIVALENCE.md).
+
 ## Mutation testing
 
 Proofs and tests are only as good as their power to notice a mistake. Mutation testing

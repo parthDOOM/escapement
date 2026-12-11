@@ -44,3 +44,6 @@ The merged proof contains all 96 entries. The two Pico proof files were copied
 and checked before their temporary directories were removed. The Pico's root
 listing and free block count matched their values before deployment.
 [Raw telemetry](proof-raw.json), [checked proof](proof.json).
+
+The 11 December equivalence run replayed this build's archived Gowin synthesis
+netlist and checked the FPGA and IHP SRAM wrappers. [FPGA equivalence record](FPGA-EQUIVALENCE.md).
