@@ -15,7 +15,7 @@
 #   .\bench.ps1 learn [REC.sr]        # learn a transmitter from the chip's own capture, then run it (README.md, Learned on the bench)
 #   .\bench.ps1 usb ["more text"]     # the chip as a USB keyboard on this laptop types a line (README.md, USB keyboard)
 #   .\bench.ps1 puzzle                # firmware 91 as the puzzle's chip, judged on the Pico and again here (README.md, The puzzle chip)
-#   .\bench.ps1 probe pio|ssd1306|emu # escprobe: the chip asks an I2C target what timing it accepts (README.md, Probing a device)
+#   .\bench.ps1 probe pio|ssd1306|emu|measured # I2C probe and measured controller (README.md)
 #                                     [-Opts "f_chip=50_000_000"]: a 20 ns tick (the Pico at 100 MHz)
 #   .\bench.ps1 repl                  # MicroPython REPL (Ctrl-] to leave)
 #
@@ -238,11 +238,19 @@ switch ($Cmd) {
         # truth), the SSD1306 (ssd1306) or the chip's own emulator of it (emu); the console,
         # every trial among it, is kept here and judged again on the laptop
         $device = if ($Arg) { $Arg } else { "pio" }
-        if ($device -notin "pio", "ssd1306", "emu") { throw "probe pio|ssd1306|emu" }
-        $P = Join-Path $Build "probe"
-        & python (Join-Path $Here "probe_bundles.py") $P
+        if ($device -notin "pio", "ssd1306", "emu", "measured") { throw "probe pio|ssd1306|emu|measured" }
+        $P = Join-Path $Build $(if ($device -eq "measured") { "probe-measured" } else { "probe" })
+        $buildArgs = @($P)
+        if ($device -eq "measured") { $buildArgs += "--measured" }
+        & python (Join-Path $Here "probe_bundles.py") @buildArgs
         if ($LASTEXITCODE) { throw "probe_bundles.py failed" }
         $port = Find-Pico
+        $probeModule = "probebench"
+        if ($device -eq "measured") {
+            $probeModule = "measuredprobe"
+            $probeSource = Join-Path $Here "probebench.py"
+            Invoke-Mp @("fs", "cp", $probeSource, ":measuredprobe.py")
+        }
         & $Mp connect $port exec "import os`ntry:`n os.mkdir('probe')`nexcept OSError:`n pass"
         $files = @(Get-ChildItem $P -File | Where-Object { $_.Extension -eq ".json" })
         foreach ($f in $files) {
@@ -258,10 +266,12 @@ switch ($Cmd) {
         Write-Output "deployed and verified $($files.Count) probe programs on $port"
         $log = Join-Path $Build ("probe-$device-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
         $o = "'$device'"; if ($Opts) { $o += ", " + $Opts }
-        $out = & $Mp connect $port exec "import gc; import bringup; gc.collect(); import probebench; gc.collect(); probebench.run($o)"
+        $out = & $Mp connect $port exec "import gc; import bringup; gc.collect(); import $probeModule; gc.collect(); ${probeModule}.run($o)"
+        $probeExit = $LASTEXITCODE
         $out | Out-File -Encoding utf8 $log
         $out | Where-Object { $_ -notmatch "^probe-obs " }
         Write-Output "console kept in $log"
+        if ($probeExit -ne 0) { throw "the Pico probe run failed ($probeExit)" }
         & python (Join-Path $Here "probe_bundles.py") judge $log
         if ($LASTEXITCODE) { throw "the laptop's judge failed" }
     }

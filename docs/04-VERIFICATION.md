@@ -1958,6 +1958,23 @@ answer comes within 18 ticks, and it passes the pad audit up to seven ticks each
 The two recorded buses it stands in on, a Cypress FX2's boot and a Tektronix scope's
 EEPROMs, still see every bit as recorded, its stretches hidden inside their own lows.
 
+The controller also has a measured mode (`I2C_KHZ=0`). The laptop derives its
+clock-low, clock-high and data-hold values from the probe's address-byte results
+and certifies the assembled image. At 50 MHz the Fast-mode profile built from the
+recorded SSD1306 measurements uses 88 ticks low, 30 high and 12 before changing
+SDA. The simulated open-drain target delivered ACK and read-data edges as late
+as 900 ns after SCL fell without stretching. In the near-timeout test it held
+SCL for up to 99.92 us after the controller released it and set up the new
+data 440 ns before releasing SCL. Both transfers returned `0xA5` and ended
+with the controller's NACK. A longer stretch raised IRQ `0xEE` and the
+controller released SCL and SDA. [Bench procedure](../fpga/tangprimer25k/README.md#measured-controller-and-a-target-at-the-timing-limits).
+
+The Tang Primer 25K passed the late-data, stretch and timeout cases. With
+the target's SDA release adjusted for the board, the analyser recorded an
+880 ns maximum data-valid lag on the unstretched transfer and 420 ns minimum
+data setup on the stretched transfer at 50 MS/s. Both captures decoded the
+full write and repeated-START read. [Bench results](../fpga/results/2026-12-11-i2c-measured/RUNLOG.md).
+
 **1-Wire** (`escmodels.onewire`: `OneWireDevice`, the device that judges the master program
 `onewire`; `OneWireMaster`, the master that judges the device program `onewire_dev`). The
 specification is Maxim's DS18B20 datasheet (19-7487, Rev 6 of July 2019, the current

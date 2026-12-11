@@ -1,0 +1,5 @@
+﻿probe: measured I2C jumpers verified on SCL and SDA
+probe-obs {"measured": {"case": "late-data", "target": [16474, 1], "uio": 255, "fault": 0, "reply": 165, "timing": {"T_DAT_M": 12, "T_HI_M": 30, "T_PER_M": 125, "CLK_KHZ": 50000, "T_LOW_M": 88, "I2C_KHZ": 0}, "source": "probe-ssd1306-20261205-223214.log", "leads": [[8, 2], [2, 2]], "irq": 0}}
+probe-obs {"measured": {"case": "stretch", "target": [16474, 1], "uio": 255, "fault": 0, "reply": 165, "timing": {"T_DAT_M": 12, "T_HI_M": 30, "T_PER_M": 125, "CLK_KHZ": 50000, "T_LOW_M": 88, "I2C_KHZ": 0}, "source": "probe-ssd1306-20261205-223214.log", "leads": [[8, 2], [2, 2]], "irq": 0}}
+probe-obs {"measured": {"case": "timeout", "target": [], "uio": 255, "fault": 0, "reply": null, "timing": {"T_DAT_M": 12, "T_HI_M": 30, "T_PER_M": 125, "CLK_KHZ": 50000, "T_LOW_M": 88, "I2C_KHZ": 0}, "source": "probe-ssd1306-20261205-223214.log", "leads": [[2, 2], [2, 2]], "irq": 494}}
+probe: PASS

@@ -1,5 +1,8 @@
 ; I2C controller, Fast-mode (fSCL <= 400 kHz at any CLK_KHZ from 23 MHz) by default, or
 ; Standard-mode (fSCL <= 100 kHz) with I2C_KHZ 100, with clock stretching.
+; I2C_KHZ 0 takes T_LOW_M, T_HI_M and T_DAT_M from a measured target, in core ticks.
+; T_PER_M optionally keeps a minimum rise-to-rise period. START, STOP and idle
+; use Fast-mode guard times. The address probe does not qualify read or write data.
 ; Context 0, SCL = pin 2, SDA = pin 3, both open-drain (value 1 = release, 0 = drive low).
 ;
 ; Host protocol (mailboxes): POP a command word, PUSH one result word per command.
@@ -41,22 +44,37 @@
 .equ SDA,     1 << SDA_PIN
 .equ BOTH,    SCL | SDA
 .default CLK_KHZ, 25000
-.default I2C_KHZ, 400      ; 400: Fast-mode; 100: Standard-mode
-.assert (I2C_KHZ == 400) | (I2C_KHZ == 100), I2C_KHZ is 400 (Fast-mode) or 100 (Standard-mode)
+.default I2C_KHZ, 400      ; 400: Fast-mode, 100: Standard-mode, 0: measured
+.default T_LOW_M, 0
+.default T_HI_M, 0
+.default T_DAT_M, 0
+.default T_PER_M, 0
+.assert (I2C_KHZ == 400) | (I2C_KHZ == 100) | (I2C_KHZ == 0), I2C_KHZ must be 400 (Fast-mode) or 100 (Standard-mode) or 0 (measured)
 .equ SM, I2C_KHZ == 100
+.equ MEASURED, I2C_KHZ == 0
 .assert SM | (CLK_KHZ >= 23000), Fast-mode at 400 kHz needs about 23 MHz (escert certifies it from 22917 kHz)
 .assert (SM == 0) | (CLK_KHZ >= 5700), Standard-mode needs about 5.7 MHz (escert certifies it from 5626 kHz)
 .equ T_DAT0,  (400 * CLK_KHZ + 999999) // 1000000     ; 400 ns
-.equ T_DAT,   T_DAT0 + (5 - T_DAT0) * (T_DAT0 < 5)     ; at least 5 ticks: the 4 instructions
+.equ T_DAT_RATED, T_DAT0 + (5 - T_DAT0) * (T_DAT0 < 5) ; at least 5 ticks: the 4 instructions
                                                        ; from RDTIME to the EMITX after a re-anchor
-.equ T_HI,    ((800 + 4000 * SM) * CLK_KHZ + 999999) // 1000000     ; 0.8 us (4.8)
+.equ T_HI_RATED, ((800 + 4000 * SM) * CLK_KHZ + 999999) // 1000000  ; 0.8 us (4.8)
 .equ T_LOW0,  ((1440 + 3560 * SM) * CLK_KHZ + 999999) // 1000000    ; 1.44 us (5.0)
 .equ T_PER,   ((2500 + 7500 * SM) * CLK_KHZ + 999999) // 1000000    ; 2.5 us: 400 kHz (10 us: 100 kHz)
-.equ T_LOW,   T_LOW0 + (T_PER - T_HI - 7 - T_LOW0) * (T_PER - T_HI - 7 > T_LOW0)
+.equ T_LOW_RATED, T_LOW0 + (T_PER - T_HI_RATED - 7 - T_LOW0) * (T_PER - T_HI_RATED - 7 > T_LOW0)
+.equ T_LOW, T_LOW_RATED * (1 - MEASURED) + T_LOW_M * MEASURED
+.equ T_HI,  T_HI_RATED * (1 - MEASURED) + T_HI_M * MEASURED
+.equ T_DAT, T_DAT_RATED * (1 - MEASURED) + T_DAT_M * MEASURED
+.assert (1 - MEASURED) | ((T_DAT >= 12) & (T_LOW > T_DAT)), measured mode needs at least 12 ticks for SDA and positive data setup
+.assert (1 - MEASURED) | (T_LOW >= 20), measured mode needs at least 20 low ticks to schedule the ACK and read phases
+.assert (1 - MEASURED) | (T_HI >= 13), measured mode needs at least 13 ticks to schedule SCL falling
+.assert (1 - MEASURED) | ((T_PER_M >= 0) & (T_LOW + T_HI + 7 >= T_PER_M)), measured mode does not meet the requested period
+.equ T_ST0, (600 * CLK_KHZ + 999999) // 1000000
+.equ T_ST, T_HI + (T_ST0 - T_HI) * MEASURED * (T_ST0 > T_HI)       ; repeated START and STOP
 .equ T_HDSTA, ((800 + 3600 * SM) * CLK_KHZ + 999999) // 1000000     ; tHD;STA 0.8 us (4.4)
 .equ T_BUF,   ((1600 + 3400 * SM) * CLK_KHZ + 999999) // 1000000    ; tBUF 1.6 us (5.0)
 .equ T_SMP,   ((640 + 2560 * SM) * CLK_KHZ + 999999) // 1000000     ; read sample, 0.64 us into the high phase (3.2)
-.equ T_RHI,   ((960 + 3840 * SM) * CLK_KHZ + 999999) // 1000000     ; read high phase 0.96 us (4.8)
+.equ T_RHI0,  ((960 + 3840 * SM) * CLK_KHZ + 999999) // 1000000     ; read high phase 0.96 us (4.8)
+.equ T_RHI,   T_RHI0 + (T_HI - T_RHI0) * MEASURED * (T_HI > T_RHI0)
 .equ TO,      100 * CLK_KHZ // 1000                   ; 100 us stretch/stuck timeout
 .equ RA,      12             ; re-anchor offset (instruction time, in ticks)
 
@@ -110,7 +128,7 @@ no_wdata:
     WAITP SCL, SCL
     JNZ   timeout
     RDTIME r1
-    ADDI  r1, T_HI           ; tSU;STA 0.8 us
+    ADDI  r1, T_ST           ; tSU;STA
     SETT  r1
     EMIT  SDA, 0, SDA
     ADDT  T_HDSTA            ; tHD;STA 0.8 us
@@ -138,7 +156,7 @@ stop:
     WAITP SCL, SCL
     JNZ   timeout
     RDTIME r0
-    ADDI  r0, T_HI           ; tSU;STO 0.8 us
+    ADDI  r0, T_ST           ; tSU;STO
     SETT  r0
     EMIT  SDA, SDA, SDA
     SHL   r2, 8

@@ -133,6 +133,52 @@ class ProbeBench:
             if ticks is not None else "no threshold: " + res["reason"]))
         return rec
 
+    def measured(self, case):
+        self.load("measured-" + case)
+        h, io = self.host, self.io
+        bd = self.bd
+        h.mbx_push(0, bd["command"])
+        reply, target, irq = None, [], 0
+        start = io.ticks_us()
+        while io.ticks_diff(io.ticks_us(), start) < 50_000:
+            word = h.mbx_pop(0)
+            if word is not None:
+                reply = word
+            word = h.mbx_pop(1)
+            if word is not None:
+                target.append(word)
+            irq = h.read_dbg(0, 13)
+            if irq or (reply is not None and len(target) == 2):
+                break
+            io.sleep_us(200)
+        io.sleep_ms(1)            # let the scheduled release and STOP retire
+        sig = self.b.read_sig()
+        rec = {"case": case, "reply": reply, "target": target, "irq": irq,
+               "fault": sig["first_fault"], "uio": sig["uio"],
+               "leads": [[sig["tele"][k] >> 16, bound] for k, _, bound in bd["cert"]],
+               "timing": bd["timing"], "source": bd["source"]}
+        self.say(OBS + json.dumps({"measured": rec}))
+        return rec
+
+    def check_measured_wiring(self):
+        io = self.io
+        mask = 0xCC
+        for drive, expected in ((4, 0x44), (8, 0x88)):
+            if io.read_uio() & mask != mask:
+                raise Fail("the measured I2C bus must idle high on pins 2, 3, 6 and 7")
+            io.uio_drive(drive, 0)
+            try:
+                io.sleep_ms(2)
+                low = ~io.read_uio() & mask
+                if low != expected:
+                    raise Fail("jumper check with pin mask %02x low: saw %02x, expected %02x"
+                               % (drive, low, expected))
+            finally:
+                io.uio_drive(0, 0)
+                io.uio_pullups()
+                io.sleep_ms(2)
+        self.say("probe: measured I2C jumpers verified on SCL and SDA")
+
 
 def emu_checks(results, out=print):
     """probe_bundles.emu_checks, on the Pico: no rule, the shortest the probe sends is
@@ -161,11 +207,16 @@ def emu_checks(results, out=print):
 
 
 def run(device="pio", modes=None, repeats=5, low_ns=(1200, 600), d="probe", io=None,
-        out=print, target=None, f_chip=F_CHIP):
+        out=print, target=None, f_chip=None):
     """Prints every trial and each search's result; returns the results, or None if the
     bench could not start. `target(low_ns)` makes the ground-truth target (tests pass a
     simulated one; on the bench it is probetarget.Target). `f_chip`: the chip's clock, 25
     or 50 MHz (a tick of 40 or 20 ns); the Pico's system clock follows it (SYS_FOR)."""
+    if f_chip is None:
+        f_chip = 50_000_000 if device == "measured" else F_CHIP
+    if device == "measured" and f_chip != 50_000_000:
+        out("probe: FAIL  the measured target requires a 50 MHz core clock")
+        return None
     if io is None:
         io = barepico.open_io(sys_hz=SYS_FOR[f_chip])
     s = ProbeBench(io, d, out, f_chip)
@@ -198,6 +249,14 @@ def run(device="pio", modes=None, repeats=5, low_ns=(1200, 600), d="probe", io=N
                     fails.append("the thresholds differ by %d ticks, not %d" % (got, want))
             else:
                 fails.append("a ground-truth search found no threshold")
+        elif device == "measured":
+            s.check_measured_wiring()
+            for case in ("late-data", "stretch", "timeout"):
+                r = s.measured(case)
+                results.append(r)
+                expected = (None, [], 0x1EE) if case == "timeout" else (0xA5, [0x405A, 1], 0)
+                if (r["reply"], r["target"], r["irq"]) != expected or r["fault"]:
+                    fails.append("%s: %r" % (case, r))
         elif device == "emu":
             import os
             names = sorted(n[:-5] for n in os.listdir(d) if n.startswith("emu-") and n.endswith(".json"))
@@ -218,7 +277,7 @@ def run(device="pio", modes=None, repeats=5, low_ns=(1200, 600), d="probe", io=N
             for mode in modes or ("low", "high", "setup", "hold"):
                 results.append(s.probe(mode, ADDR[device], repeats))
         for r in results:
-            if r["control_acks"]:
+            if r.get("control_acks"):
                 fails.append("%s: the control address was acknowledged at v %r" % (r["mode"], r["control_acks"][:5]))
             if r["fault"]:
                 fails.append("%s: a context faulted" % r["mode"])

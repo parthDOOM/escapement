@@ -1,0 +1,262 @@
+{
+  "initial": {
+    "late-data": {
+      "reply": {
+        "case": "late-data",
+        "target": [
+          16474,
+          1
+        ],
+        "uio": 255,
+        "fault": 0,
+        "reply": 165,
+        "timing": {
+          "T_DAT_M": 12,
+          "T_HI_M": 30,
+          "T_PER_M": 125,
+          "CLK_KHZ": 50000,
+          "T_LOW_M": 88,
+          "I2C_KHZ": 0
+        },
+        "source": "probe-ssd1306-20261205-223214.log",
+        "leads": [
+          [
+            8,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "irq": 0
+      },
+      "wire": {
+        "bytes_and_ack_bits": [
+          [
+            132,
+            0
+          ],
+          [
+            64,
+            0
+          ],
+          [
+            90,
+            0
+          ],
+          [
+            133,
+            0
+          ],
+          [
+            165,
+            1
+          ]
+        ],
+        "min_phase_ns": {
+          "high": 840,
+          "low": 1960,
+          "period": 2840
+        },
+        "max_target_lag_ns": 1140,
+        "min_target_setup_ns": 860,
+        "sample_ns": 20.0
+      }
+    },
+    "stretch": {
+      "reply": {
+        "case": "stretch",
+        "target": [
+          16474,
+          1
+        ],
+        "uio": 255,
+        "fault": 0,
+        "reply": 165,
+        "timing": {
+          "T_DAT_M": 12,
+          "T_HI_M": 30,
+          "T_PER_M": 125,
+          "CLK_KHZ": 50000,
+          "T_LOW_M": 88,
+          "I2C_KHZ": 0
+        },
+        "source": "probe-ssd1306-20261205-223214.log",
+        "leads": [
+          [
+            8,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "irq": 0
+      },
+      "wire": {
+        "bytes_and_ack_bits": [
+          [
+            132,
+            0
+          ],
+          [
+            64,
+            0
+          ],
+          [
+            90,
+            0
+          ],
+          [
+            133,
+            0
+          ],
+          [
+            165,
+            1
+          ]
+        ],
+        "min_phase_ns": {
+          "high": 840,
+          "low": 1980,
+          "period": 2840
+        },
+        "max_target_lag_ns": 101000,
+        "min_target_setup_ns": 420,
+        "sample_ns": 20.0
+      }
+    }
+  },
+  "adjusted": {
+    "late-data": {
+      "reply": {
+        "case": "late-data",
+        "target": [
+          16474,
+          1
+        ],
+        "uio": 255,
+        "fault": 0,
+        "reply": 165,
+        "timing": {
+          "T_DAT_M": 12,
+          "T_HI_M": 30,
+          "T_PER_M": 125,
+          "CLK_KHZ": 50000,
+          "T_LOW_M": 88,
+          "I2C_KHZ": 0
+        },
+        "source": "probe-ssd1306-20261205-223214.log",
+        "leads": [
+          [
+            8,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "irq": 0
+      },
+      "wire": {
+        "bytes_and_ack_bits": [
+          [
+            132,
+            0
+          ],
+          [
+            64,
+            0
+          ],
+          [
+            90,
+            0
+          ],
+          [
+            133,
+            0
+          ],
+          [
+            165,
+            1
+          ]
+        ],
+        "min_phase_ns": {
+          "high": 840,
+          "low": 2000,
+          "period": 2840
+        },
+        "max_target_lag_ns": 880,
+        "min_target_setup_ns": 1120,
+        "sample_ns": 20.0
+      }
+    },
+    "stretch": {
+      "reply": {
+        "case": "stretch",
+        "target": [
+          16474,
+          1
+        ],
+        "uio": 255,
+        "fault": 0,
+        "reply": 165,
+        "timing": {
+          "T_DAT_M": 12,
+          "T_HI_M": 30,
+          "T_PER_M": 125,
+          "CLK_KHZ": 50000,
+          "T_LOW_M": 88,
+          "I2C_KHZ": 0
+        },
+        "source": "probe-ssd1306-20261205-223214.log",
+        "leads": [
+          [
+            8,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "irq": 0
+      },
+      "wire": {
+        "bytes_and_ack_bits": [
+          [
+            132,
+            0
+          ],
+          [
+            64,
+            0
+          ],
+          [
+            90,
+            0
+          ],
+          [
+            133,
+            0
+          ],
+          [
+            165,
+            1
+          ]
+        ],
+        "min_phase_ns": {
+          "high": 840,
+          "low": 1960,
+          "period": 2840
+        },
+        "max_target_lag_ns": 101000,
+        "min_target_setup_ns": 420,
+        "sample_ns": 20.0
+      }
+    }
+  }
+}

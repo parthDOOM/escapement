@@ -28,6 +28,7 @@ import argparse
 import json
 import sys
 import time
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -101,17 +102,111 @@ def thresholds(console: Path) -> list[dict]:
     return out
 
 
+def measured_transfer(cap: dict, rate: int) -> dict:
+    """Decode the register transaction and time the target's ACK and data edges."""
+    scl, sda = cap["SCL"], cap["SDA"]
+    rises, falls = edges(scl, True), edges(scl, False)
+    data_edges = sorted(edges(sda, False) + edges(sda, True))
+    starts = [i for i in edges(sda, False) if scl[i] and scl[i - 1]]
+    stops = [i for i in edges(sda, True) if scl[i] and scl[i - 1]]
+    if len(starts) != 2 or len(stops) != 1 or not starts[1] < stops[0]:
+        raise ValueError("expected START, repeated START and STOP")
+    minimums = {"high": float("inf"), "low": float("inf"), "period": float("inf")}
+    target_lags, target_setup, byte_acks = [], [], []
+    for start, end, count in ((starts[0], starts[1], 3), (starts[1], stops[0], 2)):
+        clocks = [i for i in rises if start < i < end]
+        if len(clocks) != count * 9 + 1:  # the extra rise prepares repeated START or STOP
+            raise ValueError(f"unexpected clock count {len(clocks)} for {count} bytes")
+        data_clocks = clocks[:-1]
+        for pos in range(0, len(data_clocks), 9):
+            v = 0
+            for r in data_clocks[pos:pos + 8]:
+                v = v * 2 + sda[r]
+            byte_acks.append([v, sda[data_clocks[pos + 8]]])
+        for k, r in enumerate(data_clocks):
+            f = falls[bisect_left(falls, r) - 1]
+            minimums["low"] = min(minimums["low"], r - f)
+            minimums["high"] = min(minimums["high"], falls[bisect_right(falls, r)] - r)
+            minimums["period"] = min(minimums["period"], clocks[k + 1] - r)
+            target_bit = k % 9 == 8 if count == 3 else 8 <= k <= 16
+            if target_bit:
+                j = bisect_right(data_edges, r)
+                if j and data_edges[j - 1] > f:
+                    target_lags.append(data_edges[j - 1] - f)
+                    target_setup.append(r - data_edges[j - 1])
+    if not target_lags:
+        raise ValueError("no target data transitions observed")
+    ns = 1e9 / rate
+    return {"bytes_and_ack_bits": byte_acks,
+            "min_phase_ns": {k: round(v * ns) for k, v in minimums.items()},
+            "max_target_lag_ns": round(max(target_lags) * ns),
+            "min_target_setup_ns": round(min(target_setup) * ns),
+            "sample_ns": ns}
+
+
+def measured_violations(case: str, wire: dict, reply: dict) -> list[str]:
+    expected = [[0x84, 0], [0x40, 0], [0x5A, 0], [0x85, 0], [0xA5, 1]]
+    bad = []
+    if wire["bytes_and_ack_bits"] != expected:
+        bad.append(f"{case}: unexpected bytes or ACK bits on the wire")
+    if (reply["reply"], reply["target"], reply["irq"], reply["fault"]) != (0xA5, [0x405A, 1], 0, 0):
+        bad.append(f"{case}: unexpected FPGA result")
+    # The full measurement interval, including one sample of uncertainty,
+    # must fit inside the limits.
+    resolution = wire["sample_ns"]
+    for phase, limit in (("high", 600), ("low", 1300), ("period", 2500)):
+        if wire["min_phase_ns"][phase] - resolution < limit:
+            bad.append(f"{case}: SCL {phase} does not establish the {limit} ns minimum")
+    if case == "late-data" and wire["max_target_lag_ns"] + resolution > 900:
+        bad.append(f"{case}: target lag does not establish the 900 ns maximum")
+    if wire["min_target_setup_ns"] - resolution < 100:
+        bad.append(f"{case}: target setup does not establish the 100 ns minimum")
+    return bad
+
+
+def run_measured(a):
+    bench, la = Bench(a.host), Analyser(a.tc, a.la, a.out, a.arm)
+    bench.run("import json, barepico, measuredprobe\n"
+              "io = barepico.open_io(sys_hz=100_000_000)\n"
+              "s = measuredprobe.ProbeBench(io, f_chip=50_000_000)\ns.setup()", resume=False)
+    bad = []
+    try:
+        for case in ("late-data", "stretch"):
+            plan = {"names": ["SCL", "SDA"], "rate": a.rate, "pre": 1000,
+                    "post": a.rate * 15 // 10_000, "trig": (1, True)}
+            cap, reply = la.capture(plan, lambda: bench.result(f"print(json.dumps(s.measured({case!r})))"))
+            (a.out / f"{case}.json").write_text(json.dumps({"rate": a.rate, **cap}), newline="\n")
+            wire = measured_transfer(cap, a.rate)
+            (a.out / f"{case}-result.json").write_text(
+                json.dumps({"reply": reply, "wire": wire}, indent=2) + "\n", newline="\n")
+            print(f"witness {case} wire {wire} and chip {reply}")
+            bad += measured_violations(case, wire, reply)
+    finally:
+        bench.run("s.host.stop()\nio.uio_pullups()")
+    for item in bad:
+        print("witness " + item)
+    print("witness " + ("PASS" if not bad else "FAIL"))
+    return int(bool(bad))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--console", required=True, type=Path)
+    ap.add_argument("--console", type=Path)
+    ap.add_argument("--measured", action="store_true")
     ap.add_argument("--la", required=True)
     ap.add_argument("--host", required=True)
     ap.add_argument("--tc", required=True)
     ap.add_argument("--out", required=True, type=Path)
-    ap.add_argument("--rate", type=int, default=100_000_000)
+    ap.add_argument("--rate", type=int)
     ap.add_argument("--arm", type=float, default=2.0)
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
+    if a.measured:
+        a.rate = a.rate or 50_000_000
+        return run_measured(a)
+    if not a.console:
+        ap.error("--console is required for emulator captures")
+    a.rate = a.rate or 100_000_000
     runs = thresholds(a.console)
     if len(runs) != 2:
         print(f"witness: FAIL: {len(runs)} high runs with a threshold in {a.console}, not 2")

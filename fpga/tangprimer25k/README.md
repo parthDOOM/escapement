@@ -1211,6 +1211,34 @@ own files, so for these runs `bundles/` and `puzzle/` were cleared; `.\bench.ps1
 Each `probe` run keeps its console, with every trial on it, and `probe_bundles.py judge`
 judges it again on the laptop from the trials alone. Files: `results/2026-12-05-probe/`.
 
+### Measured controller and a target at the timing limits
+
+The controller's `I2C_KHZ=0` mode takes clock-low, clock-high and data-hold times
+in core ticks. The laptop derives them from the probe's four results at the same
+core clock, adds two ticks of margin, and certifies the assembled controller.
+The Fast-mode bench profile also enforces the low, high, setup and period floors.
+The probe observes address-byte acceptance. The bench sends a register address
+and data byte, then reads a byte after a repeated START. [NXP UM10204 Rev. 7.0, Table 11](https://www.nxp.com/docs/en/user-guide/UM10204.pdf#page=44).
+
+The paired target on context 1 observes SCL and SDA on uio[2] and uio[3]. It drives
+uio[6] and uio[7] open-drain, returns `0xA5` and reports the received register and
+data and the final NACK. Keep the OLED wiring and its powered 3.3 V pull-ups.
+Jumper the top and bottom of J6 column 4 for SCL and column 3 for SDA. The bench
+checks both jumpers before launching a transaction. For an outside capture,
+connect analyser GP2 to SCL, GP3 to SDA and its ground to the bench ground.
+
+```powershell
+.\bench.ps1 probe measured -Port COM8
+python .\probewitness.py --measured --host COM8 --la COM12 --tc <TerminalCapture.exe> --out <capture-directory>
+```
+
+The Pico runs at a 50 MHz core clock and checks three certified bundles. The late
+data and stretch cases expect four ACKs, the read byte `0xA5` and a final NACK.
+The timeout case expects IRQ `0xEE` with no completed command. The independent
+capture decodes the two completed transfers and records minimum SCL low, high
+and period, and the target's data lag and setup at the analyser's sample resolution.
+[11 December bench results](../results/2026-12-11-i2c-measured/RUNLOG.md).
+
 ## Held-out round on the bench, 2026-11-25
 
 The held-out round ([`heldout/RESULTS.md`](../../heldout/RESULTS.md)) wrote eight protocols

@@ -25,8 +25,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "sw"))
+from escasm import assemble  # noqa: E402
 from escert import certify  # noqa: E402
-from escprobe import emulate, i2c  # noqa: E402
+from escprobe import controller, emulate, i2c  # noqa: E402
 
 OBS = "probe-obs "
 # the window the emulator stands for: the SSD1306 as the bench measured it at 50 MHz
@@ -45,22 +46,36 @@ def emu_runs(window: dict) -> list[tuple[str, dict, int | None]]:
     return runs
 
 
-def main(out: Path, emu_console: Path = EMU_CONSOLE) -> None:
+def main(out: Path, emu_console: Path = EMU_CONSOLE, measured: bool = False) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    builds = [(mode, f"{mode}.json", i2c.image(mode), {}) for mode in i2c.MODES]
     window = emulate.window_from_console(emu_console)
-    for mode, win, rule in emu_runs(window):
-        name = f"emu-{mode}-{rule if rule else 'none'}.json"
-        builds.append((mode, name, emulate.with_probe(mode, win, EMU_ADDR),
-                       {"emu": {"addr": EMU_ADDR, "rule": rule, "f_chip": window["f_chip"],
-                                "window": {m: win[m] for m in emulate.RULES}, "source": window["source"]}}))
+    if measured:
+        builds = []
+        for case, (delay, release, rise_advance) in controller.LIMIT_CASES.items():
+            img = assemble(controller.limit_source(window, delay, release, rise_advance),
+                           base_dir=controller.FIRMWARE)
+            builds.append(("measured", f"measured-{case}.json", img, {
+                "command": controller.LIMIT_COMMAND,
+                "timing": controller.timing(window, fast_mode=True),
+                "target": {"delay": delay, "release": release, "rise_advance": rise_advance},
+                "source": window["source"],
+            }))
+    else:
+        builds = [(mode, f"{mode}.json", i2c.image(mode), {}) for mode in i2c.MODES]
+        for mode, win, rule in emu_runs(window):
+            name = f"emu-{mode}-{rule if rule else 'none'}.json"
+            builds.append((mode, name, emulate.with_probe(mode, win, EMU_ADDR),
+                           {"emu": {"addr": EMU_ADDR, "rule": rule, "f_chip": window["f_chip"],
+                                    "window": {m: win[m] for m in emulate.RULES}, "source": window["source"]}}))
     for mode, name, img, extra in builds:
         certs = certify(img)
         if not certs or any(c.status != "CHECKED" for c in certs):
             raise SystemExit(f"{name}: escert {[str(c) for c in certs]}")
         used = [i for i, w in enumerate(img.words) if w]
-        doc = {"name": name, "mode": mode, "bits": i2c.BITS, **extra,
-               "offset": i2c.phase_ticks(mode, 0), "long": i2c.long_phase(),
+        trial = {} if measured else {
+            "bits": i2c.BITS, "offset": i2c.phase_ticks(mode, 0), "long": i2c.long_phase(),
+        }
+        doc = {"name": name, "mode": mode, **trial, **extra,
                "words": img.words[: max(used) + 1],
                "tape": {str(a): img.tape[a] for a in img.tape_used},
                "cfg": [img.ctx_enable_mask, img.entry_pcs_packed, img.pin_owned_mask,
@@ -101,16 +116,20 @@ def emu_checks(results: list[dict], say=print) -> list[str]:
 
 
 def judge(console: Path) -> int:
-    searches, pending = [], []          # (result, its trials): those printed before it
-    for line in console.read_text(encoding="utf-8", errors="replace").splitlines():
+    searches, pending, measured = [], [], []
+    for line in console.read_text(encoding="utf-8-sig", errors="replace").splitlines():
         if line.startswith(OBS):
             o = json.loads(line[len(OBS):])
-            if "result" in o:
+            if "measured" in o:
+                measured.append(o["measured"])
+            elif "result" in o:
                 searches.append((o["result"], pending))
                 pending = []
             else:
                 pending.append(o)
     results = [r for r, _ in searches]
+    if measured:
+        return judge_measured(measured)
     bad = []
     if pending:
         bad.append(f"{len(pending)} trials after the last result")
@@ -153,7 +172,22 @@ def judge(console: Path) -> int:
     return 0 if not bad and results else 1
 
 
+def judge_measured(results: list[dict]) -> int:
+    seen = [r["case"] for r in results]
+    good = sorted(seen) == sorted(controller.LIMIT_CASES)
+    for r in results:
+        timeout = r["case"] == "timeout"
+        expected = (None, [], 0x1EE) if timeout else (0xA5, [0x405A, 1], 0)
+        good &= (r["reply"], r["target"], r["irq"]) == expected
+        good &= not r["fault"] and len(r["leads"]) == 2
+        good &= all(lead != 0xFFFF and lead >= bound for lead, bound in r["leads"])
+        good &= r["uio"] & 0xCC == 0xCC
+        print(f"judge {r['case']} {r}")
+    print("judge: " + ("PASS" if good else "FAIL"))
+    return 0 if good else 1
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["judge"]:
         sys.exit(judge(Path(sys.argv[2])))
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), measured="--measured" in sys.argv[2:])
