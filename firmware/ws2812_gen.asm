@@ -12,6 +12,7 @@
 .equ TBIT, T0H + T0L
 .equ T1H, TBIT - T1L
 .equ TLATCH, (CLK_KHZ * 300 + 999) // 1000
+.assert TBIT >= 30, the bit loop and the work between LEDs need at least 30 ticks per bit
 .default PIN_D, 0
 .equ P_D, 1 << PIN_D
 

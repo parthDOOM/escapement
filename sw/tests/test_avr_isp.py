@@ -123,6 +123,13 @@ def test_program_enable_requires_a_full_reset_pulse():
     assert any("RESET high" in v for v in avr.violations)
 
 
+def test_avr_judge_requires_sck_low_when_reset_is_asserted():
+    avr = AvrIspTarget(0, 1, 2, 3, tick_ns=1000)
+    avr.step(0, 8)
+    avr.step(100, 1)
+    assert avr.violations == ["t=100: SCK high when RESET fell"]
+
+
 def test_mosi_setup_and_hold_are_checked_at_the_sck_rise():
     avr = _target(tick_ns=10)
     avr.step(2_000_100, 3)  # MOSI changes on the SCK rise.

@@ -153,6 +153,25 @@ def test_extra_program_bytes_replace_page_buffer_entries():
     assert fl.read(0) == 0xA0 and fl.read(1) == 0xFF
 
 
+@pytest.mark.parametrize(("frames", "message"), [
+    ([b"\x02\x00\x00\x00\xA5"], "Page Program with WEL 0"),
+    ([b"\x06", b"\x02\x00\x00\x00"], "Page Program ended after 32 bits"),
+    ([b"\x20\x00\x00\x00"], "Sector Erase with WEL 0"),
+    ([b"\x06", b"\x20\x00\x00"], "Sector Erase ended after 24 bits"),
+])
+def test_flash_refuses_protected_and_truncated_instructions(frames, message):
+    flash, _ = flash_bus(frames, mem={0: 0xAA})
+    assert flash.mem == {0: 0xAA}
+    assert len(flash.violations) == 1 and message in flash.violations[0]
+
+
+def test_cross_part_flash_replay_still_checks_deselect_spacing():
+    flash = SpiFlashW25(0, 1, 2, 3, tick_ns=10, check_timing=False)
+    for tick, cs in [(0, 8), (10, 0), (20, 8), (25, 0), (35, 8), (39, 0)]:
+        flash.step(tick, cs)
+    assert flash.violations == ["t=39: /CS high 40 ns (tSHSL 50)"]
+
+
 def test_certificate_matches_telemetry():
     from escert import certify
     im = assemble(f'.equ spi_flash.CLK_KHZ, {KHZ}\n.include "spi_flash.asm"\n', base_dir=FW)

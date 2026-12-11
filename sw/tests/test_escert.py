@@ -146,7 +146,9 @@ def test_clock_parameterised_firmware_certifies_at_33_to_50_mhz(fw, khz):
 FLOOR_ASSERTS = {"i2c_ctrl": 23000, "ws2812": 22052, "servo": 1346, "swd_idcode": 20313,
                  "sbus_rx": 3950, "ws2812_lu": 20000, "qi_rx": 205, "spi_flash": 17001,
                  "max7219": 15001, "stepper": 5000, "nrf24_tx": 17001,
-                 "morse": 1279, "uart_rx": 3399, "swim_host": 33000}
+                 "morse": 1279, "uart_rx": 3399, "swim_host": 33000,
+                 "can_tx": 8750, "spi_ctrl": 19001, "combo_two_banks": 19001,
+                 "ws2812_gen": 22052}
 
 
 @pytest.mark.parametrize("fw, khz", sorted(FLOOR_ASSERTS.items()))

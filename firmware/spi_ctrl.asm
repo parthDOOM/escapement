@@ -23,7 +23,7 @@
 .default CLK_KHZ, 25000
 .default SCK_KHZ, 500
 .equ H,        (CLK_KHZ + 2 * SCK_KHZ - 1) // (2 * SCK_KHZ)   ; rounded up: SCK never above SCK_KHZ
-.assert H >= 3, the bit timeline needs a half period of 3 ticks or more
+.assert H >= 20, the byte loop needs an SCK half period of at least 20 ticks in all modes
 
 .entry CTX, main
 .own   SCK_PIN, CTX

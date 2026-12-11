@@ -32,6 +32,7 @@
 .equ FRAC, ((CLK_KHZ * 1000) % BAUD) * 65536 // BAUD         ;   and 1/65536 tick
 .equ TXM, 1 << TX_PIN
 .equ SAMP, (BIT0 * 7) // 10        ; sample point
+.assert BIT0 >= 35, the transmit loop needs at least 35 ticks per bit (8.75 MHz at 250 kbaud)
 .equ F0, 8                         ; first frame bit; T[4..7] are run-breaking sentinels
 .equ SRC, 240                      ; scratch words (absolute, r3 = 0 while composing)
 .equ CRC, 241

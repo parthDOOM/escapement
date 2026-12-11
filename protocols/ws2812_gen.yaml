@@ -14,6 +14,8 @@ constants:
   TBIT: T0H + T0L                                   # 1,330 ns = 33 ticks
   T1H: TBIT - T1L                                   # 725 ns = 18 ticks
   TLATCH: (CLK_KHZ * 300 + 999) // 1000            # 300 us low, rounded up
+asserts:
+  - "TBIT >= 30, the bit loop and the work between LEDs need at least 30 ticks per bit"
 symbols:
   bit:   [[{D: 1}, T0H], [{D: data}, T1H - T0H], [{D: 0}, TBIT - T1H]]
   latch: [[{D: 0}, TLATCH]]

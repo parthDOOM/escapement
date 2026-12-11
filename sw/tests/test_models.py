@@ -1137,6 +1137,23 @@ def test_sd_card_requires_the_startup_clocks_before_cmd0(clocks, rejected):
     assert any("startup clocks" in e for e in pins.card.errors()) == rejected
 
 
+def test_sd_card_boot_judge_requires_cmd0_before_other_commands():
+    pins = _SdPins(ncr=0)
+    pins.bits([1] * 74)
+    assert pins.command(8, 0x1AA) == b"\xFF"
+    assert pins.card.errors() == ["CMD8 before CMD0"]
+
+
+@pytest.mark.parametrize("coincident", [False, True])
+def test_sd_card_judge_checks_mosi_setup_at_the_sampling_edge(coincident):
+    pins = _SdPins()
+    pins.select(True)
+    if not coincident:
+        pins.card.step(pins.tick - 1, 0)
+    pins.card.step(pins.tick, 1)
+    assert any("MOSI changed at the sampling edge" in e for e in pins.card.errors()) == coincident
+
+
 def test_sd_crc_mode_changes_with_cmd59_and_cmd8_always_checks():
     pins = _SdPins(ncr=0)
     pins.bits([1] * 74)
@@ -1235,19 +1252,23 @@ def test_1553_no_response_time_is_a_controller_setting(timeout, attributed):
 
 
 def _usbpd_frames(*, tick_ns=10, ui=334, after_preamble=None, midpoint=0, early=50,
-                  hold=100, gap=None, omit_tail=False):
+                  hold=100, gap=None, omit_tail=False, fault=None):
     from escmodels.usbpd import UsbPdSink
 
     # SOP, GoodCRC 0x07a1, CRC 0x68a10af4 and EOP, from the 4b5b table.
-    symbols = (24, 24, 24, 17, 9, 22, 15, 30, 10, 29, 22, 30, 9, 22, 18, 14, 13)
+    symbols = [24, 24, 24, 17, 9, 22, 15, 30, 10, 29, 22, 30, 9, 22, 18, 14, 13]
+    if fault in ("symbol", "crc"):
+        symbols[8] = 0 if fault == "symbol" else 11
     bits = [0, 1] * 32 + [(s >> i) & 1 for s in symbols for i in range(5)]
+    if fault == "preamble":
+        bits[12] = 1
     sink = UsbPdSink(0, tick_ns)
     start = 3000
     for _ in range(1 if gap is None else 2):
         on = start - early
         t = len(sink.levels)
         while t < start:
-            sink.step(t, 0, driven=t >= on)
+            sink.step(t, int(fault == "start-high" and t == on), driven=t >= on)
             t += 1
         level = 1
         for i, bit in enumerate(bits):
@@ -1263,11 +1284,23 @@ def _usbpd_frames(*, tick_ns=10, ui=334, after_preamble=None, midpoint=0, early=
         for _ in range(hold):
             sink.step(t, level if omit_tail else 0, driven=True)
             t += 1
-        sink.step(t, 0, driven=False)
+        sink.step(t, 0, driven=fault == "still-driven")
         if gap is not None:
             start = end + gap
     sink.finish()
     return sink
+
+
+@pytest.mark.parametrize(("fault", "message"), [
+    ("start-high", "preamble must start low"),
+    ("still-driven", "CC driver still enabled at end of capture"),
+    ("preamble", "preamble of 64 bits"),
+    ("symbol", "symbol 0"),
+    ("crc", "CRC "),
+])
+def test_usbpd_judge_reports_corrupted_messages(fault, message):
+    sink = _usbpd_frames(fault=fault)
+    assert any(message in v for v in sink.violations)
 
 
 @pytest.mark.parametrize("rate, expected", [

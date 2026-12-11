@@ -1478,6 +1478,43 @@ certified CHECKED by the old escert and refused or faulted by the simulator:
 
 Every shipped program keeps its status and its bound with the four fixes.
 
+### Clock-band refresh after the specification audit
+
+The 11 December 2026 sweep used the `clock-floors` certifier on the firmware from
+`6790603`. It covered 38 affected images, including the two combined images that
+include changed modules, at each integer kHz from 4 to 50 MHz with default protocol
+rates. The assembler accepted 1,324,914 builds and refused 423,124. Of the accepted
+builds, 1,299,362 were CHECKED. The LIN transmitter certified at all 46,001 clocks
+by checking each build separately.
+
+All 25,552 POSSIBLE builds were at clocks the earlier `clock-floors` sweep had
+refused. On the same 38 images, that sweep checked 1,301,764 builds. The audit
+gained 6,006 checked builds and refused 8,408 that had checked before. The
+`dmx512_tx` bit time has no whole number of ticks in its allowed range at 405 of
+those clocks. The Ethernet receiver is rated for 40 and 50 MHz, excluding 3. The
+`ws2812_lu` 20 MHz floor is a conservative bound for the updated pulse widths,
+excluding 8,000. With that guard bypassed in the simulator, at 14 MHz a one
+pulse was 571 ns against its 580 ns minimum. The decoder read both test frames
+at 12 MHz and at 19 MHz.
+
+The instruction-set simulator reproduced an admission PAST fault for each of
+the three programs below its floor. The assembler now guards the bit or
+half-period in ticks. The floor tests certify the first admitted clock and
+check that assembly refuses the preceding kHz.
+
+| Program | Former POSSIBLE range (kHz) | First CHECKED clock (kHz) |
+| --- | ---: | ---: |
+| `can_tx` (250 kbaud) | 4,000–8,749 | 8,750 |
+| `combo_two_banks` (500 kHz SPI controller) | 16,251–19,000 | 19,001 |
+| `ws2812_gen` | 4,000–22,051 | 22,052 |
+
+A repeat of the 4–50 MHz sweep for these three images checked all 100,200 builds
+that checked before and refused the 25,552 formerly POSSIBLE builds. Combining
+the repeat with the other 35 images gives 1,299,362 CHECKED and 448,676 refused,
+with zero POSSIBLE. The standalone SPI controller, which shares the
+`combo_two_banks` guard, separately checked all 31,000 builds from 19,001 through
+50,000 kHz and refused the 15,001 lower clocks in the sweep.
+
 ### Certificates against measurements
 
 `test/cosim/proof_table.py` (`make proof-table`) sets every certified bound beside the leads
@@ -1759,6 +1796,12 @@ SPI target's MOSI set-up is met with 0 ticks to spare, LIN's break is 0.67 ticks
 13 bits (the program rounds it up on purpose), DALI's frame ends within 0.19% of its limit,
 and `sd_spi`'s start-up clock is 3.9% under 400 kHz. A control for each unreached check,
 model by model, is the work this sets out.
+
+**After the specification audit.** A fresh report-only probe of the software suite
+and the shipped firmware cases reached 114 of 218 report statements. Targeted
+negative tests reached 86 additional statements, leaving 18 open. These figures
+count report statements, including sites shared by several limits. The earlier
+comparison-margin and firmware-mutant results below come from the pre-audit run.
 
 **What the mutants that pass every bench do.** Of the 312, 159 break a protocol the models
 see; 153 pass every bench. Each of those was run beside the shipped program and the pins
