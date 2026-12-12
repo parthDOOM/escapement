@@ -10,13 +10,22 @@
 
 if { [info exists ::env(_TCL_ENV_IN)] } { source $::env(_TCL_ENV_IN) }
 set pdk $::env(PDK_LIB)
+set corner nom_typ_1p20V_25C
+set uses_scenes [expr {[info commands define_corners] eq {}}]
 
-define_corners nom_typ_1p20V_25C
-read_liberty -corner nom_typ_1p20V_25C $pdk/sg13cmos5l_stdcell_typ_1p20V_25C.lib
+set libs [list $pdk/sg13cmos5l_stdcell_typ_1p20V_25C.lib]
 # every SRAM macro's liberty (v2: the 1024x32 store and the 256x32 tape; an unused one is harmless)
 foreach mac [lsort [glob -type d $::env(MACRO_DIR)/RM_IHPSG13_1P_*]] {
     set name [file tail $mac]
-    read_liberty -corner nom_typ_1p20V_25C $mac/${name}_typ_1p20V_25C.lib
+    lappend libs $mac/${name}_typ_1p20V_25C.lib
+}
+
+if {$uses_scenes} {
+    foreach lib $libs { read_liberty $lib }
+    define_scene $corner -liberty $libs
+} else {
+    define_corners $corner
+    foreach lib $libs { read_liberty -corner $corner $lib }
 }
 
 read_db $::env(ODB)
@@ -33,7 +42,11 @@ set ::tech [$::db getTech]
 set ::block [[$::db getChip] getBlock]
 if { [info exists ::env(SPEF)] && $::env(SPEF) != "" } {
     # the routed layout: the parasitics extracted from its wires
-    read_spef $::env(SPEF)
+    if {$uses_scenes} {
+        read_spef -scene $corner $::env(SPEF)
+    } else {
+        read_spef $::env(SPEF)
+    }
 } else {
     source $::env(SET_RC)
     estimate_parasitics -placement
@@ -42,5 +55,18 @@ if { [info exists ::env(SPEF)] && $::env(SPEF) != "" } {
 if { [info exists ::env(VCD)] && $::env(VCD) != "" } {
     read_vcd -scope tb/user_project $::env(VCD)
 }
-report_power > $::env(OUT)
-report_power -highest_power_instances 15 >> $::env(OUT)
+set power_args {}
+if {$uses_scenes} { set power_args [list -scene $corner] }
+report_power {*}$power_args > $::env(OUT)
+if {$uses_scenes && [info commands sta::highest_power_instances] eq {} &&
+    [info commands sta::report_power_highest_insts] ne {}} {
+    # This scene-era build exposes the rank report directly through SWIG.
+    sta::redirect_file_append_begin $::env(OUT)
+    try {
+        sta::report_power_highest_insts 15 [sta::find_scene $corner] 3
+    } finally {
+        sta::redirect_file_end
+    }
+} else {
+    report_power {*}$power_args -highest_power_instances 15 >> $::env(OUT)
+}

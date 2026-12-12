@@ -19,6 +19,7 @@
 # apart. Results: RUN_DIR/power/<workload>.rpt (or POWER_OUT/), and <workload>.sram
 # with the macro energy counted edge by edge (scripts/sram_energy.py), which replaces the
 # report's Macro row.
+# Set POWER_IMAGE to the harden's Docker image when using a custom OpenROAD build.
 set -euo pipefail
 
 RUN=$(realpath "$1"); shift
@@ -53,11 +54,13 @@ case "${FLOW:-ttihp27a}" in
             IMAGE=ghcr.io/librelane/librelane:3.1.0.dev4 ;;
   *) echo "FLOW must be pre or ttihp27a" >&2; exit 2 ;;
 esac
+IMAGE="${POWER_IMAGE:-$IMAGE}"
 # LibreLane's own OpenROAD scripts (io.tcl, set_rc.tcl), wherever the container keeps them
 LL=$(docker run --rm "$IMAGE" python3 -c \
   'import librelane, os; print(os.path.join(os.path.dirname(librelane.__file__), "scripts"))')
 OUT="${POWER_OUT:-$RUN/power}"
 mkdir -p "$OUT"
+OUT=$(realpath "$OUT")
 # shellcheck disable=SC1091
 source "$EDA/env.sh"
 
@@ -70,6 +73,7 @@ cp "$NL" "$SIM/test/gate_level_netlist.v"
 
 pw() {   # $1 = VCD path or "" ; $2 = report
   docker run --rm -v "$HOME:$HOME" -v /tmp:/tmp -v "$REPO:$REPO" -v "$PDK_ROOT:$PDK_ROOT" \
+    -v "$OUT:$OUT" \
     -e SCRIPTS_DIR="$LL" -e _TCL_ENV_IN="$ENV_TCL" \
     -e PDK_LIB="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib" \
     -e MACRO_DIR="$REPO/macro" -e ODB="$ODB" -e SPEF="$SPEF" \
