@@ -153,8 +153,8 @@ tooth t1-reload esc_line.v "/if (tx_cb) begin/,+1 s/el <= 12'd1; ext <= 1'b0; ac
 tooth t1-alpha  esc_line.v "s/acc <= tx_start ? acc_go : acc_nx;/acc <= tx_start ? acc_go + 9'd128 : acc_nx;/" "acc_go + 9'd128" esc_line.sby bmc 3600
 tooth t2-stuff  esc_line.v "s/wire sb  = c_any \& ~rb;/wire sb  = c_any \& rb;/" "wire sb  = c_any & rb;" esc_line.sby bmc 3600
 tooth t2-crc    esc_line.v "s/wire        b_crc  = crcx\[~pos\[4:0\]\];/wire        b_crc  = crcx[pos[4:0]];/" "b_crc  = crcx\[pos\[4:0\]\];" esc_line.sby bmc 3600
-tooth t3-sample esc_line.v "s/: (~(rs | tb_hit) \& (el == c_S)));/: (~(rs | tb_hit) \& (el == c_S + 12'd1)));/" "(el == c_S + 12'd1)));" esc_line.sby bmc 3600
-tooth t3-nrzi   esc_line.v "s/c_nrzi ? (x == lv) : x;/c_nrzi ? (x != lv) : x;/" "c_nrzi ? (x != lv) : x;" esc_line.sby bmc 3600
+tooth t3-sample esc_line.v "s/: (~(rs | rx_bnd) \& (el == c_S)));/: (~(rs | rx_bnd) \& (el == c_S + 12'd1)));/" "(el == c_S + 12'd1)));" esc_line.sby bmc 3600
+tooth t3-nrzi   esc_line.v "s/c_nrzi ? (rx_x == lv) : rx_x;/c_nrzi ? (rx_x != lv) : rx_x;/" "c_nrzi ? (rx_x != lv) : rx_x;" esc_line.sby bmc 3600
 tooth t3-wrap   esc_line.v "s/wire \[12:0\] t_edge = {1'b0, el} + ((e1 | ~c_both) ? 13'd1 : 13'd2);/wire [12:0] t_edge = {1'b0, el + ((e1 | ~c_both) ? 12'd1 : 12'd2)};/" "t_edge = {1'b0, el + ((e1" esc_line.sby bmc 3600
 tooth t4-stuff  esc_line.v "s/rn <= 4'd0; rb <= 1'b0; hunt <= c_skip;/rn <= 4'd1; rb <= 1'b0; hunt <= c_skip;/" "rn <= 4'd1; rb <= 1'b0; hunt <= c_skip;" esc_line.sby bmc 3600
 tooth t4-hunt   esc_line.v "s/hunt \&\& db \&\& (!cel_rx || pb)) hunt <= 1'b0;/hunt \&\& db \&\& pb) hunt <= 1'b0;/" "hunt && db && pb) hunt" esc_line.sby bmc 3600

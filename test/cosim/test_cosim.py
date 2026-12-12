@@ -29,6 +29,7 @@ from esciss import Machine
 from esciss.machine import no_board_b
 
 from escmodels import Board, HostScript
+from escmodels import usb
 from fw_cases import FIRMWARE_CASES, fw_image
 from progen import (CORNER_SEED0, corner_case, gen_lu_program, gen_program, loopback_board, lu_board,
                     lu_board_b, make_board, make_board_b, make_host)
@@ -438,6 +439,176 @@ async def test_firmware_with_bus_models(dut):
         if errs:
             failures.append(name)
     assert not failures, f"failing firmware: {failures}"
+
+
+USB_FS_CONFIG = """
+.own 0, 0
+.own 1, 0
+; D+ is d, D- is n. Two cells of two ticks on TX, rxs 3 samples each four-tick bit.
+.tape 0xF0, 0x801A6E08, 0x00200002, 0x02270000, 0x00001801, 0x00608005
+"""
+
+
+@cocotb.test()
+async def test_usb_full_speed_turnaround(dut):
+    """A preloaded NAK can answer one exact IN token at the 26-tick wire limit."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    field = usb.token_field(3, 1)
+    token_word = usb.PID["IN"] | field << 8
+    crc16 = usb.crc16_usb(field.to_bytes(2, "little")) ^ 0xFFFF
+    # GETL returns the line unit's MSB-first CRC state under its job/count word.
+    token_crc = int(f"{crc16:016b}"[::-1], 2)
+    src = f"""
+.entry 0, main
+.pair 0
+{USB_FS_CONFIG}
+main:
+    MOVI  r1, 0xF0
+    MOVHI r1, 0x3000
+    LINE  r1
+    GETL  r1
+    MOVI  r0, {token_word & 0xFFFF}
+    MOVHI r0, {token_word >> 16}
+    MOVI  r2, 0
+    MOVHI r2, {usb.PID["NAK"]}
+    MOVI  r3, {token_crc}
+    MOVHI r3, 0x1018
+    MOVI  r1, 0x1010
+    MOVHI r1, 0x1000
+    LINE  r1
+    NOP                     ; put the waiting GETL in the paired slot that leaves more lead
+    ADDT  0xFFFFFF
+    GETL  r1
+    CMP   r1, r3
+    JNZ   done
+    LDT   r1, r0, 0xA7       ; r0's low byte is 0x69, so this reads tape word 0x10.
+    CMP   r1, r0
+    JNZ   done
+    ADDT  23
+    SEND  r2
+done:
+    HALT
+"""
+    image = assemble(src)
+    unaligned = assemble(src.replace("    NOP ", "    ;   ", 1))
+
+    def host(phase, bits, last):
+        h = usb.UsbHost(period=4, full_speed=True)
+
+        def script(_):
+            yield ("idle", 128 + phase)
+            yield ("send", usb.line(bits)[:-1] + [last])
+            return (yield from usb.listen(h))
+
+        h.start(script)
+        return h
+
+    token = usb.token("IN", 3, 1)
+    bad_crc = token[:-1] + [token[-1] ^ 1]
+    cases = [(f"phase {phase}", phase, token, usb.J, True) for phase in range(4)]
+    cases += [("wrong address", 0, usb.token("IN", 4, 1), usb.J, False),
+              ("bad CRC5", 0, bad_crc, usb.J, False),
+              ("bad EOP", 0, token, usb.K, False)]
+    cases = [(image, *case) for case in cases]
+    cases.append((unaligned, "other GETL slot misses the deadline", 1, token, usb.J, False))
+    for program, label, phase, bits, last, reply in cases:
+        iss_host = host(phase, bits, last)
+        rtl_host = host(phase, bits, last)
+        errs, m = await cosim_one(dut, label, program, iss_host, max_ticks=450, rtl_board=rtl_host,
+                                  stop_when_idle=False)
+        assert not errs, (label, errs[:3])
+        assert not m.ff.valid, label
+        for h in (iss_host, rtl_host):
+            assert h.done and not h.errors, (label, h.errors)
+            expected = [("NAK", 26)] if reply else []
+            assert [(r.packet.name, r.turnaround) for r in h.replies] == expected, label
+
+
+@cocotb.test()
+async def test_usb_full_speed_setup_ack(dut):
+    """Rearm at the minimum gap, check PID during receive, then ACK valid CRC16."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    token_word = usb.PID["SETUP"] | usb.token_field(3, 0) << 8
+    image = assemble(f"""
+.entry 0, main
+.pair 0
+{USB_FS_CONFIG}
+main:
+    MOVI  r1, 0xF0
+    MOVHI r1, 0x3000
+    LINE  r1
+    GETL  r1
+    MOVI  r0, {token_word & 0xFFFF}
+    MOVHI r0, {token_word >> 16}
+    MOVI  r3, 0
+    MOVI  r1, 0x1010
+    MOVHI r1, 0x1000
+    MOVI  r2, 0x1020
+    MOVHI r2, 0x1000
+    LINE  r1
+    ADDT  0xFFFFFF
+    GETL  r1
+    LINE  r2                 ; arm the separate DATA buffer before inspecting the token
+    SHR   r1, 16
+    CMPI  r1, 0x1018
+    JNZ   done
+    LDT   r1, r3, 0x10
+    CMP   r1, r0
+    JNZ   done
+    MOVI  r2, 0
+    MOVHI r2, {usb.PID["ACK"]}
+    MOVI  r0, 0
+    MOVHI r0, {usb.PID["DATA0"] << 8}
+pid:
+    LDT   r1, r3, 0x20       ; initially zero, then written at bit 32 of the packet
+    TSTI  r1, 0xFF
+    JZ    pid
+    SHL   r1, 24
+    CMP   r1, r0
+    JNZ   done
+    MOVI  r0, 0x800D
+    MOVHI r0, 0x1058         ; RECV OK, 88 bits, valid DATA CRC residual
+    ADDT  0xFFFFFF
+    GETL  r1
+    CMP   r1, r0
+    JNZ   done
+    ADDT  18
+    SEND  r2
+done:
+    HALT
+""")
+
+    def host(phase, bits, eop_ticks):
+        h = usb.UsbHost(period=4, full_speed=True, eop_ticks=eop_ticks)
+
+        def script(_):
+            yield ("idle", 120 + phase)
+            yield from usb.send(h, usb.token("SETUP", 3, 0), "SETUP")
+            yield from usb.send(h, bits, "setup data")
+            return (yield from usb.listen(h))
+
+        h.start(script)
+        return h
+
+    setup = usb.setup_bytes(0x80, 6, 0x0100, 0, 18)
+    valid = usb.data_packet("DATA0", setup)
+    cases = [(f"phase {phase}, SE0 for {eop} samples", phase, valid, eop, turn)
+             for eop, turn in ((8, 21), (3, 22)) for phase in range(4)]
+    cases += [("wrong PID", 0, usb.data_packet("DATA1", setup), 8, None),
+              ("bad CRC16", 0, valid[:-1] + [valid[-1] ^ 1], 8, None)]
+    for label, phase, bits, eop_ticks, turnaround in cases:
+        iss_host, rtl_host = host(phase, bits, eop_ticks), host(phase, bits, eop_ticks)
+        errs, m = await cosim_one(dut, label, image, iss_host, max_ticks=850, rtl_board=rtl_host,
+                                  stop_when_idle=False)
+        assert not errs, (label, errs[:3])
+        assert not m.ff.valid, label
+        for h in (iss_host, rtl_host):
+            assert h.done and not h.errors, (label, h.errors)
+            token_start, data_start = [tick for tick, kind, _ in h.log if kind == "host"]
+            token_end = token_start + (len(usb.line(usb.token("SETUP", 3, 0))) - 3) * h.p + eop_ticks
+            assert data_start - token_end == 8
+            expected = [("ACK", turnaround)] if turnaround is not None else []
+            assert [(r.packet.name, r.turnaround) for r in h.replies] == expected
 
 
 # --------------------------------------------------------------------------- v1.1 directed

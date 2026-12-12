@@ -231,8 +231,7 @@ class St:
                                      # claim, whether it may lack tx_pins)
     cp: Optional[tuple] = None       # a CONFIG's, in force from its completion at lue
     lng: bool = False                # 3.4 campaign F2: a long-receive configuration may be in force
-    fast: bool = False               # 3.4 campaign: a configuration that receives fast (ext,
-                                     # cell decoder or external clock) may be in force: a
+    fast: bool = False               # A configuration with a fast receiver may be in force: a
                                      # receive may end within 3 ticks of a completed word, and
                                      # its last two words are written in two owner slots (v3.4)
 
@@ -1742,9 +1741,13 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                     else:
                         from esciss.line import Cfg
                         t.cp = (Cfg(*blk).claimed(), not Cfg(*blk).tx_pins)
-                        if (blk[2] >> 25) & 1:           # 3.4 campaign: ext; W4 [22:21] = rxs
+                        if (blk[2] >> 25) & 1:
                             w4 = src.get((a + 4) & 0xFF)
-                            t.fast = t.fast or w4 is None or ((w4 >> 21) & 3) in (1, 2)
+                            if w4 is None or ((w4 >> 21) & 3) in (1, 2):
+                                t.fast = True
+                            elif ((w4 >> 21) & 3) == 3:
+                                w3 = src.get((a + 3) & 0xFF)
+                                t.fast = t.fast or w3 is None or Cfg(*blk, w3, w4).fast_rx
                             t.lng = t.lng or w4 is None or bool((w4 >> 25) & 1)
                         t.z.assign(LUE, NOW, 17 if (blk[2] >> 25) & 1 else 9)
                 else:

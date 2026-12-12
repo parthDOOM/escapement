@@ -156,9 +156,8 @@ for a 0 and one for a 1, and the cell period is W1's period (2 ticks or more).
 Streams can be up to 8191 bits (the SEND operand's bits 29:24 extend the length), with
 the next tape word fetched halfway through the current one, so 4-tick bits never wait
 for the tape. The CRC register is 32 bits; a 16-bit configuration uses its top half.
-Symbol coding is a transmit feature: the receiver takes one strobe per bit, so a RECV with
-more than one cell ends at once (cause VIOL), except for two cells with the cell decoder,
-which is how Manchester is received (next section).
+A RECV with more than one cell ends at once (cause VIOL) unless it uses one of the
+two-cell receive configurations below.
 
 `firmware/eth_tx.asm` is a 10BASE-T transmitter: link pulses every 16 ms while idle, and
 each frame the host sends through the mailbox as one packet, from 60 to 960 bytes before
@@ -180,6 +179,12 @@ the configured bit period. Every transition on the line restarts it, optionally 
 falling ones (`fall`, which CAN needs), and the bit is sampled S ticks after each
 restart. This suits signals with frequent edges, where the timer never drifts far from
 the sender's clock: UART-like lines, USB with its bit stuffing, CAN with its stuff bits.
+
+The four-tick NRZI configuration (`rxs` = 3) uses two two-tick cells per transmitted bit
+and a four-tick receive timer. At 48 MHz that is 12 Mb/s. The receiver uses both pins to
+ignore a one-tick SE0 or SE1 during a differential transition. It checks the return to J
+when SE0 ends. The [configuration and sampling rules](11-SEMANTICS.md#recv-and-reception)
+give the required settings.
 
 **A cell decoder** (`rxs` = 1) for two-cell codes such as 802.3 Manchester, where every
 bit has a transition in its middle and may have one at its boundary too. The decoder

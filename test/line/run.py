@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE.parents[1] / "src"
 PROFILED = [(1001, "eth"), (1002, "spi"), (1003, "canmon"), (1004, "rxcell"), (1005, "rxclk"),
             (1006, "rxcell"), (1007, "rxclk"), (1008, "rxlongc"), (1009, "rxlongk"),
-            (1010, "rxfull"), (1011, "rxfull")]   # (v3: two seeds each for the new receivers)   # (seed, profile) runs after the random seeds
+            (1010, "rxfull"), (1011, "rxfull"), (1012, "usbfs")]
 
 
 def one(seed: int, edges: int, work: Path, vvp: Path, profile: str = "") -> tuple[int, int, int, dict, str]:

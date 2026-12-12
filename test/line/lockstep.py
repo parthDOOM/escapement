@@ -47,6 +47,13 @@ def rand_cfg(rng, force=None):
         prof = rng.choice(["rxcell", "rxclk"])
     if canmon:
         prof = "can"
+    if prof == "usbfs":
+        d, n = rng.sample(range(8), 2)
+        w0 = (d | n << 3 | 1 << 9 | 1 << 10 | 1 << 11 | 6 << 12 | 2 << 16
+              | 1 << 19 | 1 << 20 | 0x80 << 24)
+        w1 = 2 | 2 << 20
+        w2 = 1 << 16 | 1 << 17 | 1 << 18 | 1 << 21 | 1 << 25
+        return w0, w1, w2, 1 | 3 << 11, 3 << 21 | 0x8005
     if prof == "eth":                          # 10BASE-T: Manchester half-bits, CRC-32, TP_IDL
         d, n = rng.sample(range(8), 2)
         w0 = (d | n << 3 | 1 << 9 | 1 << 11 | rng.choice([1, 3]) << 16 | rng.randint(0, 1) << 18
@@ -202,10 +209,10 @@ class Line:
 
     def _packet(self, cfg: Cfg):
         rng = self.rng
-        P = max(1, cfg.P_int) + cfg.P_frac / 256
+        P = max(1, cfg.rx_period) + cfg.P_frac / 256
         P *= 1 + rng.choice([0, 0, rng.uniform(-0.05, 0.05)])
         jit = rng.choice([0, 0, 1])
-        self._emit(rng.randint(1, max(2, cfg.idle_min * cfg.P_int + rng.randint(-3, 20))), self._level(cfg, 1))
+        self._emit(rng.randint(1, max(2, cfg.idle_min * cfg.rx_period + rng.randint(-3, 20))), self._level(cfg, 1))
         bits = []
         if cfg.sync_skip and cfg.rxs == 1:      # v3: an 802.3-style preamble, then 1 1
             bits += [1, 0] * rng.randint(0, 9) + [1, 1]

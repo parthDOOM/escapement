@@ -137,6 +137,15 @@ class Cfg:
         return (self.w4 >> 24) & 1 if self.ext else 0
 
     @property
+    def fast_rx(self) -> bool:
+        return (self.rxs == 3 and self.cells == 2 and self.diff == self.nrzi == 1
+                and not self.clk and self.P_int == self.S == 2 and self.P_frac == 0)
+
+    @property
+    def rx_period(self) -> int:
+        return 4 if self.fast_rx else self.P_int
+
+    @property
     def sil(self) -> int:
         """A packet with the cell decoder or an external clock ends after this many
         ticks with no strobe (1.5 bit times; 13 bits, so never above 6142)."""
@@ -275,6 +284,8 @@ class LineUnit:
     rx_alpha: int = 0            # accumulator of the current bit's boundary
     rx_nxt: int = 0              # next timed boundary
     rx_sample: Optional[int] = None
+    rx_prev_view: int = 0        # last two raw samples for the four-tick receiver
+    rx_old_view: int = 0
     rx_el: int = 0               # the receive timer of the cell decoder / external clock
     k_prev: int = 0              # n during the previous cycle (external clock)
     pb: int = 0                  # the last decoded bit (the 802.3 hunt)
@@ -401,6 +412,16 @@ class LineUnit:
             return dv, (dv == 0 and nv == 0)
         return (sync >> c.r) & 1, False
 
+    def _receive_view(self, sync: int) -> int:
+        c = self.cfg
+        if not c.fast_rx:
+            return sync
+        mask = (1 << c.d) | (1 << c.n)
+        old, prev, current = self.rx_old_view & mask, self.rx_prev_view & mask, sync & mask
+        self.rx_old_view, self.rx_prev_view = self.rx_prev_view, sync
+        pair = old if prev in (0, mask) and old != prev != current else prev
+        return (sync & ~mask) | pair
+
     # ------------------------------------------------------------------ apply phase
 
     def step(self, t: int, tape: list[int], sync: int, *, owner_faulted: bool = False,
@@ -438,6 +459,8 @@ class LineUnit:
             cover.hit("LU11_line_entry_not_pend")
 
         if op is not None:
+            if op[0] == "LINE" and op[1] >> 28 == OP_RECV and self.cfg.fast_rx:
+                self.rx_prev_view = self.rx_old_view = sync
             return self._op(t, tape, op)
 
         pins: list[PinWrite] = []
@@ -450,7 +473,7 @@ class LineUnit:
         if self.mode == TX:
             return pins, None, self._tx_edge(t, tape, sync, pins)
         if self.mode == ARM:
-            self._arm_edge(t, sync)
+            self._arm_edge(t, self._receive_view(sync))
             return pins, None, False
         if self.mode == RX:
             return (pins,) + self._rx_edge(t, sync, sync if sync_h is None else sync_h)
@@ -486,8 +509,9 @@ class LineUnit:
             self.cfg_words = [tape[self.cfg_addr]]
             return [], None, True
         if o == OP_RECV:
-            # no receiver for a symbol coding, except two cells with the decoder
-            if self.cfg.cells > 1 and not (self.cfg.rxs == 1 and self.cfg.cells == 2):
+            # Two cells can receive with the cell decoder or the four-tick bit timer.
+            if self.cfg.cells > 1 and not (self.cfg.rxs == 1 and self.cfg.cells == 2
+                                           or self.cfg.fast_rx):
                 cover.hit("LU05_recv_refused_coding")
                 self.last_job, self.mode = JOB_RECV, IDLE
                 self._end(VIOL, 0, t)
@@ -721,7 +745,7 @@ class LineUnit:
     def _arm_edge(self, t: int, sync: int) -> None:
         c = self.cfg
         x, se0 = self._line(sync)
-        k_need = max(1, c.idle_min * c.P_int)
+        k_need = max(1, c.idle_min * c.rx_period)
         # An external-clock receive starts at once (no start bit on a clocked bus)
         if c.rxs == 2 or (x == 0 and self.idle_run >= k_need):
             self._rx_start(t, x, (sync >> c.n) & 1)
@@ -749,7 +773,7 @@ class LineUnit:
         self.mode, self.last_job, self.cause, self.count = RX, JOB_RECV, 0, 0
         self.crc = c.crc_start()
         self.rx_t0, self.rx_alpha = t0, 0
-        self.rx_nxt = t0 + c.bit_len(0)
+        self.rx_nxt = t0 + c.rx_period
         self.rx_sample = t0 + c.S
         self.x_prev, self.ref = x, 1
         self.rx_stf = Stuffer()
@@ -760,6 +784,7 @@ class LineUnit:
 
     def _rx_edge(self, t: int, sync: int, sync_h: int) -> tuple[Optional[tuple[int, int]], bool]:
         c = self.cfg
+        rx_view = self._receive_view(sync)
         tw: Optional[tuple[int, int]] = None
         used = False
         if self.req is not None and owner_cycle(t, self.owner) and t >= self.req.earliest:
@@ -781,9 +806,10 @@ class LineUnit:
             if se0 and t == self.eop_s + 255:
                 cover.hit("LU09_eop_wait_255")
             if not se0 or t == self.eop_s + 255:
-                self._eop_end(t)
+                self._eop_end(t, idle=(x == 1 and nl == 0))
             self.x_prev, self.k_prev = x, nl
             return tw, used
+        x, se0 = self._line(rx_view)
         if c.rxs in (1, 2):                      # cell decoder or external clock
             both = c.rxs == 1 and c.both         # (the early sample matters to the decoder)
             xh = self._line(sync_h)[0] if both else x
@@ -814,15 +840,15 @@ class LineUnit:
             return tw, used
         if x != self.x_prev and (not c.fall or x == 0):          # resync boundary
             self.rx_alpha = 0
-            self.rx_nxt = t + c.bit_len(0)
+            self.rx_nxt = t + c.rx_period
             self.rx_sample = t + c.S
         elif t == self.rx_nxt:                                   # timed boundary
             self.rx_alpha = (self.rx_alpha + c.P_frac) & 0xFF
-            self.rx_nxt = t + c.bit_len(self.rx_alpha)
+            self.rx_nxt = t + c.rx_period + ((self.rx_alpha + c.P_frac) >> 8)
             self.rx_sample = t + c.S
         self.x_prev = x
         if self.rx_sample == t:
-            assert not used, "a sample never meets a buffer write (S >= 4)"
+            assert not used or c.fast_rx, "with S >= 4 a sample cannot meet a buffer write"
             self.rx_sample = None
             self._sample(t, x, se0)
         return tw, used
@@ -879,13 +905,14 @@ class LineUnit:
             else:
                 self._finish(FULL, self.count, t)
 
-    def _eop_end(self, e: int) -> None:
+    def _eop_end(self, e: int, *, idle: bool = False) -> None:
         if self.hunt and not self.decoded:
             self._finish(SE0, min(e - self.rx_t0, 255), e)
         elif self.hunt:
             self._finish(NOSYNC, 0, e)
         else:
-            self._finish(self.noted, self.count, e)
+            cause = VIOL if self.cfg.fast_rx and self.noted == OK and not idle else self.noted
+            self._finish(cause, self.count, e)
 
     def _finish(self, cause: int, count: int, e: int) -> None:
         """The job ends at E_e; a last word, if any, goes in the first owner cycle > e."""

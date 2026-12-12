@@ -53,7 +53,9 @@ module esc_line_rx_ref (
     input  wire        smp,        // a sample at tick t (bit timer or strobe)
     input  wire        early,      // that strobe was an early edge (rxs 1, both)
     input  wire        b,          // the bit step 2 decodes at that sample
-    input  wire        se0,        // se0_t
+    input  wire        se0,        // SE0 at the sample, after the crossover rule
+    input  wire        end_se0,    // SE0 during an established SE0 wait
+    input  wire        eop_j,      // the four-tick receiver's idle line state
     // the tape access in cycle t
     output wire        wr,
     output wire [7:0]  waddr,
@@ -174,12 +176,15 @@ module esc_line_rx_ref (
     wire [1:0]  el_step  = (both && rxs == 2'd1) ? 2'd2 : 2'd1;
 
     // end of packet's cause and count
-    function [2:0] eop_cause(input h, input d, input [2:0] n);
-        eop_cause = (h && !d) ? C_SE0 : h ? C_NOSYNC : n;
+    function [2:0] eop_cause(input h, input d, input [2:0] n, input bad_eop);
+        eop_cause = (h && !d) ? C_SE0 : h ? C_NOSYNC
+                  : (n == C_OK && bad_eop) ? C_VIOL : n;
     endfunction
 
-    // RECV with more than one cell ends at once, except two cells with rxs 1
-    wire recv_now = (cells != 3'd0) && !(cells == 3'd1 && rxs == 2'd1);
+    // Two cells may use the cell decoder or the four-tick NRZI bit timer.
+    wire fast_rx = rxs_f == 2'd3 && cells == 3'd1 && diff && w0[10] && !w3[19]
+                && w1 == 32'h00200002;
+    wire recv_now = cells != 3'd0 && !(cells == 3'd1 && rxs == 2'd1) && !fast_rx;
 
     // ---- the state ----
     // e is the end edge; at it the cause and count are set, and the finish
@@ -201,7 +206,7 @@ module esc_line_rx_ref (
         if (act && !sw) begin
             if (silence) begin
                 e_now = 1'b1;
-                e_cause = eop_cause(hunt, dec_any, noted);
+                e_cause = eop_cause(hunt, dec_any, noted, 1'b0);
             end else if (smp && !se0 && !stopd) begin
                 if (viol && !diff) begin
                     e_now = 1'b1; e_cause = C_VIOL;
@@ -221,9 +226,9 @@ module esc_line_rx_ref (
             e_count = n_cnt;
         end else if (act && sw) begin
             // the SE0 wait: the first tick after s without SE0, or s + 255
-            if (!se0 || swc == 8'd254) begin
+            if (!end_se0 || swc == 8'd254) begin
                 e_now = 1'b1;
-                e_cause = eop_cause(hunt, dec_any, noted);
+                e_cause = eop_cause(hunt, dec_any, noted, fast_rx && !eop_j);
             end
             e_count = cnt;
         end

@@ -1,11 +1,11 @@
-"""USB low-speed signalling, an independent model for testing the line unit.
+"""USB low- and full-speed signalling, an independent model for testing the line unit.
 
 Written from USB 2.0 revision 2.0 (27 April 2000), sections 7.1 and 8.2-8.4. The CRCs use
 the reflected table-free form of the CRC catalogue (CRC-5/USB, CRC-16/USB). Packets are
 built whole, and the decoder works on run lengths of line states.
 
-Line states: J (D- high, D+ low, also the idle bus), K, and SE0. A low-speed bit lasts
-`period` ticks; at 24 MHz that is 16.
+Line states: J (idle), K, and SE0. D- is high in J at low speed, D+ at full speed.
+A bit lasts `period` ticks, 16 at 24 MHz for low speed or 4 at 48 MHz for full speed.
 
 `UsbBus` is a board model for the ISS (D+ on uio[0], D- on uio[1]): the chip's drive wins
 where it drives, the host's scheduled packets come next, and the pull-ups make an undriven
@@ -19,6 +19,7 @@ from math import ceil
 from typing import Optional
 
 J, K, SE0 = "J", "K", "0"
+_LOW_SPEED_LEVELS = {J: (0, 1), K: (1, 0), SE0: (0, 0)}
 
 PID = {"OUT": 0xE1, "IN": 0x69, "SOF": 0xA5, "SETUP": 0x2D, "DATA0": 0xC3, "DATA1": 0x4B,
        "ACK": 0xD2, "NAK": 0x5A, "STALL": 0x1E}
@@ -142,7 +143,9 @@ class Packet:
         return v & 0x7F, v >> 7, (f >> 11) == crc5_usb(v)
 
 
-def state(dp: int, dm: int) -> str:
+def state(dp: int, dm: int, *, full_speed: bool = False) -> str:
+    if full_speed:
+        dp, dm = dm, dp
     if dp == 0 and dm == 0:
         return SE0
     if dm and not dp:
@@ -152,15 +155,22 @@ def state(dp: int, dm: int) -> str:
     return "1"                     # SE1, never valid
 
 
-def _source_timing(edges: list[int], se0: int, period: float) -> str:
-    """USB 2.0 7.1.11, 7.1.13.1.1 and Table 7-10, on ideal digital edges.
+def _pin_levels(line_state: str, full_speed: bool) -> tuple[int, int]:
+    dp, dm = _LOW_SPEED_LEVELS[line_state]
+    return (dm, dp) if full_speed else (dp, dm)
+
+
+def _source_timing(edges: list[int], se0: int, period: float, full_speed: bool) -> str:
+    """USB 2.0 7.1.11, 7.1.13.1.1 and Tables 7-9/10, on ideal digital edges.
 
     One bit period inside the rate band must fit all observed intervals. Check both the
     jitter about that period and the total deviation about the nominal period.
     """
-    ns = (1000 / 1.5) / period
-    lo, hi = period / 1.015, period / 0.985
-    for stride, jitter, total in ((1, 25, 95), (2, 10, 150)):
+    rate, tolerance = (12, 0.0025) if full_speed else (1.5, 0.015)
+    intervals = ((1, 2, 3.5), (2, 1, 4)) if full_speed else ((1, 25, 95), (2, 10, 150))
+    ns = 1000 / rate / period
+    lo, hi = period / (1 + tolerance), period / (1 - tolerance)
+    for stride, jitter, total in intervals:
         for a, b in zip(edges, edges[stride:]):
             dt = b - a
             n = max(1, round(dt / period))
@@ -172,16 +182,19 @@ def _source_timing(edges: list[int], se0: int, period: float) -> str:
         return "bit rate or differential jitter"
     dt = se0 - edges[-1]
     n = max(1, round(dt / period))
-    if dt < n * lo - 40 / ns or dt > n * hi + 100 / ns:
+    early, late = (2, 5) if full_speed else (40, 100)
+    if dt < n * lo - early / ns or dt > n * hi + late / ns:
         return "differential-to-SE0 skew"
     return ""
 
 
-def decode(states: list[str], period: float, *, source: bool = False) -> list[Packet]:
+def decode(states: list[str], period: float, *, source: bool = False,
+           full_speed: bool = False) -> list[Packet]:
     """Packets in a per-tick list of line states, by run lengths: each run of one state
     lasts round(length / period) bits; the first is the J->K that starts the SYNC.
-    `source` checks the digital waveform of the low-speed function at its own pins.
+    `source` checks a function's digital waveform at its own pins.
     """
+    eop_lo, eop_hi = (160 * 12 / 1000, 175 * 12 / 1000) if full_speed else (1.875, 2.25)
     runs: list[tuple[str, int, int]] = []          # (state, start, length)
     for t, s in enumerate(states):
         if runs and runs[-1][0] == s:
@@ -212,10 +225,10 @@ def decode(states: list[str], period: float, *, source: bool = False) -> list[Pa
                 if source:
                     if end < 0 or runs[i + 1][0] != J:
                         err = "EOP does not return to J"
-                    elif not period * 1.875 <= n2 <= period * 2.25:
+                    elif not eop_lo * period <= n2 <= eop_hi * period:
                         err = f"EOP SE0 lasted {n2} ticks"
                     else:
-                        err = _source_timing(edges, a2, period)
+                        err = _source_timing(edges, a2, period, full_speed)
                 i += 1
                 break
             if st not in (J, K):
@@ -258,12 +271,13 @@ def decode(states: list[str], period: float, *, source: bool = False) -> list[Pa
 @dataclass
 class UsbBus:
     """D+ = uio[DP], D- = uio[DM]. The host drives scheduled line states; the chip's
-    output enables win; an undriven bus is J (device pull-up on D-, host pull-down on D+)."""
+    output enables win; an undriven bus is J."""
     period: int = 16
     dp: int = 0
     dm: int = 1
     host: dict[int, str] = field(default_factory=dict)     # tick -> state driven
     trace: list[str] = field(default_factory=list)         # bus state per tick
+    full_speed: bool = field(default=False, kw_only=True)
 
     def send(self, t0: int, states: list[str], period: Optional[float] = None,
              jitter: Optional[list[int]] = None) -> int:
@@ -285,10 +299,7 @@ class UsbBus:
         return t0 + ticks
 
     def __call__(self, t: int, uio_out: int, uio_oe: int) -> int:
-        bus_dp, bus_dm = 0, 1                                  # pull-ups: J
-        h = self.host.get(t)
-        if h is not None:
-            bus_dp, bus_dm = {J: (0, 1), K: (1, 0), SE0: (0, 0)}[h]
+        bus_dp, bus_dm = _pin_levels(self.host.get(t, J), self.full_speed)
         if (uio_oe >> self.dp) & 1:
             bus_dp = (uio_out >> self.dp) & 1
         if (uio_oe >> self.dm) & 1:
@@ -296,19 +307,20 @@ class UsbBus:
         if t >= 0:
             while len(self.trace) < t:
                 self.trace.append(J)
-            self.trace.append(state(bus_dp, bus_dm))
+            self.trace.append(state(bus_dp, bus_dm, full_speed=self.full_speed))
         v = 0xFF & ~((1 << self.dp) | (1 << self.dm))
         return v | (bus_dp << self.dp) | (bus_dm << self.dm)
 
 
-def chip_states(pins: list[dict], dp: int = 0, dm: int = 1) -> list[str]:
+def chip_states(pins: list[dict], dp: int = 0, dm: int = 1, *,
+                full_speed: bool = False) -> list[str]:
     """The bus states the chip alone produces (released pins pulled to J)."""
     out = []
     for rec in pins:
         o, e = rec["uio_out"], rec["uio_oe"]
-        vdp = (o >> dp) & 1 if (e >> dp) & 1 else 0
-        vdm = (o >> dm) & 1 if (e >> dm) & 1 else 1
-        out.append(state(vdp, vdm))
+        vdp = (o >> dp) & 1 if (e >> dp) & 1 else int(full_speed)
+        vdm = (o >> dm) & 1 if (e >> dm) & 1 else int(not full_speed)
+        out.append(state(vdp, vdm, full_speed=full_speed))
     return out
 
 
@@ -327,7 +339,7 @@ class Reply:
 
 
 class UsbHost:
-    """A low-speed host controller as a board model (D+ = uio[dp], D- = uio[dm]).
+    """A USB host board model for the keyboard's 8-byte endpoints (D+ = uio[dp], D- = uio[dm]).
 
     A script, a generator taking this host, drives the bus. It yields:
       ("idle", n)        resume n ticks later
@@ -341,13 +353,16 @@ class UsbHost:
     collected in `errors`; every answer is in `replies`.
 
     `rate` is the host's bit time in ticks (default `period`). USB 2.0 allows a host
-    ±500 ppm and a low-speed function ±1.5% in bit rate (7.1.11). Scripts may also
-    supply stress waveforms outside those limits.
+    ±500 ppm, a low-speed function ±1.5%, and a full-speed-only function ±0.25% in bit
+    rate (7.1.11). Scripts may also supply stress waveforms outside those limits.
     """
 
     def __init__(self, period: int = 16, dp: int = 0, dm: int = 1, gap: int = 2,
-                 rate: Optional[float] = None, eop_ticks: Optional[int] = None):
+                 rate: Optional[float] = None, eop_ticks: Optional[int] = None, *,
+                 full_speed: bool = False):
         self.p, self.dp, self.dm = period, dp, dm
+        self.full_speed = full_speed
+        self.tolerance = 0.0025 if full_speed else 0.015
         self.rate = float(period if rate is None else rate)
         self.eop_ticks = eop_ticks          # override for receiver EOP boundary tests
         self.gap = gap                     # bit times of J the host leaves before sending
@@ -371,10 +386,8 @@ class UsbHost:
     # ------------------------------------------------------------ board interface
 
     def __call__(self, t: int, uio_out: int, uio_oe: int) -> int:
-        bus_dp, bus_dm = 0, 1
         h = self.drive.pop(t, None)
-        if h is not None:
-            bus_dp, bus_dm = {J: (0, 1), K: (1, 0), SE0: (0, 0)}[h]
+        bus_dp, bus_dm = _pin_levels(J if h is None else h, self.full_speed)
         chip = bool(uio_oe & ((1 << self.dp) | (1 << self.dm)))
         both_driven = bool((uio_oe >> self.dp) & (uio_oe >> self.dm) & 1)
         if (uio_oe >> self.dp) & 1:
@@ -390,7 +403,7 @@ class UsbHost:
         self._rogue = rogue
         if t >= 0:
             self._t = t
-            st = state(bus_dp, bus_dm)
+            st = state(bus_dp, bus_dm, full_speed=self.full_speed)
             self.states.append(st)
             self._observe(t, st, chip, both_driven)
             if self._gen is not None and self._wake is not None and t >= self._wake:
@@ -444,8 +457,9 @@ class UsbHost:
     def _observe(self, t: int, st: str, chip: bool, driven: bool) -> None:
         if self._tail_from is not None:
             width = t - self._tail_from
-            if not driven or st != J or width > self.p / 0.985:
-                if width < self.p / 1.015 or width > self.p / 0.985:
+            lo, hi = self.p / (1 + self.tolerance), self.p / (1 - self.tolerance)
+            if not driven or st != J or width > hi:
+                if not lo <= width <= hi:
                     self.errors.append(f"t={t}: device EOP drove J for {width} ticks")
                 elif chip:
                     self.errors.append(f"t={t}: device kept driving after EOP J")
@@ -462,7 +476,7 @@ class UsbHost:
             return
         if prev == SE0 and st != SE0:
             seg = self.states[self._sop - 1:t + 1]
-            pk = decode(seg, self.p, source=True)
+            pk = decode(seg, self.p, source=True, full_speed=self.full_speed)
             if len(pk) != 1:
                 self.errors.append(f"t={t}: device packet not decodable")
                 pkt = Packet(self._sop, t, [], "short")

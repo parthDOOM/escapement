@@ -9,6 +9,7 @@ commits are at ticks 3 mod 4. The configuration block sits in tape words 0xF0..0
 from __future__ import annotations
 
 import random
+from bisect import bisect_right
 
 import pytest
 
@@ -41,6 +42,8 @@ def w2(poly=0x8005, init_ones=1, inv=1, hdr=1, fall=0, abort=0, idle_min=1):
 
 
 USB = (w0(), w1(), w2())                                    # D- = pin 1, D+ = pin 0
+USB_FS = (w0(d=0, n=1), w1(P=2, S=2), w2(poly=0) | (1 << 25),
+          1 | (3 << 11), (3 << 21) | 0x8005)
 NRZ = (w0(d=0, diff=0, nrzi=0, N=0, eop=0, idle_drive=1, sync_skip=0, prefix=0),
        w1(), w2(poly=0, hdr=0))                             # plain NRZ on pin 0, no coding
 
@@ -50,7 +53,7 @@ def li(r: int, v: int) -> str:
 
 
 def program(code: str, cfg=USB, tape=None, own=(0, 1), configure=True, pre="") -> str:
-    t = {} if cfg is None else {CFG_AT: cfg[0], CFG_AT + 1: cfg[1], CFG_AT + 2: cfg[2]}
+    t = {} if cfg is None else {CFG_AT + i: word for i, word in enumerate(cfg)}
     t.update(tape or {})
     out = [".entry 0, main"] + [f".own {p}, 0" for p in own]
     out += [f".tape {a}, {v:#x}" for a, v in sorted(t.items())]
@@ -98,10 +101,10 @@ def status(job=0, cause=0, count=0, crc=0, busy=0):
     return (busy << 31) | (job << 28) | (cause << 25) | (count << 16) | crc
 
 
-def expect_states(m: Machine, first: int, states: list[str], period=16):
+def expect_states(m: Machine, first: int, states: list[str], period=16, *, full_speed=False):
     """The chip alone drives `states`, state i during ticks first + i*period .. +period-1,
     J (released) right before and right after."""
-    got = usb.chip_states(m.pins)
+    got = usb.chip_states(m.pins, full_speed=full_speed)
     want = [s for s in states for _ in range(period)]
     assert got[first - 1] == J
     assert got[first:first + len(want)] == want
@@ -272,6 +275,22 @@ def test_stuffing_runs_across_every_field():
     m = run(send_program((0x4B << 16) | (1 << 15) | (64 << 8) | DATA_AT,
                          tape=bytes_to_words(data)))
     expect_states(m, 61, usb.line(usb.data_packet("DATA1", data)))
+
+
+def test_full_speed_transmit():
+    # A stuffed packet with data on both sides of a tape word boundary.
+    data = b"\xff\xff\x7f\xff\x01\xfe\xff\xff"
+    cmd = (usb.PID["DATA1"] << 16) | (1 << 15) | (64 << 8) | DATA_AT
+    m = run(send_program(cmd, cfg=USB_FS, tape=bytes_to_words(data)), ticks=550)
+    states = usb.line(usb.data_packet("DATA1", data))
+    start = 69                                            # extended CONFIG ends at E_28
+    end = start + 4 * len(states)
+    expect_states(m, start, states, 4, full_speed=True)
+    assert m.pins[start - 1]["uio_oe"] == 0
+    assert all(p["uio_oe"] == 3 for p in m.pins[start:end])
+    assert m.pins[end]["uio_oe"] == 0
+    pkt, = usb.decode(usb.chip_states(m.pins, full_speed=True), 4, source=True, full_speed=True)
+    assert pkt.name == "DATA1" and pkt.error == "" and pkt.crc16_ok()
 
 
 def test_stuff_bit_after_the_last_crc_bit():
@@ -490,6 +509,72 @@ def test_receive_data_packets(data):
     assert usb.crc16_usb(pk[1:-2]) == pk[-2] | (pk[-1] << 8)
     assert raw[n // 8:] == bytes(len(raw) - n // 8)          # the rest of the last word is 0
     assert m.lu.e == end - 16 + 2
+
+
+@pytest.mark.parametrize("phase", range(4))
+def test_full_speed_receive(phase):
+    data = b"\xff\xff\x00\xff\xff\x7f\xfe\xff"
+    states = usb.line(usb.data_packet("DATA0", data))
+    bus = usb.UsbBus(period=4, full_speed=True)
+    end = bus.send(100 + phase, states)
+    m = run(recv_program(cfg=USB_FS), board=bus, ticks=end + 20)
+    assert not m.ff.valid
+    assert m.lu.status() == status(job=1, count=88, crc=0x800D)
+    assert m.lu.e == end - 4 + 2                           # SE0->J reaches the sync in two ticks
+    received = b"".join(w.to_bytes(4, "little") for w in words(m, 3))
+    assert received == (bytes([usb.PID["DATA0"]]) + data
+                        + usb.crc16_usb(data).to_bytes(2, "little") + b"\x00")
+
+
+def test_two_cell_bit_timer_requires_the_full_speed_selection():
+    cfg = (*USB_FS[:4], USB_FS[4] & ~(3 << 21))
+    m = run(recv_program(cfg=cfg), board=usb.UsbBus(period=4, full_speed=True), ticks=100)
+    assert m.lu.status() >> 16 == status(job=1, cause=1) >> 16
+
+
+@pytest.mark.parametrize("phase", [0, 0.25, 1.5, 2.75, 3.875])
+@pytest.mark.parametrize("period", [4 / 1.003, 4 / 0.997])
+@pytest.mark.parametrize("skew,alternating_skew", [
+    (-0.33, False), (0.33, False), (-0.33, True), (0.33, True),
+])
+def test_full_speed_receive_with_skew_and_short_eop(phase, period, skew, alternating_skew):
+    data = b"\xff\xff\x00\xff\xff\x7f\xfe\xff"
+    states = usb.line(usb.data_packet("DATA0", data))
+    # Sample the two threshold crossings independently. Alternate crossover time by
+    # ±9.25 ns (18.5 ns consecutive jitter, zero paired) and let the two pins differ
+    # by 13.75 ns. USB 2.0 Table 7-9 also gives 82 ns for the minimum received SE0.
+    prev = J
+    dp_edges, dm_edges = [], []
+    for i, s in enumerate(states):
+        if s != prev:
+            t = 100 + phase + i * period
+            if s == SE0:
+                (dp_edges if prev == J else dm_edges).append(t)
+            elif prev == SE0:
+                dp_edges.append(t - 2 * period + 82 * 0.048)
+            else:
+                polarity = 1 if s == J else -1
+                t += polarity * 9.25 * 0.048
+                pin_delay = skew * polarity if alternating_skew else skew
+                dp_edges.append(t - pin_delay)
+                dm_edges.append(t + pin_delay)
+            prev = s
+
+    def board(t, out, oe):
+        dp = 1 ^ (bisect_right(dp_edges, t) & 1)
+        dm = bisect_right(dm_edges, t) & 1
+        return 0xFC | (dm << 1) | dp
+
+    m = run(recv_program(cfg=USB_FS), board=board, ticks=600)
+    assert m.lu.status() == status(job=1, count=88, crc=0x800D)
+
+
+def test_full_speed_receive_requires_eop_to_return_to_j():
+    bus = usb.UsbBus(period=4, full_speed=True)
+    states = usb.line(usb.handshake("ACK"))
+    bus.send(100, states[:-1] + [K])
+    m = run(recv_program(cfg=USB_FS), board=bus, ticks=220)
+    assert m.lu.status() == status(job=1, cause=1, count=8, crc=0xFFFF)
 
 
 @pytest.mark.parametrize("period,jit", [(16 * 0.95, 0), (16 * 1.05, 0), (16 * 0.985, 3),

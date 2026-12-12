@@ -400,7 +400,7 @@ half duplex and runs one **job** at a time. Rationale and profiles:
 | `prep` | W4[18:16] | the prefix is sent `prep` + 1 times |
 | `eopl` | W4[19] | the end-of-packet symbols drive L = 1 instead of SE0, and no J follows |
 | `ilow` | W4[20] | the idle state is L = 0 instead of L = 1 |
-| `rxs` | W4[22:21] | (v3) the receive strobe: 0 the bit timer, 1 the cell decoder, 2 an external clock on `n`; 3 acts as 0 (below) |
+| `rxs` | W4[22:21] | (v3) the receive strobe: 0 the bit timer, 1 the cell decoder, 2 an external clock on `n`, 3 the bit timer with support for the four-tick NRZI configuration below |
 | `rxpol` | W4[23] | (v3) with the cell decoder, a decoded bit is inverted; with an external clock, the strobe is a falling edge of `n` instead of a rising one |
 | `both` | W4[24] | (v3) with the cell decoder, both-edge decoding: the line is also read from `hsync` (§5), and the decoder's timer, `P_int` and `S` count half ticks |
 | `long` | W4[25] | (v3) RECV's limit counts in units of 256 bits instead of 8 |
@@ -536,8 +536,16 @@ ends there with cause MISMATCH, count = min(k, 511) and `e = B_(k+1)`.
 #### RECV and reception
 
 RECV at E_c (`v = R[rs]`) with a configuration of more than one cell ends at once: last
-job RECV, cause VIOL, count 0, `e = c`, mode IDLE. The one exception (v3) is two cells
-with `rxs = 1`, which the cell decoder receives. Otherwise: mode ARM, buffer word
+job RECV, cause VIOL, count 0, `e = c`, mode IDLE. Two cells can use the cell decoder
+(`rxs = 1`) or the four-tick NRZI bit timer. The latter requires `rxs = 3`, `diff`,
+`nrzi`, `clk = 0`, `P_int = 2`, `P_frac = 0`, and `S = 2`. Its receive period is
+four ticks, including in the idle test below. It uses both pins from the previous
+tick for the idle test, resynchronization and samples. If those pins are SE0 or SE1
+and differ from both the preceding pair and the current pair, the receiver uses
+the preceding pair instead. This rejects a one-tick crossover. The two samples
+of history are initially the pins at the RECV commit. Once the receiver waits for
+the end of SE0, it tests the current pins. Transmit uses the configured cell
+period. For an accepted receive: mode ARM, buffer word
 a = `v[7:0]`, limit `L_max = 8·v[12:8]` stored bits, or with `long` (v3)
 `L_max = 256·v[12:8]` (`v[12:8] = 0` counts as 32, so 256 bits, or with `long` 8,192
 bits). During cycle t the **line level** `x_t` is `sync[d]` with `diff` and `sync[r]`
@@ -548,7 +556,8 @@ busy set.
 
 **Start.** In ARM, the receiver starts at the first tick t0 > c with `x_t0 = 0` for which
 the line was idle in each of the K cycles before t0, all of them after c, where
-K = max(1, `idle_min`·`P_int`); with `rxs = 2` (v3) it starts at t0 = c + 1, since a
+K = max(1, `idle_min` times the receive period). The receive period is `P_int` outside
+the four-tick mode. With `rxs = 2` (v3) it starts at t0 = c + 1, since a
 clocked bus has no start bit. It takes effect at E_t0, unless a LINE or SEND of the owner
 completes at E_t0 (the commit wins and the receiver is cancelled). Then: mode RX, last
 job RECV, t0 is a boundary with α = 0, the NRZI reference is L = 1, the stuffing run is
@@ -561,7 +570,8 @@ below apply to each strobe.
 
 **Boundaries** (bit timer). A tick t > t0 is a boundary if `x_t ≠ x_(t−1)` and (not
 `fall` or `x_t = 0`) (a resync, α = 0), or else if it is the next timed boundary after
-the previous boundary. The receiver **samples** at tick B + S after each boundary B,
+the previous boundary (four ticks later in the four-tick mode). The receiver
+**samples** at tick B + S after each boundary B,
 unless another boundary comes first.
 
 **Strobes (v3).** The receiver keeps a timer `el`, which is S at t0 with `rxs = 1` and 1
@@ -618,7 +628,9 @@ the first tick t1 > s at which `se0_t1` does not hold, or for tick s + 255, whic
 comes first, and `e` is that tick; during the wait the receiver takes no sample and does
 not test for silence. The cause is SE0 if the receiver was in hunt and had
 decoded no bit (count = min(e − t0, 255)); NOSYNC if it was in hunt after decoding bits
-(count 0); otherwise the cause noted in step 3 or 5, or OK, with count = stored bits.
+(count 0); otherwise the cause noted in step 3 or 5, with count = stored bits.
+If neither step noted a cause, the cause is VIOL in the four-tick mode when the line
+at e is anything other than `sync[d] = 1`, `sync[n] = 0`. The cause is OK otherwise.
 
 **Finish.** The receive writes what it still holds after e, in order, each in its own owner
 commit cycle, and the mode becomes IDLE at the edge of the last of these writes; the job

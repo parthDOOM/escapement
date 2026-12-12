@@ -135,6 +135,7 @@ module esc_line (
   reg  [2:0]  seg;                         // TX: 0 prefix, 1 header, 2 data, 3 CRC, 4 EOP
   reg         lv;                          // TX: line level L; RX: NRZI reference
   reg         xp;                          // RX: x during the previous cycle
+  reg  [1:0]  pair_prev, pair_old;         // four-tick RX: the last two raw pin pairs
   reg         req;                         // TX read or RX write waiting for an owner cycle
   reg         reqn;                        // ... a TX read for the next-word buffer (ext)
   reg         fin;                         // RX: ended; a last word waits for its write
@@ -172,7 +173,8 @@ module esc_line (
   wire [2:0]  c_prep  = c_ext ? w4[18:16] : 3'd0;       // the prefix goes prep + 1 times
   wire        c_eopl  = c_ext & w4[19];                 // EOP symbols are L = 1, no J
   wire        c_ilow  = c_ext & w4[20];                 // the idle state is L = 0
-  // Receive strobe source (0 bit timer, 1 cell decoder, 2 external clock on n),
+  // Receive strobe source (0 bit timer, 1 cell decoder, 2 external clock on n,
+  // 3 bit timer with an additional four-tick NRZI configuration),
   // polarity (cells: bit = level after the mid-bit edge, inverted; clock: falling edge),
   // both-edge sampling of the receive line, long receive (limit in 32-byte units)
   wire [1:0]  c_rxs   = c_ext ? w4[22:21] : 2'd0;
@@ -357,15 +359,29 @@ module esc_line (
   // ------------------------------------------------------------------ receive
   wire        arm_on = (mode == ARM);
   wire        cel_rx = (c_rxs == 2'd1), clk_rx = (c_rxs == 2'd2);   // v3 receive strobes
-  wire        idle_t = x & ~se0;
+  // Two integral TX cells form one four-tick RX bit. Keep the TX period and
+  // tape service rules separate from this receive timer.
+  wire        fast_rx = (c_rxs == 2'd3) & (c_cells == 3'd1) & c_diff & c_nrzi & ~c_clk
+                      & (c_P == 12'd2) & (c_F == 8'd0) & (c_S == 12'd2);
+  wire [11:0] rx_P    = fast_rx ? 12'd4 : c_P;
+  wire        rx_bnd  = fast_rx ? (el == 12'd4) : tb_hit;
+  // An isolated SE0 or SE1 during a crossover is not a differential symbol.
+  // Read the preceding sample with one tick of lookahead to distinguish it
+  // from sustained SE0. The end of an established SE0 uses the current pins.
+  wire [1:0]  pair_raw = {view[c_n], view[c_d]};
+  wire        pair_glitch = ~^pair_prev & (pair_prev != pair_old) & (pair_prev != pair_raw);
+  wire [1:0]  pair_rx = pair_glitch ? pair_old : pair_prev;
+  wire        rx_x   = fast_rx ? pair_rx[0] : x;
+  wire        rx_se0 = fast_rx ? (pair_rx == 2'd0) : se0;
+  wire        idle_t = rx_x & ~rx_se0;
   wire        idle_ok = (c_imin == 4'd0) ? ((rn != 4'd0) | (el != 12'd1)) : (rn >= c_imin);
   // An external-clock receive starts at once (a clocked bus has no start bit; the
   // firmware arms at the frame's start, on its select); the others after idle, on x low
-  wire        arm_go = arm_on & (clk_rx | (~x & idle_ok));
+  wire        arm_go = arm_on & (clk_rx | (~rx_x & idle_ok));
   wire        rx_on  = (mode == RX);
   wire        rx_wr  = rx_on & req & own_cyc;
   wire        rx_go  = rx_on & ~fin;
-  wire        rs     = (x != xp) & (~c_fall | ~x);             // a resync boundary
+  wire        rs     = (rx_x != xp) & (~c_fall | ~rx_x);       // a resync boundary
   // Cell decoder (rxs 1): el counts from the last accepted mid-bit edge (in half
   // ticks with both-edge sampling); an edge at or after the mask point S is the next mid-bit
   // edge and the bit is the level after it; earlier edges are cell boundaries. External
@@ -385,9 +401,9 @@ module esc_line (
   wire        e_sil  = rx_go & ~eopw & (cel_rx | clk_rx) & ~(c_acc | k_ev) & dec
                      & (({1'b0, el} >= sil) | (el >= 12'hFFD));
   wire        rx_smp = rx_go & ~eopw & (cel_rx ? c_acc : clk_rx ? k_ev
-                                        : (~(rs | tb_hit) & (el == c_S)));
-  wire        db     = cel_rx ? (lvl ^ c_rxpol) : c_nrzi ? (x == lv) : x;   // decoded bit
-  wire        s_dec  = rx_smp & ~se0 & stor;                   // steps 2.. run
+                                        : (~(rs | rx_bnd) & (el == c_S)));
+  wire        db     = cel_rx ? (lvl ^ c_rxpol) : c_nrzi ? (rx_x == lv) : rx_x;
+  wire        s_dec  = rx_smp & ~rx_se0 & stor;                // steps 2.. run
   wire        s_viol = s_dec & due & (db != sb);
   wire        s_push = s_dec & ~s_viol;
   wire        s_store = s_dec & ~due & ~hunt;
@@ -398,8 +414,9 @@ module esc_line (
   wire        e_eop  = (rx_go & eopw & (~se0 | (el == 12'd255))) | e_sil;
   wire        f_viol = s_viol & ~c_diff;
   wire        f_full = s_full & ~c_diff;
+  wire        bad_eop = fast_rx & (~x | view[c_n]);
   wire [2:0]  eop_cause = (hunt & ~dec) ? SE0 : hunt ? NOSYNC
-                        : (noted == 2'd1) ? STUFF : (noted == 2'd2) ? FULL : OK;
+                        : (noted == 2'd1) ? STUFF : (noted == 2'd2) ? FULL : bad_eop ? VIOL : OK;
   wire [13:0] eop_count = (hunt & ~dec) ? {6'd0, kc[7:0]} : hunt ? 14'd0 : count;
   wire        rx_fin = f_viol | f_full | e_eop;
   wire        rx_lastw = f_full | ((f_viol | (e_eop & ~hunt)) & (count[4:0] != 5'd0));
@@ -437,8 +454,8 @@ module esc_line (
 
   // ------------------------------------------------------------------ banks
   wire tx_endev = live & tx_bnd & t_end;
-  // no receiver for cells > 1, except two-cell codes with the cell decoder
-  wire rx_none = op_recv & (c_cells != 3'd0) & ~(cel_rx & (c_cells == 3'd1));
+  // The cell decoder and the four-tick bit timer can also receive with two cells.
+  wire rx_none = op_recv & (c_cells != 3'd0) & ~(cel_rx & (c_cells == 3'd1)) & ~fast_rx;
   wire e_ev = (live & (cfg_done | crc_last | tx_endev | rx_fin))
             | (~start & ~kill & ((op_crc & (op_v[15:8] == 8'd0)) | rx_none));
   assign e_ld = e_ev;                    // (the core: e <= start ? 0 : now, enabled by start | e_ld)
@@ -582,6 +599,7 @@ module esc_line (
       req <= 1'b0; reqn <= 1'b0; fin <= 1'b0; prt <= 1'b0;
       eopw <= 1'b0; hunt <= 1'b0; dec <= 1'b0; stor <= 1'b0; noted <= 2'd0;
       nkp <= 1'b0; pb <= 1'b0; wa_q <= 8'd0;
+      pair_prev <= 2'd0; pair_old <= 2'd0;
       mon <= 1'b0; abt <= 1'b0; es_q <= 3'd5; pb_q <= 1'b0; sl_q <= 1'b0;
       dq_go <= 1'b0; dq_oe <= 1'b0; dq_val <= 8'd0; es0_q <= 3'd5; pbx_q <= 1'b0;
     end else if (lu_hold) begin
@@ -599,6 +617,10 @@ module esc_line (
       ld <= rd_now | rd_commit;
       ldn <= tx_rd & reqn;
       if (halt_done && arm_on) mode <= IDLE;
+      if (fast_rx && (op_recv || arm_on || rx_on)) begin
+        pair_prev <= pair_raw;
+        pair_old <= op_recv ? pair_raw : pair_prev;
+      end
       if (op_send) begin
         mode <= PEND; seg <= 3'd0; pos <= 13'd0; rn <= 4'd0; rb <= 1'b0; lv <= 1'b1;
         kc <= 9'd0; abt <= 1'b0; mon <= 1'b0; req <= 1'b0; reqn <= 1'b0; fin <= 1'b0;
@@ -698,13 +720,13 @@ module esc_line (
         if (arm_on && !halt_done) begin
           if (arm_go) begin
             mode <= RX; job <= 3'd1; cause <= OK; count <= 14'd0; crc <= crc_start;
-            el <= cel_rx ? c_S : 12'd1; acc <= acc_go; ext <= 1'b0; xp <= x; lv <= 1'b1;
+            el <= cel_rx ? c_S : 12'd1; acc <= acc_go; ext <= 1'b0; xp <= rx_x; lv <= 1'b1;
             nkp <= view[c_n]; pb <= 1'b0;
             rn <= 4'd0; rb <= 1'b0; hunt <= c_skip; dec <= 1'b0; stor <= 1'b1;
             noted <= 2'd0; eopw <= 1'b0; fin <= 1'b0; prt <= 1'b0; req <= 1'b0; buf_q <= 32'd0;
             kc <= 9'd1;
           end else if (idle_t) begin
-            if (el == c_P) begin el <= 12'd1; if (rn != 4'hF) rn <= rn + 4'd1; end
+            if (el == rx_P) begin el <= 12'd1; if (rn != 4'hF) rn <= rn + 4'd1; end
             else el <= el_inc;
           end else begin
             el <= 12'd1; rn <= 4'd0;
@@ -721,24 +743,24 @@ module esc_line (
         end
         if (rx_go) begin
           if (kc[7:0] != 8'hFF) kc <= kc + 9'd1;
-          xp <= x; nkp <= view[c_n];
+          xp <= rx_x; nkp <= view[c_n];
           if (eopw) begin
             el <= el_inc;
           end else if (cel_rx | clk_rx) begin
             if (c_acc) el <= (e1 | ~c_both) ? {11'd0, e1} : 12'd0;
             else if (k_ev) el <= 12'd0;
             else if (el < 12'hFFD) el <= el + ((cel_rx & c_both) ? 12'd2 : 12'd1);
-          end else if (rs | tb_hit) begin
+          end else if (rs | rx_bnd) begin
             el <= 12'd1; ext <= 1'b0;
             acc <= rs ? acc_go : acc_nx;
           end else begin
             el <= el_inc;
-            ext <= (el == c_P) & acc[8];
+            ext <= (el == rx_P) & acc[8];
           end
-          if (rx_smp && se0) begin eopw <= 1'b1; el <= 12'd1; end
+          if (rx_smp && rx_se0) begin eopw <= 1'b1; el <= 12'd1; end
           if (s_dec) begin
             dec <= 1'b1;
-            if (c_nrzi) lv <= x;
+            if (c_nrzi) lv <= rx_x;
           end
           if (s_viol && c_diff) begin noted <= 2'd1; stor <= 1'b0; end
           if (s_push) {rn, rb} <= push(rn, rb, db, c_any);
@@ -1059,13 +1081,25 @@ module esc_line (
   // with both, by 1 otherwise, while below 4,093). Decoded bit: with rxs 1 the level after
   // the edge XOR rxpol; with nrzi, x equal to the reference (1 at t0, then x at each sample
   // while storing); else x. Asserted while the unit receives (RX, before an end of packet).
-  wire        h_x    = g_diff ? view[g_d] : view[g_r];
   wire        h_xh   = g_diff ? view_h[g_d] : view_h[g_r];
-  wire        h_se0  = g_diff & ~view[g_d] & ~view[g_n];
+  wire        h_raw_x = g_diff ? view[g_d] : view[g_r];
+  wire        h_raw_se0 = g_diff & ~view[g_d] & ~view[g_n];
   wire [1:0]  h_rxs  = g_ext ? w4[22:21] : 2'd0;
   wire        h_pol  = g_ext & w4[23], h_both = g_ext & w4[24], h_fall = w2[19];
+  wire        h_fast = (h_rxs == 2'd3) && w3[2:0] == 3'd1 && g_diff && g_nrzi
+                    && !w3[19] && w1 == 32'h00200002;
+  wire [1:0]  h_pair = {view[g_n], view[g_d]};
+  reg  [1:0]  h_prev_pair, h_old_pair;
+  // A single SE0 or SE1 flanked by other samples is a crossover. The
+  // sample used at t is from t-1, or from t-2 at such a crossover.
+  wire        h_keep_prev = (h_prev_pair == 2'd1 || h_prev_pair == 2'd2)
+                         || h_prev_pair == h_old_pair || h_prev_pair == h_pair;
+  wire [1:0]  h_sample_pair = h_keep_prev ? h_prev_pair : h_old_pair;
+  wire        h_x    = h_fast ? h_sample_pair[0] : h_raw_x;
+  wire        h_se0  = h_fast ? (h_sample_pair == 2'd0) : h_raw_se0;
+  wire [11:0] h_P    = h_fast ? 12'd4 : w1[11:0];
   wire [3:0]  h_imin = w2[24:21];
-  wire [15:0] h_K0   = {12'd0, h_imin} * {4'd0, w1[11:0]};
+  wire [15:0] h_K0   = {12'd0, h_imin} * {4'd0, h_P};
   wire [15:0] h_K    = (h_K0 == 16'd0) ? 16'd1 : h_K0;
   reg         h_xp, h_np, h_ref;
   reg  [15:0] h_idl;                  // idle cycles in a row since the RECV
@@ -1094,6 +1128,13 @@ module esc_line (
   wire [12:0] h_elup = {1'b0, h_el} + ((h_rxs == 2'd1 && h_both) ? 13'd2 : 13'd1);
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin
+      h_prev_pair <= 2'd0; h_old_pair <= 2'd0;
+    end else if (!start && !kill && h_fast && (op_recv || mode == ARM || mode == RX)) begin
+      h_prev_pair <= h_pair;
+      h_old_pair <= op_recv ? h_pair : h_prev_pair;
+    end
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) begin
       h_xp <= 1'b0; h_np <= 1'b0; h_ref <= 1'b1; h_idl <= 16'd0; h_B <= 32'd0; h_nb <= 32'd0;
       h_al <= 8'd0; h_el <= 12'd0;
     end else begin
@@ -1101,13 +1142,13 @@ module esc_line (
       if (op_recv) h_idl <= 16'd0;
       else if (mode == ARM) h_idl <= h_idle ? ((h_idl == 16'hFFFF) ? h_idl : h_idl + 16'd1) : 16'd0;
       if (live && arm_on && !halt_done && h_go) begin       // t0: a boundary with alpha 0
-        h_B <= f_t; h_nb <= f_t + {20'd0, w1[11:0]}; h_al <= w1[19:12];
+        h_B <= f_t; h_nb <= f_t + {20'd0, h_P}; h_al <= w1[19:12];
         h_el <= (h_rxs == 2'd1) ? w1[31:20] : 12'd1; h_ref <= 1'b1;
       end else if (mode == RX) begin
         if (h_rs) begin
-          h_B <= f_t; h_nb <= f_t + {20'd0, w1[11:0]}; h_al <= w1[19:12];
+          h_B <= f_t; h_nb <= f_t + {20'd0, h_P}; h_al <= w1[19:12];
         end else if (h_tb) begin
-          h_B <= f_t; h_nb <= f_t + {20'd0, w1[11:0]} + {31'd0, h_sum[8]}; h_al <= h_sum[7:0];
+          h_B <= f_t; h_nb <= f_t + {20'd0, h_P} + {31'd0, h_sum[8]}; h_al <= h_sum[7:0];
         end
         if ((h_rxs == 2'd1 && h_stc) || (h_rxs == 2'd2 && h_stk)) h_el <= (h_rxs == 2'd1 && h_e1) ? 12'd1 : 12'd0;
         else if (h_el < 12'd4093) h_el <= h_elup[11:0];   // counts while below 4,093
@@ -1124,25 +1165,28 @@ module esc_line (
   // T3's lemmas: the model's idle count is the unit's bit times and ticks in ARM; while it
   // receives, the model's last x and n, NRZI reference, boundary tick and alpha, and strobe
   // timer are the unit's xp, nkp, lv, el (with acc and ext) and el
-  wire [15:0] h_rnP = {12'd0, rn} * {4'd0, w1[11:0]};
+  wire [15:0] h_rnP = {12'd0, rn} * {4'd0, h_P};
   always @(*) if (rst_n) begin
+    if (h_fast && (mode == ARM || mode == RX))
+      assert (pair_prev == h_prev_pair && pair_old == h_old_pair);
     if (mode == ARM) begin
-      assert (el >= 12'd1 && el <= w1[11:0]);
+      assert (el >= 12'd1 && el <= h_P);
       if (rn != 4'hF) assert (h_idl == h_rnP + {4'd0, el} - 16'd1);
       else assert (h_idl >= h_rnP + {4'd0, el} - 16'd1 || h_idl == 16'hFFFF);
     end
-    // RECV refuses more than one cell, except two cells with the cell decoder
-    if (mode == RX || mode == ARM) assert (c_cells == 3'd0 || (h_rxs == 2'd1 && c_cells == 3'd1));
+    if (mode == RX || mode == ARM)
+      assert (c_cells == 3'd0 || (h_rxs == 2'd1 && c_cells == 3'd1) || h_fast);
     if (mode == RX && rx_go && !eopw && h_rxs != 2'd1 && h_rxs != 2'd2)
-      assert (ext ? (el == c_P + 12'd1 && acc[8]) : (el >= 12'd1 && el <= c_P));
+      assert (ext ? (!h_fast && el == h_P + 12'd1 && acc[8]) : (el >= 12'd1 && el <= h_P));
     if (mode == RX && rx_go && !eopw) begin
       assert (h_xp == xp && h_np == nkp && h_ref == lv);
       if (h_rxs == 2'd1 || h_rxs == 2'd2) assert (h_el == el);
       else begin
         assert (h_al == acc[7:0]);
-        assert (f_t - h_B == (ext ? {20'd0, w1[11:0]} + 32'd1 : {20'd0, el}));
-        assert (h_nb - f_t == {20'd0, w1[11:0]} + {31'd0, acc[8]}
-                              - (ext ? {20'd0, w1[11:0]} + 32'd1 : {20'd0, el}));
+        if (h_fast) assert (acc == 9'd0);
+        assert (f_t - h_B == (ext ? {20'd0, h_P} + 32'd1 : {20'd0, el}));
+        assert (h_nb - f_t == {20'd0, h_P} + {31'd0, acc[8]}
+                              - (ext ? {20'd0, h_P} + 32'd1 : {20'd0, el}));
       end
     end
   end
@@ -1171,6 +1215,7 @@ module esc_line (
       .w0(g_W0), .w1(w1), .w2({6'd0, w2}), .w3({3'd0, w3}), .w4({6'd0, w4}),
       .oslot(owned & (now[1:0] == owner + 2'd3)),
       .smp(h_smp), .early(h_e1 & (h_rxs == 2'd1)), .b(h_b), .se0(h_se0),
+      .end_se0(h_raw_se0), .eop_j(h_raw_x & ~view[g_n]),
       .wr(j_wr), .waddr(j_waddr), .wdata(j_wdata),
       .rx(j_rx), .act(j_act), .ended(j_ended), .st_cause(j_cause), .st_count(j_count),
       .crc(j_crc), .own(j_own), .own_crc(j_ocrc), .hunt(j_hunt), .stopd(j_stopd), .dec_any(j_dec),
