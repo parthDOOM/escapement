@@ -161,6 +161,50 @@ def bitstream(run):
     return m.group(1) if m else None
 
 
+def audited_run():
+    run = ROOT / "fpga" / "results" / "2026-12-10-spec-audit"
+    proof = json.loads((run / "proof.json").read_text())
+    matches = {name: result["kind"] for name, result in proof.items() if result["digest_ok"]}
+    return {
+        "date": run.name[:10],
+        "files": run.relative_to(ROOT).as_posix(),
+        "total": len(proof),
+        "library_matches": sum(name.endswith(".asm") and kind != "none" for name, kind in matches.items()),
+        "direct": sum(kind in {"steady", "halt"} for kind in matches.values()),
+        "replay": sum(kind == "replay" for kind in matches.values()),
+        "fault_lead": sum(kind == "none" for kind in matches.values()),
+    }
+
+
+def measured_i2c():
+    """Read the adjusted wire capture and the FPGA's separate timeout observation."""
+    run = ROOT / "fpga" / "results" / "2026-12-11-i2c-measured"
+    captured = json.loads((run / "witness.json").read_text())["adjusted"]
+    late = captured["late-data"]
+    stretch = captured["stretch"]
+    observations = [
+        json.loads(line.removeprefix("probe-obs "))["measured"]
+        for line in (run / "bench.log").read_text().splitlines()
+        if line.startswith("probe-obs ")
+    ]
+    timeout = next(obs for obs in observations if obs["case"] == "timeout")
+    timing = late["reply"]["timing"]
+    return {
+        "date": run.name[:10],
+        "files": run.relative_to(ROOT).as_posix(),
+        "clock_mhz": timing["CLK_KHZ"] / 1000,
+        "low_ticks": timing["T_LOW_M"],
+        "high_ticks": timing["T_HI_M"],
+        "hold_ticks": timing["T_DAT_M"],
+        "late_lag_ns": late["wire"]["max_target_lag_ns"],
+        "late_reply": late["reply"]["reply"],
+        "stretch_setup_ns": stretch["wire"]["min_target_setup_ns"],
+        "stretch_reply": stretch["reply"]["reply"],
+        "sample_ns": late["wire"]["sample_ns"],
+        "timeout_irq": timeout["irq"] & 0xff,
+    }
+
+
 def main():
     # bring-up runs only: a results folder may hold other bench evidence (2026-11-16: Ethernet)
     runs = sorted(p for p in (BENCH / "results").iterdir() if (p / "bringup.log").exists())
@@ -197,6 +241,8 @@ def main():
         "pnr": pnr((pnr_run / "chip-pnr.log").read_text()),
         "pnr_date": pnr_run.name,
         "hierarchy": json.loads((pnr_run / "hierarchy.json").read_text()),
+        "audited_run": audited_run(),
+        "measured_i2c": measured_i2c(),
         **wiring(),
     }
     m = re.search(r"chip clock ([\d.]+) MHz", (run / "bringup.log").read_text())

@@ -1,5 +1,6 @@
 // The page's handle on the Python worker. Nothing loads until something asks for it.
 import { useSyncExternalStore } from "react";
+import { asset } from "./util";
 
 let worker: Worker | null = null;
 let seq = 0;
@@ -34,7 +35,7 @@ function call<T = string>(fn: string, ...args: unknown[]): Promise<T> {
   const id = ++seq;
   return new Promise<T>((res, rej) => {
     pending.set(id, { res, rej });
-    w.postMessage({ id, fn, args, base: new URL(import.meta.env.BASE_URL, location.href).href });
+    w.postMessage({ id, fn, args, base: new URL(asset(""), location.href).href });
   });
 }
 

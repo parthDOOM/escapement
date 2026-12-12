@@ -3,12 +3,17 @@ import Header from "./components/Header";
 import Ruler from "./components/Ruler";
 import Deadline from "./components/Deadline";
 import Arch from "./components/Arch";
+import Datapath from "./components/Datapath";
 import Barrel from "./components/Barrel";
 import Proof, { ProofTable } from "./components/Proof";
 import CiResults from "./components/CiResults";
 import { Power } from "./components/Power";
 import Film, { type FilmInfo, filmTime } from "./components/Film";
 import { asset, scrollToSection, useJson, useVisible } from "./lib/util";
+
+const REPO = "https://github.com/parthDOOM/escapement";
+const AUDIT = `${REPO}/blob/9edd93d2bbbd13b9e66a1d9e55b7cbd57ced8057/docs/04-VERIFICATION.md`;
+const PAPER = `${REPO}/blob/master/paper/escapement.pdf`;
 
 // the heavy parts load when they come near the screen
 const Die3D = lazy(() => import("./components/Die3D"));
@@ -64,6 +69,10 @@ export function tryInPlayground(sid: string, edit?: [string, string]) {
 
 export default function App() {
   const [film] = useJson<FilmInfo>("data/film.json");
+  useEffect(() => {
+    const anchor = location.hash.slice(1);
+    if (anchor) scrollToSection(anchor);
+  }, []);
   return (
     <>
       <Header />
@@ -76,24 +85,17 @@ export default function App() {
                 <span className="nobr">Tiny Tapeout 8×4</span>
               </p>
               <h1>Escape<em>ment</em></h1>
-              <p className="claim">No pin edge is ever late, whatever program runs.
-                <a href="#proof">Proved for every program, and the signed-off netlist is proved equal to the design.</a></p>
-              <p className="lede">A chip that speaks UART, SPI, I2C, CAN, JTAG, ARM SWD, low-speed USB, 10BASE-T Ethernet and more, with
-                none of them built into the hardware. Firmware schedules every pin change for an exact 40 ns tick. The chip makes
-                that tick, or refuses the change when it is queued. The guarantee is in the hardware, not in a tool
-                that vets programs: one nobody has checked still cannot make a late edge.</p>
+              <p className="claim">No scheduled pin edge is ever emitted late.
+                <a href="#proof">Proved for every program, through the signed-off netlist.</a></p>
+              <p className="lede">A programmable chip for UART, SPI, I²C, CAN, JTAG, SWD, low-speed USB and
+                10BASE-T Ethernet. Firmware schedules pin changes on exact ticks. The hardware refuses an event
+                if its deadline cannot be met.</p>
               <div className="hero-cta">
                 <a className="run-btn" href="#play">Run the firmware</a>
-                <a className="icon-btn" href="#inside">How it works</a>
+                <a className="icon-btn" href={asset("fpga/")}>See the FPGA bench</a>
+                <a className="icon-btn" href={PAPER}>Read the paper</a>
                 {film && <a className="icon-btn" href="#film">Watch the film ({filmTime(film.duration)})</a>}
               </div>
-              <p className="hero-hw"><a href={asset("fpga/")}>Runs on hardware: on an FPGA, driven by a Pico W, version
-                3.4 runs all 91 programs, each matching the model and its certificate, plays the puzzle chip as the puzzle's tester would, refuses a late edge where its
-                certificate said, learns a remote's protocol from its own capture of the remote's recorded frames, and
-                plays DOOM on an OLED with the Pico as its host; version 3.1 answers a laptop's ping and types into it as a
-                USB keyboard →</a></p>
-              <p className="hero-hw"><a href="#heldout">Protocols it was not designed for: eight drawn at random from a public
-                pool by a sealed draw and written on version 3.1 as tagged, and all eight fit →</a></p>
               <div className="facts">
                 <div><b>40 ns</b><span>one tick at 25 MHz, rated to 50</span></div>
                 <div><b>4</b><span>programs running at once</span></div>
@@ -177,6 +179,7 @@ export default function App() {
                 160 ticks of a real run with four protocols at once.</p>
             </div>
             <Barrel />
+            <Datapath />
             <div className="cols" style={{ marginTop: "3.5rem" }}>
               <div className="prose">
                 <h3>The line unit: packets as events</h3>
@@ -282,13 +285,23 @@ export default function App() {
                 are proved for every reachable state instead.</p>
             </div>
             <Proof />
-            <div className="sub-head" id="results">
-              <h3>Checked on every change</h3>
-              <p>Each proof and test runs in GitHub Actions on every change it depends on, except three run on the
-                laptop: the bring-up script on the chip RTL and the gate-level runs through the pins and with SDF
-                timing. These are the latest runs on master, with their commits and logs.</p>
+            <div className="sub-head" id="spec-audit">
+              <h3>Times checked against protocol specifications</h3>
+              <p>The specification audit tightened device timing checks and tested the judges with deliberately
+                bad waveforms. The follow-up exercised <strong>200 of 218 report statements</strong>, with 18 still open.
+                Some statements cover more than one timing limit.{" "}
+                <a href={`${AUDIT}#how-strict-the-bus-models-are`}>Audit and judge coverage</a></p>
             </div>
-            <CiResults />
+            <div className="sub-head" id="clock-bands">
+              <h3>Certified clock bands after the audit</h3>
+              <p>The refresh checked 38 affected firmware images at each integer kHz from 4 to 50 MHz, at their
+                default protocol rates. <strong>1,299,362 builds were certified</strong> and 448,676 were refused by the
+                assembler, with zero results left <code>POSSIBLE</code>.{" "}
+                <a href={`${AUDIT}#clock-band-refresh-after-the-specification-audit`}>Scope, changed bands and results</a></p>
+            </div>
+            <div id="results">
+              <CiResults />
+            </div>
             <div className="cols" style={{ marginTop: "3rem" }}>
               <div className="prose">
                 <h3>Two models in lockstep</h3>
@@ -399,10 +412,11 @@ export default function App() {
                   waves at 1 MHz with every edge on its sample, for as long as the bench's host link kept up.</p>
                 <p>Everything is open: RTL, firmware, assembler, simulator, certificate checker, proofs and the flow
                   configuration. Only the DOOM console's game side is kept separately.</p>
-                <p><em>Why it exists: I have lost time hunting edges my own software sent late, and the Jane
-                  Street competition was the chance to build a chip that cannot send one.</em></p>
                 <ul className="links">
                   <li><a href="https://github.com/parthDOOM/escapement">Source: github.com/parthDOOM/escapement</a></li>
+                  <li><a href={`${REPO}#quick-start`}>Run <code>make quickstart</code></a> to assemble, certify,
+                    simulate and run one example on the RTL.</li>
+                  <li><a href={PAPER}>Paper (PDF)</a></li>
                   <li><a href={asset("isa/")}>Instruction set, bit by bit</a> and the <a href="https://github.com/parthDOOM/escapement/blob/master/docs/02-ISA.md">ISA reference</a></li>
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/14-FIRMWARE-GUIDE.md">Firmware guide</a></li>
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/16-BRING-UP.md">Bring-up</a></li>

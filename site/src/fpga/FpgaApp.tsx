@@ -1,22 +1,23 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Header from "../components/Header";
+import Pagination from "../components/Pagination";
 import Ruler from "../components/Ruler";
 import EthCircuit from "./EthCircuit";
 import SwdCircuit from "./SwdCircuit";
 import UsbCircuit from "./UsbCircuit";
 import DoomCircuit from "./DoomCircuit";
 import Pinout from "../components/Pinout";
-import { useJson } from "../lib/util";
-import WiringDiagram, { ROLE } from "./WiringDiagram";
-import SignalPath from "./SignalPath";
+import { scrollToSection, useJson } from "../lib/util";
+import PinSchematic from "./PinSchematic";
+import MeasuredI2c from "./MeasuredI2c";
 import { BlockDiagram, FpgaVsAsic } from "./Blocks";
-import type { Firmware, Fpga, Wire } from "./types";
-import { BIT_COLOURS, cssColour, REPO, wireColour } from "./types";
+import type { AuditedRun, Firmware, Fpga } from "./types";
+import { REPO } from "./types";
 
 const SECTIONS = [
   ["bench", "Bench"],
+  ["path", "Wiring"],
   ["pins", "Pins"],
-  ["path", "Signal path"],
   ["design", "On the FPGA"],
   ["results", "Results"],
   ["trace", "Traceability"],
@@ -26,9 +27,9 @@ const SECTIONS = [
   ["doom", "DOOM"],
   ["refuse", "Refusal"],
   ["learn", "Learning"],
+  ["measured-i2c", "Measured I²C"],
   ["heldout", "Held-out"],
   ["puzzle", "Puzzle chip"],
-  ["limits", "Limits"],
 ] as const;
 
 // What each bring-up stage proves (docs/16-BRING-UP.md); the result and its detail come from the log.
@@ -38,14 +39,18 @@ const PROVES: Record<number, string> = {
   2: "The four-wire SPI link reads STATUS and writes registers, at a fast and a slow SCK.",
   3: "Both memories store and return every pattern at every address, and the tape can be read while the core uses it.",
   4: "Every pin of every bank drives and reads as it should, and the chip's own tick counter measures its clock.",
-  5: "Every firmware in the repository runs on the chip and ends in the state the reference model predicts.",
+  5: "Runs the firmware bundles and checks execution digests where available, plus faults and timing lead.",
 };
 const KIND: Record<Firmware["kind"], string> = {
   steady: "digest at a predicted tick",
   halt: "digest when the program halts",
-  none: "no fault, as the model predicts",
+  replay: "digest by replay",
+  none: "fault and lead checks",
 };
+const BENCH_PAGE_SIZE = 10;
 const n = (v: number) => v.toLocaleString("en");
+const AUDIT_REVISION = "6790603a92c00a10e5c2b0fbd9f9d55fb32e1783";
+const FPGA_PROOF_REVISION = "57c1eafe58e50df88bb2b37fe4c6b4872665ac5e";
 
 export default function FpgaApp() {
   const [d, err] = useJson<Fpga>("data/fpga.json");
@@ -68,13 +73,16 @@ export default function FpgaApp() {
 }
 
 function Page({ d }: { d: Fpga }) {
+  useEffect(() => {
+    const anchor = location.hash.slice(1);
+    if (anchor) scrollToSection(anchor);
+  }, []);
   const ok = d.firmware.filter((f) => f.ok).length;
   const unc = d.firmware.filter((f) => f.uncertified);
-  const withDigest = d.firmware.filter((f) => f.digest).length;
+  const digestMatches = d.firmware.filter((f) => f.ok && f.digest).length;
   const passed = d.stages.filter((s) => s.pass).length;
   const lut = d.pnr.util.LUT4, ff = d.pnr.util.DFF, bram = d.pnr.util.BSRAM;
   const commit = d.chip.commit ?? "";
-  const [sel, setSel] = useState<number | null>(null);
   // a bitstream whose build checks failed and was packed by hand for the run (v3: chip.MANIFEST)
   const packed = !!d.chip.checks_failed;
   return (
@@ -82,25 +90,25 @@ function Page({ d }: { d: Fpga }) {
       <section className="hero fpga-hero">
         <div className="wrap hero-grid">
           <div>
-            <p className="eyebrow">Hardware bench · v3.4 · {d.date}</p>
+            <p className="eyebrow">Bring-up baseline · v3.4 · {d.date}</p>
             <h1>On the <em>bench</em></h1>
             <p className="claim">The chip's RTL on an FPGA, driven pin for pin by the bring-up script it was written
               for. {d.verdict === "PASSED" ? "Every stage passes." : unc.length && ok + unc.length === d.firmware.length
-                ? `Every program matches the model; ${unc.map((f) => f.name.replace(/\.(asm|json)$/, "")).join(", ")}, ` +
-                  "an unfinished bench program with no timing certificate, is the one stage 5 refuses to pass."
+                ? `Stage 5 flagged unfinished bundles: ${unc.map((f) => f.name.replace(/\.(asm|json)$/, "")).join(", ")}.`
                 : "See the results below."}</p>
             <p className="lede">A Raspberry Pi Pico W plays the Tiny Tapeout demo board and a Sipeed Tang Primer 25K
-              plays the chip. Version 3.4 of the RTL, the Verilog hardened for silicon, runs through
-              six bring-up stages and all {d.firmware.length} firmware runs, each compared with the reference
-              model.</p>
+              plays the chip. The baseline records {d.firmware.length} bench cases, with {digestMatches} execution
+              digests matched to the model. The other passing cases use fault and timing-lead checks.</p>
+            <p className="hero-hw"><a href="#audited-run">December audit and FPGA equivalence</a> ·{" "}
+              <a href="#measured-i2c">Measured I²C at the timing limits</a></p>
             <div className="facts">
               <div><b>{d.pinid.map.length}</b><span>signals wired, {d.pinid.pass ? "all identified" : "see wiring"}</span></div>
               <div><b>{passed} of {d.stages.length}</b><span>bring-up stages pass</span></div>
-              <div><b>{ok} of {d.firmware.length}</b><span>firmware match the model and their certificates</span></div>
+              <div><b>{ok} of {d.firmware.length}</b><span>bench cases pass their recorded checks</span></div>
               <div><b>{d.clock_mhz?.toFixed(4)}</b><span>MHz, the clock the chip measured</span></div>
               <div><b>{d.pnr.fmax_mhz?.toFixed(1)}</b><span>MHz limit of this FPGA build</span></div>
               {packed
-                ? <div><b>{d.chip.checks_failed}</b><span>build checks failed: <a href="#path">the clock</a></span></div>
+                ? <div><b>{d.chip.checks_failed}</b><span>clock routing and skew checks failed</span></div>
                 : <div><b>{d.chip.skew_ns?.toFixed(3)} ns</b><span>clock skew across every clock sink</span></div>}
             </div>
           </div>
@@ -108,8 +116,7 @@ function Page({ d }: { d: Fpga }) {
             <img src="../img/bench-setup.jpg" width={1400} height={963}
               alt="The bench: a Raspberry Pi Pico W on the left, its pins wired by a bundle of coloured jumpers to the three Pmod sockets of a Sipeed Tang Primer 25K Dock lying on a breadboard on the right, with a USB-C cable in the Dock and a USB cable in the Pico." />
             <figcaption>The bench as it ran: the Pico W (left) and the Tang Primer 25K Dock (right), each powered
-              over its own USB cable, joined by 32 jumpers and no power wire. Every wire is drawn and listed
-              under <a href="#bench">The bench</a>.</figcaption>
+              over its own USB cable, joined by 32 jumpers. See the <a href="#path">pin schematic</a>.</figcaption>
           </figure>
         </div>
       </section>
@@ -122,68 +129,20 @@ function Page({ d }: { d: Fpga }) {
             <p className="eyebrow">The bench</p>
             <h2>Two boards, 32 wires</h2>
           </div>
-          <div className="cols">
-            <div className="prose">
-              <p><strong>The chip.</strong> A Sipeed Tang Primer 25K Dock carries a Gowin GW5A-25 FPGA. It runs
-                the chip's RTL with two substitutions, both with the chip's behaviour: plain flip-flops for the
-                clock gates and latch banks, and a block RAM with the SRAM macro's timing contract for each memory.
-                The 24 Tiny Tapeout pins sit on its three Pmod sockets, the clock and reset on its 40-pin header.</p>
-              <p><strong>The host.</strong> A Raspberry Pi Pico W runs MicroPython and the repository's bring-up
-                script, unchanged. A small shim, <code>barepico.py</code>, gives the script the demo board's pin
-                interface on plain GPIO: the clock from a PWM output, the SPI link and every bank pin on GPIOs, a
-                byte per register access as on the demo board.</p>
-              <p><strong>The wiring check.</strong> Before the chip goes on, a test bitstream sends each signal's
-                own number down its wire and the Pico identifies every GPIO without driving any. It last ran
-                on {d.pinid.date}{d.pinid.date !== d.date ? ", and the wiring has not changed since" : ""}:
-                <span className={d.pinid.pass ? "ok-text" : "bad-text"}> {d.pinid.pass ? "WIRING: PASS" : "failed"}</span>,
-                all {d.pinid.map.length} signals on the expected GPIOs.</p>
-            </div>
-            <WireTable d={d} sel={sel} setSel={setSel} />
+          <div className="prose bench-facts">
+            <p><strong>The chip.</strong> The Tang Primer 25K runs Escapement’s RTL with flip-flops in place of
+              the clock gates and latch banks, and block RAM with the same SRAM port contract.</p>
+            <p><strong>The host.</strong> The Pico W runs the bring-up script. Its GPIO and PWM supply the host
+              link, protocol pins and clock through the <code>barepico.py</code> shim.</p>
           </div>
-          <figure className="panel wiring-fig" style={{ marginTop: "2rem" }}>
-            <div className="scroll-x"><WiringDiagram d={d} sel={sel} setSel={setSel} /></div>
-            <WireNote d={d} sel={sel} />
-            <figcaption>Every jumper, routed to be followed rather than drawn to scale. Colours follow the
-              bit, {BIT_COLOURS.map((c, i) => <Key key={c} c={c} t={String(i)} />)} with <Key c="black" t="ground," />{" "}
-              <Key c="white" t="clock" /> and <Key c="grey" t="reset." /> Each socket hole shows its bit, G for ground.
-              Red rings are never wired: the sockets' 3V3 column, J3's +5V pin, and the Pico's power pins and
-              RUN.</figcaption>
+          <figure id="path" className="panel wiring-fig" aria-label="Pico W to Tang Primer 25K pin schematic">
+            <PinSchematic d={d} />
           </figure>
           <div className="sub-head" id="pins" style={{ marginTop: "3.5rem" }}>
             <p className="eyebrow">The chip's pins</p>
             <h3>Twenty-four pins, two banks</h3>
-            <p className="dim">The Tiny Tapeout pins as the chip uses them. On the bench each one is a wire from the
-              Pico W to a Dock Pmod (the table above); on the demo board they are the same pins of the same chip.</p>
           </div>
           <Pinout />
-        </div>
-      </section>
-
-      <Ruler n={12} />
-
-
-      <section id="path" className="band">
-        <div className="wrap">
-          <div className="sec-head">
-            <p className="eyebrow">Schematic</p>
-            <h2>From GPIO to chip port</h2>
-            <p className="lede">Every signal's path: the Pico's GPIOs, the wires and the Dock connector, the FPGA balls
-              they land on, and the port of the chip they drive or read.</p>
-          </div>
-          <figure className="panel scroll-x"><SignalPath d={d} /></figure>
-          <p className="note" style={{ marginTop: "1.5rem" }}>The clock enters on ball L3. The neighbouring L4, also
-            clock-capable, cannot be put on the FPGA's global clock network by the open-source place-and-route tool
-            used here: a first build with the clock there fell back to ordinary routing, with 5.5 ns of skew and 191
-            hold violations, and was never loaded. From L3 the clock reaches every flip-flop and block RAM
-            through one global buffer{packed ? "." : <> with {d.chip.skew_ns?.toFixed(3)} ns of measured skew.</>}</p>
-          {packed && <p className="note" style={{ marginTop: "1rem" }}>Version 3 adds one more clock sink. It samples
-            the 13 protocol pins on the falling clock edge as well, so that the line unit sees each pin twice per tick,
-            and the FPGA synthesis made that edge with an inverter in a LUT instead of a falling-edge flip-flop. The
-            inverter's input is reached through ordinary routing, {d.chip.skew_ns?.toFixed(3)} ns after every flip-flop
-            and block RAM clock pin, and the falling-edge bank is a clock domain of its own, which nextpnr does not
-            time into the core: by design the core reads it half a cycle later, 20 ns at 25 MHz. Two of the build's
-            own checks fail on this, a clock wholly on the global network and at most 0.05 ns of skew, so this
-            bitstream was packed by hand for the bench run. Every stage and every firmware passed on it.</p>}
         </div>
       </section>
 
@@ -217,7 +176,7 @@ function Page({ d }: { d: Fpga }) {
                 counter feeding a block RAM gets such flags too, also with the clock on the Dock's own oscillator pin,
                 which the tool routes entirely on global wires: they come from its block RAM timing model, not from this
                 design. The build fails unless the clock is global, the skew is at most 0.05 ns, setup passes at 25 MHz
-                and no other hold flag appears{packed ? " (this run's bitstream fails the first two: see the signal path)" : ""};
+                and no other hold flag appears{packed ? " (this run's bitstream fails the first two checks)" : ""};
                 bring-up stage 3 then exercises every block RAM on the board.</p>
             </div>
             <FpgaVsAsic d={d} />
@@ -251,15 +210,11 @@ function Page({ d }: { d: Fpga }) {
             </table>
           </div>
           <div className="sub-head">
-            <h3>Every firmware, against the model</h3>
-            <p>Each program is assembled from the repository, loaded over SPI and run on the chip. {withDigest} end
-              in a 32-bit execution digest, which folds every commit, register write and pin change of the run into
-              one word, compared with the model's prediction, together with every context's state, registers and pin
-              levels. The other {d.firmware.length - withDigest} run open-ended loops whose state never settles: for them
-              the chip must raise exactly the fault the model predicts, which for all of them is none. Where a program has
-              a timing certificate, the chip's own minimum lead, in ticks between queueing an event and its deadline, is
-              shown against the bound <code>escert</code> proved for it; a dash means no queued event updated the
-              chip's minimum.</p>
+            <h3 id="bench-cases">Bench cases and their checks</h3>
+            <p>{digestMatches} cases matched the model's 32-bit execution digest, either directly on the board or by replay.
+              The Ethernet transceiver fixture <code>eth_trx.json</code> was checked for faults and timing lead.
+              Each certificate gives a lower bound on the lead, in ticks between queueing an event and its deadline.
+              A dash means no queued event updated the measured minimum.</p>
           </div>
           <FirmwareTable fw={d.firmware} />
         </div>
@@ -288,12 +243,13 @@ function Page({ d }: { d: Fpga }) {
                 {" "}{d.pnr_date === d.date ? "this run" : `the build of ${d.pnr_date}, whose bitstream this run used`}, and the wiring check of
                 {" "}{d.pinid.date}, are kept next to the bench sources, and this page is generated from them.</p>
               <p>{packed
-                ? "This run's bitstream was packed by hand after two of the build's own checks failed (the signal path, above), so the published build script stops before it; its sha256 is the one in the manifest."
+                ? "This run's bitstream was packed by hand after the clock routing and skew checks failed. Its sha256 is in the manifest."
                 : "Rebuilding from the published scripts gives a bit-identical bitstream: the same sha256."} To repeat the
                 run, follow <a href={`${REPO}/tree/master/fpga/tangprimer25k`}>fpga/tangprimer25k</a>: two boards,
                 32 jumper wires and the OSS CAD Suite.</p>
             </div>
           </div>
+          <AuditEvidence audit={d.audited_run} />
         </div>
       </section>
 
@@ -672,6 +628,8 @@ function Page({ d }: { d: Fpga }) {
         </div>
       </section>
 
+      <MeasuredI2c result={d.measured_i2c} />
+
       <Ruler n={22} />
 
       <section id="heldout" className="band">
@@ -747,32 +705,6 @@ function Page({ d }: { d: Fpga }) {
           </div>
         </div>
       </section>
-
-      <Ruler n={24} />
-
-      <section id="limits" className="band">
-        <div className="wrap">
-          <div className="sec-head">
-            <p className="eyebrow">Limits</p>
-            <h2>What an FPGA run cannot show</h2>
-          </div>
-          <div className="cols">
-            <ul className="limits">
-              <li>The hardened netlist: the FPGA build uses a different synthesis tool and cell library.</li>
-              <li>The clock gates and latch banks: the FPGA build makes them plain flip-flops.</li>
-              <li>The IHP SRAM macros: replaced by block RAM with the same timing contract.</li>
-              {packed && <li>This run's falling-edge input sampler, which the FPGA clocks through an inverter off the
-                global network (the signal path, above).</li>}
-            </ul>
-            <div className="prose">
-              <p>Those stay covered by the gate-level test suites on the standard-cell models, the RTL-to-netlist
-                equivalence checks and timing signoff at every corner, all on the <a href="../#proof">main page</a>.
-                What the bench adds is the part simulation cannot: real wires, a real clock from another chip, and
-                the repository's own host software talking to the design.</p>
-            </div>
-          </div>
-        </div>
-      </section>
     </>
   );
 }
@@ -817,79 +749,66 @@ const SWD_STEPS: [string, string, string][] = [
   ["DP read: RDBUFF, the ROM word at 0x10", "OK 0x0301754D", "RDBUFF OK 0x0301754d"],
 ];
 
-const Key = ({ c, t }: { c: string; t: string }) => (
-  <span className="key"><i className="sw" style={{ background: cssColour(c) }} />{t}</span>
-);
-
-/** The picked wire, in words. */
-function WireNote({ d, sel }: { d: Fpga; sel: number | null }) {
-  const w = d.wires.find((x) => x.pico === sel);
-  if (!w) return <p className="wire-note dim">Point at a wire, a pin, a hole or a row of the table to follow one wire.</p>;
-  const hole = w.dock === "J3" ? `pin ${w.pin}, ${w.row} row` : `${w.row} row, column ${w.col}`;
-  const role = ROLE[w.sig] ? ` (${ROLE[w.sig]})` : "";
+function AuditEvidence({ audit }: { audit: AuditedRun }) {
+  const record = `${REPO}/blob/${AUDIT_REVISION}/${audit.files}`;
+  const proof = `${REPO}/blob/${FPGA_PROOF_REVISION}/${audit.files}/FPGA-EQUIVALENCE.md`;
   return (
-    <p className="wire-note">
-      <i className="sw" style={{ background: cssColour(wireColour(w)) }} />
-      Pico pin {w.pico} · {d.pico[w.pico - 1]} → {w.dock}, {hole} · <b>{w.sig}{role}</b>
-      {w.ball !== "GND" && <> · ball {w.ball}</>}
-    </p>
-  );
-}
-
-function WireTable({ d, sel, setSel }: { d: Fpga; sel: number | null; setSel: (p: number | null) => void }) {
-  const order = ["J4", "J5", "J6", "J3"];
-  const label: Record<string, string> = { J4: "J4 · ui_in", J5: "J5 · uo_out", J6: "J6 · uio", J3: "J3 · clock and reset" };
-  const ws = [...d.wires].sort((a, b) => order.indexOf(a.dock) - order.indexOf(b.dock) || a.pico - b.pico);
-  const pos = (w: Wire) => (w.dock === "J3" ? `pin ${w.pin}, ${w.row} row` : `${w.row} row, column ${w.col}`);
-  let last = "";
-  return (
-    <div className="table-box panel" style={{ maxHeight: 560, overflowY: "auto" }}>
-      <table>
-        <thead><tr><th>Wire</th><th className="num">Pico</th><th>Signal</th><th>Hole</th><th>Ball</th></tr></thead>
-        <tbody>
-          {ws.flatMap((w) => {
-            const rows = [];
-            if (w.dock !== last) { last = w.dock; rows.push(<tr key={"g" + w.dock} className="group"><td colSpan={5}>{label[w.dock]}</td></tr>); }
-            rows.push(
-              <tr key={w.dock + w.pin + w.sig} className={sel === w.pico ? "picked" : undefined}
-                onMouseEnter={() => setSel(w.pico)} onMouseLeave={() => setSel(null)}>
-                <td className="nowrap"><i className="sw" style={{ background: cssColour(wireColour(w)) }} />{wireColour(w)}</td>
-                <td className="num mono">{w.pico} · {d.pico[w.pico - 1]}</td>
-                <td className="mono">{w.sig}{ROLE[w.sig] ? ` ${ROLE[w.sig]}` : ""}</td>
-                <td className="mono">{pos(w)}</td>
-                <td className="mono">{w.ball}</td>
-              </tr>,
-            );
-            return rows;
-          })}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <div className="sub-head" id="audited-run">
+        <h3>Specification audit bench run</h3>
+        <p>{audit.date} · Verified v3.4 bitstream, with the audited firmware loaded over SPI.</p>
+      </div>
+      <div className="cols" style={{ marginTop: "1rem" }}>
+        <div className="prose">
+          <p>All <strong>{audit.library_matches} library programs</strong> matched the reference model and met their timing
+            certificates. The {audit.total} bench bundles included fixtures. Of these, {audit.direct} matched the model
+            directly on the board, {audit.replay} matched by replay, and {audit.fault_lead} passed fault and lead checks.</p>
+          <p><a href={`${record}/RUNLOG.md`}>Bench record</a> · <a href={`${record}/proof.json`}>Checked telemetry</a></p>
+        </div>
+        <div className="prose">
+          <h3>Gowin synthesis and SRAM equivalence</h3>
+          <p>The archived synthesis netlist for that bitstream was proved equivalent to the FPGA RTL after reset.
+            The miters shared SRAM read data, and separate proofs checked the FPGA and IHP SRAM wrappers against
+            the same port contract at 256, 512 and 1,024 words. The proof ends at synthesis. The timing report
+            and bench record cover the routed build.</p>
+          <p><a href={proof}>Proof scope, artifact hashes and controls</a></p>
+        </div>
+      </div>
+    </>
   );
 }
 
 function FirmwareTable({ fw }: { fw: Firmware[] }) {
   const [kind, setKind] = useState<"all" | Firmware["kind"]>("all");
+  const [page, setPage] = useState(0);
   const shown = fw.filter((f) => kind === "all" || f.kind === kind);
-  const kinds: ("all" | Firmware["kind"])[] = ["all", "steady", "halt", "none"];
-  const count = (k: string) => (k === "all" ? fw.length : fw.filter((f) => f.kind === k).length);
+  const pages = Math.ceil(shown.length / BENCH_PAGE_SIZE);
+  const current = Math.min(page, Math.max(0, pages - 1));
+  const first = current * BENCH_PAGE_SIZE;
+  const kinds: ("all" | Firmware["kind"])[] = ["all", "steady", "halt", "replay", "none"];
+  const count = (k: typeof kind) => (k === "all" ? fw.length : fw.filter((f) => f.kind === k).length);
   return (
     <>
-      <div className="fw-filter" role="tablist" aria-label="Filter firmware by check">
+      <div className="fw-filter" role="group" aria-label="Filter firmware by check">
         {kinds.map((k) => (
-          <button key={k} type="button" role="tab" className="tab" aria-selected={kind === k} onClick={() => setKind(k)}>
+          <button key={k} type="button" className="tab" aria-pressed={kind === k} onClick={() => {
+            setKind(k);
+            setPage(0);
+          }}>
             {k === "all" ? "all" : KIND[k]} ({count(k)})
           </button>
         ))}
       </div>
+      <Pagination page={current} pageSize={BENCH_PAGE_SIZE} total={shown.length}
+        label="Bench case" items={["case", "cases"]} controls="bench-case-table" onPageChange={setPage} />
       <div className="table-box panel">
-        <table>
+        <table id="bench-case-table" aria-labelledby="bench-cases">
           <thead>
             <tr><th>Firmware</th><th>Check</th><th>On the chip</th><th>Model</th><th className="num">Tick</th>
               <th>Minimum lead (ticks) against certificate</th><th>Result</th></tr>
           </thead>
           <tbody>
-            {shown.map((f) => (
+            {shown.slice(first, first + BENCH_PAGE_SIZE).map((f) => (
               <tr key={f.name}>
                 <td className="mono">{f.name.replace(/\.(asm|json)$/, "")}</td>
                 <td><span className="kind">{f.kind}</span></td>

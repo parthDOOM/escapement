@@ -5,7 +5,7 @@ export type Wire = {
 };
 export type Stage = { n: number; name: string; pass: boolean; detail: string };
 export type Firmware = {
-  name: string; kind: "steady" | "halt" | "none"; ok: boolean; detail: string;
+  name: string; kind: "steady" | "halt" | "replay" | "none"; ok: boolean; detail: string;
   digest?: string; model?: string; tick?: number; leads: [number, number | null, number][];
   /** bringup.py's diagnosis under a failure; uncertified: no bound to judge it by, its state matched */
   note?: string; uncertified?: boolean;
@@ -20,6 +20,15 @@ export type Block = {
   inst: string; type: string; parent: string; lut4?: number; mux?: number; alu?: number; ff?: number; bram?: number;
 };
 export type Edge = { from: string; to: string; bits: number; ports: string[] };
+export type MeasuredI2c = {
+  date: string; files: string; clock_mhz: number; low_ticks: number; high_ticks: number; hold_ticks: number;
+  late_lag_ns: number; late_reply: number; stretch_setup_ns: number; stretch_reply: number;
+  sample_ns: number; timeout_irq: number;
+};
+export type AuditedRun = {
+  date: string; files: string; total: number; library_matches: number;
+  direct: number; replay: number; fault_lead: number;
+};
 export type Fpga = {
   date: string; files: string; pnr_date: string;
   pinid: { pass: boolean; map: [number, string][]; date: string };
@@ -29,6 +38,8 @@ export type Fpga = {
   hierarchy: { blocks: Block[]; total: Record<string, number>; edges_top: Edge[]; edges_core: Edge[] };
   wires: Wire[]; pico: string[]; j3: string[]; pmod: Record<string, Record<string, string>>;
   clock_mhz: number | null;
+  audited_run: AuditedRun;
+  measured_i2c: MeasuredI2c;
 };
 
 /** Suggested wire colours: bit k of every bus gets the same colour, GND black, clk white. */

@@ -163,7 +163,7 @@ kbd { font: 500 0.68rem var(--font-mono); padding: 0.05rem 0.3rem; border-radius
 .hist-nums .delta { font-weight: 600; }
 .hist-nums .delta.down { color: var(--ok); }
 .hist-nums .delta.up { color: var(--fg-2); }
-.hist-card p { margin: 0; max-width: 68ch; color: var(--fg-2); overflow-wrap: break-word; hyphens: auto; }
+.hist-card p { max-width: none; color: var(--fg-2); overflow-wrap: break-word; }
 @media (max-width: 520px) { .hist-tag { font-size: 0.62rem; letter-spacing: -0.02em; } }
 
 /* ---- pinout ---- */
@@ -175,9 +175,10 @@ kbd { font: 500 0.68rem var(--font-mono); padding: 0.05rem 0.3rem; border-radius
 .pin b { color: var(--fg); font-weight: 600; }
 .pin:hover, .pin.on { background: color-mix(in srgb, var(--k) 16%, var(--bg)); border-color: var(--k); }
 .pin:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-.pin-about { margin-top: 1rem; display: grid; gap: 0.3rem; min-height: 4.4rem; }
+.pin-about { margin-top: 1rem; display: grid; gap: 0.3rem; min-height: 4.4rem; align-content: start; }
 .pin-about b { color: var(--brass-2); }
-.pin-about p { color: var(--fg-2); font-size: var(--step--1); }
+.pin-about p { max-width: none; color: var(--fg-2); font-size: var(--step--1); }
+.pinout .arch-key span { white-space: nowrap; }
 
 .wave-key { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-left: 0.6rem; font: 500 0.72rem var(--font-mono); color: var(--fg-3); }
 .wave-key span { display: inline-flex; align-items: center; gap: 0.35rem; }
@@ -242,3 +243,4 @@ pre.yaml { margin: 0; max-height: 26rem; overflow: auto; font-size: 0.72rem; lin
 .lane .burst.carrier { fill: color-mix(in srgb, var(--brass) 26%, transparent); }
 @media (max-width: 520px) { .lane { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; } }
 .learn-intro { margin-bottom: 1.2rem; }
+#heldout.learn-intro, #heldout.learn-intro > p { max-width: none; }

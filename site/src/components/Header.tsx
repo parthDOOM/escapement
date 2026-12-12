@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { asset, isDark, scrollToSection, setTheme, useThemeTick } from "../lib/util";
 
 export const SECTIONS = [
@@ -26,6 +26,7 @@ const PAGES: readonly (readonly [Page, string, string])[] = [
 export default function Header({ sections = SECTIONS, page = "chip" }: { sections?: Sections; page?: Page } = {}) {
   useThemeTick();
   const [cur, setCur] = useState("");
+  const strip = useRef<HTMLElement>(null);
   // The current section is the last one whose top has passed a line a third of the way
   // down the screen (below the sticky bar); at the very bottom it is the last section.
   useEffect(() => {
@@ -38,8 +39,10 @@ export default function Header({ sections = SECTIONS, page = "chip" }: { section
         const el = document.getElementById(sid);
         if (el && el.getBoundingClientRect().top <= line) id = sid;
       }
-      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      if (atEnd) id = sections[sections.length - 1][0];
+      const last = sections[sections.length - 1]?.[0];
+      const atEnd = window.scrollY > 4 &&
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      if (last && atEnd && document.getElementById(last)) id = last;
       setCur(id);
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
@@ -59,12 +62,17 @@ export default function Header({ sections = SECTIONS, page = "chip" }: { section
   // keep the current link visible in the scrolling nav on narrow screens. Only the nav
   // strip moves: scrollIntoView would also cancel a smooth scroll of the page under way.
   useEffect(() => {
-    const nav = document.querySelector<HTMLElement>(".bar nav");
-    const a = nav?.querySelector<HTMLElement>(`a[href="#${cur}"]`);
-    if (!nav || !a) return;
-    const l = a.offsetLeft - nav.offsetLeft, r = l + a.offsetWidth;
-    if (l < nav.scrollLeft) nav.scrollLeft = l - 8;
-    else if (r > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = r - nav.clientWidth + 8;
+    const nav = strip.current;
+    if (!nav) return;
+    if (!cur && window.scrollY <= 4) {
+      nav.scrollLeft = 0;
+      return;
+    }
+    const a = nav.querySelector<HTMLElement>(`a[href="#${cur}"]`);
+    if (!a) return;
+    const link = a.getBoundingClientRect(), bounds = nav.getBoundingClientRect();
+    if (link.left < bounds.left) nav.scrollLeft += link.left - bounds.left - 8;
+    else if (link.right > bounds.right) nav.scrollLeft += link.right - bounds.right + 8;
   }, [cur]);
   const dark = isDark();
   return (
@@ -73,7 +81,7 @@ export default function Header({ sections = SECTIONS, page = "chip" }: { section
         <a className="mark" href={page === "chip" ? "#top" : asset("")}>
           Escapement
         </a>
-        <nav aria-label="Sections">
+        <nav ref={strip} aria-label="Sections">
           {sections.map(([id, label]) => (
             <a key={id} href={"#" + id} aria-current={cur === id ? "true" : undefined}
               onClick={(e) => { e.preventDefault(); scrollToSection(id); }}>

@@ -37,35 +37,41 @@ export default function SiliconApp() {
         <Ruler n={31} />
         <section id="transistors">
           <div className="wrap">
-            <div className="cols">
+            <div className="cols transistor-overview">
               <Guard><Suspense fallback={<div className="loading" style={{ minHeight: 380 }}>loading…</div>}>
                 <Slice3D />
               </Suspense></Guard>
               <div className="prose">
                 <h3>Down to the transistors</h3>
-                <p>The close-up is cut straight from the final layout. Green active area and red gate poly form the
-                  transistors. Thousands of contacts and vias climb through Metal1 to Metal4, which carry the signals.
-                  A standard cell is one row of that structure, 3.78 µm tall.</p>
-                <p>Only four metal layers can carry signals in a Tiny Tapeout block on this process, and each SRAM
-                  blocks three of them over its whole footprint. Routing Metal1 as a signal layer cut global-route
-                  overflow from 5,276 to 76. Version 1.4 adds the line unit in the same area: most registers became
-                  latches, 44% smaller than flip-flops, and the design ended smaller than version 1.3. Version 1.5
-                  decides each deadline test a cycle before the commit that needs it, which moves the slow-corner
-                  limit from 28.6 to 38.6 MHz. Version 1.6 decodes each instruction, reads its operands and decides
-                  its pin writes a stage earlier: it is laid out for a 20 ns clock and rated up to 50 MHz. The move to
-                  eight by four tiles came with a 1,024-word program store; version 3 puts both memories in one column
-                  on the east side, so the logic is a single rectangle with no macro across its horizontal paths, and is
-                  still laid out for 20 ns. Version 3.1 corrects the repair step's picture of the wires and of the
-                  slow corner, and meets every electrical rule at every corner. Version 3.2 gates almost every
-                  remaining register; its first layouts lost timing margin to a latch on the TX pin claim and to a
-                  97-buffer chain built by a repair step, and a flip-flop and one flow setting won it back. Version 3.3
-                  widens two comparisons in the line unit by a bit, the fix for two corners its proofs found, and
-                  version 3.4 adds a flip-flop to the line unit and a whole-frame refusal to the host, the fixes for two
-                  bugs found by proofs against the specification.</p>
-                <p>To save power, registers that are not being written do not see the clock: 128 clock gates stand in
-                  front of the banks among the 5,621 storage cells, a waiting context reissues its held instruction
-                  instead of reading the program store, and each memory is selected only on the cycles that read
-                  it.</p>
+                <p>In the final layout, red polysilicon gates cross green active regions to form transistors.
+                  Contacts and vias connect the devices to four signal layers, Metal1 through Metal4.
+                  Each standard-cell row is 3.78 µm tall.</p>
+                <h3>From the GDS back to the RTL</h3>
+                <p>In KLayout, we identified cells by shape and rebuilt the wiring from the v3.4 GDS. All{" "}
+                  <strong>137,997 placed cells</strong> and <strong>39,339 nets</strong> matched the sign-off netlist.
+                  We then proved the extracted netlist sequentially equivalent to the RTL. The comparison caught a
+                  deleted via and an added Metal2 short in separate controls.{" "}
+                  <a href={`${REPO}/blob/f264186d34f885d8521d6eec975a5469fbbe283c/docs/04-VERIFICATION.md#the-netlist-read-back-from-the-gds`}>
+                    Read the extraction and proof results
+                  </a>.</p>
+              </div>
+            </div>
+            <div className="cols" style={{ marginTop: "2.5rem" }}>
+              <div className="prose">
+                <h3>Routing and timing</h3>
+                <p>Each SRAM blocks three of the four signal layers over its footprint. Using Metal1 for signals cut
+                  global-route overflow from 5,276 to 76 on the six-by-four layouts. On the eight-by-four layout,
+                  placing both SRAMs along the east edge leaves a continuous region for the logic and its horizontal routes.</p>
+                <p>Moving deadline checks, instruction decode, operand reads and pin-write decisions earlier shortened
+                  the path to commit. Version 3.4 is signed off at 20 ns (50 MHz).</p>
+              </div>
+              <div className="prose">
+                <h3>Area and power</h3>
+                <p>In v1.4, replacing most register flip-flops with latches that were 44% smaller made room for the
+                  line unit. The v3.4 layout has 5,621 storage cells, including 128 clock-gate latches. A gated register
+                  bank receives the clock only when written.</p>
+                <p>A waiting context reissues its held instruction and saves a program-store read. The SRAMs are
+                  selected only for an access.</p>
               </div>
             </div>
           </div>

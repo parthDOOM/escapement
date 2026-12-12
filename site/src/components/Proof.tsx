@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import Pagination from "./Pagination";
 
 const P: [string, string, string, string, string][] = [
   ["P2", "Never late", "No event queue head is ever past its deadline, in any reachable state, including the 32-bit counter wrap.", "unbounded, assume-guarantee", "time"],
@@ -33,15 +34,37 @@ const KINDS = ["all", "time", "instructions", "pins", "memory", "power", "silico
 
 export default function Proof() {
   const [k, setK] = useState("all");
+  const [first, setFirst] = useState(0);
+  const [columns, setColumns] = useState(1);
+  const grid = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = grid.current;
+    if (!el) return;
+    // Read the rendered grid tracks so the page size follows the available width.
+    const measure = () => setColumns(getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const proofs = P.filter((p) => k === "all" || p[4] === k);
+  const pageSize = columns * 2;
+  const page = Math.floor(first / pageSize);
+  const start = page * pageSize;
   return (
     <>
-      <div className="tabs small-tabs" role="tablist" aria-label="Filter properties">
+      <div className="tabs small-tabs" role="group" aria-label="Filter properties">
         {KINDS.map((x) => (
-          <button key={x} type="button" role="tab" className="tab" aria-selected={k === x} onClick={() => setK(x)}>{x}</button>
+          <button key={x} type="button" className="tab" aria-pressed={k === x} onClick={() => {
+            setK(x);
+            setFirst(0);
+          }}>{x}</button>
         ))}
       </div>
-      <div className="cards">
-        {P.filter((p) => k === "all" || p[4] === k).map(([id, t, d, how]) => (
+      <Pagination page={page} pageSize={pageSize} total={proofs.length} label="Proof property"
+        items={["property", "properties"]} controls="proof-properties" onPageChange={(next) => setFirst(next * pageSize)} />
+      <div className="cards" id="proof-properties" ref={grid}>
+        {proofs.slice(start, start + pageSize).map(([id, t, d, how]) => (
           <div className="card" key={id}>
             <b>{id}</b>
             <h3>{t}</h3>
@@ -54,29 +77,42 @@ export default function Proof() {
   );
 }
 
+const CHECKS = [
+  ["Proof tasks: unbounded core proofs, other proofs and covers, bounded from reset to depth 20", "146", "pass; 170 planted bugs each make their proof fail"],
+  ["Instructions against the specification, at every commit and in every reachable state", "55", "proved; 253 covers reached, 76 planted bugs caught, one specification error found"],
+  ["Random programs against the model, behavioural and standard-cell builds", "191 each", "19,850 commits each, 0 mismatches"],
+  ["Firmware cases with independent bus models, RTL against the model", "85", "0 mismatches"],
+  ["Line unit against its model, every output every cycle", "3.8 million edges", "0 mismatches"],
+  ["Planted RTL faults (mutants) across every module, standard-cell models", "1,027", "935 caught, 33 proved equivalent, 59 excluded, 0 surviving"],
+  ["Timing certificates against measured leads (84 cases, 84 contexts with a bound; version 3.3)", "84", "64 exact, 0 below"],
+  ["Planted firmware timing bugs: escert must refute every one that can fault, and what it certifies is attacked on the simulator", "840", "203 refuted, 26 not proven, 611 certified, 0 certified that fault"],
+  ["Software tests: assembler, simulator, certificates, models, bring-up, firmware at 33 to 50 MHz", "2,053", "pass"],
+  ["Outside judges: decoders by others (sigrok, IRMP, Wireshark, rtl_433, rc-switch)", "79 of 91 programs in v3.4", "all 79 agree. Every control fails."],
+  ["The puzzle chip (firmware 91): its reference model proved equal to the netlist recovered from the puzzle's layout, and the emulation judged by that netlist and by the puzzle's own waveform", "4 proofs, 5 controls", "equivalent; every control fails, on the laptop and in CI"],
+  ["Firmware cases with every pin up to three ticks slower each way (pads and board; version 3.3)", "84", "pass"],
+  ["Chip tests on the final gate-level netlist", "12", "pass"],
+  ["Firmware through the pins on the final netlist; SDF-annotated chip tests at three corners", "9 · 12 × 3", "pass"],
+  ["Netlist against RTL, sequential equivalence (two steps)", "337 bits", "proved"],
+];
+const CHECKS_PER_PAGE = 8;
+
 export function ProofTable() {
+  const [page, setPage] = useState(0);
+  const first = page * CHECKS_PER_PAGE;
   return (
-    <div className="table-box panel">
-      <table>
-        <thead><tr><th>Check</th><th className="num">Size</th><th>Result</th></tr></thead>
-        <tbody>
-          <tr><td>Proof tasks: unbounded core proofs, other proofs and covers, bounded from reset to depth 20</td><td className="num">146</td><td>pass; 170 planted bugs each make their proof fail</td></tr>
-          <tr><td>Instructions against the specification, at every commit and in every reachable state</td><td className="num">55</td><td>proved; 253 covers reached, 76 planted bugs caught, one specification error found</td></tr>
-          <tr><td>Random programs against the model, behavioural and standard-cell builds</td><td className="num">191 each</td><td>19,850 commits each, 0 mismatches</td></tr>
-          <tr><td>Firmware cases with independent bus models, RTL against the model</td><td className="num">85</td><td>0 mismatches</td></tr>
-          <tr><td>Line unit against its model, every output every cycle</td><td className="num">3.8 million edges</td><td>0 mismatches</td></tr>
-          <tr><td>Planted RTL faults (mutants) across every module, standard-cell models</td><td className="num">1,027</td><td>935 caught, 33 proved equivalent, 59 excluded, 0 surviving</td></tr>
-          <tr><td>Timing certificates against measured leads (84 cases, 84 contexts with a bound; version 3.3)</td><td className="num">84</td><td>64 exact, 0 below</td></tr>
-          <tr><td>Planted firmware timing bugs: escert must refute every one that can fault, and what it certifies is attacked on the simulator</td><td className="num">840</td><td>203 refuted, 26 not proven, 611 certified, 0 certified that fault</td></tr>
-          <tr><td>Software tests: assembler, simulator, certificates, models, bring-up, firmware at 33 to 50 MHz</td><td className="num">2,053</td><td>pass</td></tr>
-          <tr><td>Outside judges: decoders by others (sigrok, IRMP, Wireshark, rtl_433, rc-switch)</td><td className="num">79 of 91 programs in v3.4</td><td>all 79 agree. Every control fails.</td></tr>
-          <tr><td>The puzzle chip (firmware 91): its reference model proved equal to the netlist recovered from the puzzle's layout, and the emulation judged by that netlist and by the puzzle's own waveform</td><td className="num">4 proofs, 5 controls</td><td>equivalent; every control fails, on the laptop and in CI</td></tr>
-          <tr><td>Firmware cases with every pin up to three ticks slower each way (pads and board; version 3.3)</td><td className="num">84</td><td>pass</td></tr>
-          <tr><td>Chip tests on the final gate-level netlist</td><td className="num">12</td><td>pass</td></tr>
-          <tr><td>Firmware through the pins on the final netlist; SDF-annotated chip tests at three corners</td><td className="num">9 · 12 × 3</td><td>pass</td></tr>
-          <tr><td>Netlist against RTL, sequential equivalence (two steps)</td><td className="num">337 bits</td><td>proved</td></tr>
-        </tbody>
-      </table>
+    <div>
+      <Pagination page={page} pageSize={CHECKS_PER_PAGE} total={CHECKS.length} label="Verification check"
+        items={["check", "checks"]} controls="proof-check-table" onPageChange={setPage} />
+      <div className="table-box panel">
+        <table id="proof-check-table" aria-label="Verification checks">
+          <thead><tr><th>Check</th><th className="num">Size</th><th>Result</th></tr></thead>
+          <tbody>
+            {CHECKS.slice(first, first + CHECKS_PER_PAGE).map(([check, size, result]) => (
+              <tr key={check}><td>{check}</td><td className="num">{size}</td><td>{result}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
