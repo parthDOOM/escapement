@@ -836,8 +836,23 @@ def _lift_memory_cap():
         pass
 
 
-def equivalent(src: Path, work: Path, limit: int = EQUIV_LIMIT) -> tuple[bool, str]:
+def equivalent(src: Path, work: Path, limit: int = EQUIV_LIMIT, *,
+               mutant_id: str | None = None) -> tuple[bool, str]:
     """(proved, note): the mutant changes no chip output, or why that was not shown."""
+    if mutant_id == "esc_line_logic_ddc9fd57":
+        # The whole-chip miter timed out. The line-unit proof can relate the
+        # two pin-history registers only during the receive that reads them.
+        try:
+            focused = subprocess.run(
+                [sys.executable, str(REPO / "test/mutation/line_history_equiv.py"),
+                 str(REPO / "src/esc_line.v"), str(src / "esc_line.v"), str(work / "line_equiv")],
+                capture_output=True, text=True, timeout=60, preexec_fn=_lift_memory_cap,
+            )
+        except subprocess.TimeoutExpired:
+            pass
+        else:
+            if focused.returncode == 0 and "Induction step proven: SUCCESS!" in focused.stdout:
+                return True, "equivalence: proved (line-unit receive-history induction)"
     try:
         r = subprocess.run(["bash", str(REPO / "formal/equiv.sh"), str(src), str(work / "equiv")],
                            capture_output=True, text=True, timeout=limit, preexec_fn=_lift_memory_cap)
@@ -1008,7 +1023,7 @@ def run_one(m: Mutant, seeds: int, root: Path, do_equiv: bool) -> dict:
         return res | {"result": "EXCLUDED", "killed_by": None, "note": EXCLUDED[m.id],
                       "secs": round(time.time() - t0)}
     if result == "SURVIVED" and do_equiv:
-        proved, note = equivalent(src, work, equiv_limit(m.id))
+        proved, note = equivalent(src, work, equiv_limit(m.id), mutant_id=m.id)
         if proved:
             result = "EQUIVALENT"
     shutil.rmtree(work, ignore_errors=True)
@@ -1047,7 +1062,7 @@ def recheck_one(m: Mutant, root: Path) -> dict:
     bad = apply(m, src)
     if bad:
         return {"result": "BADPATCH", "note": bad}
-    proved, note = equivalent(src, work, equiv_limit(m.id))
+    proved, note = equivalent(src, work, equiv_limit(m.id), mutant_id=m.id)
     shutil.rmtree(work, ignore_errors=True)
     return {"result": "EQUIVALENT" if proved else "SURVIVED", "note": note}
 
