@@ -26,7 +26,7 @@ extract
      corner and its pins' nets.
   Controls (`--control`, each must make compare fail and name the place): `via` deletes one
   Via1 from the top cell (a net split), `short` draws a Metal2 bar between two neighbouring
-  Via1 landings (a short).
+  Via1 landings on distinct nets with standard-cell drivers (a short).
 
 compare (exit status 1 on any difference)
   - Cells are paired by placement (the DEF's component corner equals the cell's boundary
@@ -125,28 +125,42 @@ def references(stdcells: str, macros: list[str]):
     return refs
 
 
-def apply_control(ly, top, control: str) -> str:
-    import klayout.db as kdb
-    vias = sorted(((i.dcplx_trans.disp.x, i.dcplx_trans.disp.y), i) for i in top.each_inst()
-                  if i.cell.name == "VIA_Via1_YY")
+def via_landings(top):
+    vias = [((inst.dcplx_trans.disp.x, inst.dcplx_trans.disp.y), inst)
+            for inst in top.each_inst() if inst.cell.name == "VIA_Via1_YY"]
+    vias.sort(key=lambda entry: entry[0])
     if not vias:
         raise SystemExit("control: no Via1 cells in the top cell")
-    if control == "via":
-        (x, y), inst = vias[len(vias) // 2]
-        inst.delete()
-        return f"control via: Via1 deleted at ({x:.3f}, {y:.3f}) um"
+    return vias
+
+
+def add_short(ly, top, vias, l2n, metal2, cells, ports):
+    import klayout.db as kdb
+    # The writer must see two drivers on the joined net. Probe the clean
+    # extraction before inserting metal: neighbouring vias can share a net.
+    drivers = Counter(n for c in cells if c["kind"] == "std"
+                      for p, n in c["pins"].items() if p in OUT_PINS and n is not None)
     rows = defaultdict(list)
     for (x, y), _ in vias:
         rows[round(y, 3)].append(x)
     for y in sorted(rows)[len(rows) // 2:]:
         xs = sorted(rows[y])
         for a, b in zip(xs, xs[1:]):
-            if 0.5 <= b - a <= 1.5:
-                box = kdb.DBox(a, y - 0.1, b, y + 0.1)
-                top.shapes(ly.layer(10, 0)).insert(box)
-                return (f"control short: Metal2 bar {box} between the Via1 at ({a:.3f}, {y:.3f}) "
-                        f"and ({b:.3f}, {y:.3f}) um")
-    raise SystemExit("control: no two Via1 landings 0.5 to 1.5 um apart")
+            if not 0.5 <= b - a <= 1.5:
+                continue
+            nets = [l2n.probe_net(metal2, kdb.DPoint(x, y).to_itype(ly.dbu)) for x in (a, b)]
+            if None in nets:
+                continue
+            first, second = (net.expanded_name() for net in nets)
+            if first == second or first in ports or second in ports:
+                continue
+            if drivers[first] != 1 or drivers[second] != 1:
+                continue
+            box = kdb.DBox(a, y - 0.1, b, y + 0.1)
+            top.shapes(ly.layer(10, 0)).insert(box)
+            return (f"control short: Metal2 bar {box} joins {first} and {second} "
+                    f"at Via1 landings ({a:.3f}, {y:.3f}) and ({b:.3f}, {y:.3f}) um")
+    raise SystemExit("control: no neighbouring Via1 landings on distinct driven nets")
 
 
 def extract(args) -> int:
@@ -166,8 +180,11 @@ def extract(args) -> int:
     print(f"{len(placed)} cell types placed: {len(match)} matched by geometry "
           f"({sum(n == r[1] for n, r in match.items())} under the reference's name); "
           f"kept as geometry: {geometry}")
-    if args.control != "none":
-        print(apply_control(ly, top, args.control))
+    if args.control == "via":
+        vias = via_landings(top)
+        (x, y), inst = vias[len(vias) // 2]
+        inst.delete()
+        print(f"control via: Via1 deleted at ({x:.3f}, {y:.3f}) um")
 
     prb = ly.find_layer(*BOUNDARY)
     corner = {}
@@ -195,6 +212,27 @@ def extract(args) -> int:
             c.shapes(ly.layer(*layer)).insert(kdb.Text(text, kdb.Trans(x, y)))
     ly.cleanup()
 
+    l2n, cond = connect_layout(ly, top)
+    tc = l2n.netlist().circuit_by_name(top.name)
+    cells = placed_cells(tc, match, corner)
+    if args.control == "short":
+        ports = {n.expanded_name() for n in tc.each_net() if not n.expanded_name().startswith("$")}
+        print(add_short(ly, top, via_landings(top), l2n, cond[2], cells, ports))
+        del tc, cond, l2n
+        l2n, _ = connect_layout(ly, top)
+        tc = l2n.netlist().circuit_by_name(top.name)
+        cells = placed_cells(tc, match, corner)
+
+    named = sorted(n.expanded_name() for n in tc.each_net() if not n.expanded_name().startswith("$"))
+    with open(args.output, "w") as f:
+        json.dump({"gds": args.gds, "control": args.control, "cells": cells, "ports": named}, f)
+    print(f"extracted {len(cells)} cells, {sum(1 for _ in tc.each_net())} nets, "
+          f"{len(named)} port labels -> {args.output}")
+    return 0
+
+
+def connect_layout(ly, top):
+    import klayout.db as kdb
     l2n = kdb.LayoutToNetlist(kdb.RecursiveShapeIterator(ly, top, []))
     cond = []
     for k, group in enumerate(CONDUCTORS):
@@ -212,7 +250,10 @@ def extract(args) -> int:
     for (layer, dt), k in TEXT.items():
         l2n.connect(cond[k], l2n.make_text_layer(ly.layer(layer, dt), f"t{layer}"))
     l2n.extract_netlist()
-    tc = l2n.netlist().circuit_by_name(top.name)
+    return l2n, cond
+
+
+def placed_cells(tc, match, corner):
     cells = []
     for sc in tc.each_subcircuit():
         name = sc.circuit_ref().name
@@ -226,12 +267,7 @@ def extract(args) -> int:
         bb = corner[name].transformed(sc.trans)
         cells.append({"kind": match[name][0], "ref": match[name][1],
                       "ll": [round(bb.left, 4), round(bb.bottom, 4)], "pins": pins})
-    named = sorted(n.expanded_name() for n in tc.each_net() if not n.expanded_name().startswith("$"))
-    with open(args.output, "w") as f:
-        json.dump({"gds": args.gds, "control": args.control, "cells": cells, "ports": named}, f)
-    print(f"extracted {len(cells)} cells, {sum(1 for _ in tc.each_net())} nets, "
-          f"{len(named)} port labels -> {args.output}")
-    return 0
+    return cells
 
 
 # ---- compare ---------------------------------------------------------------------------------
