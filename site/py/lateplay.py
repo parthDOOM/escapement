@@ -165,10 +165,12 @@ def attempts() -> str:
 
 
 def verdict(r: dict) -> str:
-    """How a run ended: refused (the fault's cause), or every edge on time."""
+    """How a run ended: mismatch, refusal, or matching pin samples."""
+    if r["audit"]["mismatch_ticks"]:
+        return "mismatch"
     if r["fault"]:
         return (r["fault"]["cause"] + " " + r["fault"]["subcode"]).strip()
-    return "LATE" if r["audit"]["late"] or r["audit"]["mismatches"] else "on time"
+    return "on time"
 
 
 def source_of(aid: str) -> str:
@@ -180,19 +182,16 @@ def _phys(bank: int, v: int) -> int:
 
 
 def audit(m) -> dict:
-    """What the pins should have shown, tick by tick, against what they showed."""
+    """Audit the blank run (no host stops or restarts) on pins outside line-unit contexts."""
     image = m.image
-    lu_pins = 0
-    for p in range(N_PHYS):                      # a line unit owner's pins move on their own
-        k = image.pin_owner[p]
-        if image.pin_owned[p] and any(c["ctx"] == k and (c["insn"] >> 24) in (0x2D, 0x3C)
-                                      for c in m.commits):
-            lu_pins |= 1 << p
-    faults = {}
-    for c in m.commits:
-        if c["outcome"] == "F" and c["ctx"] not in faults:
-            faults[c["ctx"]] = c["t"]
-    changes = []                                 # (tick it shows from, set_mask, val, oe)
+    line_contexts = {c["ctx"] for c in m.commits
+                     if c["outcome"] == "C" and (c["insn"] >> 24) in (0x2D, 0x3C)}
+    owned = [sum(1 << p for p in range(N_PHYS)
+                 if image.pin_owned[p] and image.pin_owner[p] == k) for k in range(len(m.ctx))]
+    lu_pins = sum(owned[k] for k in line_contexts)
+    keep = ((1 << N_PHYS) - 1) & ~lu_pins
+    faults = dict(m.fault_edges)                 # once per context on a run without rearm
+    changes = []                                # (tick it shows from, set_mask, val, oe, release)
     drives = []
     for c in m.commits:
         ev = c.get("ev")
@@ -200,34 +199,33 @@ def audit(m) -> dict:
             continue
         k, d, mask, value, oe = c["ctx"], ev[1], ev[2], ev[3], ev[4]
         bank = image.ctx_bank[k]
-        pm = _phys(bank, mask)
-        rec = {"ctx": k, "deadline": d, "pins": pm, "lead": ev[7]}
+        pm = _phys(bank, mask) & keep
+        if not pm:
+            continue
+        rec = {"lead": ev[7]}
         if k in faults and faults[k] <= d:
             rec["fate"] = "withdrawn"            # flushed by its context's fault
         elif d + 1 >= len(m.pins):
             rec["fate"] = "queued"               # still waiting when the run ended
         else:
             rec["fate"] = "due"
-            changes.append((d + 1, pm, _phys(bank, value) & pm, _phys(bank, oe) & pm))
+            changes.append((d + 1, pm, _phys(bank, value) & pm, _phys(bank, oe) & pm, False))
         drives.append(rec)
     for k, f in faults.items():                  # a fault releases its context's pins
-        own = sum(1 << p for p in range(N_PHYS) if image.pin_owned[p] and image.pin_owner[p] == k)
-        changes.append((f + 1, own, 0, 0, "release"))
+        changes.append((f + 1, owned[k] & keep, 0, 0, True))
     changes.sort(key=lambda x: x[0])
 
     val = oe = 0
     i = 0
     diffs = []
+    mismatch_ticks = 0
     od = image.pin_od
-    keep = ~lu_pins
     for t, rec in enumerate(m.pins):
         while i < len(changes) and changes[i][0] <= t:
-            ch = changes[i]
-            if len(ch) == 5:                     # release: oe only
-                oe &= ~ch[1]
-            else:
-                val = (val & ~ch[1]) | ch[2]
-                oe = (oe & ~ch[1]) | ch[3]
+            _, mask, value, enable, release = changes[i]
+            if not release:
+                val = (val & ~mask) | value
+            oe = (oe & ~mask) | enable
             i += 1
         out = oe_a = 0
         for p in range(8):
@@ -243,25 +241,21 @@ def audit(m) -> dict:
         bad_a = ((want[0] ^ got[0]) | (want[1] ^ got[1])) & keep & 0xFF
         bad_b = (want[2] ^ got[2]) & (keep >> BANK_B) & 0x1F
         if bad_a or bad_b:
-            diffs.append({"t": t, "pins": bad_a | (bad_b << BANK_B)})
-            if len(diffs) >= 20:
-                break
+            mismatch_ticks += 1
+            if len(diffs) < 5:
+                diffs.append({"t": t, "pins": bad_a | (bad_b << BANK_B)})
     due = [d for d in drives if d["fate"] == "due"]
-    late = []
-    for d in due:                                # an edge is late if its pins were off at d + 1
-        t = d["deadline"] + 1
-        if any(x["t"] == t and x["pins"] & d["pins"] for x in diffs):
-            late.append(d)
-    return {"ticks": len(m.pins), "edges": len(due), "late": len(late),
+    return {"ticks": len(m.pins), "due_drives": len(due), "mismatch_ticks": mismatch_ticks,
             "withdrawn": sum(d["fate"] == "withdrawn" for d in drives),
             "queued": sum(d["fate"] == "queued" for d in drives),
-            "mismatches": diffs[:5], "unaudited_pins": lu_pins,
+            "mismatches": diffs, "unaudited_pins": lu_pins,
             "min_lead": min((d["lead"] for d in due), default=None)}
 
 
 def attempt(source: str) -> str:
-    out = json.loads(escplay.run(source, "blank", json.dumps({"ticks": TICKS})))
+    trace = {}
+    out = json.loads(escplay.run(source, "blank", json.dumps({"ticks": TICKS}), trace=trace))
     if not out.get("ok"):
         return json.dumps(out)
-    out["audit"] = audit(escplay.LAST["m"])
+    out["audit"] = audit(trace["m"])
     return json.dumps(out, separators=(",", ":"))

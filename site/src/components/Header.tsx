@@ -27,6 +27,12 @@ export default function Header({ sections = SECTIONS, page = "chip" }: { section
   useThemeTick();
   const [cur, setCur] = useState("");
   const strip = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const followFragment = () => scrollToSection(location.hash.slice(1));
+    followFragment();
+    addEventListener("hashchange", followFragment);
+    return () => removeEventListener("hashchange", followFragment);
+  }, []);
   // The current section is the last one whose top has passed a line a third of the way
   // down the screen (below the sticky bar); at the very bottom it is the last section.
   useEffect(() => {
@@ -84,7 +90,11 @@ export default function Header({ sections = SECTIONS, page = "chip" }: { section
         <nav ref={strip} aria-label="Sections">
           {sections.map(([id, label]) => (
             <a key={id} href={"#" + id} aria-current={cur === id ? "true" : undefined}
-              onClick={(e) => { e.preventDefault(); scrollToSection(id); }}>
+              onClick={(e) => {
+                if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !document.getElementById(id)) return;
+                e.preventDefault();
+                scrollToSection(id, true);
+              }}>
               {label}
             </a>
           ))}

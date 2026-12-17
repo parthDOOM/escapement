@@ -32,7 +32,7 @@ RUNTIME = ["pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.z
 
 
 def bundle():
-    isa = yaml.safe_load((ROOT / "isa" / "isa.yaml").read_text())
+    isa = yaml.safe_load((ROOT / "isa" / "isa.yaml").read_text(encoding="utf-8"))
     files = {}
     for pkg in PACKAGES:
         for f in sorted((ROOT / "sw" / pkg).glob("*.py")):
@@ -66,7 +66,7 @@ def runtime():
 def isa_table():
     sys.path.insert(0, str(ROOT / "sw"))
     from escasm.asm import SYNTAX
-    isa = yaml.safe_load((ROOT / "isa" / "isa.yaml").read_text())
+    isa = yaml.safe_load((ROOT / "isa" / "isa.yaml").read_text(encoding="utf-8"))
     doc = (ROOT / "docs" / "02-ISA.md").read_text(encoding="utf-8")
     rows, group = {}, None
     for line in doc.splitlines():
@@ -85,7 +85,9 @@ def isa_table():
         else:
             codes = [int(x, 16) for x in re.split(r"\s*/\s*", ops)]
         for c in codes:
-            rows[c] = {"group": group, "syntax": cells[0].replace("**W**", "").strip(),
+            if c in rows:
+                raise SystemExit(f"duplicate opcode {c:02X} in docs/02-ISA.md")
+            rows[c] = {"group": group,
                        "effect": cells[2] if len(cells) > 2 else "",
                        "flags": cells[3] if len(cells) > 3 else ""}
     out = []
@@ -101,7 +103,7 @@ def isa_table():
                     "effect": r.get("effect", ""), "flags": r.get("flags", "")})
     missing = [o["name"] for o in out if not o["effect"]]
     if missing:
-        print("no description in docs/02-ISA.md for", missing, file=sys.stderr)
+        raise SystemExit(f"no description in docs/02-ISA.md for {', '.join(missing)}")
     (PUB / "data").mkdir(parents=True, exist_ok=True)
     (PUB / "data" / "isa.json").write_text(json.dumps(
         {"version": isa["version"], "opcodes": sorted(out, key=lambda o: o["op"]),

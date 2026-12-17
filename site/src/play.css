@@ -48,13 +48,14 @@ kbd { font: 500 0.68rem var(--font-mono); padding: 0.05rem 0.3rem; border-radius
 .pg-status { padding: 0.55rem 0.9rem; border-top: 1px solid var(--line); font-size: 0.76rem; min-height: 2.6rem; display: flex; align-items: center; overflow-wrap: anywhere; }
 .editor { height: 470px; min-height: 0; }
 @media (max-width: 640px) { .editor { height: 380px; } }
+.editor-host { height: 100%; }
 .editor .cm-editor { height: 100%; background: var(--bg); color: var(--fg-2); font-size: 0.8rem; }
 .editor .cm-scroller { font-family: var(--font-mono); line-height: 1.55; }
 .editor .cm-gutters { background: var(--bg); color: var(--fg-3); border-right: 1px solid var(--line); }
 .editor .cm-activeLine { background: color-mix(in srgb, var(--fg) 4%, transparent); }
 .editor .cm-activeLineGutter { background: transparent; color: var(--fg); }
 .editor .cm-cursor { border-left-color: var(--brass); }
-.editor .cm-editor.cm-focused { outline: none; }
+.editor .cm-editor.cm-focused { outline: 2px solid var(--brass); outline-offset: -2px; }
 .editor .cm-selectionBackground, .editor .cm-focused .cm-selectionBackground { background: color-mix(in srgb, var(--brass) 28%, transparent) !important; }
 .editor .cm-err-line { background: color-mix(in srgb, var(--bad) 20%, transparent); }
 .editor .cm-focus-line { background: color-mix(in srgb, var(--brass) 22%, transparent); box-shadow: inset 3px 0 var(--brass); }
@@ -145,8 +146,9 @@ kbd { font: 500 0.68rem var(--font-mono); padding: 0.05rem 0.3rem; border-radius
 /* ---- history ---- */
 /* the chart's points sit over the version tags below them, one column per version (--n); the
    cards share one grid cell, so the area is as tall as the longest and never changes height */
-.hist-plot { display: grid; }
-.hist-chart { width: 100%; height: 180px; touch-action: pan-y; cursor: pointer; }
+.hist-scroll { overflow-x: auto; }
+.hist-plot { display: grid; min-width: 29rem; }
+.hist-chart { width: 100%; height: 180px; cursor: pointer; }
 .hist-axis { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .hist-tag { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; padding: 0.45rem 0 0.35rem; min-width: 0;
   font: 500 0.74rem/1 var(--font-mono); color: var(--fg-3); border-top: 2px solid transparent; margin-top: -1px;
@@ -164,14 +166,13 @@ kbd { font: 500 0.68rem var(--font-mono); padding: 0.05rem 0.3rem; border-radius
 .hist-nums .delta.down { color: var(--ok); }
 .hist-nums .delta.up { color: var(--fg-2); }
 .hist-card p { max-width: none; color: var(--fg-2); overflow-wrap: break-word; }
-@media (max-width: 520px) { .hist-tag { font-size: 0.62rem; letter-spacing: -0.02em; } }
 
 /* ---- pinout ---- */
 .pin-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 @media (max-width: 640px) { .pin-grid { grid-template-columns: minmax(0, 1fr); } }
 .pin-col { display: grid; gap: 0.3rem; align-content: start; }
 .pin-col h4 { margin: 0 0 0.3rem; font: 600 0.74rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
-.pin { cursor: default; display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid var(--line); border-left: 4px solid var(--k); font-size: 0.78rem; background: var(--bg); }
+.pin { cursor: pointer; display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid var(--line); border-left: 4px solid var(--k); font: 500 0.78rem var(--font-mono); text-align: left; background: var(--bg); }
 .pin b { color: var(--fg); font-weight: 600; }
 .pin:hover, .pin.on { background: color-mix(in srgb, var(--k) 16%, var(--bg)); border-color: var(--k); }
 .pin:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }

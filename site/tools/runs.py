@@ -1,4 +1,4 @@
-"""Every stock firmware, run once at build time, so the page has its waveforms before
+"""Every stock playground scenario, run once at build time, so the page has its waveforms before
 Python has loaded in the browser.
 
     python site/tools/runs.py
@@ -33,6 +33,10 @@ def main():
         r = json.loads(escplay.run(src, s["id"], "{}"))
         if not r["ok"] or r["fault"] or r["errors"]:
             raise SystemExit(f"{s['id']}: {r.get('error') or r['fault'] or r['errors']}")
+        active = {ctx["ctx"] for ctx in r["contexts"]}
+        checked = {cert["ctx"] for cert in r["certs"] if cert["status"] == "CHECKED"}
+        if not checked or active != checked or any(cert["status"] != "CHECKED" for cert in r["certs"]):
+            raise SystemExit(f"{s['id']}: every enabled context needs a CHECKED certificate: {r['certs']}")
         r["source"] = src
         (OUT / f"{s['id']}.json").write_text(json.dumps(r, separators=(",", ":")), newline="\n")
         print(f"{s['id']:8s} {r['result']}")
@@ -48,11 +52,11 @@ def main():
     LATE.mkdir(parents=True, exist_ok=True)
     for a in lateplay.ATTEMPTS:
         r = json.loads(lateplay.attempt(a["source"]))
-        if not r["ok"] or lateplay.verdict(r) != a["expect"] or r["audit"]["mismatches"]:
+        if not r["ok"] or lateplay.verdict(r) != a["expect"]:
             raise SystemExit(f"late {a['id']}: {r.get('error') or lateplay.verdict(r)}")
         r["source"] = a["source"]
         (LATE / f"{a['id']}.json").write_text(json.dumps(r, separators=(",", ":")), newline="\n")
-        print(f"late  {a['id']:7s} {lateplay.verdict(r)}, {r['audit']['edges']} edges on time")
+        print(f"late  {a['id']:7s} {lateplay.verdict(r)}, {r['audit']['due_drives']} audited DRIVE events due")
     (LATE / "index.json").write_text(lateplay.attempts(), newline="\n")
 
 

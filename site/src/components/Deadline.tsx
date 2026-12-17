@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { css, fit, reduced, useResize, useThemeTick, useVisible } from "../lib/util";
+import { css, fit, reduced, TICK_NS, useResize, useThemeTick, useVisible } from "../lib/util";
 
 const T0 = 94, T1 = 132, COMMIT = 100, TAIL = 112;
 const SWEEP_MS = 4200, HOLD_MS = 1100;
 
-/** Drag a new event's deadline against the commit tick and the event already queued. A
- *  cursor plays the ticks: an admitted event retires on its exact tick; a refused one
- *  faults the context at the commit, which flushes its queue and releases its pins
+/** Drag a new event's deadline against the commit tick and the event already queued.
+ *  An admitted event retires at the edge ending its deadline cycle. A refused one
+ *  faults the context at the commit edge, which flushes its queue and releases its pins
  *  (docs/11-SEMANTICS.md §8), so the edge queued for tick 112 never happens either. */
 export default function Deadline() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -68,7 +68,11 @@ export default function Deadline() {
     g.beginPath(); g.moveTo(xd, 92); g.lineTo(xd, 168); g.stroke(); g.lineWidth = 1;
     g.fillStyle = col; g.beginPath(); g.arc(xd, 104, 7, 0, Math.PI * 2);
     if (ok && t >= d) g.fill(); else { g.lineWidth = 2; g.stroke(); g.lineWidth = 1; }
-    g.fillStyle = fg; g.fillText("deadline " + d, xd + 11, 108);
+    g.fillStyle = fg;
+    const label = `deadline ${d}`;
+    g.textAlign = xd + 11 + g.measureText(label).width <= w ? "left" : "right";
+    g.fillText(label, xd + (g.textAlign === "left" ? 11 : -11), 108);
+    g.textAlign = "left";
 
     // the pin: the plan faint, what has happened so far solid
     const y0 = 196, y1 = 172, xe = w - 24;
@@ -135,6 +139,7 @@ export default function Deadline() {
         onPointerDown={(e) => { drag.current = true; e.currentTarget.setPointerCapture(e.pointerId); setFrom(e); }}
         onPointerMove={(e) => drag.current && setFrom(e)}
         onPointerUp={() => (drag.current = false)}
+        onLostPointerCapture={() => (drag.current = false)}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             setD((v) => Math.max(T0 + 1, Math.min(T1 - 1, v + (e.key === "ArrowLeft" ? -1 : 1))));
@@ -146,8 +151,8 @@ export default function Deadline() {
       <div className="verdict-stack" aria-live="polite">
         <div className="verdict" hidden={verdict !== "ok"}>
           <span className="pill ok">admitted</span>
-          <span>lead {Math.max(d - COMMIT, 1)} ticks</span>
-          <span>the edge lands at tick {d}, {(d * 40).toLocaleString()} ns, exactly</span>
+          <span>lead {d - COMMIT} ticks</span>
+          <span>the event retires at the end of tick {d}. The pin is low in cycle {d + 1}.</span>
         </div>
         <div className="verdict" hidden={verdict === "ok"}>
           <span className="pill bad">refused · ADMIT {verdict === "ok" ? "ORDER" : verdict}</span>
@@ -159,8 +164,9 @@ export default function Deadline() {
         </div>
       </div>
       <figcaption>
-        Ticks are 40 ns. The instruction commits at tick 100 and one event is already queued for tick
-        112. Drag, or use the arrow keys when the figure has focus.
+        Tick marks show clock edges, {TICK_NS} ns apart at 25 MHz. The pin starts low. One event is queued
+        to drive it high at the end of tick {TAIL}. The instruction that queues the falling edge commits
+        at the end of tick {COMMIT}. Drag, or use the arrow keys when the figure has focus.
       </figcaption>
     </figure>
   );

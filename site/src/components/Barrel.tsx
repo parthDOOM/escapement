@@ -3,11 +3,11 @@ import { css, CTX_VARS, fit, reduced, useJson, useResize, useThemeTick } from ".
 import type { Run } from "../playground/types";
 
 const N = 160;
-const OUT: Record<string, string> = { C: "completes", W: "waits, and is tried again in its next slot", F: "faults" };
+const OUT: Record<string, string> = { C: "completes", W: "waits", F: "faults" };
 
 /** The first 160 ticks of four protocols at once: who commits in which slot. */
 export default function Barrel() {
-  const [run] = useJson<Run>("data/runs/combo.json");
+  const [run, error, retry] = useJson<Run>("data/runs/combo.json");
   const ref = useRef<HTMLCanvasElement>(null);
   const [at, setAt] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -51,7 +51,12 @@ export default function Barrel() {
       const col = css(CTX_VARS[k]);
       const X = L + t * cw, Y = T + k * rh + 5;
       if (o === "C") { g.fillStyle = col; g.fillRect(X + 0.5, Y, Math.max(cw - 1, 1.5), rh - 10); }
-      else { g.strokeStyle = col; g.strokeRect(X + 1, Y + 0.5, Math.max(cw - 2, 1), rh - 11); }
+      else if (o === "W") { g.strokeStyle = col; g.strokeRect(X + 1, Y + 0.5, Math.max(cw - 2, 1), rh - 11); }
+      else {
+        g.strokeStyle = css("--bad");
+        g.beginPath(); g.moveTo(X + 1, Y); g.lineTo(X + cw - 1, Y + rh - 10);
+        g.moveTo(X + cw - 1, Y); g.lineTo(X + 1, Y + rh - 10); g.stroke();
+      }
     });
     const mark = at ?? hover;
     if (mark != null) {
@@ -65,18 +70,15 @@ export default function Barrel() {
   useResize(draw, [run, at, hover]);
 
   useEffect(() => {
-    if (!playing) return;
-    const id = setInterval(() => {
-      // at the last tick the run is whole again: back to the full view, the readout on the pointer
-      setAt((a) => {
-        const n = a == null ? 0 : a + 1;
-        if (n < N - 1) return n;
+    if (!playing || at === null) return;
+    const id = setTimeout(() => {
+      if (at === N - 1) {
         setPlaying(false);
-        return null;
-      });
+        setAt(null);
+      } else setAt(at + 1);
     }, reduced() ? 1 : 70);
-    return () => clearInterval(id);
-  }, [playing]);
+    return () => clearTimeout(id);
+  }, [playing, at]);
 
   const t = at ?? hover ?? (commits[0]?.[0] ?? 0);
   const x = byT.get(t);
@@ -96,7 +98,7 @@ export default function Barrel() {
       </div>
       {/* fixed widths and a reserved readout: nothing below moves while it plays */}
       <div className="controls barrel-controls">
-        <button className="icon-btn" type="button" onClick={() => {
+        <button className="icon-btn" type="button" disabled={!run} onClick={() => {
           if (playing) { setPlaying(false); return; }
           setAt((a) => a ?? 0);
           setPlaying(true);
@@ -106,12 +108,14 @@ export default function Barrel() {
         {/* paused part-way, the ticks after the cursor are hidden: this brings them back */}
         <button className="icon-btn" type="button" disabled={at == null || playing} onClick={() => setAt(null)}>
           show all {N} ticks</button>
-        <span className="mono readout" aria-live="polite">{run ? readout : "loading…"}</span>
+        <span className="mono readout" aria-live="polite">{run ? readout : error
+          ? <button className="icon-btn" type="button" onClick={retry}>Trace load failed. Retry</button>
+          : "loading…"}</span>
       </div>
       <figcaption>
-        From the instruction-set simulator running <code>combo_two_banks.asm</code>. A filled cell is an
-        instruction that completes; a hollow one waits, for example on a full queue, and is tried again in
-        that context's next slot. No other context ever uses the slot.
+        The instruction-set simulator runs <code>combo_two_banks.asm</code> with all four contexts unpaired.
+        A filled cell marks completion, a hollow cell marks a wait, and a cross marks a fault. A waiting
+        instruction can retry in its context’s next commit slot.
       </figcaption>
     </figure>
   );

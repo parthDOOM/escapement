@@ -14,7 +14,9 @@ async function boot(): Promise<void> {
   const mod = await import(/* @vite-ignore */ root + "pyodide/pyodide.mjs");
   py = await mod.loadPyodide({ indexURL: root + "pyodide/", stdLibURL: root + "pyodide/python_stdlib.zip" });
   post({ status: "Loading the toolchain…" });
-  const files: Record<string, string> = await (await fetch(root + "py/bundle.json")).json();
+  const bundle = await fetch(root + "py/bundle.json");
+  if (!bundle.ok) throw new Error(`Toolchain bundle: HTTP ${bundle.status}`);
+  const files: Record<string, string> = await bundle.json();
   for (const [path, text] of Object.entries(files)) {
     const full = "/esc/" + path;
     py.FS.mkdirTree(full.slice(0, full.lastIndexOf("/")));
@@ -37,19 +39,16 @@ function post(msg: object) {
 self.onmessage = async (e: MessageEvent) => {
   const msg = e.data as Req & { base?: string };
   if (msg.base) root = msg.base;
-  if (msg.fn === "init") {
-    booting = booting || boot();
-    try {
-      await booting;
-      post({ id: msg.id, ok: true });
-    } catch (err) {
-      booting = null;
-      post({ id: msg.id, ok: false, error: String(err) });
-    }
-    return;
-  }
   try {
-    await (booting || (booting = boot()));
+    await (booting ??= boot().catch((err) => {
+      py = null;
+      booting = null;
+      throw err;
+    }));
+    if (msg.fn === "init") {
+      post({ id: msg.id, ok: true });
+      return;
+    }
     const [mod, name] = msg.fn.includes(".") ? msg.fn.split(".") : ["escplay", msg.fn];
     const fn = py.pyimport(mod)[name];
     const t0 = performance.now();

@@ -14,9 +14,12 @@ from pathlib import Path
 
 import escgen
 import esclearn
+from escasm import AsmError
 from escert import certify
+from esciss import Machine
 from esclearn import LearnError
 from esclearn.__main__ import resolution
+from escmodels import Board
 from esctape.export import read_trace
 
 DATA = Path(__file__).resolve().parents[2] / "sw" / "tests" / "data" / "sigrok"
@@ -74,7 +77,7 @@ def learn(source: str, pin: int, send: str = "", data_b64: str = "", unit: int =
     seen = {}
     try:
         return json.dumps(_learn(source, int(pin), send, data_b64, int(unit), bool(msb), seen))
-    except (LearnError, escgen.TableError, ValueError, OSError) as e:
+    except (AsmError, LearnError, escgen.TableError, ValueError, OSError) as e:
         return json.dumps({"ok": False, "error": str(e), **seen})
 
 
@@ -117,12 +120,22 @@ def _learn(source, pin, send, data_b64, unit, msb, seen):
     rec = next(fr for fr in model.frame_list(records, pin) if model.words(fr) is not None)
 
     table, tape = model.replay(words)
-    asm, image = escgen.build(table)                      # CHECKED, or TableError
-    cert = next(c for c in certify(image) if c.ctx == table["context"])
     durs = [d for m, s in rec for d in (m, s) if d is not None]
-    clk = 1000 if min(durs) >= 5000 else 25000            # slow codes at 1 MHz, rescaled
-    gen = esclearn.regenerate(model, words, sum(durs), clk, gap=False)
+    clk = 1000 if min(durs) >= 5000 else 25000
+    scale = 25000 / clk
+    asm, image = escgen.build(table, check=False, CLK_KHZ=clk)
+    for i, w in enumerate(tape or []):
+        image.tape[i] = w
+    certs = certify(image)
+    bad = [c for c in certs if c.status != "CHECKED"]
+    if bad:
+        raise LearnError(f"{clk / 1000:g} MHz: " + "; ".join(str(c) for c in bad))
+    cert = next(c for c in certs if c.ctx == table["context"])
+    board = Board(pullups=0xFF if model.idle else 0)
+    Machine(image, board=board).run(int(sum(durs) / scale) + 2000, stop_when_idle=False)
+    gen = [(round(t * scale), levels) for t, levels in enumerate(board.history)]
     gfr = model.frame_list(gen, 0)
+    decoded = model.decode(gen, 0)[:1]
     out = {"ok": True, "summary": model.summary()[:40], "channels": names, "pin": pin,
            "coding": model.coding, "frames": len(model.frames), "other": model.other,
            "words": [f"{w:0{(model.unit + 3) // 4}x}" for w in words],
@@ -132,11 +145,11 @@ def _learn(source, pin, send, data_b64, unit, msb, seen):
            "cert": {"status": cert.status, "min_lead": None if cert.min_lead == float("inf")
                     else int(cert.min_lead)},
            "rec": _frame(rec), "gen": _frame(gfr[0]) if gfr else None,
-           "decoded": [f"{w:0{(model.unit + 3) // 4}x}" for w in (model.decode(gen, 0)[:1] or [[]])[0]],
+           "decoded": [f"{w:0{(model.unit + 3) // 4}x}" for w in (decoded or [[]])[0]],
            "clk_khz": clk}
-    out["sent_ok"] = bool(gfr) and model.decode(gen, 0)[:1] == [words]
+    out["sent_ok"] = bool(gfr) and decoded == [words]
     if gfr and words == model.words(rec):                # the replay: compare with it
-        slack = 2 * max(25000 / clk, model.quant)
+        slack = 2 * max(scale, model.quant)
         fails, rel, worst = model.compare(gfr[0], rec, slack)
         out["check"] = {"ok": not fails, "worst_rel": rel, "fails": fails[:4]}
     return out

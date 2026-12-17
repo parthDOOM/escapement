@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { asset } from "./util";
 
 let worker: Worker | null = null;
+let loading: Promise<void> | null = null;
 let seq = 0;
 const pending = new Map<number, { res: (v: any) => void; rej: (e: Error) => void }>();
 let status = "idle";
@@ -13,10 +14,21 @@ function setStatus(s: string) {
   subs.forEach((f) => f());
 }
 
+function failWorker(w: Worker | null, error: Error) {
+  if (worker !== w) return;
+  worker = null;
+  w?.terminate();
+  setStatus("error: " + error.message);
+  pending.forEach(({ rej }) => rej(error));
+  pending.clear();
+}
+
 function start(): Worker {
   if (worker) return worker;
-  worker = new Worker(new URL("../worker/py.worker.ts", import.meta.url), { type: "module" });
-  worker.onmessage = (e) => {
+  const w = new Worker(new URL("../worker/py.worker.ts", import.meta.url), { type: "module" });
+  worker = w;
+  w.onmessage = (e) => {
+    if (worker !== w) return;
     const m = e.data;
     if (m.status) setStatus(m.status);
     if (m.id == null) return;
@@ -26,26 +38,38 @@ function start(): Worker {
     if (m.ok) p.res(m.value);
     else p.rej(new Error(m.error));
   };
-  worker.onerror = (e) => setStatus("error: " + (e.message || "the worker failed"));
-  return worker;
+  w.onerror = (e) => failWorker(w, new Error(e.message || "the worker failed"));
+  w.onmessageerror = () => failWorker(w, new Error("the worker response could not be read"));
+  return w;
 }
 
 function call<T = string>(fn: string, ...args: unknown[]): Promise<T> {
-  const w = start();
-  const id = ++seq;
   return new Promise<T>((res, rej) => {
+    const w = start();
+    const id = ++seq;
     pending.set(id, { res, rej });
-    w.postMessage({ id, fn, args, base: new URL(asset(""), location.href).href });
+    try {
+      w.postMessage({ id, fn, args, base: new URL(asset(""), location.href).href });
+    } catch (error) {
+      pending.delete(id);
+      rej(error);
+    }
   });
 }
 
 export function loadPython(): Promise<void> {
   if (status === "ready") return Promise.resolve();
-  if (status === "idle") setStatus("Loading Python…");
-  return call<void>("init").catch((e) => {
-    setStatus("error: " + e.message);
+  if (loading) return loading;
+  setStatus("Loading Python…");
+  const init = call<void>("init");
+  const startingWorker = worker;
+  loading = init.catch((e) => {
+    failWorker(startingWorker, e);
     throw e;
+  }).finally(() => {
+    loading = null;
   });
+  return loading;
 }
 
 export const py = {

@@ -1,6 +1,6 @@
 // Waveforms with the commits that made them. Each context has a lane of commits under
 // the pins; select a commit to see the event it queued and where it landed, or click an
-// edge to find the commit that scheduled it.
+// edge to find a retired DRIVE on the same pin at that tick.
 //
 // Time: x = sx(t) is the start of cycle t, which is clock edge E(t-1). An instruction is
 // fetched in cycle c-3 and commits at edge E(c), so its box spans sx(c-3)..sx(c+1). An
@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { css, CTX_VARS, fit, fmtTime, niceStep, useResize, useThemeTick } from "../lib/util";
 import type { Commit, Ev, Run } from "./types";
-import { EVENT_KIND } from "./types";
+import { EVENT_KIND, runTickNs } from "./types";
 
 const LEFT = 104, TOP = 26, RH = 34, LH = 17, GAP = 22, OV = 22, QGAP = 18, QH = 13;
 
@@ -41,6 +41,7 @@ const isEv = (x: Commit[4]): x is Ev => !!x && typeof x[0] === "number";
 export default function WaveView({ run, view, setView, selected, onSelect, hitPcs, text, onStep }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const theme = useThemeTick();
+  const tickNs = runTickNs(run);
   const [hover, setHover] = useState<{ t: number; lane: number | null; i: number | null } | null>(null);
 
   const idx = useMemo(() => {
@@ -50,7 +51,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     run.contexts.forEach((c) => (bank[c.ctx] = c.bank));
     const byDeadline = new Map<number, number[]>();
     run.commits.forEach((c, i) => {
-      if (c[3] === "C" && isEv(c[4])) {
+      if (c[3] === "C" && isEv(c[4]) && c[4][0] === 1 && c[4][9]) {
         const d = c[4][1];
         const l = byDeadline.get(d);
         if (l) l.push(i);
@@ -58,23 +59,24 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
       }
     });
     const edges = run.signals.map((s) => Int32Array.from(s.w.map((p) => p[0])));
-    // queue occupancy per context: an event is in the queue in cycles c+1 .. d
-    const queue = lanes.map((k) => {
-      const c: number[] = [], d: number[] = [];
-      run.commits.forEach((x) => { if (x[1] === k && x[3] === "C" && isEv(x[4])) { c.push(x[0]); d.push(x[4][1]); } });
-      return { c: Int32Array.from(c), d: Int32Array.from(d).sort() };
-    });
+    const queue = run.queues?.map((changes) => ({
+      ticks: Int32Array.from(changes, ([t]) => t),
+      depth: Uint8Array.from(changes, ([, count]) => count),
+    }));
     return { ticks, lanes, bank, byDeadline, edges, queue };
   }, [run]);
 
   const rows = run.signals.length;
-  const height = TOP + rows * RH + GAP + idx.lanes.length * (LH + QH) + QGAP + 12 + OV + 6;
+  const queueRows = idx.queue ? idx.lanes.length : 0;
+  const height = TOP + rows * RH + GAP + idx.lanes.length * LH + queueRows * QH + QGAP + 12 + OV + 6;
 
   /** the signal rows an event acts on */
   const rowsOf = (ctx: number, ev: Ev) => {
+    if (ev[0] === 0) return []; // a line-unit start has no one pin-level change
     const b = idx.bank[ctx];
     const out: number[] = [];
-    const want = ev[0] === 3 ? [ev[8]] : [0, 1, 2, 3, 4, 5, 6, 7].filter((p) => (ev[2] >> p) & 1);
+    const mask = ev[0] === 1 ? ev[10] ?? 0 : ev[2];
+    const want = ev[0] === 3 ? [ev[8]] : [0, 1, 2, 3, 4, 5, 6, 7].filter((p) => (mask >> p) & 1);
     for (const p of want) {
       const name = b === "B" ? "B" + p : "uio" + p;
       const r = run.signals.findIndex((s) => s.pin === name);
@@ -99,7 +101,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     if (!c) return;
     c.style.width = c.parentElement!.clientWidth + "px";
     const { g, w, h } = fit(c, height);
-    const { sx, tx, laneY, queueY } = geom();
+    const { sx, laneY, queueY } = geom();
     const [t0, t1] = view;
     const span = t1 - t0;
     const ppt = (w - LEFT - 10) / span; // px per tick
@@ -116,7 +118,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) {
       const X = Math.round(sx(t)) + 0.5;
       g.moveTo(X, TOP - 6); g.lineTo(X, laneEnd + 2);
-      g.fillText(fmtTime(t), X, 12);
+      g.fillText(fmtTime(t, tickNs), X, 12);
     }
     g.stroke();
 
@@ -188,24 +190,26 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
 
     g.restore();
 
-    // queue depth, 0..4, per context
-    const qTop = queueY(0);
-    g.fillStyle = fg3; g.font = "600 9.5px " + mono; g.textAlign = "left";
-    g.fillText("QUEUE", 8, qTop - 5);
-    const lb = (a: Int32Array, x: number) => lowerBound(a, x + 1); // count of values <= x
-    idx.lanes.forEach((k, li) => {
-      const y = queueY(li), q = idx.queue[li];
-      g.fillStyle = ctxCol[k]; g.textAlign = "right"; g.font = "500 9px " + mono;
-      g.fillText("ctx " + k, LEFT - 12, y + QH - 3);
-      g.strokeStyle = line; g.beginPath(); g.moveTo(LEFT, y + QH - 0.5); g.lineTo(w - 10, y + QH - 0.5); g.stroke();
-      g.fillStyle = ctxCol[k]; g.globalAlpha = 0.55;
-      for (let x = LEFT; x < w - 10; x += 2) {
-        const t = Math.floor(tx(x));
-        const n = lb(q.c, t - 1) - lb(q.d, t - 1);
-        if (n > 0) g.fillRect(x, y + QH - 1 - (n / 4) * (QH - 2), 2, (n / 4) * (QH - 2));
-      }
-      g.globalAlpha = 1;
-    });
+    // Queue depth during each cycle, including flushes on faults, restarts and stops.
+    const queues = idx.queue;
+    if (queues) {
+      g.fillStyle = fg3; g.font = "600 9.5px " + mono; g.textAlign = "left";
+      g.fillText("QUEUE", 8, queueY(0) - 5);
+      idx.lanes.forEach((k, li) => {
+        const y = queueY(li), q = queues[k];
+        g.fillStyle = ctxCol[k]; g.textAlign = "right"; g.font = "500 9px " + mono;
+        g.fillText("ctx " + k, LEFT - 12, y + QH - 3);
+        g.strokeStyle = line; g.beginPath(); g.moveTo(LEFT, y + QH - 0.5); g.lineTo(w - 10, y + QH - 0.5); g.stroke();
+        g.fillStyle = ctxCol[k]; g.globalAlpha = 0.55;
+        const first = Math.max(0, lowerBound(q.ticks, t0) - 1);
+        for (let i = first; i < q.ticks.length && q.ticks[i] < t1; i++) {
+          const a = Math.max(t0, q.ticks[i]), b = Math.min(t1, q.ticks[i + 1] ?? t1);
+          const bar = (q.depth[i] / 4) * (QH - 2);
+          if (bar > 0) g.fillRect(sx(a), y + QH - 1 - bar, sx(b) - sx(a), bar);
+        }
+        g.globalAlpha = 1;
+      });
+    }
 
     // event arrows: every visible one when zoomed in, the selected one always. A DRIVE
     // ends in a filled dot where the pin changes and a ring where it was already at that
@@ -213,7 +217,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     const arrow = (i: number, strong: boolean) => {
       const cm = run.commits[i];
       const ev = cm[4];
-      if (!isEv(ev)) return;
+      if (!isEv(ev) || !ev[9]) return;
       const li = laneOf.get(cm[1]);
       if (li == null) return;
       const x0 = sx(cm[0] + 1), y0 = laneY(li) + 2;
@@ -237,7 +241,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
         if (drive) {
           const e = idx.edges[r];
           const k = lowerBound(e, ev[1] + 1);
-          const changes = k < e.length && e[k] === ev[1] + 1;
+          const changes = k > 0 && k < e.length && e[k] === ev[1] + 1;
           g.beginPath(); g.arc(xd, y1, R, 0, Math.PI * 2);
           if (changes) g.fill();
           else { g.fillStyle = css("--bg"); g.fill(); g.stroke(); g.fillStyle = col; }
@@ -274,7 +278,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     }
 
     // overview of the whole run, with the visible window
-    const oy = queueY(idx.lanes.length) + 12;
+    const oy = queueY(queueRows) + 12;
     const ox = (t: number) => LEFT + (t / run.span) * (w - LEFT - 10);
     g.fillStyle = css("--bg-3"); g.fillRect(LEFT, oy, w - LEFT - 10, OV);
     const s0 = run.signals[0];
@@ -318,16 +322,16 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     if (y >= top && y < laneY(idx.lanes.length)) {
       lane = Math.floor((y - top) / LH);
       const k = idx.lanes[lane];
-      // that context's commit whose slot (fetch in c-3 .. commit at the end of c) contains t
+      // If paired commits overlap, the last drawn box is on top.
       for (let j = lowerBound(idx.ticks, t); j < run.commits.length && run.commits[j][0] <= t + 3; j++) {
-        if (run.commits[j][1] === k) { i = j; break; }
+        if (run.commits[j][1] === k) i = j;
       }
     }
     return { t, lane, i };
   };
   const ovGeom = () => {
     const { w, queueY } = geom();
-    return { oy: queueY(idx.lanes.length) + 12, toT: (x: number) => ((x - LEFT) / (w - LEFT - 10)) * run.span };
+    return { oy: queueY(queueRows) + 12, toT: (x: number) => ((x - LEFT) / (w - LEFT - 10)) * run.span };
   };
 
   // wheel: Ctrl/⌘ zooms, Shift or a sideways swipe pans; a plain wheel scrolls the page
@@ -358,13 +362,13 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     let s = `tick ${t} · ctx ${k} · pc ${pc} · ${text.get(pc) || ""}`;
     if (o === "W") s += " · waits";
     if (o === "F" && x) s += ` · FAULT ${x[0]} ${x[1]}`;
-    if (o === "C" && isEv(x)) s += ` → ${EVENT_KIND[x[0]]} at the end of tick ${x[1]}, lead ${x[7]}`;
+    if (o === "C" && isEv(x)) s += ` → ${EVENT_KIND[x[0]]} ${x[9] ? "retired at" : "scheduled for"} the end of tick ${x[1]}, lead ${x[7]}`;
     return s;
   };
   const hv = hover?.i != null ? run.commits[hover.i] : null;
   const sel = selected != null ? run.commits[selected] : null;
-  const info = hv ? describe(hv) : hover ? `tick ${hover.t} · ${fmtTime(hover.t)}` : sel ? describe(sel)
-    : "Drag to pan · Ctrl/⌘ + wheel or + − to zoom · click a commit, or an edge to find its commit · ← → step";
+  const info = hv ? describe(hv) : hover ? `tick ${hover.t} · ${fmtTime(hover.t, tickNs)}` : sel ? describe(sel)
+    : "Drag to pan · Ctrl/⌘ + wheel or + − to zoom · click a commit or a DRIVE edge · ← → step";
 
   return (
     <div className="wave-view">
@@ -372,20 +376,20 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
         <button className="icon-btn" type="button" onClick={() => zoom(0.5)} aria-label="Zoom in">+</button>
         <button className="icon-btn" type="button" onClick={() => zoom(2)} aria-label="Zoom out">−</button>
         <button className="icon-btn" type="button" onClick={() => setView([0, run.span])}>whole run</button>
-        {sel && isEv(sel[4]) && (
+        {sel && isEv(sel[4]) && sel[4][1] + 1 <= run.span && (
           <button className="icon-btn" type="button" onClick={() => {
             const d = (sel[4] as Ev)[1];
             const a = Math.min(sel[0], d), b = Math.max(sel[0], d);
             const pad = Math.max(16, (b - a) * 0.4);
             setView(clampView(a - pad, b + pad));
-          }}>zoom to commit and edge</button>
+          }}>zoom to commit and deadline</button>
         )}
         <span className="wave-key" aria-hidden="true">
-          <span><i className="k-dot" />edge it made</span>
-          <span><i className="k-ring" />pin already there</span>
+          <span><i className="k-dot" />pin changed at retirement</span>
+          <span><i className="k-ring" />pin level stayed the same</span>
           <span><i className="k-box" />input check or sample</span>
         </span>
-        <span className="mono wave-span">{fmtTime(view[1] - view[0])} shown · {Math.round(view[1] - view[0])} ticks</span>
+        <span className="mono wave-span">{fmtTime(view[1] - view[0], tickNs)} shown · {Math.round(view[1] - view[0])} ticks</span>
       </div>
       <div className="wave-canvas">
         <canvas ref={ref} tabIndex={0}
@@ -438,20 +442,23 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
             if (y >= TOP && row < rows) {
               const { sx } = geom();
               let best: number | null = null, bd = 8;
-              for (const [t] of run.signals[row].w) {
+              const samples = run.signals[row].w;
+              for (let j = 1; j < samples.length; j++) {
+                const [t] = samples[j];
                 const dx = Math.abs(sx(t) - x);
                 if (dx < bd) { bd = dx; best = t; }
               }
               if (best != null) {
                 const cands = idx.byDeadline.get(best - 1) || [];  // changed at the end of its deadline
                 const own = cands.find((i) => rowsOf(run.commits[i][1], run.commits[i][4] as Ev).includes(row));
-                onSelect(own ?? cands[0] ?? null);
+                onSelect(own ?? null);
                 return;
               }
             }
             onSelect(null);
           }}
           onPointerLeave={() => setHover(null)}
+          onPointerCancel={() => { drag.current = null; setHover(null); }}
         />
       </div>
       <div className="wave-info mono" aria-live="polite">{info}</div>

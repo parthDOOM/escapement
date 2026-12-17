@@ -1,8 +1,8 @@
 // Record it, speak it: a recording in, its protocol learned (sw/esclearn), firmware out
 // that escert certifies and that sends a new message. The samples' results load from
 // JSON; a dropped file or new words start the real tools in the Python worker.
-import { useEffect, useMemo, useState } from "react";
-import { fmtTime, json, useJson } from "../lib/util";
+import { useMemo, useRef, useState } from "react";
+import { fmtTime, useJson } from "../lib/util";
 import { loadPython, py, usePyStatus } from "../lib/py";
 
 type Sample = { id: string; title: string; blurb: string; pin: number; send: string };
@@ -53,51 +53,67 @@ function Lane({ frame, span, carrier, label }: { frame: Pair[]; span: number; ca
 const total = (f: Pair[]) => f.reduce((a, [m, s]) => a + m + (s ?? 0), 0);
 
 export default function Learn() {
-  const [samples] = useJson<Sample[]>("data/learn/index.json");
+  const [samples, indexError, retryIndex] = useJson<Sample[]>("data/learn/index.json");
   const [sid, setSid] = useState("nec");
   const sample = samples?.find((s) => s.id === sid);
-  const [stock, setStock] = useState<Record<string, Result>>({});
-  const [res, setRes] = useState<Result | null>(null);
+  const [stock, stockError, retryStock] = useJson<Result>(sid === MINE ? null : `data/learn/${sid}.json`);
+  const [live, setLive] = useState<Result | null>(null);
   const [send, setSend] = useState<Record<string, string>>({});
-  const [file, setFile] = useState<{ name: string; data: string } | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [pin, setPin] = useState(0);
   const [busy, setBusy] = useState(false);
+  const request = useRef(0);
   const status = usePyStatus();
   const ready = status === "ready";
 
-  useEffect(() => {
-    if (sid === MINE || stock[sid]) return;
-    json<Result>(`data/learn/${sid}.json`).then((r) => setStock((s) => ({ ...s, [sid]: r })));
-  }, [sid, stock]);
-  useEffect(() => {
-    if (sid !== MINE) setRes(stock[sid] ?? null);
-  }, [sid, stock]);
-
+  const res = live ?? stock;
   const words = send[sid] ?? (sample?.send || "");
 
-  const go = async (source: string, p: number, w: string, data = "") => {
+  const select = (id: string) => {
+    if (id === sid) return;
+    request.current++;
+    setSid(id);
+    setLive(null);
+    setBusy(false);
+    if (id === MINE) setFile(null);
+  };
+  const go = async (source: string | File, p: number, w: string) => {
+    const id = ++request.current;
     setBusy(true);
     try {
+      if (typeof source !== "string" && !/\.(sr|vcd|json)$/.test(source.name)) {
+        throw new Error("Choose a .sr, .vcd or .json recording.");
+      }
+      if (typeof source !== "string" && source.size > 4 * 1024 * 1024) {
+        throw new Error("Choose a recording of at most 4 MB.");
+      }
+      const data = typeof source === "string" ? "" : b64(await source.arrayBuffer());
+      if (id !== request.current) return;
       await loadPython();
-      const r: Result = await py.learn(source, p, w, data);
-      setRes(r);
-      if (r.pin != null) setPin(r.pin);
+      if (id !== request.current) return;
+      const r: Result = await py.learn(typeof source === "string" ? source : source.name, p, w, data);
+      if (id !== request.current) return;
+      setLive(r);
+      if (typeof source !== "string" && r.pin != null) setPin(r.pin);
     } catch (e) {
-      setRes({ ok: false, error: String(e) });
+      if (id === request.current) setLive({ ok: false, error: String(e) });
     } finally {
-      setBusy(false);
+      if (id === request.current) setBusy(false);
     }
   };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (sid === MINE) { if (file) go(file.name, pin, words, file.data); }
-    else go(sid, sample?.pin ?? 0, words);
+    if (busy) return;
+    if (sid === MINE) { if (file) go(file, pin, words); }
+    else if (sample) go(sid, sample.pin, words);
   };
-  const pick = async (f: File | undefined) => {
+  const pick = (f: File | undefined) => {
     if (!f) return;
-    const data = b64(await f.arrayBuffer());
-    setFile({ name: f.name, data });
-    go(f.name, -1, "", data);                 // the channel with the most edges
+    setFile(f);
+    setLive(null);
+    setPin(-1);
+    setSend((s) => ({ ...s, [MINE]: "" }));
+    go(f, -1, "");                           // the channel with the most edges
   };
 
   const ok = res && res.ok ? res : null;
@@ -110,10 +126,11 @@ export default function Learn() {
       <div className="tabs" role="tablist" aria-label="Recording">
         {(samples || []).map((s) => (
           <button key={s.id} type="button" role="tab" className="tab" aria-selected={s.id === sid}
-            onClick={() => setSid(s.id)}>{s.title}</button>
+            onClick={() => select(s.id)}>{s.title}</button>
         ))}
         <button type="button" role="tab" className="tab" aria-selected={sid === MINE}
-          onClick={() => { setSid(MINE); setRes(null); setFile(null); }}>Your recording</button>
+          onClick={() => select(MINE)}>Your recording</button>
+        {indexError && <button type="button" className="icon-btn" onClick={retryIndex}>{indexError}. Retry</button>}
       </div>
 
       <div className="learn-grid">
@@ -130,7 +147,7 @@ export default function Learn() {
               {res?.channels && res.channels.length > 1 && (
                 <label className="chan small">
                   <span className="dim">channel</span>
-                  <select value={pin} onChange={(e) => { const p = +e.target.value; setPin(p); if (file) go(file.name, p, "", file.data); }}>
+                  <select value={pin} onChange={(e) => { const p = +e.target.value; setPin(p); if (file) go(file, p, words); }}>
                     {res.channels.map((c, i) => <option key={i} value={i}>{i}: {c}</option>)}
                   </select>
                 </label>
@@ -161,17 +178,17 @@ export default function Learn() {
                 <input value={words} spellCheck={false} placeholder="the first recorded frame"
                   onChange={(e) => { setSend((s) => ({ ...s, [sid]: e.target.value })); if (status === "idle") loadPython().catch(() => {}); }} />
               </label>
-              <button type="submit" className="run-btn" disabled={busy}>
+              <button type="submit" className="run-btn" disabled={busy || (sid !== MINE && !sample)}>
                 {busy ? (ready ? "working…" : "loading…") : "Build and send"}
               </button>
             </form>
           )}
 
           <div className="pg-status mono" aria-live="polite">
-            {res && !res.ok ? <span className="bad">{res.error}</span>
-              : busy ? <span>{ready ? "Learning, building, certifying, simulating…" : status}</span>
+            {busy ? <span>{ready ? "Learning, building, certifying, simulating…" : "Preparing the recording and tools…"}</span>
+              : res && !res.ok ? <span className="bad">{res.error}</span>
               : ok ? <span className={ok.sent_ok ? "ok" : "bad"}>
-                  Sent {ok.words.map((w) => "0x" + w).join(" ")}{ok.filled ? " (check byte filled in)" : ""}:{" "}
+                  Sent {ok.words.map((w) => "0x" + w).join(" ")}{ok.filled ? " (check fields filled in)" : ""}:{" "}
                   {ok.sent_ok ? "the simulator's output decodes back to it." : "the output did not decode back."}
                 </span>
               : <span className="dim">Pick a recording.</span>}
@@ -182,13 +199,16 @@ export default function Learn() {
           <div className="learn-head">
             <h4>Timing table</h4>
             {ok && <span className={"pill " + (ok.cert.status === "CHECKED" ? "ok" : "bad")}
-              title="escert's static certificate for the generated firmware, for every input">
-              {ok.cert.status === "CHECKED" ? `CHECKED · lead ≥ ${ok.cert.min_lead}` : ok.cert.status}</span>}
+              title="escert's certificate for the simulated image at this clock">
+              {ok.cert.status} at {ok.clk_khz / 1000} MHz{ok.cert.min_lead === null ? "" : ` · lead ≥ ${ok.cert.min_lead}`}</span>}
           </div>
-          {ok ? <pre className="yaml mono">{ok.table}</pre> : <div className="loading" style={{ minHeight: 240 }}>{res ? "" : "loading…"}</div>}
+          {ok ? <pre className="yaml mono">{ok.table}</pre> : <div className="loading" style={{ minHeight: 240 }}>{stockError
+            ? <button type="button" className="icon-btn" onClick={retryStock}>{stockError}. Retry</button>
+            : busy || (!res && sid !== MINE) ? "loading…" : ""}</div>}
           {ok && (
             <details>
               <summary className="small">Generated firmware · {ok.image_words} of 256 words</summary>
+              {ok.clk_khz !== 25000 && <p className="dim small">This run assembled with <code>CLK_KHZ={ok.clk_khz}</code>.</p>}
               <pre className="yaml mono">{ok.asm}</pre>
             </details>
           )}

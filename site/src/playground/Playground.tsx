@@ -6,7 +6,7 @@ import { loadPython, py, usePyStatus } from "../lib/py";
 import Editor from "./Editor";
 import WaveView, { View } from "./WaveView";
 import type { Commit, Ev, Run, RunError, Scenario } from "./types";
-import { EVENT_KIND } from "./types";
+import { EVENT_KIND, runTickNs } from "./types";
 import SmoothHeight from "../lib/SmoothHeight";
 
 export const FAULTS: Record<string, string> = {
@@ -37,21 +37,28 @@ type Regs = { t: number; ctx: number; pc: number; insn: string; text: string; ou
   post: Record<string, number> };
 
 export default function Playground() {
-  const [scenarios] = useJson<Scenario[]>("data/runs/index.json");
+  const [scenarios, scenarioError, retryScenarios] = useJson<Scenario[]>("data/runs/index.json");
   const [sid, setSid] = useState("uart");
   const sc = scenarios?.find((s) => s.id === sid);
   const [stock, setStock] = useState<Record<string, Run>>({});
+  const stockRun = stock[sid];
+  const [stockError, setStockError] = useState<string | null>(null);
+  const [stockRetry, setStockRetry] = useState(0);
   const [sources, setSources] = useState<Record<string, string>>({});
   const [params, setParams] = useState<Record<string, Record<string, string>>>({});
   const [run, setRun] = useState<Run | null>(null);
-  const [live, setLive] = useState(false);
-  const [err, setErr] = useState<RunError | null>(null);
+  const tickNs = runTickNs(run);
+  const [liveInputs, setLiveInputs] = useState<{ source: string; params: Record<string, string> } | null>(null);
+  const live = liveInputs !== null;
+  const [runError, setErr] = useState<(RunError & { source: string }) | null>(null);
   const [busy, setBusy] = useState(false);
+  const pendingRun = useRef<symbol | null>(null);
   const [ms, setMs] = useState<number | null>(null);
   const [view, setView] = useState<View>([0, 1]);
   const [selected, setSelected] = useState<number | null>(null);
   const [cursorLine, setCursorLine] = useState<number | null>(null);
   const [regs, setRegs] = useState<Regs | null>(null);
+  const [regsUnavailable, setRegsUnavailable] = useState(false);
   const status = usePyStatus();
   const ready = status === "ready";
   const [request, setRequest] = useState<{ sid: string; edit?: [string, string] } | null>(null);
@@ -63,7 +70,10 @@ export default function Playground() {
       const r = (window as any).__escPlay;
       if (!r) return;
       (window as any).__escPlay = null;
+      pendingRun.current = null;
+      setBusy(false);
       setSid(r.sid);
+      setCursorLine(null);
       setRequest(r);
     };
     take();
@@ -73,10 +83,18 @@ export default function Playground() {
 
   // the stock run of each scenario, fetched once
   useEffect(() => {
-    if (stock[sid]) return;
-    json<Run>(`data/runs/${sid}.json`).then((r) => setStock((s) => ({ ...s, [sid]: r })));
-  }, [sid, stock]);
-  const source = sources[sid] ?? stock[sid]?.source ?? "";
+    setStockError(null);
+    if (!sc || stockRun) return;
+    let active = true;
+    json<Run>(`data/runs/${sid}.json`).then(
+      (r) => { if (active) setStock((s) => ({ ...s, [sid]: r })); },
+      (error) => { if (active) setStockError(String(error)); },
+    );
+    return () => { active = false; };
+  }, [sc, sid, stockRun, stockRetry]);
+  const source = sources[sid] ?? stockRun?.source ?? "";
+  const err = runError?.source === source ? runError : null;
+  const sourceMatchesRun = source === (liveInputs?.source ?? stockRun?.source);
   const p = useMemo(() => {
     const d: Record<string, string> = {};
     sc?.params.forEach((q) => (d[q.key] = q.default));
@@ -84,32 +102,43 @@ export default function Playground() {
   }, [sc, params, sid]);
   const edited = !!stock[sid] && (source !== stock[sid].source ||
     (sc?.params || []).some((q) => p[q.key] !== q.default));
+  const matchesRun = sourceMatchesRun &&
+    (sc?.params ?? []).every((q) => p[q.key] === (liveInputs?.params[q.key] ?? q.default));
 
   // show the stock run when switching scenario (unless an edited run is wanted)
   useEffect(() => {
-    const r = stock[sid];
-    if (!r) return;
-    setRun(r); setLive(false); setErr(null); setSelected(null); setRegs(null); setMs(null);
-    setView(autoView(r));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sid, stock[sid]]);
+    setRun(stockRun ?? null); setLiveInputs(null); setErr(null); setSelected(null); setRegs(null); setMs(null);
+    setView(stockRun ? autoView(stockRun) : [0, 1]);
+  }, [sid, stockRun]);
 
   const doRun = async (keep = false) => {
-    if (!sc || busy) return;
+    if (!sc || !stockRun || pendingRun.current) return;
+    const job = Symbol();
+    pendingRun.current = job;
+    const inputs = keep ? liveInputs ?? { source: stockRun.source ?? "",
+      params: Object.fromEntries(sc.params.map((param) => [param.key, param.default])) } : { source, params: p };
     setBusy(true);
+    setErr(null);
     try {
       await loadPython();
+      if (pendingRun.current !== job) return;
       const t0 = performance.now();
-      const r = await py.run(source, sid, p);
-      setMs(performance.now() - t0);
+      const r = await py.run(inputs.source, sid, inputs.params);
+      if (pendingRun.current !== job) return;
       if (r.ok) {
-        setRun(r); setLive(true); setErr(null); setRegs(null);
+        setMs(performance.now() - t0);
+        setRun(r); setLiveInputs(inputs);
         if (!keep || (selected != null && selected >= r.commits.length)) { setSelected(null); setView(autoView(r)); }
-      } else setErr(r);
-    } catch (e) {
-      setErr({ ok: false, error: String(e), line: null });
+      } else setErr({ ...r, source: inputs.source });
+    } catch (error) {
+      if (pendingRun.current === job) {
+        setErr({ ok: false, error: String(error), line: null, source: inputs.source });
+      }
     } finally {
-      setBusy(false);
+      if (pendingRun.current === job) {
+        pendingRun.current = null;
+        setBusy(false);
+      }
     }
   };
   const runRef = useRef(doRun);
@@ -134,11 +163,19 @@ export default function Playground() {
   // registers after the selected commit come from the live simulator
   useEffect(() => {
     setRegs(null);
-    if (selected == null || !live || !ready) return;
-    let ok = true;
-    py.regsAt(selected).then((r) => ok && setRegs(r));
-    return () => { ok = false; };
-  }, [selected, live, ready]);
+    setRegsUnavailable(false);
+    if (selected == null || !run || !live || !ready || busy) return;
+    let active = true;
+    py.regsAt(selected).then(
+      (r) => {
+        if (!active) return;
+        setRegs(r);
+        setRegsUnavailable(!r);
+      },
+      () => { if (active) setRegsUnavailable(true); },
+    );
+    return () => { active = false; };
+  }, [run, selected, live, ready, busy]);
 
   const text = useMemo(() => {
     const m = new Map<number, string>();
@@ -152,12 +189,12 @@ export default function Playground() {
   }, [run]);
   const hitPcs = useMemo(() => {
     const s = new Set<number>();
-    if (cursorLine == null) return s;
+    if (cursorLine == null || !sourceMatchesRun) return s;
     lineOf.forEach((ln, pc) => ln === cursorLine && s.add(pc));
     return s;
-  }, [cursorLine, lineOf]);
+  }, [cursorLine, lineOf, sourceMatchesRun]);
   const sel: Commit | null = selected != null && run ? run.commits[selected] ?? null : null;
-  const focusLine = sel ? lineOf.get(sel[2]) ?? null : null;
+  const focusLine = sel && sourceMatchesRun ? lineOf.get(sel[2]) ?? null : null;
 
   // step through one context's commits, keeping the selection on screen
   const step = (dir: 1 | -1) => {
@@ -189,7 +226,14 @@ export default function Playground() {
       <div className="tabs" role="tablist" aria-label="Firmware">
         {(scenarios || []).map((s) => (
           <button key={s.id} type="button" role="tab" className="tab" aria-selected={s.id === sid}
-            onClick={() => { setSid(s.id); setCursorLine(null); }}>
+            onClick={() => {
+              if (sid !== s.id) {
+                pendingRun.current = null;
+                setBusy(false);
+                setSid(s.id);
+                setCursorLine(null);
+              }
+            }}>
             {s.title}
           </button>
         ))}
@@ -201,33 +245,42 @@ export default function Playground() {
         <div className="panel pg-editor">
           <div className="pg-bar">
             <span className="mono pg-file">{sc?.firmware ? "firmware/" + sc.firmware : "main.asm"}</span>
-            {run && <span className="mono dim">{run.words} of 256 words</span>}
+            {run && <span className="mono dim">{run.words} words</span>}
             <span className="grow" />
             {edited && (
               <button type="button" className="icon-btn" onClick={() => {
+                pendingRun.current = null;
+                setBusy(false);
                 setSources((s) => { const n = { ...s }; delete n[sid]; return n; });
                 setParams((q) => { const n = { ...q }; delete n[sid]; return n; });
-                const r = stock[sid];
-                if (r) { setRun(r); setLive(false); setErr(null); setSelected(null); setView(autoView(r)); }
+                if (stockRun) {
+                  setRun(stockRun); setLiveInputs(null); setErr(null); setSelected(null); setRegs(null); setMs(null);
+                  setView(autoView(stockRun));
+                }
               }}>reset</button>
             )}
-            <button type="button" className="run-btn" onClick={() => doRun()} disabled={busy || !sc}>
+            <button type="button" className="run-btn" onClick={() => doRun()} disabled={busy || !stockRun}>
               {busy ? (ready ? "running…" : "loading…") : "Run"}
-              <kbd>⌘↵</kbd>
+              <kbd>⇧↵</kbd>
             </button>
           </div>
-          {stock[sid] ? <Editor value={source}
+          {stock[sid] ? <Editor key={sid} value={source}
             onChange={(v) => setSources((s) => ({ ...s, [sid]: v }))}
             onRun={() => runRef.current()}
             onCursorLine={setCursorLine}
             onFocus={() => { if (status === "idle") loadPython().catch(() => {}); }}
             errorLine={err?.line ?? null}
             focusLine={focusLine}
-            hitLines={NONE} /> : <div className="editor loading">loading the firmware…</div>}
+            hitLines={NONE} /> : <div className="editor loading">{scenarioError || stockError ? <>
+              Could not load the firmware.{" "}
+              <button type="button" className="icon-btn" onClick={scenarioError ? retryScenarios : () => setStockRetry((n) => n + 1)}>Retry</button>
+            </> : "loading the firmware…"}</div>}
           <div className="pg-status mono" aria-live="polite">
             {err ? <span className="bad">{err.error}</span>
               : busy ? <span>{ready ? "Simulating…" : status}</span>
-              : live && ms != null ? <span className="ok">Assembled, certified and simulated {run?.span.toLocaleString()} ticks ({fmtTime(run?.span || 0)}) in {(ms / 1000).toFixed(2)} s, in your browser</span>
+              : live && ms != null ? <span>Assembled, analysed and simulated {run?.span.toLocaleString()} ticks ({fmtTime(run?.span || 0, tickNs)}) in {(ms / 1000).toFixed(2)} s, in your browser.
+                {!matchesRun && " Showing the previous inputs."}</span>
+              : run && !matchesRun ? <span className="dim">Showing the stock run. Press Run to test your changes.</span>
               : status.startsWith("error") ? <span className="bad">Python could not start: {status.slice(7)}</span>
               : status !== "idle" && !ready ? <span>{status}</span>
               : <span className="dim">{ready ? "Python is ready. Edit and run." : "The stock run, precomputed. Edit anything and press Run: the assembler and simulator start in your browser."}</span>}
@@ -259,7 +312,7 @@ export default function Playground() {
                     )}
                   </label>
                 ))}
-                <button type="submit" className="icon-btn">run with these</button>
+                <button type="submit" className="icon-btn" disabled={busy || !stockRun}>run with these</button>
               </form>
             )}
           </div>
@@ -288,7 +341,7 @@ export default function Playground() {
               <div className="table-box"><table className="ctx-table">
                 <thead>
                   <tr><th>ctx</th><th>state</th><th className="num" title="instructions completed / waited / faulted">C · W · F</th>
-                    <th className="num" title="smallest lead the chip measured, in ticks">lead</th>
+                    <th className="num" title="smallest lead observed in simulation, in ticks">lead</th>
                     <th title="the static certificate from escert">certificate</th></tr>
                 </thead>
                 <tbody>
@@ -301,8 +354,8 @@ export default function Playground() {
                         <td className="num">{c.C} · {c.W} · {c.F}</td>
                         <td className="num">{c.min_lead === 0xffff ? "–" : c.min_lead}</td>
                         <td>{cert ? <span className={"pill " + (cert.status === "CHECKED" ? "ok" : "bad")}
-                          title={cert.status === "CHECKED" ? "Proved for every input: no admission fault, and every event at least this many ticks ahead" : (cert.findings || []).map((f) => `pc ${f[0]}: ${f[1]} ${f[2]}`).join("; ")}>
-                          {cert.status === "CHECKED" ? "lead ≥ " + cert.min_lead : cert.status === "POSSIBLE" ? "may fault" : cert.status.toLowerCase()}</span> : "–"}</td>
+                          title={cert.status === "CHECKED" ? "Proved within the certificate's assumptions" : (cert.findings || []).map((f) => `pc ${f[0]}: ${f[1]} ${f[2]}`).join("; ")}>
+                          {cert.status === "CHECKED" ? cert.min_lead == null ? "checked" : "lead ≥ " + cert.min_lead : cert.status === "POSSIBLE" ? "not proved" : cert.status.toLowerCase()}</span> : "–"}</td>
                       </tr>
                     );
                   })}
@@ -317,8 +370,8 @@ export default function Playground() {
                   {c.note && <li>{c.note}</li>}
                 </ul>
               ))}
-              <p className="dim small">The certificate is proved before the run, for every input; the lead is what the
-                chip measured during it. The measurement can never be below the bound.</p>
+              <p className="dim small">A checked certificate bounds lead under its stated assumptions.
+                The simulator can also run an experimental edit without a certificate.</p>
             </div>
           )}
         </div>
@@ -344,15 +397,15 @@ export default function Playground() {
               <div className="commit">
                 <p className="mono">{text.get(sel[2])}</p>
                 <dl>
-                  <dt>tick</dt><dd>{sel[0]} · {fmtTime(sel[0])}</dd>
+                  <dt>tick</dt><dd>{sel[0]} · {fmtTime(sel[0], tickNs)}</dd>
                   <dt>context</dt><dd>{sel[1]} (slot {sel[0] % 4})</dd>
                   <dt>pc</dt><dd>{sel[2]}{focusLine ? ` · line ${focusLine}` : ""}</dd>
-                  <dt>outcome</dt><dd>{sel[3] === "C" ? "completed" : sel[3] === "W" ? "waited; tried again next slot" : "faulted"}</dd>
+                  <dt>outcome</dt><dd>{sel[3] === "C" ? "completed" : sel[3] === "W" ? "waited at this PC" : "faulted"}</dd>
                   {sel[3] === "C" && sel[4] && typeof sel[4][0] === "number" && (() => {
                     const ev = sel[4] as Ev;
                     return (<>
-                      <dt>event</dt><dd>{EVENT_KIND[ev[0]]} at the clock edge ending tick {ev[1]}, lead {ev[7]} ticks ({fmtTime(ev[7])}){ev[0] === 2 ? `, window ${ev[6]} ticks` : ""}{ev[0] === 3 ? `, pin ${ev[8]}` : ""}</dd>
-                      {ev[0] !== 3 && <><dt>pins</dt><dd>mask {hex(ev[2], 2)} · value {hex(ev[0] === 2 ? ev[5] : ev[3], 2)}{ev[0] === 1 ? " · oe " + hex(ev[4], 2) : ""}</dd></>}
+                      <dt>event</dt><dd>{EVENT_KIND[ev[0]]} {ev[9] ? "retired at" : "scheduled for"} the edge ending tick {ev[1]}, lead {ev[7]} ticks ({fmtTime(ev[7], tickNs)}){ev[0] === 2 ? `, window ${ev[6]} ticks` : ""}{ev[0] === 3 ? `, pin ${ev[8]}` : ""}</dd>
+                      {(ev[0] === 1 || ev[0] === 2) && <><dt>pins</dt><dd>mask {hex(ev[2], 2)} · value {hex(ev[0] === 2 ? ev[5] : ev[3], 2)}{ev[0] === 1 ? " · oe " + hex(ev[4], 2) : ""}</dd></>}
                     </>);
                   })()}
                 </dl>
@@ -364,14 +417,14 @@ export default function Playground() {
                     <span><b>lc</b>{regs.post.lc}</span>
                     <span><b>Z C</b>{regs.post.z} {regs.post.c}</span>
                   </div>
-                ) : live && ready ? <p className="dim small">Reading registers…</p> : (
+                ) : live && ready && !regsUnavailable ? <p className="dim small">Reading registers…</p> : (
                   <button type="button" className="icon-btn" onClick={() => doRun(true)} disabled={busy}>
-                    {busy ? "starting Python…" : "show registers (runs it live)"}
+                    {busy ? "starting Python…" : regsUnavailable ? "rerun to read registers" : "show registers (runs it live)"}
                   </button>
                 )}
               </div>
-            ) : <p className="dim small">Click a commit in a lane, or an edge on a pin, to see which instruction
-              queued it and when. Put the cursor on a line of the source to mark every commit of that line. With the waveform focused,
+            ) : <p className="dim small">Click a commit in a lane, or a pin edge with a matching retired DRIVE.
+              Put the cursor on a line of the source to mark every commit of that line. With the waveform focused,
               the arrow keys step through one context's commits.</p>}
           </div>
           <div className="panel listing-box">

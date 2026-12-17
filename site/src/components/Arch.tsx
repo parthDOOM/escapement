@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { reduced } from "../lib/util";
 
 // 5 columns x 4 rows; every wire runs in the channels between blocks
 const BW = 160, BH = 60, C = [10, 220, 430, 640, 850], R = [20, 165, 310, 455];
@@ -14,38 +15,38 @@ const B: Record<string, Block> = {
     d: "Decodes commands and gives each context two 32-bit mailbox entries in each direction, so firmware and host exchange data while the chip runs. Every debug register, the telemetry and the digest are read here.",
     f: [["Mailboxes", "2 words each way, per context"], ["Debug reads", "registers, telemetry, checkers, faults, digest"]] },
   imem: { c: 2, r: 0, k: "mem", t: "Program memory", s: "SRAM 1024 × 32",
-    d: "One IHP single-port SRAM holds four pages of 256 words, and each context runs from the page its configuration names. It is read only for an instruction fetch or a host read; on idle cycles it is deselected and spends no read energy.",
-    f: [["Macro", "RM_IHPSG13_1P_1024x32_c2_bm_bist"], ["Written", "by the host: while stopped, or a stopped context's page while the others run"]] },
+    d: "One IHP single-port SRAM holds four pages of 256 words. A context fetches from its configured page and can span its disabled partner's page. A retry can use the held instruction word instead of reading SRAM.",
+    f: [["Macro", "RM_IHPSG13_1P_1024x32_c2_bm_bist"], ["Written", "by the host while stopped, or in a free slot during a run"]] },
   core: { c: 2, r: 1, k: "time", t: "Barrel core", s: "4 fixed slots",
-    d: "Four hardware contexts share one pipeline in fixed slots: context k fetches when t mod 4 = k and commits three ticks later. No stalls, no forwarding, and no context can delay another.",
-    f: [["Per context", "4 registers, shift register, loop counter, timer, PC, link, flags"], ["Issue rate", "one instruction every 4 ticks"], ["Pairs", "two contexts can run one program in both their slots: an instruction every 2 ticks"]] },
+    d: "Four contexts share a fixed-slot pipeline. In unpaired mode, cycle t belongs to context t mod 4. An instruction fetched in cycle t reaches the commit stage in cycle t + 3.",
+    f: [["Per context", "4 registers, shift register, loop counter, timer, PC, link, flags"], ["Unpaired cadence", "one slot every 4 ticks"], ["Pair mode", "one context can use its disabled partner's slot, for a slot every 2 ticks"]] },
   tape: { c: 2, r: 2, k: "mem", t: "Tape", s: "SRAM 256 × 32",
-    d: "A second SRAM shared by firmware loads and stores, the capture unit and the host. One memory serves as device storage, logic-analyser buffer and replay source. The host reads it during a run, in the cycles the core leaves free, so a capture can stream out for as long as the host keeps up.",
-    f: [["Users", "firmware LDT / STT, the line unit, capture, host"], ["Priority", "the core first; the host never delays an instruction"]] },
-  time: { c: 3, r: 0, k: "time", t: "Tick counter", s: "32 bit, 40 ns",
-    d: "One free-running counter is the only notion of time on the chip. It wraps after 171.8 s; deadlines may be up to half that range ahead.",
-    f: [["Resolution", "40 ns at 25 MHz"], ["Horizon", "85.9 s"]] },
-  fifo: { c: 3, r: 1, k: "time", t: "Event queues", s: "4 per context",
-    d: "DRIVE, EXPECT and SAMPLE events wait here with absolute deadlines, and so does each packet SEND queues for the line unit. Admission checks each one when it is queued; retirement applies the head on its exact tick.",
+    d: "Firmware, the line unit, the capture drain and the host share one tape port. During a run, the host reads when the chip leaves the port free, so it can stream captured records as long as it keeps up.",
+    f: [["Firmware access", "LDT / STT"], ["Host writes", "while stopped"]] },
+  time: { c: 3, r: 0, k: "time", t: "Tick counter", s: "32-bit run counter",
+    d: "The counter starts at zero for each run and stops on STOP. At 25 MHz it wraps after about 171.8 s.",
+    f: [["Resolution", "40 ns at 25 MHz"], ["Admission horizon", "strictly less than 2³¹ ticks ahead"]] },
+  fifo: { c: 3, r: 1, k: "time", t: "Event queues", s: "4 entries per context",
+    d: "DRIVE, EXPECT, SAMPLE and LINE carry absolute deadlines. SEND queues a LINE event. The head retires on the edge ending its deadline cycle, unless a stop or fault cancels it.",
     f: [["Refusals", "MASK, OWNER, PAST, ORDER, OVERLAP"], ["Proved", "no head is ever past its deadline"]] },
   tel: { c: 4, r: 0, k: "time", t: "Telemetry", s: "lead, depth, digest",
-    d: "Each context records its minimum scheduling lead and maximum queue depth. A 32-bit digest folds every commit, register write and pin change into one word that the simulator predicts exactly.",
-    f: [["Checks", "the firmware's timing certificate"], ["Read by", "the host, at any time"]] },
+    d: "Each context records the minimum lead of admitted events and its maximum queue depth. The 32-bit digest folds commit records, general-purpose register writes and sampled pin output changes.",
+    f: [["Compare with", "the timing certificate and the simulator digest"], ["Read by", "the host over SPI"]] },
   pins: { c: 4, r: 1, k: "io", t: "Pin banks", s: "A 8 pins, B 5 split",
-    d: "Bank A is eight bidirectional pins, push-pull or open-drain. Bank B turns five spare dedicated inputs and outputs into split pins. Each context sees one bank as its eight logical pins.",
+    d: "A context selects one bank. Bank A has eight bidirectional pins with per-pin push-pull or open-drain operation. Bank B has five separate input/output pairs. Bank B logical pins 5 to 7 read as zero.",
     f: [["Signals", "up to 18: 8 bidirectional, 5 out and 5 in"], ["Open drain", "can never drive high, by construction"]] },
   sync: { c: 4, r: 2, k: "io", t: "Input side", s: "sync, checkers",
-    d: "Inputs pass two-flop synchronisers. Checkers run EXPECT windows and count passes and failures; SAMPLE shifts bits into a per-context register.",
-    f: [["Latency", "2 ticks from pad to logic"], ["Checker window", "up to 127 ticks"]] },
+    d: "The core normally sees the rising-edge input samples two cycles later. The line unit’s cell decoder can also use the half-tick samples. EXPECT checks a timed window, and SAMPLE shifts an input bit into a context register.",
+    f: [["EXPECT window field", "0 to 127 ticks after the deadline"]] },
   line: { c: 3, r: 2, k: "time", t: "Line unit", s: "NRZI, stuffing, CRC",
-    d: "Does the bit work of packet protocols for one context: sends a packet at its deadline with sync byte, header, tape data and CRC, NRZI-coded, bit-stuffed or cell-coded (Manchester, pulse widths), then an end-of-packet; receives into the tape with its bit strobe from a clock recovered from the line, a cell decoder or an external clock on a second pin, and records the tick the packet ended, so a reply can leave a fixed number of ticks later. Low-speed USB, CAN and 10BASE-T Ethernet frames are configurations of it, not hardware.",
-    f: [["Commands", "SEND (a queued event), LINE, GETL"], ["Configuration", "three tape words, five with symbol coding: pins, coding, bit period, sample point, any CRC up to 32 bits"], ["Idle cost", "none: its clock gates stay closed"]] },
+    d: "One context owns the line unit for a run. It sends and receives packets with configured coding, stuffing and CRC. A queued LINE event can start transmission. On receive, the unit writes data to the tape and records the packet’s end tick for reply scheduling.",
+    f: [["Instructions", "SEND queues a packet, LINE manages the unit, GETL reads its status"], ["Configuration", "three tape words, or five for extended settings such as symbol coding and CRCs wider than 16 bits"], ["Examples", "USB, CAN and 10BASE-T Ethernet"]] },
   cap: { c: 2, r: 3, k: "io", t: "Capture unit", s: "timestamped edges",
-    d: "Watches a pin bank and writes every change as {levels, tick} into a region of the tape. Overflow stops capture and records when; nothing is dropped silently.",
-    f: [["Record", "8 levels + 24-bit tick"], ["Firmware fetches", "none needed while capturing"]] },
+    d: "Watches selected inputs in one bank and records sampled changes to the tape. If the staging queue overflows, the unit stops generating records and reports the tick of the first lost record.",
+    f: [["Record", "8 level bits and a 24-bit tick"], ["Firmware fetches", "none needed while capturing"]] },
   mon: { c: 4, r: 3, k: "io", t: "Bus monitor", s: "4 timing rules",
-    d: "Version 3. Watches traffic between other devices, which the chip does not drive, on every tick of a run: each rule says the next edge of pin B comes at least MIN and at most MAX ticks after an edge of pin A, which covers setup and hold times, pulse widths, clock periods and timeouts. Each rule counts its violations, and the first one is recorded with its rule, tick and measured interval.",
-    f: [["Commands", "MON writes a rule or clears the counts; GETM reads the counts and the record"], ["Intervals", "up to 65,535 ticks"], ["Drives", "nothing: it needs no pins of its own"]] },
+    d: "Checks the timing of sampled edges on either bank, including pins Escapement drives. Each rule checks the interval between two selected edges, with optional minimum and maximum bounds. The monitor counts violations and records the first one.",
+    f: [["Instructions", "MON writes a rule or clears results. GETM reads the counts and record."], ["Intervals", "up to 65,535 ticks"]] },
 };
 // [from, to, points, label, label x, label y, both ways]
 const W: [string, string, number[][], string, number, number, boolean?][] = [
@@ -66,6 +67,7 @@ const W: [string, string, number[][], string, number, number, boolean?][] = [
   ["core", "line", [[575, 225], [575, 285], [680, 285], [680, 310]], "LINE / GETL", 586, 301, true],
   ["line", "tape", [[640, 345], [590, 345]], "packets", 615, 337, true],
   ["sync", "line", [[850, 345], [800, 345]], "line in", 825, 338],
+  ["line", "pins", [[775, 310], [775, 279], [880, 279], [880, 225]], "TX drive", 834, 295],
   ["core", "tape", [[510, 225], [510, 310]], "LDT / STT", 516, 270, true],
   // the hop at x 720 jumps the queue's "start" wire to the line unit
   ["sync", "core", [[850, 325], [825, 325], [825, 255], [727, 255], [727, 247], [713, 247], [713, 255],
@@ -89,9 +91,13 @@ export default function Arch() {
   const go = (k: string) => {
     setSel(k);
     const el = svgBox.current;
-    if (el && el.scrollWidth > el.clientWidth) {
-      const cx = (C[B[k].c] + BW / 2) / 1020 * el.scrollWidth;
-      el.scrollTo({ left: cx - el.clientWidth / 2, behavior: "smooth" });
+    const block = el?.querySelector<SVGGElement>(`[data-block="${k}"]`);
+    if (!el || !block) return;
+    block.focus({ preventScroll: true });
+    if (el.scrollWidth > el.clientWidth) {
+      const rect = block.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2 - el.getBoundingClientRect().left + el.scrollLeft;
+      el.scrollTo({ left: cx - el.clientWidth / 2, behavior: reduced() ? "instant" : "smooth" });
     }
   };
   return (
@@ -120,7 +126,7 @@ export default function Arch() {
           {Object.entries(B).map(([k, v]) => {
             const x = C[v.c], y = R[v.r];
             return (
-              <g key={k} className="blk" tabIndex={0} role="button" aria-pressed={k === sel} aria-label={v.t}
+              <g key={k} data-block={k} className="blk" tabIndex={0} role="button" aria-pressed={k === sel} aria-label={v.t}
                 onClick={() => setSel(k)}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(k); } }}>
                 <rect x={x} y={y} width={BW} height={BH} rx={8} className="box" />

@@ -7,7 +7,7 @@ const BLOCKS = [
   { x: 36, y: 202, w: 160, h: 69, title: "Context state", lines: ["PC, registers, flags, timer", "Four contexts"] },
   { x: 260, y: 202, w: 172, h: 69, title: "Data tape SRAM", lines: ["256 × 32 bits", "Data and packet buffer"], memory: true },
   { x: 548, y: 202, w: 176, h: 69, title: "Tick counter", lines: ["Shared 32-bit timebase", "40 ns per tick at 25 MHz"] },
-  { x: 844, y: 202, w: 160, h: 69, title: "Event admission", lines: ["Check pin ownership", "Deadline and queue order"] },
+  { x: 844, y: 202, w: 160, h: 69, title: "Event admission", lines: ["Wait when the FIFO is full", "Check deadline and pins"] },
   { x: 36, y: 326, w: 160, h: 72, title: "Pin banks", lines: ["Value and output enable", "Push-pull or open-drain"] },
   { x: 260, y: 326, w: 172, h: 72, title: "Line unit", lines: ["Send packet bits", "Coding, stuffing and CRC"] },
   { x: 548, y: 326, w: 176, h: 72, title: "Event retirement", lines: ["Use the head at its deadline", "Drive pins or start a packet"] },
@@ -28,7 +28,7 @@ const PATHS = [
   { d: "M636 271V326", time: true },
   { d: "M924 271V326", label: "Admitted", x: 962, y: 303 },
   { d: "M844 360H724", label: "Head event", x: 784, y: 354 },
-  { d: "M548 360H432", label: "SEND", x: 490, y: 354 },
+  { d: "M548 360H432", label: "LINE event", x: 490, y: 354 },
   { d: "M260 360H196", label: "Bits", x: 228, y: 354 },
   { d: "M346 271V326", label: "Packet words", x: 402, y: 303, both: true },
   { d: "M588 398V422H116V398", label: "DRIVE", x: 350, y: 416 },
@@ -39,18 +39,20 @@ export default function Datapath() {
     <figure className="datapath" id="datapath">
       <figcaption>
         <h3>From instruction to pin</h3>
-        <p>An instruction reaches commit three ticks after fetch. The event queue uses a separate deadline to drive the pins or start a packet.</p>
+        <p>An instruction fetched in cycle t reaches the commit stage in cycle t + 3. Queued pin changes and packet starts use their own deadlines.</p>
       </figcaption>
       <p className="datapath-hint">Scroll the diagram to follow the signal paths.</p>
       <div className="datapath-scroll" tabIndex={0} role="region" aria-label="Scrollable execution and output datapath">
         <svg viewBox="0 0 1040 446" role="img" aria-labelledby="datapath-title datapath-desc">
           <title id="datapath-title">Escapement execution and output datapath</title>
           <desc id="datapath-desc">
-            A context fetches a word from program SRAM at tick t, latches it at t plus one, decodes it
-            and reads operands at t plus two, and reaches commit at t plus three. The core writes back
-            context state and can load or store data tape words. For an output event it checks ownership,
-            deadline and queue order, then puts the admitted event into the context FIFO. The shared tick
-            counter tells retirement when to apply DRIVE to the pin banks or start SEND in the line unit.
+            The slot owner fetches its instruction in cycle t. The pipeline latches it at t plus one,
+            decodes it and reads operands at t plus two. A valid instruction commits at the end of
+            cycle t plus three. The core writes back
+            context state and can load or store data tape words. The FIFO can make an event instruction wait.
+            Admission checks the deadline, queue order and ownership rules before adding the event.
+            The shared tick counter tells retirement when to apply a DRIVE to the pin banks or retire
+            a LINE event to start transmission in the line unit. SEND is the instruction that queues it.
             The line unit exchanges packet words with the data tape and emits the packet on the pins.
           </desc>
           <defs>

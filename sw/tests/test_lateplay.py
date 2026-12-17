@@ -18,7 +18,7 @@ def test_trick_ends_as_the_page_says(aid):
     r = json.loads(lateplay.attempt(a["source"]))
     assert r["ok"], r
     assert lateplay.verdict(r) == a["expect"]
-    assert r["audit"]["late"] == 0 and r["audit"]["mismatches"] == []
+    assert r["audit"]["mismatch_ticks"] == 0 and r["audit"]["mismatches"] == []
 
 
 def first_edge(m, pin=0):
@@ -38,5 +38,5 @@ def test_audit_catches_an_edge_off_by_one_tick(shift):
     else:
         m.pins[t - 1] = dict(m.pins[t], t=t - 1)   # the pin changes one tick before its deadline
     a = lateplay.audit(m)
-    assert a["mismatches"] and a["mismatches"][0]["pins"] & 1
-    assert a["late"] == (1 if shift == "late" else 0)
+    assert a["mismatch_ticks"] == 1
+    assert a["mismatches"] == [{"t": t if shift == "late" else t - 1, "pins": 1}]

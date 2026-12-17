@@ -17,6 +17,7 @@ from escasm import AsmError, assemble, load_isa
 from escasm.disasm import disassemble
 from escert import certify
 from esciss import Machine
+from esciss.machine import DRIVE, FAULTED, M32
 from escmodels import (Board, CanBus, CanSource, DshotEsc, HostScript, I2cTarget, JtagTap,
                        OneWireDevice, Ps2Host, SentReceiver, SpiTarget, SplitBoard, SwdTarget,
                        UartRx, UartTx, Ws2812Decoder, crc8_maxim, encode_frame)
@@ -85,11 +86,12 @@ def _text(b) -> str:
 class World:
     """What a scenario sets up: boards, host and a run plan."""
 
-    def __init__(self, board=None, board_b=None, script=None, ticks=10_000):
+    def __init__(self, board=None, board_b=None, script=None, ticks=10_000, *, tick_ns=TICK_NS):
         self.board = board or Board()
         self.board_b = board_b
         self.script = script
         self.ticks = ticks
+        self.tick_ns = tick_ns
         self.steps = None               # optional callable(machine) for scripted hosts
         self.result = lambda m: ""
 
@@ -233,8 +235,8 @@ def sc_jtag(p):
         got.append(m.host_tx_pop(2))
         m.run(1, stop_when_idle=False)
     w.steps = steps
-    w.result = lambda m: "TAP model returned IDCODE 0x%08X; the TAP is back in %s" % (
-        got[0] or 0, tap.state)
+    w.result = lambda m: ("The chip returned no IDCODE to the host" if got[0] is None else
+                          "TAP model returned IDCODE 0x%08X; TAP state %s" % (got[0], tap.state))
     return w
 
 
@@ -312,6 +314,8 @@ def sc_dshot(p):
     def result(m):
         for e in escs:
             e.flush()
+        if not any(e.frames for e in escs):
+            return "The ESC models decoded no frames"
         got = ["%d" % e.frames[-1][0] if e.frames else "nothing" for e in escs]
         return "ESC models decoded throttle %s (frames every 125 us, CRC %s)" % (
             ", ".join(got), "good" if all(f[2] for e in escs for f in e.frames) else "BAD")
@@ -409,7 +413,7 @@ def sc_usb(p):
 
     host = usb.UsbHost()
     host.start(script)
-    w = World(UsbPins(host), ticks=0)
+    w = World(UsbPins(host), ticks=0, tick_ns=1000 / 24)
 
     def steps(m):
         while not host.done and m.now < MAX_TICKS and not m.ff.valid:
@@ -424,6 +428,8 @@ def sc_usb(p):
         dev = out.get("dev")
         if not isinstance(dev, (bytes, bytearray)) or len(dev) < 12:
             return "The host model got no device descriptor"
+        if out.get("addr") != b"" or out.get("cfg") != b"":
+            return "The host model received the device descriptor but enumeration did not complete"
         name = out.get("name")
         name = bytes(name[2:]).decode("utf-16-le", "replace") if isinstance(name, (bytes, bytearray)) else "?"
         turns = sorted({r.turnaround for r in host.replies})
@@ -717,13 +723,45 @@ def scenarios() -> str:
 
 def source_of(sid: str) -> str:
     s = BY_ID[sid]
-    return BLANK if s["firmware"] is None else (FW / s["firmware"]).read_text()
+    return BLANK if s["firmware"] is None else (FW / s["firmware"]).read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- the run
 
 class PlayMachine(Machine):
-    """The ISS, with each commit's queued event and fault cause kept for the page."""
+    """The ISS with queue changes and event retirement recorded for playback."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.queue_changes = [[[0, 0]] for _ in self.ctx]
+        self._queued_events = [{} for _ in self.ctx]
+        self.fault_edges = []
+
+    def _fault(self, k, cause, subcode, pc, tm, new_oe, record=True):
+        self.fault_edges.append((k, self.now))
+        return super()._fault(k, cause, subcode, pc, tm, new_oe, record)
+
+    def _cycle(self):
+        tick = self.now
+        stop_all, stop_mask = self._stop_pending, self._ctx_stop
+        line_owner, line_mask = self.lu.owner, self.lu.claimed
+        heads = [x.fifo[0] if x.fifo else None for x in self.ctx]
+        idle = super()._cycle()
+        for k, (head, x, changes, pending) in enumerate(
+            zip(heads, self.ctx, self.queue_changes, self._queued_events)
+        ):
+            depth = len(x.fifo)
+            if depth != changes[-1][1]:
+                changes.append([self.now, depth])
+            if stop_all or (stop_mask | self._restarted) >> k & 1 or x.state == FAULTED:
+                pending.clear()
+            elif head is not None and head.deadline == (tick & M32):
+                # A due head retires unless this edge stopped, restarted or faulted the context.
+                row = pending.pop(head.deadline)
+                row[9] = True
+                if head.kind == DRIVE:
+                    row[10] = head.mask & ~(line_mask if k == line_owner else 0)
+        return idle
 
     def _record_commit(self, cm, t):
         super()._record_commit(cm, t)
@@ -732,8 +770,10 @@ class PlayMachine(Machine):
             rec["cause"], rec["subcode"] = cm.cause, cm.subcode
         if cm.outcome == "C" and cm.append is not None:
             e = cm.append
-            rec["ev"] = [e.kind, e.deadline, e.mask, e.value, e.oe, e.level, e.window, cm.lead,
-                         e.pin]
+            row = [e.kind, e.deadline, e.mask, e.value, e.oe, e.level, e.window, cm.lead,
+                   e.pin, False, 0]
+            rec["ev"] = row
+            self._queued_events[cm.k][e.deadline] = row
 
 
 def _assemble(source: str, name: str):
@@ -787,7 +827,8 @@ def _cause_names():
 LAST = {}
 
 
-def run(source: str, sid: str, params_json: str = "{}") -> str:
+def run(source: str, sid: str, params_json: str = "{}", *, trace: dict | None = None) -> str:
+    """Play an image and keep its commit trace for the caller's register inspector."""
     s = BY_ID[sid]
     params = json.loads(params_json or "{}")
     name = s["firmware"] or "main.asm"
@@ -884,10 +925,11 @@ def run(source: str, sid: str, params_json: str = "{}") -> str:
         pc = int(pc)
         listing.append([pc, word, disassemble(int(word, 16)), lines.get(pc)])
 
-    LAST.clear()
-    LAST.update(m=m, lines=lines)
-    out = {"ok": True, "scenario": sid, "name": name, "result": result, "span": span,
-           "signals": sigs, "commits": commits, "certs": certs, "fault": fault,
+    history = LAST if trace is None else trace
+    history.clear()
+    history.update(m=m, lines=lines)
+    out = {"ok": True, "scenario": sid, "name": name, "result": result, "span": span, "tick_ns": w.tick_ns,
+           "signals": sigs, "commits": commits, "queues": m.queue_changes, "certs": certs, "fault": fault,
            "contexts": ctxs, "digest": "%08X" % fin["digest"], "words": image.used_words,
            "listing": listing, "errors": w.board.errors()[:5]}
     if hasattr(w, "leds"):
@@ -908,8 +950,11 @@ def regs_at(i: int) -> str:
 
 def encode(line: str) -> str:
     """One instruction, assembled on its own (for the instruction explorer)."""
+    line = line.strip()
+    if len(line.splitlines()) != 1:
+        return json.dumps({"ok": False, "error": "Enter one instruction"})
     try:
-        image = assemble(line.strip() + "\n", base_dir=FW, name="line")
+        image = assemble(line + "\n", name="line")
     except AsmError as e:
         return json.dumps({"ok": False, "error": str(e).replace("line:1: ", "")})
     if not image.listing:
