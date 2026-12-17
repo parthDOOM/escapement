@@ -89,10 +89,18 @@ MOSI, and reads MISO, IRQ and RUN. Every pin is 3.3 V; connect the grounds.
 [`tangprimer25k/`](tangprimer25k/README.md) is a working bench: a Raspberry Pi Pico W runs
 the repository's bring-up script against the chip on a Sipeed Tang Primer 25K Dock (Gowin
 GW5A-25). On 2026-11-26 the version 3.2 RTL passed every stage, and all 94 programs with a bench bundle, 89 from the library
-and 5 written for the bench, matched the model and their timing certificates, and on 2026-11-28 so did `westminster`,
+and 5 written for the bench, ran within their timing certificates: 72 matched the model's digest, and 22 with no
+prediction the board could hold were compared on their first fault only (judged in full by replay from version 3.4).
+On 2026-11-28 `westminster` matched too,
 the library's ninetieth; version 3.1
 had passed with 85 on 2026-11-22, and with 94 once the held-out programs were added. On 2026-11-29 version 3.3, the
-line unit's fix and the Verilog hardened for the chip, passed the same 94 and `westminster`. The bitstream
+line unit's fix and the Verilog hardened for the chip, passed the same 94 and `westminster`.
+Version 3.4 passed with all 90 library programs on 2026-12-03 and all 91 on 2026-12-04 and
+2026-12-10, the 21 without a prediction the board can hold judged by replaying the model. On
+2026-12-13 the version 3.4.1 RTL, at commit `2a59ae3`, passed every stage with all 91, and ran
+OLED Pong, the DOOM console and the measured I2C controller
+([run](results/2026-12-13-v341-regression/RUNLOG.md)). The size figures above are version
+3.2's. The bitstream
 builds unaided: the half-tick sampler's falling-edge registers map to the FPGA's own
 falling-edge flip-flops, and the clock reaches every sink on the global network. The same
 bench ran 10BASE-T Ethernet with a laptop in both directions and answered its ping, debugged

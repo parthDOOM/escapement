@@ -1,0 +1,281 @@
+{
+  "analyser_channels": {
+    "GP2": "SDA",
+    "GP3": "SCL"
+  },
+  "timebase_uncertainty_samples": 1,
+  "captures": [
+    {
+      "case": "late-data",
+      "reply": {
+        "case": "late-data",
+        "target": [
+          16474,
+          1
+        ],
+        "uio": 255,
+        "fault": 0,
+        "reply": 165,
+        "timing": {
+          "T_DAT_M": 12,
+          "T_HI_M": 30,
+          "T_PER_M": 125,
+          "CLK_KHZ": 50000,
+          "T_LOW_M": 88,
+          "I2C_KHZ": 0
+        },
+        "source": "probe-ssd1306-20261205-223214.log",
+        "leads": [
+          [
+            8,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "irq": 0
+      },
+      "wire": {
+        "bytes_and_ack_bits": [
+          [
+            132,
+            0
+          ],
+          [
+            64,
+            0
+          ],
+          [
+            90,
+            0
+          ],
+          [
+            133,
+            0
+          ],
+          [
+            165,
+            1
+          ]
+        ],
+        "min_phase_ns": {
+          "high": 840,
+          "low": 1950,
+          "period": 2830
+        },
+        "max_target_lag_ns": 890,
+        "min_target_setup_ns": 1110,
+        "sample_ns": 10.0
+      },
+      "violations": [],
+      "sample_rate_hz": 100000000,
+      "capture_sha256": "b9ac18d8faaa5f6dbfae02bb3a1761b73fd90a3e3a050faa5afbe977e60aa5b6"
+    },
+    {
+      "case": "stretch",
+      "reply": {
+        "case": "stretch",
+        "target": [
+          16474,
+          1
+        ],
+        "uio": 255,
+        "fault": 0,
+        "reply": 165,
+        "timing": {
+          "T_DAT_M": 12,
+          "T_HI_M": 30,
+          "T_PER_M": 125,
+          "CLK_KHZ": 50000,
+          "T_LOW_M": 88,
+          "I2C_KHZ": 0
+        },
+        "source": "probe-ssd1306-20261205-223214.log",
+        "leads": [
+          [
+            8,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "irq": 0
+      },
+      "wire": {
+        "bytes_and_ack_bits": [
+          [
+            132,
+            0
+          ],
+          [
+            64,
+            0
+          ],
+          [
+            90,
+            0
+          ],
+          [
+            133,
+            0
+          ],
+          [
+            165,
+            1
+          ]
+        ],
+        "min_phase_ns": {
+          "high": 840,
+          "low": 1980,
+          "period": 2840
+        },
+        "max_target_lag_ns": 101000,
+        "min_target_setup_ns": 400,
+        "sample_ns": 20.0
+      },
+      "violations": [],
+      "sample_rate_hz": 50000000,
+      "capture_sha256": "28f051e4823f9fa3d59cbbd6b2f4cde18d2bfd275a1de8beb160257af4121ba3"
+    },
+    {
+      "case": "late-data",
+      "reply": {
+        "case": "late-data",
+        "target": [
+          16474,
+          1
+        ],
+        "uio": 255,
+        "fault": 0,
+        "reply": 165,
+        "timing": {
+          "T_DAT_M": 12,
+          "T_HI_M": 30,
+          "T_PER_M": 125,
+          "CLK_KHZ": 50000,
+          "T_LOW_M": 88,
+          "I2C_KHZ": 0
+        },
+        "source": "probe-ssd1306-20261205-223214.log",
+        "leads": [
+          [
+            8,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "irq": 0
+      },
+      "wire": {
+        "bytes_and_ack_bits": [
+          [
+            132,
+            0
+          ],
+          [
+            64,
+            0
+          ],
+          [
+            90,
+            0
+          ],
+          [
+            133,
+            0
+          ],
+          [
+            165,
+            1
+          ]
+        ],
+        "min_phase_ns": {
+          "high": 840,
+          "low": 1990,
+          "period": 2840
+        },
+        "max_target_lag_ns": 880,
+        "min_target_setup_ns": 1120,
+        "sample_ns": 10.0
+      },
+      "violations": [],
+      "sample_rate_hz": 100000000,
+      "capture_sha256": "0f5b5276a43bd600381128cc195dbf79554c3c279cc0faff9fb0f5bc976120ad"
+    },
+    {
+      "case": "stretch",
+      "reply": {
+        "case": "stretch",
+        "target": [
+          16474,
+          1
+        ],
+        "uio": 255,
+        "fault": 0,
+        "reply": 165,
+        "timing": {
+          "T_DAT_M": 12,
+          "T_HI_M": 30,
+          "T_PER_M": 125,
+          "CLK_KHZ": 50000,
+          "T_LOW_M": 88,
+          "I2C_KHZ": 0
+        },
+        "source": "probe-ssd1306-20261205-223214.log",
+        "leads": [
+          [
+            8,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "irq": 0
+      },
+      "wire": {
+        "bytes_and_ack_bits": [
+          [
+            132,
+            0
+          ],
+          [
+            64,
+            0
+          ],
+          [
+            90,
+            0
+          ],
+          [
+            133,
+            0
+          ],
+          [
+            165,
+            1
+          ]
+        ],
+        "min_phase_ns": {
+          "high": 840,
+          "low": 1980,
+          "period": 2840
+        },
+        "max_target_lag_ns": 101020,
+        "min_target_setup_ns": 400,
+        "sample_ns": 20.0
+      },
+      "violations": [],
+      "sample_rate_hz": 50000000,
+      "capture_sha256": "1a31dfe5297ec8206675106e13c7ad3505d955fd6f6757c9db711ae2e432fc4d"
+    }
+  ]
+}

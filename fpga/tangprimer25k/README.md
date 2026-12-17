@@ -11,7 +11,31 @@ so the script runs unchanged.
 | Chip | Sipeed Tang Primer 25K Dock (GW5A-LV25MG121NC1/I0), loaded over its onboard USB debugger |
 | Build | `fpga/escapement_board.v` with `ESC_NO_CG` and `fpga/escapement_sram_fpga.v`, as in `fpga/README.md` |
 
-## Result, 2026-12-04 (version 3.4, firmware 91)
+## Result, 2026-12-13 (version 3.4.1)
+
+The bitstream came from the version 3.4.1 sign-off build; its 11 RTL inputs match the
+repository at `2a59ae3` by SHA-256 (`rtl-hashes.log`; the manifest's `repo` line names the
+private snapshot that build ran from, not a public commit). At 48 MHz the host link and a
+short memory test passed. At 25 MHz, with the clock measured at 24.9969 MHz, bring-up passed
+every stage once the two J6 bridges left over from the measured-I2C run were removed (they
+joined uio[2] to uio[6] and uio[3] to uio[7], so the first pin check failed on those four
+pins).
+
+| Step | Result |
+| --- | --- |
+| 5 firmware, 96 bundles in two batches of 48 | PASS: 74 match the model's digest on the board, 21 are within their certificates and match the model by `replay_check.py`, and `eth_trx`, a bench program with no prediction, runs without a fault within its certificate |
+| OLED Pong | PASS: all 1,024 program words and 256 tape words verified, the game started and the paddle moved, no NACK, no fault, no tripwire |
+| DOOM console | PASS: a 65-second scripted run with zero I2C errors, lost frames or dropped audio words; checked by the console's and the chip's telemetry and verified at the bench. The console's first boot read `0xFF` on the host link while loading the chip; with the bitstream reloaded and the Pico restarted it passed |
+| measured I2C at 50 MHz | PASS: late data, clock stretching and timeout, with four independent wire captures |
+
+At 25 MHz on the `2a59ae3` build, 70 library programs matched by digest and 21 by
+replay. All 91 stayed within their certified lead bounds. The logs and raw telemetry are in
+[`../results/2026-12-13-v341-regression/`](../results/2026-12-13-v341-regression/RUNLOG.md).
+A run on 10 December, with the version 3.4 bitstream of 4 December, gave the same 91 of 91
+([run](../results/2026-12-10-spec-audit/RUNLOG.md)); that bitstream's synthesis netlist is
+proved equal to its RTL ([FPGA equivalence](../results/2026-12-10-spec-audit/FPGA-EQUIVALENCE.md)).
+
+## Earlier result, 2026-12-04 (version 3.4, firmware 91)
 
 The same version 3.4 bitstream as on 3 December (`chip.fs` sha256 `fb1d4f11…`; since `27b6e49`
 the RTL has changed only in comments and in assertions that exist for the proofs alone, and
@@ -52,7 +76,7 @@ names. The 94 bundles were built from the same commit with the bench's new `repl
 
 | Step | Result | Evidence |
 | --- | --- | --- |
-| wiring (`pinid.fs`) | PASS: all 26 signals on the expected GPIOs | `results/2026-12-03/pinid.log` |
+| wiring (`pinid.fs`) | PASS: all 26 signals on the expected GPIOs | `results/2026-12-03/pinid.txt` |
 | 0 board and project | PASS | `results/2026-12-03/bringup.log` |
 | 1 clock and reset | PASS: 25 MHz from the Pico, outputs correct in and after reset | same |
 | 2 host link | PASS: STATUS reports protocol version 11, fast and slow SCK | same |
@@ -147,7 +171,7 @@ in that commit. They were built before the commit was made, so the MANIFESTs nam
 | 2 host link | PASS: STATUS reports protocol version 11, fast and slow SCK | same |
 | 3 memories | PASS: 4 patterns x 256 words in each of the four program pages and the tape, tape reads during a run | same |
 | 4 pins and clock rate | PASS: every uio, input and bank B pin; chip clock 24.9844 MHz | same |
-| 5 firmware | PASS: 94 of 94 bundles match the model's digest or final state and their certificates, the same set as on 25 November | same, and `proof.json` |
+| 5 firmware | PASS: 94 of 94 bundles within their certificates, the same set as on 25 November: 72 match the model's digest, and 22 with no prediction the board can hold were compared on their first fault only (no fault, as the model; the log's "state compared" overstates it, see version 3.3 above) | same, and `proof.json` |
 
 The wiring check was not repeated; stage 4 drives and reads every pin. The bitstream was
 built by `build.sh` with every check passing: the clock is on the global network to all 5,266
@@ -174,7 +198,7 @@ firmware bundles built from the same tree.
 | 2 host link | PASS: STATUS reports protocol version 11, fast and slow SCK | same |
 | 3 memories | PASS: 4 patterns x 256 words in each of the four program pages and the tape, tape reads during a run | same |
 | 4 pins and clock rate | PASS: every uio, input and bank B pin; chip clock 24.9938 MHz | same |
-| 5 firmware | PASS: 85 of 85 bundles match the model's digest or final state and their certificates: 80 library programs and 5 bench programs | same, and `proof.json` |
+| 5 firmware | PASS: 85 of 85 bundles within their certificates, 80 library programs and 5 bench programs: 67 match the model's digest, and 18 with no prediction the board can hold were compared on their first fault only (no fault, as the model) | same, and `proof.json` |
 
 Two programs ran here for the first time. `modbus_full` is the first that spans two pages: a
 419-word Modbus RTU device on context 0, with context 2 switched off to lend it its page, and
@@ -216,14 +240,15 @@ this commit, and include the ten programs written since the last run.
 | 2 host link | PASS | same |
 | 3 memories | PASS | same |
 | 4 pins and clock rate | PASS: chip clock 24.9875 MHz | same |
-| 5 firmware | 83 of 84 bundles match the model's digest or final state and their certificates: all 79 library programs, and four of the five bench programs. `eth_trx` is refused | same, and `proof.json` |
+| 5 firmware | 83 of 84 bundles pass, all 79 library programs and four of the five bench programs, within their certificates: 67 match the model's digest, and 16 with no prediction the board can hold were compared on their first fault only (no fault, as the model). `eth_trx` is refused | same, and `proof.json` |
 
 The ten programs on the chip for the first time all match: `flexray_tx`, `j1850_vpw`, `oregon_tx`,
 `panasonic_tx`, `samsung_tx`, `sharp_tx`, `swim_host`, `ws2801_tx`, `xy2_100` and `vga_pong`.
 `westminster` (a 16-second tune) and `replay` (a template) have no bundle.
 
 `eth_trx`, the ping bench's program (Ethernet, below), is the one bundle stage 5 does not pass.
-Its state matched the model, but escert gives it no certificate (NOT_PROVEN), and stage 5 passes
+It ran without a fault, as the model does (with no prediction the board can hold, its first
+fault was all stage 5 compared), but escert gives it no certificate (NOT_PROVEN), and stage 5 passes
 no program without one. Its findings pointed at a real fault in `send`: after waiting on a slow
 host, the program counted its next deadline from before the wait. The bit-banged host link
 takes about 0.7 s to push a large frame, longer than the 0.42 s (2^24 ticks) by which `send`
@@ -263,7 +288,7 @@ adds OLED Pong and changes no RTL.
 | 2 host link | PASS: STATUS reports protocol version 10, fast and slow SCK | same |
 | 3 memories | PASS: 4 patterns x 256 words in each of the four program pages and the tape, tape reads during a run | same |
 | 4 pins and clock rate | PASS: every uio, input and bank B pin; chip clock 25.0031 MHz | same |
-| 5 firmware | PASS: 71 of 71 firmware match the model's digest or final state and their certificates | same |
+| 5 firmware | PASS: 71 of 71 firmware within their certificates: 56 match the model's digest, and 15 with no prediction the board can hold were compared on their first fault only (no fault, as the model) | same |
 
 The run also has limits, and they are recorded:
 
@@ -313,7 +338,7 @@ The first run on this bench, with the released version 1.6 (6x4).
 | 2 host link | PASS: STATUS over SPI, fast and slow SCK | same |
 | 3 memories | PASS: 4 patterns x 256 words in both SRAMs, tape reads during a run | same |
 | 4 pins and clock rate | PASS: every uio, input and bank B pin; chip clock 25.0094 MHz | same |
-| 5 firmware | PASS: 48 of 48 firmware match the model and their certificates | same, and `proof.json` |
+| 5 firmware | PASS: 48 of 48 firmware within their certificates: 35 match the model's digest, and 13 with no prediction the board can hold were compared on their first fault only (no fault, as the model) | same, and `proof.json` |
 
 The bitstream (sha256 16e5da57...) and the firmware bundles were built from commit d3b5dbc with
 clean sources: `chip.MANIFEST` and `bundles.MANIFEST` record the commit and the sha256 of every
@@ -399,8 +424,9 @@ J5 in the middle, J4 on the right.
 
 The Dock prints no pin numbers on its Pmod sockets, and Sipeed's schematic numbers them 1 to 12
 with pins 1 and 2 = 3V3, 3 and 4 = GND (not the standard Pmod numbering in the `.cst` comments).
-So the table goes by position, looking into the openings: **column 1 (both rows) is 3V3 and stays
-empty** (only the Ethernet receive bench's bias resistor uses it), column 2 is GND, columns 3 to 6 are signals, bit 0 is the top row's rightmost hole.
+The table goes by position, looking into the openings. **Column 1 (both rows) is 3V3 and stays
+empty for bring-up.** Column 2 is GND, columns 3 to 6 are signals, and bit 0 is the top row's
+rightmost hole.
 **J3 pin 11 is +5V** and stays bare; pin 12 is J3's only GND. J3 pin 1 is at the left end of the
 inner row (the board marks 1, 2, 39 and 40); odd pins are the inner row.
 
@@ -439,8 +465,9 @@ inner row (the board marks 1, 2, 39 and 40); odd pins are the inner row.
 | 31 | white | 1 GP0 | clk 25 MHz | J3 | pin 9 (inner row, col 5) | L3 |
 | 32 | grey | 34 GP28 | rst_n | J3 | pin 10 (outer row, col 5) | L4 |
 
-Never wired: Pico pins 30 RUN, 33 AGND, 35 ADC_VREF, 36 3V3(OUT), 37 3V3_EN, 38 GND, 39 VSYS,
-40 VBUS; Pmod column 1 on all three sockets (except the Ethernet receive bias); J3 pin 11 and every J3 pin other than 9, 10 and 12.
+Leave open for bring-up: Pico pins 30 RUN, 33 AGND, 35 ADC_VREF, 36 3V3(OUT), 37 3V3_EN,
+38 GND, 39 VSYS and 40 VBUS. Leave column 1 on all three Pmod sockets open. Use only pins
+9, 10 and 12 on J3.
 Pin positions were checked against Sipeed's Dock schematic (v1.0, 2023, and Rev v1.1,
 2025-08-28), its interactive BOM (pad positions) and litex-boards' Dock connector table.
 
@@ -717,8 +744,9 @@ step shows its effect. Log and recordings (VCD): `results/2026-11-17/swd-judge/`
 
     python fpga\tangprimer25k\swdjudge.py --la COM12 --host COM8 --tc <TerminalCapture.exe> --out <dir>
 
-For it, the analyser's GP2 (pin 4) shares a breadboard row with SWCLK and GP3 (pin 5) one
-with SWDIO; it is grounded already through the target's debug GND.
+The analyser's GP2 (pin 4, capture channel 0) shares a breadboard row with SWCLK.
+GP3 (pin 5, capture channel 1) shares one with SWDIO. The target's debug GND provides
+the common ground.
 
 ![The SWD bench: the Dock and the bench Pico W (right), the target Pico (left), and the breadboard where SWCLK and SWDIO reach both its debug header and the GPIOs it samples them on](../../docs/img/swd-bench.jpg)
 
@@ -812,8 +840,12 @@ system clock the PWM cannot divide to 24 MHz is refused. The firmware's own test
 on a real Linux kernel are in [19-LINE-UNIT](../../docs/19-LINE-UNIT.md#on-a-real-linux-kernel).
 
 This is USB 1.1 at low speed, which is what keyboards, mice and most simple devices use. Full
-speed (12 Mb/s) would need 4 ticks a bit at 48 MHz and has not been tried. VID:PID 1209:0001
-is the pid.codes test ID, for test environments only.
+speed (12 Mb/s) needs 4 ticks a bit at 48 MHz. Version 3.4.1 adds the line unit's four-tick
+receive for it, so far checked in directed RTL co-simulation only
+([line unit](../../docs/19-LINE-UNIT.md)): on this bench the 3.4.1 build has run at 48 MHz
+for its host link and memories, and a full-speed keyboard, a real host's enumeration and
+connector measurements have not been tried. VID:PID 1209:0001 is the pid.codes test ID, for
+test environments only.
 
     .\bench.ps1 load chip
     .\bench.ps1 deploy
@@ -858,15 +890,16 @@ moves: the Pico leaves its own pins on those rows as inputs without pulls.
 | OLED VCC | | J6 col 1 (3.3 V) |
 | OLED GND | | J4 bottom row, col 2 |
 | the row of the Pico W's GP26 (wire 28, uio[6]) | 1 kΩ | node A |
-| node A | 33 nF (three 100 nF in series) | GND: a low-pass filter at 4.8 kHz |
+| node A | 33 nF (three 100 nF in series) | GND |
 | node A | 10 kΩ | node M |
 | node M | 1.5 kΩ | GND |
 | node M | | the headset plug's sleeve (the microphone contact) |
 | GND, the Pico W's pin 38 | | the plug's second ring (ground); its tip and first ring are taped off |
 
-The OLED module carries its own I2C pull-ups. The sound reaches the laptop as a headset
-microphone, at about 270 mV peak to peak at full scale; Windows' "Listen to this device"
-plays it through the speakers.
+The OLED module carries its own I2C pull-ups. The filter pole is about 5.2 kHz with the
+resistor divider connected and the laptop disconnected. The loaded signal level depends
+on the laptop's microphone input. Windows' "Listen to this device" plays it through the
+speakers. [Filter calculation](../../docs/25-DOOM-CONSOLE.md#the-sound).
 
 **Order.** Load the chip's bitstream into the Dock first (`.\bench.ps1 load chip`), then
 start the Pico. Handling the boards can lose the bitstream, which lives in the FPGA's
@@ -890,12 +923,12 @@ and long frames, resets mid-frame and mid-reply, random activity) and 96 more fr
 `test/puzzle/stimuli.py` (near misses, boards whose counts are right but whose stars touch,
 random boards, raw activity). With each sequence goes what the reference model
 (`sw/escmodels/starchip.py`, proved equal to the netlist recovered from the puzzle's layout)
-says the chip shows before each rising edge. The sequences run back to back after one START,
-each after two periods of reset.
+says the chip shows before each rising edge from the second edge of the sequence. The
+sequences run back to back after one START, each after two periods of reset.
 
 | Check | 6 December 2026, the paired program | 4 December 2026, the unpaired program |
 | --- | --- | --- |
-| every reading as the model says | 113 of 113 sequences (18,960 clock periods) on each image | the same |
+| all compared readings match the model | 113 of 113 sequences, 18,960 stimulus periods and 18,847 compared readings per image | the same |
 | the control: on each sequence whose reply `net_589` changes, the chip shows its own image's value, not the other | 42 of 42 on each image | the same |
 | no context faulted; each context's smallest lead at or above its certificate's bound; the proof tripwires clear | leads 1 and 1 (bounds 1 and 1), tripwires clear | the same |
 | the clock as played no faster than the firmware's rating, or the run proves nothing | shortest period 439 us, low 171 us, high 264 us (rated 5.68, 1.48 and 0.40 us) | shortest period 415 us, low 169 us, high 237 us (rated 9.92, 2.60 and 0.80 us then) |
@@ -990,7 +1023,7 @@ laptop's in `learnhost.py`:
 | learn | laptop | `esclearn` on the chip's capture; the words it decodes must include the recording's four; `escgen` writes a transmitter on uio[3] and a receiver on uio[2], escert must certify both (CHECKED), and `make_bundle.py` builds them |
 | receive | Pico + chip | the learned receiver hears the frames played again; every word it pushes must be its frame's word |
 | transmit | Pico + chip | the learned transmitter sends 0x0A8888, an address the recording never has, twice, as a remote repeats its frames; the Pico times every mark on uio[3] |
-| judge | laptop | the marks decoded with the learned model, and by rc-switch's receiver when `outside_decoders.sh` has built it |
+| judge | laptop | the marks decoded with the learned model, and by rc-switch's receiver when `outside_decoders.sh` has built it; each must read the word sent (until 15 December rc-switch's reading was printed but did not decide the verdict) |
 
 Wiring: the bring-up's, with nothing else on uio[2] (GP19) and uio[3] (GP20). The DOOM
 console's OLED sits on those two rows, so its SCL and SDA come off for this run.
@@ -1247,8 +1280,13 @@ end of its bus: only the two boards, and a second Pico as a logic analyser (for 
 Pico W also acts as the bus master). All eight passed: seven by their captures, and the 1553B
 terminal, which makes no edge without a bus controller, by bring-up alone.
 
-First, bring-up passed all six stages, and in stage 5 the eight held-out programs matched the
-model with the rest, 94 of 94. Then [`heldoutjudge.py`](heldoutjudge.py) ran each program
+First, bring-up passed all six stages, and in stage 5 the eight held-out programs passed with
+the rest, 94 of 94: five by the model's digest, and `mbus_slave`, `ps2_host` and `spdif_tx`,
+with no prediction the board could hold, by their first fault only (no fault, as the model;
+the captures below judge them). That was the day's second bring-up: in the first
+(`results/2026-11-25-heldout/bringup-1.log`) stage 5 failed `mbus_slave`, whose run went on
+to tick 91,598, past the prediction's end at tick 41,679, so the bench stopped too late to
+judge the chip; the second run judged it and it matched. Then [`heldoutjudge.py`](heldoutjudge.py) ran each program
 while the analyser recorded two of its pins, and judged each capture in up to three ways:
 
 - **Against the ISS.** The instruction-set simulator runs the same program image with the same

@@ -1,0 +1,4 @@
+PASS selection and host pins RP2040, SDK bare-pico, shuttle fpga
+PASS configured clock 48000000 Pico sysclk 144000000
+PASS host link STATUS 0b 00 0f 00 x 21; one pin write 31518 ns; SCK half period about 58861 ns (fast) and 229464 ns (slow)
+PASS program and data SRAM data lines at 2 addresses, 2 patterns x 256 words, in the four program pages and the tape; spaces independent; tape reads during a run while the core uses the port

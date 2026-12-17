@@ -1,0 +1,13 @@
+PWM 25000000 Hz (RP 125000000 Hz), uo = 11111000 in and after reset, uio released
+verified program page 0
+verified program page 1
+verified program page 2
+verified program page 3
+verified program words: 1024; tape words: 256
+PASS title queues drained; OLED NACKs 0
+PASS game started after countdown
+PASS paddle command moved left paddle 40 -> 26
+PASS gameplay: steps 380 ball [13, 58] score [0, 0] OLED NACKs 0
+menu steps after Esc: 635 -> 644
+PASS Esc returned to title; OLED NACKs 0; first fault 0; tripwires 0
+OLED PONG BENCH PASS

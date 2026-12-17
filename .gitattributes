@@ -4,3 +4,4 @@
 *.png binary
 macro/** -text
 *.sr binary
+fpga/results/2026-12-13-v341-regression/i2c-captures/*.json -text

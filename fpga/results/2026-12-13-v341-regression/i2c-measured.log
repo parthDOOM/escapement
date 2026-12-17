@@ -1,0 +1,16 @@
+93aec4f8cdffc2a9f75e8c3c0721e15662069069bd8fbb489b87e6ad7f4e6570  measured-late-data.json
+bb4018f3d1b6020b1c88401eea1dc6e8bf603cd1a501c727e4a7014d62bc8bdc  measured-stretch.json
+071b9ecad0c2b8b1d67bec1872225cec3ade1a856c9010e28e4dfc70604daabb  measured-timeout.json
+
+probe: measured I2C jumpers verified on SCL and SDA
+probe-obs {"measured": {"case": "late-data", "target": [16474, 1], "uio": 255, "fault": 0, "reply": 165, "timing": {"T_DAT_M": 12, "T_HI_M": 30, "T_PER_M": 125, "CLK_KHZ": 50000, "T_LOW_M": 88, "I2C_KHZ": 0}, "source": "probe-ssd1306-20261205-223214.log", "leads": [[8, 2], [2, 2]], "irq": 0}}
+probe-obs {"measured": {"case": "stretch", "target": [16474, 1], "uio": 255, "fault": 0, "reply": 165, "timing": {"T_DAT_M": 12, "T_HI_M": 30, "T_PER_M": 125, "CLK_KHZ": 50000, "T_LOW_M": 88, "I2C_KHZ": 0}, "source": "probe-ssd1306-20261205-223214.log", "leads": [[8, 2], [2, 2]], "irq": 0}}
+probe-obs {"measured": {"case": "timeout", "target": [], "uio": 255, "fault": 0, "reply": null, "timing": {"T_DAT_M": 12, "T_HI_M": 30, "T_PER_M": 125, "CLK_KHZ": 50000, "T_LOW_M": 88, "I2C_KHZ": 0}, "source": "probe-ssd1306-20261205-223214.log", "leads": [[2, 2], [2, 2]], "irq": 494}}
+probe: PASS
+
+judge late-data {'case': 'late-data', 'target': [16474, 1], 'uio': 255, 'fault': 0, 'reply': 165, 'timing': {'T_DAT_M': 12, 'T_HI_M': 30, 'T_PER_M': 125, 'CLK_KHZ': 50000, 'T_LOW_M': 88, 'I2C_KHZ': 0}, 'source': 'probe-ssd1306-20261205-223214.log', 'leads': [[8, 2], [2, 2]], 'irq': 0}
+judge stretch {'case': 'stretch', 'target': [16474, 1], 'uio': 255, 'fault': 0, 'reply': 165, 'timing': {'T_DAT_M': 12, 'T_HI_M': 30, 'T_PER_M': 125, 'CLK_KHZ': 50000, 'T_LOW_M': 88, 'I2C_KHZ': 0}, 'source': 'probe-ssd1306-20261205-223214.log', 'leads': [[8, 2], [2, 2]], 'irq': 0}
+judge timeout {'case': 'timeout', 'target': [], 'uio': 255, 'fault': 0, 'reply': None, 'timing': {'T_DAT_M': 12, 'T_HI_M': 30, 'T_PER_M': 125, 'CLK_KHZ': 50000, 'T_LOW_M': 88, 'I2C_KHZ': 0}, 'source': 'probe-ssd1306-20261205-223214.log', 'leads': [[2, 2], [2, 2]], 'irq': 494}
+judge: PASS
+
+After the wire captures: FPGA stopped, no fault or host error, tripwires 0, idle GPIO 0xff.

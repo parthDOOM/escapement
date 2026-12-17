@@ -1,0 +1,11 @@
+src/project.v: OK
+src/escapement_host.v: OK
+src/escapement_pstore.v: OK
+src/esc_core.v: OK
+src/esc_ctx.v: OK
+src/esc_cap.v: OK
+src/esc_mon.v: OK
+src/esc_line.v: OK
+src/esc_greg.v: OK
+fpga/escapement_sram_fpga.v: OK
+fpga/escapement_board.v: OK
