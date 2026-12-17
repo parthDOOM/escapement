@@ -1,0 +1,42 @@
+Tang Primer 25K FPGA proof results, 2026-12-11
+Bench input revision 27b6e493b8f0005d27a9946f399e7649cac9d91f
+Yosys 0.69+190 (0e8336b4e), SBY v0.69, Boolector 3.2.4
+Replayed synthesis SHA-256 d2a61b82059bf00399030c08eea1e8ef8be3386ea43ada56600f3b4be0f08cd7
+
+Line-unit FSM recoding
+miter: 22 outputs (156 bits) compared
+Networks are equivalent.  Time =    17.60 sec
+
+Board RTL to checkpoint
+miter: 12 outputs (111 bits) compared
+Networks are equivalent.  Time =   345.47 sec
+
+Checkpoint to archived Gowin netlist
+miter: 27 outputs (198 bits) compared
+Networks are equivalent.  Time =   477.98 sec
+
+SRAM contract proofs
+256 words prove: PASS
+successful proof by k-induction.
+256 words cover: PASS
+  reached cover statement fpga_sram_contract.overlapping_write_and_read at fpga_sram_contract.v:57.9-57.97 step 3
+  reached cover statement fpga_sram_contract.reset_holds_result at fpga_sram_contract.v:56.9-56.90 step 3
+512 words prove: PASS
+successful proof by k-induction.
+512 words cover: PASS
+  reached cover statement fpga_sram_contract.overlapping_write_and_read at fpga_sram_contract.v:57.9-57.97 step 3
+  reached cover statement fpga_sram_contract.reset_holds_result at fpga_sram_contract.v:56.9-56.90 step 3
+1024 words prove: PASS
+successful proof by k-induction.
+1024 words cover: PASS
+  reached cover statement fpga_sram_contract.overlapping_write_and_read at fpga_sram_contract.v:57.9-57.97 step 3
+  reached cover statement fpga_sram_contract.reset_holds_result at fpga_sram_contract.v:56.9-56.90 step 3
+esc_greg inductive proof: PASS
+esc_lreg inductive proof: PASS
+
+Negative controls
+Inverted pad drive: rejected
+Output 0 of miter "miter" was asserted in frame 4. Time =     0.02 sec
+Write allowed during reset: rejected
+Macro write-through: rejected
+Disconnected tape write enable: rejected by the checkpoint wiring check
