@@ -15,6 +15,8 @@ constants:
   BIT0: CLK_KHZ                            # 1 ms, burst to burst: 0
   BIT1: CLK_KHZ * 2                        # 2 ms, burst to burst: 1
   GAP: CLK_KHZ * 40                        # 40 ms of quiet after each frame
+asserts:
+  - "CLK_KHZ >= 703, a clock of 703 kHz or more for a CHECKED certificate"
 carrier: {period: PERIOD, high: (PERIOD + 1) // 3}    # 1/3 duty
 symbols:
   zero:   [[{IR: carrier}, NBIT * PERIOD], [{IR: 0}, BIT0 - NBIT * PERIOD]]

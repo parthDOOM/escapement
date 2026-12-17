@@ -32,7 +32,7 @@
 .equ GAP, 15 * BIT                          ; a header's delimiter, or its sync-to-identifier
                                             ;   space, may be 14.6 bits (2.3.2)
 .assert TB + 64 + 48 <= 256, "the tape table does not fit"
-.assert BIT >= 64, "a bit must leave the receive loop time"
+.assert BIT >= 70, "a bit of 70 ticks or more: below it the response falls behind its edges (escert certifies it from BIT = 70)"
 
 .entry CTX, main
 .own   PIN, CTX

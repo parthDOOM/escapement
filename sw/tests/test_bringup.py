@@ -218,15 +218,22 @@ def test_digest_only_fault_is_caught(bundles, tmp_path):
     assert "same end state, different history" in log, log
 
 
-def test_uncertified_program_is_not_called_an_escert_bug(bundles, tmp_path):
-    """A program escert gives no bound (POSSIBLE) fails stage 5, saying so: not the message
-    for a chip that broke a proved bound."""
-    def possible(b):
-        b["cert"] = [[c[0], "POSSIBLE", None] for c in b["cert"]]
-    ok, results, log = run_on(SimChip(), subset(bundles, tmp_path, ["uart_tx.json"], possible))
+@pytest.mark.parametrize("cert, diagnostic", [
+    (None, "expected a CHECKED certificate for every enabled context"),
+    ([[0, "POSSIBLE", None]], "ctx 0 certificate POSSIBLE; expected CHECKED"),
+    ([[1, "CHECKED", 1]], "unexpected certificate for context 1"),
+    ([[0, "CHECKED", 1], [0, "CHECKED", 1]], "unexpected certificate for context 0"),
+])
+def test_bundle_requires_one_checked_certificate_per_enabled_context(tmp_path, cert, diagnostic):
+    bundle = make_bundle.bundle(ROOT / "firmware" / "uart_tx.asm")
+    bundle.pop("cert")
+    if cert is not None:
+        bundle["cert"] = cert
+    (tmp_path / "uart_tx.json").write_text(json.dumps(bundle))
+    ok, results, log = run_on(SimChip(), tmp_path)
     assert results[-1][:2] == (5, False), log
-    assert "certificate POSSIBLE: escert proved no bound" in log and "matches" in log, log
-    assert "a bug in escert" not in log, log
+    assert "CERTIFICATE REQUIRED" in log and diagnostic in log, log
+    assert "model orbit" not in log and "a bug in escert" not in log, log
 
 
 def test_a_stray_file_is_named_not_a_crash(bundles, tmp_path):

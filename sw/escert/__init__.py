@@ -47,7 +47,8 @@ unknown inputs. Time points tracked in one DBM, all in ticks:
     f0..f3 queued deadlines (the FIFO is a queue of these, oldest first)
     lee  the end of the last EXPECT window
 
-Each committing instruction moves `now` by exactly 4. Wait-class instructions move it by
+Each committing instruction moves `now` by exactly 4, or by 2 in a paired context (4 after
+an LDT, and a wait retries every 4; sec. 3, `analyse`). Wait-class instructions move it by
 the semantics: WAITT to the first slot >= tmr; WAITP to a match (any time) or that slot;
 POP/PUSH unboundedly; an event with a full FIFO to 0..3 ticks after the head's deadline;
 GETI until its SAMPLEs have retired. Where an entry may or may not have retired, the
@@ -93,8 +94,11 @@ MAX_KEYS_PER_PC = 48         # exact keys at one pc; past this, register constan
 MAX_KEYS_LC = 192            # keys with the loop counter kept; past this, it is dropped too
 # widening landmarks; 2^20, 2^24 and 2^28 let a bound of a few frames (a FIFO-full wait
 # holding a 22 ms frame loop) settle below the half range instead of jumping to 2^31 - 1,
-# past the deadline horizon (more landmarks cost states: every power of two tripled xy2_100's)
-THRESHOLDS = tuple(sorted({-HALF, -65536, -1024, -256, -64, -16, 0, 16, 64, 256, 1024, 65536,
+# past the deadline horizon (more landmarks cost states: every power of two tripled xy2_100's).
+# -1 is the bound every admission check tests (PAST, ORDER, OVERLAP: x - tmr <= -1): a bound
+# that settles between -16 and -1 widens to -1, not 0 (pwm_audio at 24.275-24.6 MHz, where
+# the edge before a period's start is 12 to 15 ticks earlier; no shipped bound changed)
+THRESHOLDS = tuple(sorted({-HALF, -65536, -1024, -256, -64, -16, -1, 0, 16, 64, 256, 1024, 65536,
                            HALF - 1} | {s * (1 << k) for k in (20, 24, 28) for s in (-1, 1)}))
 
 NOW, TMR = 0, 1
@@ -106,6 +110,8 @@ SCR = 14                      # scratch: the commit tick before a wait (see _ali
 NV = 15
 EVENTS = {"EMIT", "EMITR", "EMITX", "EXPECT", "SAMPLE"}
 LINE_OPS = {"LINE", "SEND", "GETL"}
+# instructions whose immediate analyse() can take as a range (a band of clocks, band.py)
+RANGE_OPS = ("ADDT", "ADDI", "MOVI", "MOVHI", "CMPI")
 
 # --------------------------------------------------------------------------- DBM
 
@@ -184,6 +190,18 @@ class Zone:
                 d[x][z] += k
             if d[z][x] < INF:
                 d[z][x] -= k
+
+    def shift_range(self, x: int, lo: float, hi: float) -> None:
+        """x := x + k for some k in [lo, hi]: x - z grows by at most hi, z - x shrinks by
+        at least lo."""
+        d = self.d
+        for z in range(NV):
+            if z == x:
+                continue
+            if d[x][z] < INF:
+                d[x][z] += hi
+            if d[z][x] < INF:
+                d[z][x] -= lo
 
     def diff(self, i: int, j: int) -> tuple[float, float]:
         """Bounds on x_i - x_j."""
@@ -894,6 +912,13 @@ def _tape_round(image, views, own, budget):
         def bound(vals, x, y):                      # x - y <= bound from the values alone
             return _vhi(vals[x]) - _vlo(vals[y])
 
+        def dprune(vals, D):
+            """D without the bounds the values alone imply (x - y <= c, c >= hi x - lo y): they
+            narrow nothing, a join or a branch reads a missing one from the values (as tight),
+            and a shift or a copy keeps an implied one implied. Copies into many own words made
+            them nearly all of D (vga_pong: 99%, thousands per state)."""
+            return tuple((p, c) for p, c in D if c < bound(vals, *p))
+
         def narrow(vals, D):
             """Values narrowed by the relations; None if they contradict."""
             vals = list(vals)
@@ -1008,6 +1033,9 @@ def _tape_round(image, views, own, budget):
             elif name == "LDSH":
                 v[4] = v[f["rs"]]
                 D = dassign(D, 4, f["rs"], 0)
+            elif name == "EMITX":               # on COMPLETE, the only way on: sh shifts one
+                D = setv(4, _vmap(v[4], (lambda a, b: (a << 1, b << 1) if (b << 1) <= M32_ else None)
+                                  if f["dir"] else (lambda a, b: (a >> 1, b >> 1))), D)
             elif name in ("CMP", "CMPI"):
                 nf = (f["rd"], ("i", f["imm"]) if name == "CMPI" else ("r", f["rs"]))
             elif name == "LDT":
@@ -1116,7 +1144,7 @@ def _tape_round(image, views, own, budget):
                             continue
                 if not 0 <= q < len(words):
                     continue
-                ns = (tuple(vv), nf, lr, zf, DD)
+                ns = (tuple(vv), nf, lr, zf, dprune(vv, DD))
                 qn = (q, nlc, zf, lr)
                 old = state.get(qn)
                 if old is None:
@@ -1124,13 +1152,14 @@ def _tape_round(image, views, own, budget):
                     work.append(qn)
                     continue
                 ov, nvv = old[0], ns[0]
-                jv = tuple(_vj(ov[i], nvv[i]) for i in range(nv))
+                jv = tuple(ov[i] if ov[i] == nvv[i] else _vj(ov[i], nvv[i])   # (values are kept
+                           for i in range(nv))                          # normal: a join a = a)
                 # relations: those both sides imply (a missing one from the values alone)
                 od, ndd = dict(old[4]), dict(ns[4])
                 jd = []
                 for p in set(od) | set(ndd):
-                    c = max(od.get(p, bound(ov, *p)), ndd.get(p, bound(nvv, *p)))
-                    if c < M32_:
+                    c = max(od[p] if p in od else bound(ov, *p), ndd[p] if p in ndd else bound(nvv, *p))
+                    if c < bound(jv, *p):
                         jd.append((p, c))
                 nj = (jv, old[1] if old[1] == ns[1] else None, old[2] | ns[2], old[3],
                       tuple(sorted(jd)))
@@ -1147,7 +1176,7 @@ def _tape_round(image, views, own, budget):
                         cnt[nv] += 1
                         if cnt[nv] > JOIN_LIMIT:                # relations still loosening: the
                             rel = tuple((p, c) for p, c in nj[4] if od.get(p) == c)   # stable ones
-                    nj = (tuple(wv), nj[1], nj[2], nj[3], rel)
+                    nj = (tuple(wv), nj[1], nj[2], nj[3], dprune(wv, rel))
                     if nj == old:
                         continue
                     state[qn] = nj
@@ -1174,6 +1203,9 @@ def const_tape(image: Image) -> dict:
     """Tape words that keep one value for the whole run, by tape_values: every store,
     receive and capture of every context bounded (3.4 campaign F1). Empty if that cannot be shown.
     The host is assumed not to write the tape during the run."""
+    if not image.tape_used:                     # no word set by .tape: none to report (avr_isp's
+        TAPE_USED[0] = 0                        # tape values took the whole step budget for this)
+        return {}
     T, _ = tape_values(image)
     return {a: T[a][0][0] for a in image.tape_used if _vone(T[a])}
 
@@ -1269,10 +1301,25 @@ def _port_waits(lu: str, fast: bool = False) -> list:
     return [(0, 2 * SLOT, False)]
 
 
-def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[int] = None) -> Cert:
+def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[int] = None,
+            ranges: Optional[dict] = None) -> Cert:
+    """`ranges` ({pc: (lo, hi)}, pcs of ctx's page view): the immediate of the ADDT, ADDI,
+    MOVI, MOVHI or CMPI at pc may be any value in [lo, hi], each time it runs. One analysis
+    then covers every image that differs from this one only in those immediates (a band of
+    clocks, see band.py). Only ADDT ranges are taken in an image with a line unit context:
+    the tape values (const_tape) it needs read the other immediates in every context, and
+    they are not widened."""
     full = image                           # checks across contexts
     image = page_view(image, ctx)          # the words ctx fetches (256; 512 when it spans)
     words = image.words
+    ranges = ranges or {}
+    for pc, (lo, hi) in ranges.items():
+        name, f = _decode(words[pc], len(words) - 1)
+        if name not in RANGE_OPS or not lo <= f["imm"] <= hi:
+            raise ValueError(f"range at pc {pc}: {name} {f.get('imm')} not in [{lo}, {hi}]")
+        if name != "ADDT" and any(en and _uses_line(page_view(full, k), k)
+                                  for k, en in enumerate(full.ctx_enable)):
+            raise ValueError(f"{name} range at pc {pc} in an image with a line unit context")
     z0 = Zone()
     # Context k fetches first in run cycle k and commits at tick k + 3 (sec. 3), while
     # tmr starts at 0: the first instruction sees lead tmr - now = -(k + 3).
@@ -1461,18 +1508,28 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             s.zrx = False
 
         # ------------------------------------------------------------- data
-        if name == "MOVI":
+        if name == "MOVI" and pc in ranges:                # a range (band.py)
+            lo, hi = ranges[pc]
+            setreg(f["rd"], ("const", lo, hi))
+            s.zf = 0 if lo > 0 else None
+        elif name == "MOVI":
             setreg(f["rd"], ("const", f["imm"], f["imm"]))
             setz_const(f["imm"])
-        elif name == "MOVHI":
+        elif name == "MOVHI":                              # rd = imm << 16 | rd[15:0]
+            lo, hi = ranges.get(pc, (f["imm"], f["imm"]))  # (a range: band.py)
             r = s.reg[f["rd"]]
             if r[0] == "const" and r[1] == r[2]:
-                v = (f["imm"] << 16) | (int(r[1]) & 0xFFFF)
-                setreg(f["rd"], ("const", v, v))
-                setz_const(v)
-            else:                                    # the high half is now known
-                setreg(f["rd"], ("const", f["imm"] << 16, (f["imm"] << 16) | 0xFFFF))
-                s.zf = None
+                l0 = l1 = int(r[1]) & 0xFFFF
+            elif r[0] == "const" and 0 <= r[1] and r[2] <= 0xFFFF:
+                l0, l1 = int(r[1]), int(r[2])            # a low half known as a range (MOVI)
+            else:
+                l0, l1 = 0, 0xFFFF                       # only the high half is known
+            v0, v1 = (lo << 16) | l0, (hi << 16) | l1
+            setreg(f["rd"], ("const", v0, v1))
+            if v0 == v1:
+                setz_const(v0)
+            else:
+                s.zf = 0 if (v0 > 0 and pc in ranges) else None
         elif name == "MOV":
             src = s.reg[f["rs"]]
             if src[0] == "time":
@@ -1481,11 +1538,21 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             s.zf = None if src[0] != "const" or src[1] != src[2] else int(src[1] == 0)
         elif name in ("ADDI", "ADD", "SUB"):
             a = s.reg[f["rd"]]
-            b = ("const", f["imm"], f["imm"]) if name == "ADDI" else s.reg[f["rs"]]
+            b = (("const", *ranges[pc]) if pc in ranges else ("const", f["imm"], f["imm"]))                 if name == "ADDI" else s.reg[f["rs"]]
             sign = -1 if name == "SUB" else 1
             rd = f["rd"]
             if a[0] == "time" and b[0] == "const" and b[1] == b[2]:
                 s.z.shift(R[rd], sign * _signed(b[1]))
+                s.zf = None
+            elif a[0] == "time" and name == "ADDI" and b[0] == "const":   # a range (band.py)
+                s.z.shift_range(R[rd], b[1], b[2])
+                s.zf = None
+            elif a[0] == "time" and name == "ADD" and b[0] == "const" and \
+                    (b[2] <= 0x7FFFFFFF or b[1] >= 0x80000000):
+                # a range of values, all on one side of 2^31 (each is added as _signed
+                # takes it, as an exact one is): a loaded constant of a band (band.py), or
+                # a difference of two times
+                s.z.shift_range(R[rd], _signed(b[1]), _signed(b[2]))
                 s.zf = None
             elif name == "SUB" and a[0] == b[0] == "time":
                 # the difference is the register's value modulo 2^32: an exact one is kept as
@@ -1522,9 +1589,12 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 s.zf = None
         elif name in ("CMPI", "CMP"):
             a = s.reg[f["rd"]]
-            b = ("const", f["imm"], f["imm"]) if name == "CMPI" else s.reg[f["rs"]]
+            b = (("const", *ranges[pc]) if pc in ranges else ("const", f["imm"], f["imm"])) \
+                if name == "CMPI" else s.reg[f["rs"]]
             s.zf = (int(a[1] == b[1]) if (a[0] == b[0] == "const" and a[1] == a[2]
-                                          and b[1] == b[2]) else None)
+                                          and b[1] == b[2]) else
+                    0 if (pc in ranges and a[0] == "const" and a[1] == a[2]
+                          and not b[1] <= a[1] <= b[2]) else None)
         elif name in ("AND", "OR", "XOR", "SHL", "SHR", "TSTI"):
             if name != "TSTI":
                 setreg(f["rd"], ("top",))
@@ -1597,7 +1667,10 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 s.z.constrain(NOW, TMR, HALF)       # unknown, but a 32-bit value
             go(s, nxt)
         elif name == "ADDT":
-            s.z.shift(TMR, f["imm"])
+            if pc in ranges:
+                s.z.shift_range(TMR, *ranges[pc])
+            else:
+                s.z.shift(TMR, f["imm"])
             go(s, nxt)
         elif name == "ADDTR":
             r = s.reg[f["rs"]]
@@ -1751,6 +1824,13 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                             t.lng = t.lng or w4 is None or bool((w4 >> 25) & 1)
                         t.z.assign(LUE, NOW, 17 if (blk[2] >> 25) & 1 else 9)
                 else:
+                    # an operation not known: it may be an illegal one (ILLEGAL), OFF (a later
+                    # RECV, CRC or SEND faults OWNER) or a CONFIG whose block is not checked,
+                    # none of which this path follows. Said here, not left to the TAPE check
+                    # below, which also catches it only because every word may be a buffer.
+                    if op is None:
+                        flag(pc, "LINE", "operation not known: it may be illegal, OFF or a "
+                                         "CONFIG (sec. 7.7)")
                     t.lu = "top"
                     t.z.free(LUE)
                     if consts:
@@ -1972,18 +2052,21 @@ def _cfg_events(image: Image, ctx: int) -> set:
     return ev
 
 
-def certify(image: Image, witness_trials: int = 0) -> list[Cert]:
+def certify(image: Image, witness_trials: int = 0, ranges: Optional[dict] = None) -> list[Cert]:
+    """One Cert per enabled context. `ranges` ({ctx: {pc: (lo, hi)}}) widens immediates to
+    ranges (RANGE_OPS, see analyse); a witness search, if asked for, runs on the image."""
     out = []
     for k, en in enumerate(image.ctx_enable):
         if not en:
             continue
-        c = analyse(image, k)
+        kw = {"ranges": ranges[k]} if ranges and ranges.get(k) else {}
+        c = analyse(image, k, **kw)
         # Keeping loop counts past MAX_KEYS_PER_PC (up to MAX_KEYS_LC keys a pc) is more
         # precise for a counted loop inside an uncounted one, but in a program of many
         # counted loops (eth_tx) it can multiply the states past the limit. Then the
         # analysis runs again without that tier, as before it existed; each is sound.
         if any(f.kind == "UNBOUNDED" for f in c.findings):
-            c2 = analyse(image, k, keys_lc=MAX_KEYS_PER_PC)
+            c2 = analyse(image, k, keys_lc=MAX_KEYS_PER_PC, **kw)
             if not any(f.kind == "UNBOUNDED" for f in c2.findings):
                 c = c2
         if c.status == "POSSIBLE" and witness_trials:

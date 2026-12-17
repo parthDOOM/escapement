@@ -1,13 +1,14 @@
 """make_bundle.bundle() on programs whose certificate has no finite lead bound.
 
 escert reports min_lead = +inf when a context queues no event and -inf when a late event is
-possible (status POSSIBLE). The bundle stores the bound as None in both cases; bringup.py
-reports any status other than CHECKED by itself. A probe for the Ethernet receive bench
+possible (status POSSIBLE). Diagnostic bundles store the bound as None in both cases.
+Normal bundles require CHECKED for every enabled context. A probe for the Ethernet receive bench
 (fpga/tangprimer25k) that sampled a pin on ADDT after a PUSH, which waits on the host, used
 to stop make_bundle with an OverflowError from int(-inf)."""
 import json
 import sys
 from pathlib import Path
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "sw" / "rp2350"))
@@ -33,17 +34,19 @@ main:
 """
 
 
-def cert_of(tmp_path, src):
+def cert_of(tmp_path, src, **options):
     fw = tmp_path / "probe.asm"
     fw.write_text(src)
-    b = json.loads(json.dumps(make_bundle.bundle(fw)))    # it must also serialise
+    b = json.loads(json.dumps(make_bundle.bundle(fw, **options)))    # it must also serialise
     return b["cert"]
 
 
 def test_possible_late_has_no_bound(tmp_path):
-    assert cert_of(tmp_path, POSSIBLE) == [[0, "POSSIBLE", None]]
+    with pytest.raises(ValueError, match="expected CHECKED.*POSSIBLE"):
+        cert_of(tmp_path, POSSIBLE)
+    assert cert_of(tmp_path, POSSIBLE, allow_uncertified=True) == [[0, "POSSIBLE", None]]
 
 
 def test_no_event_has_no_bound(tmp_path):
     [[ctx, status, lead]] = cert_of(tmp_path, NO_EVENT)
-    assert (ctx, lead) == (0, None)
+    assert (ctx, status, lead) == (0, "CHECKED", None)

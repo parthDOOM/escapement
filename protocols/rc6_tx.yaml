@@ -15,6 +15,8 @@ constants:
   PERIOD: (CLK_KHZ * 10 + 180) // 360      # 694 ticks at 25 MHz: 36.02 kHz
   T: 16 * PERIOD                           # 444 us, the unit time
   FREE: 6 * T                              # signal-free time after a frame
+asserts:
+  - "PERIOD >= 35, a carrier period of 35 ticks or more: below it escert cannot rule out a late edge (escert certifies it from PERIOD = 35: 1242 kHz)"
 carrier: {period: PERIOD, high: (PERIOD + 1) // 3}    # 1/3 duty
 symbols:
   leader: [[{IR: carrier}, 6 * T], [{IR: 0}, 2 * T]]

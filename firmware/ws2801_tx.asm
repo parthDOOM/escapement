@@ -9,6 +9,7 @@
 .equ H, CLK_KHZ // 1000
 .equ Q, CLK_KHZ // 2000
 .equ TLATCH, CLK_KHZ * 600 // 1000
+.assert H >= 15, a half period of 15 ticks or more: below it the program falls behind its edges (escert certifies it from H = 15)
 .default PIN_CI, 0
 .equ P_CI, 1 << PIN_CI
 .default PIN_DI, 1

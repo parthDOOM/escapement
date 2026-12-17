@@ -29,6 +29,7 @@
 .default RC, 0xBB                           ; rolling code
 .equ RF, 1 << PIN
 .equ H, (CLK_KHZ * 1000 + 1024) // 2048     ; half a transmitted bit: 1/2048 s
+.assert H >= 10, a half bit of 10 ticks or more: below it escert cannot rule out a late edge (escert certifies it from H = 10: 20 kHz)
 .equ H2, 2 * H
 .equ GAP, CLK_KHZ * 109 // 10               ; 10.9 ms between the two copies
 .equ LEAD, 64                               ; RDTIME to the first EMIT: eight instructions

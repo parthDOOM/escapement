@@ -53,6 +53,7 @@ def stream(seconds=5, path="capture.json", bundle_file="bundles/logic_analyzer_s
         raise RuntimeError("protocol version %d: not an Escapement chip of version %d (3.1 and "
                            "later)" % (st["version"], bringup.VERSION))
     bd = bringup.load_bundle(bundle_file)
+    bringup.require_bundle_certificate(bd)
     base, lim = bd["stream"]["base"], bd["stream"]["lim"]
     b.load(list(bd["words"]) + [0] * (256 - len(bd["words"])), bd["cfg"])
     h, io = b.host, b.io
@@ -94,6 +95,7 @@ def show(bundle_file):
     print(b.stage0())
     b.connect()
     bd = bringup.load_bundle(bundle_file)
+    bringup.require_bundle_certificate(bd)
     b.load(list(bd["words"]) + [0] * (256 - len(bd["words"])), bd["cfg"])
     b.host.start()
     print("%s running; escapement_demo.stop() stops it" % bd["name"])
@@ -168,6 +170,7 @@ def prove(bundle_file="bundles/uart_tx.json", usb_bundle="bundles/usb_hid.json",
         bd["name"].split(".")[0], dg, "matches the model" if ok else "DIFFERS from the model",
         leads.replace(";", ","))
     ub = bringup.load_bundle(usb_bundle)
+    bringup.require_bundle_certificate(ub)
     b.io.set_clock(24000000)              # low-speed USB: 16 ticks per bit
     b.load(list(ub["words"]) + [0] * (256 - len(ub["words"])), ub["cfg"],
            [ub["tape"].get(str(a), 0) for a in range(256)])
@@ -180,7 +183,8 @@ def prove(bundle_file="bundles/uart_tx.json", usb_bundle="bundles/usb_hid.json",
 
 # What the demo board shows on its own, with nothing plugged into the Pmods.
 MENU = (
-    ("UART hello: uio0 sends \"UK!\", the RP's UART checks every byte", "run", "uart_tx.json"),
+    ("UART hello: uio0 sends \"UK!\", checked against the model (the RP's UART reads it in "
+     "bring-up stage 6)", "run", "uart_tx.json"),
     ("Seven-segment animation on bank B (keeps running)", "show", "seven_seg.json"),
     ("Two pin banks at once: PS/2, JTAG, SPI and UART, checked against the model", "run",
      "combo_two_banks.json"),

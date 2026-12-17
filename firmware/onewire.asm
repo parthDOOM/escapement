@@ -13,6 +13,7 @@
 .default DQ_PIN, 1
 .equ DQ,     1 << DQ_PIN
 .default CLK_KHZ, 25000
+.assert CLK_KHZ >= 867, a clock of 867 kHz or more for a CHECKED certificate
 .equ T_RSTL, (500 * CLK_KHZ + 999) // 1000 ; reset low 500 us, rounded up (tRSTL >= 480 us)
 .equ T_PD,   (70 * CLK_KHZ) // 1000         ; presence sample (the device is low 60-75 us)
 .equ T_RSTH, (500 * CLK_KHZ + 999) // 1000 ; release to the first slot (tRSTH >= 480 us)

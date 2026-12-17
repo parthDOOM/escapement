@@ -9,6 +9,7 @@
 .equ PERIOD, (CLK_KHZ * 10 + 180) // 360
 .equ T, 16 * PERIOD
 .equ FREE, 6 * T
+.assert PERIOD >= 35, a carrier period of 35 ticks or more: below it escert cannot rule out a late edge (escert certifies it from PERIOD = 35: 1242 kHz)
 .equ C_PERIOD, PERIOD
 .equ C_HIGH, (PERIOD + 1) // 3
 .default PIN_IR, 0

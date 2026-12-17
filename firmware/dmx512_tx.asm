@@ -9,6 +9,7 @@
 .equ BIT, (CLK_KHZ + 125) // 250
 .equ BREAK, CLK_KHZ * 100 // 1000
 .equ MAB, (CLK_KHZ * 12 + 999) // 1000
+.assert CLK_KHZ >= 2942, a clock of 2942 kHz or more for a CHECKED certificate
 .assert BIT * 1000000 >= 3920 * CLK_KHZ, a bit of 3.92 us or more (E1.11-2024 Table 6)
 .assert BIT * 1000000 <= 4080 * CLK_KHZ, a bit of 4.08 us or less (E1.11-2024 Table 6)
 .default PIN_TX, 0

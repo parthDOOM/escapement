@@ -26,6 +26,7 @@
 .default FEED, 1
 .default PIN, 0
 .default CLK_KHZ, 25000
+.assert CLK_KHZ >= 1667, a clock of 1667 kHz or more for a CHECKED certificate
 .default FRAME_UT, 0                        ; 0: no pause pulse
 .default TB, 0xD0                           ; tape: 17 words from here
 .equ P, 1 << PIN
@@ -36,6 +37,7 @@
 .equ CRCT, TB + 1                           ; CRC table, 16 words
 .equ PAUSEU, FRAME_UT - 56 - 8 * 12         ; pause units with all nibbles 0
 .equ HASP, (FRAME_UT + 1023) // 1024        ; 1 with a pause pulse (FRAME_UT <= 1023)
+.assert (FRAME_UT == 0) | ((FRAME_UT >= 284) & (FRAME_UT <= 920)), FRAME_UT is 0 (no pause) or 284 to 920 units: a pause of 12 to 768 units (SAE J2716)
 
 .entry OUT, out
 .entry FEED, feed

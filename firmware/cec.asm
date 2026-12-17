@@ -47,6 +47,7 @@
 .default LA, 4                              ; logical address: frames to it are acknowledged
 .default RETRIES, 4
 .default CLK_KHZ, 25000
+.assert CLK_KHZ >= 152, a clock of 152 kHz or more for a CHECKED certificate
 .default TB, 0xB0                           ; tape: 21 words
 .equ C, 1 << PIN
 .equ MS, CLK_KHZ                            ; ticks per millisecond

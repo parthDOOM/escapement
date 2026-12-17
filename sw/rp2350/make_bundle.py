@@ -22,7 +22,8 @@ model predicts the chip will show (`expect`):
   none    neither halt nor steady within the tick budget (and not in NO_PREDICT): only
           loading, running, the fault state and the leads are checked.
 
-`cert` lists escert's certificate per enabled context, [ctx, status, bound]: bringup.py
+`cert` lists escert's certificate per enabled context, [ctx, status, bound]. Normal
+bundles require CHECKED for the assembled image. bringup.py
 reads the chip's `min_lead` (READ_DBG sel 9) after the run and fails the firmware if it
 is below the bound (null: no event site, nothing to bound).
 
@@ -295,12 +296,17 @@ def pin_trace(image, ticks: int) -> list[tuple[int, int, int]]:
     return out
 
 
-def bundle(fw: Path, name: str | None = None, overrides: dict | None = None) -> dict:
+def bundle(fw: Path, name: str | None = None, overrides: dict | None = None, *,
+           allow_uncertified: bool = False) -> dict:
     if overrides:
         src = "".join(f".equ {fw.stem}.{k}, {v}\n" for k, v in overrides.items())
         image = assemble(src + f'.include "{fw.name}"\n', base_dir=fw.parent, name=fw.name)
     else:
         image = assemble_file(fw)
+    certs = certify(image)
+    if not allow_uncertified and (not certs or any(c.status != "CHECKED" for c in certs)):
+        detail = "; ".join(str(c) for c in certs if c.status != "CHECKED") or "no enabled context"
+        raise ValueError(f"{fw.name}: expected CHECKED for every enabled context ({detail})")
     used = [i for i, w in enumerate(image.words) if w]
     # a paged image (one that spans, 3.1) keeps its page layout, 256 words a page
     paged = len(image.words) > 256
@@ -315,10 +321,10 @@ def bundle(fw: Path, name: str | None = None, overrides: dict | None = None) -> 
                # before (bringup.py sends 0 for a field the bundle leaves out)
                + ([image.ctx_page_packed, image.ctx_span_mask] if paged else []),
         "expect": predict(image) if fw.name not in NO_PREDICT else no_prediction(image),
-        # the certified lower bound on min_lead; None when escert gives no finite one (no
-        # event, or a status other than CHECKED, which bringup.py reports by itself)
+        # The lower bound on min_lead. A context without events can have no finite
+        # bound, as can an uncertified context in a diagnostic bundle.
         "cert": [[c.ctx, c.status, int(c.min_lead) if math.isfinite(c.min_lead) else None]
-                 for c in certify(image)],
+                 for c in certs],
     }
     e = out["expect"]
     if e["kind"] == "halt":                     # read by escapement_demo.py

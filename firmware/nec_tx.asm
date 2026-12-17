@@ -27,16 +27,19 @@
 ; its slot); after each one the chip PUSHes 1. All timings derive from CLK_KHZ, so
 ; the frame can be played at another clock (the co-simulation runs it at 2.5 MHz).
 ;
-; Limits: the carrier is quantised to whole ticks (37.99 kHz at 25 MHz); escert proves
-; CLK_KHZ from 2500 to 80000 (at 1.25 MHz the 33-tick carrier runs without a fault but is
-; beyond the checker's precision). Every space longer than a carrier period drains the
-; FIFO first, so no deadline is queued more than 2^16 ticks past the one before it. The
-; host must drain the acks (two-word mailbox), or the transmitter waits. SB-Projects
-; gives 110 ms for the repeat period; Vishay's 108 ms is used here.
+; Limits: the carrier is quantised to whole ticks (37.99 kHz at 25 MHz). escert proves
+; CLK_KHZ from 741 up to 155346, the last clock at which the 108 ms slot wait fits an
+; ADDT's 24 bits (the assembler refuses above it). From 400 to 740 kHz it finds a deadline
+; that may be queued with no lead (POSSIBLE), so the assert below refuses those builds.
+; Every space longer than a carrier period drains the FIFO first, so no deadline is
+; queued more than 2^16 ticks past the one before it. The host must drain the acks
+; (two-word mailbox), or the transmitter waits. SB-Projects gives 110 ms for the repeat
+; period; Vishay's 108 ms is used here.
 
 .default CTX, 0
 .default PIN, 0
 .default CLK_KHZ, 25000                     ; core clock in kHz
+.assert CLK_KHZ >= 741, a clock of 741 kHz or more: below it escert cannot certify the carrier's timing (POSSIBLE from 400 to 740 kHz)
 .equ IR, 1 << PIN
 
 .equ PERIOD, (CLK_KHZ * 10 + 190) // 380    ; carrier period, ticks (38 kHz)

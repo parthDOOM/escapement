@@ -11,6 +11,7 @@ constants:
   BREAK: CLK_KHZ * 100 // 1000                      # 100 us (92 us min)
   MAB: (CLK_KHZ * 12 + 999) // 1000                 # 12 us min, rounded up
 asserts:
+  - "CLK_KHZ >= 2942, a clock of 2942 kHz or more for a CHECKED certificate"
   - "BIT * 1000000 >= 3920 * CLK_KHZ, a bit of 3.92 us or more (E1.11-2024 Table 6)"
   - "BIT * 1000000 <= 4080 * CLK_KHZ, a bit of 4.08 us or less (E1.11-2024 Table 6)"
 symbols:

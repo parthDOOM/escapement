@@ -10,7 +10,7 @@
 ;
 ; While a frame is open the lines are polled every 44 ticks (11 instructions), against a pulse
 ; of at least 20 us (500 ticks at 25 MHz, 80 at 4 MHz). A pulse on both lines at once reads
-; as a 0. More than 127 pulses wrap the count ([7] is set by then).
+; as a 0. The count stops at 127; [7] is set from the 65th bit, whatever its value.
 
 .default CTX, 0
 .default D0_PIN, 0
@@ -49,12 +49,7 @@ got1:
 bit:                         ; r0 = the bit: shift it into the 64-bit number
     MOVI  r3, 0
     LDT   r3, r3, HI
-    SHL   r3, 1
-    JNC   b1
-    TSTI  r2, 0x80           ; a bit fell off the top: more than 64 bits
-    JNZ   b1
-    ADDI  r2, 0x80
-b1:
+    SHL   r3, 1              ; past 64 bits the oldest falls off the top
     SHL   r1, 1
     JNC   b2
     ADDI  r3, 1              ; the low word's top bit into the high word
@@ -62,7 +57,17 @@ b2:
     OR    r1, r0
     MOVI  r0, 0
     STT   r3, r0, HI
+    TSTI  r2, 0x40           ; 64 bits or more before this one: more than 64 bits
+    JZ    b3
+    MOVI  r0, 0x80
+    OR    r2, r0
+b3:
+    MOVI  r0, 0x7F
+    AND   r0, r2
+    CMPI  r0, 0x7F
+    JZ    b4                 ; the count stops at 127, below the flags
     ADDI  r2, 1
+b4:
     RDTIME r0                ; the frame ends END after this pulse unless another starts
     MOVI  r3, END & 0xFFFF
     MOVHI r3, END >> 16

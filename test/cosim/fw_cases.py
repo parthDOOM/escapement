@@ -1591,7 +1591,7 @@ FIRMWARE_CASES = {
     "rc5_tx": ("rc5_tx.asm", 60000, _ir_case("Rc5Receiver", 2000, 0b11 << 12 | 0x05 << 6 | 0x0C,
                                               lambda f: f["start"] << 12 | f["toggle"] << 11
                                               | f["address"] << 6 | f["command"])),
-    # RC-6 at 8 MHz: escert proves rc6_tx from 8 MHz up (2 MHz would run unproven)
+    # RC-6 at 8 MHz (escert proves rc6_tx at every clock from 1,242 kHz up)
     "rc6_tx": ("rc6_tx.asm", 215000, _ir_case("Rc6Receiver", 8000, 0b1000 | 1 << 4 | 0xA5 << 13 | 0x0C << 5,
                                                lambda f: 0b1000 | f["mode"] | f["toggle"] << 4
                                                | f["address"] << 13 | f["command"] << 5)),

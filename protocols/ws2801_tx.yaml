@@ -13,6 +13,8 @@ constants:
   H: CLK_KHZ // 1000                         # half a 500 kHz clock period
   Q: CLK_KHZ // 2000                         # the data set this long before the rising edge
   TLATCH: CLK_KHZ * 600 // 1000              # 600 us low
+asserts:
+  - "H >= 15, a half period of 15 ticks or more: below it the program falls behind its edges (escert certifies it from H = 15)"
 symbols:
   bit:   [[{DI: data}, Q], [{CI: 1}, H], [{CI: 0}, H - Q]]
   latch: [[{CI: 0}, TLATCH]]

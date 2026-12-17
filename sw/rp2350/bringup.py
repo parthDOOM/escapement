@@ -879,11 +879,15 @@ class Bringup:
     def run_bundle(self, b):
         io, host, link = self.io, self.host, self.link
         e = b["expect"]
+        name = "%-22s %-6s" % (b["name"], e["kind"])
+        try:
+            require_bundle_certificate(b)
+        except Fail as x:
+            return False, name + " CERTIFICATE REQUIRED", str(x)
         words = list(b["words"]) + [0] * (256 - len(b["words"]))
         tape = [0] * 256
         for a, w in b["tape"].items():
             tape[int(a)] = w
-        name = "%-22s %-6s" % (b["name"], e["kind"])
         try:
             self.load(words, b["cfg"], tape)
         except Fail as x:
@@ -990,11 +994,7 @@ class Bringup:
         line = "%s %s  %s%s%s" % (name, tag, note, result, leads)
         if ok:
             return True, line, ""
-        if cert_bad and all("certificate" in x for x in cert_bad):
-            diag = ("%s: escert proved no bound for this program, so a run cannot be judged "
-                    "against one (its state was compared and %s)."
-                    % ("; ".join(cert_bad), "differs: " + "; ".join(diffs) if diffs else "matches"))
-        elif cert_bad:
+        if cert_bad:
             diag = ("%s. escert proved this bound for every input, so the chip measured a "
                     "lead the certificate excludes: a bug in escert or in the chip's "
                     "admission path. Report it with the firmware name." % "; ".join(cert_bad))
@@ -1066,6 +1066,7 @@ class Bringup:
             b = load_bundle(self.bundles + "/" + fn)
             if "uart" not in b:
                 continue
+            require_bundle_certificate(b)
             found += 1
             u = b["uart"]
             words = list(b["words"]) + [0] * (256 - len(b["words"]))
@@ -1185,6 +1186,23 @@ def _fault(w):
 def load_bundle(path):
     with open(path) as f:
         return json.load(f)
+
+
+def require_bundle_certificate(bundle):
+    """Require one CHECKED record for each context the bundle enables."""
+    enabled = {k for k in range(4) if bundle["cfg"][0] & (1 << k)}
+    seen = set()
+    for record in bundle.get("cert") or ():
+        if not isinstance(record, (list, tuple)) or len(record) != 3:
+            raise Fail("invalid certificate record")
+        k, status, _ = record
+        if type(k) is not int or k not in enabled or k in seen:
+            raise Fail("unexpected certificate for context %r" % k)
+        if status != "CHECKED":
+            raise Fail("ctx %d certificate %s; expected CHECKED" % (k, status))
+        seen.add(k)
+    if not enabled or seen != enabled:
+        raise Fail("expected a CHECKED certificate for every enabled context")
 
 
 class FoldFile:

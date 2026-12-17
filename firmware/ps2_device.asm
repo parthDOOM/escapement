@@ -27,6 +27,9 @@
 .equ CLKM, 1 << CLK_PIN
 .equ DATM, 1 << DATA_PIN
 .default CLK_KHZ, 25000
+.assert CLK_KHZ >= 1738, a clock of 1738 kHz or more for a CHECKED certificate
+.assert (CLK_KHZ < 1750) | (CLK_KHZ > 1762), clock excluded by the timing certificate
+.assert (CLK_KHZ < 1800) | (CLK_KHZ > 1812), clock excluded by the timing certificate
 .equ HALFB, 20 * CLK_KHZ // 1000 ; 20 us
 .equ LOWB, 40 * CLK_KHZ // 1000  ; 40 us
 .equ BITT, 80 * CLK_KHZ // 1000  ; 80 us

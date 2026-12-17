@@ -9,6 +9,7 @@
 .equ PERIOD, (CLK_KHZ * 10 + 180) // 360
 .equ HALF, 32 * PERIOD
 .equ GAP, CLK_KHZ * 89
+.assert CLK_KHZ >= 738, a clock of 738 kHz or more for a CHECKED certificate
 .equ C_PERIOD, PERIOD
 .equ C_HIGH, (PERIOD + 1) // 3
 .default PIN_IR, 0

@@ -26,6 +26,7 @@ REPO = Path(__file__).resolve().parents[2]
 FW = REPO / "firmware"
 sys.path.insert(0, str(REPO / "test" / "cosim"))
 from progen import gen_program, make_board  # noqa: E402
+from fault_log import FaultLog  # noqa: E402
 
 ADMIT = 3
 TPB = 25e6 / 115200
@@ -142,13 +143,43 @@ def test_clock_parameterised_firmware_certifies_at_33_to_50_mhz(fw, khz):
 # The lowest clock each program's own .assert admits (kHz). escert must certify there, and
 # 1 kHz less must not assemble: a guard looser than escert once let ws2812 build at 22.2
 # to 23.8 MHz, where escert finds a possible late edge (PER >= 28 checked only the bit
-# loop, not the work between LEDs).
+# loop, not the work between LEDs). The clock floors (3.4.1, from the clock-floors branch)
+# added the guards of dshot_tx, ws2801_tx, can_tx_lu, modbus_full, can_rx, jtag_idcode, uart_tx,
+# lin_tx and lin_resp (the last three at the floors docs/04 already gave, 2,247, 653 and 1,335 kHz):
+# each built where escert finds a possible late edge, dshot_tx at 4 to 18 MHz and can_tx_lu
+# at 8 to 22 MHz among them. Each guard is on the tick count escert's floor falls on.
+# nec_tx's (the review, F046) is on CLK_KHZ itself: POSSIBLE from 400 to 740 kHz. rc6_tx's
+# (on its carrier period) and oregon_tx's (on its half bit) came with the review's F065: both
+# built and were POSSIBLE just below, at 1,241 and 19 kHz.
 FLOOR_ASSERTS = {"i2c_ctrl": 23000, "ws2812": 22052, "servo": 1346, "swd_idcode": 20313,
                  "sbus_rx": 3950, "ws2812_lu": 20000, "qi_rx": 205, "spi_flash": 17001,
                  "max7219": 15001, "stepper": 5000, "nrf24_tx": 17001,
                  "morse": 1279, "uart_rx": 3399, "swim_host": 33000,
                  "can_tx": 8750, "spi_ctrl": 19001, "combo_two_banks": 19001,
-                 "ws2812_gen": 22052}
+                 "ws2812_gen": 22052, "dshot_tx": 18200, "ws2801_tx": 15000,
+                 "can_tx_lu": 22000, "modbus_full": 1988, "can_rx": 3000,
+                 "jtag_idcode": 16251, "uart_tx": 2247, "lin_tx": 653, "lin_resp": 1335,
+                 "nec_tx": 741, "rc6_tx": 1242, "oregon_tx": 20,
+                 "cec": 152, "dcc_tx": 268, "dmx512_tx": 2942, "j1850_vpw": 360,
+                 "jvc_tx": 741, "nec_tx_gen": 741, "onewire": 867, "panasonic_tx": 722,
+                 "ps2_device": 1738, "rc5_tx": 738, "samsung_tx": 741, "sent_tx": 1667,
+                 "sharp_tx": 703, "sirc_tx": 780}
+# The highest rate each program's .assert admits at 25 MHz: escert must certify there, and
+# one more must not assemble (each guard is on ticks, so a rate parameter reaches it too).
+RATE_ASSERTS = {("can_tx", "BAUD"): 714285, ("can_tx_lu", "KBPS"): 1136,
+                ("can_rx", "KBPS"): 2083, ("jtag_idcode", "TCK_KHZ"): 961,
+                ("spi_ctrl", "SCK_KHZ"): 657, ("modbus_full", "BAUD"): 241545,
+                ("uart_tx", "BAUD"): 1221001, ("lin_tx", "BAUD"): 20000,
+                ("lin_resp", "BAUD"): 359712}
+
+
+@pytest.mark.parametrize("fw, param, top", [(f, p, v) for (f, p), v in sorted(RATE_ASSERTS.items())])
+def test_rate_assert_is_no_looser_than_escert(fw, param, top):
+    src = f'.equ {fw}.{param}, {{}}\n.include "{fw}.asm"\n'
+    certs = certify(assemble(src.format(top), base_dir=FW))
+    assert certs and all(c.status == "CHECKED" for c in certs), [str(c) for c in certs]
+    with pytest.raises(AsmError, match="assertion failed"):
+        assemble(src.format(top + 1), base_dir=FW)
 
 
 @pytest.mark.parametrize("fw, khz", sorted(FLOOR_ASSERTS.items()))
@@ -158,6 +189,16 @@ def test_clock_floor_assert_is_no_looser_than_escert(fw, khz):
     assert certs and all(c.status == "CHECKED" for c in certs), [str(c) for c in certs]
     with pytest.raises(AsmError, match="assertion failed"):
         assemble(src.format(khz - 1), base_dir=FW)
+
+
+@pytest.mark.parametrize("lo, hi", [(1750, 1762), (1800, 1812)])
+def test_ps2_device_refuses_the_low_clock_gaps(lo, hi):
+    src = '.equ ps2_device.CLK_KHZ, {}\n.include "ps2_device.asm"\n'
+    for khz in (lo, hi):
+        with pytest.raises(AsmError, match="clock excluded by the timing certificate"):
+            assemble(src.format(khz), base_dir=FW)
+    for khz in (lo - 1, hi + 1):
+        assert [c.status for c in certify(assemble(src.format(khz), base_dir=FW))] == ["CHECKED"]
 
 
 def test_i2c_ctrl_standard_mode_floor_assert_is_no_looser_than_escert():
@@ -235,7 +276,7 @@ def test_historic_jtag_reanchor_bug_is_refuted():
 
 
 @pytest.mark.parametrize("src,kind", [
-    (".entry 0, s\n.own 0, 0\ns: ADDT 5\n EMIT 1, 1, 1\n HALT\n", "PAST"),          # lead 2? no: 5-7
+    (".entry 0, s\n.own 0, 0\ns: ADDT 5\n EMIT 1, 1, 1\n HALT\n", "PAST"),          # deadline 5, EMIT commits at 7
     (".entry 0, s\n.own 0, 0\ns: ADDT 40\n EMIT 1, 1, 1\n EMIT 1, 0, 1\n HALT\n", "ORDER"),
     (".entry 0, s\ns: ADDT 40\n EXPECT 1, 1, HOLD, 20\n ADDT 10\n EXPECT 1, 1, HOLD, 5\n HALT\n",
      "OVERLAP"),
@@ -492,6 +533,18 @@ def test_random_frame_loops_checked_implies_no_admit_fault(monkeypatch):
     assert proved["default"] > LOOP_SEEDS // 4 and proved["small"] > LOOP_SEEDS // 6, proved
 
 
+def test_fault_log_sees_an_admit_fault_after_another_contexts_fault():
+    """The random soundness tests read every fault (FaultLog), not the first-fault record:
+    here context 1 faults ILLEGAL at once and context 0's late EMIT faults ADMIT after it,
+    which m.ff does not show (until 3.4.1 the tests read m.ff alone)."""
+    src = (".own 0, 0\n.entry 0, a\n.entry 1, b\na:  ADDT  400\n    WAITT\n    RDTIME r0\n"
+           "    SETT  r0\n    EMIT  1, 1, 1\n    HALT\nb:  .word 0\n")
+    m = FaultLog(assemble(src), record=False)
+    m.run(2000, stop_when_idle=False)
+    assert m.ff.valid and m.ff.ctx == 1 and m.ff.cause != ADMIT
+    assert [f[:2] for f in m.admit_faults(0)] == [(0, ADMIT)]
+
+
 SEEDS = int(os.environ.get("ESCERT_SEEDS", "300"))
 
 
@@ -506,12 +559,11 @@ def test_random_programs_checked_implies_no_admit_fault():
         if not certs:
             continue
         checked += 1
-        m = Machine(image, board=make_board(seed))
+        m = FaultLog(image, board=make_board(seed))    # every fault, not only the first
         m.run(4000)
         for c in certs:
             proved_contexts += 1
-            f = m.ff
-            assert not (f.valid and f.ctx == c.ctx and f.cause == ADMIT), (seed, str(c))
+            assert not m.admit_faults(c.ctx), (seed, str(c), m.admit_faults(c.ctx))
             # telemetry is only comparable while the context really admitted events
             if m.ctx[c.ctx].min_lead != 0xFFFF:
                 assert m.ctx[c.ctx].min_lead >= c.min_lead, (seed, str(c), m.ctx[c.ctx].min_lead)
@@ -647,7 +699,6 @@ def test_config_and_crc_jobs_are_timed_exactly():
     assert m.ff.subcode == 3                                    # PAST: the bound is tight
 
 
-
 def test_a_crc_job_of_input_dependent_length_is_bounded():
     """A CRC job whose length comes from an input (operand known down to bits 31:16, by
     MOVHI) takes up to 255 ticks: an EMIT timed from before it must leave room for that.
@@ -748,16 +799,16 @@ def lu_random_run(direct):
     for seed in range(1, LU_SEEDS + 1):
         image = assemble(lu_program(seed, direct))
         c = certify(image)[0]
-        m = Machine(image, board=lu_board(seed))
+        m = FaultLog(image, board=lu_board(seed))     # every fault, not only the first
         m.run(8000, stop_when_idle=False)
-        f = m.ff
-        if f.valid and f.ctx == 0 and f.cause == ADMIT and f.subcode == 2:
+        mine = m.admit_faults(0)
+        if any(sub == 2 for _, _, sub, _ in mine):
             owner += 1                               # (an OWNER fault escert must flag)
-            assert any(x.kind == "OWNER" for x in c.findings), (seed, str(c), f.pc)
+            assert any(x.kind == "OWNER" for x in c.findings), (seed, str(c), mine)
         if c.status != "CHECKED" or not c.events:
             continue
         proved += 1
-        assert not (f.valid and f.ctx == 0 and f.cause == ADMIT), (seed, str(c), f.subcode, f.pc)
+        assert not mine, (seed, str(c), mine)
         if m.ctx[0].min_lead != 0xFFFF:
             timed += 1
             assert m.ctx[0].min_lead >= c.min_lead, (seed, str(c), m.ctx[0].min_lead)
@@ -1043,12 +1094,11 @@ def test_pair_random_programs_checked_implies_no_admit_fault():
         certs = [c for c in certify(image) if c.status == "CHECKED" and c.events]
         if not certs or not any(image.ctx_pair):
             continue
-        m = Machine(image, board=make_board(seed))
+        m = FaultLog(image, board=make_board(seed))    # every fault, not only the first
         m.run(4000)
         for c in certs:
             proved_contexts += image.ctx_pair[c.ctx]
-            f = m.ff
-            assert not (f.valid and f.ctx == c.ctx and f.cause == ADMIT), (seed, str(c))
+            assert not m.admit_faults(c.ctx), (seed, str(c), m.admit_faults(c.ctx))
             if m.ctx[c.ctx].min_lead != 0xFFFF:
                 assert m.ctx[c.ctx].min_lead >= c.min_lead, (seed, str(c), m.ctx[c.ctx].min_lead)
     assert proved_contexts > 20, proved_contexts
@@ -1087,7 +1137,19 @@ def test_an_unbounded_time_difference_as_a_line_operand_is_unknown():
            ".entry 0, main\nmain:\n    MOVI  r2, 0x10\n    MOVHI r2, 0x3000\n    LINE  r2\n"
            "    RDTIME r0\n    POP   r3\n    RDTIME r1\n    SUB   r1, r0\n    LINE  r1\n    HALT\n")
     [c] = certify(assemble(src))
-    assert c.status == "POSSIBLE" and c.findings[0].kind == "TAPE", str(c)
+    kinds = [f.kind for f in c.findings]
+    assert c.status == "POSSIBLE" and kinds[0] == "LINE" and "TAPE" in kinds, str(c)
+
+
+def test_a_line_operation_not_known_is_flagged_as_such():
+    """A LINE whose operation the host gives may be an illegal one, OFF or a CONFIG: escert
+    says so at the LINE (3.4.1), not only through the TAPE check that every word may be a
+    receive buffer. The ISS faults ILLEGAL on operation 15."""
+    src = (f".tape 0x10, {', '.join(hex(w) for w in _line_block())}\n.own 0, 0\n"
+           ".entry 0, main\nmain:\n    MOVI  r2, 0x10\n    MOVHI r2, 0x3000\n    LINE  r2\n"
+           "    ADDT  0xFFFFFF\n    GETL  r1\n    POP   r2\n    LINE  r2\n    HALT\n")
+    [c] = certify(assemble(src))
+    assert c.status == "POSSIBLE" and any(f.kind == "LINE" and f.pc == 6 for f in c.findings), str(c)
 
 
 def test_a_receive_of_unknown_buffer_covers_early_constant_blocks():
@@ -1101,6 +1163,23 @@ def test_a_receive_of_unknown_buffer_covers_early_constant_blocks():
            "    STT   r0, r3, 0\n    HALT\n")
     [c] = certify(assemble(src))
     assert c.status == "POSSIBLE" and any(f.kind == "TAPE" for f in c.findings), str(c)
+
+
+def test_emitx_shifts_sh_for_the_tape_values():
+    """EMITX shifts sh on COMPLETE (sec. 7.6), so a value stored with STSH after it is the
+    shifted one: the tape values must hold what the ISS stores, and the word is not constant
+    (until 3.4.1 they had no EMITX case and called word 0x10 constant 5)."""
+    from escert import const_tape, tape_values
+    for d, stored in (("LSB", 2), ("MSB", 10)):
+        src = (".tape 0x10, 5\n.own 0, 0\n.entry 0, s\ns:  MOVI  r0, 5\n    LDSH  r0\n"
+               f"    ADDT  100\n    EMITX 0x01, {d}, 0x01\n    STSH  r1\n    STT   r1, r2, 0x10\n"
+               "    HALT\n")
+        image = assemble(src)
+        m = Machine(image, record=False)
+        m.run(2000, stop_when_idle=False)
+        assert m.tape[0x10] == stored
+        T, _ = tape_values(image)
+        assert any(a <= stored <= b for a, b in T[0x10]) and 0x10 not in const_tape(image), T[0x10]
 
 
 def test_z_after_rxready_then_getm_is_getm_s():

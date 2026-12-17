@@ -39,7 +39,8 @@ Generators (each seed keeps its program; see escdiff_gen.py for the new ones):
     fwcase  the co-simulation firmware cases with their bus models (fw_cases.py)
 
 Statuses: CHECKED; REFUTED (the context faulted in its own run, or escert.witness found
-a fault); NOT_PROVEN (POSSIBLE, no fault found); ERROR (escert crashed). --escert DIR
+a fault); NOT_PROVEN (POSSIBLE, no fault found); ERROR (escert crashed). The exit status is 1
+on any bound violation and on any ERROR (an escert crash, an ISS assertion, a build failure). --escert DIR
 puts DIR first on the path, so DIR/escert is the checker under test (a scratch copy with
 a prototype change). One JSON line per program goes to --out; the summary goes to stdout.
 """
@@ -603,7 +604,11 @@ def main() -> int:
     print(summary(recs))
     print(f"\n{len(jobs)} jobs in {time.time() - t0:.0f} s on {args.jobs} processes")
     bad = any(c.get("violations") for r in recs for c in r.get("ctxs", []))
-    return 1 if bad else 0
+    # an escert crash, an ISS assertion or a build error is a finding too, not a pass
+    errs = sum(1 for r in recs if "error" in r or "escert_error" in r or r.get("iss_error"))
+    skips = sum(1 for r in recs if r.get("skip"))
+    print(f"{errs} programs with an error; {skips} seeds made no program (too long, or no context to pair)")
+    return 1 if bad or errs else 0
 
 
 if __name__ == "__main__":

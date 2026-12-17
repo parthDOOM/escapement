@@ -9,6 +9,7 @@
 .default CLK_KHZ, 25000                ; core clock in kHz
 .equ H1, (CLK_KHZ * 58 + 500) // 1000
 .equ H0, (CLK_KHZ * 100 + 500) // 1000
+.assert CLK_KHZ >= 268, a clock of 268 kHz or more for a CHECKED certificate
 .assert H1 * 1000 >= 55 * CLK_KHZ, a 1 half bit of 55 us or more (S-9.1 Table 2.1 t1)
 .assert H1 * 1000 <= 61 * CLK_KHZ, a 1 half bit of 61 us or less (S-9.1 Table 2.1 t1)
 .assert H0 * 1000 >= 95 * CLK_KHZ, a 0 half bit of 95 us or more (S-9.1 Table 2.1 t0)

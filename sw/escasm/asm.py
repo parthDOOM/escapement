@@ -9,7 +9,8 @@ Syntax (one statement per line; `;` or `#` starts a comment):
                                 file including this one, or an earlier .equ, can preset)
     .assert expr[, message]     assembly fails unless expr is non-zero
     .include "file.asm"         a module, with its own names (see `assemble`)
-    .org expr                   set the current word address
+    .org expr                   set the current word address; expr may use only names
+                                defined above it (labels keep their first-pass address)
     .word expr                  emit a raw 32-bit word
     .tape addr, w0, w1, ...     initial tape words from addr (host-loaded with WRITE_TAPE)
     .tapeb addr, b0, b1, ...    initial tape bytes from addr, packed little-endian
@@ -303,7 +304,12 @@ def _eval(expr: str, symbols: dict[str, int], line: int, allow_undefined: bool) 
                 env[name] = 0
             else:
                 raise AsmError(f"{line}: undefined symbol '{name}'")
-    return int(eval(compile(tree, "<expr>", "eval"), {"__builtins__": {}}, env))
+    try:
+        return int(eval(compile(tree, "<expr>", "eval"), {"__builtins__": {}}, env))
+    except (ZeroDivisionError, ValueError) as e:      # / 0, % 0, a negative shift count
+        if allow_undefined:        # a pass before the last, where a name defined further
+            return 0               # down reads 0: the last pass decides
+        raise AsmError(f"{line}: {e} in '{expr.strip()}'") from None
 
 
 def _split_operands(text: str) -> list[str]:
@@ -453,6 +459,10 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                 defined.add(q)
                 if not final:
                     symbols[q] = pc
+                elif symbols[q] != pc:      # the final pass encodes with the first's labels
+                    raise AsmError(f"{where}: label '{head}' is at {pc}, but was at "
+                                   f"{symbols[q]} in the first pass (.org may use only "
+                                   f"names defined above it)")
                 continue
             ops = _split_operands(rest)
             directive = head.lower()
@@ -510,6 +520,8 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                     raise AsmError(f"{where}: assertion failed: {msg}")
             elif directive == ".org":
                 pc = ev(ops[0])
+                if final and pc < 0:
+                    raise AsmError(f"{where}: .org {pc}: word addresses start at 0")
             elif directive == ".word":
                 if final:
                     words[pc] = ev(ops[0]) & 0xFFFFFFFF

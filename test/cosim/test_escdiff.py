@@ -9,6 +9,10 @@ the RTL too. The ISA checker runs on every commit (ISA=yes, the default).
 ESCDIFF_KEYS is a JSON list of [gen, key, vals] (vals: the slack values of an rxr/wtp
 program, or null), as escert_diff.py writes them. Generators: ci, cipair, lu, lub, corner,
 rxr, rxrt, wtp, wtpt, fw (the bus-model cases, fwcase, run in test_cosim.py already).
+
+Under Icarus a failed check of the ISA checker is printed and the test still passes
+(isa_fail.py), so search the output: `make ... 2>&1 | tee escdiff.log`, then
+`python3 -c "import sys, isa_fail; sys.exit(bool(isa_fail.failures(open('escdiff.log').read())))"`.
 """
 
 from __future__ import annotations
@@ -30,10 +34,12 @@ from test_cosim import compare, run_rtl
 async def test_escdiff_cases(dut):
     cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
     keys = json.loads(Path(os.environ["ESCDIFF_KEYS"]).read_text())
+    assert keys, "ESCDIFF_KEYS lists no program"
     out_dir = Path(os.environ.get("COSIM_OUT", "cosim_failures"))
     failures, commits, cycles = [], 0, 0
     for gen, key, vals in keys:
         c = ed.build(gen, key, vals)
+        assert c is not None, f"{gen} {key} makes no program"
         name = f"{gen}{key}"
         base = c["board"] or default_board
         host_i = c["host"]() if c["host"] else None

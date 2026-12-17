@@ -14,6 +14,7 @@
 .equ BIT0, 32 * PERIOD
 .equ BIT1, 64 * PERIOD
 .equ GAP, CLK_KHZ * 74
+.assert CLK_KHZ >= 722, a clock of 722 kHz or more for a CHECKED certificate
 .equ C_PERIOD, PERIOD
 .equ C_HIGH, (PERIOD + 1) // 3
 .default PIN_IR, 0

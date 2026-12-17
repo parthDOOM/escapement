@@ -27,6 +27,7 @@
 .default CTX, 0
 .default PIN, 0
 .default CLK_KHZ, 25000
+.assert CLK_KHZ >= 360, a clock of 360 kHz or more for a CHECKED certificate
 .equ TX, 1 << PIN
 .equ T_SHORT, CLK_KHZ * 64 // 1000          ; 64 us
 .equ T_LONG, CLK_KHZ * 128 // 1000          ; 128 us

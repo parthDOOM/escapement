@@ -20,6 +20,7 @@
 .equ DELIM, (CLK_KHZ * 1000 + BAUD - 1) // BAUD        ; at least one nominal bit time
 .assert BAUD >= 1000, "LIN runs at 1 to 20 kbit/s (LIN 2.2A 6.3)"
 .assert BAUD <= 20000, "LIN runs at 1 to 20 kbit/s (LIN 2.2A 6.3)"
+.assert BIT0 >= 34, "a bit of 34 ticks or more: below it the frame loop falls behind its edges (escert certifies it from BIT0 = 34)"
 .equ TX, 1 << PIN
 .equ BUF, TB                                ; PID, data 1..8, checksum
 .equ SCR, TB + 12                           ; count; first byte the checksum covers

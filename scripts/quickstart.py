@@ -120,7 +120,10 @@ def main() -> int:
         ok = ok and [int(g, 16) for g in got if g] == rx.bytes
 
     step(5, "Ask for the impossible: a bit 5 ticks long")
-    bad = assemble(f".equ uart_tx.BAUD, {CLK_HZ // 5}\n.include \"uart_tx.asm\"\n",
+    # The assembler refuses this build (uart_tx asserts a bit of 20 ticks or more);
+    # ALLOW_LATE switches that guard off, to show that the chip refuses it too.
+    bad = assemble(f".equ uart_tx.BAUD, {CLK_HZ // 5}\n.equ uart_tx.ALLOW_LATE, 1\n"
+                   '.include "uart_tx.asm"\n',
                    base_dir=FW, name="uart_tx.asm")
     (c5,) = certify(bad, witness_trials=4)
     f = c5.findings[0]

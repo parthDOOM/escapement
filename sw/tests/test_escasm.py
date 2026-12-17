@@ -123,6 +123,26 @@ def test_if_overrides_a_module_default(tmp_path):
     assert assemble_file(tmp_path / "main.asm").words[0] == 0x0300000F
 
 
+def test_a_name_defined_further_down_may_divide_or_shift():
+    """The pass before the last reads a name defined further down as 0; a division or a
+    shift by it then waits for the last pass instead of stopping the assembly (3.4.1)."""
+    assert assemble(".equ B, 100 // A\n.equ A, 5\nADDT B\n").words[0] == assemble("ADDT 20\n").words[0]
+    assert assemble(".equ B, 1 << (A - 3)\n.equ A, 5\nADDT B\n").words[0] == assemble("ADDT 4\n").words[0]
+    img = assemble("m: ADDT 100 // (e - m)\n    NOP\ne:  HALT\n")
+    assert img.words[0] == assemble("ADDT 50\n").words[0]
+
+
+@pytest.mark.parametrize("src, msg", [
+    (".equ A, 0\nIRQ 100 // A\n", r"2: integer division or modulo by zero in '100 // A'"),
+    ("IRQ 7 % 0\n", "modulo by zero"),
+    (".equ A, 0 - 1\nIRQ 1 << A\n", "negative shift count"),
+    (".assert 1 // 0, never\n", "division or modulo by zero"),
+])
+def test_an_arithmetic_error_is_an_asm_error_with_its_line(src, msg):
+    with pytest.raises(AsmError, match=msg):
+        assemble(src)
+
+
 @pytest.mark.parametrize("src, msg", [
     (".if 1\nNOP\n", ".if without .endif"),
     ("NOP\n.endif\n", ".endif without .if"),
@@ -134,6 +154,18 @@ def test_if_overrides_a_module_default(tmp_path):
 def test_if_errors(src, msg):
     with pytest.raises(AsmError, match=msg):
         assemble(src)
+
+
+def test_org_from_names_above_and_refused_from_names_below():
+    """Labels get their addresses in the first pass, where a name defined further down reads
+    0. An .org from such a name put the code elsewhere in the last pass, so every label,
+    entry and branch pointed at the first pass's address (until 3.4.1, silently): refused."""
+    img = assemble(".equ BASE, 16\n.entry 0, start\n.org BASE\nstart: NOP\n    JMP start\n")
+    assert img.entry_pcs[0] == img.symbols["start"] == 16 and img.words[17] == 0x18000010
+    with pytest.raises(AsmError, match="label 'start' is at 16, but was at 0 in the first pass"):
+        assemble(".entry 0, start\n.org BASE\nstart: NOP\n    JMP start\n.equ BASE, 16\n")
+    with pytest.raises(AsmError, match="word addresses start at 0"):
+        assemble(".org 0 - 1\nNOP\n")
 
 
 def test_default_takes_its_final_value_like_equ():
