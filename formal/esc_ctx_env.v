@@ -10,6 +10,9 @@
  *   - a push's w_lead16 is min(d - now, 0xFFFF) (v1.5: the core's B5).
  * Everything else (instruction stream, register writes, host strobes, pins, faults,
  * stop) is unconstrained. Together with P6 on the core this gives P2 on the chip.
+ * Live reload (v1.7) reaches the context as esc_core drives it (g_ctx): a context stop
+ * (cs_k) stops this context while the run and `now` go on, and a restart (rs_k) starts it
+ * during a run, with `now` going on and any frame base. Both strobes are free.
  * SPDX-License-Identifier: Apache-2.0
  */
 `default_nettype none
@@ -19,6 +22,8 @@ module esc_ctx_env (
     input wire        start,
     input wire [31:0] f_start_tmr,     // v1.7 (S3): tmr after a start, free (0 or a frame base)
     input wire        stop,
+    input wire        restart,         // v1.7: a CTX_START landing at this edge
+    input wire        ctx_stop,        // v1.7: a CTX_STOP of this context
     input wire [7:0]  sync,
     input wire        cfg_enable,
     input wire [7:0]  cfg_entry_pc,
@@ -60,9 +65,13 @@ module esc_ctx_env (
   wire [2:0]  cnt, cnt_after;
   wire [31:0] tail_dl;
   wire        late;
+  // as esc_core.v drives them: a restart only during a run, never at a start or stop
+  // edge; a context stop loses to a start, a stop and a restart at the same edge
+  wire        rs = restart & run & ~start & ~stop;
+  wire        cs = ctx_stop & ~start & ~stop & ~rs;
 
   esc_ctx u (
-      .clk(clk), .rst_n(rst_n), .start_i(start), .stop_i(stop & ~start), .run(run), .start_tmr(f_start_tmr),
+      .clk(clk), .rst_n(rst_n), .start_i(start | rs), .stop_i((stop & ~start) | cs), .run(run), .start_tmr(f_start_tmr),
       .now(now), .now_n(now + 32'd1), .sync(sync), .cfg_enable(cfg_enable), .cfg_entry_pc(cfg_entry_pc),
       .cm_ok(cm_ok), .cm_waitfull(cm_waitfull), .fault(fault),
       .w_rd_we(w_rd_we), .w_rd_idx(w_rd_idx), .w_rd_data(w_rd_data), .w_z_we(w_z_we),
@@ -118,6 +127,17 @@ module esc_ctx_env (
   always @(*) if (rst_n) begin
     assert (!late);                                                    // P2 for this context
     if (!run) assert (st != 2'd1);       // lemma: stop turns RUNNING into HALTED
+  end
+
+  // ---- reachability of live reload (task cover): a context stop flushes a queue while the
+  // run goes on, and a restarted context queues, retires and pushes again
+  reg f_rs_seen = 1'b0;
+  always @(posedge clk) if (rs) f_rs_seen <= 1'b1;
+  always @(*) if (rst_n) begin
+    cover (cs && cnt != 3'd0);
+    cover (cs && st == 2'd1 && run);
+    cover (f_rs_seen && cnt == 3'd2 && run);
+    cover (f_rs_seen && cm_ok && w_push && cnt == 3'd1 && cnt_after == 3'd0);
   end
 endmodule
 `default_nettype wire

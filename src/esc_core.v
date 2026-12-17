@@ -20,17 +20,18 @@
  * mode (sec. 3), live reload of single contexts, program pages, and the tripwire bank of
  * proved invariants.
  *
- * Pipeline (each stage holds a different context, so no same-context hazards):
- *   F  cycle t   : imem_addr = {page, PC} of ctx (now mod 4) (combinational); slot valid if the
- *                  context is RUNNING during t. SRAM samples the address at E_t.
+ * Pipeline (the unpaired schedule puts a different context in each stage):
+ *   F  cycle t   : select the owner of slot t mod 4. A RUNNING owner fetches its
+ *                  next word, except for the paired LDT interlock below. SRAM
+ *                  samples the page and fetch address at E_t when imem_re is set.
  *   D  cycle t+1 : imem_rdata valid; registered into p2_insn at E_(t+1).
  *   X  cycle t+2 : p2_insn -> p3_insn at E_(t+2); beside it the decode (d_op,
  *                  illegal) and the operands of the context committing next (opa, opb).
- *   C  cycle t+3 : the instruction is evaluated combinationally from the state
- *                  during cycle t+3 and commits at E_(t+3). The committing
- *                  context is (now + 1) mod 4 (= (t+3) - 3).
- * The PC of the committing context is unchanged since its fetch (only its own
- * commit writes it), so the commit stage reads it from the context state.
+ *   C  cycle t+3 : a valid instruction commits at E_(t+3) if the context is
+ *                  still RUNNING and no start or stop takes precedence. Its
+ *                  context owns the slot that fetched it.
+ * A paired fetch predicts the next PC. X compares that address with the context's
+ * current PC and prevents a mismatched instruction from committing.
  *
  * Observation: dbg_commit_* are registered at the commit edge (valid during
  * c+1); dbg_post_* are a mux over the committed context's registers indexed by
@@ -59,7 +60,7 @@ module esc_core #(
     // instruction memory
     output wire [9:0]   imem_addr,     // {page, PC}
     output wire         imem_re,       // D-29: this slot's fetch will be used (else no read)
-    output wire         imem_free,     // no fetch in this cycle (a host program write may go)
+    output wire         imem_free,     // stopped slot owner grants a live program write
     input  wire         imem_wr,       // v3.2: a program word is written during the run, this cycle
     input  wire [1:0]   imem_wpage,    //       ... into this page
     input  wire [31:0]  imem_rdata,
@@ -788,13 +789,17 @@ module esc_core #(
   wire [45:0]  f_lu_aux;               // ... the line unit's {crc, count} (esc_line f_aux)
 `endif
   wire [3:0] fault_k;
+  wire [3:0] cs_k;                     // k stops at this edge (live reload, below)
   genvar gk;
   generate
     for (gk = 0; gk < 4; gk = gk + 1) begin : g_sel
       assign cm_sel[gk]  = (cctx == gk[1:0]);
       assign lu_sel[gk]  = lu_selq[gk];                     // = lu_owned & (lu_owner == gk)
+      // 3.4.1: a context stop of the owner at the CONFIG's completing edge wins over its
+      // fault, as over the owner's commit (commit_valid): the unit ends as on that stop, and
+      // nothing is recorded (sec. 9)
       assign fault_k[gk] = ~start & ~stop & ((cm_fault & cm_sel[gk]) | c_late[gk]
-                                             | (lu_cfgf & lu_sel[gk]));
+                                             | (lu_cfgf & lu_sel[gk] & ~cs_k[gk]));
     end
   endgenerate
 
@@ -815,7 +820,7 @@ module esc_core #(
   wire [3:0]  c_runv;                  // k RUNNING in this cycle
   wire [3:0]  rs_want = rs_pend | (ctx_start & ctx_enable & ~c_runv);
   wire [3:0]  rs_k;                    // k restarts at this edge
-  wire [3:0]  cs_k;                    // k stops at this edge (a restart or a run start wins)
+  // cs_k (declared above): k stops at this edge (a restart or a run start wins)
   wire        rs_any  = |rs_k;
   wire [31:0] rs_tmr  = {now_n[31:2], 2'b00};
   function [1:0] first(input [1:0] k, input [3:0] pr);
@@ -1059,9 +1064,8 @@ module esc_core #(
   // of k from its own PC (not a paired guess, f_chain) then reads nothing and p2_insn takes
   // the held word. It is the word the store would return: k's PC and page are unchanged
   // while it is parked, and a program write during the run into a page k fetches from (its
-  // own, or its partner's when it spans) clears k's park and keeps it from being set for the
-  // three cycles after it, while an instruction k fetched before the write may still be in
-  // flight. A write into another context's page touches nothing of k's, so a live reload
+  // own, or its partner's when it spans) clears k's park and prevents it from being set in
+  // the write cycle and the next two cycles, while an older fetch may still be in flight. A write into another context's page touches nothing of k's, so a live reload
   // stays invisible to the others (esc_ni_env.v). Everything after the fetch is unchanged,
   // so the machine is the same cycle for cycle (esc_core.sby task park).
   reg  [3:0]  c_park;
@@ -1239,12 +1243,14 @@ module esc_core #(
   // The first-fault record (D-75): written once per run, at the first fault, and cleared by
   // a start, so it is a gated bank (esc_greg) whose enable is exactly those two edges.
   // A commit fault and a line unit CONFIG fault (never the owner's commit edge) at one
-  // edge: the lower-numbered context is recorded (sec. 8).
-  assign      ff_hit = ~ff_valid & (cm_fault | lu_cfgf | (c_late != 4'd0));
-  wire        ff_cm  = cm_fault & ~(lu_cfgf & (lu_owner < cctx));
+  // edge: the lower-numbered context is recorded (sec. 8). A CONFIG fault whose owner the
+  // host stops at that edge is none (3.4.1, fault_k).
+  wire        lu_cfgk = lu_cfgf & ((cs_k & lu_sel) == 4'd0);
+  assign      ff_hit = ~ff_valid & (cm_fault | lu_cfgk | (c_late != 4'd0));
+  wire        ff_cm  = cm_fault & ~(lu_cfgk & (lu_owner < cctx));
   wire [48:0] ffr_d  = start ? 49'd0 :
                        ff_cm   ? {f_cause, f_sub, cctx, cs_pc, now} :
-                       lu_cfgf ? {FC_ADMIT, lu_flto ? AS_OWNER : AS_CONFIG, lu_owner,
+                       lu_cfgk ? {FC_ADMIT, lu_flto ? AS_OWNER : AS_CONFIG, lu_owner,
                                   c_pc[9*lu_owner +: 9], now} :
                                  {FC_LATE, 3'd0, late_ctx, c_pc[9*late_ctx +: 9], now};
   esc_greg #(49) g_ffr (.clk(clk), .rst_n(rst_n), .en(start | (~stop & ff_hit)), .d(ffr_d),
@@ -1714,7 +1720,11 @@ module esc_core #(
       if (f_lsend) assert (lu_claimed != 8'd0);  // lemma-group: lineio
       assert ((fault_k & lu_sel) == 4'd0);  // lemma-group: commit
     end
-    if (lu_owned && lu_cfgf && !start && !stop) assert ((fault_k & lu_sel) != 4'd0);  // lemma-group: lineio
+    // (the owner's fault, or its context stop, which wins over the fault: 3.4.1)
+    if (lu_owned && lu_cfgf && !start && !stop) assert (((fault_k | cs_k) & lu_sel) != 4'd0);  // lemma-group: lineio
+    // a context stop wins over a fault of that context at its edge (sec. 9): a commit's is
+    // discarded and a CONFIG's is not raised (a late head is excluded by P2)
+    assert ((fault_k & cs_k & ~c_late) == 4'd0);  // lemma-group: lineio
     if ((fault_k & lu_sel) != 4'd0) assert (run);  // lemma-group: lineio
     // Monitor ownership: at most one owner, and a MON completes only for the owner or
     // takes an unowned monitor
@@ -1745,6 +1755,37 @@ module esc_core #(
 `endif
     if (cm_ok && w_halt) assert (cs_cnta == 3'd0 && !w_push);
     if (fault_k != 4'd0) assert (run && !start && !stop);
+  end
+
+  // FF (3.4.1): the first-fault record, sec. 8, at every edge (not only at commits, which
+  // formal/esc_isa_check.v covers for the committing context's own fault). Stated from the
+  // specification's events, not from fault_k or ff_hit: at an edge E_t with no start or
+  // stop, the commit's FAULT (its cause and subcode are the checker's to prove), and a CONFIG
+  // of the line unit's owner completing with a fault (the unit's flt_owner or flt_config, T8)
+  // unless the host stops that owner at E_t (sec. 6.6 step 1, sec. 9: CTX_STOP of the owner,
+  // which a restart landing at E_t overrides). An empty register records the one of these
+  // that happens, or, when both do, the lower-numbered context's (sec. 8); a CONFIG's record
+  // is {ADMIT, OWNER or CONFIG, owner, its PC during t, t}. A full register keeps its record
+  // until a start. Edges with a late head are left out: LATE_HEAD is unreachable (P2), and the
+  // record then follows it (the ISA checker leaves those states out too).
+  wire        f_ff_cs  = |(ctx_stop & ~rs_k & lu_sel);                 // the owner is stopped
+  wire        f_ff_cf  = (lu_flto | lu_fltc) & ~f_ff_cs;                 // the CONFIG's fault
+  wire        f_ff_mf  = commit_valid & (outcome == OC_F);               // the commit's fault
+  wire        f_ff_mw  = f_ff_mf & ~(f_ff_cf & (lu_owner < cctx));      // ... is the one recorded
+  reg         f_ff_chk, f_ff_any, f_ff_keep;
+  reg  [48:0] f_ff_exp, f_ff_old;
+  always @(posedge clk) begin
+    f_ff_chk  <= rst_n & ~start & ~stop & ~ff_valid & (c_late == 4'd0);
+    f_ff_keep <= rst_n & ~start & ff_valid;
+    f_ff_any  <= f_ff_mf | f_ff_cf;
+    f_ff_exp  <= f_ff_mw ? {f_cause, f_sub, cctx, cs_pc, now}
+                         : {FC_ADMIT, lu_flto ? AS_OWNER : AS_CONFIG, lu_owner, c_pc[9*lu_owner +: 9], now};
+    f_ff_old  <= {ff_cause, ff_sub, ff_ctx, ff_pc, ff_tick};
+  end
+  always @(*) if (f_past_valid && rst_n) begin
+    if (f_ff_chk) assert (ff_valid == f_ff_any);  // lemma-group: ffrec
+    if (f_ff_chk && f_ff_any) assert ({ff_cause, ff_sub, ff_ctx, ff_pc, ff_tick} == f_ff_exp);  // lemma-group: ffrec
+    if (f_ff_keep) assert (ff_valid && {ff_cause, ff_sub, ff_ctx, ff_pc, ff_tick} == f_ff_old);  // lemma-group: ffrec
   end
 
   // lu_bank: the registered bank is the owner's once the unit has been owned for a
@@ -2064,7 +2105,7 @@ module esc_core #(
   // docs/11 sec. 6.7 and 9, every other assertion of the design assumed. f_mh_r is the
   // spec's run flag: 0 at reset (9 "Reset: run flag 0"), 1 after a start edge (9 "Start:
   // run = 1 in the next cycle"), 0 after a stop edge (9 "Stop: run = 0"); a start wins over a
-  // stop in the same cycle, which 9 does not state (the monitor initialises either way).
+  // stop in the same cycle, as 9 states since 3.4 (the monitor initialises either way).
   reg f_mh_r;
   always @(posedge clk or negedge rst_n)
     if (!rst_n) f_mh_r <= 1'b0; else if (start) f_mh_r <= 1'b1; else if (stop) f_mh_r <= 1'b0;
@@ -2087,11 +2128,20 @@ module esc_core #(
     // tick GETM 2 reads is now during cycle t
     if (f_mh_words[63] && !$past(f_mh_words[63]))
       monh_tick: assert (mon_tick == $past(now));
-    // and it holds while the record stays valid (the record's own tick until a start or a
-    // clear and the next record)
-    if (f_mh_words[63] && $past(f_mh_words[63]))
+    // 6.7 "Reads": "The tick is that of the last record taken since reset (0 if none), valid
+    // now or not: start and clear do not change it." So it changes only at an edge where a
+    // record is taken, which is where the record becomes valid (none is taken at a start or a
+    // clear edge, nor while one is valid). Before 3.4.1 this was checked only while the
+    // record stayed valid (review, 2026-12-13).
+    if (!(f_mh_words[63] && !$past(f_mh_words[63])))
       monh_hold: assert (mon_tick == $past(mon_tick));
   end
+  // ... and 0 until the first record since reset
+  reg f_mh_seen;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) f_mh_seen <= 1'b0; else if (f_mh_words[63]) f_mh_seen <= 1'b1;
+  always @(*) if (rst_n && !f_mh_seen && !f_mh_words[63])
+    monh_zero: assert (mon_tick == 32'd0);
   always @(posedge clk) if (f_past_valid && rst_n && $past(rst_n)) begin
     monh_cv_tick: cover (f_mh_words[63] && !$past(f_mh_words[63]));         // a record taken
     monh_cv_stop: cover ($past(stop) && $past(f_mh_r) && f_mh_words[63]);   // a stop, record held

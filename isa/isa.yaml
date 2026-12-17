@@ -1,4 +1,5 @@
-# Escapement ISA 3.1 — machine-readable encoding (the version of docs/11-SEMANTICS.md).
+# Escapement ISA 3.1 — machine-readable encoding, as docs/11-SEMANTICS.md version 3.1 left it;
+# later versions (3.2 to 3.4.1) changed no encoding.
 # Single source for the assembler, documentation tables and RTL decoder constants.
 # Execution SEMANTICS are normative only in docs/11-SEMANTICS.md and must never be
 # generated from this file (independent ISS/RTL verification, docs/04-VERIFICATION.md).
@@ -100,7 +101,8 @@ fault_causes:
 
 admit_subcodes:
   MASK: 1      # DRIVE/EXPECT with mask == 0
-  OWNER: 2     # DRIVE mask selects a pin this context does not own
+  OWNER: 2     # DRIVE mask selects a pin this context does not own; since v1.4 also the line
+               # unit (SEND, LINE, GETL by a non-owner, a CONFIG's pins) and since v3 the monitor (MON)
   PAST: 3      # deadline not in (now, now + 2^31)
   ORDER: 4     # deadline not after the FIFO tail
   OVERLAP: 5   # EXPECT window starts at or before the end of the previous EXPECT window

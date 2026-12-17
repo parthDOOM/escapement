@@ -178,7 +178,10 @@ module esc_line_job_ref (
             cc <= 0; ca <= 0; n0 <= 0; n1 <= 0; n2 <= 0; n3 <= 0;
             kj <= 0; knb <= 0; ka <= 0; kw <= 0; kb <= 0;
         end else if (abort) begin
-            cfg_on <= 0; crc_on <= 0; conf <= 0; own <= 0; own_crc <= 0;
+            // "A job ended this way sets no cause or count: the status keeps the last job,
+            // cause, count and crc it had" (section 6.6, 3.4.1 text), so own and own_crc
+            // stay; until the 3.4.1 review this model stopped comparing them here.
+            cfg_on <= 0; crc_on <= 0; conf <= 0;
         end else if (op_cfg) begin
             if (!owned) begin owned <= 1; owner <= op_ctx; end
             cfg_on <= 1; cc <= 5'd1; ca <= v[7:0];

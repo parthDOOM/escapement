@@ -50,7 +50,8 @@
 #   dg_bmc : the dg assertions bounded from reset (depth 12: commits from step 6, an output
 #           change folded at step 8; step 10 alone takes 5 minutes, and each step about doubles)
 #   dg_cover : reachability of each kind of active edge (dg_cv_*), under the same assumptions
-#   dg_lit : as dg, with the wv list as sec. 10.1 printed it up to v3.3 (no GETM): FAILS,
+#   dg_lit : as dg, with the wv list as sec. 10.1 printed it up to v3.3 (no GETM): its induction
+#           step FAILS (sby reports UNKNOWN: the base case, depth 4, reaches no GETM commit),
 #           because the RTL folds GETM's result (as the ISS does); kept to show the difference
 [tasks]
 bmc

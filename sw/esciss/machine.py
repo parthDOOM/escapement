@@ -622,7 +622,8 @@ class Machine:
 
     def _cycle(self) -> bool:
         """Run cycle t = self.now, ending with edge E_t. Returns True if the state during
-        cycle t was idle (every context IDLE/HALTED/FAULTED, FIFOs empty, no checker)."""
+        cycle t was idle (every context IDLE/HALTED/FAULTED, FIFOs empty, no checker,
+        capture off with nothing staged, line unit IDLE: _is_idle)."""
         t = self.now
         tm = t & M32
         out, oe = self._pin_outputs()                          # §5 outputs during t
@@ -745,10 +746,18 @@ class Machine:
             elif cover.ON:
                 cover.discard(self, j)
 
+        # SPEC-Q 2 (§6.3, §8; unreachable, P2): a context with a late head faults at E_t, so
+        # its commit there has no effects: an outcome other than FAULT becomes FAULT
+        # LATE_HEAD, which counts as that commit's fault for the record (as the RTL has it,
+        # src/ESC_CORE_SPEC_QUESTIONS.md Q4).
+        if commit is not None and plans[commit.k].late and commit.outcome != "F":
+            commit.outcome, commit.cause, commit.subcode = "F", FAULT_CAUSE["LATE_HEAD"], 0
+
         # ---- apply
         new_val, new_oe = self.val, self.oe
         owner_faulted = False
         line_retired = False
+        late_pc: dict[int, int] = {}               # late heads whose record waits (§8)
         for k, x in enumerate(self.ctx):
             p = plans[k]
             sync, bank = views[k], self.ctx_bank[k]
@@ -783,6 +792,16 @@ class Machine:
                                      pc_during_t, tm, new_oe)
                 owner_faulted = True
                 continue
+            if p.late:
+                # SPEC-Q 2: LATE_HEAD (unreachable, P2) is a fault like the others (§8): no
+                # retirement, no checker evaluation; it is recorded only if no commit or
+                # CONFIG faults at this edge, the lowest such context, PC during t (below).
+                self._apply_checker_eval_on_fault(x, p, tm, sync)
+                new_oe = self._fault(k, FAULT_CAUSE["LATE_HEAD"], 0, pc_during_t, tm, new_oe,
+                                     record=False)
+                late_pc[k] = pc_during_t
+                owner_faulted |= k == lu_owner
+                continue
 
             # §7.3 GETI reads ish during c; ish is cleared at E_c, then a retiring
             # SAMPLE shifts into the cleared value (§6.3).
@@ -806,12 +825,9 @@ class Machine:
                 self._apply_checker_eval(x, p.chk, tm, sync)
             if my_commit is not None:
                 self._apply_commit(x, my_commit)
-            if p.late:
-                # SPEC-Q 2: LATE_HEAD (unreachable). Applied after any same-edge commit
-                # effects; the flush discards whatever the commit appended. The checker
-                # evaluation above still counts (SPEC-Q 4). PC recorded = PC during t.
-                new_oe = self._fault(k, FAULT_CAUSE["LATE_HEAD"], 0, pc_during_t, tm, new_oe)
-                owner_faulted |= k == lu_owner
+        if late_pc and not self.ff.valid:
+            k = min(late_pc)
+            self.ff = FirstFault(True, FAULT_CAUSE["LATE_HEAD"], 0, k, late_pc[k], tm)
 
         # ---- the line unit at E_t (§6.6), after DRIVE retirement
         op = None
@@ -1017,7 +1033,10 @@ class Machine:
 
     # ------------------------------------------------------------------ §8 faults
 
-    def _fault(self, k: int, cause: int, subcode: int, pc: int, tm: int, new_oe: int) -> int:
+    def _fault(self, k: int, cause: int, subcode: int, pc: int, tm: int, new_oe: int,
+               record: bool = True) -> int:
+        """§8 at E_t. record=False leaves the first-fault register to the caller (a
+        LATE_HEAD, recorded only if no commit or CONFIG faults at the edge)."""
         x = self.ctx[k]
         x.state = FAULTED
         x.fifo.clear()                            # flushed, nothing retires at this edge
@@ -1025,7 +1044,7 @@ class Machine:
         for p in range(N_PHYS):                   # release owned physical pins (oe only)
             if self._phys_owned(k, p):
                 new_oe &= ~(1 << p)
-        if not self.ff.valid:
+        if record and not self.ff.valid:
             self.ff = FirstFault(True, cause, subcode if cause == FAULT_CAUSE["ADMIT"] else 0,
                                  k, pc, tm)
         return new_oe

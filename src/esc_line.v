@@ -713,7 +713,9 @@ module esc_line (
         if (tx_mon) begin
           mon <= 1'b0;
           if (view[c_r] != lv) abt <= 1'b1;
-          else kc <= kc + 9'd1;
+          // (3.4.1: saturating, for the count min(k, 511) of sec. 6.6; it wrapped at 512, so
+          // a mismatch at line bit 512 or later reported k mod 512. Found in review, D-85)
+          else if (kc != 9'h1FF) kc <= kc + 9'd1;
         end
         if (tx_rd) begin req <= 1'b0; reqn <= 1'b0; end
         // ---------------------------------------------------------- ARM
@@ -907,6 +909,8 @@ module esc_line (
   reg  [2:0]  g_cel;                  // cell of the current symbol
   reg  [1:0]  g_sk;                   // the current symbol: 0 a line bit, 1 SE0, 2 L = 1
   reg         g_abt, g_mon;           // a monitor mismatch seen; the monitor armed
+  reg  [14:0] g_mk;                   // (3.4.1) line bits the monitor matched: the k of a mismatch
+                                      //   (saturating, far above any packet's line bit count)
   reg  [31:0] g_B;                    // the last boundary's tick
   reg         g_on;                   // a packet the model follows (SEND to its end)
   // stream words, as section 6.6 keeps them: the buffer word, and with ext a second buffer
@@ -970,6 +974,7 @@ module esc_line (
     if (!rst_n) begin
       g_v <= 30'd0; g_p <= 14'd0; g_e <= 3'd0; g_run <= 4'd0; g_rb <= 1'b0; g_L <= 1'b1;
       g_crc <= 32'd0; g_cel <= 3'd0; g_sk <= 2'd0; g_abt <= 1'b0; g_mon <= 1'b0; g_B <= 32'd0;
+      g_mk <= 15'd0;
       g_on <= 1'b0; g_bufv <= 1'b0; g_nxtv <= 1'b0; g_rdq <= 1'b0; g_rd0 <= 1'b0;
       g_buf <= 32'd0; g_nxt <= 32'd0; g_bufi <= 8'd0; g_nxti <= 8'd0; g_rdi <= 8'd0;
     end else begin
@@ -982,6 +987,7 @@ module esc_line (
       end else if (op_send) begin                 // SEND: a new packet; word 0 in this cycle
         g_on <= 1'b1; g_v <= op_v; g_p <= 14'd0; g_e <= 3'd0; g_run <= 4'd0; g_rb <= 1'b0;
         g_L <= 1'b1; g_cel <= 3'd0; g_abt <= 1'b0; g_mon <= 1'b0; g_bufv <= 1'b0; g_nxtv <= 1'b0;
+        g_mk <= 15'd0;
         g_rdq <= ({g_ext ? op_v[29:24] : 6'd0, op_v[14:8]} != 13'd0); g_rdi <= 8'd0; g_rd0 <= 1'b1;
       end else if (!anyop) begin
         if (g_tx_rd) begin g_rdq <= 1'b1; g_rdi <= port_addr - g_v[7:0]; g_rd0 <= 1'b0; end
@@ -1011,6 +1017,7 @@ module esc_line (
         end else if (g_mon && mode == TX && f_t == g_B + {20'd0, g_S}) begin
           g_mon <= 1'b0;
           if (view[g_r] != g_L) g_abt <= 1'b1;
+          else if (g_mk != 15'h7FFF) g_mk <= g_mk + 15'd1;
         end
       end
     end
@@ -1022,6 +1029,11 @@ module esc_line (
     end
     if ((mode == TX || mode == PEND) && !g_bnd) assert (drv_m == 8'd0 && rel_m == 8'd0);
   end
+  // T2 (3.4.1): a mismatch ends the job with count = min(k, 511), k the mismatched line bit,
+  // which is the number of line bits the monitor matched before it (the unit writes kc to the
+  // count at that end, and status shows it)
+  always @(*) if (rst_n && g_on && (mode == PEND || mode == TX))
+    assert (kc == ((g_mk > 15'd511) ? 9'd511 : g_mk[8:0]));                       // T2 count
   // T2's lemmas, for the induction: the model's state is the unit's, read the unit's way
   // (its effective segment es_c and position pos for the model's packet bit p, its run, NRZI
   // level, CRC, cell and symbol, its stream buffers and the read in flight)

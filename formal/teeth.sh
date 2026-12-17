@@ -20,10 +20,20 @@
 #   t5-addr      T5: a received word written one tape word too far                  esc_line.sby bmc
 #   t6-crc       T6: the receive CRC with polynomial bit 31 flipped                 esc_line.sby bmc
 #   t6-cause     T6: SE0 and NOSYNC swapped in the end-of-packet cause             esc_line.sby bmc
+#   t6-kill      3.4.1 T5: a fault or stop clears the status count                 esc_line.sby bmc
+#   t6-off       3.4.1 T6: LINE OFF sets the status cause to VIOL                  esc_line.sby bmc
+#   t9-kill      3.4.1 T8/T9: a fault or stop clears crc                          esc_line.sby bmc
 #   t7-read      T7: a CONFIG reads W2 a cycle early (c+7, not c+8)               esc_line.sby bmc
 #   t8-idle      T8: a CONFIG's completion drives the claimed pins with oe = 1, ignoring idle_drive  esc_line.sby bmc
 #   t9-wire      T9: the CRC job's wire-flag result taken from the CRC before its last bit  esc_line.sby bmc
-#   t5-wait      T5/T6: the v3.4 fix undone: a receive ending before a word's write goes idle  esc_line.sby kind (scored on the induction failure, below)
+#   f-glitch     3.4.1 T3: the four-tick receiver's crossover filter off             esc_line.sby bmc
+#   f-period     3.4.1 T3: the four-tick receiver's bits last the cell period (2), not 4  esc_line.sby bmc
+#   f-idlep      3.4.1 T3: its idle test counts cell periods, not receive periods     esc_line.sby bmc
+#   f-hist0      3.4.1 T3: its pin history does not start from the pins at the RECV  esc_line.sby bmc
+#   f-se0end     3.4.1 T6: the end of SE0 read through the filter, a tick late        esc_line.sby bmc
+#   f-eopj       3.4.1 T6: no VIOL when SE0 does not return to J                     esc_line.sby bmc
+#   t5-wait     T5/T6: the v3.4 fix undone: a receive ending before a word's write goes idle  esc_line.sby kind (scored on the induction failure, below)
+#   t2-count    3.4.1 T2: the monitor's count wraps at 512 instead of stopping at 511  esc_line.sby kind (scored on the induction failure, below)
 #   cfg-sel      v2 sel_def: the one-hot owner register stuck at context 0    esc_line.sby bmc
 #   cfg-early    v2 cfg_pre: the CONFIG fault terms sampled at step 0 only    esc_line.sby bmc
 #   ni-stop      v1.7 NI: any context's CTX_STOP holds every context's commit  esc_ni_ind.sby base
@@ -41,6 +51,7 @@
 #                write while stopped (X8); ctx_enable from WRITE_CFG's high nibble (X9); a
 #                granted live word left waiting (X10); H1's fix undone at the address byte
 #                (h-refuse) and at a refused word (h-refuse2) (X7)  esc_host_check.sby x1 .. x10
+#   h-rst        3.4.1 X9: ctx_enable 1 after reset, not 0                   esc_host_check.sby x9
 #   m-keep       v3 M3: MON's keep bit ignored (a clear rewrites a rule)      esc_mon.sby kind
 #   m-count      v3 M1: the interval counter starts at 0 (the off-by-one)    esc_mon.sby kind
 #   m-dq         v3 M7: the rule latches' shared write word drops a bit      esc_mon.sby kind
@@ -59,6 +70,7 @@
 #                rule 0, a clear losing to a violation at its edge, GETM's valid and late
 #                bits swapped  esc_mon.sby kind (m12-clear: bmc, since it needs a record and
 #                a second violation at a clear's edge, deeper than kind's base case)
+#   m13-body     3.4.1 M13: a clear reloads the record's late, rule and interval  esc_mon.sby bmc
 #   m13-tick     M13: a record taken at a clear's edge, which moves GETM 2's tick (3.4
 #                review)  esc_mon.sby bmc (a record, a clear, then a clear meeting a violation)
 #   m-own-read   v3: GETM 0/1 read the monitor for any context                esc_ni_ind.sby kind (scored on the induction failure, below)
@@ -66,17 +78,26 @@
 #   ni-units     3.4 (D-81): the unit NI proof without its claim assumption    esc_ni_units.sby tooth (scored on the induction failure, as m-own-read)
 #   r1-bankb     R1: bank B's logical pins mapped one physical pin up        split_bmc.py, depth 12
 #   r2-send      R2: SEND admitted from a context that does not own the line unit  split_bmc.py, depth 24
+#   ff-stop      3.4.1 FF: D-83 undone in the first-fault record (a CONFIG whose owner is stopped records)  split_bmc.py ffrec, depth 24
+#   ff-low       3.4.1 FF: the higher-numbered context's fault recorded when two meet  split_bmc.py ffrec, depth 24
 #   p-guard      D-73: a context parked while a live write may be in flight  esc_core.sby park_bmc
 #   e-stage      D-74: the held X select loaded from the wrong stage (p2v)   esc_core.sby ahead
 #   mh-stop      M: the monitor evaluates at the stop edge (.run(run))       esc_core.sby monh
 #   mh-late      M: the record's tick loaded a cycle late                     esc_core.sby monh_bmc
 #   mh-hold      M: the record's tick reloaded at every violation             esc_core.sby monh_bmc
+#   mh-start     3.4.1 M15: the record's tick reloaded at a start              esc_core.sby monh_bmc
+#   mh-clr       3.4.1 M15: the record's tick reloaded at a MON clear          esc_core.sby monh_bmc
 #   c-cm .. c-fi D-75: a gated context bank's enable misses a term            esc_ctx.sby kind
+#   e-hold .. e-geti  3.4.1 E1-E3: HOLD passes at its first match, ARRIVE fails at its first
+#                miss, a SAMPLE's bit order swapped, the first-fail record overwritten, GETI
+#                not clearing ish                                           esc_ctx.sby kind
 #   d-x, d-f     D-76: a pipeline bank loads on the wrong stage's valid bit   esc_core.sby ahead
 #   y-prio       Y3: the port's address mux puts an LDT/STT before the line unit   esc_core.sby tape_bmc
 #   y-drop       Y3/Y4: a drain does not wait for an LDT/STT (its record is lost)   esc_core.sby tape_bmc
 #   y-late       Y8: the host takes a fetched word in its grant cycle, a cycle early  esc_host.sby tape
 #   y-hdrain     Y3/Y4: a drain does not wait for a host write (the write is lost)  esc_core.sby tape_bmc
+#   y-cmd        3.4.1 Y5: tape_busy low for a SEND or LINE that reads nothing   esc_core.sby tape_bmc
+#   y-edge       3.4.1 Y5: tape_busy low at a start or stop edge with an access due  esc_core.sby tape_bmc
 #   i-add-c .. i-ret-pc  ISA: one wrong result per spike instruction (ADD's C, SHR's C one
 #                bit off, DJNZ's lc saturating, JZ on C, CALL's lr, RET to lr+1)  esc_core.sby isa
 #   i-sub-c .. i-ff-tick  ISA tier 1: SUB's borrow, CMP leaving Z, MOVHI's low half, AND, the
@@ -95,6 +116,7 @@
 #                (released = 0x1F), only uio compared for an output change (16 flops), the
 #                previous outputs kept over a start, every edge folded, select 16 off by an
 #                edge  esc_core.sby dg_bmc (a failure from reset, depth 12)
+#   dg-rst       3.4.1 DG3: dg 0 after reset, not 0xFFFFFFFF                esc_core.sby dg_bmc
 # Prints one line per tooth; exit status 1 if any tooth did not bite.
 #
 # TEETH_SHARD=K/N (with no names): every N-th tooth, from the K-th, in the order this file
@@ -140,7 +162,7 @@ tooth() {
 SEL="${*:-}"
 if [ -z "$SEL" ] && [ -n "${TEETH_SHARD:-}" ]; then
   k=${TEETH_SHARD%/*} n=${TEETH_SHARD#*/}
-  SEL=$( { grep -oE '^(tooth|isa_tooth|dg_tooth) +[a-z0-9-]+' "$REPO/formal/teeth.sh" | awk '{print $2}'
+  SEL=$( { grep -oE '^(tooth|isa_tooth|dg_tooth|ff_tooth) +[a-z0-9-]+' "$REPO/formal/teeth.sh" | awk '{print $2}'
            grep -oE '\*" [a-z0-9-]+ "\*' "$REPO/formal/teeth.sh" | tr -d '*" '; } \
          | awk -v k="$k" -v n="$n" '(NR - 1) % n == k - 1' | tr '\n' ' ')
   echo "shard $TEETH_SHARD: $(echo $SEL | wc -w) teeth"
@@ -161,9 +183,20 @@ tooth t4-hunt   esc_line.v "s/hunt \&\& db \&\& (!cel_rx || pb)) hunt <= 1'b0;/h
 tooth t5-addr   esc_line.v "s/wa_q <= rx_wi9\[7:0\]; end/wa_q <= rx_wi9[7:0] + 8'd1; end/" "wa_q <= rx_wi9\[7:0\] + 8'd1; end" esc_line.sby bmc 3600
 tooth t6-crc    esc_line.v "s/crc <= crc_nx(crc, db, c_poly);/crc <= crc_nx(crc, db, c_poly ^ 32'h80000000);/" "crc_nx(crc, db, c_poly ^ 32'h80000000)" esc_line.sby bmc 3600
 tooth t6-cause  esc_line.v "s/eop_cause = (hunt \& ~dec) ? SE0 : hunt ? NOSYNC/eop_cause = (hunt \& ~dec) ? NOSYNC : hunt ? SE0/" "(hunt & ~dec) ? NOSYNC : hunt ? SE0" esc_line.sby bmc 3600
+# T5/T6 (3.4.1): a job ended by a fault or stop (kill) or by OFF keeps its status (s.6.6)
+tooth t6-kill   esc_line.v "s/      mode <= IDLE; req <= 1'b0; reqn <= 1'b0; fin <= 1'b0; conf <= 1'b0; ld <= 1'b0;/      mode <= IDLE; req <= 1'b0; reqn <= 1'b0; fin <= 1'b0; conf <= 1'b0; ld <= 1'b0; count <= 14'd0;/" "ld <= 1'b0; count <= 14'd0;" esc_line.sby bmc 3600
+tooth t9-kill   esc_line.v "s/      mode <= IDLE; req <= 1'b0; reqn <= 1'b0; fin <= 1'b0; conf <= 1'b0; ld <= 1'b0;/      mode <= IDLE; req <= 1'b0; reqn <= 1'b0; fin <= 1'b0; conf <= 1'b0; ld <= 1'b0; crc <= 32'd0;/" "ld <= 1'b0; crc <= 32'd0;" esc_line.sby bmc 3600
+tooth t6-off    esc_line.v "s/        mode <= IDLE; conf <= 1'b0; req <= 1'b0; fin <= 1'b0; eopw <= 1'b0;/        mode <= IDLE; conf <= 1'b0; req <= 1'b0; fin <= 1'b0; eopw <= 1'b0; cause <= VIOL;/" "eopw <= 1'b0; cause <= VIOL;" esc_line.sby bmc 3600
 tooth t7-read   esc_line.v "s/wire        cfg_rd   = cfg_on \& ((el == 12'd3) | (el == 12'd7)/wire        cfg_rd   = cfg_on \& ((el == 12'd3) | (el == 12'd6)/" "(el == 12'd3) | (el == 12'd6)" esc_line.sby bmc 3600
 tooth t8-idle   esc_line.v "s/\& n_cl; drv_oe = buf_q\[18\];/\& n_cl; drv_oe = 1'b1;/" "n_cl; drv_oe = 1'b1;" esc_line.sby bmc 3600
 tooth t9-wire   esc_line.v "s/crc_xw   = crc_on ? crc_b\[31:16\] : crc_start/crc_xw   = crc_on ? crc[31:16] : crc_start/" "crc_on ? crc\[31:16\] : crc_start" esc_line.sby bmc 3600
+# 3.4.1: the four-tick NRZI receiver (USB full speed, rxs = 3, docs/11 sec. 6.6)
+tooth f-glitch  esc_line.v "s/wire        pair_glitch = ~^pair_prev/wire        pair_glitch = 1'b0 \& ~^pair_prev/" "pair_glitch = 1'b0 & ~^pair_prev" esc_line.sby bmc 3600
+tooth f-period  esc_line.v "s/wire        rx_bnd  = fast_rx ? (el == 12'd4) : tb_hit;/wire        rx_bnd  = tb_hit;/" "rx_bnd  = tb_hit;" esc_line.sby bmc 3600
+tooth f-idlep   esc_line.v "s/if (el == rx_P) begin el <= 12'd1;/if (el == c_P) begin el <= 12'd1;/" "if (el == c_P) begin el <= 12'd1;" esc_line.sby bmc 3600
+tooth f-hist0   esc_line.v "s/pair_old <= op_recv ? pair_raw : pair_prev;/pair_old <= pair_prev;/" "pair_old <= pair_prev;" esc_line.sby bmc 3600
+tooth f-se0end  esc_line.v "s/wire        e_eop  = (rx_go \& eopw \& (~se0 |/wire        e_eop  = (rx_go \& eopw \& (~rx_se0 |/" "eopw & (~rx_se0 |" esc_line.sby bmc 3600
+tooth f-eopj    esc_line.v "s/wire        bad_eop = fast_rx \& (~x | view\[c_n\]);/wire        bad_eop = 1'b0;/" "bad_eop = 1'b0;" esc_line.sby bmc 3600
 tooth cfg-sel   esc_line.v "s/sel <= 4'd1 << op_ctx;/sel <= 4'd1;/" "sel <= 4'd1; end" esc_line.sby bmc 3600
 tooth cfg-early esc_line.v "s/    else if (!lu_hold) {own_bad_q, v_norm_q, v_ext_q, w3x_q} <=/    else if (!lu_hold \&\& el == 12'd0) {own_bad_q, v_norm_q, v_ext_q, w3x_q} <=/" "!lu_hold && el == 12'd0) {own_bad_q" esc_line.sby bmc 3600
 tooth ni-stop   esc_core.v 's/& ~ctx_stop\[cctx\];/\& ~(|ctx_stop);/' '& ~(|ctx_stop);' esc_ni_ind.sby base 10800
@@ -184,6 +217,9 @@ tooth h-wimem   escapement_host.v "s/if (mem_we) mem_addr <= mem_addr + 8'd1;/if
 tooth h-page    escapement_host.v "s/C_IMEM_PAGE: if (idx == 5'd1 \&\& wslot) mem_page <= rx_byte\[1:0\];/C_IMEM_PAGE: if (idx == 5'd1 \&\& wslot) mem_page <= ~rx_byte[1:0];/" "mem_page <= ~rx_byte" esc_host_check.sby x7 1800
 tooth h-wtape   escapement_host.v "s/if (!running) mem_we <= 1'b1;/if (!running \&\& cmd != C_WRITE_TAPE) mem_we <= 1'b1;/" "if (!running && cmd != C_WRITE_TAPE) mem_we" esc_host_check.sby x8 1800
 tooth h-cfg     escapement_host.v "s/5'd1: ctx_enable       <= rx_byte\[3:0\];/5'd1: ctx_enable       <= rx_byte[7:4];/" "ctx_enable       <= rx_byte\[7:4\];" esc_host_check.sby x9 1800
+# 3.4.1 (review): "All configuration bytes and host error are 0 after reset"; the model had read
+# bytes 1-9 as having no reset value, and this passed
+tooth h-rst     escapement_host.v "s/ctx_enable <= 4'd0; entry_pcs <= 32'd0; pin_owned <= 13'd0;/ctx_enable <= 4'd1; entry_pcs <= 32'd0; pin_owned <= 13'd0;/" "ctx_enable <= 4'd1; entry_pcs <= 32'd0;" esc_host_check.sby x9 1800
 tooth h-wait    escapement_host.v "s/if (imem_wgnt) begin imem_wpend <= 1'b0;/if (imem_wgnt) begin imem_wpend <= imem_wpend;/" "imem_wpend <= imem_wpend;" esc_host_check.sby x10 1800
 tooth h-refuse  escapement_host.v "s/else begin host_err <= 1'b1; cmd <= C_IGNORE; end$/else host_err <= 1'b1;/" "else host_err <= 1'b1;$" esc_host_check.sby x7 1800
 tooth h-refuse2 escapement_host.v "s/else begin host_err <= 1'b1; cmd <= C_IGNORE; end   \/\/ the tape during a run; a word/else host_err <= 1'b1;   \/\/ the tape during a run; a word/" "else host_err <= 1'b1;   // the tape during a run" esc_host_check.sby x7 1800
@@ -211,12 +247,19 @@ tooth m12-ivl   esc_mon.v 's/v_rule, cnt\[v_rule\]})/v_rule, cnt[0]})/' 'v_rule,
 tooth m12-clear esc_mon.v 's/if (start || clr) rec_v <= 1.b0;/if (start || (clr \&\& !any_v)) rec_v <= 1'"'"'b0;/' 'clr && !any_v)) rec_v' esc_mon.sby bmc 1800
 tooth m13-read  esc_mon.v 's/assign rec = {rec_v, rec_late,/assign rec = {rec_late, rec_v,/' 'assign rec = {rec_late, rec_v,' esc_mon.sby kind 600
 tooth m13-tick  esc_mon.v 's/assign rec_load = ~(start | clr) \& any_v/assign rec_load = ~start \& any_v/' 'assign rec_load = ~start & any_v' esc_mon.sby bmc 1800
+# 3.4.1 (review): GETM 1's late, rule and interval are the last record's after a clear (sec. 6.7
+# Reads); before, M13 compared them only while the record was valid, and this passed
+tooth m13-body  esc_mon.v 's/g_rec (\.clk(clk), \.rst_n(rst_n), \.en(rec_load),/g_rec (.clk(clk), .rst_n(rst_n), .en(rec_load | clr),/' 'en(rec_load | clr),' esc_mon.sby bmc 1800
 tooth p-guard   esc_core.v 's/cm_wait & cm_sel\[gk\] & ~(wr_hit\[gk\] | wq0\[gk\] | wq1\[gk\]);/cm_wait \& cm_sel[gk] \& ~(wr_hit[gk] | wq0[gk]);/' 'cm_sel\[gk\] & ~(wr_hit\[gk\] | wq0\[gk\]);' esc_core.sby park_bmc 3600
 tooth e-stage   esc_core.v 's/if (p1v) nq_e <= own(sq + 2.d2, pair_on);/if (p2v) nq_e <= own(sq + 2'"'"'d2, pair_on);/' 'if (p2v) nq_e <= own' esc_core.sby ahead 3600
 # M: the two lines where the core hands the bus monitor its run and keeps the record's tick
 tooth mh-stop   esc_core.v 's/\.run(run \& ~stop_q), \.psync(s2),/.run(run), .psync(s2),/' '\.run(run), \.psync(s2),' esc_core.sby monh 3600
 tooth mh-late   esc_core.v 's/^  esc_greg #(32) g_mtk (.clk(clk), .rst_n(rst_n), .en(mon_rec_load), .d(now), .q(mon_tick));/  reg mh_rl; always @(posedge clk) mh_rl <= mon_rec_load; esc_greg #(32) g_mtk (.clk(clk), .rst_n(rst_n), .en(mh_rl), .d(now), .q(mon_tick));/' '\.en(mh_rl), \.d(now)' esc_core.sby monh_bmc 3600
 tooth mh-hold   esc_core.v 's/\.en(mon_rec_load), \.d(now), \.q(mon_tick)/.en(mon_rec_load | mon_irq), .d(now), .q(mon_tick)/' 'en(mon_rec_load | mon_irq)' esc_core.sby monh_bmc 3600
+# 3.4.1 (review): "start and clear do not change it" (sec. 6.7 Reads) for the core's own tick
+# register; before, monh checked it only while the record stayed valid, and both passed
+tooth mh-start  esc_core.v 's/\.en(mon_rec_load), \.d(now), \.q(mon_tick)/.en(mon_rec_load | start), .d(now), .q(mon_tick)/' 'en(mon_rec_load | start)' esc_core.sby monh_bmc 3600
+tooth mh-clr    esc_core.v 's/\.en(mon_rec_load), \.d(now), \.q(mon_tick)/.en(mon_rec_load | (cm_ok \& d_op[I_MON] \& opb[31])), .d(now), .q(mon_tick)/' 'en(mon_rec_load | (cm_ok & d_op\[I_MON\] & opb\[31\]))' esc_core.sby monh_bmc 3600
 # D-75: each gated bank of esc_ctx loses one term of its enable; the shadow proof must fail
 tooth c-cm      esc_ctx.v 's/wire en_cm = start_i | cm_ok;/wire en_cm = cm_ok;/' 'wire en_cm = cm_ok;' esc_ctx.sby kind 600
 tooth c-wf      esc_ctx.v 's/wire en_wf = start_i | cm_waitfull;/wire en_wf = cm_waitfull;/' 'wire en_wf = cm_waitfull;' esc_ctx.sby kind 600
@@ -225,11 +268,22 @@ tooth c-ck      esc_ctx.v 's/wire en_ck = start_i | o_act | due_q;/wire en_ck = 
 tooth d-x       esc_core.v 's/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p2v};/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p1v};/' '= {f_valid, p1v, p1v};' esc_core.sby ahead 3600
 tooth d-f       esc_core.v 's/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p2v};/assign {ge_p1, ge_p2, ge_p3} = {p1v, p1v, p2v};/' '= {p1v, p1v, p2v};' esc_core.sby ahead 3600
 tooth c-fi      esc_ctx.v 's/| (o_cnt != 3.d0) | push;/| (o_cnt != 3'"'"'d0);/' "| (o_cnt != 3'd0);" esc_ctx.sby kind 600
+# E1-E3 (3.4.1, review): a SAMPLE's retirement and the expectation checker against the model of
+# sec. 6.3 and 6.4 (esc_ctx.v under ESC_CTX_ENV). Each passed esc_ctx.sby kind before E1-E3 (2026-12-13).
+tooth e-hold    esc_ctx.v 's/wire       ck_pass  = eval_en \& (e_mode ? m : (m \& e_last));/wire       ck_pass  = eval_en \& m;/' 'wire       ck_pass  = eval_en & m;' esc_ctx.sby kind 600
+tooth e-arrive  esc_ctx.v 's/wire       ck_fail  = eval_en \& (e_mode ? (~m \& e_last) : ~m);/wire       ck_fail  = eval_en \& ~m;/' 'wire       ck_fail  = eval_en & ~m;' esc_ctx.sby kind 600
+tooth e-dir     esc_ctx.v 's/h_pl\[15\] ? {ish_base\[30:0\], s_bit}    \/\/ MSB-first/~h_pl[15] ? {ish_base[30:0], s_bit}    \/\/ MSB-first/' '~h_pl\[15\] ? {ish_base\[30:0\], s_bit}' esc_ctx.sby kind 600
+tooth e-rec     esc_ctx.v 's/\.en(st | (live \& ~kill \& ck_fail \& ~o_failed)),/.en(st | (live \& ~kill \& ck_fail)),/' '\.en(st | (live & ~kill & ck_fail)),' esc_ctx.sby kind 600
+tooth e-geti    esc_ctx.v 's/wire \[31:0\] ish_base  = (cm_ok \& w_geti) ? 32.d0 : o_ish;/wire [31:0] ish_base  = o_ish;/' 'wire \[31:0\] ish_base  = o_ish;' esc_ctx.sby kind 600
 # Y1-Y9: the tape memory path (esc_core.sby tape_bmc, formal/esc_tape_ref.v; esc_host.sby tape)
 tooth y-prio    esc_core.v 's/assign tape_addr  = lu_port ? lu_paddr : lu_cmc ? opb\[7:0\]/assign tape_addr  = tp_busy ? (opb[7:0] + f_imm16[7:0]) : lu_port ? lu_paddr : lu_cmc ? opb[7:0]/' 'tape_addr  = tp_busy ?' esc_core.sby tape_bmc 3600
 tooth y-drop    esc_core.v 's/\.busy(tp_busy | lu_tb | tape_host_we)/.busy(lu_tb | tape_host_we)/' '.busy(lu_tb | tape_host_we)' esc_core.sby tape_bmc 3600
 tooth y-late    escapement_host.v 's/esc_greg #(32) g_tdata (.clk(clk), .rst_n(rst_n), .en(gnt_d)/esc_greg #(32) g_tdata (.clk(clk), .rst_n(rst_n), .en(tape_gnt)/' '.en(tape_gnt), .d(mem_rdata)' esc_host.sby tape 1800
 tooth y-hdrain  esc_core.v 's/\.busy(tp_busy | lu_tb | tape_host_we)/.busy(tp_busy | lu_tb)/' '.busy(tp_busy | lu_tb)' esc_core.sby tape_bmc 3600
+# Y5 (3.4.1): tape_busy low for a SEND or LINE that reads nothing, and at a start or stop edge
+# with a line unit access due (s.10); the model before 3.4.1 allowed both
+tooth y-cmd     esc_core.v 's/assign tape_busy  = tp_busy | lu_tb | cap_drain;/assign tape_busy  = tp_busy | lu_port | lu_rd_c | cap_drain;/' 'tape_busy  = tp_busy | lu_port | lu_rd_c | cap_drain;' esc_core.sby tape_bmc 3600
+tooth y-edge    esc_core.v 's/assign tape_busy  = tp_busy | lu_tb | cap_drain;/assign tape_busy  = tp_busy | lu_acc | lu_cmc | cap_drain;/' 'tape_busy  = tp_busy | lu_acc | lu_cmc | cap_drain;' esc_core.sby tape_bmc 3600
 
 # bmc-s3: the bounded check's own tooth (split_bmc.py at depth 8): the two v1.7 S3 bugs of 11-10
 # put back (d_lee loaded with 0 at a restart; CTX_START taken for a disabled or running context)
@@ -344,6 +398,33 @@ if [ -z "$SEL" ] || [[ " $SEL " == *" r2-send "* ]]; then
   fi
 fi
 
+# ff-stop, ff-low: FF, the first-fault record (the core's ffrec group, bounded from reset by
+# split_bmc.py at depth 24; PDR found neither in 3000 s). ff-stop undoes D-83 in the record
+# only: a CONFIG fault of a context the host stops at that edge is recorded. ff-low reverses
+# the rule for a CONFIG fault and an instruction fault at the same edge: the higher-numbered
+# context's is recorded. Measured 2026-12-13: both fail at step 17, in 36 s and 45 s.
+ff_tooth() {   # name sed-expr pattern
+  if [ -n "$SEL" ] && [[ " $SEL " != *" $1 "* ]]; then return; fi
+  local d="$W/$1"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
+  sed -i "$2" "$d/src/esc_core.v"
+  local n; n=$(grep -cF -- "$3" "$d/src/esc_core.v")
+  if [ "$n" != 1 ]; then
+    printf "NO-BITE %-10s the edit applied %s times (expected once)\n" "$1" "$n"; fail=1; return
+  fi
+  local s; s=$(date +%s)
+  (cd "$d/formal" && timeout 3600 python3 split_bmc.py --depth 24 ffrec) > "$d/split.log" 2>&1
+  if grep -qE "^FAIL .*group ffrec" "$d/split.log"; then
+    printf "BITES   %-10s FAIL in %ss: %s\n" "$1" $(( $(date +%s) - s )) \
+      "$(grep -E '^FAIL' "$d/split.log" | head -1 | sed -E 's/ +/ /g; s/^FAIL [0-9]+ s //' | cut -c1-60)"
+  else
+    printf "NO-BITE %-10s the ffrec group did not fail\n" "$1"; cat "$d/split.log"; fail=1
+  fi
+}
+ff_tooth ff-stop 's/wire        lu_cfgk = lu_cfgf & ((cs_k & lu_sel) == 4.d0);/wire        lu_cfgk = lu_cfgf;/' \
+  'wire        lu_cfgk = lu_cfgf;'
+ff_tooth ff-low 's/(lu_cfgk & (lu_owner < cctx));/(lu_cfgk \& (lu_owner > cctx));/' \
+  '(lu_cfgk & (lu_owner > cctx))'
+
 # m-own-mon: monitor ownership (split_bmc.py at depth 12): with the MON owner check gone, a
 # second context's MON completes, and the monown assertion on the MON commit fails.
 if [ -z "$SEL" ] || [[ " $SEL " == *" m-own-mon "* ]]; then
@@ -424,6 +505,35 @@ if [ -z "$SEL" ] || [[ " $SEL " == *" t5-wait "* ]]; then
         $(( $(date +%s) - s )) "${why#Assert failed in }"
     else
       printf "NO-BITE %-10s %s in %ss (the proof did not fail on the planted bug)\n" t5-wait \
+        "${done:-no verdict}" $(( $(date +%s) - s ))
+      tail -5 "$d/sby.log"; fail=1
+    fi
+  fi
+fi
+
+# t2-count: the 3.4.1 fix (D-85) undone: the monitor's 9-bit count wraps instead of stopping at
+# 511, so a mismatch at line bit 512 or later reports k mod 512. A packet needs 512 monitored
+# bits of at least 8 ticks each to reach it, far past the bounded check's depth, so it is
+# scored as t5-wait is, on the induction of esc_line.sby kind.
+if [ -z "$SEL" ] || [[ " $SEL " == *" t2-count "* ]]; then
+  d="$W/t2-count"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
+  pat="else kc <= kc + 9'd1;"
+  before=$(grep -c -- "$pat" "$d/src/esc_line.v")
+  sed -i "s/else if (kc != 9'h1FF) kc <= kc + 9'd1;/else kc <= kc + 9'd1;/" "$d/src/esc_line.v"
+  after=$(grep -c -- "$pat" "$d/src/esc_line.v")
+  if [ $((after - before)) -ne 1 ]; then
+    printf "NO-BITE %-10s the edit applied %d times (expected once)\n" t2-count $((after - before)); fail=1
+  else
+    s=$(date +%s)
+    (cd "$d/formal" && timeout 7200 sby -f esc_line.sby kind) > "$d/sby.log" 2>&1
+    done=$(grep -E 'DONE \(' "$d/sby.log" | tail -1 | sed 's/.*DONE/DONE/')
+    why=$(grep -oE 'Assert failed in [^ ]+ [^ ]+' "$d/sby.log" | head -1)
+    if grep -q 'returned pass for basecase' "$d/sby.log" && grep -q 'Temporal induction failed' "$d/sby.log" \
+       && [ -n "$why" ] && [[ "$done" != "DONE (PASS"* ]]; then
+      printf "BITES   %-10s %s in %ss: basecase passed, induction failed, %s\n" t2-count "$done" \
+        $(( $(date +%s) - s )) "${why#Assert failed in }"
+    else
+      printf "NO-BITE %-10s %s in %ss (the proof did not fail on the planted bug)\n" t2-count \
         "${done:-no verdict}" $(( $(date +%s) - s ))
       tail -5 "$d/sby.log"; fail=1
     fi
@@ -668,6 +778,7 @@ dg_tooth dg-act16  "s/({ob_low, uio_oe, uio_out} != dg_prev)/({uio_oe, uio_out} 
 dg_tooth dg-start0 "/^      if (start) begin$/{n;s/dg <= 32'hFFFF_FFFF; dg_prev <= 21'd0;/dg <= 32'hFFFF_FFFF;/}" "dg <= 32'hFFFF_FFFF;$" 'dg_l_prev'
 dg_tooth dg-act    "s/if (dg_act) dg <= dg_n;/if (1'b1) dg <= dg_n;/" "if (1'b1) dg <= dg_n;" 'dg_(eq|rd16)'
 dg_tooth dg-rd16   "s/5'd16: dbg_rdata = dg;/5'd16: dbg_rdata = dg_n;/" "dbg_rdata = dg_n;" 'dg_rd16'
+dg_tooth dg-rst    "/^    if (!rst_n) begin$/{n;s/dg <= 32'hFFFF_FFFF; dg_prev <= 21'd0;/dg <= 32'd0; dg_prev <= 21'd0;/}" "dg <= 32'd0; dg_prev" 'dg_(eq|rd16|pre)'
 
 [ $fail = 0 ] && echo "every tooth bites" || echo "a tooth did not bite: the proof it stands for cannot be trusted"
 exit $fail

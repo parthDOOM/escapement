@@ -99,10 +99,9 @@ endmodule
 //     capture unit uses the tape port (s.10, tape_busy), so a host read never delays an
 //     instruction, a line unit access or a capture record."
 //     "If a word was not fetched in time, host error is set and the word sent is undefined".
-//     s.10: "tape_busy is high exactly in the cycles in which the core uses the port, that is,
-//     a commit observed at that cycle's edge is an LDT or STT, the capture unit drains
-//     (s.6.5), or (v1.4) the line unit accesses the tape (s.6.6). The top gives the host the
-//     port in every other cycle, during a run too. A host access in cycle t changes
+//     s.10: "tape_busy is high exactly in the cycles s.6.5 calls busy, other than a host
+//     write, and in the cycles in which the capture unit drains" (listed at busy10 below).
+//     "The top gives the host the port in every other cycle, during a run too. A host access in cycle t changes
 //     tape_rdata only from cycle t+1 on, and the core reads tape_rdata only in the cycle right
 //     after its own LDT, so a host access never changes a value the core sees.
 //     tape_host_we in: the host writes the tape in this cycle (only while stopped); a drain
@@ -202,13 +201,13 @@ module esc_tape_ref (
     // AMBIGUITY A1 (logged): a stop pulse while already stopped. Read as: no drain at any
     // edge with stop or start high.
     assign drain  = c_nonempty && !busy65 && !c_held && !start && !stop;
-    // s.10: tape_busy "high exactly in the cycles in which the core uses the port".
-    // AMBIGUITY A2 (logged): s.10 lists "a commit ... is an LDT or STT" without "whatever
-    // its outcome"; s.6.5 includes WAIT/FAULT. Read as: any LDT/STT commit (the s.10 text
-    // names the commit, not its outcome). A RECV/OFF LINE commit with no access is not in
-    // s.10's list, so tape_busy may be low there; the model allows either (A3).
-    wire busy10_min = f_mem || drain || l_acc_eff || l_crd;
-    assign busy10 = busy10_min;
+    // s.10 (3.4 text): tape_busy is high exactly in "a commit observed at that cycle's edge
+    // is an LDT or STT (whatever its outcome), or (v1.4) a SEND or LINE (whatever its
+    // outcome), or the line unit has an access scheduled in that cycle (s.6.6; also at a
+    // start or stop edge, where none is made", or "the capture unit drains". Until the 3.4.1
+    // review this model kept the earlier text, which named neither a SEND or LINE that makes
+    // no access nor the start and stop edges, so Y5 let both go either way.
+    assign busy10 = f_mem || l_cmd || l_acc || drain;
     wire l_wr = l_acc_eff && l_we;
     wire l_rd = (l_acc_eff && !l_we) || l_crd;
     wire [7:0] l_raddr = l_crd ? l_caddr : l_addr;
@@ -296,12 +295,8 @@ module esc_tape_ref (
         if (l_crd)           Y6_crd:   assert (run && f_commit && (!l_owned || f_ctx == l_owner));
     end
 
-    // Y5: tape_busy is the s.10 set (A3: a no-access SEND/LINE commit may read either way).
-    always @(*) if (past && rst_n) begin
-        if (busy10_min)                Y5_busy:  assert (p_busy);
-        // D1 (logged): also a start or stop edge with an LU access due, which makes none
-        if (p_busy && !busy10_min)     Y5_extra: assert (l_cmd || (l_acc && (start || stop)));
-    end
+    // Y5: tape_busy is the s.10 set, no more and no less.
+    always @(*) if (past && rst_n) Y5_busy: assert (p_busy == busy10);
 `endif
 endmodule
 

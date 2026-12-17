@@ -59,8 +59,9 @@ module esc_line_env (
   wire [7:0]  claimed, port_addr, rel_m, drv_m, drv_val;
   wire [31:0] status, port_wdata;
   wire        e_ld;
-  // esc_core's kill: stop, or a fault of the owner, which a CONFIG completing invalid (or with
-  // pins its owner does not hold) raises at that edge (lu_cfgf, fault_k)
+  // esc_core's kill: stop, or a fault or context stop of the owner. A CONFIG completing
+  // invalid (or with pins its owner does not hold) raises the fault at that edge (lu_cfgf,
+  // fault_k), unless the host stops the owner there (3.4.1); `fault` covers both
   wire kill = stop | (fault & run) | (~start & ~stop & owned & (flt_owner | flt_config));
   esc_line dut (
       .clk(clk), .rst_n(rst_n), .start(start), .now(now[1:0]), .view(view), .owns(owns),

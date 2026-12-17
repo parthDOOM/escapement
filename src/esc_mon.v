@@ -9,7 +9,7 @@
  * than MIN and no later than MAX ticks". A rule starts on its from-edge and ends on its
  * to-edge; the interval is the ticks between them (cnt is 1 in the cycle after the
  * from-edge). An interval below MIN, or MAX ticks with no to-edge, is a violation, counted
- * per rule and recorded (the first one since the unit was armed: rule, kind, tick, interval).
+ * per rule and recorded (the first one since a start or a clear: rule, kind, tick, interval).
  * EXPECT checks the answers to our own edges; this unit checks edges between other devices.
  *
  *   pulse width   from = to = pin p, rise -> fall        (MIN and/or MAX)
@@ -295,11 +295,14 @@ module esc_mon #(
     if (rec_v)
       assert (rec_rule == f_rrule && rec_late == f_rlate && rec_ivl == f_rint
               && f_tick == f_rtick);
-  // M13 GETM's word: sel 0 the four counts, sel 1 the record {valid, late, rule, interval}
-  // (its body read only while valid)
+  // M13 GETM's word: sel 0 the four counts, sel 1 the record {valid, late, rule, interval}.
+  // Its body is the last record's, valid or not (6.7 "Reads", stated in 3.4.1; until then
+  // this read compared the body only while valid): compared as state once a record has
+  // been taken since the start, so the induction carries it between reads
     if (!rsel) assert (rdata == f_rd0);
-    else if (rec_v) assert (rdata == f_rd1);
+    else if (rec_v || f_tk) assert (rdata == f_rd1);
     else assert (rdata[31] == 1'b0);
+    if (f_tk) assert ({rec_late, rec_rule, rec_ivl} == {f_rlate, f_rrule, f_rint});
   // and sel 2, the core's copy of the tick: the last record's, valid or not (a start or a
   // clear leaves it, and a clear at the edge of a violation takes no record)
     if (f_tk) assert (f_tick == f_rd2);

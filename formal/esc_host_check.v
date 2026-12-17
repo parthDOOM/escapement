@@ -106,7 +106,7 @@ module esc_host_check (
   wire [3:0]  m_ctx_stop, m_ctx_start, m_irq_clear, m_rx_push, m_tx_pop;
   wire [31:0] m_rx_data;
   wire [7:0]  m_tape_ack_v;
-  wire [3:0]  m_ctx_enable, m_ctx_bank, m_ctx_pair, m_ctx_span, m_cfg_def;
+  wire [3:0]  m_ctx_enable, m_ctx_bank, m_ctx_pair, m_ctx_span;
   wire [31:0] m_entry_pcs;
   wire [12:0] m_pin_owned;
   wire [25:0] m_pin_owner;
@@ -131,10 +131,6 @@ module esc_host_check (
       .ctx_enable(m_ctx_enable), .entry_pcs(m_entry_pcs), .pin_owned(m_pin_owned),
       .pin_owner(m_pin_owner), .pin_od(m_pin_od), .ctx_bank(m_ctx_bank),
       .ctx_pair(m_ctx_pair), .ctx_page(m_ctx_page), .ctx_span(m_ctx_span),
-      .cfg_def(m_cfg_def),
-      .rtl_ctx_enable(ctx_enable), .rtl_entry_pcs(entry_pcs), .rtl_pin_owned(pin_owned),
-      .rtl_pin_owner(pin_owner), .rtl_pin_od(pin_od), .rtl_ctx_bank(ctx_bank),
-      .rtl_ctx_pair(ctx_pair), .rtl_ctx_page(ctx_page), .rtl_ctx_span(ctx_span),
       .imem_we(m_imem_we), .imem_waddr(m_imem_waddr), .imem_wdata(m_imem_wdata),
       .imem_waddr_def(m_imem_waddr_def), .imem_re(m_imem_re), .imem_raddr(m_imem_raddr),
       .imem_rdata(m_imem_rdata),
@@ -142,7 +138,11 @@ module esc_host_check (
       .tape_re(m_tape_re), .tape_raddr(m_tape_raddr), .tape_rdata(m_tape_rdata),
       .dbg_sel(m_dbg_sel), .dbg_ctx(m_dbg_ctx), .dbg_rdata(m_dbg_rdata),
       .host_err(m_host_err), .host_err_def(m_err_def), .live_wait(m_live_wait),
-      .rtl_st(rtl_st), .h_run(run), .h_wpend(imem_wpend), .h_mem_we(mem_we),
+      .rtl_st(rtl_st),
+      .rtl_ctx_enable(ctx_enable), .rtl_entry_pcs(entry_pcs), .rtl_pin_owned(pin_owned),
+      .rtl_pin_owner(pin_owner), .rtl_pin_od(pin_od), .rtl_ctx_bank(ctx_bank),
+      .rtl_ctx_pair(ctx_pair), .rtl_ctx_page(ctx_page), .rtl_ctx_span(ctx_span),
+      .h_run(run), .h_wpend(imem_wpend), .h_mem_we(mem_we),
       .h_mem_space(mem_space), .h_mem_page(mem_page), .h_mem_addr(mem_addr),
       .h_mem_wdata(mem_wdata), .h_tape_req(tape_req), .h_dbg_sel(dbg_sel),
       .h_dbg_ctx(dbg_ctx), .h_st_v(st_v), .h_st_a(st_a), .h_tp_v(tp_v), .h_tp_a(tp_a),
@@ -249,14 +249,14 @@ module esc_host_check (
     if (m_tape_we) X8b: assert (mem_addr == m_tape_waddr && mem_wdata == m_tape_wdata);
     // X9 the configuration the core samples at start and runs with
     if (start || run) begin
-      if (m_cfg_def[0]) X9a: assert (ctx_enable == m_ctx_enable && entry_pcs == m_entry_pcs &&
-                                     pin_owned[7:0] == m_pin_owned[7:0] &&
-                                     pin_owner[15:0] == m_pin_owner[15:0] && pin_od == m_pin_od);
-      if (m_cfg_def[1]) X9b: assert (ctx_bank == m_ctx_bank && ctx_pair == m_ctx_pair &&
-                                     pin_owned[12:8] == m_pin_owned[12:8] &&
-                                     pin_owner[25:16] == m_pin_owner[25:16]);
-      if (m_cfg_def[2]) X9c: assert (ctx_page == m_ctx_page);
-      if (m_cfg_def[3]) X9d: assert (ctx_span == m_ctx_span);
+      X9a: assert (ctx_enable == m_ctx_enable && entry_pcs == m_entry_pcs &&
+                   pin_owned[7:0] == m_pin_owned[7:0] &&
+                   pin_owner[15:0] == m_pin_owner[15:0] && pin_od == m_pin_od);
+      X9b: assert (ctx_bank == m_ctx_bank && ctx_pair == m_ctx_pair &&
+                   pin_owned[12:8] == m_pin_owned[12:8] &&
+                   pin_owner[25:16] == m_pin_owner[25:16]);
+      X9c: assert (ctx_page == m_ctx_page);
+      X9d: assert (ctx_span == m_ctx_span);
     end
     // X10 the live word waits exactly as long as the model's (during a run; a stopped word
     // is written at once, by mem_we). (The host error flag is seen through the status byte,

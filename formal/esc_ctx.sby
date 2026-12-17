@@ -1,11 +1,15 @@
 # Assume-guarantee proof of P2 "never late" for one context, for all time
 # (formal/esc_ctx_env.v). The core proves P6 (admission) and P7 (slot timing) on its own
 # (esc_core.sby); this file proves that a context fed only admitted pushes never has a
-# FIFO head past its deadline. Run: sby -f esc_ctx.sby kind | pdr | cover
+# FIFO head past its deadline, including across a context stop and restart during a run
+# (live reload). Run: sby -f esc_ctx.sby kind | pdr | bmc | cover
+#   cover : reachability of the live-reload paths (a stop flushing a queue mid-run, a
+#           restarted context queueing again)
 [tasks]
 kind
 pdr
 bmc
+cover
 
 [options]
 kind: mode prove
@@ -13,11 +17,14 @@ kind: depth 6
 pdr: mode prove
 bmc: mode bmc
 bmc: depth 24
+cover: mode cover
+cover: depth 24
 
 [engines]
 kind: smtbmc yices
 pdr: abc pdr
 bmc: smtbmc yices
+cover: smtbmc yices
 
 [script]
 read -formal -DFORMAL -DESC_CTX_ENV esc_greg.v esc_ctx.v esc_ctx_env.v

@@ -260,8 +260,11 @@ module esc_line_rx_ref (
             noted <= 0; sw <= 0; swc <= 0; tk <= 0; el <= 0; ra <= 0;
             rlim <= 0;
         end else if (abort) begin
-            // ends any job at once; no access after this cycle's
-            rx <= 0; act <= 0; pend <= 0; fin <= 0; sw <= 0; own <= 0; own_crc <= 0;
+            // ends any job at once; no access after this cycle's. "A job ended this way
+            // sets no cause or count: the status keeps the last job, cause, count and crc
+            // it had" (3.4.1 text), so own and own_crc stay: until the 3.4.1 review this
+            // model stopped comparing them here.
+            rx <= 0; act <= 0; pend <= 0; fin <= 0; sw <= 0;
         end else if (other_job) begin
             own <= 0; own_crc <= 0;
         end else if (recv) begin

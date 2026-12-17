@@ -352,15 +352,22 @@ def gen_program(seed: int) -> str:
             out.append(f".own B{j}, {k}")
     capt_bank = 0.5 if in_b else 0.0
     budget = 240
-    # v1.1: host-loaded tape contents, so loads see varied data
-    for a in rng.sample(range(0, 256, 16), rng.randrange(0, 4)):
-        out.append(f".tape {a}, " + ", ".join(f"0x{rng.randrange(1 << 32):08x}" for _ in range(16)))
-    for k in ctxs:
-        out.append(f".entry {k}, ctx{k}_start")
     # v1.4: a third of the seeds use the line unit, from a generator of their own, so
-    # every other seed keeps its earlier program
+    # every other seed keeps its earlier program (drawn here, before the tape: its own stream)
     rngl = random.Random(seed * 104729 + 0x1E)
     use_lu = rngl.random() < 0.35
+    # v1.1: host-loaded tape contents, so loads see varied data. With the line unit, its
+    # configuration blocks hold words LU_CFG..255, so a block at 240 keeps only the words
+    # below LU_CFG. (Until 3.4.1 it kept all 16, the assembler refused the program ("tape word
+    # 244 written twice") and the co-simulation skipped the seed: 34 of seeds 1-1000. Every
+    # word is still drawn, so every other seed keeps its program.)
+    for a in rng.sample(range(0, 256, 16), rng.randrange(0, 4)):
+        words = [rng.randrange(1 << 32) for _ in range(16)]
+        if use_lu and a + 16 > LU_CFG:
+            words = words[:LU_CFG - a]
+        out.append(f".tape {a}, " + ", ".join(f"0x{w:08x}" for w in words))
+    for k in ctxs:
+        out.append(f".entry {k}, ctx{k}_start")
     if use_lu:
         out += lu_blocks(rngl, owned, ctxs[0])
     # v1.6: a third of the seeds call subroutines and use the mailboxes (a fourth generator)
@@ -376,7 +383,8 @@ def gen_program(seed: int) -> str:
                             rngl if use_lu else None, 0.25 if k == ctxs[0] else 0.02,
                             rngm if use_mb else None, 0.08,
                             rngo if use_mo else None, 0.06)
-    # Keep inside 256 words: trim (by context) if the assembler would overflow.
+    # Not trimmed: a program longer than the 256-word store (2 of seeds 1-1000) is refused by
+    # the assembler, and the co-simulation skips it, within a floor (test_cosim.random_image).
     return "\n".join(out + body) + "\n"
 
 

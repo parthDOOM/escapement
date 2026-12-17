@@ -32,8 +32,10 @@
 //   R4 GETM (v3) writes R[rd] but is not in the wv_t list, so its result is NOT folded
 //      (only its commit word cw_t is). Same for LDT at its own commit edge (its value folds
 //      one edge later), CMP/CMPI/TSTI (no register written), DJNZ/LDLC (lc), CALL (lr).
-//   R5 Before the first start after reset dg is not specified; the model checks only that
-//      it does not change (sec. 10.1 "does not change while stopped").
+//   R5 Before the first start after reset dg was not specified; the model checked only that
+//      it did not change (sec. 10.1 "does not change while stopped"). Sec. 10.1 has said
+//      "dg = 0xFFFFFFFF at reset and at start" since 3.4; the model took it in the 3.4.1
+//      review, so DG1 and DG2 hold from reset and DG3 checks the reset value.
 //
 // Observation (sec. 10): dbg_commit_* and dbg_post_* during cycle c+1 describe a commit at
 // E_c; the LDT record shows the loaded value (sec. 7.6 implementation note). So the model
@@ -116,7 +118,7 @@ module esc_digest_ref #(parameter GETM_FOLDS = 1) (
       r_start <= 1'b0; r_stop <= 1'b0; r_run <= 1'b0;
       r_opins <= 32'd0; p_out <= 32'd0; r_outchg <= 1'b0;
       r_ldt <= 1'b0; r_ldt_v <= 32'd0;
-      m_valid <= 1'b0; m_dg <= 32'd0;
+      m_valid <= 1'b0; m_dg <= 32'hFFFFFFFF;       // "dg = 0xFFFFFFFF at reset"
     end else begin
       r_start  <= start;
       r_stop   <= stop;
@@ -198,17 +200,14 @@ module esc_digest_check #(parameter GETM_FOLDS = 1) (
 `ifdef FORMAL
   reg f_past = 1'b0;
   always @(posedge clk) f_past <= 1'b1;
-  reg [31:0] f_dg_q;
-  reg        f_rst_q;
-  always @(posedge clk) begin f_dg_q <= dg; f_rst_q <= rst_n; end
 
   always @(*) if (f_past && rst_n) begin
-    // DG1: the digest register is the model's in every cycle after a start
-    if (m_valid) dg_eq: assert (dg == exp_dg);
+    // DG1: the digest register is the model's in every cycle
+    dg_eq: assert (dg == exp_dg);
     // DG2: READ_DBG select 16 returns it (any dbg_sel_ctx)
-    if (m_valid && dbg_sel == 5'd16) dg_rd16: assert (dbg_rdata == exp_dg);
-    // DG3: before the first start after reset dg does not change (R5)
-    if (!m_valid && f_rst_q) dg_pre: assert (dg == f_dg_q);
+    if (dbg_sel == 5'd16) dg_rd16: assert (dbg_rdata == exp_dg);
+    // DG3: from reset to the first start dg is 0xFFFFFFFF (R5)
+    if (!m_valid) dg_pre: assert (dg == 32'hFFFFFFFF);
     // DGL0 (lemma): a run follows a start (run is set only by start, both cleared by reset)
     if (running) dg_l_run: assert (m_valid);
     // DGL1 (lemma): during a run the previous-output register holds the model's comparison

@@ -671,6 +671,80 @@ module esc_ctx (
     if (nonempty) assert (h_q == {f_ent[head][57:56], f_ent[head][23:0]});            // D3
   end
 `endif
+
+`ifdef ESC_CTX_ENV
+  // E1-E3 (3.4.1, review): what a retiring SAMPLE does to ish (sec. 6.3) and the expectation
+  // checker (sec. 6.4), against a model written from those sections, not from ck_pass,
+  // e_last or due (formal/esc_ctx.sby, every input free but admission). The FIFO's contents
+  // are the instruction proof's and D1-D3's; the model takes from them only the head entry,
+  // and decides itself that it retires at E_t: the FIFO is not empty, the run is on, its
+  // deadline is t, and the context neither starts nor faults nor stops at E_t (sec. 6.3, 8, 9;
+  // start_i is a run start or a restart, stop_i a run stop or a context stop, which sec. 9
+  // treats alike for these items). The checker of an EXPECT with deadline d and window w
+  // evaluates ticks u = d .. d + w, m = ((sync_u & mask) == level), and acts at E_u: HOLD
+  // (mode 0) fails at the first !m and passes at u = d + w; ARRIVE (mode 1) passes at the
+  // first m and fails at u = d + w. A fault or stop deactivates it without evaluating u.
+  // pass_count and fail_count saturate at 255; the first fail since start records {u,
+  // sync_u, mask, level}. ish: a GETI completing at E_t clears it first, then a retiring
+  // SAMPLE shifts in sync_t[pin]: LSB-first (dir 0) from the top, MSB-first from the bottom.
+  wire        e_go   = ~start_i & ~kill;
+  wire [57:0] e_he   = f_ent[head];
+  wire        e_ret  = e_go & run & nonempty & (h_dl == now);             // the head retires
+  wire        e_new  = e_ret & (e_he[57:56] == K_EXPECT);                 // ... an EXPECT
+  wire        e_smp  = e_ret & (e_he[57:56] == K_SAMPLE);                 // ... a SAMPLE
+  reg         m_act, m_mode, m_failed;
+  reg  [7:0]  m_mask, m_level, m_pass, m_fail, m_fobs, m_fmask, m_flevel;
+  reg  [31:0] m_end, m_ftick, m_ish;
+  wire        e_on   = e_new | (e_go & run & m_act);                      // tick t evaluated
+  wire [7:0]  e_msk  = e_new ? e_he[23:16] : m_mask;
+  wire [7:0]  e_lvl  = e_new ? e_he[15:8]  : m_level;
+  wire        e_mod  = e_new ? e_he[7]     : m_mode;
+  wire [31:0] e_end  = e_new ? (now + {25'd0, e_he[6:0]}) : m_end;
+  wire        e_m    = ((sync & e_msk) == e_lvl);
+  wire        e_lst  = (now == e_end);
+  wire        e_pass = e_on & (e_mod ? e_m : (e_m & e_lst));
+  wire        e_fail = e_on & (e_mod ? (~e_m & e_lst) : ~e_m);
+  wire [31:0] e_ish0 = (cm_ok & w_geti) ? 32'd0 : m_ish;
+  wire        e_bit  = sync[e_he[18:16]];
+  // sec. 9: reset and start (a restart included): checker idle, counts 0, no fail record,
+  // ish = 0
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      m_act <= 1'b0; m_pass <= 8'd0; m_fail <= 8'd0; m_failed <= 1'b0; m_ish <= 32'd0;
+      m_mask <= 8'd0; m_level <= 8'd0; m_mode <= 1'b0; m_end <= 32'd0;
+      m_ftick <= 32'd0; m_fobs <= 8'd0; m_fmask <= 8'd0; m_flevel <= 8'd0;
+    end else if (start_i) begin
+      m_act <= 1'b0; m_pass <= 8'd0; m_fail <= 8'd0; m_failed <= 1'b0; m_ish <= 32'd0;
+    end else begin
+      m_act <= e_on & ~e_pass & ~e_fail;
+      if (e_new) begin
+        m_mask <= e_msk; m_level <= e_lvl; m_mode <= e_mod; m_end <= e_end;
+      end
+      if (e_pass && m_pass != 8'hFF) m_pass <= m_pass + 8'd1;
+      if (e_fail) begin
+        if (m_fail != 8'hFF) m_fail <= m_fail + 8'd1;
+        if (!m_failed) begin
+          m_failed <= 1'b1;
+          m_ftick <= now; m_fobs <= sync; m_fmask <= e_msk; m_flevel <= e_lvl;
+        end
+      end
+      m_ish <= ~e_smp ? e_ish0 : e_he[15] ? {e_ish0[30:0], e_bit} : {e_bit, e_ish0[31:1]};
+    end
+  end
+  wire [31:0] e_rem = m_end - now;
+  always @(*) if (rst_n) begin
+    assert (o_ish == m_ish);                                              // E1
+    assert (o_act == m_act);                                              // E2
+    assert ({o_pass, o_fail, o_failed} == {m_pass, m_fail, m_failed});    // E3
+    if (m_failed)
+      assert ({o_ff_tick, o_ff_obs, o_ff_mask, o_ff_level} == {m_ftick, m_fobs, m_fmask, m_flevel});  // E3
+    // lemmas: an active checker is in a run, inside its window, with the window the RTL holds
+    if (m_act) begin
+      assert (run && e_rem <= 32'd127);                                   // E2 lemma
+      assert ({ck_mask, ck_level, ck_mode, ck_rem} == {m_mask, m_level, m_mode, e_rem[6:0]});  // E2 lemma
+    end
+  end
+`endif
 `endif
 
 `ifdef ESC_ISA_CHECK

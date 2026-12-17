@@ -45,7 +45,7 @@
         if (ign_x) XL5b: assert (ign && host_err && (cmd == C_RIMEM || cmd == C_RTAPE));
         // XL6 page, debug select
         XL6: assert (page == h_mem_page && dbg_sel == h_dbg_sel && dbg_ctx == h_dbg_ctx);
-        // XL7 the configuration is the RTL's in every cycle (defined or adopted)
+        // XL7 the configuration is the RTL's in every cycle
         XL7: assert (ctx_enable == rtl_ctx_enable && entry_pcs == rtl_entry_pcs &&
                      pin_owned == rtl_pin_owned && pin_owner == rtl_pin_owner &&
                      pin_od == rtl_pin_od && ctx_bank == rtl_ctx_bank &&

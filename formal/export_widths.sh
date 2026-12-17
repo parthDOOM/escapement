@@ -6,6 +6,8 @@
 # and esc_ni_ind failed on misread fields). Verilator's width check sees it: fail on any
 # width warning on an assign or a port. Run before the non-interference proofs (formal-v2).
 cd "$(dirname "$0")/../src" || exit 2
+# without Verilator the output below has neither an error nor a warning, which read as a PASS
+command -v verilator > /dev/null || { echo "export_widths: verilator not found"; exit 2; }
 out=$(verilator --lint-only -Wno-fatal -Wall -DFORMAL -DESC_NI -DESC_NI_IND --top-module esc_ni_env \
       esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v ../formal/esc_ni_env.v 2>&1)
 # the only error expected is in formal-only code (a symbolic index Verilator cannot fold), which

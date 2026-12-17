@@ -7,8 +7,9 @@
  *   uo_out[0] MISO, uo_out[1] IRQ, uo_out[2] RUN
  *   uio[7:0] protocol pins, bank A, owned per context (docs/11-SEMANTICS.md)
  *   uo_out[7:3] / ui_in[7:3] protocol pins, bank B: five split pins
- * The tape: a second 256x32 SRAM (firmware LDT/STT, capture, and the host, which reads it
- * during a run too, in cycles the core leaves free). The program store: 1,024 words in
+ * The tape: a 256x32 SRAM shared by LDT/STT, the line unit, capture, and the host.
+ * The host can also read it during a run when the core leaves the port free.
+ * The program store: 1,024 words in
  * four pages of 256 (escapement_pstore.v); context k fetches from page ctx_page[k]
  * (docs/11-SEMANTICS.md §3).
  */
@@ -37,9 +38,9 @@ module tt_um_escapement (
 
   // ------------------------------------------------------------------ reset
   // rst_n enters the chip asynchronously to clk: the board's microcontroller releases it
-  // whenever its firmware gets there. Every register and latch bank takes its reset from
-  // rst_n_s instead, which falls with rst_n at once (no clock needed) but rises only on a
-  // clock edge, two flip-flops after rst_n does. The release then reaches the whole chip
+  // whenever its firmware gets there. The host, core and SRAM wrappers receive rst_n_s,
+  // which asserts asynchronously with rst_n and deasserts after two rising clock edges.
+  // The release then reaches the whole chip
   // from one flip-flop on a known edge, and the flow times its spread across the reset tree
   // like any other path in the clock period. Fed straight from the pin, the release was
   // timed from the 20% input delay assumed for every input, which left the latch banks a
@@ -97,9 +98,9 @@ module tt_um_escapement (
   // ------------------------------------------------------------------ program store
   // The core owns the single port while running, except in a cycle it reads nothing
   // (core_imem_free) when a program word written during the run waits (live
-  // reload); the host has it while stopped. The select is two flip-flops. The address
-  // is {page, word} on both sides; a live write is granted in a cycle with no used fetch,
-  // whatever page either is in.
+  // reload); the host has it while stopped. The port select uses the registered running,
+  // write-pending and free-slot signals. The address is {page, word} on both sides.
+  // A live write takes a cycle with no used fetch, regardless of page.
   wire [9:0] core_imem_addr;
   wire       core_imem_re;
   assign     imem_wgnt = imem_wpend & (core_imem_free | ~running);
@@ -124,9 +125,9 @@ module tt_um_escapement (
   //      (while stopped, given no host read then: esc_host.sby P3 proves there is none);
   //   G3 a waiting word is granted in the first free slot, or at once while stopped;
   //   G4 otherwise the running core has the port, reading only, at its own address.
-  // With esc_core.sby (a free slot comes within 4 cycles while a context is not RUNNING) and
-  // esc_host.sby (a waiting word holds still), a live word is written intact without
-  // touching any running context's fetch.
+  // esc_core.sby bounds the wait to four cycles while a slot owner stays out of RUNNING,
+  // without a start, stop or restart. esc_host.sby proves that the waiting word holds
+  // still. Together these checks cover a live write without sacrificing a running fetch.
   always @(*) if (rst_n_s) begin
     assume (!core_imem_free || !core_imem_re);
     if (running && imem_wgnt) assert (!core_imem_re);                               // G1
@@ -140,9 +141,9 @@ module tt_um_escapement (
 `endif
 
   // ------------------------------------------------------------------ tape
-  // The core has the port in the cycles it uses it (tape_busy: an LDT/STT commit or a
-  // capture drain); the host has it in every other cycle, during a run too. A
-  // host write happens only while stopped, and a drain waits for it (tape_host_we).
+  // The core has the port when tape_busy is set by a tape instruction, the line unit
+  // or a capture drain. The host can read in any other cycle, including during a run.
+  // The host writes only while stopped, and a capture drain defers to that write.
   wire [7:0]  core_tape_addr;
   wire        core_tape_we, core_tape_re, tape_busy;
   wire [31:0] core_tape_wdata;

@@ -964,6 +964,53 @@ def test_late_head_invariant_whitebox():
     assert m.dbg_read(0, 14) == ff(LATE_HEAD, 0, 0, 0) and m.dbg_read(0, 15) == 2
 
 
+def _stale_head(m, k, deadline):
+    """White box: a FIFO head already past its deadline (admission never lets one in)."""
+    from esciss.machine import DRIVE, Entry
+    m.ctx[k].fifo.append(Entry(DRIVE, deadline, mask=1, value=1, oe=1))
+
+
+def test_late_head_at_its_commit_edge_faults_the_commit():
+    """§8 and the RTL (ESC_CORE_SPEC_QUESTIONS Q4): a context that faults LATE_HEAD at its
+    commit edge has no other effect there, so the commit is a FAULT LATE_HEAD: MOVI does not
+    write, and the record is that commit's."""
+    m = Machine(assemble(".entry 0, s\n.own 0, 0\ns: MOVI r1, 7\nHALT\n"))
+    m.run(3, stop_when_idle=False)              # state during cycle 3; E_3 commits pc 0
+    _stale_head(m, 0, 2)
+    m.run(1, stop_when_idle=False)
+    c = at(m, 3)
+    assert c["outcome"] == "F" and c["post"]["r1"] == 0 and c["post"]["pc"] == 0
+    assert state(m, 0) == FAULTED
+    assert m.dbg_read(0, 14) == ff(LATE_HEAD, 0, 0, 0) and m.dbg_read(0, 15) == 3
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_late_head_cancels_the_checker_evaluation(late):
+    """§8 (v1.0.2): a fault deactivates the checker without evaluating that tick, a LATE_HEAD
+    included. The control (no late head) counts the HOLD's failure at the same edge."""
+    m = Machine(assemble(".entry 0, s\n.own 0, 0\ns: WAITT\nJMP 0\n"))
+    m.run(2, stop_when_idle=False)              # pin 0 reads 1 (pull-up) during cycle 2
+    ch = m.ctx[0].chk
+    ch.active, ch.mask, ch.level, ch.mode, ch.end = True, 1, 0, 0, 100   # HOLD pin 0 low
+    if late:
+        _stale_head(m, 0, 1)
+    m.run(1, stop_when_idle=False)              # E_2
+    assert (m.dbg_read(0, 10) >> 1) & 1 == 0                   # inactive either way
+    assert m.dbg_read(0, 10) >> 24 == (0 if late else 1)       # failed only if evaluated
+
+
+def test_late_head_is_recorded_only_if_no_commit_faults():
+    """§8: a LATE_HEAD is recorded only if no commit (or CONFIG) faults at that edge: context
+    0's late head and context 1's ILLEGAL word at E_4 record the ILLEGAL, though context 0 is
+    the lower; both contexts fault."""
+    m = Machine(assemble(".entry 0, s\n.entry 1, t\n.own 0, 0\ns: WAITT\nJMP 0\nt: .word 0\n"))
+    m.run(4, stop_when_idle=False)              # E_4 commits context 1's first word
+    _stale_head(m, 0, 3)
+    m.run(1, stop_when_idle=False)
+    assert state(m, 0) == FAULTED and state(m, 1) == FAULTED
+    assert m.dbg_read(0, 14) == ff(ILLEGAL, 0, 1, 2) and m.dbg_read(0, 15) == 4
+
+
 # --------------------------------------------------------------------------- §7.5 mailboxes
 
 
@@ -1116,7 +1163,8 @@ def test_checker_cancelled_at_fault_edge_v102():
     # Spec v1.0.2 §8: a fault at E_c cancels the checker's evaluation of tick c (the
     # earlier reading, SPEC-Q 4, recorded it; the RTL author read it the other way).
     # HOLD d 20 w 100; board bit 3 low only in cycle 21 -> sync(23) mismatch; the context
-    # executes an ILLEGAL word (PC 5) committing at 23 -> fail recorded at u = 23.
+    # executes an ILLEGAL word (PC 5) committing at 23: the fault cancels tick 23's
+    # evaluation, so no fail is recorded.
     src = ".entry 0, s\ns: ADDT 20\nEXPECT 0x08, 0x08, HOLD, 100\nNOP\nNOP\nNOP\n.word 0\n"
     m = run(src, board=lambda t, o, oe: 0x00 if t == 21 else 0x08)
     assert at(m, 23)["outcome"] == "F" and m.dbg_read(0, 14) == ff(ILLEGAL, 0, 0, 5)

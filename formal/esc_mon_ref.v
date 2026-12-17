@@ -170,8 +170,9 @@ module esc_mon_ref (
                 // for a late violation), tick = now during cycle t, and interval = that
                 // rule's cnt during cycle t."
                 // A clear at this edge leaves the record not valid (below), and 6.7 "Reads":
-                // "The tick is that of the last record taken since reset ... valid now or
-                // not: start and clear do not change it." So none is taken at a clear edge.
+                // "The record's late, rule, interval and tick are those of the last record
+                // taken since reset (0 if none), valid now or not: start and clear change
+                // only valid." So none is taken at a clear edge.
                 if (take) begin
                     rv    <= 1'b1;
                     rrule <= low;

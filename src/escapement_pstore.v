@@ -8,12 +8,11 @@
  *
  * The same timing contract as escapement_sram.v, over a 10-bit address {page, word}:
  *   read   `re` and `addr` in cycle N -> `rdata` = mem[addr] from cycle N+1, held until
- *          the next read completes. Only the addressed page's macro is enabled (A_MEN);
- *          the other three make no access. `rpage`, the page of the last read, selects
- *          the macro whose held output is `rdata`.
+ *          the next read completes. Only the macro containing the address is enabled.
+ *          Split builds remember which macro served the read and use its held output.
  *   write  `we` in cycle N stores `wdata` at `addr` on the N->N+1 edge. No read happens,
- *          so `rpage` and every macro's output hold, and `rdata` keeps its value.
- *   reset  no access; `rpage` is 0.
+ *          so the read selection and macro outputs hold.
+ *   reset  no access. In split builds, the read selection returns to the first macro.
  *
  * PAGES (1 or 4) is the feature switch, set once in project.v. With PAGES = 1 this is one
  * escapement_sram on addr[7:0] (addr[9:8] unused, and 0 from the host and the core): the

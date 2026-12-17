@@ -69,18 +69,6 @@ module esc_host_ref #(
     output reg  [3:0]   ctx_pair,
     output reg  [7:0]   ctx_page,
     output reg  [3:0]   ctx_span,
-    output wire [3:0]   cfg_def,       // [0] bytes 1-9, [1] bytes 10-13, [2] byte 14, [3] byte 15
-    // RTL configuration, adopted while a group is undefined (so that later decisions are
-    // checked against what the core actually sees)
-    input  wire [3:0]   rtl_ctx_enable,
-    input  wire [31:0]  rtl_entry_pcs,
-    input  wire [12:0]  rtl_pin_owned,
-    input  wire [25:0]  rtl_pin_owner,
-    input  wire [7:0]   rtl_pin_od,
-    input  wire [3:0]   rtl_ctx_bank,
-    input  wire [3:0]   rtl_ctx_pair,
-    input  wire [7:0]   rtl_ctx_page,
-    input  wire [3:0]   rtl_ctx_span,
     // program store port
     output wire         imem_we,
     output wire [9:0]   imem_waddr,
@@ -107,9 +95,18 @@ module esc_host_ref #(
     output reg          live_wait
 `ifdef ESC_HOST_CHECK
     ,
-    // the induction lemmas (formal/esc_host_lemmas.vh) only: the RTL state and the
-    // harness's memories, matched against this model's state
+    // the induction lemmas (formal/esc_host_lemmas.vh) only: the RTL state and
+    // configuration and the harness's memories, matched against this model's state
     input  wire [113:0] rtl_st,
+    input  wire [3:0]   rtl_ctx_enable,
+    input  wire [31:0]  rtl_entry_pcs,
+    input  wire [12:0]  rtl_pin_owned,
+    input  wire [25:0]  rtl_pin_owner,
+    input  wire [7:0]   rtl_pin_od,
+    input  wire [3:0]   rtl_ctx_bank,
+    input  wire [3:0]   rtl_ctx_pair,
+    input  wire [7:0]   rtl_ctx_page,
+    input  wire [3:0]   rtl_ctx_span,
     input  wire         h_run,
     input  wire         h_wpend,
     input  wire         h_mem_we,
@@ -194,8 +191,6 @@ module esc_host_ref #(
     reg [1:0] wph;           // bytes of the word assembled / sent so far
     reg [31:0] wout;         // word being sent (MISO)
     reg       wout_def;
-    reg [3:0] cfg_n;         // WRITE_CFG bytes received this frame (saturates at 15)
-    reg       wcfg_ref;      // this WRITE_CFG frame was refused at its command byte (M5)
 
     wire       byte_end = rise && (nbit == 3'd7);
     wire [7:0] b        = {shin, bitv};
@@ -277,17 +272,13 @@ module esc_host_ref #(
     reg       dbg_cap;       // capture dbg_rdata this cycle (DBG_AT_DUMMY = 0)
     reg [31:0] dbg_word;
 
-    // cfg definedness: [0] bytes 1-9, [1] bytes 10-13, [2] byte 14, [3] byte 15
-    reg [3:0] cdef;
-    assign cfg_def = cdef;
-
     // ------------------------------------------------------------------------------------
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             shin <= 7'd0; nbit <= 3'd0; nbyte <= 5'd0; cmd <= C_NONE; ign <= 1'b0;
             ign_x <= 1'b0;
             sh_out <= 8'd0; sh_dm <= 8'd0; arg <= 8'd0; wacc <= 32'd0; wph <= 2'd0;
-            wout <= 32'd0; wout_def <= 1'b0; cfg_n <= 4'd0; wcfg_ref <= 1'b0;
+            wout <= 32'd0; wout_def <= 1'b0;
             page <= 2'd0; addr <= 8'd0; addr_def <= 1'b0;
             live_wait <= 1'b0; lw_addr <= 10'd0; lw_data <= 32'd0; lw_def <= 1'b0;
             rd_tape <= 1'b0; raddr <= 8'd0; rq <= 1'b0; rfly <= 1'b0; rhave <= 1'b0;
@@ -299,32 +290,18 @@ module esc_host_ref #(
             tape_we <= 1'b0; tape_waddr <= 8'd0; tape_wdata <= 32'd0;
             dbg_sel <= 5'd0; dbg_ctx <= 2'd0;
             host_err <= 1'b0; host_err_def <= 1'b1;
-            // "Bytes 10-13 ... (0 after reset)", "Byte 14 ... (0 after reset ...)",
-            // "Byte 15 ... (0 after reset)". Bytes 1-9 have no reset value in the spec.
+            // "All configuration bytes and host error are 0 after reset." (Framing). Until
+            // the 3.4.1 review this model read bytes 1-9 as having no reset value and took
+            // the RTL's until a nine-byte WRITE_CFG frame, so X9a compared nothing before it.
             ctx_enable <= 4'd0; entry_pcs <= 32'd0; pin_owned <= 13'd0; pin_owner <= 26'd0;
             pin_od <= 8'd0; ctx_bank <= 4'd0; ctx_pair <= 4'd0; ctx_page <= 8'd0;
             ctx_span <= 4'd0;
-            cdef <= 4'b1110;
         end else begin
             // one-cycle strobes
             start <= 1'b0; stop <= 1'b0; ctx_stop <= 4'd0; ctx_start <= 4'd0;
             irq_clear <= 4'd0; rx_push <= 4'd0; tx_pop <= 4'd0; tape_ack <= 1'b0;
             tape_we <= 1'b0;
             dbg_cap <= 1'b0;
-
-            // undefined configuration follows the RTL's (not during a WRITE_CFG frame,
-            // whose bytes the model writes itself)
-            if (!cdef[0] && cmd != C_WCFG) begin
-                ctx_enable <= rtl_ctx_enable; entry_pcs <= rtl_entry_pcs;
-                pin_owned[7:0] <= rtl_pin_owned[7:0]; pin_owner[15:0] <= rtl_pin_owner[15:0];
-                pin_od <= rtl_pin_od;
-            end
-            if (!cdef[1] && cmd != C_WCFG) begin
-                ctx_bank <= rtl_ctx_bank; ctx_pair <= rtl_ctx_pair;
-                pin_owned[12:8] <= rtl_pin_owned[12:8]; pin_owner[25:16] <= rtl_pin_owner[25:16];
-            end
-            if (!cdef[2] && cmd != C_WCFG) ctx_page <= rtl_ctx_page;
-            if (!cdef[3] && cmd != C_WCFG) ctx_span <= rtl_ctx_span;
 
             // live word written
             if (lw_go) live_wait <= 1'b0;
@@ -350,14 +327,9 @@ module esc_host_ref #(
                 rq <= 1'b0; rhave <= 1'b0; rd_bad <= 1'b0;
                 // WRITE_CFG frame lengths: "Each byte is stored as it arrives, so a frame of
                 // another length writes the bytes it delivers and leaves the rest" (the bytes
-                // are stored below as they end). So every group keeps its definedness: bytes
-                // 10-15 have reset values, and bytes 1-9, which have none, are defined once a
-                // frame has delivered all nine. "during a run: host error at the command byte,
-                // nothing written" (M5): such a frame defines nothing.
-                if (cmd == C_WCFG && !ign && !wcfg_ref && cs2 && !cs3 && cfg_n >= 4'd9)
-                    cdef[0] <= 1'b1;
+                // are stored below as they end); every byte has a reset value, 0. "During a
+                // run: host error at the command byte, nothing written" (M5).
                 if (cs2 && !cs3) cmd <= C_NONE;   // frame over
-                cfg_n <= 4'd0;
                 // the status byte, the first response byte of every frame (M1: as it is in
                 // the last cycle before the frame begins)
                 sh_out <= status; sh_dm <= {3'b111, host_err_def, 4'hF};
@@ -400,7 +372,6 @@ module esc_host_ref #(
                             // M5: "only while stopped" -- refused (host error) at the command
                             // byte during a run, as WRITE_TAPE's "else host error and no write"
                             if (running) host_err <= 1'b1;
-                            wcfg_ref <= running;
                         end
                         default: ;
                         endcase
@@ -520,7 +491,6 @@ module esc_host_ref #(
                             //  ctx_bank (bits 3:0) and ctx_pair (bits 7:4), pin_owned[12:8],
                             //  pin_owner[25:24], pin_owner[23:16], then optionally ctx_page,
                             //  then optionally ctx_span (bits 3:0)" -- "only while stopped"
-                            if (cfg_n != 4'd15) cfg_n <= cfg_n + 4'd1;
                             if (!running) case (n)
                             5'd1:  ctx_enable <= b[3:0];
                             5'd2:  entry_pcs[7:0]   <= b;

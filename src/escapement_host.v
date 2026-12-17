@@ -180,8 +180,9 @@ module escapement_host #(
 
   // Live reload: the buffer is free for a new word (empty, or emptied at this edge), and the
   // contexts RUNNING now (ST_RUN = 1 in each 2-bit field of ctx_state). While a word waits,
-  // mem_addr is its address: a command that would move it is refused (host error). A word
-  // waits more than 4 cycles only when every context is RUNNING.
+  // mem_addr is its address: a command that would move it is refused (host error).
+  // The core grants a free fetch slot within four cycles while a slot owner stays out
+  // of RUNNING and the run continues without a restart.
   wire       wslot   = ~imem_wpend | imem_wgnt;
   wire [3:0] ctx_run = {ctx_state[7:6] == 2'd1, ctx_state[5:4] == 2'd1,
                         ctx_state[3:2] == 2'd1, ctx_state[1:0] == 2'd1};

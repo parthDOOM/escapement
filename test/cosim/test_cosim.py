@@ -36,7 +36,29 @@ from progen import (CORNER_SEED0, corner_case, gen_lu_program, gen_program, loop
 
 REPO = Path(__file__).resolve().parents[2]
 MAX_TICKS = int(os.environ.get("COSIM_MAX_TICKS", "4000"))
-POST_KEYS = ["r0", "r1", "r2", "r3", "sh", "lc", "tmr", "z", "c", "pc"]
+
+
+def random_image(seed: int):
+    """progen's program for `seed`, assembled; None if it is longer than the 256-word store
+    (the generator does not trim: 6 of seeds 1-3000), which the caller skips. Any other
+    refusal is a generator or assembler regression and fails the test, so it cannot pass by
+    comparing fewer programs. (Until 3.4.1 every refusal was skipped, and 34 of seeds 1-1000,
+    whose random tape block overlapped the line unit's configuration, never ran.)"""
+    try:
+        return assemble(gen_program(seed))
+    except AsmError as e:
+        if "program exceeds" in str(e):
+            return None
+        raise AssertionError(f"seed {seed}: the generated program does not assemble: {e}") from e
+
+
+def skip_floor(skipped: int, seeds: int) -> None:
+    """At most one seed in 50 (at least one) may be skipped as too long."""
+    assert skipped <= max(1, seeds // 50), \
+        f"{skipped} of {seeds} generated programs longer than the store: the generator has changed"
+
+
+POST_KEYS =["r0", "r1", "r2", "r3", "sh", "lc", "tmr", "z", "c", "pc"]
 
 
 async def reset_and_load(dut, image):
@@ -372,10 +394,9 @@ async def test_random_programs(dut):
     failures, commits, cycles, skipped = [], 0, 0, 0
     for seed in range(seed0, seed0 + seeds):
         src = gen_program(seed)
-        try:
-            image = assemble(src)
-        except AsmError:
-            skipped += 1  # e.g. generated program exceeded 256 words
+        image = random_image(seed)
+        if image is None:
+            skipped += 1                    # longer than the 256-word store
             continue
         board, kw = make_board(seed), {}
         if (host := make_host(seed)) is not None:  # the ISS steps its host beside the board
@@ -399,6 +420,7 @@ async def test_random_programs(dut):
     dut._log.info(f"random: {seeds - skipped} programs, {commits} commits, {cycles} cycles, "
                   f"{skipped} skipped, {len(failures)} mismatching {failures}")
     assert not failures, f"mismatching seeds: {failures} (see {out_dir}/)"
+    skip_floor(skipped, seeds)
 
 
 @cocotb.test()
@@ -623,12 +645,12 @@ async def test_pair_random(dut):
     cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
     seeds = int(os.environ.get("COSIM_PAIR_SEEDS", "200"))
     out_dir = Path(os.environ.get("COSIM_OUT", "cosim_failures"))
-    failures, runs, commits = [], 0, 0
+    failures, runs, commits, skipped = [], 0, 0, 0
     for seed in range(1, 1 + seeds):
         src = gen_program(seed)
-        try:
-            image = assemble(src)
-        except AsmError:
+        image = random_image(seed)
+        if image is None:
+            skipped += 1                    # longer than the 256-word store
             continue
         en = image.ctx_enable
         pair = [int(bool(en[k]) and not en[k ^ 2]) for k in range(4)]
@@ -654,9 +676,11 @@ async def test_pair_random(dut):
             (out_dir / f"pair{seed}.txt").write_text("\n".join(errs))
             if len(failures) >= 5:
                 break
-    dut._log.info(f"pair: {runs} programs, {commits} commits, {len(failures)} mismatching "
-                  f"{failures}")
+    dut._log.info(f"pair: {runs} programs, {commits} commits, {skipped} skipped (too long), "
+                  f"{len(failures)} mismatching {failures}")
     assert not failures, f"mismatching seeds: {failures} (see {out_dir}/)"
+    skip_floor(skipped, seeds)
+    assert runs >= seeds // 2, f"only {runs} of {seeds} seeds have a context to pair"
 
 
 V11_DIRECTED = {
@@ -915,6 +939,100 @@ async def test_v17_live_reload(dut):
     assert not failures, f"mismatching: {failures}"
 
 
+class Strobes:
+    """CTX_STOP and CTX_START masks by cycle (no program writes), on the RTL and the ISS."""
+
+    def __init__(self, stop=None, start=None):
+        self.stop, self.start = stop or {}, start or {}
+
+    def rtl_cycle(self, dut, t, n):
+        dut.ctx_stop.value = self.stop.get(t, 0) if t < n else 0
+        dut.ctx_start.value = self.start.get(t, 0) if t < n else 0
+        dut.load_we.value = 0
+
+    def iss_run(self, image, n):
+        m = Machine(image, board=lambda t, o, oe: 0)
+        for t in range(n):
+            if t in self.stop:
+                m.host_ctx_stop(self.stop[t])
+            if t in self.start:
+                m.host_ctx_start(self.start[t])
+            m.run(1, stop_when_idle=False)
+        return m
+
+
+# Context 0 loads an invalid line unit configuration (W1 = 0: ADMIT/CONFIG at E_(c+9));
+# context 1, when present, faults ADMIT/MASK after `nops` NOPs; context 2 halts (for restarts)
+STOP_CFG_PROG = """.tape 0xF4, 0x00100800, 0x00000000, 0x00000000
+.own 0, 0
+.entry 0, s
+.entry 2, h
+s: MOVI r3, 0xF4
+   MOVHI r3, 0x3000
+   LINE r3
+w: JMP w
+h: HALT
+"""
+
+
+@cocotb.test()
+async def test_v341_ctx_stop_edges(dut):
+    """3.4.1 (review R02): a host CTX_STOP of the line unit's owner at the edge where its
+    CONFIG completes invalid wins over the fault (11-SEMANTICS §8, §9): no first-fault
+    record, and another context's commit fault at that edge is the one recorded. Before
+    3.4.1 the RTL recorded the stopped owner's CONFIG fault. Controls: no stop, a stop one
+    edge either side. And a restart landing on a CTX_STOP edge wins, while a stop one cycle
+    earlier cancels it. Every commit, pin and final state (first-fault record included)
+    must match the ISS."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    n = 120
+    base = assemble(STOP_CFG_PROG)
+    edge = Strobes().iss_run(base, n).ff.tick            # the CONFIG's completing edge
+    both = None
+    for nops in range(40):                               # context 1's fault on that edge
+        img = assemble(STOP_CFG_PROG + ".entry 1, b\nb:\n" + "   NOP\n" * nops
+                       + "   EMIT 0, 0, 0\nb1: JMP b1\n")
+        if any(c["ctx"] == 1 and c["outcome"] == "F" and c["t"] == edge
+               for c in Strobes().iss_run(img, n).commits):
+            both = img
+            break
+    assert both is not None, f"no NOP count puts context 1's fault on edge {edge}"
+    t_rs = next(t for t in range(40, 80) if (t + 1) % 4 == 2)   # context 2's first slot next
+    cases = [
+        ("config fault", base, Strobes(), True),
+        ("stop before the config edge", base, Strobes(stop={edge - 1: 1}), False),
+        ("stop at the config edge", base, Strobes(stop={edge: 1}), False),
+        ("stop after the config edge", base, Strobes(stop={edge + 1: 1}), True),
+        ("two faults", both, Strobes(), True),
+        ("two faults, owner stopped", both, Strobes(stop={edge: 1}), True),
+        ("restart and stop together", base, Strobes(stop={t_rs: 4}, start={t_rs: 4}), True),
+        ("stop on a pending restart", base, Strobes(stop={t_rs: 4}, start={t_rs - 2: 4}), True),
+        ("stop before a pending restart", base, Strobes(stop={t_rs - 1: 4}, start={t_rs - 2: 4}),
+         True),
+    ]
+    failures = []
+    for name, image, s, recorded in cases:
+        _, rtl_commits, rtl_pins, rtl_final = await run_rtl(dut, image, lambda t, o, oe: 0, n,
+                                                            reload=s)
+        m = s.iss_run(image, n)
+        errs = compare(name, image, m, rtl_commits, rtl_pins, rtl_final, dut._log)
+        if m.ff.valid != recorded:
+            errs.append(f"first-fault record {'missing' if recorded else 'written'}")
+        if name == "two faults, owner stopped" and m.ff.ctx != 1:
+            errs.append(f"first-fault record names context {m.ff.ctx}, not context 1")
+        restarts = sum(1 for c in m.commits if c["ctx"] == 2)
+        if name.startswith(("restart", "stop on a pending")) and restarts != 2:
+            errs.append(f"context 2 committed {restarts} times: the restart did not happen")
+        if name == "stop before a pending restart" and restarts != 1:
+            errs.append(f"context 2 committed {restarts} times: the stop did not cancel")
+        dut._log.info(f"[{name}] {'MATCH' if not errs else 'MISMATCH'}; first fault "
+                      f"0x{rtl_final[(0, 14)]:08x}")
+        if errs:
+            dut._log.error(f"[{name}] " + "; ".join(errs[:3]))
+            failures.append(name)
+    assert not failures, f"mismatching: {failures}"
+
+
 def host_schedule(seed: int, n: int = MAX_TICKS):
     """Random host tape reads (every 1-12 cycles) and acknowledgements with random rptr."""
     rng = random.Random(seed * 31337 + 13)
@@ -937,11 +1055,11 @@ async def test_v13_host_reads_during_runs(dut):
     cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
     seeds = int(os.environ.get("COSIM_HOST_SEEDS", "60"))
     seed0 = int(os.environ.get("COSIM_SEED0", "1"))
-    failures, reads, waited = [], 0, 0
+    failures, reads, waited, skipped = [], 0, 0, 0
     for seed in range(seed0, seed0 + seeds):
-        try:
-            image = assemble(gen_program(seed))
-        except AsmError:
+        image = random_image(seed)
+        if image is None:
+            skipped += 1                    # longer than the 256-word store
             continue
         r, a = host_schedule(seed)
         iss_tape, rtl_tape = TapeHost(acks=a), TapeHost(reads=r, acks=a)
@@ -955,9 +1073,11 @@ async def test_v13_host_reads_during_runs(dut):
             failures.append(seed)
             if len(failures) >= 5:
                 break
-    dut._log.info(f"host reads: {seeds} programs, {reads} words read during runs, "
-                  f"{waited} granted after their request cycle, {len(failures)} mismatching {failures}")
+    dut._log.info(f"host reads: {seeds - skipped} programs ({skipped} skipped, too long), {reads} "
+                  f"words read during runs, {waited} granted after their request cycle, "
+                  f"{len(failures)} mismatching {failures}")
     assert not failures, f"mismatching seeds: {failures}"
+    skip_floor(skipped, seeds)
 
 
 def streaming_case(poll: int, toggle: int = 37):
@@ -1179,11 +1299,11 @@ async def test_v2_pages_random(dut):
     ISS (which fetches imem[256 * page + pc])."""
     cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
     seeds = int(os.environ.get("COSIM_PAGE_SEEDS", "40"))
-    failures, commits, used = [], 0, set()
+    failures, commits, used, skipped = [], 0, set(), 0
     for seed in range(1, 1 + 3 * seeds, 3):
-        try:
-            one = assemble(gen_program(seed))
-        except AsmError:
+        one = random_image(seed)
+        if one is None:
+            skipped += 1                    # longer than the 256-word store
             continue
         image = paged_case(seed, one)
         used |= {image.ctx_page[k] for k in range(4) if image.ctx_enable[k]}
@@ -1194,10 +1314,11 @@ async def test_v2_pages_random(dut):
             failures.append(seed)
             if len(failures) >= 5:
                 break
-    dut._log.info(f"pages: {seeds} programs, {commits} commits, pages used {sorted(used)}, "
-                  f"{len(failures)} mismatching {failures}")
+    dut._log.info(f"pages: {seeds - skipped} programs ({skipped} skipped, too long), {commits} "
+                  f"commits, pages used {sorted(used)}, {len(failures)} mismatching {failures}")
     assert used == {0, 1, 2, 3}, used
     assert not failures, f"mismatching seeds: {failures}"
+    skip_floor(skipped, seeds)
 
 
 # ---------------------------------------------------------------------------- 3.1 span
