@@ -29,7 +29,7 @@ export function Power() {
   );
 }
 
-// Twelve layout milestones through v3.4, from asic/reports/area.csv.
+// Layout milestones through v3.4.1, from asic/reports/area.csv.
 const VERSIONS = [
   { v: "v1.0", date: "11 Oct", cells: 28749, util: 55.6,
     what: "The first full chip: host link, four-context core, program memory." },
@@ -55,11 +55,13 @@ const VERSIONS = [
     what: "The line unit's proofs found two corners where the RTL departed from the specification: a cell decoder sum that wrapped after a long silence, and a prefetch that read one word past a very long stream. Both comparisons are a bit wider. Signed off at 20 ns; the slow corner passes down to 17.2 ns." },
   { v: "v3.4", date: "2 Dec", cells: 39699, util: 64.8,
     what: "Specification-based proofs found a receive that could lose its last word and a refused host command that still wrote later words. The receive fix adds one flip-flop and the host fix costs about 40 cells. Signed off at 20 ns, with a 17.4 ns limit at the slow corner." },
+  { v: "v3.4.1", date: "17 Dec", cells: 42113, util: 67.26,
+    what: "Adds full-speed USB signalling. Placement at 61.9% and a 200 µm routing repair limit clear the clock connectivity and slew checks. The pinned CI flow reproduced the 20 ns layout and passed shuttle precheck." },
 ];
 
 /** Cells of each adopted layout on a labelled axis (the changes are a few thousand cells on
- *  24,000 to 39,700, which bars from zero hide), with each version's tag under its point. One
- *  card below tells the selected version's story: v3.4 by default, any other while its
+ *  24,000 to 42,100, which bars from zero hide), with each version's tag under its point. One
+ *  card below tells the selected version's story: the latest by default, any other while its
  *  point or tag is hovered, focused or tapped, until another is. Every card is laid out in the same grid cell, so
  *  the card area is as tall as the longest story and does not move when the selection changes. */
 export function History() {
@@ -68,7 +70,7 @@ export function History() {
   const LAST = VERSIONS.length - 1;
   const [sel, setSel] = useState(LAST);
   const theme = useThemeTick();
-  const LO = 22000, HI = 40000, H = 180, PAD = 34;
+  const LO = 22000, HI = 44000, H = 180, PAD = 34;
   const n = VERSIONS.length;
   const X = (i: number, w: number) => PAD + ((i + 0.5) / n) * (w - PAD);
   const draw = () => {

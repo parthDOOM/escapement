@@ -6,7 +6,7 @@ import { asset } from "../lib/util";
 
 const Slice3D = lazy(() => import("../components/Slice3D"));
 const REPO = "https://github.com/parthDOOM/escapement";
-const SECTIONS = [["transistors", "Transistors"], ["history", "Twelve layouts"]] as const;
+const SECTIONS = [["transistors", "Transistors"], ["history", "Layout history"]] as const;
 
 class Guard extends Component<{ children: React.ReactNode }, { err: string | null }> {
   state = { err: null as string | null };
@@ -19,7 +19,7 @@ class Guard extends Component<{ children: React.ReactNode }, { err: string | nul
 }
 
 // The layout in depth, moved here from the chip's page: the transistor close-up and the twelve
-// adopted layouts from v1.0 to v3.4 (Power.tsx, VERSIONS). The chip's page keeps the die, its sign-off numbers and power.
+// adopted layouts from v1.0 to v3.4.1 (Power.tsx, VERSIONS). The chip's page keeps the die, its sign-off numbers and power.
 export default function SiliconApp() {
   return (
     <>
@@ -29,8 +29,8 @@ export default function SiliconApp() {
           <div className="wrap">
             <p className="eyebrow">Physical design · v3.4 · IHP SG13CMOS5L 130 nm · 8×4 tiles</p>
             <h1>The <em>layout</em></h1>
-            <p className="lede">The v3.4 die down to its transistors, and the twelve layouts from v1.0 through v3.4.
-              See the routed die and v3.4 sign-off results on <a href={asset("#silicon")}>the chip’s page</a>.</p>
+            <p className="lede">The v3.4 die down to its transistors, and the layout history through v3.4.1.
+              See the v3.4.1 layout results on <a href={asset("#silicon")}>the chip’s page</a>.</p>
           </div>
         </section>
         <Ruler n={31} />
@@ -80,7 +80,7 @@ export default function SiliconApp() {
           <div className="wrap">
             <div className="sec-head">
               <p className="eyebrow">History</p>
-              <h2>Twelve layouts through v3.4</h2>
+              <h2>Layouts through v3.4.1</h2>
             </div>
             <History />
             <p className="more"><a href={`${REPO}/blob/master/docs/03-PHYSICAL-DESIGN.md`}>Physical design in full:

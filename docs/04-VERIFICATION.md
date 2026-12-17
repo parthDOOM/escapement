@@ -1112,6 +1112,12 @@ The comparison and the writer now refuse a pin other than a power pin on a power
 also refuse wiring that reaches a cell's unlabelled shapes, since the pin matching cannot
 see a short into a cell either. The clean layout has neither.
 
+On the v3.4.1 CI harden at `7c9ee21`, the read-back paired all 132,497 placed cells, compared
+131,258 pins and 41,748 nets, and matched all 45 port labels. The deleted via, signal short
+and short to power each failed the comparison. The routed and GDS-extracted netlists both
+passed sequential equivalence to the RTL across 337 output bits, with shared SRAM read data.
+[GDS CI and proof logs](https://github.com/parthDOOM/escapement/actions/runs/50041804713)
+
 **Writing it out** (`verilog`). The extracted netlist is written as gate-level Verilog:
 - cells are named by position and nets by extraction id;
 - three names come from structure, because `equiv.sh` cuts there:
@@ -1931,6 +1937,11 @@ beside the unmutated other three, so the search attacks the whole system.
 | NOT_PROVEN: a fault not excluded, and none found by the searches | 26 |
 | CHECKED: no admission fault for any input | 611 |
 | CHECKED, yet a search or a bench made it fault | **0** |
+
+At the v3.4.1 release commit `7c9ee21` the campaign ran 837 mutants. It refuted 187 with
+reproducers, left 34 unproved and certified 616. No certified mutant faulted in the checks.
+Protocol tests rejected 162 of the 311 certified mutants with a bench.
+[Release firmware mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50041804717)
 
 Version 3.4's run (47016971992) planted 824 in 87 programs: 196 refuted, 26 not proven and
 602 certified. The 16 more are the puzzle chip's 7 (4 refuted, 3 certified; 11 before its
@@ -2764,6 +2775,13 @@ change, as the test workflow's first job. The host, core unit and bus monitor su
 the mutation workflow's baseline. The
 [results page](https://parthdoom.github.io/escapement/#results) shows the latest run of each
 workflow on master, with its commit and log, failures included.
+
+On `v341` at `7c9ee21`, the chip RTL tests passed 12/12, bring-up passed 3/3, lockstep
+passed 108/108 on both the behavioural RTL and standard-cell models, and all 91 firmware
+certificates were CHECKED. The FPGA bench scripts passed 74/74 against the simulated chip,
+and the RTL pin tests passed 9/9. The software job recorded 2,736 passes, seven skips and
+one failure in a CEC mutation fixture. The clock-floor assertion moved the instruction it
+targets down one line. [Release test CI](https://github.com/parthDOOM/escapement/actions/runs/50041805030)
 
 | Workflow | Runs on | Checks |
 | --- | --- | --- |

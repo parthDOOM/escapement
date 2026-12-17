@@ -34,8 +34,9 @@ over 320 µs windows at 25 and 50 MHz and a 62.5 µs window for the Ethernet tra
 | idle (stopped), 50 MHz | 2.75 mW | 2.836 mW | +3.1% |
 | Ethernet transmit, 40 MHz | 4.47 mW | 4.591 mW | +2.7% |
 
-The layout has 6% more standard cells than v3.4's. These are local figures; the CI layout is
-PENDING-CI and is measured from its own artifacts if it differs.
+The layout has 6% more standard cells than v3.4's. These workload estimates use the local
+routed artifacts. The [clean CI harden](https://github.com/parthDOOM/escapement/actions/runs/50041804713)
+reproduced the layout geometry and byte-identical netlist.
 
 The measurements in sections 1 to 3 were taken on versions 1.1 to 1.6, on the 6 × 4
 layouts, as each change was made. The v3.4 design at 8 × 4 was measured

@@ -675,12 +675,12 @@ corners. Icarus omitted two output interconnect annotations, on \texttt{uo\_out[
 and \texttt{uo\_out[5]}, at each corner.
 A GDS can also be read a second time, outside the flow whose LVS (Magic's extraction and
 Netgen) already checks it. KLayout extracts its nets with every placed cell recognised by
-a hash of its shapes against the PDK's and the memories' layouts, never by name. On the
-development-flow GDS of \texttt{2a59ae3}, a dated trial layout of the same RTL, the
-result matched the sign-off netlist on 137{,}967 cells paired by placement, 125{,}915
-pins and 39{,}340 nets, and was itself proved equivalent to the RTL. On the release
-layout this read-back runs in CI and is PENDING-CI. A deleted via and a
-drawn short are each caught by that comparison, which names the net and its place.
+a hash of its shapes against the PDK's and the memories' layouts, never by name. The
+v3.4.1 release CI run at \texttt{7c9ee21} matched 132{,}497 cells, 131{,}258 pins,
+41{,}748 nets and all 45 port labels. Both the routed and the GDS-extracted netlists
+were proved equivalent to the RTL across 337 output bits. The comparison caught the
+deleted via, signal short and short to power in its three controls.
+\href{https://github.com/parthDOOM/escapement/actions/runs/50041804713}{Release CI.}
 
 \textbf{Tripwires.} Twelve of the proved properties, among them never late, open-drain
 pins never driven high and unowned pins never driven, are also built into the chip
@@ -818,6 +818,11 @@ decide 26 and certified 611. Each certified variant was then run with random inp
 against its program's own bus models, and on benches aimed at paths those models do not
 reach; none of the 611 faulted.
 
+On v3.4.1 at \texttt{7c9ee21}, of 837 mutants, 187 were refuted with reproducers,
+34 remained unproved and 616 were certified. None of the certified mutants faulted,
+and protocol tests rejected 162 of the 311 they exercised.
+\href{https://github.com/parthDOOM/escapement/actions/runs/50041804717}{Release firmware campaign.}
+
 The bus models are judged too, since a model that cannot fail passes broken firmware.
 Mutating a check and seeing whether a test notices is the usual measure of an oracle
 \cite{oracleassessment}; because the models' checks are comparisons, most of it is read
@@ -907,8 +912,8 @@ adds full-speed USB support to the line unit, hardened locally with the pinned s
 flow (LibreLane 3.1.0.dev4, PDK \texttt{89d42ee}). At 61.7\% placement density, clock-tree
 synthesis dropped one clock gate's clock input, an OpenROAD defect the project had met
 before; the layout uses 61.9\%, and its repair after global routing buffers wires over
-200\,$\mu$m with a 50\% slew margin to clear a detoured net's slew. CI hardens the same
-configuration from scratch; its layout, precheck and netlist equivalence are PENDING-CI.
+200\,$\mu$m with a 50\% slew margin to clear a detoured net's slew. The clean CI harden
+reproduced the geometry and byte-identical netlist, and passed shuttle precheck.
 Figure~\ref{fig:die} shows the local GDS rendered with KLayout \cite{klayout}.
 
 \begin{table}[t]
@@ -1323,8 +1328,8 @@ Ver. & Added & Cells & Util. \\
 \vspace{2pt}\raggedright\scriptsize Versions 1.0 to 1.7 are $6\times4$ tiles.
 $^*$Versions 1.7 and 2 were not released; their features are part of version 3. Their
 figures are trial layouts: version 1.7's with pair mode only, before live reload, and
-for version 2 the layout frozen by its release campaign. $^\dagger$The local pinned-flow
-harden; CI's from-scratch layout of the same configuration is PENDING-CI.
+for version 2 the layout frozen by its release campaign. $^\dagger$The pinned-flow layout,
+reproduced by the from-scratch CI harden.
 \end{table}
 
 Version 1.4 met timing up to 28.6\,MHz at the slow corner. Its longest paths combined

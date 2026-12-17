@@ -293,6 +293,12 @@ export default function App() {
                 <a href={`${REPO}/blob/master/docs/04-VERIFICATION.md#timing-certificates`}>Timing certificates and clock bands</a></p>
             </div>
             <div id="results">
+              <p>On the v3.4.1 release commit <code>7c9ee21</code>, the clean harden passed shuttle precheck
+                and both netlist equivalence checks. The firmware campaign certified 616 of 837 planted timing
+                mutants. None of the certified mutants faulted, and protocol tests rejected 162 of the 311 they
+                exercised.{" "}
+                <a href={`${REPO}/actions/runs/50041804713`}>GDS sign-off</a>{" · "}
+                <a href={`${REPO}/actions/runs/50041804717`}>Firmware mutation</a></p>
               <CiResults />
             </div>
             <div className="cols" style={{ marginTop: "3rem" }}>
@@ -342,15 +348,14 @@ export default function App() {
             </div>
             <Later h={520}><DieZoom /></Later>
 
-            <p className="more"><a href={asset("silicon/")}>Down to the transistors, and the twelve layouts that led
-              here →</a></p>
-            <h3 style={{ marginTop: "3rem" }}>v3.4 sign-off results</h3>
-            <div className="stats" aria-label="v3.4 sign-off results">
-              <div><b>39,699</b><span>standard cells</span></div>
-              <div><b>64.8%</b><span>core utilisation including SRAMs</span></div>
-              <div><b>2.33 m</b><span>of wire</span></div>
-              <div><b>17.4 ns</b><span>shortest tested period at the slow corner (20 ns sign-off, rated 50 MHz)</span></div>
-              <div><b>+0.128 ns</b><span>worst hold slack, fast corner</span></div>
+            <p className="more"><a href={asset("silicon/")}>Down to the transistors and the layout history →</a></p>
+            <h3 style={{ marginTop: "3rem" }}>v3.4.1 layout results</h3>
+            <div className="stats" aria-label="v3.4.1 layout results">
+              <div><b>42,113</b><span>standard cells</span></div>
+              <div><b>67.26%</b><span>core utilisation including SRAMs</span></div>
+              <div><b>2.46 m</b><span>of wire</span></div>
+              <div><b>17.0 ns</b><span>shortest tested period at the slow corner (20 ns sign-off, rated 50 MHz)</span></div>
+              <div><b>+0.134 ns</b><span>worst hold slack, fast corner</span></div>
               <div><b>0</b><span>slew, capacitance, DRC, LVS and antenna errors</span></div>
             </div>
 
@@ -362,8 +367,8 @@ export default function App() {
                   SRAM reads cut those costs. Version 3.2 extended the gating and reused held instructions for
                   waiting contexts. With the wiring estimated from placement, v3.1 used 4.42 mW sending UART and
                   3.36 mW stopped, compared with v3.2’s 1.85 and 1.27 mW.</p>
-                <p>With v3.4’s routed wiring, the estimates are 2.15 mW sending UART, 1.77 mW capturing with the
-                  logic analyser, and 1.38 mW stopped. OpenSTA uses switching activity from gate-level simulation
+                <p>With v3.4.1’s routed wiring, the estimates are 2.22 mW sending UART, 1.82 mW capturing with the
+                  logic analyser, and 1.42 mW stopped. OpenSTA uses switching activity from gate-level simulation
                   at the typical corner. The totals use energy from counted SRAM read and write edges
                   in place of OpenSTA’s macro subtotal.</p>
               </div>

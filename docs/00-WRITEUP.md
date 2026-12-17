@@ -360,6 +360,11 @@ reproduce the fault; and could not decide 26, which are never counted as safe. A
 is about timing, not function: 159 of the certified mutants still break their protocol, and the
 bus models catch them. The campaign also found three bugs in escert itself.
 
+The v3.4.1 release campaign at `7c9ee21` ran 837 mutants. escert refuted 187 with
+reproducers, left 34 unproved and certified 616, none of which faulted in the checks.
+Protocol checks rejected 162 of the 311 certified mutants they exercised.
+[Firmware mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50041804717)
+
 **Mutation testing.** To check the tests themselves, faults are planted in the RTL one at
 a time across every module and simulated on the PDK's standard-cell models; a fault the
 tests do not notice is a hole in the tests, to be closed with a new test, proved to change
@@ -409,8 +414,9 @@ run 47016971906 used `2267b0e`). Version 3.4.1's layout, hardened locally with t
 shuttle flow, has 42,113 standard cells at 67.3% utilisation, passes setup at every corner
 at 20 ns with +0.134 ns of fast-corner hold slack, and is clean for slew, capacitance, DRC,
 LVS and antenna; it needed a placement density of 61.9% and a shorter repair wire limit
-([the v3.4.1 layout record](03-PHYSICAL-DESIGN.md#v341-layout)). CI's from-scratch harden of
-the same configuration is PENDING-CI. In gate-level simulation of the local layout it uses
+([the v3.4.1 layout record](03-PHYSICAL-DESIGN.md#v341-layout)). The from-scratch CI harden
+reproduced the layout geometry and byte-identical netlist, and passed shuttle precheck
+and both netlist equivalence checks. In gate-level simulation of the local layout it uses
 2.22 mW sending a UART and 1.42 mW stopped at 25 MHz ([power](15-POWER.md)).
 
 Power follows one rule: pay only for work. A register that is not being written does not

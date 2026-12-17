@@ -48,14 +48,13 @@ FIFO before a scheduled deadline.
 | --- | --- | --- |
 | `public/die/` (not committed) | `tools/die_assets.py` | GDS from the latest successful master harden, with its source commit |
 | `public/data/slice.json` | `tools/slice_model.py` | archived v3.4 GDS |
-| `public/data/floorplan.json` | `tools/floorplan.py` | v3.4.1 local pinned-flow DEF, standard-cell LEF and matching GDS identity (`d99704f0…`) |
+| `public/data/floorplan.json` | `tools/floorplan.py` | v3.4.1 pinned-flow DEF and standard-cell LEF, paired with the verified identical CI geometry (`6367be9e…`) |
 | `public/data/microscope.json` | `../test/microscope/figure.py` | GDS read-back experiment and routed DEF of the v3.4.1 local pinned-flow layout (`d99704f0…`) |
 
 The die viewer offers the block overlay only when the GDS SHA-256 matches the map's
-source. Generate a map with the DEF, LEF and GDS from the same harden. The floorplan and
-microscope describe the v3.4.1 layout hardened locally with the pinned flow; the transistor
-view and the sign-off figures on the site describe the archived v3.4 layout. Until master's
-harden produces that GDS, the die viewer shows no block overlay.
+source. Generate a map with a DEF, LEF and GDS for the same layout. The floorplan,
+microscope and sign-off figures describe the v3.4.1 layout. The transistor view shows
+the archived v3.4 layout. The viewer's main render follows master's latest successful harden.
 
 The die images need KLayout's Python package. Use `--commit` to record the harden's
 source commit when it is known. To render them locally:

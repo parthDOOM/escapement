@@ -36,15 +36,15 @@ pin is disconnected. At 50% duty cycle every point tested passed, down to 17.0, 
 7.0 ns at the slow, typical and fast corners; the sweep did not search below them. The
 20 ns point passed at all three corners with 40%, 50% and 60% duty cycles. On the routed
 netlist the nine firmware tests through the pins passed, and the 12 chip tests passed with
-SDF timing at 20 ns at each corner, while the same tests at 8 ns failed their digest
-check, as that control must.
+SDF timing at 20 ns at each corner. An 8 ns run of the digest check failed as expected.
 
-These are local results. The layout was finished by re-running the repair after global
-routing, with the 200 µm limit, from the global-route checkpoint of the 61.9% run, and
-local runs give OpenROAD more threads than CI. CI hardens the same configuration from
-scratch, so its layout may differ: its precheck, routed metrics, netlist equivalence and
-GDS read-back are PENDING-CI on the release commit, and a CI layout that differs from this
-one is described from its own artifacts.
+The local layout was finished by re-running repair from the global-route checkpoint.
+The from-scratch harden at `7c9ee21` reproduced the reported routed metrics and the
+byte-identical netlist. Its submission GDS has SHA-256 `6367be9e057e…` and differs from
+the local GDS only in the library and structure timestamps. CI passed shuttle precheck,
+gate-level chip tests, routed-netlist equivalence and GDS read-back equivalence.
+The pin tests, SDF and duty-cycle sweeps, and IR replay use the local artifacts.
+[Submission artifact and CI checks](https://github.com/parthDOOM/escapement/actions/runs/50041804713)
 
 A static IR replay on this layout, with the routed DEF, nominal extracted parasitics,
 ideal 1.2 V block supplies, vectorless activity and the fast timing corner, gives a worst
