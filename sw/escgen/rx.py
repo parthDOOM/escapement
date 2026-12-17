@@ -8,7 +8,9 @@ received as well as sent, including words that were never recorded.
 What it reads is a pulse code: every phase boundary is an edge. The packet (`packet:
 before`, the frame, and `after` up to its first mark) becomes a list of runs, a mark
 (away from the pin's idle level; a carrier burst is read as a mark, from a demodulator
-with the same idle level) or a space. Fixed symbols are runs of fixed length; a field is
+with the same idle level) or a space. Fixed symbols are runs of fixed length (where two in
+a row meet at one level, as a header ending with a mark and a sync beginning with one, the
+wire has no edge there and the two are measured as one run); a field is
 a run list per bit, the two symbols of a `choose` (or a symbol whose one data phase is the
 bit, as for a pulse-width code) with the same levels in the same order, and at least one
 run where the two lengths cannot be confused. Each run is measured edge to edge: a WAITP
@@ -55,6 +57,13 @@ def _runs(t, name, data=None):
         else:
             out.append((mark, f"({dur})"))
     return out
+
+
+def _join(a, b):
+    """Runs `a` then runs `b`, a's last and b's first merged if they are the same level."""
+    if a and b and a[-1][0] == b[0][0]:
+        return a[:-1] + [(a[-1][0], f"{a[-1][1]} + {b[0][1]}")] + b[1:]
+    return a + b
 
 
 def _window(t, dur, tol, slack):
@@ -196,10 +205,21 @@ def generate_rx(t: dict) -> str:
             fields.append((bits, order))
         else:
             raise TableError(f"frame item {it!r}: a symbol name or a field")
-    after = [r for s in pk.get("after", []) for r in _runs(t, s)]
+    after = []
+    for s in pk.get("after", []):
+        after = _join(after, _runs(t, s))
     if after:                                    # up to its first mark: it ends the frame
         k = next((i for i, (m, _) in enumerate(after) if m), None)
         items.append(("fixed", after[:k + 1] if k is not None else after))
+    # fixed symbols in a row are one stretch of the wire: where one ends at the level the
+    # next begins with there is no edge, so the two runs are measured as one
+    joined = []
+    for it in items:
+        if it[0] == "fixed" and joined and joined[-1][0] == "fixed":
+            joined[-1] = ("fixed", _join(joined[-1][1], it[1]))
+        else:
+            joined.append(it)
+    items = joined
     total = sum(b for b, _ in fields)
     if not fields:
         raise TableError("receiver: the frame has no field, nothing to report")

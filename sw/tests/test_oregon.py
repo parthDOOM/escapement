@@ -2,8 +2,8 @@
 escmodels.oregon.OregonV21Receiver, a weather station's receiver written from the protocol
 description: every RF interval against the 1024 Hz clock, the doubled bits, the preamble
 and sync, the checksum, the repeat 10.9 ms later, and the reading's fields. The model times
-in microseconds, so low clocks keep the runs short; escert certifies the program at 33 to
-50 MHz."""
+in microseconds, so low clocks keep the runs short; escert certifies the program at every
+clock from 20 kHz to 50 MHz."""
 
 from __future__ import annotations
 

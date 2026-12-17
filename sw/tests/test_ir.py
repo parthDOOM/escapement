@@ -231,8 +231,8 @@ def rc6_word(toggle, address, command, mode=0):
 @pytest.mark.parametrize("khz", [8000, 25000])
 def test_rc6_frames(khz):
     """RC-6 mode 0 from rc6_tx against the RC-6 receiver model: every field, both toggle
-    values, all-zero and all-one data, the 36 kHz carrier. (escert proves rc6_tx at 8 MHz and
-    above; below that its bound on the lead widens to [0, 2^16].)"""
+    values, all-zero and all-one data, the 36 kHz carrier. (escert proves rc6_tx at every clock
+    from 1,242 kHz to 50 MHz.)"""
     frames = [(0, 0x00, 0x0C), (1, 0xFF, 0xFF), (0, 0x00, 0x00), (1, 0xA5, 0x5A)]
     if khz == 25000:
         frames = frames[:2]

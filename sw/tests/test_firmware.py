@@ -879,6 +879,8 @@ def test_swd_target_model_flags_contention():
     tgt = SwdTarget(4, 5)
     replies, board, m = swd_session(tgt, [(SWD_CONNECT_DPIDR,)], source=src)
     assert any("contention" in e for e in board.errors()), board.errors()
+
+
 # --------------------------------------------------------------------------- NEC infrared
 
 
@@ -1094,6 +1096,8 @@ def test_nec_loopback_tx_carrier_through_tsop_into_rx():
             nec_report(0x1234, 0x5A, ext=True), nec_report(0xA5, 0x5A)]
     assert got == want, [hex(v) for v in got]
     assert not board.errors() and not m.ff.valid
+
+
 # --------------------------------------------------------------------------- SPI target
 
 SPIT_MEM = [(a * 7 + 3) & 0xFF for a in range(256)]
@@ -1311,6 +1315,7 @@ def test_spi_target_irregular_clock():
 
 
 # ---------------------------------------------------------------- Westminster Quarters
+
 WM_BELLS = {"GS4": 415.30, "FS4": 369.99, "E4": 329.63, "B3": 246.94, "E3": 164.81}
 WM_PERIODS = {"GS4": 208, "FS4": 185, "E4": 165, "B3": 123, "E3": 412}
 WM_TUNE = ("E4 GS4 FS4 B3 | E4 FS4 GS4 E4 | GS4 E4 FS4 B3 | B3 FS4 GS4 E4 | E3").split()
@@ -1405,6 +1410,7 @@ def test_seven_seg_animation():
 
 
 # --------------------------------------------------------------------------- DShot600
+
 def dshot_run(pushes, ticks, src='.include "dshot_tx.asm"\n', tick_ns=40.0, bidir=False):
     """dshot_tx on four ESC models; `pushes` = [(tick, word)] for the FEED context,
     each pushed at its tick or when the mailbox next has room."""
@@ -1493,6 +1499,7 @@ def test_dshot_at_24_mhz():
 
 
 # --------------------------------------------------------------------------- SENT
+
 def sent_run(pushes, ticks, frame_ut=0, clk_khz=25000):
     """sent_tx with the receiver model; `pushes` = [(tick, word)] for the FEED context."""
     from escasm import assemble
@@ -1565,6 +1572,15 @@ def test_sent_frames_exact_and_back_to_back():
     assert not m.ff.valid
 
 
+@pytest.mark.parametrize("frame_ut", [200, 283, 921, 1000, 1100])
+def test_sent_frame_length_outside_j2716_is_refused(frame_ut):
+    """FRAME_UT 284 to 920 keeps the pause pulse inside J2716's 12 to 768 units for every
+    frame; outside it (and not 0) the assembler refuses the build (3.4.1)."""
+    from escasm import AsmError, assemble
+    with pytest.raises(AsmError, match="FRAME_UT is 0"):
+        assemble(f'.equ sent_tx.FRAME_UT, {frame_ut}\n.include "sent_tx.asm"\n', base_dir=FW)
+
+
 def test_sent_pause_pulse_constant_frames():
     """With FRAME_UT = 300 a pause pulse makes every frame exactly 300 units (22,500
     ticks), whatever the nibbles, from all zeros to all fifteens."""
@@ -1608,6 +1624,7 @@ def test_sent_at_24_mhz():
 
 
 # --------------------------------------------------------------------------- CAN receive
+
 def can_rx_run(frames, period=100.0, gap_bits=3, t0=2000, src='.include "can_rx.asm"\n', tail=3000):
     """can_rx against other nodes playing `frames` [(levels)] back to back on RXD (pin
     1), `gap_bits` recessive bits apart after each end of frame; the host drains the TX
@@ -1738,6 +1755,7 @@ def test_can_rx_at_its_floor_of_12_ticks_a_bit(rate):
 
 
 # --------------------------------------------------------------------------- HDMI-CEC
+
 # At a tenth of the clock (2.5 MHz, 400 ns ticks): every CEC timing derives from CLK_KHZ,
 # and a CEC frame is tens of milliseconds.
 CEC_SRC = '.equ cec.CLK_KHZ, 2500\n.include "cec.asm"\n'
@@ -1848,6 +1866,7 @@ def test_cec_arbitration_lost_then_retried():
     assert [f["bytes"] for f in tv.frames][-1] == [0x40, 0x9E, 0x05] and tv.frames[-1]["acks"] == [0, 0, 0]
     assert cec_blocks(out)[1] == [0]
     assert tv.frames[-1]["start"] > tv.results[0][1]   # the chip's frame came after the TV's
+    assert not board.errors() and not m.ff.valid, board.errors()   # a lost arbitration, no error
 
 
 def test_cec_host_sets_logical_address():
@@ -1979,6 +1998,7 @@ def test_cec_new_initiator_waits_5_to_7_bit_periods():
 
 
 # --------------------------------------------------------------------------- DALI
+
 def dali_run(frames, ticks, scale=1.0, host=(), src='.equ dali.CLK_KHZ, 2500\n.include "dali.asm"\n',
              tick_ns=400.0, halves_us=None, extra=()):
     """dali.asm (control gear, short address 0) with a controller model, at a tenth of

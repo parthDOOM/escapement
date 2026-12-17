@@ -193,6 +193,7 @@ def test_dcf77_real_receiver_module(name, first, n):
     assert got == [t0 + datetime.timedelta(minutes=k) for k in range(n)], got
     assert all(m["weekday"] == datetime.date(2000 + m["year"], m["month"], m["day"]).isoweekday()
                and not m["cest"] for m in r.minutes)
+    assert not r.violations, r.violations
 
 
 @pytest.mark.parametrize("axis,step,dirp", [("X", 5, 6), ("Y", 3, 4)])
@@ -270,6 +271,63 @@ def test_cec_firmware_follows_a_real_tv_and_amplifier():
     assert any(b[:5] == [0x0F, 0xA0, 0x08, 0x00, 0x46] for b, _ in chip)
 
 
+
+def test_cec_firmware_answers_a_real_tvs_poll_of_its_address():
+    """The same listener at logical address 14 on a Sony TV and a Yamaha amplifier setting
+    up ARC (idle stretches over 100 ms cut to 100 ms; a follower sees no difference). The TV
+    polls every address from 1 to 14, so here, unlike on the Denon bus, the chip is asked:
+    it acknowledges the poll of 14, which on the real bus went unanswered, and the TV's
+    retry of it (the capture ends as the retry's ACK bit begins; the run goes on 50 ms on the
+    idle line so both readers finish it). It reports all 31 frames exactly as the CEC
+    device model reads the line. The acknowledgements are all that depart from the
+    recording: the only contention is the chip holding those two ACK bits low against the
+    replayed line, and the model's only complaint is the retry, which it judges as a new
+    frame (it saw the first acknowledged) and so 3 bit periods short of its 7."""
+    from pathlib import Path
+    from escasm import assemble
+    from escmodels import Board
+    from escmodels.cec import CecDevice
+    from esciss import Machine
+    from recording import Recording, compress_idle
+    name, khz = "cec_sony_yamaha_arc.sr", 1000
+    ch = {v: int(k[5:]) - 1 for k, v in meta(name).items() if k.startswith("probe")}["CEC"]
+    tick = 1e6 / khz
+    rec = Recording(name, tick, {ch: 0})
+    tail = rec.end - rec.records[-1][0]
+    rec.records = compress_idle(rec.records, 100 * khz)
+    rec.end = rec.records[-1][0] + tail
+    ear = CecDevice(0, 14, tick, ack=False)
+    board = Board(rec, ear)
+    fw = Path(__file__).resolve().parents[2] / "firmware"
+    m = Machine(assemble(f'.equ cec.CLK_KHZ, {khz}\n.equ cec.LA, 14\n.include "cec.asm"\n', base_dir=fw),
+                board=board)
+    out = []
+    while m.now < rec.end + 50 * khz:                     # the cut last frame ends
+        m.run(2000, stop_when_idle=False)
+        while (v := m.host_tx_pop(0)) is not None:
+            out.append(v)
+            m.run(1, stop_when_idle=False)
+        m.pins.clear()
+        m.commits.clear()
+        board.history.clear()
+    chip = []
+    for w in out:
+        if w & 0x400:
+            chip.append(([], []))
+        chip[-1][0].append((w >> 2) & 0xFF)
+        chip[-1][1].append(w & 1)
+    model = [(f["bytes"], f["acks"]) for f in ear.frames]
+    assert not m.ff.valid
+    assert len(chip) == 31 and chip == model, (chip, model)
+    polled = sorted({b[0] & 0xF for b, _ in chip if len(b) == 1})
+    assert polled == list(range(1, 15))
+    assert chip[-2:] == [([0x0E], [0])] * 2               # the poll of 14 and its retry, acknowledged
+    assert all(a == [1] for b, a in chip if len(b) == 1 and b[0] & 0xF not in (5, 14))
+    poll = ear.frames[-2]["start"]
+    assert board.contention and all(t >= poll for t, _ in board.contention), board.contention[:3]
+    assert len(ear.violations) == 1 and "signal free time 4.02" in ear.violations[0], ear.violations
+    assert int(ear.violations[0].split(":")[0][2:]) >= ear.frames[-1]["start"]
+
 def _dcc_accessory(b):
     """A basic accessory packet {10AAAAAA} {1AAACDDD} (S-9.2.1): (output address, C, D0),
     the upper address bits sent inverted."""
@@ -277,6 +335,12 @@ def _dcc_accessory(b):
         a = (b[0] & 0x3F) | ((~b[1] >> 4) & 0x7) << 6
         return (a - 1) * 4 + ((b[1] >> 1) & 3) + 1, (b[1] >> 3) & 1, b[1] & 1
     return None
+
+
+def _dcc_only_the_cut_start(name, d):
+    """Every half-period the decoder finds outside S-9.1 lies in the recording's first 100 us,
+    the half-period its start cuts (one at 5 to 88 us in four of the five files)."""
+    return all(int(v.split(":")[0][2:]) * sample_ns(name) < 100_000 for v in d.violations)
 
 
 @pytest.mark.parametrize("name,accessories", [("dcc_easycontrol_120_121.sr", {120, 121}),
@@ -297,6 +361,7 @@ def test_dcc_real_command_station_accessories(name, accessories):
     acc = {_dcc_accessory(p["bytes"]) for p in pk}
     acc.discard(None)
     assert {a for a, c, _ in acc} == accessories and {c for _, c, _ in acc} == {0, 1}
+    assert _dcc_only_the_cut_start(name, d), d.violations
 
 
 def test_dcc_real_command_station_loco_light():
@@ -312,6 +377,7 @@ def test_dcc_real_command_station_loco_light():
     assert pk and all(p["check_ok"] for p in pk)
     fg = [p["bytes"][1] for p in pk if p["bytes"][0] == 0x02 and p["bytes"][1] & 0xE0 == 0x80]
     assert [v for v, _ in groupby(fg)] == [0x80, 0x90, 0x80, 0x90]
+    assert _dcc_only_the_cut_start(name, d), d.violations
 
 
 def _dali_frames(records, te):
@@ -433,7 +499,8 @@ def test_uart_rx_firmware_reads_a_real_gps_module():
     line) inside a burst sent back to back, so a receiver first locks on a data bit and
     finds its framing a sentence later; the receiver model does too. From the first CR LF
     on: no framing error, every sentence's checksum (the XOR of the bytes between $ and *)
-    right, and the very bytes the receiver model reads."""
+    right, and the very bytes the receiver model reads; and the model, told the capture's
+    5-tick sample period, finds the module inside V.14's basic range on every character."""
     from escmodels import Board
     from escmodels.uart import UartRx
     from recording import Recording
@@ -442,13 +509,19 @@ def test_uart_rx_firmware_reads_a_real_gps_module():
     k = next(i for i in range(len(got) - 2) if got[i:i + 3] == [13, 10, ord("$")]) + 2
     assert all(b <= 0xFF for b in got[k:]), "framing errors after the first CR LF"
     text = bytes(got[k:])
-    model = UartRx(1, 1e6 / 9600)
+    model = UartRx(1, 1e6 / 9600, quantum=5)              # 200 kHz samples, 1 MHz ticks
     rec = Recording("uart_gps_mtk3339_9600.sr", 1000.0, {0: 1})
     board = Board(rec, model)
+    done = []                                             # the tick each byte completed
     for t in range(rec.end + 5000):                       # as long as the firmware ran
         board(t, 0, 0)
+        if len(model.bytes) > len(done):
+            done.append(t)
     mb = bytes(model.bytes)
     assert mb[mb.index(text[:40]):] == text
+    lock = done[mb.index(b"\r\n$")]                      # the model's first CR in framing
+    late = [e for e in model.errors() if int(e.split("t=")[1].split(":")[0]) >= lock]
+    assert not late, late[:5]
     sentences = text.split(b"\r\n")[:-1]
     assert len(sentences) >= 19
     for s in sentences:

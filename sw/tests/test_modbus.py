@@ -357,7 +357,7 @@ def test_full_host_writes_every_table():
 
 
 def test_full_spans_two_pages():
-    """419 words: the program runs on in its partner's page (3.1), and escert checks it."""
+    """420 words: the program runs on in its partner's page (3.1), and escert checks it."""
     from escasm import assemble_file
     from escert import certify
     im = assemble_file(FW / "modbus_full.asm")

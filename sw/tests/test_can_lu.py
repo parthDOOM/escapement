@@ -79,3 +79,6 @@ def test_lost_arbitration_sends_the_frame_again_after_11_recessive_bits():
     assert len(sofs) >= 2 and sofs[1] - t_sof >= 11 * BIT             # sent again, after idle
     assert [(f["id"], f["dlc"], f["data"]) for f in bus.frames if f["crc_ok"]][-1] == want(*FRAMES[0])
     assert acks == [1] and not m.ff.valid
+    # the cut first frame may leave the bus model a complaint; the frame sent again none
+    resent = [v for v in bus.violations if int(v.split(":")[0][2:]) >= sofs[1]]
+    assert not resent, bus.violations

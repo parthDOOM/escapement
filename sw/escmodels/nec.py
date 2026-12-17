@@ -18,7 +18,7 @@ The format documents give nominal values only, so two kinds of check are made:
 * transmitter accuracy: every mark, and every burst-to-burst distance, must be within
   `tx_tol` (default 1%) of nominal, the carrier frequency within `carrier_tol` of
   38 kHz and its duty between 1/4 and 1/3 (with `duty_slack`), and leader starts at
-  least one 108 ms slot apart.
+  least one 108 ms slot apart, less `tx_tol` (so 106.92 ms by default).
 """
 
 from __future__ import annotations

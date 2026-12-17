@@ -124,5 +124,6 @@ def test_other_clocks(khz):
 
 def test_certificate():
     from escert import certify
-    for khz in (24000, 25000, 50000):
+    # 24.5 MHz: the low time is 14 to 272 ticks; escert once widened its bound to 0 there
+    for khz in (24000, 24500, 25000, 50000):
         assert [c.status for c in certify(image(CLK_KHZ=khz))] == ["CHECKED"], khz

@@ -188,8 +188,8 @@ def test_stream_frame_from_the_mailbox():
 
 
 def test_stream_waits_for_a_slow_host_with_scl_low():
-    """Words 40 us apart, slower than the bus takes them (a word is 36 bit times, 90 us at 400
-    kHz, so a 400 us gap is a real stall): SCL stays low while the next word is missing, every
+    """Words 400 us apart, slower than the bus takes them (a word is 36 bit times, 90 us at 400
+    kHz, so each gap is a real stall): SCL stays low while the next word is missing, every
     byte still arrives, and no Fast-mode limit is broken (a long low phase is allowed)."""
     frame = pattern(8)
     m, o, host, board = run_feed([stream(8)] + frame, 8, gap=10_000)

@@ -1,7 +1,7 @@
 """DCF77 transmitter (firmware/dcf77_tx.asm) against the receiver model of escmodels/dcf77.py,
 at a 10 kHz clock (a minute is 600,000 ticks; the timing is in CLK_KHZ and escert proves
-the program from 10 kHz to 50 MHz). The host sends frames with wrong parity, bit 0 and
-bit 20 on purpose: the chip sets them."""
+the program at every clock from 3 kHz, below which its assert refuses it, to 50 MHz). The
+host sends frames with wrong parity, bit 0 and bit 20 on purpose: the chip sets them."""
 
 from __future__ import annotations
 

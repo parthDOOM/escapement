@@ -4,10 +4,14 @@ A Board instance is the `board(t, uio_out, uio_oe) -> uio_in` callable used by b
 ISS and the RTL co-simulation, so protocol checks run identically on both.
 
 Electrical model per pin, evaluated once per core clock cycle t:
-  * chip drives high (push-pull oe=1, out=1)  -> high (a device pulling low is a CONTENTION)
+  * chip drives high (push-pull oe=1, out=1)  -> high
   * chip drives low  (oe=1, out=0)            -> low
   * otherwise: low if any device drives low, high if a device drives high, else the
     pull-up (1) or pull-down (0) configured for the pin.
+A CONTENTION is two drivers fighting on a pin: the chip high and a device low, the chip
+low and a device driving high (a push-pull output: a transceiver's receive line, a
+controller's clock), or one device low and another high. Each is a short on a real board;
+the level the model gives it is only what the lists above say.
 Devices see the bus level of the previous cycle (one-cycle reaction, 40 ns at 25 MHz),
 which avoids combinational loops and is pessimistic in the right direction.
 Board instances are stateful: create a fresh one for every run.
@@ -45,8 +49,9 @@ class Board:
             high |= dh
         chip_hi = uio_oe & uio_out
         chip_lo = uio_oe & ~uio_out & 0xFF
-        if chip_hi & low:
-            self.contention.append((t, chip_hi & low))
+        fight = ((chip_hi & low) | (chip_lo & high) | (low & high)) & 0xFF
+        if fight:
+            self.contention.append((t, fight))
         ext = (self.pullups | high) & ~low & 0xFF
         level = (chip_hi | (ext & ~uio_oe)) & ~chip_lo & 0xFF
         self.bus = level
@@ -85,8 +90,9 @@ class SplitBoard(Board):
             dl, dh = d.step(t, self.bus)
             low |= dl
             high |= dh
-        if (ob & self.outputs) & low:
-            self.contention.append((t, ob & self.outputs & low))
+        fight = (((ob & self.outputs) & low) | ((~ob & self.outputs) & high) | (low & high)) & 0x1F
+        if fight:
+            self.contention.append((t, fight))
         ext = (self.pullups | high) & ~low & 0x1F
         level = ((ob & self.outputs) | (ext & ~self.outputs)) & 0x1F
         self.bus = level

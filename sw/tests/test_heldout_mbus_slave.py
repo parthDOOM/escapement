@@ -5,8 +5,9 @@ logic level: it sends a script of telegrams, optionally corrupted, and checks th
 characters, its reply format and window, and that it answers what it must and nothing else.
 What the slave should report to its host is decided here.
 
-Most runs use a 4 MHz clock (a bit at 2400 baud is 1,667 ticks); escert proves the program
-from 4 to 50 MHz and 300 to 38400 baud."""
+Most runs use a 4 MHz clock (a bit at 2400 baud is 1,667 ticks). The assembler admits 300
+to 38400 baud at any clock that gives a bit 400 ticks or more (959 kHz at 2400 baud), and at
+2400 baud escert proves every clock from there to 50 MHz."""
 
 from __future__ import annotations
 

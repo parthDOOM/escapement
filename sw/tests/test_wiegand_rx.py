@@ -74,6 +74,18 @@ def test_long_frames():
     assert got == [(40, value(f40)), (64, value(f64)), (70 | 0x80, value(f64))], got
 
 
+@pytest.mark.parametrize("bits, want", [
+    ([0] * 6 + [1, 0, 0, 1] * 16, (70 | 0x80, value([1, 0, 0, 1] * 16))),
+    ([0] + [1, 0, 0, 1] * 16, (65 | 0x80, value([1, 0, 0, 1] * 16))),
+    ([1] * 128, (127 | 0x80, 2 ** 64 - 1)),
+    ([0] * 129, (127 | 0x80, 0)),
+])
+def test_long_frame_flags_whatever_the_dropped_bits(bits, want):
+    """[7] comes from the count, not from the value of the bit that falls off the top, and the
+    count stops at 127 below the flags: 128 pulses do not read as a stuck line (3.4.1)."""
+    assert run(4000, [bits]) == [want]
+
+
 def test_chip_to_chip_with_wiegand_tx():
     """The generated transmitter on one context and the receiver on another of the same
     image: the frames the host gives one come out of the other."""

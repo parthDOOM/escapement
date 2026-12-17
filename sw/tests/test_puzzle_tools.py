@@ -3,7 +3,8 @@
 - the puzzle's solution, kept once in test/puzzle/solution_cells.txt, reads as a valid
   board, and a damaged copy is refused;
 - part B of the proof (unique_board.py): exactly one board meets the rules, the solution;
-  without the touching rule, or without the regions, there are more;
+  without the touching rule, or without the regions, there are more; its region table
+  (escmodels) is the one the formal parts read (starchip_ref.v), and a changed copy is caught;
 - the VCD replay refuses a file whose inputs change on a rising clock edge;
 - with the puzzle's files (PUZZLE_REPO): the reference model against the recovered gate
   netlist on a few hundred sequences, for both values of the undriven net, with a control
@@ -61,6 +62,19 @@ def test_part_b_exactly_one_board():
 @pytest.mark.parametrize("rule", ["touch_rule", "region_rule"])
 def test_part_b_controls_find_more(rule):
     assert len(unique_board.boards(**{rule: False}, limit=2)) > 1
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_part_b_regions_are_the_proofs(tmp_path, monkeypatch, changed):
+    """Part B searches escmodels' REGIONS; parts A and C prove against starchip_ref.v's
+    REGMAP: B carries over only if the two tables are one. Control: a copy of
+    starchip_ref.v with one cell's region changed (row 0, column 9: 3 -> 2) is caught."""
+    if changed:
+        v = (unique_board.HERE / "starchip_ref.v").read_text()
+        assert v.count("44'h00000112334") == 1
+        (tmp_path / "starchip_ref.v").write_text(v.replace("44'h00000112334", "44'h00000112324"))
+        monkeypatch.setattr(unique_board, "HERE", tmp_path)
+    assert unique_board.regions_agree() is not changed
 
 
 VCD_HEAD = """$timescale 1ps $end

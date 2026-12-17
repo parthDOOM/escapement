@@ -72,7 +72,18 @@ def boards(touch_rule: bool = True, region_rule: bool = True, limit: int = 10**6
     return found
 
 
+def regions_agree() -> bool:
+    """The proofs read the regions from starchip_ref.v (REGMAP), this search from escmodels'
+    REGIONS: part B carries over to parts A and C only if the two tables are one."""
+    import re
+    v = (HERE / "starchip_ref.v").read_text()
+    rows = re.findall(r"44'h([0-9a-fA-F]{11})", v.split("REGMAP", 1)[1].split(";", 1)[0])
+    return [[int(c, 16) for c in r] for r in rows] == [list(r) for r in REGIONS]
+
+
 def main() -> int:
+    same = regions_agree()
+    print("starchip_ref.v's regions are escmodels':", same)
     every = boards()
     print(f"boards meeting every rule: {len(every)}")
     ok = len(every) == 1 and every[0] == solution()
@@ -81,7 +92,7 @@ def main() -> int:
     no_regions = boards(region_rule=False, limit=2)
     print(f"controls: without the touching rule {len(no_touch)}+ boards, "
           f"without regions {len(no_regions)}+ boards (each must be more than 1)")
-    ok = ok and len(no_touch) > 1 and len(no_regions) > 1
+    ok = ok and same and len(no_touch) > 1 and len(no_regions) > 1
     print("PASS" if ok else "FAIL")
     return 0 if ok else 1
 

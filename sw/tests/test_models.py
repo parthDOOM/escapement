@@ -5,6 +5,46 @@ import pytest
 from escmodels import Board, I2cController, I2cTarget, UartRx, UartTx
 
 
+class _Drive:
+    """A device that drives `low` and `high` (pin masks) in every cycle."""
+
+    def __init__(self, low=0, high=0):
+        self.low, self.high = low, high
+
+    def step(self, t, bus):
+        return self.low, self.high
+
+    def errors(self):
+        return []
+
+
+@pytest.mark.parametrize("devices, oe, out, want", [
+    ([_Drive(low=1)], 1, 1, 1),            # the chip high, a device low
+    ([_Drive(high=1)], 1, 0, 1),           # the chip low, a push-pull device high
+    ([_Drive(low=1), _Drive(high=1)], 0, 0, 1),   # two devices fighting, chip released
+    ([_Drive(high=2)], 1, 0, 0),           # different pins: none
+    ([_Drive(low=1)], 1, 0, 0),            # both low: none
+    ([_Drive(high=1)], 0, 0, 0),           # chip released, the device sets the level
+])
+def test_board_reports_every_contention(devices, oe, out, want):
+    """Two drivers fighting on a pin are a short on a real board, whichever drives high: the
+    chip against a device, either way round, or one device against another. (The board
+    reported only the chip high against a device low.)"""
+    board = Board(*devices)
+    board(0, out, oe)
+    assert [m for _, m in board.contention] == ([want] if want else [])
+
+
+def test_split_board_reports_a_device_driving_an_output_pin_high():
+    from escmodels import SplitBoard
+    board = SplitBoard(_Drive(high=1), outputs=1)
+    board(0, 0)                            # bank B pin 0 is an output, driven low
+    assert [m for _, m in board.contention] == [1]
+    board = SplitBoard(_Drive(high=1), outputs=0)
+    board(0, 0)                            # an input: the device sets it
+    assert board.contention == []
+
+
 def test_uart_tx_model_into_rx_model():
     tx = UartTx(0, 217.0, b"\x00\xFF\x55\xA5", start=50)
     rx = UartRx(0, 217.0)
@@ -1445,6 +1485,8 @@ def test_ethernet_monitor_checks_the_whole_burst(case, want):
             wave[7] = wave[5]
         _eth_burst(m, 100, wave)
     assert any(want in err for err in m.errors()), m.errors()
+
+
 def _swim_entry(target, first_fast_high=250):
     """Drive the entry edges in microseconds on a 20 ns model grid."""
     target.step(0, 1)
@@ -1656,3 +1698,24 @@ def test_eeprom93_checks_final_clk_and_di_timing_on_deselect(last_high, valid):
     else:
         assert any("A2 TCKH" in error for error in sensor.errors())
         assert any("A8 TDIH" in error for error in sensor.errors())
+
+
+HELDOUT_MODELS = ["biss", "dht22", "eeprom93", "mbus", "mil1553", "ps2kbd", "snes", "spdif"]
+
+
+@pytest.mark.parametrize("name", HELDOUT_MODELS)
+def test_heldout_model_selftest(name, capsys):
+    """Each held-out round's model carries a self-test written with it, from its
+    specification alone (scripted traffic, legal and illegal, against what the model must
+    report). Until 3.4.1 no test or workflow ran them."""
+    import importlib
+    model = importlib.import_module(f"escmodels.{name}")
+    assert model._selftest() is True, capsys.readouterr().out[-2000:]
+
+
+def test_every_model_selftest_is_run():
+    """A model given a self-test later is run by the test above, not left out of it."""
+    from pathlib import Path
+    pkg = Path(__file__).resolve().parents[1] / "escmodels"
+    have = sorted(f.stem for f in pkg.glob("*.py") if "\ndef _selftest(" in f.read_text(encoding="utf-8"))
+    assert have == sorted(HELDOUT_MODELS), have

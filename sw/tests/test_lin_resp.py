@@ -112,7 +112,8 @@ def test_commander_clock_off_by_two_percent(scale):
 
 def test_response_starts_one_bit_after_the_identifier():
     """The response's start bit falls one nominal bit after the identifier's stop bit ends
-    (a response space of one bit), to within the receive edge's 4-tick slot."""
+    (a response space of one bit), to within the receive edge's 4-tick slot and the bit's
+    fraction of a tick (208 1/3 ticks at 4 MHz)."""
     khz = 4000
     m, rx, host, cmd, board = session(khz, publish(0, 0x10, [0x00]), [lin_pid(0x10)])
     bit = khz * 1000 / 19200
@@ -120,7 +121,7 @@ def test_response_starts_one_bit_after_the_identifier():
     stop_end = t0 + round(14 * bit) + round(20 * bit)          # break, delimiter, two bytes
     lv = board.level(0)
     fall = next(t for t in range(stop_end, len(lv)) if lv[t - 1] == 1 and lv[t] == 0)
-    assert abs((fall - stop_end) - bit) <= 20, (fall - stop_end, bit)
+    assert abs((fall - stop_end) - bit) <= 4 + 1 / 3 + 1e-9, (fall - stop_end, bit)
 
 
 def test_certificate_matches_telemetry():

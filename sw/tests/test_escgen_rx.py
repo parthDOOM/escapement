@@ -145,6 +145,39 @@ def test_pulse_width_receiver_reads_its_transmitter_on_the_same_pin():
     assert _loopback("ev1527_tx", words, 2000, False) == words
 
 
+def test_fixed_symbols_that_meet_at_one_level_are_measured_as_one_run():
+    """A header ending with a mark, then a sync beginning with one: the wire has no edge
+    between them. The receiver measures them as one mark (until 3.4.1 it timed the header's
+    mark alone, found the run too long and dropped every packet, certified all the same)."""
+    us = "CLK_KHZ * {} // 1000".format
+    t = {"name": "joined", "source_file": "joined.yaml", "pins": {"P": {"pin": 0}},
+         "source": {"kind": "mailbox"},
+         "symbols": {"hdr": [[{"P": 1}, us(3000)], [{"P": 0}, us(1500)], [{"P": 1}, us(1000)]],
+                     "sync": [[{"P": 1}, us(500)], [{"P": 0}, us(1500)]],
+                     "zero": [[{"P": 1}, us(560)], [{"P": 0}, us(560)]],
+                     "one": [[{"P": 1}, us(560)], [{"P": 0}, us(1690)]],
+                     "stop": [[{"P": 1}, us(560)], [{"P": 0}, us(20000)]]},
+         "frame": ["hdr", "sync", {"bits": 8, "choose": ["zero", "one"]}],
+         "packet": {"after": ["stop"]}}
+    assert "(CLK_KHZ * 1000 // 1000) + (CLK_KHZ * 500 // 1000)" in generate_rx(t)
+    khz, words = 2000, [0xA5, 0x01, 0xFE]
+    image = _two("joined", escgen.generate(t), generate_rx(t),
+                 f".equ joined.CLK_KHZ, {khz}\n.equ joined_rx.CLK_KHZ, {khz}\n"
+                 ".equ joined_rx.CTX, 1\n")
+    m = Machine(image, board=Board(pullups=0), record=False)
+    queue, got = list(words), []
+    while m.now < _value_ticks(t, khz) * (len(words) + 2):
+        while queue and len(m.ctx[0].rx) < 2:
+            m.host_rx_push(0, queue.pop(0))
+            m.run(1, stop_when_idle=False)
+        m.run(5_000, stop_when_idle=False)
+        m.host_tx_pop(0)
+        v = m.host_tx_pop(1)
+        if v is not None:
+            got.append(v)
+    assert not m.ff.valid and got == words
+
+
 def _learned(name="nec_all.sr"):
     import test_esclearn
     return test_esclearn.dump(name, 0)[2]

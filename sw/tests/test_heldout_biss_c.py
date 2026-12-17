@@ -175,12 +175,24 @@ def test_negative_control_frame_cut_short():
     assert slave.errors()
 
 
-def test_negative_control_clock_high_too_short():
-    """MA high for 2 ticks (80 ns) in the data clocks at 250 kHz: off No. 3/4's duty."""
+@pytest.mark.parametrize("high,short", [(28, True), (38, True), (40, False)])
+def test_negative_control_clock_high_too_short(high, short):
+    """The data clocks' high phase cut to `high` ticks at 250 kHz (the period kept), against a
+    slave whose TMA_min is the master's own 4 us: No. 4 asks a high phase of at least 40 % of
+    it, 1.6 us or 40 ticks. 28 and 38 ticks are flagged, by that rule alone; 40 is not. The
+    program still runs (no fault) and the frame is read, so the rule, not a broken frame, is
+    what catches it. (A high phase under 28 ticks leaves the program no time to queue the fall
+    before its deadline: the chip faults, which is not this control.)"""
     patch = [("da:\n    ADDT  HT\n    EMIT  MA, 0, MA\n    ADDT  HT - 2\n",
-              "da:\n    ADDT  2\n    EMIT  MA, 0, MA\n    ADDT  2 * HT - 4\n")]
-    slave, m, got = session(1, data=5, patch=patch)
-    assert slave.errors()
+              f"da:\n    ADDT  {high}\n    EMIT  MA, 0, MA\n    ADDT  2 * HT - {high + 2}\n")]
+    slave, m, got = session(1, data=5, patch=patch, tma_min_ns=4000.0)
+    assert not m.ff.valid, m.ff
+    assert replies(got) == [(CRC_OK | 1 << 8, 5)]
+    errs = slave.errors()
+    if short:
+        assert errs and all("D2 Table 10 No. 4" in e for e in errs), errs
+    else:
+        assert not errs, errs
 
 
 def test_negative_control_truncated_timeout_is_reported():

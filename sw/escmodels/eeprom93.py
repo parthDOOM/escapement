@@ -57,8 +57,8 @@ Checks (each failure appends to `violations`):
   DO         contention: when the model drives DO, the bus level of the next tick must equal
              what it drove; a mismatch means another driver (the chip) overrides DO and is
              reported once per episode. A chip driving the same level, or driving DO while the
-             model is High-Z, cannot be seen this way (the board itself records chip-high vs
-             device-low contention).
+             model is High-Z, cannot be seen this way (the board itself records every
+             contention: the chip and the model driving DO to different levels in one tick).
   finish()   a run ending mid-instruction, or with an AA/LC program instruction clocked in
              but CS never taken low, is a violation (not executed). An open READ is closed.
 

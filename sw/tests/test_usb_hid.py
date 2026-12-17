@@ -731,9 +731,9 @@ def fuzz_packet(rng: random.Random) -> list[int]:
 def test_hostile_traffic_never_faults_the_device(image, seed):
     """Packets at random moments, gaps down to zero, over the device's own replies and its
     busy stretches. The device must never fault (a reply that would miss its slot is
-    dropped, v1.4), and once the bus is sane again it must enumerate normally."""
+    dropped, v1.4), and once the bus is sane again it must enumerate normally, with no reply
+    dropped from then on."""
     rng = random.Random(1000 + seed)
-    drops = []
 
     def script(h, r):
         yield from bus_reset(h, 1000)
@@ -743,14 +743,15 @@ def test_hostile_traffic_never_faults_the_device(image, seed):
         yield ("idle", 6000)
         h.errors.clear()
         h.replies.clear()
+        r.out["sane_from"] = r.m.now
         yield from enumerate_device(h, r.out)
-        r.out["drops"] = drops
 
     rr = Run(image, script, limit=3_000_000)
-    drops.extend(c["t"] for c in rr.m.commits
-                 if c["insn"] >> 24 == 0x2D and c["outcome"] == "C" and c["post"]["z"] == 0)
+    drops = [c["t"] for c in rr.m.commits                # SENDs dropped (late: Z = 0)
+             if c["insn"] >> 24 == 0x2D and c["outcome"] == "C" and c["post"]["z"] == 0]
     rr.check()
     check_descriptors(rr.out)
+    assert all(t < rr.out["sane_from"] for t in drops), (drops, rr.out["sane_from"])
 
 
 def test_host_errors_are_reported(image):

@@ -702,6 +702,38 @@ def test_nec_against_sigrok():
     assert ref == [(b[0], b[2]) for b in (nec_bytes(w) for (w,) in m.frames)]
 
 
+
+@needs_sigrok
+@pytest.mark.parametrize("name, unread", [("pt2262_three_a.sr", 0), ("pt2262_abcd.sr", 10)])
+def test_pt2262_against_sigrok(name, unread):
+    """sigrok's rc_encode, told the remote these recordings come from (Maplin L95AR), reads
+    each frame as twelve trits and a sync bit. esclearn's words, two bits a trit (00 is 0,
+    11 is 1, 01 is f) and the sync bit 0, are the same codes in the recording's order, and
+    every code rc_encode reads whole (no U trit) is among them. On pt2262_abcd esclearn
+    leaves 10 of rc_encode's whole frames unread (ragged packet ends): it misses frames,
+    it does not misread them."""
+    out = subprocess.run(["sigrok-cli", "-i", str(DUMPS / name), "-P",
+                          "rc_encode:remote=maplin_l95ar", "-A", "rc_encode=bits"],
+                         capture_output=True, text=True, check=True).stdout
+    ref, cur = [], ""
+    for v in re.findall(r"^rc_encode-\d+: (\S+)\s*$", out, re.M):
+        if v == "Sync":
+            ref.append(cur)
+            cur = ""
+        else:
+            cur += v
+    whole = [t for t in ref if "U" not in t]
+    _, _, m = dump(name)
+    trit = {"00": "0", "11": "1", "01": "f"}
+    ours = []
+    for (w,) in m.frames:
+        assert m.nbits == 25 and w >> 24 == 0                     # the sync bit
+        bits = "".join(str(w >> i & 1) for i in range(24))
+        ours.append("".join(trit[bits[2 * k:2 * k + 2]] for k in range(12)))
+    rest = iter(whole)
+    assert ours and all(any(o == r for r in rest) for o in ours), (ours, whole)
+    assert set(ours) == set(whole) and len(whole) - len(ours) == unread, (ours, whole)
+
 def test_cli_on_a_sigrok_session(capsys):
     assert cli([str(DUMPS / "rc5_button1.sr"), "--signal", "IR Toy IRDETECT"]) == 0
     out = capsys.readouterr().out
