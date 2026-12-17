@@ -46,11 +46,14 @@ The slow corner keeps 2.6 ns, 13% of the period, in hand at 50 MHz (version 3.2:
 and the 25 MHz default keeps more than half the period spare. The shipped firmware is timed for 25 MHz, the clock `info.yaml` asks the Tiny
 Tapeout board for: VGA Pong uses the core clock as its pixel clock, the USB firmware runs at
 24 MHz (D-37) and the 10BASE-T firmware at 40 MHz. The programs whose timing derives from
-`CLK_KHZ` (14 in version 1.5, 39 in 1.6, 74 of the 90 now) rebuild for another clock: at 33,
-33.333, 40 and 50 MHz each certifies (`test_escert.py`), and at 33 and 50 MHz those with bus
-models drive them, the models timing every edge in the rated tick (`test_rated_clock.py`).
-The rest are tied to one clock by their protocol, need a whole number of ticks per bit, or
-count in ticks ([verification](04-VERIFICATION.md)). On the Tiny Tapeout demo board use exactly 25 MHz, the default the shipped
+`CLK_KHZ` (14 in version 1.5, 39 in 1.6, 82 of the 91 in v3.4.1) can be rebuilt.
+At default rates, 74 certify at all four of 33, 33.333, 40 and 50 MHz. At 33 and
+50 MHz, `test_rated_clock.py` also tests rebuilt examples against bus models
+that time their edges. The 4–50 MHz sweep certified all 3,009,183 builds the
+assembler admitted. Other clock and rate settings need a matching certificate.
+The [clock-band results](04-VERIFICATION.md#clock-band-refresh-after-the-specification-audit)
+give the supported clocks, including the programs with fixed, discrete or restricted bands.
+On the Tiny Tapeout demo board use exactly 25 MHz, the default the shipped
 firmware is timed for, or 50 MHz: its microcontroller (an RP2350 on the current ttDBv3, an
 RP2040 on earlier boards) makes both by dividing 100 MHz by 4 or by 2, with 50% duty and no
 jitter, and 33 MHz (132 MHz by 4) works the same way for rebuilt firmware. A request for a
@@ -416,7 +419,8 @@ Sign-off DRC is the KLayout SG13CMOS5L deck in the Tiny Tapeout precheck.
 
 **D-23 Explicit OpenROAD thread count.** LibreLane 3.1.0.dev3 passes `-threads None` to
 OpenROAD when `OPENROAD_THREADS` is unset, which runs detailed routing single-threaded
-(librelane issue #1039). The configuration sets the thread count explicitly.
+(librelane issue #1039). The configuration sets the thread count explicitly. 3.1.0.dev4, the
+flow's version since, fixes the issue ([tool bugs](24-TOOL-BUGS.md)); the setting stays.
 
 **D-30 Floorplan and routing.** Chosen run by run, with one global-route pass per
 candidate (`scripts/congestion_map.tcl`) and residual violations mapped with
@@ -815,9 +819,8 @@ from its own program counter reads nothing and the pipeline takes the held word 
 is the word the store would have returned, because a parked context's program counter and page
 cannot change. Anything that ends the wait or moves the program counter clears the park: a
 commit that does not wait, a stop, a restart, a fault, or a program write into a page the
-context fetches from (its own, or its partner's when it spans, D-64). A write also keeps the
-park from being set again for three cycles, which covers a fetch already in flight when the
-write arrived. A write into some other context's page touches nothing of a parked context's,
+context fetches from (its own, or its partner's when it spans, D-64). A write also prevents parking in the write cycle and the next two cycles, which covers
+a fetch already in flight when the write arrived. A write into some other context's page touches nothing of a parked context's,
 so a live reload stays invisible to the contexts it does not reload, and the non-interference
 proof still holds. Everything after the fetch is unchanged, and `esc_core.sby` (task `park`)
 proves the machine the same cycle for cycle. The cost is four 32-bit latch banks and a few
@@ -966,9 +969,9 @@ order, and the ISS, which stopped on an assertion here, writes both.
 
 **D-81 Non-interference for a unit its context uses alone (3.4).** Until 3.4 the proof
 covered only a context that used none of the shared units, so the reload planner refused any
-reload beside a program that used the line unit or the monitor: beside any of the packet
-protocols (USB, CAN, Ethernet, UDP, MIL-STD-1553, S/PDIF, among eleven programs that use the
-line unit) or the I2C timing monitor. The question was whether the scope could grow without a hardware change.
+reload beside a program that used the line unit or the monitor: beside any of the eleven
+programs that use the line unit, the packet protocols among them, or the I2C timing monitor.
+The question was whether the scope could grow without a hardware change.
 The line unit and the monitor each belong to their first user in a run, and the core already
 refuses every operation on a unit from a context that does not own it (a SEND, a LINE other
 than a claiming CONFIG, a GETL or a MON faults), so once a context owns a unit nothing
@@ -981,9 +984,8 @@ debug ports, so the RTL is unchanged. The capture unit stays outside the scope, 
 design and not for want of proof: its drain waits for a free tape port, and every context's
 LDT and STT makes the port busy, so the pointer it reports and whether it overflows depend
 on the other contexts' timing. A tooth that drops the assumption about the other contexts
-fails the induction. The planner now refuses a reload beside a context that can reach a
-capture instruction, or that uses the line unit or the monitor while another context, the
-reloaded one before or after included, can reach LINE or MON.
+fails the induction. The reload planner's rules follow the new scope
+([12-HOST-PROTOCOL](12-HOST-PROTOCOL.md), Live reload).
 
 **D-82 A refused host command ignores the rest of its frame (3.4).** The host protocol says
 that a command refused during live reload sets host error and is not carried out. A reference
@@ -997,9 +999,8 @@ reaches this, because it stops a context before reloading it, so a word never wa
 frame; a host that streams writes into a running chip can. Three fixes were weighed: refuse
 the rest of the frame, add a flip-flop that marks the frame refused, or document the
 behaviour, which no host could use because it cannot know when a slot frees. The first was
-chosen. At each of the three refusals (the address byte of a WRITE_IMEM or WRITE_TAPE, a
-refused word, and the address byte of a READ_IMEM or READ_TAPE) the command becomes the one an
-unknown command gets, so the rest of the frame is ignored and answered with 0x00. That needs
+chosen. At each refusal the command becomes the one an unknown command gets, so the rest
+of the frame is ignored and answered with 0x00. That needs
 no new state (41 more generic cells on a host of 1,564), leaves every correct use as it was, so
 the protocol version stays 11, and closes a related case: a frame now stops at its first
 refused word, where before its later words shifted by one address. The protocol now states
@@ -1007,6 +1008,79 @@ the host's rule: host error means nothing else of the refused frame happened, so
 send the frame again. The same model found that READ_DBG takes its word at the end of the
 dummy byte, not of the select byte as the protocol said; that was the document's slip, and
 only the document changed.
+
+## Version 3.4.1: USB full-speed receive, and two fixes found in review
+
+**D-84 Full-speed USB receive with a four-tick bit timer (3.4.1).** USB full speed is
+12 Mb/s, four ticks a bit at a 48 MHz core clock. The transmitter already managed it: two
+cells of two ticks with the same level make one NRZI bit, and the end of packet advances at
+symbol boundaries. The receiver did not. A one-cell configuration needs `P_int ≥ 8` and
+`S ≥ 4`. Those bounds give the transmitter time to fetch its next stream word before the
+boundary that needs it, and keep a sample away from a buffer write. Lowering them would weaken
+the transmit tape-service rule for every one-cell protocol. The two-cell cell decoder
+(`rxs = 1`) follows mid-bit edges, which Manchester has and NRZI does not. So the receive
+period was separated from the transmit configuration instead. `rxs = 3`, which until then
+acted as 0, selects a four-tick bit timer for exactly one configuration: two cells, `diff`,
+`nrzi`, no `clk`, `P_int = 2`, `P_frac = 0` and `S = 2`, the transmitter's own full-speed
+setting. With one cell, 3 still acts as 0, and before 3.4.1 a RECV with that two-cell
+configuration ended at once with VIOL, so no working configuration changed meaning.
+
+The first version read one pin. In simulation it failed at the tested jitter limit when the
+two pins' threshold skew reversed sign on alternating edges, because a differential
+crossover then shows SE0 or SE1 for a tick. The receiver now reads both pins a tick late, and
+when that pair is SE0 or SE1 and differs from the pairs on both sides, it uses the pair before
+it. While it waits for the end of SE0 it reads the current pins, so the end tick, from which a
+reply is timed, is not delayed by the lookahead. A packet whose SE0 ends in anything but J
+ends with cause VIOL, since an end of packet is SE0 followed by J. The cost is two 2-bit
+history registers and their comparison. The ISS and the line unit proof's reference models
+(T3, T6) state the same rule, and the certifier treats the configuration as a fast receiver
+when it bounds a receive's last tape writes. Two directed co-simulations exercise it on the
+whole chip. A preloaded NAK answers an IN token 26 ticks after its EOP in all four slot
+phases, the 6.5-bit limit of USB 2.0 §7.1.18.1; a wrong address, a bad CRC5 and an EOP that
+returns to K each get no reply. A SETUP/ACK exchange, with DATA0 at the 8-tick minimum gap,
+acknowledges 21 ticks after EOP, or 22 when only three SE0 ticks are sampled; a wrong PID and
+a bad CRC16 get none. The line unit lockstep has a
+full-speed profile, and six teeth make the line unit proof fail if the filter, the period, the
+idle count, the history's start, the SE0 end or the J check is broken (04-VERIFICATION). Still
+to do: full-speed HID firmware, enumeration by a real host and measurements at the connector.
+
+**D-83 A context stop wins over its CONFIG's fault (3.4.1).** A line unit CONFIG completes
+nine or seventeen ticks after its LINE commits, and if the configuration is invalid its owner
+faults at that edge. The host may stop the owner at any edge with CTX_STOP, which records no
+fault (§9). When the two met, the RTL did both: the owner became HALTED, as the stop says,
+and the first-fault register still recorded the CONFIG's fault. If another context's commit
+faulted at the same edge, the register named the stopped owner, the lower-numbered of the
+two, instead of the context that had actually faulted. The ISS gave the stop precedence and
+recorded nothing, which is what §9 says, and the lockstep co-simulation never stopped a
+context on that edge. The review of event admission and retirement found it by reading the
+fault terms beside the ISS. A directed co-simulation confirmed it in two cases, and seven
+neighbouring cases agreed. The RTL was changed rather than the text,
+because a context stop already wins over the context's own commit at that edge, and a
+diagnostic record naming a context that did not fault misleads the host. The CONFIG term of
+the per-context fault is now gated by that context's stop, and the first-fault record's
+selection uses the gated term, a few gates on a path the stop already reaches. The line unit
+ends as on the stop, which it already did, so pins and the unit's state are as before.
+§6.6 and §9 state the precedence, `test_v341_ctx_stop_edges` runs the case beside its
+neighbours (it fails on the old RTL in exactly the two cases), and the core proof gains an
+assertion that a context stop and a fault of that context never coincide, apart from a late
+head, which P2 excludes.
+
+**D-85 A monitor abort's count saturates at 511 (3.4.1).** With `abort`, a transmitter
+compares each line bit it drives with the receive pin and stops at the first mismatch,
+reporting the mismatched bit's index k as its count, min(k, 511) by §6.6, because the
+status field has nine bits. The ISS did so. The RTL kept k in a 9-bit counter that
+wrapped, so a mismatch at bit 512 or later reported k mod 512, an early bit index for a
+late failure. Only a packet of more than 512 line bits can reach it, which needs `ext`
+(a stream of up to 8,191 bits). The one firmware with `abort`, `can_tx_lu.asm`, has no
+`ext`, so its frames stay well under 512 line bits, stuff bits included. The
+review of the line unit found it by reading the count beside the ISS: T2 proves every pin
+the transmitter writes, but not this count, and the line unit lockstep never generated a
+long packet with a late mismatch. The RTL was changed rather than the text: the count is
+diagnostic, and a saturating value is the one a reader of the status can interpret, as
+the SE0 cause's count, min(e − t0, 255), already is. The counter now stops at 511, one
+comparison on a 9-bit register. T2's model now counts the matched bits itself, and the
+proof asserts the unit's counter equals min(k, 511) for all time; a directed lockstep
+checks bits 100, 511, 512 and 530 against the ISS.
 
 ## The DOOM console
 
@@ -1017,7 +1091,7 @@ portable DOOM and sending frames through the Pico, or the Pico W itself running 
 The Pico was chosen, because then the bench is self-contained and the chip serves the same
 small host it serves in bring-up; its 264 KB of RAM was the risk, and on the bench the game's
 memory zone never had less than 24,236 bytes free (the low-water mark in the logs of the
-version 3.1 and 3.4 runs). The keyboard and mouse come from a window
+version 3.1 and 3.4 runs; 28,352 in the shorter version 3.4.1 run). The keyboard and mouse come from a window
 on the laptop over USB serial to the Pico. Reading them through the chip would have needed a
 keyboard and mouse that speak to its pins and a context free to serve them, and all four
 contexts already make the picture and the sound or watch them.

@@ -68,8 +68,8 @@ was settled in favour of cancelling it.
 That arrangement became the backbone of the verification: the simulator is the reference
 model for the RTL, the two run in lockstep in co-simulation, and a disagreement is always
 a bug in one of them or in the specification. The admission rule also earned its place
-before any layout existed, by refusing four firmware bugs that a conventional processor
-would have run with a late edge: late first-bit deadlines in I2C and SPI, a stale deadline
+before any layout existed by catching four firmware scheduling errors: late first-bit
+deadlines in I2C and SPI, a stale deadline
 after a 1-Wire reset, and an off-by-one in a re-anchor.
 
 ## Growing a step at a time
@@ -82,12 +82,13 @@ waveform, and a whole run could be checked against the model with one read. The 
 the competition's own CI matched the local one in every reported metric, which made
 reproducibility a standing rule.
 
-Each later version added capabilities and kept every older program's behaviour
-unchanged, digest included:
+Later releases added capabilities and exercised the firmware library through regression
+tests:
 
 - **Version 1.2** (18 October) noticed that the host link left five dedicated inputs and
   outputs unused, and turned them into **pin bank B**. Each context chooses its bank, so
-  the same firmware runs on either, and the chip went from 8 protocol signals to 18.
+  compatible firmware can run on either, and the chip went from 8 to 13 logical lines
+  across 18 package pins.
 - **Version 1.3** (20 October) let the host read the tape **during** a run, so a capture
   could stream for as long as the host kept up, and made sure no record is ever
   overwritten before the host has read it.
@@ -271,6 +272,23 @@ monitor, as long as only one context can claim each (D-81). Version 3.4 is versi
 the two fixes, hardened again: 39,699 cells, signed off at 20 ns with 2.6 ns in hand at the
 slow corner, the same power at 25 MHz within 0.04 mW, all 146 proof tasks passing and each of 169
 planted bugs caught by its proof.
+
+## Version 3.4.1: full-speed USB
+
+The USB keyboard had always been low speed, 16 ticks a bit at 24 MHz. Full speed is 12 Mb/s,
+four ticks a bit at 48 MHz, and the transmitter could already make it: two cells of two
+ticks with the same level make one NRZI bit. The receiver could not. Its bit timer needs at
+least eight ticks a bit, a bound that protects every other protocol's tape timing, so
+version 3.4.1 gives the receiver a four-tick timer for exactly one configuration instead of
+lowering the bound for all. The first try read one pin and failed in simulation at the
+jitter limit, where the two pins' thresholds cross at different moments and the line shows
+SE0 or SE1 for a tick; the receiver now reads both pins a tick late and passes over such a
+crossover (D-84). Two directed co-simulations of the whole chip answer an IN token and
+complete a SETUP/ACK exchange within USB's turnaround limit. Full-speed HID firmware, a real
+host's enumeration and measurements at the connector are still to do. A review of the
+version found two corner cases of the line unit that no program reaches, a context stop on
+the edge where its configuration completed invalid, and a transmit abort past bit 511, and
+both were fixed in it (D-83, D-85).
 
 ## What stayed the same
 

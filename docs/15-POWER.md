@@ -7,19 +7,38 @@ banks, memories read only on demand, and a hold margin that stopped thousands of
 needless delay cells (D-28, D-29 and D-40), and in version 3.2 the same clock gating
 carried to nearly every remaining register, with a waiting context that no longer reads
 the program store (D-73 to D-76). The decisions are in [06-DECISIONS](06-DECISIONS.md). Every number comes from OpenROAD and OpenSTA on the
-project's own layout databases, at the typical corner (1.20 V, 25 °C) and 25 MHz; the
-scripts are in `scripts/` and the runs can be repeated. The current design's own figures, version
-3.4's, are from its signed-off layout, with the parasitics extracted from its routed wires.
-Version 3.4 adds a flip-flop to the line unit and the host's refusal logic, and changes nothing
-in the clock gating (D-80, D-82); sending or capturing it is within 0.011 mW of version 3.3,
-and stopped it uses 0.036 mW less, from the clock tree of a fresh placement. Every
-comparison between versions is from the layout after clock-tree synthesis, with the
-parasitics estimated from placement, because that is how every version was measured.
+project's own layout databases at the typical corner (1.20 V, 25 °C), at 25 MHz unless
+specified otherwise. The scripts are in `scripts/`. The v3.4 sign-off figures use
+parasitics extracted from its routed wires.
+Version 3.4 adds a flip-flop to the line unit and whole-frame refusal to the host
+(D-80, D-82). Its estimates for sending and capturing are within 0.011 mW of
+v3.3. The fresh placement reduces stopped power by 0.036 mW through the clock tree.
+Placement estimates use the layout after clock-tree synthesis. The routed tables
+use extracted parasitics.
 Throughout, "measured" means this analysis: the switching activity of a gate-level
-simulation, fed to OpenSTA's power report. None of these figures is from a board.
+simulation, fed to OpenSTA's power report. The workload tables replace OpenSTA's macro
+subtotal with SRAM energy counted on read and write edges.
+
+The v3.4.1 layout ([physical design](03-PHYSICAL-DESIGN.md#v341-layout), the local
+pinned-flow harden) was measured the same way, with the SRAM energy counted edge by edge,
+over 320 µs windows at 25 and 50 MHz and a 62.5 µs window for the Ethernet transmitter at
+40 MHz, at the typical corner:
+
+| Workload | v3.4 | v3.4.1 | Change |
+| --- | ---: | ---: | ---: |
+| UART sending, 25 MHz | 2.154 mW | 2.219 mW | +3.0% |
+| logic analyser capturing, 25 MHz | 1.765 mW | 1.824 mW | +3.3% |
+| idle (stopped), 25 MHz | 1.375 mW | 1.422 mW | +3.4% |
+| UART sending, 50 MHz | 4.27 mW | 4.405 mW | +3.2% |
+| logic analyser capturing, 50 MHz | 3.52 mW | 3.635 mW | +3.3% |
+| idle (stopped), 50 MHz | 2.75 mW | 2.836 mW | +3.1% |
+| Ethernet transmit, 40 MHz | 4.47 mW | 4.591 mW | +2.7% |
+
+The layout has 6% more standard cells than v3.4's. These are local figures; the CI layout is
+PENDING-CI and is measured from its own artifacts if it differs.
 
 The measurements in sections 1 to 3 were taken on versions 1.1 to 1.6, on the 6 × 4
-layouts, as each change was made. The current design, version 3.4 at 8 × 4, was measured
+layouts, as each change was made. The v3.4 design at 8 × 4 was measured
 on its signed-off layout (`scripts/power-workload.sh RUN final`: the final netlist and
 database, and the typical-corner parasitics extracted from the routed wires), with the same
 three workloads and the same 8,000-cycle windows:

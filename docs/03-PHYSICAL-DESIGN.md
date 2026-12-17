@@ -9,6 +9,53 @@ listed in [05-TOOLCHAIN](05-TOOLCHAIN.md)). It occupies **8 × 4 tiles**, a die 
 whose comments give the reason for each setting; the decisions behind them, with the
 alternatives that were measured and rejected, are in [06-DECISIONS](06-DECISIONS.md).
 
+## v3.4.1 layout
+
+The v3.4.1 layout was hardened locally from the release RTL with the pinned `ttihp27a`
+flow that CI uses: tt-gds-action `df73a1e`, LibreLane 3.1.0.dev4, support tools `bd9a819`
+and IHP-Open-PDK `89d42ee` (GDS SHA-256 `d99704f0fdac…`, the [README's render](../docs/img/usb-full-die-annotated.png)).
+Three settings in `src/config.json` differ from v3.4, each answering a failure of an
+earlier attempt on the same RTL:
+
+- **Placement density 61.9%** (61.7% in v3.4). At 61.7% clock-tree synthesis dropped the
+  clock input of one clock gate, context 3's `lee` bank, and the disconnected-pin check
+  stopped the flow: OpenROAD #9816 again ([D-45](06-DECISIONS.md), [tool bugs](24-TOOL-BUGS.md)).
+  At 61.9% every one of the 128 gates kept its clock.
+- **Repair after global routing: wires buffered above 200 µm (250 µm in v3.4), with a 50%
+  slew margin (40%).** With the v3.4 values the routed layout missed the slow-corner slew
+  limit at the two ends of one net that detailed routing had detoured to about 1 mm
+  (2.84 ns against 2.51 ns).
+
+The layout has 42,113 standard cells (13,632 of them timing-repair buffers), 67.26% core
+utilisation including the SRAMs, and 2.46 m of detailed-route wire; v3.4 has 39,699 cells
+and 64.80% by the same measures. At the 20 ns sign-off period all three corners pass setup
+with no slew or capacitance violation, and the worst hold slack is +0.134 ns at the fast
+corner (+0.245 typical, +0.330 slow). The library's default max-fanout check reports 12
+flags at each corner. Routed DRC, LVS and antenna checks found no error, and no critical
+pin is disconnected. At 50% duty cycle every point tested passed, down to 17.0, 10.5 and
+7.0 ns at the slow, typical and fast corners; the sweep did not search below them. The
+20 ns point passed at all three corners with 40%, 50% and 60% duty cycles. On the routed
+netlist the nine firmware tests through the pins passed, and the 12 chip tests passed with
+SDF timing at 20 ns at each corner, while the same tests at 8 ns failed their digest
+check, as that control must.
+
+These are local results. The layout was finished by re-running the repair after global
+routing, with the 200 µm limit, from the global-route checkpoint of the 61.9% run, and
+local runs give OpenROAD more threads than CI. CI hardens the same configuration from
+scratch, so its layout may differ: its precheck, routed metrics, netlist equivalence and
+GDS read-back are PENDING-CI on the release commit, and a CI layout that differs from this
+one is described from its own artifacts.
+
+A static IR replay on this layout, with the routed DEF, nominal extracted parasitics,
+ideal 1.2 V block supplies, vectorless activity and the fast timing corner, gives a worst
+drop of 0.300 mV on VPWR and 0.298 mV on VGND, with both SRAMs at 1.2 V. It checks this
+block's static supply network only; transient droop and the package, board and shuttle
+supply network lie outside that model.
+
+An earlier local layout of `2a59ae3`, made on 12 December with development builds of
+LibreLane (`22d63680`) and OpenROAD (`8b6347ca`), is kept only as a dated trial with its
+tools named; the detailed sections below record v3.4.
+
 ## What limits this layout
 
 The die is larger than the design needs: the standard cells and the two memories fill
@@ -103,8 +150,9 @@ never saw; in an early layout they shorted signal wires to power in about 4,000 
 which only LVS detected. Filler cells carry Metal1 only on their rails, and every logic
 cell's Metal1 is fully described in its LEF, which was checked against the GDS for every
 cell the design uses ([`scripts/m1_fill_overlap.py`](../scripts/m1_fill_overlap.py)). The
-design therefore has no decap capacitance; the worst IR drop at 20 ns is 0.295 mV (0.25 mV on
-version 3.3).
+design therefore has no decap cells. The v3.4 static, vectorless estimate at a
+20 ns period and with ideal block-level supply sources gives 0.295 mV worst VPWR
+drop (0.25 mV on version 3.3).
 
 **Design repair** keeps every pin within the library's limits on slew, capacitance and
 fanout, by buffering and resizing, once after placement and again after global routing.
@@ -192,7 +240,7 @@ brackets are version 3.3's.
 | LVS | Clean (0 errors, 0 net or device differences) |
 | DRC | Clean (KLayout SG13CMOS5L deck in the Tiny Tapeout precheck) |
 | Antenna | 0 violations (54 diodes: 23 inserted after global routing, 31 after detailed routing; 3.3: 62) |
-| IR drop | 0.295 mV worst, at 20 ns (0.25 mV) |
+| Static VPWR drop | 0.295 mV worst at 20 ns (0.25 mV on v3.3), with default activity and ideal block-level supply sources |
 | Power | 3.02 mW (the flow's estimate at 20 ns, typical corner; version 3.3 3.08 mW, 3.2 2.99 mW, 3.1 7.36 mW); workload measurements in [15-POWER](15-POWER.md) |
 | Precheck | The `ttihp27a` shuttle's precheck passes, every row (run locally on this layout with [`scripts/local-precheck.sh`](../scripts/local-precheck.sh); CI's precheck on `2267b0e`, run 47016971906, passes every row too, and so does the newer precheck of the pins of 3 December on `eca573c`, run 47098541572) |
 | Gate level | The 9 firmware tests through the pins pass on this netlist, and the 12 chip tests pass with SDF timing at 20 ns at all three corners; Icarus leaves out two interconnect delays of 3 ps, the wires into the output pins `uo_out[3]` and `uo_out[5]` (five of 3 to 6 ps on 3.3; [24-TOOL-BUGS](24-TOOL-BUGS.md#sdf-annotation-in-icarus-verilog-13)). As a control, the digest test on the slow-corner SDF at 8 ns fails (the I/O pins go unknown before the program halts), so the delays are live; at 12 ns it still passed on version 3.2, as on version 2, because the simulation exercises only this program's paths and lets the latches borrow time freely, where timing analysis is worst-case. The netlist is proved equivalent to the RTL ([04-VERIFICATION](04-VERIFICATION.md#rtl-to-netlist-equivalence)) |

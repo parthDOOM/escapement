@@ -18,13 +18,11 @@ system notices.
 Escapement is built around a different arrangement. A program never drives a pin
 directly. Instead it prepares an **event**, which says what the pins should become and the
 exact clock tick at which that should happen, and hands the event to a small timing unit.
-The timing unit checks the event at the moment it is handed over. If the event can still
-happen on time, it is **admitted** and is applied on exactly that tick. If it cannot,
-because its tick has already passed or is out of order with the events before it, it is
-**refused**, and the program stops with a fault that names the reason; a whole packet for
-the line unit (SEND) is instead dropped, and the program reads Z = 0 and carries on. Either
-way nothing late reaches a pin: an admitted event is never late. This property is proved formally, for every
-program, in [04-VERIFICATION](04-VERIFICATION.md).
+The timing unit checks the event at admission. A pin change it admits takes effect at
+the clock edge ending the deadline cycle unless a stop or fault cancels it. A deadline
+that fails the timing checks faults the context. When a SEND deadline fails the check
+against the current tick, the packet is dropped and the program reads Z = 0. The proof
+for every program is in [04-VERIFICATION](04-VERIFICATION.md).
 
 The rest of the chip is built around that one idea. Checking an input, sampling a bit,
 recording a waveform and measuring the chip's own timing all use the same timebase and
@@ -59,14 +57,15 @@ flowchart LR
 
 Reading the picture from left to right: a **host**, such as a microcontroller or a PC
 with a USB-to-SPI adapter, loads programs into the **program store** and starts them. The
-**core** runs four programs at once, one per **context**. Each program turns its work into
-events, which wait in its own **event queue** until the **tick counter** reaches their
-deadlines, and then change the **pins**. Everything that comes back from the pins passes
-through **input sampling** before any part of the chip looks at it. Alongside the core sit
+**core** runs up to four programs at once, one per **context**. Events wait in each
+context’s **event queue**. At the deadline, a DRIVE changes the pins, a LINE event can
+start a packet, and SAMPLE and EXPECT use sampled inputs. The pin banks feed the
+**input sampling** circuits before the protocol logic reads them. Alongside the core sit
 four helpers that share the same timebase: the **tape**, a second memory for data and
 recordings; the **capture unit**, which records pin changes onto the tape; the **line
 unit**, which does the per-bit work of packet protocols such as USB, CAN and Ethernet; and
-the **bus timing monitor**, which checks the timing of traffic between other devices.
+the **bus timing monitor**, which checks sampled edge intervals on either bank, including
+pins the chip drives.
 Finally, the chip measures itself, and the host can read those measurements at any time.
 
 The sections below take these blocks one at a time.
@@ -91,19 +90,16 @@ unambiguous, even across a wrap.
 ### The barrel
 
 The core runs four **contexts**, each with its own program counter, registers and event
-queue. They take turns in a fixed rotation called a **barrel**: in clock cycle t, the
-context numbered t mod 4 fetches its next instruction, and that instruction **commits**
-(takes effect) three cycles later. So each context issues one instruction every four
-ticks, whatever the other three are doing.
+queue. In the unpaired **barrel**, cycle t belongs to context t mod 4. A running owner
+fetches in its slot, and a valid instruction reaches its commit edge at the end of
+cycle t+3. Each unpaired context gets one slot every four ticks.
 
-The point of the barrel is isolation rather than speed. Because each context owns fixed
-slots, a busy context cannot slow down a quiet one, and a waiting context leaves its slot
-empty rather than lending it out. The instruction timing of any one program can therefore
-be worked out from that program alone, and this is what lets a timing certificate be
-computed per program and still hold when four programs run together. A second benefit is
-simplicity: in the plain barrel the next instruction of a context starts only after the
-previous one has committed, so there are no hazards between instructions, no forwarding
-paths and no stalls. Pair mode, below, is the one exception, and it checks its guess.
+Slots stay with their owners even while they wait. A waiting instruction can be
+retried in its owner's slot, and an idle owner's slot stays empty. The next fetch of
+an unpaired context comes after its previous commit, so the pipeline keeps its cadence
+without forwarding between those instructions. Shared units or inputs can still
+affect whether an instruction completes. Pair mode uses a checked fetch prediction
+to give one context two slots.
 
 Each context holds four 32-bit general registers `r0`-`r3`; a 32-bit shift register
 `sh` for serialising and deserialising bits; a 16-bit loop counter `lc`; the 32-bit
@@ -113,10 +109,8 @@ SAMPLE events of the next section fill.
 
 Some instructions have to wait for something: WAITT for a tick, WAITP for a pin level,
 POP for a mailbox word, an event instruction for space in its queue. A waiting
-instruction keeps its program counter and is simply tried again at the context's next
-slot, four ticks later. That makes the completion time of a wait accurate only to four
-ticks, which is why anything that must happen on an exact tick goes through an event
-instead.
+instruction keeps its program counter and retries four ticks later. Paired HALT is the
+exception and retries after two ticks. Events apply pin changes on an exact tick.
 
 ### Pair mode
 
@@ -133,10 +127,10 @@ being decoded. That instruction's own predecessor has committed by then, so its 
 loop counter are final and a branch, a call or a return resolves exactly; the one guess
 is that the instruction completes rather than waits. The fetched address travels with
 the instruction and must equal the context's program counter when it reaches the decode
-stage. When the guess was wrong, because the instruction waited or faulted, the fetched
-word is dropped and the slot stays empty, so a wrong guess costs a slot, never a wrong
-result. No fetch follows an LDT, whose load lands an edge after its commit, and WAITT is
-not guessed from its timer, since that 32-bit compare would sit on the program store's
+stage. A mismatched fetch is discarded. A waiting HALT can use the paired fetch
+to retry at the same PC. A fault stops subsequent commits from that context.
+The paired fetch that would follow an in-flight LDT is skipped, since the load
+lands an edge after its commit. The WAITT prediction leaves out its timer comparison, since that 32-bit compare would sit on the program store's
 address path ([D-46](06-DECISIONS.md)).
 
 ### Program pages
@@ -157,11 +151,12 @@ the program has 512 words and runs straight on from word 255 to word 256, and br
 targets reach the whole range. Span is enabled per context and is independent of pair
 mode, so a context can take its partner's page, its slots or both. A context that does not
 span behaves exactly as before, its execution digest included (D-64). `modbus_full`, a
-419-word Modbus RTU device, was the first of the library's three spanning programs (the
+420-word Modbus RTU device, was the first of the library's three spanning programs (the
 held-out round's `mil1553_rt` and `mbus_slave` are the others).
 
-The store is a single-port IHP SRAM macro. It is read only in cycles where a running
-context actually fetches, so it costs no read energy while the contexts wait.
+The store is a single-port IHP SRAM macro. The core reads it for fetches that need to
+access memory. A waiting context can retry from its held instruction word, keeping
+that SRAM access idle. The host can read the program store while the core is stopped.
 
 ## Events: how an edge is scheduled
 
@@ -188,28 +183,28 @@ for the rest of the window while the entries behind it retire on their own ticks
 program can drive a clock edge, or release a line, inside the window that checks the
 answer. Since a context has one checker, the OVERLAP rule applies between EXPECTs only: a
 window must have closed before the next EXPECT's deadline, while DRIVEs and SAMPLEs may
-fall anywhere in it. A failed check never stops the program. The checker counts passes
-and failures and keeps the tick and the inputs of the first failure, which the program
-reads with GETX, and HALT waits until the queue is empty and the window has closed. None of
-the 91 firmware programs uses EXPECT; the unit tests, the simulator's tests and the random
+fall anywhere in it. A failed expectation updates the checker without faulting the
+context. GETX reads the counts and flags. The host reads the first failure's tick,
+mask, expected level and observed inputs through READ_DBG selects 11 and 12. HALT
+waits for an empty FIFO and an inactive checker, and for any engaged line unit it owns.
+None of the 91 firmware programs uses EXPECT. The unit tests, the simulator's tests and the random
 programs of the co-simulation exercise it. EXPECT checks the answers to the chip's own
 edges; the timing of edges between other devices is the
 [bus timing monitor's](22-BUS-MONITOR.md) job.
 
-**Admission** is the moment of decision. When an event instruction commits, the event is
-checked before it enters the queue. It is accepted only if all of the following hold:
-the queue has space (otherwise the instruction waits, which is harmless); a DRIVE or an
-EXPECT names at least one pin, and only pins the context owns; the deadline is strictly after the
-current tick and strictly after the last event already in the queue; and, for an EXPECT,
-its window does not overlap the previous one. If any of these fails, the event is not
-queued, nothing changes, and the context stops with an ADMIT fault whose subcode (MASK,
-OWNER, PAST, ORDER or OVERLAP) says which rule it broke. Its pins are released, and the
-other three contexts carry on untouched.
+**Admission** checks an event before it enters the queue. The instruction waits if the
+queue is still full after retirement on its commit edge. A DRIVE or EXPECT must name
+at least one pin, and a DRIVE can name only pins its context owns and the line unit has
+not claimed. The deadline must be ahead of the current tick and the last remaining
+entry on the 32-bit timebase. An EXPECT must also start after the previous EXPECT window
+ends. A failed check faults the context, flushes the queue, and releases its pins. The
+other contexts carry on. A SEND whose deadline fails the check against the current tick
+drops the packet and sets Z = 0, as described in [the admission rules](11-SEMANTICS.md#62-admission-at-the-commit-edge-e_c-of-an-emit-emitr-emitx-expect-sample-or-send).
 
 **Retirement** is the other end of the queue. On the clock edge whose tick equals the
-deadline of the event at the head of the queue, that event is applied. Because admission
-already refused anything that could not be on time, a head event can never be found
-already past due. The chip still checks for that case and would report it as a
+deadline of the event at the head of the queue, that event is applied unless a stop or
+fault cancels it. The event at the head of the queue is never past due. The chip still
+checks for that case and would report it as a
 LATE_HEAD fault, but the formal proof shows the check can never fire.
 
 Both decisions involve comparing 32-bit ticks, and at 50 MHz there is no time to make
@@ -223,11 +218,10 @@ instruction, with its legality; and both operands, read from the register bank. 
 queue likewise decides in the cycle before whether its next head retires or is late, and
 registers that head's kind and payload, and the line unit registers its transmit pin
 writes and its configuration faults a cycle ahead. Which context occupies each stage is
-held in small registers counted beside the tick, not decoded from it. This is safe because
-the values being compared change only at a context's own commit, four cycles before they
-are used (two in pair mode), so the early answer is always the same as a late one would
-be. The proofs state each register as an equality with its definition in every cycle
-that uses it, prove the equalities once by k-induction and assume them everywhere else
+held in small registers counted beside the tick. Timer and operand writes follow the
+context's commit cadence, while queue retirement and stop or fault can also change the
+state used by a later commit. The proofs state each register as an equality with its
+definition in every cycle that uses it, prove the equalities by k-induction and assume them elsewhere
 ([verification](04-VERIFICATION.md), B0 to B9 and D1 to D3). Versions 1.5 and 1.6
 introduced these registers (382 flip-flops between them) and raised the rating from 25 to
 50 MHz ([D-43 and D-44](06-DECISIONS.md)).
@@ -240,12 +234,14 @@ The chip has 13 protocol pins in two **banks**. Bank A is the eight bidirectiona
 `uio[7:0]`, each of which can be push-pull or open-drain. Bank B uses the dedicated inputs
 and outputs that the host link leaves free: five outputs `uo_out[7:3]` paired with five
 inputs `ui_in[7:3]`, so each bank B pin is a split pin with a separate wire for each
-direction. Altogether that is 18 protocol signals.
+direction. The 13 logical lines use 18 package pins.
 
 Every instruction refers to eight **logical** pins, and each context is configured to see
 one bank as those eight pins. The translation sits at the edge of the core, so decoding,
-admission and the event queues are identical for both banks. As a result, a firmware
-module written for bank A runs on bank B unchanged, and both banks can be busy at once:
+admission and the event queues use the same rules for both banks. A firmware module
+can move between them unchanged if its signal count and electrical assumptions fit
+both. Bank B outputs are push-pull, and logical indices 5–7 have no pins on bank B.
+Both banks can be busy at once:
 the example program `combo_two_banks.asm` runs PS/2 and JTAG on bank A while SPI and UART
 run on bank B, eleven signals at the same time.
 
@@ -261,12 +257,11 @@ firmware never needs to invert data before sending it.
 ### Seeing the inputs
 
 Signals from outside the chip can change at any moment, not just on clock edges. Every
-input therefore passes through a **two-flop synchroniser**, which makes it safe to use
-inside the clocked logic at the cost of two ticks of delay. Every feature that reads
-inputs (WAITP, GETP, EXPECT, SAMPLE, the capture unit and the bus monitor) sees the same
-synchronised view. Because they all see it with the same delay, the delay cancels out
-whenever the chip measures one input edge against another; each edge is still seen on a
-tick, so an interval between two edges is right to within one tick.
+pin therefore passes through a **two-flop synchroniser**, modelled as a two-tick delay
+from the rising-edge sample. WAITP, GETP, EXPECT, SAMPLE, the capture unit and the
+bus monitor read the same synchronised view. For two edges observed through this
+path, the fixed delay cancels and the measured interval is quantised to one tick in
+the digital model. A pulse can fall between samples.
 
 One block needs a finer view. A 10BASE-T Ethernet bit lasts 100 ns and is split into two
 50 ns halves; at 50 MHz, one sample per 20 ns tick is too coarse to tell an edge at the
@@ -305,8 +300,9 @@ owner's timing certificate counts; no user makes another context wait.
 
 The tape is a deliberate generalisation. One memory serves as a device's storage (an
 EEPROM's contents, for example), as a logic analyser's buffer and as the source of a
-replay. A capture record even has the same shape as a DRIVE event, levels and a tick, so
-a recorded waveform can be played back tick for tick by adding an offset.
+replay. A replay uses the record's levels and reconstructed tick to build a DRIVE
+event, with a chosen pin mapping, output enables and tick offset. The replay events
+must pass admission.
 [13-TAPE-AND-DIGEST](13-TAPE-AND-DIGEST.md) explains the format and
 [17-INSTRUMENT](17-INSTRUMENT.md) how the chip is used as an instrument.
 
@@ -333,7 +329,10 @@ When **receiving**, the unit needs to know when to sample each bit, and it can t
 
 1. **A recovered clock.** A bit timer is restarted by every edge on the line and samples
    in the middle of the bit. This suits UART-like, USB and CAN signals, where edges are
-   frequent enough to keep the timer in step.
+   frequent enough to keep the timer in step. Version 3.4.1 adds a four-tick timer for
+   one configuration, full-speed USB at 12 Mb/s with a 48 MHz clock; it reads both pins
+   and ignores the one-tick SE0 or SE1 of a differential crossover
+   ([D-84](06-DECISIONS.md#version-341-usb-full-speed-receive-and-two-fixes-found-in-review)).
 2. **A cell decoder** for two-cell codes such as Manchester, where every bit has an edge
    in its middle. After each mid-bit edge the decoder ignores edges for about three
    quarters of a bit, so it skips the boundary edges, and the next edge it accepts is the
@@ -343,8 +342,9 @@ When **receiving**, the unit needs to know when to sample each bit, and it can t
    chosen polarity on the clock pin samples the data pin. This lets the chip listen to a
    bus between two other devices.
 
-Whatever the source, the unit removes stuffed bits, finds the sync pattern, checks the
-CRC, writes the bits to the tape and records the tick on which the packet ended. A
+Whatever the source, the unit can remove stuffed bits and find the sync pattern. It
+writes the bits to the tape, accumulates the CRC for firmware or the host to check,
+and records the tick on which the packet ended. A
 packet ends on the protocol's end marker, or after one and a half bit times with no
 strobe. A receive can be up to 1,024 bytes long, enough for an Ethernet frame carrying a
 ping.
@@ -413,9 +413,9 @@ failures and keeps the details of its first failure.
 **The execution digest.** On every clock edge where something happens (an instruction
 commits, a register is loaded, or a pin changes) the chip folds what happened into a
 32-bit signature. After a run, one read over SPI returns the signature, and the
-instruction-set simulator predicts it exactly from the same programs and inputs. A single
-number therefore compares the whole run on the chip, the netlist or the FPGA build against
-the model; two runs that differ anywhere match by chance with a probability of about 2^-32.
+instruction-set simulator predicts it exactly from the same programs and inputs. The
+signature checks the run on the chip, netlist or FPGA against that prediction. Different
+traces can produce the same signature, so lockstep tests compare the records directly.
 
 **Proof tripwires.** Twelve of the properties proved about the design, including "never
 late", "an open-drain pin is never driven high" and "an unowned pin is never driven", are
@@ -501,7 +501,8 @@ The first version already had the central idea: four contexts, events with absol
 deadlines, and admission instead of lateness. Each later version added capabilities
 while keeping that idea intact. Version 1.1 added the tape, capture and the digest, so
 the chip could record and replay, and check itself in one read. Version 1.2 turned the
-spare dedicated pins into bank B, more than doubling the protocol signals. Version 1.3
+spare dedicated pins into bank B, increasing the number of logical lines from eight to
+thirteen. Version 1.3
 let the host stream a capture during a run. Version 1.4 added the line unit for packet
 protocols. Versions 1.5 and 1.6 moved timing decisions a cycle earlier to reach 50 MHz.
 Version 1.7 added pair mode and live reload, with the non-interference proof. Version 2
@@ -513,7 +514,10 @@ program sees: it clocked only the registers being written and parked waiting con
 a stopped chip's power fell by 62%. Versions 3.3 and 3.4 fixed bugs that proofs against the
 specification found: two decode tests in the line unit too narrow for long strobes and
 streams (3.3), a receive that ended just after a word and lost it, and a refused host
-command that let the rest of its frame through (3.4). [07-STORY](07-STORY.md) tells this story with the reasons behind each step, and
+command that let the rest of its frame through (3.4). Version 3.4.1 added the four-tick
+receive timer for full-speed USB (D-84) and fixed two line-unit corner cases its review
+found: a context stop now wins over its CONFIG's fault (D-83), and a monitor abort's bit
+count stops at 511 (D-85). [07-STORY](07-STORY.md) tells this story with the reasons behind each step, and
 [06-DECISIONS](06-DECISIONS.md) records every decision and the alternatives that were
 rejected.
 

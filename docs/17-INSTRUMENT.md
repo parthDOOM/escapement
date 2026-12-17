@@ -88,7 +88,8 @@ python -m esctape replay trace.vcd --signals sda,scl --pins 0,1 --od 0,1 -o i2c.
 ```
 
 The input may be a capture file, a VCD from any tool (pick its 1-bit signals with
-`--signals`) or a sigrok session file. The result is an image of
+`--signals`; buses and real values in the same file are skipped, and since 3.4.1 their
+changes are never read as a 1-bit signal's) or a sigrok session file. The result is an image of
 [`firmware/replay.asm`](../firmware/replay.asm) with the trace in the tape. A trace the
 tape cannot hold is refused when it is built, and one too dense to replay on time is
 refused by the chip at admission: it faults instead of driving an edge late.

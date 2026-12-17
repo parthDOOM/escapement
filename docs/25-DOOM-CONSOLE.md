@@ -114,12 +114,13 @@ uio[6] ── 1 kΩ ──┬── 10 kΩ ──┬─────────�
 GND ─────────────┴───────────┴──────────── plug ground (ring 2)
 ```
 
-The 1 kΩ and 33 nF form a low-pass filter at 4.8 kHz, which passes the sound (up to 5.5 kHz
-at this sample rate) and cuts the 88 kHz carrier by 25 dB. The 10 kΩ and 1.5 kΩ divide the
-3.3 V swing down to a microphone's level, about 270 mV peak to peak at full scale. The
-connection is DC-coupled: the 1.5 kΩ to ground looks to the laptop like the electret
-microphone it expects, so the laptop recognises a headset, and no coupling capacitor cuts
-the low frequencies. Windows plays the input through the laptop's speakers.
+With the laptop disconnected, the capacitor sees 1 kΩ in parallel with the 11.5 kΩ
+divider path to ground. This gives a pole near 5.2 kHz and about 25 dB of attenuation
+at the 88 kHz carrier relative to the low-frequency gain. The three resistors give a
+calculated full-scale swing of about 0.40 V at the microphone contact for a 3.3 V pin
+swing. The connected level depends on the laptop's microphone input. The connection
+is DC-coupled, and the 1.5 kΩ resistor lets the laptop recognise a headset microphone.
+Windows plays the input through the laptop's speakers.
 
 ## The host link
 
@@ -135,8 +136,7 @@ Pico's feeder therefore reads STATUS once per round and pushes at most one word 
 context that has room, so it never pushes into a full mailbox; it pops the bus monitor's and the
 display controller's reports in the same round. Core 1 runs these rounds for up to 0.4 ms of
 every millisecond. A word that is lost anyway shows up as the host error flag in the next
-STATUS, and the Pico stops with an error: the link is lossless by construction, and checked
-rather than assumed.
+STATUS, and the Pico stops with an error. This check accompanies the mailbox flow control.
 
 ## Keys and mouse
 
@@ -153,7 +153,8 @@ The RP2040 has 264 KB of RAM, and rp2040-doom uses most of it: two 320×168 fram
 (107,520 bytes, so one can be drawn while the other is shown) and a zone of memory for the
 level's data. The console adds its queues, its picture and the USB serial driver. With the
 music synthesiser left out, the zone has about 54 KB, and while a level was played on the
-bench at least 24,236 bytes of it were always free (the low-water mark in both logged runs).
+bench at least 24,236 bytes of it were always free (the low-water mark in the two
+three-minute runs; the 65-second run on version 3.4.1 logged 28,352).
 
 ## Changes to rp2040-doom
 
@@ -209,6 +210,13 @@ own pins on those rows as inputs without pulls.
 
 The panel's rate is set on the Pico's side, not by the chip: the I2C bus is busy for less
 than a third of each second, and the link carries about a sixth of what it can.
+
+On version 3.4.1, on 13 December 2026, the same console UF2 ran a 65-second scripted smoke
+run instead of a played game: 765 frames, 780 I2C bursts and 170,458 sound words, with no
+I2C error, lost frame or dropped word, judged by the console's and the chip's telemetry
+and verified at the bench. The console's first boot read `0xFF` on the host link while loading the
+chip; with the bitstream reloaded and the Pico restarted it passed
+([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md#doom-console)).
 
 ## How it is checked
 

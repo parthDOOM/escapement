@@ -1,7 +1,8 @@
 # VGA Pong
 
 [`firmware/vga_pong.asm`](../firmware/vga_pong.asm) plays Pong as a VGA signal,
-640x480 at 60 Hz, from pin bank B. It needs no hardware made for it: two contexts, five
+640x480 in the nominal 60 Hz mode, from pin bank B. At the 25 MHz core clock it
+produces 59.5 Hz. It uses two contexts, five
 pins, 251 of the 256 words of one program page and 168 tape words. The chip plays both
 paddles until someone presses a button.
 
@@ -121,7 +122,10 @@ IRQ, RUN). While the chip runs:
 The picture is therefore drawn at a third of full brightness (the low bits), on top of a
 constant offset in red and blue. Monitors that take the black level from the back porch
 remove that offset. Others show a tinted background. On the FPGA bench `vga_pong` runs
-through the bring-up script and matches the model's digest and its certificate
+through the bring-up script within its certificate, its leads read as exactly 1597 and 8,
+and since version 3.4 the record of its run matches the model, which the laptop replays to
+the chip's digest (its picture changes every frame, so the board cannot hold a prediction;
+before 3.4 the bench compared only its first fault)
 ([the bench](../fpga/tangprimer25k/README.md)); there its pins are read by the bench
 rather than drawn on a monitor.
 

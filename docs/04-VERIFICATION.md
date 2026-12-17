@@ -2,12 +2,12 @@
 
 Escapement makes three promises, and this chapter shows how each is checked:
 
-- **The chip keeps time exactly.** Every event it admits is applied on its tick, and an
-  event that cannot be on time is refused with a fault, never emitted late.
-- **Certified firmware is never refused.** A program that the certificate checker accepts
-  cannot meet that fault, for any input.
-- **The netlist that is signed off is the design that was proved.** The routed netlist
-  behaves exactly like the RTL that the proofs and tests are about.
+- **Queued events retire on their deadline ticks.** A stop or fault can cancel an
+  event, and SEND can drop an out-of-range request at admission.
+- **CHECKED excludes admission faults under the certificate's assumptions.** Each
+  certificate covers the analysed build and configuration.
+- **The checked netlists match the RTL.** Sequential equivalence checks the named
+  netlists under the documented memory assumptions.
 
 No single method can show all of this. A test sees only the inputs it tries, a proof
 covers only the properties someone wrote down, and both can be fooled by a model that
@@ -22,8 +22,8 @@ check, each able to catch what the others miss:
 | Formal proofs | Safety properties hold in every reachable state, not just in tests, and every instruction does what the specification says | `formal/`, `ifdef FORMAL` blocks in `src/` |
 | Instruction checker | A third restatement of the specification, written from it alone, checked against the core in the proofs and in the co-simulation | `formal/esc_isa_check.v` |
 | Mutation testing | The tests notice a broken design | `test/mutation` |
-| Timing certificates | Firmware can never trigger an admission fault, for any input | `sw/escert` |
-| On-chip telemetry, digest and tripwires | Every run reports its leads against the certificates, its digest against the model and any broken proved property, on the RTL, the netlist and the FPGA build alike | [architecture](01-ARCHITECTURE.md) |
+| Timing certificates | CHECKED excludes admission faults for all inputs covered by the build's certificate assumptions | `sw/escert` |
+| On-chip telemetry, digest and tripwires | The host can compare measured leads and the digest with the certificate and model, and read the tripwire status | [architecture](01-ARCHITECTURE.md) |
 | Gate-level simulation | The hardened netlist behaves like the RTL | `test/` with `GATES=yes` |
 | Equivalence checking | The hardened netlist equals the RTL for every input sequence | `formal/equiv.sh` |
 | Continuous integration | Every check above reruns on each change it depends on | `.github/workflows`, [results page](https://parthdoom.github.io/escapement/#results) |
@@ -39,17 +39,16 @@ harden with its precheck, equivalence and gate-level tests (run 47016971906), th
 (run 47017328160: lint and 1,876 software tests passed, 5 skipped), the firmware mutants
 (run 47016971992) and the RTL mutants (run 47017327949) passed). The checks the chain does
 not run, because they belong to CI or to the bench, cite their own runs: mutation testing
-gives version 3.4's (run 47017327949); the planted firmware bugs and the planted proof bugs
-give the newest runs: the firmware bugs master's on `8050ba3` (run 47673737354), after the
-puzzle chip's timing fix, and the proof bugs master's on `1991c4b` (run 47551135011), both of
-which build the same netlist; the
+gives version 3.4's run (47017327949). The planted firmware bug results below use
+master's `8050ba3` (run 47673737354), after the puzzle chip's timing fix. The formal
+totals use the archived v3.4 record and the subsequent `m13-tick` control. The
 pad audit gives the baseline runs on version 3.3 (commit `798c8b7`), and the held-out
 round was run on version 3.1. The table uses master's software test count
 from run 47673737362, before the specification audits. The results at a glance:
 
 | Check | Result |
 | --- | --- |
-| Formal proofs | 146 of 146 tasks pass, the proof of all 55 instructions against the specification among them; 170 planted bugs each make their proof fail (run 47551135011; the chain's 169 and the review's `m13-tick`) |
+| Formal proofs | 146 passing tasks including all 55 instructions against the specification ([v3.4 chain and separate R2 retry](../asic/reports/v3.4-chain.md)). The chain records 169 planted controls. The later `m13-tick` check brings the documented total to 170. |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | GDS read back (cells by their shapes) | The same 137,997 cells, 126,076 pins and 39,339 nets as the sign-off netlist, and sequentially equivalent to the RTL; a deleted via and a Metal2 short are each caught ([below](#the-netlist-read-back-from-the-gds)) |
 | Lockstep co-simulation | 191 random programs, 100 corner programs and 85 firmware cases: no difference, and the instruction checker satisfied on every commit (on both builds of the RTL, the behavioural RTL and the standard-cell build, in CI on master's `8050ba3`, run 47673737362, with the puzzle chip's timing fix) |
@@ -104,7 +103,11 @@ Three kinds of program are run this way:
   drains the transmit mailboxes at a random rate; one context that configures the line unit
   and issues receives, packets, CRC jobs, waits and OFF, while the other contexts try the
   same and fault; and MON and GETM from every context. A program longer than the 256-word
-  program page is skipped and counted.
+  program page is skipped and counted, at most one seed in 50; any other refusal by the
+  assembler fails the run. (Until 3.4.1's review the generator could also put a random tape
+  block over the line unit's configuration words, which the assembler refuses as a word
+  written twice, and the harness skipped those seeds as if they were too long; they now
+  run.)
 - **Firmware cases** run the shipped programs, each against independent bus models written
   from the protocol's specification, with host traffic where the program uses it.
 - **Directed cases** aim at edges a random mix rarely reaches, such as a SEND into a full
@@ -112,7 +115,7 @@ Three kinds of program are run this way:
 
 | Final run | Programs | Compared | Mismatches |
 | --- | ---: | ---: | ---: |
-| Random programs (`make cosim`, 200 seeds), behavioural and standard-cell builds | 191 (9 too long for a page) | 19,850 commits on each build | 0 |
+| Random programs (`make cosim`, 200 seeds), behavioural and standard-cell builds | 191 (9 refused by the assembler: a tape word written twice, see above) | 19,850 commits on each build | 0 |
 | Firmware cases with their bus models, behavioural and standard-cell builds | 84 | every commit and pin | 0 |
 | Line unit alone against its model, every output every cycle (`make line-test`) | 19 runs (8 seeds, 11 profiles) | 3.8 million edges | 0 |
 | Bus monitor alone against its model, every output every cycle (`make mon-test`) | random rules and pin traffic | 200,000 cycles | 0 |
@@ -167,13 +170,15 @@ another part proves.
 | P6 | An admitted event is strictly ahead of its commit tick and of the event already at the queue's tail | PDR |
 | P7 | Fixed slots: a commit always belongs to the context that owns that slot | PDR |
 | P8 | Every push meets the per-context assumptions; HALT completes only on an empty queue; faults happen only during a run; a commit comes only from a running context, never on a start or stop edge or one where it faults | PDR, with P2 for the lateness part (below) |
+| FF | The first-fault record (§8), at every edge with no start or stop: an empty register records the committing instruction's fault or a fault of a line unit CONFIG completing for its owner, the lower-numbered context's when both happen, and nothing for a CONFIG whose owner the host stops at that edge (§6.6, §9); a CONFIG's record is {ADMIT, OWNER or CONFIG, owner, its PC, tick}; a full register keeps its record until a start. Stated from those events, not from the RTL's fault wiring (3.4.1; the review that found D-83 added it) | PDR (one task, 8 s) |
+| E1–E3 | What a context does with its own retiring SAMPLE and EXPECT, against a model of §6.3 and §6.4 that decides from the queue's head entry and the tick, not from the RTL's tests, when the head retires: a retiring SAMPLE shifts the pin's synchronised level into `ish` in its direction, after a GETI's clear at the same edge (E1); the expectation checker evaluates exactly the ticks d to d + w of a retired EXPECT, HOLD failing at the first miss and passing at d + w, ARRIVE passing at the first match and failing at d + w, and a fault or stop ends it without evaluating that tick (E2); the pass and fail counts saturate at 255, and the first fail since a start records its tick, the pins, the mask and the level (E3). Every input free but admission (3.4.1; added in review) | k-induction (`esc_ctx.sby kind`, with P2; 27 s) |
 | B1–B9, D1–D3 | Values computed a cycle early equal their definitions on the cycle that uses them: the deadline tests, the decoded instruction and its operands, and each queue's next head | k-induction (below) |
 | R1 | At the edge where a context's DRIVE retires, every pin its mask names on the context's bank takes the event's value and enable, unless at that edge the line unit claims, writes or releases the pin (§6.6: the unit's writes come after a DRIVE's), a faulting or stopping context releases it, or another context's retiring DRIVE names it. The last two never meet a pin the DRIVE may name, since a DRIVE names only owned pins (H4) and a pin has one owner. The bank mapping is restated in the property, not taken from the RTL | PDR (one task, 8 s) |
 | P1 | An open-drain pin is never driven high | PDR |
 | P3 | A pin no context owns is never driven, in either bank | PDR, in two parts: a pin away from its released level has its output enable set, and an unowned pin never has one set |
 | P5 | A faulted context drives none of its pins, in either bank | PDR, in the same two parts |
 | P4 | Queue occupancy stays within bounds | PDR |
-| H1–H4 | Per context: queued deadlines are ahead of now and strictly increasing, only a running context has queued events, and a queued DRIVE touches only owned pins | k-induction; H3 and H4 also by PDR, as lemmas for P5 |
+| H1–H4 | Each queued deadline is at or after the current tick within the forward half-range. Deadlines strictly increase from head to tail. Only a running context has queued events, and a queued DRIVE touches only owned pins | k-induction; H3 and H4 also by PDR, as lemmas for P5 |
 | C1–C3 | The capture unit never writes outside its region, never stages more than two records, and records only during a run | PDR |
 | C4 | While the host streams a capture, a drain never writes over a record the host has not acknowledged | PDR |
 | C5, C7–C12 | What the capture unit records and when (§6.5). A reference model written from §6.5 and §7.6 alone keeps its own staging FIFO, `prev`, `snap`, pointers and flags, and the unit equals it in every cycle: each record's levels (the watched bank during its tick) and its tick mod 2^24 (C5); when a record is generated, as a snapshot, a watched change or the epoch marker, and a third meeting a full FIFO as an overflow (C7); the drain, in FIFO order and at T[ptr], in exactly the cycles the port is free and the drain is not held, during a run (C8) and after stop (C12); `full`, the wrap and `wrapped`, `ovf`, `ovf_tick` and `en` (C9); the stream hold, the host's acknowledge, an enabling CAPT overriding it, and an `rptr` outside the region never holding the drain (C10); what a CAPT sets, and the whole state after its edge (C11). C6 is live reload's | k-induction (`esc_cap.sby kind`, with C1–C4) |
@@ -181,27 +186,27 @@ another part proves.
 | L1 | The line unit claims only pins its owner owns; it is idle and unconfigured while stopped and once its owner has faulted; a CONFIG never completes at one of its owner's commit edges | PDR, as lemmas for P3, P5 and P8 |
 | L2 | The line unit's pin writes and transmit bit, registered in the cycle before a boundary, equal their definitions at the boundary | k-induction, assume-guarantee with the core (below) |
 | R2 | A LINE entry retires only from the line unit's owner, so the unit sees `line_ret` at the edge the entry retires and a pending packet starts there (§6.6) | PDR (one task, 478 s locally) |
-| T2 | What a packet puts on the pins: at every boundary of T1 the unit writes each claimed pin with exactly the level and enable §6.6 gives it, and writes no pin between boundaries. A reference model reads the configuration from W0 to W4 as §6.6's table lists it and numbers the packet's bits (the prefix `prep` + 1 times, the header, the stream, the CRC); it keeps its own CRC register, stuffing run, NRZI level and end-of-packet count, applies the cell patterns, the end of packet, the idle state and the monitor's abort, and takes stream word m from the unit's read of tape address a + m, which must have arrived when bit 32m is sent | k-induction (`esc_line.sby kind`, with T1) |
+| T2 | What a packet puts on the pins: at every boundary of T1 the unit writes each claimed pin with exactly the level and enable §6.6 gives it, and writes no pin between boundaries. A reference model reads the configuration from W0 to W4 as §6.6's table lists it and numbers the packet's bits (the prefix `prep` + 1 times, the header, the stream, the CRC); it keeps its own CRC register, stuffing run, NRZI level and end-of-packet count, applies the cell patterns, the end of packet, the idle state and the monitor's abort, and takes stream word m from the unit's read of tape address a + m, which must have arrived when bit 32m is sent. Since 3.4.1 it also counts the line bits the monitor matched, and the count an abort reports must be min(k, 511) | k-induction (`esc_line.sby kind`, with T1) |
 | T3 | When a receive starts, when it samples and what bit it decodes: the start at the first tick with x = 0 after K = max(1, `idle_min`·`P_int`) idle cycles (at once with an external clock); for the bit timer, the boundaries at resync edges and at timed boundaries and the sample at B + S; for the cell decoder and the external clock, the strobes of §6.6's list with its timer; and the decoded bit (the level after the edge XOR `rxpol`, NRZI against its reference, or the level). | k-induction (`esc_line.sby kind`) |
 | T4 | What the receiver does with a decoded bit before it stores it: destuffing and the sync hunt. Once a run has reached N bits (N 1s, or with `any` N equal bits), the next bit must be the stuff bit (0, or the run's complement): it is dropped and the run goes on as in transmission, or it is a stuffing violation, which ends the receive with cause VIOL or, with `diff`, notes STUFF and stops storing. In the hunt, a 1 ends the sync pattern (with the cell decoder, a 1 after a decoded 1) and is not stored. A second reference model, written from §6.6 alone before the RTL was read (`formal/esc_line_rx_ref.v`), takes T3's sample and decoded bit and must agree with the unit, at every sample, on which bits are stored and which are violations, and on the hunt | k-induction (`esc_line.sby kind`, with T3) |
 | T5 | The bits a receive stores and its tape writes: bit `count` of the buffer word in the order `lsb` gives, the count, and every write. A word is handed over when its 32nd bit arrives and written to T[a + count/32 − 1] in the owner's first commit cycle after that bit; at the end a word still waiting is written first, in the first owner commit cycle after e, then the part word in the owner's next commit cycle, to T[a + ⌊(count − 1)/32⌋]; the limit `L_max` ends the receive (FULL). The unit's tape write strobe, address and word must equal the model's in every cycle, and so must its count | k-induction (`esc_line.sby kind`) |
-| T6 | A receive's CRC and its end: the CRC register from its start value at t0, with each stored bit after the header a CRC bit; the end edge (a violation or the limit without `diff`, the end of SE0 or s + 255 with it, silence with the cell decoder or the external clock), the cause (OK, VIOL, SE0, STUFF, FULL, NOSYNC) and count, and mode RX until the last write | k-induction (`esc_line.sby kind`) |
-| T7–T9 | The CONFIG and CRC jobs, against a reference model of §6.6 written from the specification text (`formal/esc_line_job_ref.v`; its header records that its author had read `src/esc_line.v` for T4–T6 the day before, and wrote it from the specification before reopening the job logic), fed the job commits, the tape words the unit read and the owner's pins: the owner, mode CFG, a CONFIG's reads and its completion (T7); the faults, the configuration in force, the claimed pins, the completion's pin writes, the CRC register and the status (T8); and a CRC job's reads, its CRC register, its end and its wire-flag result (T9) | k-induction and bounded from reset, with T1–T6 (`esc_line.sby` kind and bmc) |
+| T6 | A receive's CRC and its end: the CRC register from its start value at t0, with each stored bit after the header a CRC bit; the end edge (a violation or the limit without `diff`, the end of SE0 or s + 255 with it, silence with the cell decoder or the external clock), the cause (OK, VIOL, SE0, STUFF, FULL, NOSYNC) and count, and mode RX until the last write; and, since 3.4.1, the status a receive ended by OFF, a fault or a stop keeps | k-induction (`esc_line.sby kind`) |
+| T7–T9 | The CONFIG and CRC jobs, against a reference model of §6.6 written from the specification text (`formal/esc_line_job_ref.v`; its header records that its author had read `src/esc_line.v` for T4–T6 the day before, and wrote it from the specification before reopening the job logic), fed the job commits, the tape words the unit read and the owner's pins: the owner, mode CFG, a CONFIG's reads and its completion (T7); the faults, the configuration in force, the claimed pins, the completion's pin writes, the CRC register and the status (T8); and a CRC job's reads, its CRC register, its end and its wire-flag result (T9); since 3.4.1 also the status and CRC register a job ended by OFF, a fault or a stop keeps | k-induction and bounded from reset, with T1–T6 (`esc_line.sby` kind and bmc) |
 | T1 | Every timed transmit boundary, of bits and of cells, falls on the tick §6.6 gives it and on no other: the first at the LINE entry's retirement edge d with α = 0, and each next one at B + `P_int` + carry with α' = (α + `P_frac`) mod 256, so B_k = d + k·`P_int` + ⌊k·`P_frac`/256⌋. A reference model counts ticks itself and keeps the next boundary as a tick; the unit counts `el` up from 1 and carries the fraction in `acc` and `ext` | k-induction (`esc_line.sby kind`, with L2) |
 | G1–G3 | A clock-gated register bank equals a flip-flop with an enable at every instant; the gated clock is never high while the clock is low, and rises only on a clock edge | k-induction, with an unconstrained clock |
 | G4–G5 | A latch bank equals a flip-flop with an enable at every instant, because its input is always the value registered at the write edge | k-induction and PDR (below) |
 | S1 | The configuration the core runs with (enabled contexts, entry points, pin ownership, open-drain pins, pin banks) never changes during a run | PDR, on the host interface |
-| C6 | A program word written during a run (live reload) reaches the store intact and never meets a running context's fetch, and a free slot comes within four cycles | induction and PDR (below) |
-| Y1–Y9 | The tape memory path, against a model of the specification's four users of its one port (`formal/esc_tape_ref.v`), following one address, any address, and its word: every read of it, by an LDT, the line unit or the host, returns the last value written (Y1); no write is lost or reordered, and the port serves one user per cycle (Y2); every access the specification makes is the port's access in the same cycle, and nothing else writes (Y3); a user denied the port waits as the specification says: a capture drain exactly as §6.5 decides, an owner's LDT or STT only in its line unit's access cycles, a host write only while stopped and a host read only where `tape_busy` is low (Y4); `tape_busy` is the set §10 lists (Y5); the line unit's accesses fall in its owner's commit cycles (Y6), with a lemma that a CONFIG or CRC job keeps the slot of the LINE that started it (Y7); the host takes the fetched word in the cycle after its grant and holds it otherwise (Y8); and the memory macro, around the vendor's model, returns the word last written (Y9) | k-induction (`esc_core.sby tape`, k = 4, seconds; every other assertion assumed), PDR on the host side (`esc_host.sby tape`), bounded for the macro (`esc_tape_macro.sby bmc`, 10 cycles, a few minutes); covers `tape_cover` (to depth 12; a received word written to the tracked address is left to the induction and the line unit's covers, since a 32-bit receive takes hundreds of cycles) and `esc_tape_macro.sby cover` |
+| C6 | The live-write grant preserves the waiting word and its address and uses a free fetch slot. The slot arrives within four cycles while a slot owner stays out of RUNNING without a start, stop or restart. | induction and PDR (below) |
+| Y1–Y9 | The tape memory path, against a model of the specification's four users of its one port (`formal/esc_tape_ref.v`), following one address, any address, and its word: every read of it, by an LDT, the line unit or the host, returns the last value written (Y1); no write is lost or reordered, and the port serves one user per cycle (Y2); every access the specification makes is the port's access in the same cycle, and nothing else writes (Y3); a user denied the port waits as the specification says: a capture drain exactly as §6.5 decides, an owner's LDT or STT only in its line unit's access cycles, a host write only while stopped and a host read only where `tape_busy` is low (Y4); `tape_busy` is exactly the set §10 lists (Y5); the line unit's accesses fall in its owner's commit cycles (Y6), with a lemma that a CONFIG or CRC job keeps the slot of the LINE that started it (Y7); the host takes the fetched word in the cycle after its grant and holds it otherwise (Y8); and the memory macro, around the vendor's model, returns the word last written (Y9) | k-induction (`esc_core.sby tape`, k = 4, seconds; every other assertion assumed), PDR on the host side (`esc_host.sby tape`), bounded for the macro (`esc_tape_macro.sby bmc`, 10 cycles, a few minutes); covers `tape_cover` (to depth 12; a received word written to the tracked address is left to the induction and the line unit's covers, since a 32-bit receive takes hundreds of cycles) and `esc_tape_macro.sby cover` |
 | X1–X10 | The host interface against a reference model of the host protocol (`formal/esc_host_ref.v`), written from [12-HOST-PROTOCOL](12-HOST-PROTOCOL.md) alone before the RTL was read, then changed in seven places the protocol left open (timing and ambiguities), which it settles as the RTL has them (M1–M7, each marked in the file), with the two places where the RTL differed from the protocol's text as parameters (H1, H2; the proof runs with both at the protocol as it now reads), and bound beside it with every SPI pin and every core-side input free: MISO wherever the protocol defines it, in every cycle the host may sample it (X1); start and stop (X2); a context's stop and start (X3); the interrupt clear (X4); the mailbox push with its word, and the pop (X5); the tape acknowledge (X6); every program store write, with its page, address and word (X7); every tape write (X8); the configuration at the start edge and through the run (X9); and how long a live word waits (X10). A refused command's frame does nothing more (D-82) | k-induction (`formal/esc_host_check.sby kind`, depth 3, about 20 s, in `make formal-props`), with the pins held to the host timing of 12-HOST-PROTOCOL as written; beside it two covers, `cover_spec` (a run starts, and X1 compares a MISO bit, at that timing) and `cover` (every strobe and write reached). The planted bugs (`make formal-teeth`) run against PDR tasks `x1` to `x10`, one property each, which shorten the SCK phases to reach long frames sooner (two clocks for `x1`, one for the others). The timing rules are lower bounds, so with shorter phases a host may still hold one for four clocks and X1's window still opens; `kind` also passes with one-clock phases |
 | NI | Two chips that differ in every command and program word aimed at other contexts give context j the same commits, state and pins | k-induction with an invariant, and bounded from reset (below) |
 | M1–M7 | The bus monitor's counts never wrap, a rule write that keeps the rules changes none, its record holds until a start or a clear, a violation with no record yet is recorded, and its latch banks hold what was written | k-induction (`formal/esc_mon.sby`) |
-| M8–M13 | The bus monitor against a reference model of §6.7 (`formal/esc_mon_ref.v`), written from the specification alone and run beside the unit on the same inputs, every input free. At every cycle after a start: each pin's rise and fall, from `psync` against its value in the cycle before at every edge, and each rule's from-edge and to-edge, pins 13 to 15 never having one (M8); the early and late rules against MIN and MAX, MIN = 0 or MAX = 0 turning its check off (M9); each rule's state: armed with `cnt` = 1 on a from-edge, disarmed on a to-edge or a late violation, otherwise counting up to 65,535, 0 at a write, and an enabled rule's pins, edges and limits as last written (M10); each `nv` counting exactly its rule's violations, saturating at 255, and 0 after a clear even when a violation meets it (M11); the record: valid from the first violation until a start or a clear, a clear winning at its own edge, with the lowest violating rule, its kind, its `cnt` and `now` during the violation's cycle (M12); and GETM's words (M13): the four counts, the record, and the record's tick, which is the last record's whether or not it is still valid (a start or a clear leaves it, and a clear at the edge of a violation takes no record, so it does not move). The core gives the unit `run` without the stop edge and keeps the record's tick; the proof restates that register as the core loads it | k-induction (`formal/esc_mon.sby`, with M1–M7; 2 s) |
-| M14–M15 | What the core hands the bus monitor, against §6.7 and §9, every other assertion assumed: against a run flag restated from §9 (0 at reset, 1 after a start, 0 after a stop), the monitor initialises at exactly the start edges, evaluates at every edge of a run and at no other, so none at the stop edge or after it and none lost before it, and its counts and record do not change at a stop edge or outside a run (M14); the record's tick that GETM 2 reads is `now` during the violation's cycle, and holds while the record is valid (M15) | k-induction (`esc_core.sby monh`, depth 4, seconds) |
+| M8–M13 | The bus monitor against a reference model of §6.7 (`formal/esc_mon_ref.v`), written from the specification alone and run beside the unit on the same inputs, every input free. At every cycle after a start: each pin's rise and fall, from `psync` against its value in the cycle before at every edge, and each rule's from-edge and to-edge, pins 13 to 15 never having one (M8); the early and late rules against MIN and MAX, MIN = 0 or MAX = 0 turning its check off (M9); each rule's state: armed with `cnt` = 1 on a from-edge, disarmed on a to-edge or a late violation, otherwise counting up to 65,535, 0 at a write, and an enabled rule's pins, edges and limits as last written (M10); each `nv` counting exactly its rule's violations, saturating at 255, and 0 after a clear even when a violation meets it (M11); the record: valid from the first violation until a start or a clear, a clear winning at its own edge, with the lowest violating rule, its kind, its `cnt` and `now` during the violation's cycle (M12); and GETM's words (M13): the four counts, the record, whose late, rule and interval are the last record's whether or not it is still valid (compared only while valid before 3.4.1), and the record's tick, which is the last record's too (a start or a clear leaves it, and a clear at the edge of a violation takes no record, so it does not move). The core gives the unit `run` without the stop edge and keeps the record's tick; the proof restates that register as the core loads it | k-induction (`formal/esc_mon.sby`, with M1–M7; 2 s) |
+| M14–M15 | What the core hands the bus monitor, against §6.7 and §9, every other assertion assumed: against a run flag restated from §9 (0 at reset, 1 after a start, 0 after a stop), the monitor initialises at exactly the start edges, evaluates at every edge of a run and at no other, so none at the stop edge or after it and none lost before it, and its counts and record do not change at a stop edge or outside a run (M14); the record's tick that GETM 2 reads is `now` during the violation's cycle, changes at no other edge, so a start or a clear leaves it, and is 0 until the first record (M15; before 3.4.1 it was checked only while the record stayed valid) | k-induction (`esc_core.sby monh`, depth 4, seconds) |
 | TW | The twelve properties watched by the on-chip tripwires imply that the tripwires stay zero | induction (below) |
 | ISA | Each of the 55 instructions does exactly what section 7 of the specification says to every field it may change, leaves every other field unchanged, and hands the unit it uses what section 7 says | k-induction, assuming the properties above ([below](#what-each-instruction-does)) |
-| F | The word that commits is the program store's word at the committing context's own page and PC, as fetched | k-induction (park task) |
-| DG1–DG3 | The execution digest against a model of §10.1 written from the specification alone (`formal/esc_digest_check.v`), fed only the core's observation records, outputs, start, stop and run flag, every other assertion assumed: after every start, in every cycle, `dg` is the model's. An edge of a run folds exactly when it is active (a commit observed, an LDT completed at the edge before, or the outputs changed, cycle 0 compared with released outputs), never at a start or stop edge, with the CRC-32 step and `x_t` built bit for bit as §10.1 gives it (pins with bank B as `ob` XOR 0x1F, the commit's outcome, context and 9-bit PC, every value written to r0–r3, GETM's included, and an LDT's loaded value one edge later), and 0xFFFFFFFF at a start (DG1); READ_DBG select 16 returns it (DG2); between reset and the first start it does not change (DG3) | k-induction (`esc_core.sby dg`, depth 4, seconds); bounded from reset to depth 12 (`dg_bmc`, about 9 minutes); every kind of active edge reached (`dg_cover`) |
+| F | A committing instruction matches the store word as fetched at its PC and selected page, including the partner's page in span mode. | k-induction (park task) |
+| DG1–DG3 | The execution digest against a model of §10.1 written from the specification alone (`formal/esc_digest_check.v`), fed only the core's observation records, outputs, start, stop and run flag, every other assertion assumed: from reset, in every cycle, `dg` is the model's. An edge of a run folds exactly when it is active (a commit observed, an LDT completed at the edge before, or the outputs changed, cycle 0 compared with released outputs), never at a start or stop edge, with the CRC-32 step and `x_t` built bit for bit as §10.1 gives it (pins with bank B as `ob` XOR 0x1F, the commit's outcome, context and 9-bit PC, every value written to r0–r3, GETM's included, and an LDT's loaded value one edge later), and 0xFFFFFFFF at a start (DG1); READ_DBG select 16 returns it (DG2); from reset to the first start it is 0xFFFFFFFF (DG3) | k-induction (`esc_core.sby dg`, depth 4, seconds); bounded from reset to depth 12 (`dg_bmc`, about 9 minutes); every kind of active edge reached (`dg_cover`) |
 
 Every assertion of the core is also checked **bounded from reset**: from a real reset,
 with every input free, no assertion fails in the first 20 steps. This catches a property
@@ -222,7 +227,9 @@ other input (instructions, pins, host strobes, mailboxes) is unconstrained.
 
 P2 is the property the whole design rests on, and it is proved in two parts. The
 per-context proof (`formal/esc_ctx.sby`) shows by k-induction that a context fed only
-admitted pushes never has a queue head past its deadline. The core proof shows that every
+admitted pushes never has a queue head past its deadline. Its harness also stops and restarts
+the context during a run, as the core does for a live reload, and its `cover` task reaches
+both. The core proof shows that every
 push the core makes satisfies those assumptions (P6, P8). Together they cover every
 reachable state, including the counter's wrap.
 
@@ -235,11 +242,10 @@ not converged after seven hours of PDR; split this way, it proves in under a min
 
 ### What each instruction does
 
-The properties above say what the chip never does: it is never late, never drives a pin it
-does not own, never lets one context disturb another. They do not say that ADD adds. For a
-long time that rested on the lockstep co-simulation, which shows the RTL and the simulator
-agree on the programs it runs. The ISA proof states it for every program and every
-reachable state.
+The core properties cover queue timing and pin ownership. Non-interference has its own
+ownership and reload assumptions. The ISA proof additionally checks each instruction's
+effects for every program and reachable state. Lockstep co-simulation compares those
+effects on the programs it runs.
 
 `formal/esc_isa_check.v` restates section 7 of [11-SEMANTICS](11-SEMANTICS.md), one
 instruction at a time, as a checker on the core's commit. In the commit cycle it reads the
@@ -259,7 +265,11 @@ instructions with the four-tick grid on which a waiting instruction is retried (
 HALT, that is everything they do. For the event instructions EMIT, EMITR, EMITX, EXPECT,
 SAMPLE and SEND it includes admission in the order of section 6.2, each refusal's fault
 subcode and the exact entry each admitted event puts on the queue. Every illegal word of
-every opcode is checked to fault, and so is a jump outside the context's pages.
+every opcode is checked to fault, and so is a jump outside the context's pages. The
+first-fault record it checks is the committing instruction's own; when a line unit CONFIG
+of another context faults at the same edge, it only requires the record to be that ADMIT.
+Which of the two is recorded, and that a CONFIG whose owner the host stops records nothing,
+is FF's (above), added in 3.4.1 after D-83 showed the gap.
 
 The other sixteen hand work to a unit outside the context: the pins (GETP, WAITP), the
 input history and checker (GETI, GETX), the host mailboxes (POP, PUSH, RXREADY, TXREADY),
@@ -273,21 +283,25 @@ the capture unit's records and the monitor's rules, is sections 6.5 to 6.7, and 
 own proofs and lockstep tests (below); the monitor's are against a model of section 6.7
 written from the specification alone (M8–M13), which proves for all time, with M1–M7, in
 a few seconds. So does the tape itself: that a read returns the
-word last written there is the tape path's proof (Y1–Y9).
+word last written there is the tape path's proof (Y1–Y9). The input history and the
+expectation checker belong to the context: what a retiring SAMPLE and EXPECT do to them
+(§6.3, §6.4) is E1–E3's, against a model of those sections. Before 3.4.1 no proof stated
+it, only the lockstep tests: five planted bugs there, such as a HOLD that passes at its
+first match, pass the context's proof (`esc_ctx.sby`) without E1–E3.
 
-A review after version 3.4 read every reference model against the specification text it
-restates, and two of them had drifted from it. The monitor's model took a record at an edge
-where a clear met a violation, so its tick moved where the specification, the simulator and
-the RTL all leave it alone. The proofs had not noticed because M12 compared the tick only
-while the record was valid, and nothing compared the tick that GETM 2 reads once the record
-had been cleared. The model now takes no record at a clear's edge, and M13 compares that
-tick whenever a record has been taken since the start; a planted bug that takes the record
-at a clear's edge fails it. The host interface's model still followed an older wording of
-WRITE_CFG, under which a frame of another length left its configuration group undefined;
-the model then took the RTL's values for that group, and the comparisons there checked
-nothing. Each group now keeps its own definedness, bytes 1 to 9 become defined once a frame
-delivers all nine, and a frame refused during a run defines nothing. Both fixes are in the
-check code only: the RTL was right in both places.
+Each reference model has been read twice against the text it restates, after 3.4 and in
+the 3.4.1 review, and six readings had fallen behind the text, all in check code, the RTL
+right each time: the monitor's model took a record at a clear's edge, so GETM 2's tick
+moved (M13 now compares it whenever a record has been taken); the host model left a
+`WRITE_CFG` group undefined after a short frame (3.4) and bytes 1 to 9 without their reset
+value 0 (3.4.1), so X9 compared nothing there; the tape model let `tape_busy` go either way
+where §10 names it; the digest model left `dg` unspecified before the first start; and the
+line unit's two models stopped comparing the status and the CRC register once a job was
+ended by OFF, a fault or a stop, which both implementations leave as they were (§6.6 now
+says so). Each model now follows the text, and a planted bug in each gap (`m13-tick`,
+`h-rst`, `y-cmd`, `y-edge`, `dg-rst`, `t6-kill`, `t6-off`, `t9-kill`) fails the corrected
+check. The 3.4.1 review also corrected §10, which
+had counted the host's own writes as busy cycles.
 
 The proof is by k-induction (`sby -f esc_core.sby isa`, depth 4). It assumes the design's
 other properties, each proved by its own task, so the induction starts only from states
@@ -352,8 +366,9 @@ specification already says, or concern what the checker can see rather than the 
 also found one place where the specification was wrong: it listed no flags for GETM, which
 sets Z in the RTL and in the simulator alike, so the co-simulation could never have noticed.
 The specification now lists Z ([D-78](06-DECISIONS.md)).
-In CI the `isa` task proves in 53 minutes, `isa_grid` in 15 seconds and `isa_cover` in 21
-minutes; locally they take 36 minutes, 14 seconds and 16 minutes.
+In the version 3.4 chain on the laptop the `isa` task proved in 58 minutes, `isa_grid` in
+9 seconds and `isa_cover` in 13 minutes; in CI on master's `574e268` (run 47638080249) they
+took 91 minutes, 16 seconds and 25 minutes.
 
 ### Values decided a cycle early
 
@@ -513,8 +528,9 @@ C6 covers the first. With every submodule cut free and the core's proved "a free
 reads nothing" as the one assumption, `formal/esc_top.sby` proves by induction that the
 grant never meets a fetch the core uses and writes the host's word at the host's address.
 The host interface keeps a waiting word, its page and its address unchanged until the
-grant (PDR), and the core proves that while any context is not running, a free slot comes
-within four cycles.
+grant (PDR), and the core proves that a free slot comes within four cycles while a slot owner stays out
+of RUNNING and the run continues without a restart. A disabled context whose slots are
+used by its paired partner contributes no slot of its own.
 
 NI covers the second. `formal/esc_ni_env.v` builds two complete cores that receive the same
 inputs on everything a context j can see, but differ freely in every command aimed at the
@@ -648,9 +664,19 @@ seeing no other.
   other flip-flops.
 - The control reached 43 latches of context 1, 44 of context 2, and context 1's pin.
 
-Drawn on the die (`figure.py`, the paper's Fig. 4 and the site), the cells a context keeps
+Drawn on the die (`figure.py` and the site's v3.4 visualisation), the cells a context keeps
 to itself are scattered among the other contexts'. The contexts are kept apart by the
 logic, not by the floorplan.
+
+**Repeat on the v3.4.1 GDS** (the local pinned-flow layout, SHA-256 `d99704f0fdac…`,
+[physical design](03-PHYSICAL-DESIGN.md#v341-layout)). The same 64-copy, 20,000-cycle
+experiment compared 5,497 flip-flops and latches. Of those, 1,351 were reached: 275, 260,
+239 and 219 by one context only (contexts 0 to 3) and 358 flip-flops by two or more. Of
+the cells named as a context's own (616 per context), 715 were reached, each by its own
+context alone (177, 196, 185 and 157). Each context's pin was reached only by its own
+changes. The tape-write control again reached 43 latches of context 1, 44 of context 2 and
+context 1's pin. No line-unit or monitor latch was reached in the in-scope run. The
+[paper](../paper/escapement.pdf) and the site show this result.
 
 **What it is not.** It is a measurement, not a proof: one workload, 60 changes and 20,000
 cycles. The 4,145 cells nobody reached include all of the monitor's and the line
@@ -662,8 +688,8 @@ independent of the proof in every respect but the scope:
 
 Nothing here is fixed to one layout: the simulator is built from whatever netlist the GDS
 reads back to, and it stops on a cell, clock structure or memory it does not model. What
-is fixed is the record of a run. The paper's figure, the site's data and the numbers this
-section and the paper quote are version 3.4's until the run is repeated:
+is fixed is the record of a run. Keep each figure and its reported counts tied to the GDS
+that produced it. To repeat the experiment:
 - `make microscope RUN=<a LibreLane run>` (`test/microscope/run.sh`, needs `PDK_ROOT` and a
   Python with the `klayout` module) runs everything in order:
   1. `formal/gds_netlist.py extract` reads the netlist back from the run's GDS;
@@ -743,8 +769,8 @@ hold vacuously, and its cover would fail.
 **Planted bugs.** `formal/teeth.sh` (`make formal-teeth`) plants known bugs, one at a time,
 in a copy of `src/`, and runs the proof that must catch each. A planted bug counts only if
 its edit applied exactly once and the proof fails. The ISA proof's seventy-six are listed with
-it [above](#what-each-instruction-does). All 170 bite (run 47551135011): those seventy-six
-and the ninety-four below (in the version 3.4 chain, which ran 169, the non-interference one,
+it [above](#what-each-instruction-does). The documented total is 170: those seventy-six
+and the ninety-four below (in the version 3.4 chain, which recorded 169, the non-interference one,
 `ni-units`, ran as its own step before it joined `teeth.sh`; [the chain's record](../asic/reports/v3.4-chain.md)
 lists every one with its result), among them the host interface's sixteen (X1 to X10), the
 monitor's fifteen (M1, M3, M7 to M15; the review after version 3.4 added `m13-tick`, a record
@@ -767,7 +793,8 @@ depends on what the bug breaks, not that the bug can be reached from reset.
 | C6: a page change moves the page under a waiting word | `esc_host.sby` | step 179 |
 | C6: a free slot only ever in slot 0 (the four-cycle wait) | bounded core check | step 7 |
 | X1–X10: one bug per command class, 14 in all (the status bits swapped, no host error for an unknown command, a stale tape read, the debug select's high bit dropped, START while running, a context start taken for a context already running, the interrupt clear from the wrong nibble, a pop from an empty mailbox, the acknowledge inverted, program words two apart, the page inverted, tape writes dropped, the configuration from the wrong nibble, a live word still waiting after its write) | `esc_host_check.sby` x1 to x10 | its property fails |
-| X7: the 3.4 fix (D-82) undone, at a refused address byte and at a refused word | `esc_host_check.sby` x7 | steps 223 and 249 |
+| X7: the 3.4 fix (D-82) undone, at a refused address byte and at a refused word | `esc_host_check.sby` x7 | steps 225 and 245 |
+| X9 (3.4.1): context 0 enabled at reset, as if `WRITE_CFG` byte 1 had been written | `esc_host_check.sby` x9 | step 19 |
 | M3: the monitor's keep bit ignored, so a clear rewrites a rule | `esc_mon.sby` | step 3 |
 | M1: the interval counter starting at 0 (an off-by-one) | `esc_mon.sby` | step 3 |
 | M7: the monitor's shared write word dropping a bit | `esc_mon.sby` | step 3 |
@@ -780,9 +807,12 @@ depends on what the bug breaks, not that the bug can be reached from reset.
 | M12: a clear losing to a violation at its own edge, so the old record survives it | `esc_mon.sby` bmc | step 6 |
 | M13: GETM's record word with its valid and late bits swapped | `esc_mon.sby` | step 5 |
 | M13: a record taken at a clear's edge, which moves the tick GETM 2 reads | `esc_mon.sby` bmc | step 7 |
+| M13 (3.4.1): a clear reloading the record's late, rule and interval | `esc_mon.sby` bmc | step 6 |
 | M14: the monitor given the run without removing the stop edge | `esc_core.sby` monh | step 2 |
 | M15: the record's tick loaded a cycle late | `esc_core.sby` monh_bmc | step 11 |
-| M15: the record's tick reloaded at every violation | `esc_core.sby` monh_bmc | step 12 |
+| M15: the record's tick reloaded at every violation | `esc_core.sby` monh_bmc | step 10 |
+| M15 (3.4.1): the record's tick reloaded at a start | `esc_core.sby` monh_bmc | step 3 |
+| M15 (3.4.1): the record's tick reloaded at a MON clear | `esc_core.sby` monh_bmc | step 8 |
 | The monitor's results readable by any context | `esc_ni_ind.sby` | induction fails |
 | NI with a unit j uses: another context allowed to claim it (3.4) | `esc_ni_units.sby` tooth | induction fails |
 | A MON from a context other than the monitor's owner taking effect | bounded core check | step 6 |
@@ -792,10 +822,17 @@ depends on what the bug breaks, not that the bug can be reached from reset.
 | The wait-full bank not opened by a start | `esc_ctx.sby` | step 5 |
 | The checker bank not opened by a due FIFO head | `esc_ctx.sby` | step 5 |
 | The FIFO bank not opened by a push | `esc_ctx.sby` | step 4 |
+| E2 (3.4.1): a HOLD expectation passing at its first match, not at the window's end | `esc_ctx.sby` | step 4 |
+| E2 (3.4.1): an ARRIVE expectation failing at its first miss, not at the window's end | `esc_ctx.sby` | step 4 |
+| E1 (3.4.1): a SAMPLE's bit shifted in the other direction | `esc_ctx.sby` | step 4 |
+| E3 (3.4.1): the first-fail record overwritten by a later fail | `esc_ctx.sby` | step 5 |
+| E1 (3.4.1): a GETI that does not clear the input history | `esc_ctx.sby` | step 5 |
 | The X stage's pipeline bank (D-76) loaded on the decode stage's valid bit | `esc_core.sby` ahead | step 5 |
 | The fetch stage's pipeline bank loaded on the decode stage's valid bit | `esc_core.sby` ahead | step 3 |
 | R1: bank B's logical pins mapped one physical pin up, so a bank B DRIVE sets the wrong pin | bounded core check | step 7 |
 | R2: SEND admitted from a context that does not own the line unit | bounded core check | step 19 |
+| FF (3.4.1): D-83 undone in the first-fault record, so a CONFIG whose owner the host stops at that edge is recorded | bounded core check | step 17 |
+| FF (3.4.1): when a CONFIG and an instruction fault at the same edge, the higher-numbered context's fault recorded | bounded core check | step 17 |
 | T1: a cell's timer restarting at 2, so every cell is a tick short | `esc_line.sby` | step 24 |
 | T1: a packet's first boundary starting with α = 128 instead of 0 | `esc_line.sby` | step 14 |
 | T2: with `any`, the stuff bit repeating the run's bit instead of complementing it | `esc_line.sby` | step 21 |
@@ -809,13 +846,25 @@ depends on what the bug breaks, not that the bug can be reached from reset.
 | T6: the receive CRC with polynomial bit 31 flipped | `esc_line.sby` | step 19 |
 | T6: SE0 and NOSYNC swapped in the end-of-packet cause | `esc_line.sby` | step 20 |
 | T5/T6: the v3.4 fix undone, so a receive that ends before a word's write goes idle | `esc_line.sby` kind | induction fails |
+| T2 (3.4.1): the 3.4.1 fix undone, so the monitor's count wraps at 512 instead of stopping at 511 | `esc_line.sby` kind | induction fails |
 | T7: a CONFIG reading W2 a cycle early | `esc_line.sby` bmc | step 9 |
 | T8: a CONFIG's completion driving the claimed pins with oe = 1, ignoring `idle_drive` | `esc_line.sby` bmc | step 11 |
 | T9: the CRC job's wire-flag result taken from the CRC before its last bit | `esc_line.sby` bmc | step 14 |
+| T6/T8 (3.4.1): a job ended by a fault or a stop clearing the status count | `esc_line.sby` bmc | step 15 |
+| T6/T8 (3.4.1): LINE OFF setting the status cause to VIOL | `esc_line.sby` bmc | step 5 |
+| T8/T9 (3.4.1): a job ended by a fault or a stop clearing the CRC register | `esc_line.sby` bmc | step 13 |
+| T3 (3.4.1): the four-tick receiver's crossover filter off | `esc_line.sby` bmc | step 22 |
+| T3 (3.4.1): the four-tick receiver's bits lasting the cell period, 2 ticks, instead of 4 | `esc_line.sby` bmc | step 24 |
+| T3 (3.4.1): its idle test counting cell periods instead of receive periods | `esc_line.sby` bmc | step 23 (a lemma) |
+| T3 (3.4.1): its pin history not starting from the pins at the RECV | `esc_line.sby` bmc | step 21 (a lemma) |
+| T6 (3.4.1): the end of SE0 read through the crossover filter, a tick late | `esc_line.sby` bmc | step 25 |
+| T6 (3.4.1): no VIOL when SE0 does not return to J | `esc_line.sby` bmc | step 26 |
 | Y3: the tape port's address mux putting an LDT or STT before the line unit | `esc_core.sby` tape_bmc | step 11 |
 | Y3/Y4: a capture drain not waiting for an LDT or STT, so its record is lost | `esc_core.sby` tape_bmc | step 9 |
 | Y3/Y4: a capture drain not waiting for a host write, so the write is lost | `esc_core.sby` tape_bmc | step 10 |
-| Y8: the host taking a fetched tape word in its grant cycle, a cycle early | `esc_host.sby` tape | step 5 |
+| Y5 (3.4.1): `tape_busy` low for a SEND or LINE that reads nothing | `esc_core.sby` tape_bmc | step 5 |
+| Y5 (3.4.1): `tape_busy` low at a start or stop edge with a line unit access due | `esc_core.sby` tape_bmc | step 11 |
+| Y8: the host taking a fetched tape word in its grant cycle, a cycle early | `esc_host.sby` tape | step 3 |
 | DG1: a polynomial tap dropped | `esc_core.sby` dg_bmc | step 6 |
 | DG1: the digest folded at the stop edge | `esc_core.sby` dg_bmc | step 7 |
 | DG1: an LDT's loaded value not folded | `esc_core.sby` dg_bmc | step 7 |
@@ -826,7 +875,8 @@ depends on what the bug breaks, not that the bug can be reached from reset.
 | DG1: only `uio` compared for an output change (16 flip-flops) | `esc_core.sby` dg_bmc | step 8 |
 | DG1: the previous outputs kept over a start | `esc_core.sby` dg_bmc | step 9 |
 | DG1: every edge folded | `esc_core.sby` dg_bmc | step 3 |
-| DG2: READ_DBG select 16 a cycle off | `esc_core.sby` dg_bmc | step 2 |
+| DG2: READ_DBG select 16 a cycle off | `esc_core.sby` dg_bmc | step 1 |
+| DG3 (3.4.1): `dg` 0 after reset, not 0xFFFFFFFF | `esc_core.sby` dg_bmc | step 1 |
 | C5: a record's levels taken from `prev` instead of the record's own tick | `esc_cap.sby` | step 4 |
 | C7: the epoch marker at tick mod 2^24 = 1 | `esc_cap.sby` | step 5 |
 | C8: the drain ignoring a busy port | `esc_cap.sby` | step 4 |
@@ -847,10 +897,19 @@ T5's finish-address lemma; with those lemma lines removed they fail T4's asserti
 stored bits and violations (step 18) and T5's write assertion (step 24). The fix's tooth,
 `t5-wait`, cannot be reached from reset within depth 40, since a word needs 32 stored bits,
 about 55 cycles with the fastest strobe; like `m-own-read` it is scored on the induction,
-where its basecase passes and the model relation fails. Each capture unit bug also fails its own
+where its basecase passes and the model relation fails. So is `t2-count` (3.4.1), the
+monitor's count wrapping again: it needs 512 monitored bits of at least 8 ticks each, and
+its induction fails on T2's count assertion. The six teeth of the four-tick
+receiver (3.4.1, `f-glitch` to `f-eopj`, added in review on 2026-12-13) fail T3's start and
+sample assertions and T6's end-edge and cause assertions, except two that fail a T3 lemma
+first: the idle count, on the relation between the model's idle cycles and the unit's, and
+the history's start, on the relation between the model's pin history and the unit's. Each capture unit bug also fails its own
 property with every other assertion removed. Run with all of them, the hold bug is
 reported first on C4 or on C10's clause for an `rptr` outside the region, and the stop bug
-on that same clause, which their traces also break.
+on that same clause, which their traces also break. The two FF teeth (3.4.1) are scored by
+the bounded core check, like R2's: PDR found neither counterexample in 3,000 s, and from
+reset both fail at step 17, the first on whether a record is taken and the second on what
+it holds.
 
 The clock-gate proof has its own: a naive `clk & en` gate fails G3 at the first step.
 
@@ -1020,7 +1079,9 @@ location, and every DEF component must have a cell there, and the reverse. For e
 - the cell the geometry found must be the netlist's cell;
 - every net of the netlist must meet exactly one extracted net on its pins, and every
   extracted net exactly one netlist net (the netlist's `assign` aliases count as one net);
-- every power pin must be on VPWR or VGND;
+- every power pin must be on VPWR or VGND, and no other pin may be on a net a power pin is
+  on (3.4.1);
+- no wiring may reach a cell's shapes that carry no pin label (3.4.1);
 - every port label must name the netlist net of that name.
 
 On version 3.4 the two agree on all of it: 137,997 cells (fill, decap, tap and antenna
@@ -1031,6 +1092,26 @@ the comparison itself were found on the way, both by counts that did not add up:
 
 The figures above are from the corrected tool.
 
+The local v3.4.1 rerun paired all 137,967 placed cells and matched 125,915 pins,
+39,340 compared nets and all 45 port labels against the sign-off netlist. Both defect
+controls failed the comparison as expected. The extracted netlist also passed sequential
+equivalence to the RTL. That run used the tool before the power check below.
+
+The 3.4.1 review found a third gap in the comparison by reading it. Power pins take no part
+in the net matching, and the power check asked only that power pins sit on VPWR or VGND.
+So a signal net shorted to a rail, and to nothing else, still matched: its extracted net was
+simply named VPWR. Drawn on the layout of CI's harden of `8df6243` (whose RTL is
+`2a59ae3`'s), a 0.16 µm Metal1 bar from a Via1 landing of `net8947` to the rail at its
+row's edge:
+- compared the same;
+- was written out by the writer;
+- was proved equal to the RTL by `equiv.sh` (306 s), since its netlist differs from the
+  clean one only in that net's name.
+
+The comparison and the writer now refuse a pin other than a power pin on a power net. They
+also refuse wiring that reaches a cell's unlabelled shapes, since the pin matching cannot
+see a short into a cell either. The clean layout has neither.
+
 **Writing it out** (`verilog`). The extracted netlist is written as gate-level Verilog:
 - cells are named by position and nets by extraction id;
 - three names come from structure, because `equiv.sh` cuts there:
@@ -1040,35 +1121,87 @@ The figures above are from the corrected tool.
 
 The writer refuses what no netlist can state:
 - two outputs on one net, a short;
-- an input on a net with no output, SRAM data output or port, an open.
+- an input on a net with no output, SRAM data output or port, an open;
+- a pin other than a power pin on a power net, a short to power (3.4.1);
+- wiring that reaches a cell's shapes with no pin label, a short into the cell (3.4.1).
 
-The clean layout has neither.
+The clean layout has none of these.
 
 **The proof.** `formal/equiv.sh` then proves the written netlist sequentially equivalent to
 the RTL, as it does the sign-off netlist. On the laptop the whole check (extraction,
-comparison, both controls, the Verilog and the proof) takes about six minutes (354 s on
-version 3.4's GDS, SHA-256 `fa61a9b4751419895a7…`); the proof alone 288 s. In CI it runs in
-the `gds` job after the equivalence of the sign-off netlist, on the GDS that job built; the
-first run there took 10 minutes, the proof 426 s (run 47551135006).
+comparison, the controls, the Verilog and the proof) takes about six minutes:
+- 354 s with two controls on version 3.4's GDS (SHA-256 `fa61a9b4751419895a7…`), the proof
+  alone 288 s;
+- 405 s with three on the layout of CI's harden of `8df6243` (3.4.1 review), the proof 253 s.
 
-**The controls.** Two are drawn into the GDS before the comparison, and each must be caught:
+In CI it runs in the `gds` job after the equivalence of the sign-off netlist, on the GDS
+that job built. The first run there took 10 minutes, the proof 426 s (run 47551135006).
+
+**The controls.** Three are drawn into the GDS before the comparison, and each must be caught:
 - **one Via1 deleted** from the top cell: the comparison reports net `net11138` split between
   `_21169_.C` and `_21157_.B`, at their places, and the writer refuses the open input;
 - **a Metal2 bar** drawn between two neighbouring Via1 landings: the comparison reports three
-  nets joined, and the writer refuses the short.
+  nets joined, and the writer refuses the short;
+- **a Metal1 bar from a signal to a power rail** (3.4.1), from the Via1 landing of a net with
+  one standard-cell driver to the rail at its row's edge, touching no other Metal1 shape. On
+  the layout of CI's harden of `8df6243` the comparison reports `net8947`'s pins on VPWR, and
+  the writer refuses the nine pins on the power net.
 
-The proof is not their judge. Given the two faulted netlists, `equiv.sh` neither failed nor
-passed in an hour, and a bounded search of 40 steps found no difference. The via's fault does
-reach the miter, as one more free input, but it needs a state the first steps from reset do
-not reach, like the deep line-unit faults above. A layout fault is caught by the comparison,
-which names the net and its place in seconds, and by the writer. The proof is caught by its
-own controls (the planted faults above).
+The proof is not their judge. Given the first two faulted netlists, `equiv.sh` neither failed
+nor passed in an hour, and a bounded search of 40 steps found no difference. The via's fault
+does reach the miter, as one more free input, but it needs a state the first steps from reset
+do not reach, like the deep line-unit faults above. The third, read without the power check,
+it proves equal, as above. A layout fault is caught by the comparison, which names the net and
+its place in seconds, and by the writer. The proof is caught by its own controls (the planted
+faults above).
 
 **Scope.** The extraction stops at Metal4; that every one of the sign-off netlist's nets is
 found whole shows that none of the chip's wiring lies above it. The standard cells are
 abstracted to their Metal1, so devices are not extracted, and a fault inside a cell, below
 its Metal1, is LVS's job. The macros are abstracted to their pins, as in the equivalence
 proof.
+
+### The Tang Primer FPGA synthesis netlist
+
+The 10 December 2026 bench used the Tang Primer 25K bitstream built from `27b6e49`.
+The archived bitstream and the constraints match the bench manifest by SHA-256.
+Replaying the Gowin synthesis with the manifest's sources and Yosys 0.69+190 reproduced
+the archived `synth.json` byte for byte
+(`d2a61b82059bf00399030c08eea1e8ef8be3386ea43ada56600f3b4be0f08cd7`).
+[Bench run and input hashes](../fpga/results/2026-12-10-spec-audit/RUNLOG.md).
+
+Three sequential miters use the same clock and reset sequence as `make equiv`.
+The first proves the line unit's FSM recoding at its 156 output bits. The second
+compares the `ESC_NO_CG` board RTL with the checkpoint just before Gowin flip-flop
+mapping. It shares the two SRAM read buses and compares 111 bits, including the
+logical SRAM requests, the reset synchroniser output, and the digital pad drives
+and enables. The third compares that checkpoint with the archived synthesis
+netlist using Yosys's Gowin cell models. It shares the three `SPX9` read buses and
+compares 198 bits at the board outputs and block RAM inputs. The I/O pad samples
+are free inputs, so the comparison covers every sequence of sampled pin values.
+
+At the block RAMs, the checkpoint check verifies the bypass-read and normal-write modes,
+the clock, address and data wiring, byte enables and zero-filled storage. It enumerates
+all eight combinations of reset, read and write to verify the enables. The tape occupies
+one `SPX9` in 36-bit mode and the program store occupies two in 18-bit mode. The connection
+to the single-port SRAM contract uses the documented normal-write and bypass-read
+behaviour. [Gowin BSRAM & SSRAM User Guide UG285-1.5E, §3.2 and Figure 3-1](https://cdn.gowinsemi.com.cn/UG285E.pdf).
+
+The FPGA and ASIC wrappers implement the same port contract for 256, 512 and
+1,024 words. The inductive proof drives the inferred FPGA SRAM and the vendored IHP
+functional model with the same free port inputs. It watches an arbitrary address
+from the first write and proves that a read returns the word on the next cycle.
+The result holds on idle, write and reset cycles. A simultaneous read and write
+stores the write without updating the read result. The IHP model leaves unwritten
+contents undefined, so data equality starts at the first write to each address.
+
+The connection from `ESC_NO_CG` logic to the hardened RTL uses the existing gated-bank
+proofs G1–G3, the latch-bank proof G4 (`esc_lreg.sby`) and the checks that feed the latch banks their
+registered data. The new netlist proofs cover digital synthesis behaviour after
+reset. The bench run, placement and routing reports supply the hardware and timing
+evidence. These proofs are about that bitstream: the RTL has changed since `27b6e49`
+(the full-speed USB receive, and the 3.4.1 fixes), so a bitstream built from it needs the
+same run. [Proof results and reproduction](../fpga/results/2026-12-10-spec-audit/FPGA-EQUIVALENCE.md).
 
 ## Mutation testing
 
@@ -1320,18 +1453,26 @@ harness and the tests as they are today.
 
 ## Timing certificates
 
-The chip refuses any event it cannot apply on time. The certificate checker, `sw/escert`,
-shows ahead of time that a program will never be refused. It treats the firmware as a
-timed automaton and runs a zone analysis (with difference-bound matrices) over every path,
-covering all six admission subcodes (MASK, OWNER, PAST, ORDER, OVERLAP and CONFIG). For each context it returns one of three answers:
+Hardware enforces the admission rules as firmware runs. The certificate checker,
+`sw/escert`, analyses the assembled image and its configuration ahead of time.
+It treats the firmware as a timed automaton and runs a zone analysis with
+difference-bound matrices, covering all six admission fault subcodes
+(MASK, OWNER, PAST, ORDER, OVERLAP and CONFIG).
+The static pass gives each context one of two results:
 
 - **CHECKED**, with a lower bound on the scheduling **lead**, the number of ticks by which
   every event is queued ahead of its deadline;
-- **REFUTED**, with a witness: inputs that the simulator replays into the fault;
-- **NOT_PROVEN**, when neither could be shown. Such firmware carries no certificate.
+- **POSSIBLE**, when the checker cannot exclude an admission fault.
 
-All 91 shipped programs are CHECKED, for every input and without assumptions about bus
-timing. The certified minimum leads, in ticks, per context:
+An optional witness search changes a POSSIBLE result to **REFUTED** when it finds
+inputs that replay into the fault, or reports **NOT_PROVEN** when the search finds none.
+Only CHECKED certifies the analysed build and configuration under the certificate's
+assumptions. MAY DROP identifies a SEND whose admission the checker cannot guarantee.
+Protocol behaviour is checked by the separate models and wire tests.
+
+The v3.4 run certified all 91 shipped builds for arbitrary bus timing. The result
+assumes the analysed configuration, including tape configuration words identified as
+constant. The certified minimum leads, in ticks, per context:
 
 | Lead | Contexts | Programs |
 | ---: | ---: | --- |
@@ -1370,23 +1511,24 @@ of at least 4 ticks on every path where the host keeps to USB timing ([line unit
 `replay.asm` computes its deadlines from captured data, so instead of a certificate it is
 checked by the replay tests and by the chip's admission rules.
 
-**Certificates hold at other clocks.** Most programs take their timing from the clock
-frequency `CLK_KHZ` and rebuild for any clock. Of the 90, 74 rebuild and certify at 33,
-33.333, 40 and 50 MHz; four are tied to one clock by their protocol (10BASE-T transmit at
-40 MHz, USB low speed at 24 MHz, VGA at its 25 MHz pixel clock) and refuse any other with an
-`.assert`; four need a whole number of ticks per bit and certify at every clock that gives
-one: `eth_rx` (a 100 ns bit, so 40 or 50 MHz), XY2-100 and the held-out MIL-STD-1553B
-terminal (40 to 50 MHz in 2 MHz steps) and FlexRay at 2.5 Mbit/s (25 to 50 MHz in 2.5 MHz
-steps); and nine count in ticks or follow another device's clock, the S/PDIF transmitter,
-whose clock must be 128 × fs × its cell length, and the puzzle chip, whose limits are ticks
-of the chip's clock, among them. Converting programs to `CLK_KHZ` found two
+**Certificates hold at other clocks.** Of the 91 library programs, 82 take timing from
+`CLK_KHZ`. At default protocol rates, 74 of those certify at all four of 33, 33.333,
+40 and 50 MHz. Three have a fixed clock: `eth_tx` and `udp_tx` at 40 MHz and
+low-speed `usb_hid` at 24 MHz. VGA Pong accepts 25.000–25.175 MHz. Four have
+discrete clocks: `eth_rx` at 40 or 50 MHz, XY2-100 and MIL-STD-1553B from 40 to
+50 MHz in 2 MHz steps, and 2.5 Mbit/s FlexRay from 25 to 50 MHz in 2.5 MHz steps.
+The nine other library programs count in ticks or follow another device's clock.
+These include the S/PDIF transmitter, whose clock must be 128 × fs × its cell length,
+and the puzzle chip, whose limits are expressed in core ticks. Converting programs to `CLK_KHZ` found two
 clocks rounded the fast way: JTAG's TCK and SWD's SWCLK half periods were rounded down, so at
 33 MHz they ran 2% and 0.6% above their stated rates; they now round up. It also found
 programs that held at 25 MHz by tick count alone. `i2c_ctrl` now waits for each scheduled
 SCL fall before re-anchoring its bit timeline, so every edge it schedules follows the
 previous one at any clock; `nec_tx` drains its queue before its repeat code's stop burst and
 before a 1's long space, gaps of more than 2^16 ticks that escert could not otherwise bound,
-and now certifies from 2.5 to 100 MHz; and `westminster`'s 0.65 s rest is added in two
+and uses a 741 kHz assembly floor. The 741 and 155,346 kHz endpoints both
+certify. At 155,347 kHz its slot wait exceeds the 24-bit immediate. The hardware
+rating is 50 MHz. `westminster`'s 0.65 s rest is added in two
 halves to fit ADDT's 24 bits. Both NEC programs rebuilt for 33 and 50 MHz also run a frame
 through the chip's pins, transmitter through an IR receiver model into the receiver, on the
 RTL and on the gate-level netlist.
@@ -1480,6 +1622,122 @@ Every shipped program keeps its status and its bound with the four fixes.
 
 ### Clock-band refresh after the specification audit
 
+The 16 December 2026 v3.4.1 review sweep ran `escert.band` on all 82
+`CLK_KHZ` programs at every integer kHz from 4,000 to 50,000, at their default
+protocol rates. Of **3,772,082** program-and-clock combinations, the assembler
+accepted **3,009,183**, all **CHECKED**, and refused **762,899**. The certified
+intervals matched the previous full sweep for every program. Forty-six programs
+accepted every clock in the range. The sweep covers those program builds,
+clock frequencies and rate defaults. A different clock or protocol rate needs
+its own matching CHECKED certificate.
+
+The checker assembles each clock separately. Where only supported instruction
+immediates vary across adjacent builds, it can prove their ranges together.
+It splits those ranges or checks single clocks when necessary. Both `lin_tx` and
+`can_rx` certified all 46,001 clocks individually in this run. To reproduce
+the sweep from `sw/` in a shell:
+
+```sh
+python -m escert.band \
+  $(grep -l CLK_KHZ ../firmware/*.asm | sed -e 's|.*/||' -e 's/\.asm$//') \
+  --lo 4000 --hi 50000 --json band-results.json
+```
+
+<details>
+<summary>Certified and refused clocks by program</summary>
+
+The first and last CHECKED frequencies are endpoints within the swept range.
+Some programs have gaps between those endpoints.
+
+| Program | First CHECKED (kHz) | Last CHECKED (kHz) | CHECKED | Refused |
+| --- | ---: | ---: | ---: | ---: |
+| `avr_isp` | 4,251 | 50,000 | 45,750 | 251 |
+| `biss_c` | 17,501 | 50,000 | 32,500 | 13,501 |
+| `can_rx` | 4,000 | 50,000 | 46,001 | 0 |
+| `can_tx` | 8,750 | 50,000 | 41,251 | 4,750 |
+| `can_tx_lu` | 22,000 | 50,000 | 28,001 | 18,000 |
+| `cec` | 4,000 | 50,000 | 46,001 | 0 |
+| `combo_two_banks` | 19,001 | 50,000 | 31,000 | 15,001 |
+| `combo_uart_i2c` | 23,000 | 50,000 | 27,001 | 19,000 |
+| `dali` | 4,000 | 50,000 | 46,001 | 0 |
+| `dcc_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `dcf77_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `dht22` | 4,000 | 50,000 | 46,001 | 0 |
+| `dmx512_tx` | 4,000 | 50,000 | 45,596 | 405 |
+| `dshot_tx` | 18,200 | 50,000 | 31,801 | 14,200 |
+| `em4100_tag` | 4,000 | 50,000 | 23,185 | 22,816 |
+| `eth_rx` | 40,000 | 50,000 | 2 | 45,999 |
+| `eth_tx` | 40,000 | 40,000 | 1 | 46,000 |
+| `ev1527_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `flexray_tx` | 25,000 | 50,000 | 11 | 45,990 |
+| `i2c_burst` | 23,000 | 50,000 | 27,001 | 19,000 |
+| `i2c_ctrl` | 23,000 | 50,000 | 27,001 | 19,000 |
+| `i2c_eeprom` | 4,000 | 50,000 | 46,001 | 0 |
+| `i2c_timing` | 4,000 | 50,000 | 46,001 | 0 |
+| `j1850_vpw` | 4,000 | 50,000 | 46,001 | 0 |
+| `jtag_idcode` | 16,251 | 50,000 | 33,750 | 12,251 |
+| `jvc_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `lin_resp` | 4,000 | 50,000 | 46,001 | 0 |
+| `lin_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `max7219` | 15,001 | 50,000 | 35,000 | 11,001 |
+| `mbus_slave` | 4,000 | 50,000 | 46,001 | 0 |
+| `microwire_93c46` | 15,001 | 50,000 | 35,000 | 11,001 |
+| `midi_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `mil1553_rt` | 40,000 | 50,000 | 6 | 45,995 |
+| `modbus_full` | 4,000 | 50,000 | 46,001 | 0 |
+| `modbus_rtu` | 4,000 | 50,000 | 46,001 | 0 |
+| `morse` | 4,000 | 50,000 | 46,001 | 0 |
+| `nec_rx` | 4,000 | 50,000 | 46,001 | 0 |
+| `nec_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `nec_tx_gen` | 4,000 | 50,000 | 46,001 | 0 |
+| `nrf24_tx` | 17,001 | 50,000 | 33,000 | 13,001 |
+| `oled_disp` | 23,000 | 50,000 | 27,001 | 19,000 |
+| `oled_menu` | 4,000 | 50,000 | 46,001 | 0 |
+| `oled_pong` | 4,000 | 50,000 | 46,001 | 0 |
+| `onewire` | 4,000 | 50,000 | 46,001 | 0 |
+| `onewire_dev` | 4,000 | 50,000 | 46,001 | 0 |
+| `oregon_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `panasonic_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `ps2_device` | 4,000 | 50,000 | 46,001 | 0 |
+| `ps2_host` | 4,000 | 50,000 | 46,001 | 0 |
+| `pwm_audio` | 23,897 | 50,000 | 26,104 | 19,897 |
+| `qi_rx` | 4,000 | 50,000 | 46,001 | 0 |
+| `rc5_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `rc6_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `samsung_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `sbus_rx` | 4,000 | 50,000 | 46,001 | 0 |
+| `sd_spi` | 13,601 | 50,000 | 36,400 | 9,601 |
+| `sent_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `servo` | 4,000 | 50,000 | 46,001 | 0 |
+| `seven_seg` | 4,000 | 50,000 | 46,001 | 0 |
+| `sharp_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `sirc_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `snes_pad` | 4,000 | 50,000 | 46,001 | 0 |
+| `spi_ctrl` | 19,001 | 50,000 | 31,000 | 15,001 |
+| `spi_flash` | 17,001 | 50,000 | 33,000 | 13,001 |
+| `stepper` | 5,000 | 50,000 | 45,001 | 1,000 |
+| `swd_idcode` | 20,313 | 50,000 | 29,688 | 16,313 |
+| `swim_host` | 33,000 | 50,000 | 17,001 | 29,000 |
+| `uart_rx` | 4,000 | 50,000 | 46,001 | 0 |
+| `uart_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `uart_tx_gen` | 4,000 | 50,000 | 46,001 | 0 |
+| `udp_tx` | 40,000 | 40,000 | 1 | 46,000 |
+| `usb_hid` | 24,000 | 24,000 | 1 | 46,000 |
+| `usbpd_tx` | 20,000 | 50,000 | 30,001 | 16,000 |
+| `vga_pong` | 25,000 | 25,175 | 176 | 45,825 |
+| `westminster` | 4,000 | 50,000 | 46,001 | 0 |
+| `wiegand_rx` | 4,000 | 50,000 | 46,001 | 0 |
+| `wiegand_tx` | 4,000 | 50,000 | 46,001 | 0 |
+| `ws2801_tx` | 15,000 | 50,000 | 35,001 | 11,000 |
+| `ws2812` | 22,052 | 50,000 | 27,949 | 18,052 |
+| `ws2812_gen` | 22,052 | 50,000 | 27,949 | 18,052 |
+| `ws2812_lu` | 20,000 | 50,000 | 30,001 | 16,000 |
+| `xy2_100` | 40,000 | 50,000 | 6 | 45,995 |
+
+</details>
+
+#### Earlier audit and floor guards
+
 The 11 December 2026 sweep used the `clock-floors` certifier on the firmware from
 `6790603`. It covered 38 affected images, including the two combined images that
 include changed modules, at each integer kHz from 4 to 50 MHz with default protocol
@@ -1514,6 +1772,47 @@ the repeat with the other 35 images gives 1,299,362 CHECKED and 448,676 refused,
 with zero POSSIBLE. The standalone SPI controller, which shares the
 `combo_two_banks` guard, separately checked all 31,000 builds from 19,001 through
 50,000 kHz and refused the 15,001 lower clocks in the sweep.
+
+The clock-floor port and later review also enforce floors from the certified
+tick counts. At default rates the boundary tests checked `dshot_tx` at 18,200 kHz,
+`ws2801_tx` at 15,000, `can_tx_lu` at 22,000, `jtag_idcode` at 16,251,
+`can_rx` at 3,000, `uart_tx` at 2,247, `modbus_full` at 1,988,
+`lin_resp` at 1,335, `rc6_tx` at 1,242, `nec_tx` at 741,
+`lin_tx` at 653 and `oregon_tx` at 20. The assembler refuses the kHz
+immediately below each boundary. These are individual boundary checks.
+
+### Below-4 MHz clock guards
+
+The follow-up sweep checked the fourteen programs with known below-band gaps
+at every integer kHz from 1 to 4,000, with default protocol settings. The new
+assembler guards retain all **42,388 CHECKED** builds and refuse **13,612**,
+including **10,411** builds the assembler previously admitted without a
+CHECKED certificate. The prior 4–50 MHz results still
+apply because the new assertions pass throughout that range and leave the
+assembled instructions, tape and configuration identical.
+
+PS/2 device mode has two uncertified gaps above its first CHECKED clock,
+1,750–1,762 kHz and 1,800–1,812 kHz. The guards exclude both gaps and retain
+the certified clocks around them. Existing protocol constraints, including
+the DMX512 and DCC timing limits, still apply. Require a matching CHECKED
+certificate for the exact image before use.
+
+| Program | First CHECKED (kHz) | CHECKED | Refused |
+| --- | ---: | ---: | ---: |
+| `cec` | 152 | 3,849 | 151 |
+| `dcc_tx` | 268 | 3,733 | 267 |
+| `dmx512_tx` | 2,942 | 619 | 3,381 |
+| `j1850_vpw` | 360 | 3,641 | 359 |
+| `jvc_tx` | 741 | 3,260 | 740 |
+| `nec_tx_gen` | 741 | 3,260 | 740 |
+| `onewire` | 867 | 3,134 | 866 |
+| `panasonic_tx` | 722 | 3,279 | 721 |
+| `ps2_device` | 1,738 | 2,237 | 1,763 |
+| `rc5_tx` | 738 | 3,263 | 737 |
+| `samsung_tx` | 741 | 3,260 | 740 |
+| `sent_tx` | 1,667 | 2,334 | 1,666 |
+| `sharp_tx` | 703 | 3,298 | 702 |
+| `sirc_tx` | 780 | 3,221 | 779 |
 
 ### Certificates against measurements
 
@@ -1569,7 +1868,8 @@ deleted, an ADDT's delay cut to a quarter, or a conditional branch inverted. Mut
 chosen by hashing each program's source lines and the searches are seeded, so the same
 firmware always gives the same table, and editing a program changes only its own mutants.
 The whole campaign takes over a day on a laptop, so CI runs it in 24 shards
-(`.github/workflows/fw-mutants.yaml`) on each change to the firmware or escert.
+(`.github/workflows/fw-mutants.yaml`) on each change to the firmware, escert, the simulator,
+the assembler, the bus models or the instruction set.
 
 Only a site that plants something is drawn. Each candidate mutant is assembled first, and
 one whose image is the program's own is not a mutant: a delay of one tick cut to a quarter
@@ -1674,8 +1974,8 @@ unit tests found a test that passed with the firmware faulted: a CEC follower th
 leaves a frame unacknowledged just as a correct one does when the frame is not its own.
 The test now checks the fault register as well.
 
-**Timing is not function.** A CHECKED mutant is a change that keeps every deadline
-admissible, which escert is right to accept: it proves timing, not protocol correctness.
+**Protocol checks.** A CHECKED mutant can still break the protocol while satisfying
+the admission rules.
 Most inverted branches are of this kind, because escert already follows both directions of
 a branch whose flag depends on inputs, so inverting one leaves the same timed paths. For a
 certified mutant with a bench, the campaign therefore also records the bench's own
@@ -1848,9 +2148,11 @@ not a mutant, breaks its specification:
   tStartDrive at -1 to 1 us. It now drives 0.5 us before; a test reads the chip's output
   enable (the line level alone cannot show it, since CC idles low) and checks tStartDrive,
   tHoldLowBMC (at least 1 us) and tEndDriveBMC (23 us at most); the old program fails it.
-  The certificate is unchanged (lead 9). The FPGA bench's runs of `usbpd_tx` are of the
-  earlier image. The USB PD specification audit below revisits the waveform against
-  Release 3.3.
+  The certificate is unchanged (lead 9). The USB PD specification audit
+  ([27-PROTOCOL-AUDIT](27-PROTOCOL-AUDIT.md)) revisits the waveform against Release 3.3.
+  The [13 December FPGA regression](../fpga/results/2026-12-13-v341-regression/RUNLOG.md)
+  checked the audited bundle against its model digest and lead bound. The CC waveform
+  results come from the digital simulations and their decoders.
 - `onewire_dev` missed a read slot in Search ROM when the master held the line low for
   1 us, the datasheet's minimum. After each search bit the device waited for the line to
   rise, then worked out the next bit, up to about 10 us for the last bit of a byte, and only
@@ -1897,1450 +2199,45 @@ limit; that is the next step, below.
 
 ### The models against their specifications' timing tables
 
-Each audit names the edition and clauses it uses and checks which timing limits the
-model enforces. Independent scripts measure the firmware's bus waveforms, including
-limits the model omits. The entries below record the tested ranges, gaps in the
-available specifications and limits that require measurements beyond digital pins.
-
-**I2C** (`escmodels.i2c`, the target that judges a controller; `escmodels.i2c_ctrl`, the
-controller that judges a target; `escmodels.ssd1306`, a target with the same checks).
-The specification is NXP's UM10204, rev. 7.0 of 1 October 2021, Table 11 (the model
-cited Table 10, which in this revision is the I/O stages' table). Of the table's timing
-limits the models checked tLOW, tHIGH, tHD;STA, tSU;STA, tSU;STO, tBUF and tSU;DAT,
-with the table's values. Two were missing:
-
-- **fSCL.** The clock period was in the target's table of limits but nothing checked it,
-  and Fast-mode's tLOW and tHIGH minimums (1.3 and 0.6 us) allow a 526 kHz clock. The
-  target now checks it, from one SCL rise to the next within a transfer.
-- **tVD;DAT and tVD;ACK**, the time from SCL falling to the transmitter's bit on SDA:
-  0.9 us in Fast-mode, 3.45 us in Standard-mode. The table's value is exactly
-  tLOW(min) - tSU;DAT(min) - tr(max) (1.3 - 0.1 - 0.3 = 0.9 us; 4.7 - 0.25 - 1.0 =
-  3.45 us): the latest a bit can come and still be set up, after the slowest legal rise,
-  when the low is the shortest. Note [3] asks it only of a low that is not stretched,
-  and note [4] says what a device that stretches owes instead: "it must output the next
-  data bit to the SDA line tr(max) + tSU;DAT = 1000 + 250 = 1250 ns ... before the SCL
-  line is released". Both are one rule, a bit on SDA tSU;DAT + tr(max) before SCL rises
-  (400 ns Fast, 1,250 ns Standard), and both models now check it: the target model for
-  every bit and ACK the controller drives (a controller that lengthens its own low is
-  held to the same as one that stretches), and the controller model for every bit and
-  ACK the target drives. The controller model now lets SCL go at the table's shortest
-  low (1.32 us and 4.72 us, the high time making up a 390 kHz or 99.6 kHz clock), so a
-  target that leaves the clock alone meets tVD exactly as the table states it.
-
-Rise and fall times (tr, tf), capacitance and noise margins are the board's, not a
-program's, and stay outside a model of ideal edges beyond the tr(max) above. The
-controller model's timings were fixed tick counts, so the rated-clock tests at 33 and
-50 MHz drove the eeprom with a clock faster than 400 kHz (harsher, so nothing was
-hidden); they are now kept in real time at any tick.
-
-Measured against the whole table, the six controller programs (`i2c_ctrl` in Fast and
-Standard mode, `combo_uart_i2c`, `i2c_burst` in both its uses, `oled_pong`, `oled_game`)
-meet every limit, the closest a 347 kHz clock, tHD;STA 800 ns against 600 and tLOW
-1,440 ns against 1,300; their late bits all come in lows they lengthened, set up 1,040 ns
-or more before SCL rises. `i2c_timing`, the chip's own monitor, rounds its limits down to
-whole ticks, so a bus within its limits never reports and a violation under a tick may
-go unseen, as its source says. **`i2c_eeprom` broke the table twice.** It put each bit
-of a read on SDA 26 ticks after SCL fell (the pin's synchroniser, the 4-tick slot, three
-instructions and the 2-tick lead), 1.04 us at 25 MHz against Fast-mode's 0.9 us; and the
-stretch it already made before every ACK let SCL go 320 ns after the ACK, short of note
-[4]'s 1,250 ns (400 ns even in Fast-mode), so in Standard-mode an ACK 3.7 to 4.2 us after
-the fall, past the 3.45 us tVD;ACK, was not covered by its stretch either. It now holds
-SCL low while it puts each bit of a read out too, and every stretch lets SCL go 1,250 ns
-after the bit: legal in either mode at any clock, at the cost of slower reads. Waiting
-for that release before it watches SCL again (it cannot rise before then) keeps the
-program certified at every clock from 500 kHz to 50 MHz (lead 2 at 25 MHz, as before).
-The model's own lows then made a third gap show. Cut to the table's 1.3 us (33 ticks at
-25 MHz, 38 before), they left the stretches and the ACK release, each up to 28 ticks
-after SCL fell, five ticks to spare, and the [pad audit](#pads-and-board) failed at three
-ticks each way: the stretch reached the bus after the controller had let SCL go. The
-program now runs paired (idiom 15 of [14-FIRMWARE-GUIDE](14-FIRMWARE-GUIDE.md)), so each
-answer comes within 18 ticks, and it passes the pad audit up to seven ticks each way.
-The two recorded buses it stands in on, a Cypress FX2's boot and a Tektronix scope's
-EEPROMs, still see every bit as recorded, its stretches hidden inside their own lows.
-
-The controller also has a measured mode (`I2C_KHZ=0`). The laptop derives its
-clock-low, clock-high and data-hold values from the probe's address-byte results
-and certifies the assembled image. At 50 MHz the Fast-mode profile built from the
-recorded SSD1306 measurements uses 88 ticks low, 30 high and 12 before changing
-SDA. The simulated open-drain target delivered ACK and read-data edges as late
-as 900 ns after SCL fell without stretching. In the near-timeout test it held
-SCL for up to 99.92 us after the controller released it and set up the new
-data 440 ns before releasing SCL. Both transfers returned `0xA5` and ended
-with the controller's NACK. A longer stretch raised IRQ `0xEE` and the
-controller released SCL and SDA. [Bench procedure](../fpga/tangprimer25k/README.md#measured-controller-and-a-target-at-the-timing-limits).
-
-The Tang Primer 25K passed the late-data, stretch and timeout cases. With
-the target's SDA release adjusted for the board, the analyser recorded an
-880 ns maximum data-valid lag on the unstretched transfer and 420 ns minimum
-data setup on the stretched transfer at 50 MS/s. Both captures decoded the
-full write and repeated-START read. [Bench results](../fpga/results/2026-12-11-i2c-measured/RUNLOG.md).
-
-**1-Wire** (`escmodels.onewire`: `OneWireDevice`, the device that judges the master program
-`onewire`; `OneWireMaster`, the master that judges the device program `onewire_dev`). The
-specification is Maxim's DS18B20 datasheet (19-7487, Rev 6 of July 2019, the current
-revision; its revision history, back to 2007, records no change to the AC table), its AC
-electrical characteristics: tSLOT 60-120 us, tREC >= 1 us, tLOW0 60-120 us, tLOW1 1-15 us,
-tRDV 15 us, tRSTH and tRSTL >= 480 us, tPDHIGH 15-60 us, tPDLOW 60-240 us, and the device
-sampling a write 15-60 us after the fall. The device model checked one thing, a low between
-120 and 480 us; the master model checked the presence pulse (added just before this audit,
-from the same table). Now:
-
-- **The master's side**, in the device model: every low the master makes is a write 1 or
-  read start (tLOW1 1-15 us), a write 0 (tLOW0 60-120 us) or a reset (480 us or more),
-  so a low between 15 and 60 us, which a device may read either way, is reported;
-  consecutive slots start 61 us apart or more (tSLOT and tREC) with the line high a
-  microsecond or more between them; and a slot waits tRSTH, 480 us, after a reset.
-- **tRDV**: the device model held its 0 for 30 us, twice what a DS18B20 promises, so a
-  master sampling 20 us into the slot passed here and would misread a real sensor. It
-  now holds it exactly 15 us.
-- **The device's side**, in the master model: a 0 the device sends must stay on the line
-  15 us from the slot's start and end inside the slot's 60 us, and the device may pull
-  the line low nowhere else, not in a write slot, which the master never reads back.
-
-The device program `onewire_dev` meets all of it, at AN126's timing and at every datasheet
-minimum (with its fix from just before the audit), and so does `onewire` at whole-MHz
-clocks. **`onewire` broke the table at every other clock**: its times were multiples of a
-ticks-per-microsecond constant rounded down, which made the write 0 59.4 us at 33.333 MHz
-(under tLOW0's 60 us, inside the window where a device may sample) and, at 4.999 MHz, where
-the constant is 4 instead of 5, the reset 400 us, too short to be one: the device never
-answered and the read came back wrong, as it did at 10.5 MHz (a 476 us reset). Each time is
-now its own constant, rounded toward its limit (the lows with a minimum up, the sample
-down), so it holds at any clock: no violation and the right ROM at 4, 4.999, 10.5, 25, 33,
-33.333, 49.999 and 50 MHz, the image unchanged at whole MHz, and the certificate unchanged
-(lead 4).
-
-**SPI** (`escmodels.spi`: `SpiTarget`, the target that judges the controller programs
-`spi_ctrl`, `spi_tx` and the SPI half of `combo_two_banks`; `SpiController`, the
-controller that judges the target program `spi_target` and drives `spi_sniff`'s bus).
-SPI has no specification with a timing table: the mode definitions say which edge samples
-and which shifts, and every number comes from the part on the other end. So the target
-model now holds a controller to a named part's AC table, with the two the programs'
-sources name. The default is Microchip's 25AA020A/25LC020A, DS20001833H (2003-2022),
-Table 1-2, in its 2.5 to 4.5 V band, the one a 3.3 V bus is in: this is the 256-byte 25xx
-memory `spi_target` imitates, and a part `spi_ctrl` could drive. The other is Winbond's
-W25Q80DV, Revision H of 2 October 2015, section 9.6, for `spi_tx`, which runs at line
-rate for listeners such as flash. (A 25xx has modes 0 and 3 only; the model holds modes 1
-and 2 to the same numbers, from the mode's own sampling edge.) Of the table's limits on a
-controller, the model checked one: MOSI set up 2 ticks before the sampling edge. That is a
-tick count rather than a time, 80 ns at 25 MHz and 40 ns at 50 MHz, and the rated-clock
-tests never told the model their clock. Its docstring also promised a check, no SCK edges
-while CS_n is high, that the code did not make (and a 25xx allows them, as tCLD and tCLE
-below say). It now checks, in time from the bench's tick:
-
-- **The clock**: fCLK (5 MHz, so a 200 ns period), tHI and tLO (100 ns each) inside a
-  frame. For a 25xx those minimums already imply the period; for the W25Q80DV (104 MHz,
-  4 ns phases) they do not.
-- **Chip select**: tCSS (100 ns from CS_n falling to the first SCK edge), tCSH (200 ns
-  from the last edge to CS_n rising), tCSD (CS_n high for 50 ns), and tCLD and tCLE, an
-  SCK edge while CS_n is high kept 50 ns from CS_n's rise before it and its fall after.
-  `spi_ctrl` makes such edges before its first frame: it drives SCK low as it starts (the
-  bench's undriven bus reads high until then), and in modes 2 and 3 high again for a CPOL
-  of 1, 2.4 us or more before CS_n first falls.
-- **Data**: tSU (20 ns before the sampling edge, and at least one tick so the sample is
-  unambiguous) and tHD (40 ns after it), which the model did not check at all.
-
-A unit test breaks each limit alone with an otherwise legal controller, and the model
-names it each time.
-
-Measured against the 25xx table, with a decoder independent of the model, `spi_ctrl`
-meets every limit in all four modes at 19.001 MHz (its clock floor), 25, 33, 33.333 and
-50 MHz, and so does `combo_two_banks`. Its closest margins are tCSS (1,040 ns against 100)
-and tSU (960 ns against 20); SCK at 500 kHz leaves room. `spi_tx` meets the W25Q80DV
-table at every cell size and clock tried (2 to 4 ticks a cell, 25 to 50 MHz). At its
-default 2-tick cells it does not meet a 3.3 V 25xx's: SCK at a quarter of the chip clock
-passes 5 MHz above a 20 MHz chip clock. This is a choice of part, not a fault: for a 25xx
-at 3.3 V, the cell (half a bit) has to be 100 ns or more, so 3 ticks at 25 MHz, 4 at
-40 MHz and 5 at 50 MHz.
-
-`spi_target` is a target, so the table it would answer to is a 25xx's output side: tV, data
-valid at most 100 ns after SCK falls. A target that polls its pins cannot meet that. Its bit
-reaches MISO 240 to 840 ns after the fall at the rated 416 kHz, so it imitates a 25xx's
-commands, not its speed. Its source states its own limits instead: MISO set up at least
-period - 51 ticks before each rising edge and held at least 36 ticks after it. The bus shows
-exactly those, 9 and 36 ticks at the rated 60-tick period. The controller model, though,
-checked only 2 ticks either side. The every-phase test at the rated period now checks the
-source's own numbers, 72 runs with none reported; one tick more of hold is reported. (They
-are a promise at the pins, which a round trip through pads and board spends, so the
-co-simulation case, which the pad audit reruns with every pin delayed, keeps the
-controller's own need of 2 ticks.) The falling-edge build's source gives no MISO bound, so
-modes 1 and 2 keep the model's 2 ticks; its bus shows 13 to 15 ticks of setup and 37 to 38
-of hold at the rated 76-tick period.
-
-**WS2812** (`escmodels.ws2812`: `Ws2812Decoder`, the LED chain that judges `ws2812`,
-`ws2812_gen` and `ws2812_lu`). The model and all three programs cited WorldSemi's WS2812B
-table of 2013 (T0H 0.4, T1H 0.8, T0L 0.85 and T1L 0.45 us, each ±150 ns; a bit of 1.25 us
-±600 ns; RES above 50 us). That table has been superseded. WorldSemi's current datasheets
-all carry the table of V5 (revision record to 23 March 2019): the WS2812B-V5W (document
-V6.1, July 2020) and the WS2812B-V6 (V1.1, October 2025), both on world-semi.com. That table
-is T0H 220 to 380 ns, T1H, T0L and T1L each 580 to 1,000 ns, and RES above 280 us. The two
-tables conflict: a 1's low is 300 to 600 ns in one and 580 to 1,000 ns in the other. All
-three programs met the 2013 table at every clock and broke the current one at every clock.
-Their 0s were high for 400 to 420 ns, against 380, and their 1s low for 417 to 440 ns,
-against 580. `ws2812` also latched after 80 us, against 280. The model let all of that
-through: it checked each high against the 2013 windows and the bit period, but no low on its
-own, so a 0 with a 300 ns low passed. Its reset defaulted to 50 us. And at the end of a run
-it counted the frame in hand whether or not the line had stayed low long enough to latch it.
-
-The programs now meet the current table:
-
-- **`ws2812` and `ws2812_gen`**: T0H 355, T0L 975 and T1L 605 ns, each rounded to the
-  nearest tick on its own, with the bit and T1H (725 ns) following from them. Every limit
-  is 25 ns away, more than half a tick at any clock either runs at. The table allows a 1 at
-  exactly half the bit, but sigrok's `rgb_led_ws281x` reads a 1 only when its high is more
-  than half the period. These programs keep T1H 29 ns or more over T1L, so the outside
-  judge still reads them. Both latch after 300 us. `ws2812`'s clock floor falls from
-  23.791 to 22.052 MHz, where the 30-tick bit its loop needs starts, and its source's
-  assert stays exact. Its certified lead rises from 5 to 10 ticks, `ws2812_gen`'s from 5
-  to 6; both are measured exactly.
-- **`ws2812_lu`**: four cells of 316 ns where it had three of 417. A 0 is high for one cell
-  and a 1 for two, which leaves every limit 52 ns away. The line unit times a cell as P or
-  P + 1 ticks, so a pulse is within a tick of its length, and its clock floor rises from
-  12 to 20 MHz, where a tick is 50 ns. Equal cells cannot put a 1 above half the bit
-  inside the table. So sigrok's decoder reads its 1s as 0s, and it has no outside judge
-  now (below); the model judges every pulse.
-
-The model holds either table (`table`, the current one by default). It now classes each
-high as a 0 or a 1, and checks the low that follows against that code's window, unless it
-lasts RES. A low that is neither, longer than the code allows and shorter than RES, is
-reported. A frame counts only once the line has been low for RES after it, so a run that
-ends sooner shows the frame missing. Eight unit tests break one limit each (a long T0H, a
-short T1L, a long T0L, a 50 us low inside a frame, a 200 us latch at the end and before a
-second frame, and the 2013 table on the current waveform), and each is caught.
-
-Measured with a decoder independent of the model, against the current table:
-
-- `ws2812`: at 22.052, 22.053, 24.321, 25, 33, 33.333, 49.999 and 50 MHz;
-- `ws2812_gen`: from 24.194 to 50 MHz;
-- `ws2812_lu`: at 20, 20.001, 23.456, 25, 33.333, 40 and 50 MHz;
-- all three co-simulation cases, on the simulator and on the RTL.
-
-Every pulse is inside the table. The closest is `ws2812`'s T0L at its floor, 997.6 ns
-against 1,000. Every case also passes the pad audit with each pin 3 ticks late both ways.
-Recordings of `ws2812_gen` also feed the protocol learner ([LEARN](20-LEARN.md)), which
-still reads them as a pulse-width code, now from 8 MHz samples (the 320 and 640 ns marks
-blur at 6 and 7 MHz). The serial reading it weighs against that code is now 9N2 at
-3.125 Mbaud. The FPGA bench's runs of the three programs are of the earlier images.
-
-**DMX512** (`escmodels.dmx`: `DmxRx`, the receiver that judges `dmx512_tx`). The
-specification is ANSI E1.11-2024 (25 April 2024, a full revision; ESTA lists the 2008
-edition, which the model and the program cited, as superseded). Its Table 6 is a
-transmitter's output, the same as 2008's: a bit time of 3.92 to 4.08 us, a BREAK of 92 us or
-more, a MARK AFTER BREAK of 12 us or more (and under a second), marks between slots and
-before a break under a second, and break to break 1,204 us to a second. Table 7 is what a
-receiver must accept: the same bit time, a break of 88 us up to a second (the maximum is new
-in 2024), an 8 us mark after break, and break to break 1,196 us to 1.25 s. A packet carries
-at most 513 slots (the START Code and 512, clause 8.1), and a receiver that finds a stop bit
-missing discards that slot and every later one of the packet (clause 9.1, new in 2024). The
-model judged a transmitter by Table 7's minimums alone: it left Table 6's 92 and 12 us to
-each test, did not measure the bit time at all, checked neither break to break nor the slot
-count, and a stop bit sampled low dropped the slot without a report. It now holds a
-transmitter to Table 6 (`table`, with Table 7 for a receiver, with its break maximum). It
-takes the bit time from every edge inside a slot, measured from its start bit, and checks
-break to break, the marks, the slot count and the stop bits, discarding the rest of a packet
-after a framing error as 9.1 has a receiver do. Nine unit tests each break one limit (and a
-90 us break passes Table 7, as a receiver must take it, while a 1.1 s break fails Table 7
-and not Table 6), and every one is reported.
-
-**`dmx512_tx` broke Table 6 at most clocks.** Its constants were divided down. The mark
-after break, 12 us exactly, came out 11.97 us at 12.345, 24.999, 33.333 and 49.999 MHz,
-under its minimum. At 4.999 MHz the bit was 19 ticks, 3.8 us, under 3.92, and the receiver
-model read the wrong data. Now the mark after break rounds up, and the bit rounds to the
-nearest tick. Since half a tick is more than 2% of a bit below 6.25 MHz, the table gained
-two asserts that keep the bit inside 3.92 to 4.08 us: a build at a clock where no whole
-number of ticks fits (4.1 MHz) does not assemble, and one where one does (4, 5.1 or 6.2 MHz)
-does. escgen's tables did not have asserts; they do now (`asserts`, [protocols as
-data](18-PROTOCOLS-AS-DATA.md)). The image is unchanged at 5 and 25 MHz, the certificate is
-unchanged, and the program now meets every limit of Table 6 at 4.999, 5, 5.1, 12.345,
-24.999, 25, 33.333, 49.999 and 50 MHz, measured with a decoder independent of the model. The
-co-simulation case (at 5 MHz) matches on the RTL and passes the pad audit with every pin 3
-ticks late. The older table now fails the model at 33.333 MHz.
-
-**The other generated tables.** `dmx512_tx` and `ws2812_gen` were not the only escgen
-tables that divided a duration down, so every table was read for the same flaw. The
-infrared tables and `uart_tx_gen` round to the nearest tick and their sources give a nominal
-value with no window. That leaves five tables whose durations round down and whose
-specifications give a window. Each was checked at every kHz from the lowest clock it builds
-at to 50 MHz, each duration evaluated from the table's own expressions:
-
-- `midi_tx`: the MIDI 1.0 Electrical Specification Update (CA-033, 2014) replaces the
-  Hardware section of the MIDI 1.0 Detailed Specification 4.2. It still gives 31.25
-  (+/- 1%) Kbaud. The bit, divided down, made every clock that is not a multiple of
-  31.25 kHz fast, and below 3.125 MHz (a bit of 100 ticks) by more than 1%. The program
-  certified from 219 kHz. 1,351 clocks between 221 kHz and 3.062 MHz were outside the
-  window, 13.8% fast at 249 kHz.
-- `dcc_tx`: NMRA S-9.1 (16 June 2026), Table 2.1, has a transmitter send a 1 half bit of 55
-  to 61 us and a non-stretched 0 half bit of 95 to 123 us; 52 to 64 and 90 to 10,000 us are
-  what a decoder accepts. The table cited the decoder's figures. Its 1 half bit, 58 us
-  divided down, was under 55 us at 291, 292, 293 and 310 kHz (54.61 us at 293 kHz).
-- `wiegand_tx` (pulse 20 to 100 us, interval 200 us to 20 ms), `ws2801_tx` (latch of
-  500 us or more) and `ev1527_tx` met their limits at every clock they build at. The
-  EV1527 datasheet gives no tolerance; the largest error from 350 us is 7.8% at 31 kHz.
-
-Both failing tables now round to the nearest tick, and asserts keep each duration inside
-its window. `midi_tx` builds at 217 kHz (7 ticks, 31,000 baud). Its asserts refuse 576
-clocks between there and 1.484 MHz where no whole number of ticks is within 1%; the closest
-clock that builds is 1.515 MHz, exactly 1% fast. `dcc_tx` builds from 275 kHz, and no clock
-above that is refused. The images are unchanged at 25, 33 and 50 MHz and at the
-co-simulation's clocks (25 MHz for `midi_tx`, 4 MHz for `dcc_tx`). At 33.333 MHz `midi_tx`'s
-bit is 1,067 ticks where it was 1,066; both are inside 1%. New unit tests run MIDI at 217,
-1,515 and 1,516 kHz into a receiver at the nominal rate, and check that 221 kHz and
-1.484 MHz are refused. They also measure every DCC half bit from the pin at 275, 291, 310
-and 4,000 kHz against S-9.1's transmitter window rather than the decoder model's wider one.
-An assert message with a semicolon was cut short by the assembler, which reads the rest as a
-comment. escgen now refuses one.
-
-**UART** (`escmodels.uart`: `UartRx`, which judges `uart_tx`, `uart_tx_gen`, `midi_tx` and
-`combo_uart_i2c`'s transmitter, and `UartTx`, which drives `uart_rx`). No single standard
-covers a UART. The timing of start-stop characters is in ITU-T V.14 (03/93, in force with
-its 1998 corrigendum). V.14 is written for converters up to 19,200 bit/s, but its limits are
-the only published ones for start-stop timing. Section 3 has a sender's character rate
-within +1% to -2.5% of nominal (the basic range, preferred) or +2.3% to -2.5% (extended).
-Section 4 has one start unit, the data units and a stop element of at least one unit, with
-characters sent back to back or with any number of added stop elements between them. In
-7.2, a receiver behind a converter is given characters up to the overspeed limit with the
-stop element up to 12.5% short (basic) or 25% (extended), and all start and data elements
-of one nominal length. (`uart_tx_gen` cited TIA-232-F for its character format. TIA-232
-covers the electrical interface only, so it now cites V.14.)
-
-The receiver model sampled each bit at its centre and reported a missing stop bit, and
-nothing else. A sender 4% fast, with uneven elements or a short stop element, passed if
-the centre samples happened to land. It now holds the sender to V.14 (`table`, basic by
-default, or extended):
-
-- the rate, from each character's last edge before the stop element, with the edges'
-  quantisation allowed for;
-- every edge at a whole number of elements;
-- the stop element at least one element long before the next start.
-
-`quantum` widens these by the capture's sample period for a recording replayed at a finer
-tick. `UartTx` gained `stop_bits`, for the short stop elements of 7.2. Of nine unit tests,
-five each break one limit, and every one is reported: 1.2% fast against basic, 3% fast
-against extended, 3% slow, a stop 25% short, and one edge 5 ticks late. Four must pass: a
-nominal sender, 1.2% fast against extended, 2% slow, and no table. Every recording
-of a real sender passes the basic range: the STM32 at all eleven rates from 1,200 to
-921,600 baud (measured rates -1.1% to +0.7% where the capture resolves them), and the
-MTK3339 GPS module after the capture's first 31 ms. Those 31 ms, where the capture starts
-mid-character and the model has not yet found the framing, hold its only violations and its
-two framing errors.
-
-**`uart_tx` could be more than 1% fast.** Its bit was the nearest whole tick. Below 50
-ticks per bit the nearest tick can be more than 1% short: at 115,200 baud, 532 clocks
-between the escert floor (2,247 kHz) and 5.702 MHz; at 9,600, 460,800 and 921,600 baud, 41,
-2,140 and 4,282 clocks. V.14's range is uneven, 1% fast but 2.5% slow, so the bit is now the
-nearest tick unless that is more than 1% fast, and then one tick longer, the fewest ticks no
-more than 1% fast. That is inside the range from 29 ticks per bit. Below that, two asserts
-refuse a clock where no whole number of ticks fits (at 115,200 baud, 139 clocks between
-2,247 kHz and 3.144 MHz). The image is unchanged wherever the nearest tick was inside the
-range, including 25, 33 and 50 MHz at 115,200 baud. Measured from the pin with a decoder
-independent of the model, every character is inside the basic range at the floor and at
-the clocks that failed, at all four rates. Every edge is at a whole number of elements and
-every stop element is a full element. `uart_tx_gen` has the same rule and asserts, and
-regenerates unchanged at 25 MHz. Its test of a late table now drops the asserts, which
-would otherwise refuse the table before escert sees it.
-
-**`uart_rx` lost bytes inside V.14's basic range.** The audit drove it with an independent
-sender at the range's corners: 1% fast with the stop element 12.5% short, 2.5% slow, and
-nominal. Each corner was run at every gap from back to back to 5 idle bits in eighths of
-a bit, from four start phases. At its floor of 28 ticks per bit it lost bytes from an
-exact sender 1.9 to 2.9 idle bits apart (the band its header stated), lost bytes sent back
-to back by a fast sender, and lost bytes from a slow one. A higher floor did not cure it.
-At each tick count from 48 to 54, at the clock where its own bit rounds 0.49 tick long, a
-fast sender's bytes 2.4 to 2.6 idle bits apart were still lost. There were two causes:
-
-- After a byte, the program watched the line for 2.5 bits and then spent four
-  instructions (16 ticks) pushing the byte and waiting again. A start edge in those
-  ticks was seen up to 16 ticks late, and a fast sender's samples then fell off the end
-  of its bits.
-- Each sample was one rounded bit after the last, so the rounding added up: at the stop
-  bit it was up to 4.75 ticks off, enough to miss a slow sender's stop element.
-
-The program is rewritten. It checks and pushes each byte straight after its stop bit (GETI,
-JZ, PUSH) and watches the line again in the fourth slot after the stop's sample, so no gap
-between bytes is seen late. The only slots left unwatched are two at the idle wait's
-timeout, every 0.67 s. Each sample is at its own nearest tick from the start edge, (k + 1.5)
-bits, so no rounding error builds up. The stop bit is sampled an eighth of a bit early: a
-fast sender's shortened stop element ends 0.28 bits after its centre, and the next start
-edge may come at once. A slow sender's stop element starts 0.27 bits before the centre. The
-program is 40 words, 4 fewer than before.
-
-Swept the same way, with the idle wait's timeout cut to 3 bits so the longer gaps also
-cross it, the program reads every gap at the three corners from 30 ticks per bit. That
-holds at both worst clocks of each tick count run (the ideal bit 0.49 tick over and under
-the whole number): every tick count from 30 to 32 and from 65 to 79, and 40, 48, 56,
-80, 88, 96, 112, 150 and 217. The back-to-back fast corner, the closest case, was run again
-from 29 to 36 ticks with the unit tests' sender, started at 32 phases a quarter tick
-apart, with two data sets. At 29 ticks, at the clock where the bit rounds 0.49 tick long
-(3,284 kHz), one data set lost bytes at every phase. The audit's own sender had passed 29
-with the other set, even at gaps in sixteenths of a bit. From 30 every phase passed. The
-floor is now 30 ticks per bit (3,399 kHz at 115,200 baud, from 3,168). escert certifies
-the program from 20 ticks per bit, so the floor comes from V.14, not from timing.
-
-V.14's extended range (2.3% fast, the stop element 25% short) is read at every gap from 71
-ticks per bit. From 65 to 70 it fails at one worst clock of 66, 67, 69 and 70, and at every
-count run below 65 bytes sent back to back are lost. The next start edge comes 0.155 bits
-after the stop's sample and is seen a few ticks late, and that byte's short stop element has
-ended by its own sample. The header states this limit. New unit tests run the three corners
-at both worst clocks of the floor and the extended range at 71 ticks. Their negative
-controls check that bytes sent back to back are lost at 29 ticks (the assert lowered to
-build it) and at 69 in the extended range.
-
-**CAN** (`escmodels.can`: `CanBus`, the receiving node that judges `can_tx` and `can_tx_lu`;
-`CanSource`, the nodes that drive `can_rx`). The model and the programs cited ISO 11898-1,
-with no edition, for the CRC-15 polynomial only. The current standard is ISO 11898-1:2024
-(third edition, May 2024). It is sold, and the audit did not read it, so anything it changed
-is not covered here. The audit reads Bosch's CAN Specification 2.0 (September 1991), part B,
-which covers both frame formats, and for the oscillator tolerance a bit timing allows,
-Hartwich and Bassemir, "The Configuration of the CAN Bit Timing" (Bosch, 6th iCC, 1999). The
-limits:
-
-- Part B 3.2.5: after a frame, three recessive bits of intermission, in which no node may
-  start a frame. A frame pending meanwhile "is started in the first bit following
-  INTERMISSION", and a dominant bit sampled in the third bit is taken as a start of frame.
-  One in the first or second is an overload condition (3.2.4).
-- Part B 10: a bit of SYNC_SEG, PROP_SEG, PHASE_SEG1 and PHASE_SEG2, 8 to 25 time quanta,
-  sampled at the end of PHASE_SEG1. A recessive-to-dominant edge in bus idle is a hard
-  synchronisation. The others resynchronise, at most once a bit and only after a recessive
-  sample, by lengthening PHASE_SEG1 or shortening PHASE_SEG2 by the edge's phase error or
-  the jump width (1 to min(4, PHASE_SEG1)), whichever is less. Bosch fixes one bit time
-  outright, for SLIO devices: 1 + 1 + 4 + 4 quanta.
-- Part B 9: an oscillator tolerance of at most 1.58%, and "the chip of the CAN network with
-  the highest requirement for its oscillator accuracy determines the oscillator accuracy
-  which is required from all the other nodes."
-- Hartwich and Bassemir, section 4: a bit timing allows df <= min(PHASE_SEG1, PHASE_SEG2) /
-  (2 (13 bit - PHASE_SEG2)) and df <= SJW / (20 bit). The SLIO timing with a jump width of
-  4 gives the largest, 4 / 252 = 1.587%: Bosch's 1.58%.
-
-The receiver model had four faults:
-
-- It waited 11 recessive bits after every frame before it took a start of frame. Eleven is
-  for bus integration only, at start-up. A frame sent at three bits of intermission, or at
-  six, was dropped with nothing reported.
-- It sampled at the tick equal to the start of frame plus a whole number of bits, so a
-  fractional bit never matched: at 43.5 ticks a bit it read no frame at all. Every caller
-  passed a whole number, so this never showed.
-- It never resynchronised: every sample was placed from the start of frame.
-- It never measured the sender's rate.
-
-It now keeps a bit clock as part B 10 defines it, with the SLIO timing and a jump width of
-4 by default, and resynchronises by Bosch's rules. After a frame it counts three bits of
-intermission: a dominant bit in the first or second is reported, and one in the third
-starts a frame. After that the bus is idle. Eleven recessive bits are needed only before
-the first frame and after a stuff error, counted from the last dominant bit. The sender's
-rate comes from its last recessive-to-dominant edge before the ACK slot, against that
-edge's bit count. It is reported in each frame and is a violation beyond the timing's df
-(1.587% by default). A sender's rounding counts against the same budget as its crystal, so
-this is the most a perfect crystal could leave. Of the model's new unit tests, one sends two
-frames at 0 to 6 bits of intermission at 43.5 ticks a bit: both are read at 2 bits or more,
-and the sender is reported at 0 and 1. One runs a sender 1.5% fast and slow, inside the
-tolerance: both frames are read and the rate is measured within 0.05%. Its control switches
-resynchronisation off, and the frames are lost. One runs senders 2.5% off, which are
-reported. The old model, run on the same two frames, dropped the second at 3 and 6 bits.
-
-**`can_rx` needed 5 to 11 idle bits between frames.** After a reception it computed the
-frame's length from the DLC, had the line unit's CRC engine run over the frame, and only
-then re-armed, up to about 240 ticks after the reception ended (its header). Measured with a
-nominal sender, the fewest idle bits it caught every frame at were 5 at 500 kbit/s and 11 at
-1 Mbit/s at 25 MHz, and 7 at 250 kbit/s at 10 MHz. At 250 kbit/s and three bits it lost
-frames at each bit length tried from 52 to 72 ticks. The fix comes from the line unit
-itself: every bit a reception stores also goes through the CRC register, which was 0 at the
-end of the CRC field of a good frame. At the end of a reception the register therefore holds
-the CRC of the bits stored after the CRC field, and those are fixed. The CRC delimiter, ACK
-slot, ACK delimiter and end of frame are not stuffed (part B 3.2.1), but the line unit
-destuffs through them and stops at the first violation. With the ACK slot dominant the tail
-is 1011111 (the fifth end-of-frame bit is the violation). Without, it is 1 to 6 recessive
-bits. So the program re-arms first, into the other of two buffers, and then compares the
-register with a table of eight values, one per tail length. The table is indexed by the bits
-stored less the frame's length from SOF to the CRC field. At 25 MHz it reads every frame
-back to back at three bits of intermission at 125, 250, 500 and 1,000 kbit/s, from senders
-at nominal, 1% and 1.58% fast and slow, with no CRC error. At 250 kbit/s it does so from 11
-ticks a bit. At 10, one frame from the sender 1.58% fast comes out as a CRC error. An assert
-keeps the bit at 12 ticks or more, a tick of margin. It is 178 words (179 before). All CAN
-tests pass, among them the real MCP2515 recordings (125 kbit/s, 25% and 100% bus load) and
-the comparison with sigrok's decoder, and on the RTL it matches the simulator, passes the
-pad audit up to 3 ticks each way, and passes its judge, whose control still fails. New unit
-tests run 500 kbit/s and 1 Mbit/s at three bits from senders 1.58% fast and slow, and the
-floor at 12 ticks with the assert refusing 11. The old program fails both at 1 Mbit/s and at
-500 kbit/s.
-
-**`can_tx`'s bit was one rounded length.** Its bit was the nearest whole tick, the same for
-every bit, so its rate was off by the rounding. The worst was at its escert floor, 10.875
-MHz, where 43.5 ticks rounded to 44: bits 1.15% long, the sender 1.14% slow. That is most of
-the 1.58% part B 9 allows a node, and a crystal must share what is left. A second pass after
-composing now carries the bit time's fraction from bit to bit and marks each bit that
-needs one more tick, so bit k ends at the nearest tick to (k + 1) bit times from the start
-of frame. The play loop adds the tick with a constant `ADDT 1` under the mark, because
-escert cannot bound a wait read from tape. Measured from TXD at twelve clocks from 10.875 to
-50 MHz, every edge is on the nearest tick to its place (1 tick off only where the bit is
-exactly half a tick over, and ties round the other way), and the rate over a frame is
-within 0.023% of 250 kbit/s. escert certifies the program from 8.75 MHz, where it was
-10.875, with the same lead of 3. It is 190 words (157 before). A new test measures the rate
-with the bus model at five clocks, among them 10.875 MHz (43.5-tick bits) and the floor, and
-holds it within 0.05%. The old program fails it, 1.14% slow at 10.875 MHz and 0.99% at
-12.376. On the RTL, with the new model, it matches the simulator, the pad audit passes up
-to 3 ticks each way, and its judge passes with the control failing.
-
-`can_tx_lu` needed nothing. The line unit's bit period carries a fraction (1/256 tick), and
-measured from TXD at seven clocks and rates the rate is within 0.03%. After losing
-arbitration it waits 11 recessive bits before sending again. Counted from the other frame's
-ACK slot, that is the ACK delimiter, seven bits of end of frame and three of intermission,
-which ends exactly where part B 3.2.5 lets a pending frame start. It matches the simulator
-on the RTL with the new model.
-
-**LIN** (`escmodels.lin`: `LinReceiver`, which reads every frame on the bus as a responder
-sees it and judges `lin_tx` and `lin_resp`'s responses; `LinCommander`, which sends the
-headers `lin_resp` answers). The model and both programs cited LIN 2.2A as quoted by other
-sources. The current standard is ISO 17987-3:2025 (second edition, July 2025). It is sold,
-and the audit did not read it, so anything it changed is not covered here. The audit reads
-the LIN Consortium's LIN Specification Package, Revision 2.2A (31 December 2010). CAN in
-Automation's LIN page names this revision, but its link was empty, so the copy read is the
-one NXP's community site hosts. The limits:
-
-- 2.3.1.1: a break of at least 13 nominal bit times dominant, then a delimiter of at least
-  one nominal bit time. A responder takes a break from 11 of its own bit times.
-- 2.3.1.2: a responder "shall always be able to detect the break/sync field sequence, even
-  if it expects a byte field".
-- 2.3.2: the header takes at most 1.4 × 34 = 47.6 nominal bits, from the break's fall to the
-  end of the identifier's stop bit, and the response at most 1.4 × 10 (N + 1). Spaces
-  between bytes may be any length that keeps to these, and a receiver accepts the frame up
-  to the next break.
-- 6.3: the commander's bit rate within 0.5% of nominal, and a responder that does not
-  synchronise to the sync byte within 1.5%. Each is a sum that includes "inaccuracy of
-  setting the bit rate (systematic failure due to granularity of the configurable bit rate)"
-  as well as the clock's stability. LIN runs at 1 to 20 kbit/s.
-- 6.4.3: a byte is synchronised on its start edge to tBFS, at most 2/16 of a bit. Each data
-  bit is sampled between 7/16 and 10/16 − tBFS of it.
-
-The receiver model had four faults:
-
-- It ended a frame after 4 bit times of quiet, so a legal frame with a longer space was cut
-  short and reported as a bad frame.
-- It checked neither the header's nor the response's maximum.
-- It never measured a bit rate.
-- It allowed the break and the delimiter a tick short of their nominal lengths.
-
-It now reads a frame's bytes up to the next break; a byte with a dominant stop bit ends the
-frame there, and the scan goes on from its edge, which may be a break. It checks both
-maxima. It measures the commander's rate as 6.4.2 does, between the sync byte's falling
-edges 8 bits apart. It measures the response's rate from each response byte's start edge to
-its last falling edge. Each rate allows for the tick's quantisation: 0.5% for the commander,
-and `response_tol` for the response, 0.5% by default (the commander publishes) and 1.5% for
-a responder. `LinCommander` rounded its break and delimiter to the nearest tick, so they
-could be short too; it now rounds them up, and it gained a delimiter length and a space
-before the identifier. Of eight new model tests, one reads a frame with a 10-bit space
-before the identifier and 5-bit spaces in its response, inside both maxima. Six each break
-one limit, and each is reported: a header over 47.6 bits, a response over its maximum, a
-break of 12.9 bits, a delimiter of 0.95, and a commander and a publisher each 0.7% off. One
-holds a responder to its 1.5%, passing a response 1.4% fast and reporting one 1.7% fast. The
-old model ended the first of those frames early and missed both rates.
-
-**`lin_tx`'s bit was one rounded length, and its delimiter could be short.** Every bit was
-the nearest whole tick, so the rate was off by the rounding. escert certified the program
-from 279 kHz, a 14.5-tick bit at 19,200 baud. At 298 kHz its bits were 3.1% long, and at 699
-clocks between 280 and 1,872 kHz they were 0.5% or more off, all of a commander's budget
-before its crystal. At 9,600, 2,400 and 20,000 baud the band scales with the rate. The
-delimiter was one rounded bit, short of one nominal bit at 24,340 of the 49,721 clocks from
-the floor to 50 MHz, by under half a tick. The program now carries the bit's fraction in a
-register (1/32768 tick) and adds one tick when it carries, so every bit ends at the nearest
-tick to its place from the sync byte's start. The delimiter is rounded up, and two asserts
-keep the rate inside LIN's 1 to 20 kbit/s. Measured from the pin at eight clocks from 653
-kHz to 50 MHz, every edge is within half a tick of its place, every delimiter is at least
-one nominal bit and every break at least 13. The per-bit carry costs instructions, so escert
-now certifies the program from 653 kHz (34 ticks a bit), up from 279. Below 1,872 kHz the
-old program's rate was outside LIN's limit at many clocks anyway. It is 120 words (104
-before), with the same lead of 9. A new test runs it at five clocks from the floor with the
-new model and checks every edge against its place; the old program fails it on its delimiter
-at all three clocks tried.
-
-**`lin_resp` missed legal headers, and at its floor sampled the identifier late.** Three
-faults:
-
-- It waited 14 bits for the sync byte after the break and 3 bits for the identifier after
-  the sync byte. A legal header may have a 14.6-bit delimiter or a 13.6-bit space there.
-  Measured at 1.335 and 25 MHz, a header with either, or with a space of only 4.5 bits, was
-  not answered.
-- A break where it expected a byte read as a framing error. It then waited for the bus to go
-  recessive, so it missed the break and the header after it.
-- After the sync byte's stop sample it ran ten instructions, about 40 ticks, before it
-  started waiting for the identifier's start edge. At its escert floor (1.335 MHz, 70-tick
-  bits) a back-to-back start edge comes 35 ticks after that sample, so the wait began after
-  the edge. Measured over eight start phases from a nominal commander, it placed that edge
-  1.4 to 2.1/16 of a bit late and sampled up to 11.0/16. From a commander 0.5% fast it
-  placed it 3.2/16 late and sampled up to 12.8/16, against LIN's 2/16 and 10/16 − tBFS. From
-  2 MHz up the instructions fitted.
-
-The program now takes RDTIME straight after each WAITP that sees a start edge. Its byte
-routine returns at the stop bit's sample, so the caller is waiting for the next start edge
-within four slots and checks the sync byte afterwards. Both waits are 15 bits. A dominant
-stop bit with the bus still dominant 11 bits after the byte's start edge is taken as a
-break, and the program goes on to wait for its end. At the floor, from a nominal commander,
-both bytes' start edges are now placed −0.46 to +0.23/16 from the true edge, and every
-sample falls at 7.70 to 9.15/16. Every header at the limits above is answered, and so is the
-header after a break that cuts the identifier. escert's floor is unchanged at 1.335 MHz,
-with the same lead of 13. It is 196 words (185 before). Its response's bit is still the
-nearest whole tick, at most 0.72% off at the floor. That counts against a responder's 1.5%,
-which 6.3 says includes the bit rate's granularity, and leaves 0.78% for the crystal. New
-tests run the longest headers at the floor and 25 MHz, a break 0 and 2 bits after the sync
-byte, and the sample window at the floor over eight phases. The old program fails each of
-them.
-
-Every LIN test passes, among them the rated-clock checks and the sigrok `lin` decoder
-comparisons. On the RTL both programs match the simulator with the new model, pass the pad
-audit up to 3 ticks each way, and `lin_tx`'s judge passes with its control failing.
-
-**CEC** (`escmodels.cec`: `CecDevice`, a device on the bus that follows every frame,
-acknowledges its own, and sends frames as an initiator; it judges `cec` both ways). The
-model and the program cited the Linux kernel's software CEC driver (`cec-pin.c`) for their
-timing. The CEC text of HDMI 1.4b, its Supplement 1, is given to adopters or on an emailed
-request, and HDMI 2.1b, the current specification, is for adopters and relies on it. The
-audit did not read either, so anything they changed is not covered here. The audit reads the
-HDMI Specification 1.3 (22 June 2006), Supplement 1, Consumer Electronics Control. The
-limits:
-
-- 5.2.1: a start bit low 3.7 ms (3.5 to 3.9) of 4.5 ms (4.3 to 4.7).
-- 5.2.2: a data bit of 2.4 ms, the next starting 2.05 to 2.75 ms after its falling edge. A 1
-  rises 0.4 to 0.8 ms after the fall and a 0 1.3 to 1.7 ms; the safe sample is 0.85 to 1.25
-  ms. A follower acknowledging holds the ACK bit low until 1.3 to 1.7 ms.
-- 7.1: a frame is retransmitted, up to 5 times, if it is not acknowledged, if a broadcast
-  is refused, or if the initiator sees the line low while it sends a 1 outside the ACK bit.
-- 7.4: a period between falling edges under 2.05 ms (the start bit's aside) is a line
-  error. A follower notifies it by holding the line low 1.4 to 1.6 nominal bit periods
-  (3.36 to 3.84 ms), and the initiator stops.
-- 9: arbitration runs to the end of the initiator address. An initiator that sends a 1
-  there and sees a 0 has lost, and "shall stop transmitting and become a follower".
-- 9.1, Table 4: before a frame the line is inactive for a signal free time, counted from
-  the start of the previous frame's final bit: at least 7 and under 10 bit periods for the
-  present initiator's next frame, at least 5 and under 7 for a new initiator, at least 3
-  and under 5 after an unsuccessful attempt. A frame that ends in an error notification
-  has no final bit, so the model counts from the notification's end, where the line
-  becomes inactive.
-
-The model had four faults:
-
-- It checked no signal free time. Its own frames waited 5 bit periods counted from the
-  line's release, also after its own frame, where the table asks for 7.
-- It took any 1 sent and a 0 seen as lost arbitration, also after the initiator address,
-  where it is an error.
-- It neither notified a line error nor knew a notification: a 3.6 ms low read as a bad
-  bit.
-- It did not count retransmissions.
-
-It now checks every frame's free time against Table 4 from the previous frame's final bit (a
-retry only when the same initiator sends the same header after a failure; for a retry it
-checks the upper bound too, since the frame was pending throughout, while for the others it
-cannot tell when the frame became pending). It reports an initiator that sends a frame more
-than 5 times after a failure. As a follower it notifies a line error with a 3.6 ms low
-unless `notify_errors` is off, and takes a low of 3.36 to 3.84 ms as a notification. A line
-error with no notification after it, with every follower's notification off, is reported. As
-an initiator it waits 7 bit periods after its own frame and 5 otherwise, tells lost
-arbitration from an error by the bit, and retries after an error, a refusal or no
-acknowledgement at 3. Four new model tests: a new initiator 3 bit periods after a frame is
-reported and 5.5 is not; 6 retransmissions are reported and 5 are not; a device that loses
-at its second bit reports "lost", while one that meets a notification in its second block
-reports an error, retries and is acknowledged; and a short period is notified with a 3.6 ms
-low, or, with notification off, reported as notified by nobody. The old model reports none
-of these.
-
-**`cec` waited too long before a frame, missed the winner's frame, and notified no line
-error.** Measured against the model's Table 4 from a script that reads the bus on its own:
-
-- Before a frame the host loaded, the program counted the free time again from the
-  moment it was loaded. Its next frame after its own came 13.08 bit periods after the final
-  bit's start, over the table's 10, and a frame after another device's 10.7, over 7.
-- Having lost arbitration, it stopped and waited for a free bus, so it neither received
-  the frame that won nor acknowledged it. A TV's frame to the chip that beat the chip's own
-  was refused.
-- It dropped a frame with a short bit period and notified nobody.
-- After another follower's notification it waited the 5 bit periods of a new initiator
-  before retrying (the model measures 5.01 from the notification's end, where the table
-  asks under 5).
-
-The program now notes when a host word came while the bus was free, and keeps the free
-time counted so far if the frame is loaded within 1 ms: a start bit is low at least 3.5
-ms, so no frame can have passed unseen. Its next frame after its own now comes at 7.68
-bit periods, after another device's at 5.7, a retry at 3.63, all inside the table. On
-losing arbitration it carries on as a follower from that bit, with the header bits it has
-already sent as the bits received, and acknowledges the frame if it is to its own address:
-the TV's frame is now acknowledged and reported to the host. As a follower it notifies an
-early falling edge after its sample point with a 3.61 ms low, timed from the edge as seen,
-and then waits for a free bus. As an initiator, a 0 seen for a 1 after the initiator
-address, such as another follower's notification, is a failed attempt, retried at 3. The
-host's report 0x40000001 now means not acknowledged or disturbed. The bit routine was
-reshaped so that the program's own events have provably left the queue before a
-notification is queued (escert proves each event is queued after the ones before it).
-
-One gap remains: an early edge between a 1's rise and its 1.05 ms sample reads as a 0 and is
-not notified. The program waits on that sample, and a notification queued before it would
-come out of order; the frame goes on, and the header byte or the checksum the host reads is
-wrong. It is 252 words (233 before), close to the 256-word page; escert certifies it with
-the same lead of 4. New tests: the initiator's next frame at 7 to 10 bit periods, a new
-initiator at 5 to 7, the loser of arbitration receiving and acknowledging the winner, a
-notified line error after bit 5 (1.5 ms) and bit 9 (1.8 ms), and a retry after a TV's
-notification at 3 to 5. The old program fails each of them. Every CEC test passes, among
-them the rated-clock checks, the recording of a Sony TV and a Denon amplifier read block for
-block as the model reads it, and the mutant bench. On the RTL, with the new model, it
-matches the simulator, passes the pad audit up to 3 ticks each way, and its judge passes
-with the control failing.
-
-**DALI** (`escmodels.dali`: `DaliController`, the application controller that sends
-forward frames to `dali` and judges its backward frames). The model and the program cited
-Microchip's DALI pages for the format and the settling time. The current standard is IEC
-62386-101:2022 (third edition). It is sold, its free preview stops before clause 8, where
-the timing is, and no earlier edition is free, so the audit did not read the standard at
-all. It reads the second edition's tables as Renesas reproduces them, with their numbers
-and their table numbers: application note R01AN5396 (RX65N, November 2022, after edition
-2.1) for the transmitter and its settling times, and R01AN4653 (RL78/G13, September 2019,
-after edition 2.0) for the receiver. Anything the third edition changed is not covered
-here, and neither is IEC 62386-102, which defines the commands (also sold). The limits:
-
-- Single-master transmitter bit timing (R01AN5396 Table 17), which a control gear's
-  backward frame is also held to: a half bit 366.7 to 466.7 us, a double half bit 733.3 to
-  933.3 us, and a stop condition of at least 2,450 us.
-- Settling time (Table 18): a backward frame starts 5.5 to 10.5 ms after the forward frame,
-  counted from "the start of stop condition measurement", the forward frame's last edge.
-  For a frame that ends in a 1 that is its mid-bit edge, half a bit before the frame ends.
-- Receiver bit timing (R01AN4653, after edition 2.0 Tables 18 and 19): a half bit 333.3
-  to 500 us and a double half bit 666.7 to 1,000 us. Counted from the start of a logical
-  bit, 750 to 1,400 us is a bit timing violation; counted from an edge inside one, 1,200 to
-  1,400 us. A stop condition from 2,400 us. Between these are grey areas a receiver may
-  read either way.
-
-The model had three faults:
-
-- It counted the settling time from the end of the forward frame's last bit, so for a
-  frame ending in a 1 it measured 0.42 ms short. An answer 10.7 ms after 0x0191's last
-  edge passed.
-- It judged the backward frame on a grid of 0.1 Te from its first edge, which is not the
-  table's limit: the table bounds each interval, not the drift. A gear 11% slow or fast,
-  inside the table, was reported, and with its samples placed on the nominal grid the
-  byte was read wrong (0x55 as 0x2A or 0x53).
-- It could send only at a uniform rate, so the gear's receiver was never driven at the
-  table's corners.
-
-It now counts the settling time from the last edge, decodes the backward frame from its
-edges, and checks every interval against the transmitter's half and double half bit. A
-new option, `halves_us`, sets each half bit the controller sends. Twelve new model tests,
-from a stand-in gear: half bits of 370 and 463 us are decoded and pass; 360 and 470 us, and
-double half bits of 730 and 940 us, are reported; answers 10.4 and 5.6 ms after a 1's
-mid-bit edge pass, and 10.7 after it, and 10.7 and 5.4 after a 0's end, are reported. The
-old model read both legal gears' byte wrong and reported them, passed the answer 10.7 ms
-after a 1's mid-bit edge, and measured every answer after a 1 0.42 ms short.
-
-**`dali` took a frame ending in a 0 too early.** It timed the stop condition from the last
-mid-bit edge: 4.25 Te of quiet from there. For a frame ending in a 1 that is 1.77 ms of the
-line high, inside the grey area. For a frame ending in a 0 the line rises one Te later, so
-it was 1.35 ms, inside the 750 to 1,400 us violation band: a falling edge 1.36 or 1.39 ms
-after such a frame left it taken, where the receiver table makes it a bit timing violation.
-The program now finds the frame's last edge (the mid-bit edge of a final 1, the rise that
-ends a final 0) and takes the frame only after 1.9 ms high from it, the middle of the grey
-area. It answers 7.5 ms after that edge, where before it answered 7.5 ms after the end of
-the last bit (7.92 ms after the last edge of a frame ending in a 1). It follows every
-interval the receiver table allows: measured with every half bit at 333.3 us, at 500,
-alternating, and drawn at random from that range, it reads every frame and answers every
-query. Its backward frame's half bits are 416.8 us at 2.5 MHz. It is 147 words (145 before),
-and escert certifies it with the same lead of 13. New tests drive the script's frames at the
-four receiver corners and send a falling edge 1.2, 1.38 and 2.45 ms after frames ending in a
-0 and a 1. The old program fails the 1.38 ms case after a 0; it already met the corners, so
-those tests add coverage, not a fault found. Every DALI test passes, among them the
-rated-clock checks, the Rako controller recording, the learner's DALI frames and the mutant
-bench. On the RTL, with the new model, it matches the simulator, passes the pad audit up to
-3 ticks each way, and its judge passes with the control failing.
-
-**PS/2** (`escmodels.ps2`: `Ps2Host`, the host that judges `ps2_device`). The model cited
-"IBM PS/2 technical reference" with no edition, and Adam Chapweske's PS/2 notes for the
-50 us of idle before a frame and the limits on each DATA change. PS/2 never had a standard
-beyond IBM's own references, so the audit reads their last editions, the ones `ps2_host`
-and its keyboard model were written from in the held-out round: the Personal System/2
-Hardware Interface Technical Reference, Common Interfaces (84F9735, October 1990, whose
-Keyboard/Auxiliary Device Controller pages are dated September 1991), System Receiving Data
-and Figure 8, and Keyboards (101- and 102-Key) (October 1990), Data Output and Data Input.
-The limits:
-
-- Figure 8, device to host: T1, a DATA change to the CLK fall that samples it, 5 to 25 us,
-  drawn for the start bit as for every other; T2, a CLK rise to the next DATA change, 5 us
-  to T4 - 5; T3 and T4, CLK low and high, 30 to 50 us each. T5: the host may inhibit up to
-  50 us after clock 11, drawn from its rising edge, and still stop the next byte, so a
-  device begins a frame only after 50 us of CLK high.
-- System Receiving Data, steps 3 and 4: while it sends, the device looks at CLK "at
-  intervals not exceeding 100 microseconds"; the host "can terminate transmission anytime
-  during the first 10 clock cycles"; a final check comes at least 5 us after the 10th
-  clock. Data Output calls the host's pull line contention: before the leading edge of the
-  10th clock the keyboard lets both lines go, after it the keyboard completes the byte. It
-  sends only when CLK and DATA are both high: DATA low with CLK high is the host's request
-  to send.
-
-The model checked Figure 8's numbers, with Chapweske as their source. It held the first
-frame's start bit to T1's 5 us minimum but not its 25 us maximum (every later frame was
-held to both), and it could never stop a byte or ask to send, so the device's duties while
-it sends were not tested. It now cites IBM for every limit (the 50 us is T5), checks the
-first start bit as it checks the rest, and has two new host actions. `terminate` pulls CLK
-low 10 us after a chosen clock of a chosen byte (0, the start bit's DATA fall, to 9) for
-250 us; the device must change DATA no later than 100 us into the pull, have let both lines
-go when the host lets CLK go, and send the byte again from the start. `rts` holds CLK low
-100 us, pulls DATA low, lets CLK go and gives up after a set time, during which the device
-must not pull CLK low. Five new model tests, on a waveform written for them, give the start
-bit's T1 20 and 25 us (pass), 30 us in the first and in the second frame, and 4 us
-(reported); the old model passed the first frame's 30 us.
-
-**`ps2_device` did not listen while it sent.** It queued each frame's events ahead and
-never read CLK, so it clocked straight through a host's termination: its DATA changed under
-the host's pull for the rest of the frame, the cut byte came out garbled or not at all
-(0xF0 as 0x3F, 0x1F, 0x8F, 0xC7, 0xE3, 0x71 or 0x38, or dropped), and nothing sent it
-again. It began a byte after 50 us of CLK high whatever DATA was, so it also clocked its
-byte over a host's request to send. It now reads CLK 5 us after each of the first ten
-clocks rises, every 80 us, the tenth being IBM's final check. If the host holds CLK low it
-lets both lines go and sends the byte again from the start once the bus is idle; after the
-tenth clock it completes the byte. It begins a byte only if DATA is high at the end of the
-50 us, and since it takes no commands it waits until the host gives up. Not done: taking a
-host's commands, and with them the Resend a host could send instead of waiting for the
-byte to come again. Its timing is unchanged: DATA 20 us before each fall, CLK 40 us low and
-40 us high, DATA changed 20 us after each rise. It is 65 words (46 before) and escert
-certifies it with the same lead of 4 (`combo_two_banks`'s PS/2 context goes from 5 to 4).
-Ten new tests cut the second of three bytes after clocks 0 to 9, and two make a request to
-send that the host abandons after 1 and 3 ms; each also runs the program with the new check
-deleted, which loses or garbles the byte, or clocks under the request. Every PS/2 test
-passes, among them the PC that inhibits after every frame. On the RTL, `ps2_device` and
-`combo_two_banks` match the simulator, pass the pad audit up to 3 ticks each way and pass
-their judges with the controls failing; a termination after clock 4 and a 1 ms request
-to send, run on the RTL as an extra case, match too.
-
-**PS/2 keyboard** (`escmodels.ps2kbd`: `Ps2Keyboard`, the keyboard that judges
-`ps2_host`). The model was written in the held-out round from the same two IBM references,
-with each rule cited by section, so the audit checked every number it uses against the
-text: Figure 8 for its own clock (T1 5 to 25 us, T2 5 us to T4 - 5, T3 and T4 30 to 50 us),
-Figure 9 for the host's bytes (T7 and T8 30 to 50 us, T9 5 to 25 us), System Sending Data
-step 5 (the host's DATA stable within 1 us of the rising edge), and from the keyboard's
-reference a request to send of more than 60 us, a look for one every 10 ms or less, an
-answer within 20 ms, line contention before the 10th clock's leading edge, the Reset's ACK
-accepted after 500 us of both lines high, the BAT's 300 to 500 ms after it, and Read ID's
-second byte within 500 us of the first. All of them agree, and the code checks what its
-text says, so the model is unchanged. Its tests, though, ran the keyboard only with a
-100 us poll and a 1 ms answer. Three new tests take both to the limit, a request looked for
-every 10 ms and each answer 20 ms late, at the shortest, longest and random clock, at the
-lowest clock its source supports, 4 MHz: `ps2_host` gets every answer and both scan codes
-with nothing broken, so these add coverage, not a fault found. A new control waits only
-5 ms for the keyboard's first clock and reports the send as never started.
-
-**SWD** (`escmodels.swd`: `SwdTarget`, the SW-DP that judges `swd_idcode`). The model and
-the program cite Arm's Debug Interface Architecture Specification ADIv5.0 to ADIv5.2, IHI
-0031G, section by section. Issue G (25 February 2022) is the last issue for ADIv5, and the
-audit read it. ADIv6 (IHI 0074) is a later architecture with its own debug port, DPv3;
-neither the model nor the program claims it. ADIv5 has almost no timing: the target
-samples SWDIO on SWCLK's rising edge and changes it on the rising edge (B4.3.1), a
-turnaround is a cycle in which neither side drives (B4.1.3), a line reset is at least 50
-cycles high and then at least two idle cycles (B4.3.3), and after a transaction the host
-starts the next, keeps clocking idle cycles, or clocks at least 8 idle cycles before it
-stops SWCLK (B4.1.1). It sets no clock rate and no setup or hold time; those are each
-device's own. Every sequence the model and the program use matches the text: the
-JTAG-to-SWD select 0xE79E and the SWD-to-dormant select 0xE3BC, LSB first; the 128-bit
-selection alert 0x19BC0EA2 E3DDAFE9 86852D95 6209F392, LSB first; four low cycles; the SW-DP
-activation code 0b0101_1000, MSB first; and in the reset state, only a DPIDR read, a select
-sequence or a TARGETSEL write. So do the ACK tables, the posted AP reads and the multi-drop
-selection. One rule had no check: the 8 idle cycles. The model now counts the idle cycles
-after each transaction and reports a host that stops clocking with fewer. `swd_idcode`
-already ends every transaction, read, write, WAIT or FAULT, with a turnaround and 8 idle
-cycles. A new test passes with them and fails with the tail cut to 2. Of the four OpenOCD
-captures, the FTDI adapter's end with 8 idle cycles after the last transaction; the
-ST-Link's stop within half a microsecond of the last turnaround, so they cannot show it.
-
-Two limits stay as they were. A turnaround's level is undefined on a real wire, and the
-target's 100K pull-up (B4.3.2) takes many clock periods to bring a released low line back.
-The simulated pull-up is immediate, so the model's report of a low turnaround means
-someone drove it there, which is what it is for. The program rests SWCLK high between the
-segments of a packet, for 48 to 143 ticks instead of H. ADIv5 lets the clock stop only
-"when the debug port is idle", but it sets no clock rate, and a target acts only on rising
-edges, so a long high phase is a slow cycle, not a stopped clock. Bit-banged probes do the
-same, and the real RP2040 on the FPGA bench answered it. On the RTL `swd_idcode` matches the
-simulator with the new model, passes the pad audit up to 3 ticks each way, and its judge
-passes with the control failing.
-
-**Modbus** (`escmodels.modbus`: `ModbusClient`, the client that judges `modbus_rtu` and
-`modbus_full`). The model and both programs cite Modbus over Serial Line V1.02 and the
-Modbus Application Protocol V1.1b3. Both are the current editions on modbus.org (V1.02 is
-dated 20 December 2006), and the audit read both from there. The timing is in section
-2.5.1.1:
-
-- Frames are separated by at least 3.5 character times of silence, t3.5.
-- A frame is "a continuous stream of characters". More than 1.5 character times, t1.5,
-  between two characters make it incomplete, to be discarded.
-- "These two timers must be strictly respected" at 19200 baud and below. Above 19200 the
-  fixed values "should be used": 750 us for t1.5 and 1.75 ms for t3.5.
-- The state diagram (Figure 14) lets a device emit only from the idle state, which it
-  reaches when t3.5 has expired.
-
-The programs kept t3.5, with the fixed value above 19200 baud, but said in their headers
-that the 1.5-character limit was not enforced. A frame with 2 character times of silence
-inside it was taken and answered, and a test asserted that it should be. That is a
-violation at the default 19200 baud. The model sent requests 4 character times apart at any
-rate, 0.38 ms at 115200 baud, under the 1.75 ms the specification recommends there. It
-checked nothing about the timing of the server's replies.
-
-**`modbus_rtu` and `modbus_full` took incomplete frames.** After each character they now
-wait t1.5 for the next (from the stop bit's centre, 1.5 characters or 750 us above 19200
-baud); a character that comes later but inside t3.5 marks the frame incomplete. They keep
-receiving it to its end, 3.5 characters of silence, and drop it, as the state diagram does.
-The silence before the first frame goes through the same path, so whatever arrives before
-it is received and dropped too. `modbus_rtu` fills its 256-word page, so the change is paid
-for. The startup block goes, and the exception path no longer reloads a register that is
-already 0 on every way into it, the Read Holding Registers check now coming before that
-register moves. It stays at 256 words; `modbus_full` grows from 419 to 420. Both keep
-escert's lead of 9.
-
-The model now:
-
-- checks that each reply begins at least t3.5 after the request's last stop bit and that
-  no two of its characters are more than t1.5 apart (the fixed values above 19200 baud,
-  given the tick by a new `tick_ns`);
-- waits 2 ms between its own requests above 19200 baud.
-
-On the simulator the programs drop a request with 18 bit times of silence inside it at
-19200 baud and keep one with 16, against t1.5's 16.5. At 115200 baud they drop one with 92
-and keep one with 80, against 86.4. The old programs answered all four frames over the
-limit. Two controls check the model's new reply checks: the program with its frame end cut
-to t1.5, which answers too early, and with 19 bit times between the characters of its
-reply. The model reports both. In the test suite the gap test now has 1, 2 and 4 character
-times of silence at 19200 baud (the 2 dropped, as the 4 always were), and a new test has 2
-and 12 at 115200. Every Modbus test passes, among them the PC polling an IO module, whose
-requests the program still answers byte for byte as the module did. On the RTL the program
-matches the simulator, passes the pad audit up to 3 ticks each way and its judge, and a
-request with 22 bit times inside it, run as an extra case, is dropped there too.
-
-**Low-speed USB** (`escmodels.usb`, the host that judges `usb_hid`). The model cited USB
-2.0 without an edition. The audit uses revision 2.0 of 27 April 2000, from the USB-IF
-package of 3 June 2025, with its errata and the Connect Timing ECN. Sections 7.1.11 and
-7.1.13, Table 7-10 and Figures 7-49 to 7-51 give the wire limits. A low-speed function
-transmits at 1.5 Mb/s ±1.5%, while the host's rate is within ±500 ppm. The source's EOP
-drives SE0 for 1.25 to 1.50 us and then J for one bit time (Table 7-2). At the receiver,
-SE0 can be as short as 670 ns. The delay from SE0-to-J to the next J-to-K is at least two
-bit times, with a 6.5-bit maximum for replies measured at the device's detachable-cable
-connector (7.1.18.1). The host waits 18 bit times from SE0-to-J before starting another
-transaction if the device is silent (7.1.19.1).
-
-The host model allowed an extra tick on each side of the source's SE0 window and could
-read a pulled-up J as a driven one. It rounded run lengths to bits without checking
-whether one legal bit period and the source's jitter limits explained the edges. Its
-nominal two-bit gap between consecutive host packets included a further bit of J, and its
-reply timeout counted from the end of that J. The model now checks the differential
-intervals, the final transition into SE0, SE0 width and the driven J before release. It
-also checks the source's full SYNC, final stuffing, PID, packet length and data CRC, and
-measures its own gap and timeout from SE0-to-J. The transaction helpers discard malformed
-replies and keep them in the capture for diagnosis. A malformed request without a final J
-gets a fresh listen window so any unexpected reply can still be caught. These are digital
-pin checks. Crossover voltages, rise and fall times, impedance, suspend and resume, and
-electrical testing on a compliance fixture are outside the audit.
-
-**The keyboard used to answer an overlong token or one whose SE0 ended in K.** A long
-ACK could also advance the data toggle, and a good data CRC could hide a bad PID. The
-firmware now checks for J, the receive cause and packet length, and the data PID. Tokens
-and ACKs may end with one repeated bit before EOP (dribble, 7.1.9.1). For DATA the
-firmware checks the CRC residue for the received length, including the residue produced
-by one repeated bit. This check also admits a bad CRC if an extra transition leaves the
-same residue. The receiver gives the firmware a packet end tick and status, so the J
-check samples the pins after that tick. The firmware keeps the same
-72-tick deadline from the recorded end (75 between the pins) by taking its partner's
-scheduling slot. It uses 249 of 256 instruction words, up from 187, and keeps its
-certificate. A standalone SE0 of 60 ticks or less stays below reset detection. At 61
-ticks it resets, the first whole tick above the 2.5 us threshold. A keep-alive is an EOP
-(11.8.4.1), so it leaves the device's address and data toggle alone.
-
-The simulator transfers a descriptor at the minimum inter-packet delay with the host at
-both rate limits and nominal, with 17-, 30-, 32- and 36-tick SE0. At the device pins it
-measures bit intervals in multiples of 16 ticks, SE0 for 32 and driven J for 16. Tests
-stretch the last data bit, send overlong tokens and handshakes, use a bad PID with a good
-CRC, and cross the reset threshold. Synthetic device waveforms exercise the source limits,
-including the first tick outside each end of the SE0 and turnaround windows. A 17-tick
-transmitter and a bad reply PID both passed the old model's waveform checks and are
-reported now.
-The keyboard matches the simulator on the RTL in the enumeration case and in a separate
-case with a 17-tick EOP and malformed tokens and ACKs. It passes the pad audit up to three
-ticks each way and passes sigrok with its failing control.
-
-**10BASE-T** (`escmodels.eth`: `EthSource` drives `eth_rx`, and `EthTxMonitor` now judges
-`eth_tx` and `udp_tx`). The code cited IEEE 802.3 without an edition. The audit reads
-IEEE Std 802.3-2012, Section One. The current 802.3-2022 edition is listed through the IEEE
-GET program. The download returned a browser challenge, so the limits here come from the
-2012 edition. The published 2022 errata were also checked.
-
-The signaling rate in 7.3.2 is 10 Mb/s ±100 ppm. Table 4-2 gives the minimum 64-byte MAC
-frame with FCS and 96-bit interpacket gap. Clause 14.2.1.1 calls for 8 to 24 ms of silence
-before a normal link pulse. The transmitters use a 100 ns pulse. They follow the last bit
-with 300 ns of positive TP_IDL from its boundary, which gives 300 ns from the last rising
-edge for a final 0 and 350 ns for a final 1. The voltage templates for both signals are
-Figures 14-11 and 14-13. The digital judge verifies the programmed pulse width and the
-polarity and hold at TP_IDL. The templates require an analogue measurement under load.
-
-The earlier transmit cases decoded the Manchester data at two points per bit and compared
-the frame and FCS. The new judge checks both cells throughout each bit, preamble and SFD,
-frame length and FCS, the positive idle tail, the gap from the last FCS bit to the next
-frame, and the silence between bursts. Controls exercise the exact gap and link-silence
-limits, a short or missing pulse, short and long tails, a runt, a bad SFD or FCS, and
-a burst still active at the end of the capture.
-
-**Both transmitters could stop maintaining the link while waiting for the host.** A
-26 ms pause after the length word left the old programs silent until the host resumed.
-The new programs keep their link-pulse counter running while the input mailbox is empty or
-the status mailbox is full. Both wait for the line job to finish and leave a full MAC gap
-before starting the next frame. `eth_tx` refuses lengths below 60 bytes before writing
-the tape, so a host sending a short payload supplies its own padding. The previous image
-sent a 14-byte body and FCS. At 40 MHz the pulse is four ticks wide, and the new images
-produce an extra pulse about 16 ms into the stalled transfer. Both certify with a minimum
-lead of 13 ticks for frame transmission and 48 for a link pulse, with all sends on time.
-
-On receive, the 50 MHz both-edge sampler receives consecutive 64-byte frames at the
-96-bit gap with up to seven initial preamble bits missing in the test. The 896-byte tape
-buffer is drained before the receiver rearms. At that gap the second frame fails the FCS
-check in the 304- and 884-byte trials. Clause 14.3.1.3.1 includes ±13.5 ns input crossing
-jitter in its electrical receiver test. In the ideal comparator model the three test frames
-pass with every edge moved by up to 10 ns and fail at 13.5 ns across the four seeds. The
-simple fixed mask between accepted edges has a limited timing window. The receive image
-is rated at 40 or 50 MHz and checks its FCS on buffered captures. Line-rate capture at all
-frame sizes, the analogue templates and link integrity negotiation are outside that claim.
-
-All three firmware cases match the RTL and pass with three ticks of pad delay each way.
-In the additional RTL cases the link-pulse timer is shortened so the host pause fits in
-7,000 cycles. Each transmitter sends a pulse during the pause and delivers the frame when
-the data arrives. The simulator runs the full 26 ms pause at 40 MHz. Sigrok and `tshark`
-read both transmitters' frames and reject their controls.
-
-**USB Power Delivery** (`escmodels.usbpd`, the model that judges `usbpd_tx`). The
-model cited USB PD 3.x, and the earlier timing check used Release 3.0 Version 1.1. The
-audit reads USB-IF Release 3.3 Version 1.0, dated 16 October 2026, and checks the same
-limits in the bundled Release 3.2 Version 1.2. Sections 5.3.1.1 and 5.3.4 give the frame
-and BMC waveform. The rate is 270–330 kbit/s (Table 5.9). Section 5.3.4.8 measures it
-over 32 bits and limits drift to below 0.25% relative to the last 32 preamble bits.
-The driver starts within 1 us of the first preamble bit. The final bit has a trailing
-edge. If that edge rises, the line stays high for one bit before falling. The minimum
-low hold is 1 us, release is within 23 us of the trailing edge, and the next preamble
-starts at least 25 us after that edge (Figures 5.7–5.11 and Table 5.10).
-
-The old judge accepted a high opening bit and flagged a correct low opening as a short
-preamble when the idle level hid its first edge. It used a single mean rate per message
-and could infer a final zero even when no trailing edge arrived. The transmitter judge
-now checks the preamble, the rate and drift, the midpoint crossings on ideal pins, the
-final edge and both release sequences. It measures the gap from that edge to the next
-preamble. The board supplies output enable along with the CC level, so the judge can tell
-when the chip drives low and when it releases. The separate capture decoder still
-recovers messages from logic-analyser traces with a missing first edge or threshold skew.
-
-**The transmitter drove the first preamble bit high and could omit the last edge.** The
-first preamble bit now stays low. The firmware toggles the line at the end of EOP and
-holds it high for one bit if the edge rises. It then holds low for at least 1 us and
-releases. A timed wait enforces the inter-frame gap even when the host queues messages.
-The program still emits SOP packets with host-supplied headers and data and computes
-their CRC-32. The audit covers digital CC signalling. The analogue masks, termination,
-receive PHY, GoodCRC response timing and power negotiation are outside that scope.
-
-An independent pin script runs zero-, one- and seven-object packets at 20, 25, 33.333
-and 50 MHz. All 12 waveforms now pass, against none from the old image. At the four
-clocks, the low hold measures 1.02–1.05 us and the shortest measured gap is 137 us. The
-model controls bracket the rate, drift, midpoint, enable, release and gap limits. Four
-firmware controls exercise inverted polarity, a forced-low ending, a short high tail and
-a short low hold. The 192-word image is CHECKED with lead 9 at 25 MHz. Both EOP polarities
-match on the RTL. The program passes the pad audit with three ticks each way. Sigrok
-decodes the transmitted packets and detects the flipped pulse in its control.
-
-**MIL-STD-1553B** (`escmodels.mil1553`, the controller and transceiver model that judges
-`mil1553_rt`). The held-out program cited Revision B of 21 September 1978. The audit
-reads that revision with Notices 1, 2 and 4. DLA lists Revision C of 28 February 2018 as
-active. Its corresponding clauses give the same timing limits used here.
-
-A word has a three-bit sync, 16 bits and odd parity at 1 Mbit/s (4.3.3.2–5). The bit
-rate allowance is 1000 ppm. The transmitted zero-crossing interval can deviate by up
-to 25 ns (4.5.2.1.1.2). The receiver test allows that interval to deviate from ideal
-by up to 150 ns (4.5.2.1.2.1). In Figure 8 the 4 us minimum intermessage gap and the
-4–12 us reply window run from the preceding word's parity midpoint to the next sync
-midpoint (4.3.3.7–8). With ideal edges, a 4 us gap leaves 2 us of bus idle. The
-controller must wait at least 14 us before declaring no response (4.3.3.9).
-
-The model now measures that gap on request, including a prior reply when there is one.
-It checks the status address and reserved bits and distinguishes the controller's
-configurable time-out from the terminal's 12 us deadline. Its existing waveform checks
-cover Manchester coding, parity, contiguous output, unasked transmissions and the
-800 us maximum burst. Controls straddle the 4 us and 12 us reply bounds, the controller
-gap and the crossing tolerance, and check status words with an incorrect address or
-reserved bit set.
-
-**The terminal accepted an overlong command sync and missed commands at the minimum
-gap after a silent receive.** The idle-bus sync hunt now limits the positive half of
-the sync. The firmware checks for the next word earlier and prepares the host notice
-while data is arriving. It publishes the notice after validation and rearms promptly
-after a broadcast or a receive deliberately aborted before its first data word. The
-old image accepted a sync with 500 ns added to its first half and missed the tested
-4 us successors. The new image rejects that sync and receives both successors at all
-six supported clocks in all four scheduler phases. It uses 487 words. The 50 MHz
-image is CHECKED with lead 14 and measures lead 16 on RTL. The RTL case includes both
-minimum-gap paths, and the model passes with three ticks of pad delay each way.
-
-The input sampler still times a word from one sync. In 32-word tests with a
-+1000 ppm controller, all four seeds passed at 90 ns crossing distortion and all
-four failed at 150 ns, at both 40 and 50 MHz. At 40 MHz both images accepted a
-0.5 us interword gap in a nominal one-word receive. Addressed synchronize and reset
-commands without data return status only. The audit covers the digital transceiver
-pins of one bus. Analogue waveform qualification, redundant buses and the standard's
-hardware fail-safe are outside that scope.
-
-**SD card in SPI mode** (`escmodels.sdcard`, the SDHC model that judges `sd_spi`). The
-model cited the Physical Layer Simplified Specification without an edition. The audit
-reads SD Association Part 1 v9.10 of 1 December 2023 and checks the earlier v3.01.
-The public revisions omit the detailed SPI timing table. SanDisk's SD Card Product
-Manual rev. 2.2, section 5.23.1 and Table 5-5, defines Ncr as up to eight byte times
-between the command and the response. The response itself can occupy the ninth byte.
-
-Part 1 section 6.4.1 requires 74 start-up clocks with CS and MOSI high before CMD0.
-Identification uses a ceiling of 400 kHz (4.3 and 4.4). In SPI mode, CMD8 verifies
-voltage and the check pattern, the first ACMD41 supplies HCS, and CMD58 reports CCS
-after readiness (7.2.1). CMD0 for SPI entry and CMD8 require valid CRC7. CMD59 controls
-CRC verification in SPI mode, and 7.2.2 recommends enabling it before ACMD41.
-Section 4.2.3.1 gives a one-second initialization budget for SD mode, which the firmware
-now uses for SPI polling as well. Section 4.6.2.1 gives a minimum host read timeout of
-100 ms for SDHC and SDXC.
-
-The old model started accepting commands without counting the initial clocks, applied
-command CRC checking even while SPI CRC was disabled, and lifted the 400 kHz limit when
-it queued the ready reply. The new check waits until the host clocks the last bit of
-that reply. The model follows CMD59, samples HCS with the first ACMD41, and discards a
-partial command or pending single-block data when CS goes high. Controls bracket 74
-clocks and 400 kHz and exercise CRC mode changes, HCS and deselection.
-
-**The host missed the latest R1 and could give up on a card that was still within its
-initialization or read timing.** The firmware now allows eight fill bytes before R1,
-enables CRC with CMD59 and derives the two polling budgets from the minimum time each
-transfer takes. By default the first-to-last ACMD41 attempts span more than one second
-at the fastest possible cadence. The read-token poll lasts at least 100 ms. The old
-image failed with eight fill bytes, timed out on a token that the new image reads at
-81.5 ms, and stopped initialization after 795 ms in the slow-card test. The new image
-reads readiness after 971 ms. It is 254 words with certified lead 21 at 25 MHz.
-
-The RTL case exercises the eight-fill-byte response and a single-block read and the
-pad audit passes with three ticks each way. Sigrok checks the command transcript and
-all 512 payload bytes. The flipped-pulse control fails. The demonstration covers
-digital, read-only SPI on a CMD8-capable card. Card write responses, write-busy release,
-analogue power-up and legacy initialization are outside this scope.
-
-**STM8 SWIM** (`escmodels.swim`, the target that judges `swim_host`). The model cited
-ST's UM0470 revision 4. The audit reads that edition (August 2016), which ST still
-lists for the STM8 family.
-
-Section 3.2 and Figure 5 give an initial 16 us low and eight high-low periods. The
-first four are 1 ms and the last four are 500 us. The target sends 128 SWIM clocks
-low, nominally 16 us at 8 MHz, and the host leaves at least 300 ns high before its
-first command. Low-speed bits take 22 clocks (3.3.2). A one is low for two clocks
-and a zero is low for 20. The receiver distinguishes eight low samples from nine.
-Following the header and parity (3.4), a zero ACK slot is a NACK. The target repeats
-a read byte when the host NACKs it (3.5.2). Table 3 allows zero interframe time and
-lists electrical timing at its stated 10 MHz HSI condition. The 8 MHz digital
-checks use the cycles in 3.3.2. The table leaves its generic electrical formulas open.
-
-The old target model checked three periods within each frequency group and could
-miss a malformed transition. It checked low widths and classified bits without
-checking their spacing. The model now checks all eight high-low pairs, the spacing
-within a frame to one tick, and the 300 ns guard after sync. Its entry detector uses
-a 20% window around each half-period as a model setting. The target can start its
-ACK or next packet on the next bit boundary. Synthetic controls check the first
-fast half, 280 and 300 ns of post-sync idle, and early and nominal bit starts.
-
-**The host used the slow half-period at the change to 2 kHz and accepted malformed
-synchronization pulses.** It now uses the fast half for both parts of the first fast
-period. At 33.333 MHz it rounds the initial low up from 15.990 to 16.020 us. It checks
-the sync width against a host window of 12–20 us around the nominal 16 us and
-reports failure before the first command on the 2 us and 30 us controls. The old
-firmware read successfully with either pulse. At 33 MHz the original receive setup
-missed the first data header when the target started immediately after its ACK.
-Preparing the buffer earlier and removing the extra wait after sampling the ACK
-allow that handoff. The 220-word program remains CHECKED with lead 9.
-
-Pin traces cover the immediate handoff at 33, 33.333, 40 and 50 MHz, with the target
-reply shifted by up to three host ticks. RTL lockstep covers the 50 MHz session, the
-33 MHz handoff and the short-sync rejection. The standard case passes with three
-ticks of pad delay each way. Sigrok identifies the entry sequence and decodes the
-control-register write and all four read bytes. Its flipped-pulse control fails.
-
-The scope is a low-speed session with an already calibrated, nominal 8 MHz target.
-The host uses the synchronization pulse as a check before sending fixed-rate bits.
-NRST wiring, clock calibration, high-speed switching and analogue rise and fall
-times are outside this test. WOTF sets the control register for the demonstration,
-which then reads up to eight bytes per request.
-
-**BiSS C** (`escmodels.biss`, the point-to-point slave that judges `biss_c`). The
-held-out round used the BiSS C Protocol Description rev. D2 and AN3 rev. E3. The audit
-reads the editions linked by the BiSS Association and checks the CRC examples in AN21
-rev. A1. The default 6-bit CRC is the inverted result of polynomial 0x43 with seed zero,
-over the data bits only, most significant first.
-
-Table 10 gives a clock range of 80 kHz to 10 MHz, subject to the slave's own minimum
-period. Both MAI phases are at least 40% of that minimum. Static timeout is 12.5–40 us.
-The adaptive base runs from the first falling edge to the second rising edge, with up to
-three slave sampling ticks added. The ACK falling edge can trail the second MA rise by
-40 us. LAT to STR, including up to eight additional start-delay clocks, is at most 40 us.
-The master leaves 40 us idle at power-up and after an error. Figure 22 shows INIT with
-two clock pulses and a timeout before process traffic.
-
-The old model enforced the global period range and the per-slave phase widths. It could
-still accept a clock faster than the selected slave's minimum period, and it allowed
-40 us of processing plus eight more clocks. It now checks the slave's full period and
-the combined LAT-to-STR budget. The tests bracket both limits and use both ends of the
-adaptive timeout allowance. The model keeps separate records for INIT and process data.
-
-**The host skipped INIT, rounded a requested 80 kHz below the permitted floor and could
-restart less than 40 us after an invalid stop bit.** It now sends two INIT clocks after
-the power-up break and lets their response time out. An 80 kHz request at 25 MHz now
-produces a 12.480 us period. The old image produced 12.560 us. A missing stop with a
-correct CRC now holds MA high for the recovery break. The measured gap grew from 31.24
-to 72.92 us at 50 MHz with a queued request. The master checks for SL high before
-starting a frame and reports a timeout while leaving MA high if the line stays low.
-
-The 138-word image is CHECKED with lead 15 and measures 16 in RTL. The standard case and
-missing-stop recovery match in lockstep. The standard case passes three ticks of pad
-delay each way. The held-out bench judge still checks missing ACK through the simulated
-Pico. The audit exercises stable line delays from the model's zero-delay setting to
-40 us, with 1–31 data bits and both timeout types.
-
-The master compensates whole clocks of line delay. Its fixed sampling phase limits the
-fractional delay and jitter it can tolerate. At 250 kHz, delaying rising data edges by
-1 us with nominal line delays of 3.6 or 3.8 us corrupts the sampled payload. The CRC
-flags both measured errors. The 1 us shift is within Table 10's ±25% jitter limit. The
-host sets the request rate for the selected sensor. Register access, multi-slave chains,
-BiSS Safety and the analogue RS-422 link are outside this scope.
-
-**JTAG** (`escmodels.jtag`, the TAP that judges `jtag_idcode` and the JTAG part of
-`combo_two_banks`). The model cited IEEE 1149.1 without an edition. IEEE lists the
-published 2013 edition as inactive-reserved, with purchase or subscription access.
-This audit uses TI's SSYA002D primer and LM3S2678 datasheet, and AMD's UG570 TAP state
-descriptions. The IEEE text is an access gap.
-
-TI's Figure 3-3 gives the 16-state TAP and five TMS-high rising edges for reset.
-TMS and TDI are sampled on rising TCK. UG570 describes capture and shift on rising
-TCK and instruction update on falling TCK. TDO drives the selected scan register
-on falling TCK while shifting. TI LM3S2678 Table 20-12 supplies a device example.
-It sets a 100 ns minimum TCK period, TMS setup and hold of 20 ns each, TDI setup and
-hold of 25 ns each, and up to 35 ns from falling TCK to valid TDO.
-
-The old model loaded the capture register as it entered Capture-IR or Capture-DR,
-and latched the instruction on the rising edge entering Update-IR. The model now
-captures and updates on the documented edges. During shifts it drives a high bit
-from the TAP itself. It releases TDO on the falling edge after leaving Shift-IR or
-Shift-DR. Synthetic TAP tests check capture, shift, release, update and a BYPASS scan.
-
-**The assembler allowed half-periods at which the scan could fault.** A 13-tick
-half-period assembled and faulted. The seven instructions per shift need at least
-28 ticks per TCK cycle. The assembler now enforces the 14-tick half-period, and the
-firmware changes TMS with falling TCK during the scan. It sets up TMS during idle-low
-TCK at the start of each request. At 625 kHz TCK and 25 MHz core clock the measured
-setup and hold are both 800 ns. The pin checks exercise a 35 ns target TDO delay
-rounded up to the model tick, and the firmware resets from all 16 initial states.
-
-The 53-word image is CHECKED with lead 3. It matches RTL alone and beside the other
-protocols in `combo_two_banks`. Both cases tolerate three ticks of delay each way.
-The two-bank pin test and the JTAG playground pass. Sigrok decodes both IDCODE
-reads and rejects the flipped-clock control. This is a digital, single-TAP IDCODE
-demonstration. The public timing table is for one device. Boundary scan, multi-TAP
-chains and analogue rise and fall times are outside the audit.
-
-**DCF77** (`escmodels.dcf77`, the receiver that judges `dcf77_tx`). PTB's time-code
-description and Figure 5 of its 2009 special issue give the ordinary-minute format.
-A mark starts each second, lasts 100 ms for a zero or 200 ms for a one, and is
-omitted in second 59. The BCD time and date apply to the following minute. Bits 0
-and 20 are fixed, exactly one of the CET/CEST bits is set, and the minute, hour and
-date groups each have even parity.
-
-The old digital judge accepted 120 and 220 ms marks and seconds 1005 ms apart. It
-also accepted parity-valid frames with an invalid BCD digit or both time-zone bits
-set. The model now allows one sample of deviation from the nominal mark widths and
-spacing, flags a low longer than 200 ms even when it begins before the trace, and
-checks the BCD digits, field ranges and zone bits. The off-air receiver uses its own
-timing windows and decodes 17 minutes across two recordings.
-
-Independent pin traces at 10 and 11 kHz show all 59 marks at the specified widths
-and times, including the two-second gap from the last mark to the next minute.
-The transmitter sets the fixed bits and recomputes parity even when the host supplies
-incorrect values for them. The 153-word image is CHECKED with lead 9, matches RTL,
-and passes with up to three ticks of pad delay each way. Sigrok decodes the emitted
-time and rejects a flipped-pulse control. The host supplies the time and announcement
-bits. If its next frame is late, the transmitter repeats the previous one and raises
-an IRQ. The audit covers ordinary minutes at the digital pin. Leap-second insertion,
-carrier modulation and alignment to a UTC reference are outside that scope.
-
-**DHT22** (`escmodels.dht22`, the AM2302 sensor that judges `dht22`). The original
-model used Table 6 of the Aosong product manual. Table 7 of Aosong's AM2302 Technical
-Manual V1.0 (March 2019) specifies a 0.8–20 ms start low and a 10–200 us delay to the
-sensor's response. Its low and high halves are 75–85 us each. Every data bit starts
-with 48–55 us low, then stays high for 22–30 us for a zero or 68–75 us for a one.
-After the 40th bit the sensor holds low for 45–55 us before releasing SDA. Sections
-4.3 and 5.4 give the two-second sampling interval and power-up wait.
-
-The old model started its response delay at 20 us and checked read spacing and
-power-up against the ends of the host pulses. The model now generates the 10 us
-corner and checks both intervals from the falling edges. A longer second pulse can
-no longer hide an early request, and a start pulse that begins before the power-up
-wait expires gets no answer.
-
-**Fractional clocks could make the host reject a valid reply.** At 4.999 MHz the
-old image sent 800.16 us for a nominal 1 ms start and rejected legal responses at
-both timing extremes. The host now rounds the start pulse up to a tick and calculates
-receive limits using the selected clock. The same 1 ms request measures 1 ms at
-4.999 MHz, and both replies decode. The host waits for SDA to rise after release
-before looking for the response. It checks the final low and reports a bit-timing
-error for a 100 us tail that previously passed the checksum and returned data. The
-receive windows retain margins around the sensor's timing ranges.
-
-The 138-word image is CHECKED with lead 20 at six clocks from 4 to 50 MHz. RTL matches
-at 4 MHz with the slow sensor and at 4.999 MHz with the earliest response. The stock
-case passes with three pad-delay ticks each way. Sigrok decodes the positive and
-negative temperature readings and rejects the flipped-pulse control. The simulated
-bench checks the start pulse and no-response result. The audit covers the digital
-exchange through the final release.
-
-**93C46 Microwire** (`escmodels.eeprom93`, the EEPROM that judges `microwire_93c46`).
-The held-out round used Microchip DS21749H. The current product page links DS20001749L
-(July 2022). Table 1-2 and Figure 1-1 give a 2 MHz ceiling for the ordinary rows from
-2.5 V, 250 ns high and 200 ns low minimums, 100 ns DI setup and hold, and 250 ns of
-CS low between instructions. Table 1-2 gives up to 250 ns for DO after rising CLK
-and 300 ns for status after CS rises in the 2.5 V to below 4.5 V range. It also gives
-separate limits for other supply bands and the ORG-pin parts.
-
-The old model skipped the final clock-high and DI hold checks when the corresponding
-pins fell with CS. The model now rejects a 20 ns final high and 20 ns hold, while
-accepting a simultaneous CLK and CS fall after a legal 260 ns high. Figure 1-1 and
-Table 1-2 allow zero hold between falling CLK and falling CS.
-
-**The fastest builds could silently read the previous bit.** With a 50 MHz core, a
-16-tick half-period and the 2.5 V model, the old sampling point could return `0x552A`
-after writing `0xAA55`. The firmware now schedules its sample 600 ns after rising CLK
-at that clock, during the low half and before the next rising edge. Both x8 and x16
-reads pass at 2.5 and 5 V with up to three ticks of pad delay each way at this corner.
-
-Figures 2-1, 2-2, 2-8 and 2-9 locate programming start at falling CS for 93AA and
-93LC parts, and at the last rising CLK for 93C parts. A queued read waits through
-the 6 ms AA write, 2 ms C write, 6 ms erase-all and 15 ms write-all maxima. Erase-all
-and write-all use the datasheet's 4.5 V minimum. The host issues a separate command
-per word. Sequential reads are exercised in the EEPROM model. The programming reply
-reports the DO ready level, including when write protection prevents programming.
-
-Both organizations fit in 133 words and are CHECKED at the tested clocks from 16 to
-50 MHz, with lead 28 in the stock build. The stock case and both fastest cases match
-RTL. The stock pad run, simulated bench and sigrok decoders pass. The latter reject
-their flipped-pulse control. This checks the digital bus with distinct DI and DO pins.
-
-**EM4100** (`escmodels.em4100`, the reader that judges `em4100_tag`). The 2004
-EM4100 datasheet gives the A6 option's 64 RF periods per bit and Figure 6 gives its
-Manchester polarity. The modulator control is low then high for one, and high then
-low for zero. The 64-bit frame has nine header ones, ten four-bit rows with even
-row parity, four even column parity bits and a stop zero. A powered tag repeats the
-frame continuously. EM Microelectronic lists the EM4100 as obsolete in AN428. The
-EM4200 datasheet v3.2 documents the compatible Manchester 64 format.
-
-**A partial host update could stop the stream.** The old firmware waited at the
-frame boundary if the first replacement word arrived alone. In a split-update test
-at 1 MHz, the modulator control stayed low for 82.316 ms. The tag now stages the
-first word while repeating the current frame and installs the pair on a frame
-boundary. The same test sends four old frames and two new ones with every edge on
-the half-bit grid. Its longest complete run is 512 us at a 125 kHz reference.
-
-The digital judge now allows one input tick of timing error. At a nominal half-bit
-of 100 ticks, a 101-tick run passes and a 108-tick run fails. The off-air judge still
-uses a wider window and treats a run shorter than a quarter of a bit as invalid. Tests
-check a hand-built frame and reject separately corrupted row parity, column parity
-and stop bits. The off-air judge decodes all eleven existing captures.
-
-The 46-word firmware is CHECKED with lead 9 at the tested clocks. The standard case
-and the split update match RTL. The standard case passes with up to three ticks of
-pad delay each way, and sigrok decodes the waveform and rejects its flipped-pulse
-control. The simulated Stage 5 bundle matches its digest and lead certificate.
-The audit covers the RF/64 logic-level envelope from the configured clock,
-with the period quantized to whole ticks.
-The coil, field recovery and other coding options are outside that scope.
-
-**SPI flash** (`escmodels.spiflash`, the W25Q80DV model that judges `spi_flash`).
-The audit uses Winbond's W25Q80DV/DL Revision H (2 October 2015). Section 9.6 gives
-the DV part a 50 MHz ceiling and 6 ns minimum high and low phases for Read Data
-(03h). The other implemented opcodes use the 104 MHz and 4 ns limits. Section 9.6
-also gives 50 ns minimum deselect time, 2 ns DI setup, 3 ns hold, and up to 6 ns
-from falling CLK to valid DO. The model uses the shared W25Q80DV pin checker and
-applies the 03h profile to the opcode as well as the address and data. In the
-62.5 MHz opcode control, Read Data fails and Read Status Register passes.
-
-The model now refreshes each status byte while CS stays low, so a single status
-read can observe BUSY and WEL clear. An opcode decoded while busy stays ignored
-even if programming ends before CS rises. Read Data streams from the array, and a
-515-byte test reads through the end of the array and over the old 512-byte limit.
-Page Program writes the last byte loaded for each page-buffer slot when the host
-sends more than 256 bytes, as section 8.5.13 specifies. It then programs those
-bytes into the existing flash contents. The Macronix flashrom captures check the
-common transaction behavior. Synthetic Winbond waveforms check the AC limits.
-
-**The programmer could report a false success after a timeout.** In the control,
-a second write began while the first was still busy and WEL was still set. The
-second Page Program was ignored, but the firmware reported success when the first
-one finished. The programmer now checks BUSY before sending Write Enable for either
-program or erase. It returns status 2 and consumes the programming payload when
-busy. The control now reports two BUSY results and issues only one Page Program.
-The default poll budget covers the 3 ms Page Program and 300 ms Sector Erase limits,
-both exercised in simulation. After a timeout, the host can query status before
-issuing a read.
-
-At a 50 MHz core clock and an 18-tick SCK half-period, the measured minimum SCK high
-and low phases are 360 ns each. The minimum DI setup and hold are 340 and 380 ns,
-and CS remains high for at least 1280 ns between instructions. The 156-word image
-is CHECKED with lead 28 at its stock clock. Both RTL cases, stock pad delay through
-three ticks each way, the simulated Stage 5 bundle and sigrok with its negative
-control pass. The programmer uses SPI mode 0 on a powered-up part with host-managed
-page boundaries. The model also exercises mode 3.
-
-**AVR ISP** (`escmodels.avr`, the ATmega328P that judges `avr_isp`). The audit uses
-Microchip DS40002061B (August 2020), section 28.8. The programmer waits at least
-20 ms before starting Programming Enable, checks the `53h` echo in the third byte,
-and sends all four bytes on each attempt. Section 28.8 calls for a positive RESET
-pulse of at least two target cycles when resynchronizing. It requires SCK high and
-low to exceed two target cycles below 12 MHz, and to last at least three cycles at
-12 MHz and above. Table 29-13 gives 10 ns of MOSI setup and one target cycle of hold.
-
-**Re-entry sent the first enable command with RESET high.** The old program clocked
-32 edges while the target was out of programming mode, then recovered on a retry.
-It now asserts RESET before each entry wait and holds RESET high for at least 100 us
-on leave, including when the next entry is already queued. The same enter, leave,
-enter control completes both entries by 46 ms without clocking SCK with RESET high.
-The assembler checks the chosen SCK against the configured target clock. The stock
-1 MHz target sees 4 us SCK phases.
-
-The model measures the 20 ms wait from the first SCK edge of Programming Enable.
-It rejects an enable that begins early and ends after the deadline, a short RESET
-pulse, and 150 ns SCK phases at a 16 MHz target. The 188 ns control passes. The model
-also checks MOSI setup and hold, requires the low byte before the high byte of each
-page-buffer word, and flags and ignores a new frame started while a page write is
-busy. Table 28-18 gives a 4.5 ms wait for a flash page and 9 ms for chip erase.
-
-The 167-word firmware is CHECKED at the tested clocks, with lead 21 at 25 MHz. The
-stock exchange and queued re-entry match RTL. The full 64-word write and readback,
-timeout, sigrok control, pad delays and simulated Stage 5 cover the digital ISP
-session. The target clock and power supply are assumed valid. The firmware's page
-programmer uses word addresses and the ATmega328P's 64-word pages.
-
-**Models outside this specification audit.** For `sbus`, the model uses open
-implementations of Futaba's proprietary interface. For `snes`, the timing comes from
-the CD4021B datasheet and the behaviour from Nintendo's patent and development manual.
-`oregon` uses a reverse-engineered Oregon Scientific v2.1 description, `dshot` uses
-the community DShot handbook, and `xy2` uses SCANLAB and Raylase interface notes.
-Those sources describe implementations and observed behaviour, so the audit leaves
-interface-level conformance open. `stepper` checks the A4988's STEP and DIR limits
-and the motion ramp, and `pwm_audio` checks the project's own sample and carrier
-schedule. Both have timing tied to the chosen device or program. A second timing
-review was a lower priority for `morse`, whose listener already checks ITU-R
-M.1677-1's dot and spacing ratios, and for `ws2801`, `max7219`,
-and `nrf24`, whose models already cover the device-specific clocked interfaces from
-the Worldsemi and Maxim datasheets and Nordic's nRF24L01+ Product Specification.
-The pass left comparisons against the sold standards open for `sent` (NXP and
-Microchip notes for SAE J2716), `spdif` (EBU Tech 3250 for digital framing, with
-IEC 60958-3 deferred), `flexray` (the consortium protocol specification, with
-ISO 17458-2 deferred), `j1850` (Motorola/Freescale and TI VPW notes for SAE J1850),
-`mbus` (the M-Bus Usergroup's Rev. 4.8 guide, with EN 13757 deferred), and
-`wiegand` (vendor timing limits from SIA AC-01). `qi` models the v1.3 Baseline
-Protocol. WPC reserves v2.3 for members, and the public 2.x editions were outside
-this pass. `nec` uses Vishay and
-SB-Projects, and `ir` collects individual formats from vendor and community
-descriptions alongside NMRA DCC. Those formats have separate references, so the
-coverage table reports the evidence by format. [IEC 60958-3](https://webstore.iec.ch/en/publication/62827),
-[ISO 17458-2](https://www.iso.org/standard/59806.html),
-[SIA AC-01](https://www.securityindustry.org/industry-standards/sia-ac-01-1996-10/),
-[WPC Qi specifications](https://www.wirelesspowerconsortium.com/knowledge-base/qi-specification/).
+Each of the 28 bus models below was audited against the published specification of its bus: the
+edition and clauses it uses, which of their timing limits it enforces, and limits it omits, with
+independent scripts measuring the firmware's waveforms, those limits included. The audit changed
+fifteen of the models and added a 10BASE-T transmit judge, and the stricter models found
+problems in the firmware, its host side and the assembler, each fixed. The table names the
+ones the audit gives a heading of their own; some entries, I2C, 1-Wire and the SD card among
+them, also change a program within the entry. The audit itself, bus by bus, is
+[27-PROTOCOL-AUDIT](27-PROTOCOL-AUDIT.md).
+
+| Bus | Model | Problems with a heading of their own, each fixed |
+| --- | --- | --- |
+| I2C | `escmodels.i2c` | — |
+| 1-Wire | `escmodels.onewire` | — |
+| SPI | `escmodels.spi` | — |
+| WS2812 | `escmodels.ws2812` | — |
+| DMX512 | `escmodels.dmx` | `dmx512_tx` broke Table 6 at most clocks |
+| UART | `escmodels.uart` | `uart_tx` could be more than 1% fast; `uart_rx` lost bytes inside V.14's basic range |
+| CAN | `escmodels.can` | `can_rx` needed 5 to 11 idle bits between frames; `can_tx`'s bit was one rounded length |
+| LIN | `escmodels.lin` | `lin_tx`'s bit was one rounded length, and its delimiter could be short; `lin_resp` missed legal headers, and at its floor sampled the identifier late |
+| CEC | `escmodels.cec` | — |
+| DALI | `escmodels.dali` | `dali` took a frame ending in a 0 too early |
+| PS/2 | `escmodels.ps2` | `ps2_device` did not listen while it sent |
+| PS/2 keyboard | `escmodels.ps2kbd` | — |
+| SWD | `escmodels.swd` | — |
+| Modbus | `escmodels.modbus` | `modbus_rtu` and `modbus_full` took incomplete frames |
+| Low-speed USB | `escmodels.usb` | The keyboard used to answer an overlong token or one whose SE0 ended in K |
+| 10BASE-T | `escmodels.eth` | Both transmitters could stop maintaining the link while waiting for the host |
+| USB Power Delivery | `escmodels.usbpd` | The transmitter drove the first preamble bit high and could omit the last edge |
+| MIL-STD-1553B | `escmodels.mil1553` | — |
+| SD card in SPI mode | `escmodels.sdcard` | — |
+| STM8 SWIM | `escmodels.swim` | — |
+| BiSS C | `escmodels.biss` | — |
+| JTAG | `escmodels.jtag` | The assembler allowed half-periods at which the scan could fault |
+| DCF77 | `escmodels.dcf77` | — |
+| DHT22 | `escmodels.dht22` | Fractional clocks could make the host reject a valid reply |
+| 93C46 Microwire | `escmodels.eeprom93` | The fastest builds could silently read the previous bit |
+| EM4100 | `escmodels.em4100` | A partial host update could stop the stream |
+| SPI flash | `escmodels.spiflash` | The programmer could report a false success after a timeout |
+| AVR ISP | `escmodels.avr` | Re-entry sent the first enable command with RESET high |
 
 ## Protocol coverage
 
@@ -3380,7 +2277,7 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 | WS2812 from a timing table, colours in the tape | `ws2812_gen` | LED chain model: each high and low against WorldSemi's current table (V5 to V6) |
 | NEC infrared from a timing table | `nec_tx_gen` | NEC receiver model: carrier, pulse counts, every burst position |
 | Seven-segment animation on the demo board's display | `seven_seg` | Every frame on bank B, in order, to the tick |
-| VGA Pong, 640x480 at 60 Hz, on bank B ([VGA Pong](21-VGA-PONG.md)) | `vga_pong` | A monitor's view of the pins: VESA sync timing, every pixel of two frames against a model of the game, black blanking, 14 game steps against the model and stated outcomes; the first frame through the chip's pins on the RTL and the final netlist, with the telemetry equal to the certificate |
+| VGA Pong, 640x480 at 59.5 Hz with a 25 MHz core clock, on bank B ([VGA Pong](21-VGA-PONG.md)) | `vga_pong` | A monitor's view of the pins: VESA sync timing, every pixel of two frames against a model of the game, black blanking, 14 game steps against the model and stated outcomes; the first frame through the chip's pins on the RTL and the final netlist, with the telemetry equal to the certificate |
 | Pong on a 128x64 SSD1306 OLED over I2C, four contexts with one program page each: display engine, game, text and menu | `oled_disp`, `oled_pong`, `oled_text`, `oled_menu` | SSD1306 model with the Fast-mode timing checks; every picture, the whole display RAM, against a model that draws the screens from the firmware's rules and plays the game |
 | CAN 2.0A and 2.0B receiver on the line unit: standard, extended and remote frames, CRC-15 checked from the line unit's CRC register | `can_rx` | Bus model playing frames back to back at Bosch's three bits of intermission from nodes 0.5% and 1.58% slow or fast, at 250 kbit/s, 500 kbit/s and 1 Mbit/s, and at the 12-tick floor; bad CRCs, frames cut by an error flag, DLC over 8 |
 | DShot600 for four ESCs from one context, 600 kbit/s exactly (42, 42, 41 ticks per bit), and bidirectional DShot | `dshot_tx` | ESC models that check every pulse width, bit period and CRC; frame period to the tick through host updates; at 24 MHz |
@@ -3437,8 +2334,8 @@ co-simulated, and the 16-second `westminster` tune runs only on the simulator.
 
 Every other program is for a protocol someone chose knowing what the chip could do. The
 held-out round takes that choice away ([`heldout/`](../heldout/README.md)). On 4 November
-2026, at version 1.6, a pool of 24 protocols was fixed, each with a public specification
-and none in `firmware/` (`pool.txt`). Eight were drawn with
+2026, at version 1.6, a pool of 24 protocols was fixed using public specifications or
+published interface references. None was in `firmware/` (`pool.txt`). Eight were drawn with
 `random.Random(seed).sample(range(1, 25), 8)` and a fresh 128-bit seed, passed as its hex
 string (`draw.json`; as an integer it gives a different eight), and the drawn list,
 with a 256-bit salt, was sealed: its SHA-256 was committed before any of the eight was
@@ -3451,21 +2348,19 @@ while the round ran. Each went
 through the same steps: the firmware from the specification, with the section of every
 timing number cited; a bus model of the device on the other end, written separately
 from the firmware, from the specification, the model conventions of `sw/escmodels/` and
-the model's interface (its pins, parameters and the checks it makes), and without reading
-the firmware, the tests or the notes ([its brief](../heldout/BRIEFS.md)); simulator tests against it, each with negative controls (25 planted
-variants, all caught); a certificate; the lockstep co-simulation; an outside judge where
-sigrok has a decoder (six of eight); and the FPGA bench, where bring-up ran 94 of 94
-bundles without a fault (on version 3.1; three of the eight, `spdif_tx`, `ps2_host` and
-`mbus_slave`, were then compared only on their first fault, and match the model in full
-since version 3.4's replay check) and seven programs were judged from a logic analyser's capture in up to three ways, against
-the simulator, against the protocol's limits and by sigrok where a decoder can judge a run
-with no device, each with a control that must fail; the M-Bus slave ran live, with the Pico W
-as its master. The eighth, the 1553B
-terminal, makes no edge without a bus controller, which the bench does not have.
+the model's interface (its pins, parameters and the checks it makes). The session was instructed
+to use those inputs ([its brief](../heldout/BRIEFS.md)). All 25 planted variants failed
+their simulator tests. The eight programs were certified and co-simulated. Six had
+sigrok decoders for the simulated pins. Bring-up ran 94 of 94 bundles without a fault
+on v3.1. Three held-out programs (`spdif_tx`, `ps2_host` and `mbus_slave`)
+were compared by first fault. Their recorded state matched in the v3.4 replay check.
+Seven programs passed FPGA capture checks against the simulator, protocol limits or
+sigrok, and each inverted-pulse control failed. The Pico W acted as the M-Bus
+master at logic level. The 1553B terminal stayed idle during bring-up.
 
-All eight fit, each with stated limits, and no instruction was missing. The timed events
-carried every edge each specification places, and `WAITP` timed every input that is read by
-its own edges. What ran short was registers and program words: two programs span two
+All eight fit within their tested scope using the existing ISA. Timed events
+placed edges and `WAITP` handled input-driven timing. Registers and program words
+constrained the implementations. Two programs span two
 pages, and with four registers the M-Bus slave keeps its state in the tape. Where a bit is
 a few instructions the protocol sets a clock floor: 40 MHz for the 1553B terminal,
 16 MHz for Microwire at its 500 kHz clock, and for S/PDIF exactly 128 × fs × the cell length,
@@ -3476,6 +2371,20 @@ The round found no bug in the chip. It found the `CONFIG` soundness bug in escer
 chip, which dropped the pair-mode bits of `WRITE_CFG` byte 10 so that paired programs ran
 unpaired in the bring-up tests. In five of the eight, the first firmware that worked on the
 simulator could not be proved as written, and was reshaped until escert could prove it.
+
+The round's checks did miss firmware bugs. In December the specification audit
+([27-PROTOCOL-AUDIT](27-PROTOCOL-AUDIT.md)) read every model again against current editions.
+It found a bug the round had passed in four of the eight programs, each a case the program's
+model did not check either:
+- the 1553B terminal accepted an overlong command sync and missed commands at the minimum
+  gap;
+- the BiSS C master skipped INIT;
+- the DHT22 host mistimed its start pulse at fractional clocks;
+- the Microwire reader could read the previous bit at 50 MHz with a 2.5 V part.
+
+All four are fixed, and their models now check each case.
+[`heldout/RESULTS.md`](../heldout/RESULTS.md) records them after the round's table, with
+the new sizes and certificates. The other four programs are the round's images.
 
 The pool itself was chosen, not drawn, and `pool.txt` was fixed on 4 November 2026 and has been in
 the repository since 5 November while the hardware went on changing (versions 1.7 to 3.1). The round therefore
@@ -3757,13 +2666,13 @@ inputs it samples are its buttons.
 | Chip level on the RTL (`make test`) | 12 | Pass |
 | Chip level on the final gate-level netlist (`make gl-test`) | 12 | Pass; with SDF timing at 20 ns at the three corners, 12 each |
 | Co-simulation and line unit lockstep on the RTL with the standard-cell clock gates and latch banks (`CELLS=yes make cosim-parallel line-test`) | all | Pass |
-| Co-simulation (`make cosim`): 200 random programs (191 fit a page), 100 corner programs (3.4), 85 firmware cases with bus models, directed tests | all | Pass |
+| Co-simulation (`make cosim`): 200 random programs (191 in the run counted here, 9 refused by the assembler for a tape word written twice; all 200 run since the generator's fix in 3.4.1's review), 100 corner programs (3.4), 85 firmware cases with bus models, directed tests | all | Pass |
 | Host interface (`make host-test`) | 29 | Pass |
 | Core unit tests (`make unit-test`) | 43 | Pass |
 | Bus monitor (`make mon-test`) | 1 | Pass |
 | Line unit lockstep (`make line-test`) | 19 runs, 3.8 million edges | Pass |
 | Newer firmware (SWD, SPI target, NEC, NEC rebuilt for 33 and for 50 MHz, both pin banks at once, VGA Pong) and a protocol learned from the chip's own capture, through the chip pins (`make pin-test`, `make gl-pin-test`) | 9 | Pass on the RTL and on the final netlist |
-| Bring-up script on the chip RTL (`make bringup-test`) | 2 | Pass |
+| Bring-up script on the chip RTL (`make bringup-test`) | 3 | Pass |
 | FPGA bench scripts against the simulated chip (`make bench-test`): bring-up through barepico, pin identification, and the Ethernet, USB, SWD, refusal, learning, held-out, puzzle chip and probe benches | 71 | Pass (master's run 47551135019, on `1991c4b`) |
 | Outside judges: decoders written by others on the co-simulation cases (`make judges`), each with its control; 20 more are in the software tests | 62 | Pass; every control fails |
 | Pads and board: every co-simulation case with its pins delayed 0 to 3 ticks each way (`make pad-audit`) | 84 × 4 | Pass |
@@ -3771,8 +2680,8 @@ inputs it samples are its buttons.
 
 The chip-level tests drive the real pins: they load firmware over SPI, run it, decode the
 protocol on the pins, and compare the execution digest with the simulator's prediction. On
-the gate-level netlist, an equal digest means the gates executed exactly the commits,
-register values and pin changes of the model. Gate-level simulation without SDF is
+the gate-level netlist, a matching digest checks the predicted execution signature.
+RTL lockstep compares individual records. Gate-level simulation without SDF is
 zero-delay: it shows that the gates compute what the RTL computes, not how fast. Timing,
 at the rated 20 ns and at the default 40 ns, comes from static analysis of the routed
 netlist with extracted parasitics at three corners ([physical design](03-PHYSICAL-DESIGN.md)),
@@ -3784,8 +2693,8 @@ and the SDF-annotated runs replay the chip tests with those delays.
   to the pins: no queue head is ever past its deadline (P2), a head is due exactly on the
   tick its deadline names (D1) and retires then unless its context faults or is stopped on
   that edge, and a retiring DRIVE sets its pins' registers at that same edge (R1). A packet
-  is proved the same way: its LINE entry retires only from the unit's owner, so the unit
-  starts there (R2), every boundary of its bits and cells falls on the tick §6.6 gives it
+  is proved the same way: a LINE entry from the unit's owner starts a pending packet at
+  retirement (R2). Every boundary of its bits and cells falls on the tick §6.6 gives it
   (T1), and at each the unit writes exactly the levels §6.6 gives (T2). A receive is proved
   as far as its decoded bits: when it starts, when it samples and what bit it decodes (T3).
   What the receiver then does with each bit is proved against a second reference model,
@@ -3794,39 +2703,26 @@ and the SDF-annotated runs replay the chip tests with those delays.
   its cause and its count (T6). The CONFIG and CRC jobs are proved against a third model
   (`formal/esc_line_job_ref.v`, T7–T9), and the line unit lockstep (`make line-test`) and
   the lockstep co-simulation check all of it again.
-- **A third RTL bug, found by T5 and T6, and fixed** (2026-11-29, version 3.4, D-80; no
-  program here reached it). A received word is handed over when its 32nd bit arrives and
-  written in the owner's next commit cycle, up to four ticks later. A receive that ended
-  before that write lost the word. That happened on a stuffing violation without `diff`, the
-  end of SE0, or silence, within three ticks of the word's last bit; with `diff`, also when
-  the length limit fell on a word boundary and SE0 followed within those ticks (found by the
-  corner seeds of the co-simulation, seed 1000022). With no bit after the word, the unit went
-  idle with the write still requested; with one to three bits after it, the part word's
-  hand-over took the waiting word's place. The status reported the receive as usual. Only
-  the faster strobes reach this: the external clock, whose bits can come 2 ticks apart, and
-  the cell decoder with a sample point S of 1 or less. The bit timer cannot (a bit lasts 8
-  ticks or more). The ISS wrote the waiting word in the first case and stopped on its own
-  assertion in the second, for which §6.6 named only one word. Now the receive stays busy
-  until the waiting word is written, and a part word goes to the next tape word in the
-  owner's following commit cycle. §6.6's Finish says so, the ISS does the same, and two
-  directed runs from reset, one for each case, write both words in every phase against the
-  owner's slots. The tooth `t5-wait` brings the first case back, and T5's model relation
-  fails in the induction.
-- **Two RTL bugs found by T2 and T3, and fixed** (2026-11-29, after version 3.2's layout;
-  neither was reached by any program or test here, and version 3.3, the next layout,
-  carries the fix, D-79):
-  - The cell decoder's timer (`rxs = 1`) starts at S, which can be up to 4,095, and with
-    `both` it counts 4,092 to 4,094; its strobe test `el + 1 ≥ S` (or `+ 2`) was computed in
-    12 bits, so at 4,094 or 4,095 it wrapped and an edge was not taken as a strobe, where the
-    ISS takes it. The test is 13 bits now. §6.6 had said the timer stops at 4,093; it now says
-    what the RTL and the ISS both do, count only while below 4,093, and that the sum is
-    compared whole. The tooth `t3-wrap` puts the 12-bit test back, and T3 fails at step 23.
-  - With `ext`, the transmit prefetch test `pos + 17 < nb` was computed in 13 bits, so a
-    stream of 8,176 to 8,191 bits requested one tape read past its last word, as stream bit
-    8,175 went out, a read §6.6 and the ISS do not make. The word landed only in the unused
-    second buffer, so no pin changed, but the read took the tape port in one owner cycle,
-    where an LDT or STT of the owner would have waited. The test is 14 bits now, and T2's
-    lemmas, which had to allow that read, no longer do.
+- **Five RTL bugs, found by the proofs or the review and fixed.** No program here reached
+  any of them; [06-DECISIONS](06-DECISIONS.md) tells each in full.
+  - D-79 (2026-11-29, by T2 and T3, after version 3.2's layout; fixed in 3.3): the cell
+    decoder's strobe test, computed in 12 bits, wrapped at a timer of 4,094 or 4,095, so an
+    edge was not taken as a strobe (tooth `t3-wrap`, T3 fails at step 23); and with `ext`
+    the transmit prefetch test, in 13 bits, read one tape word past a stream of 8,176 to
+    8,191 bits, which T2's lemmas no longer allow. §6.6's timer text now says what the RTL
+    and the ISS both do.
+  - D-80 (2026-11-29, by T5 and T6; fixed in 3.4): a receive that ended within three ticks
+    of a word's last bit, before the owner's commit cycle wrote the word, lost it. Only the
+    external clock and a cell decoder with S of 1 or less end a receive that soon (and the
+    co-simulation's corner seed 1000022, with `diff`). The receive now stays busy until the
+    word is written, and a part word goes to the next tape word; tooth `t5-wait` fails T5's
+    induction.
+  - D-83 (2026-12-13, by review; fixed in 3.4.1): a CONFIG completing invalid at the edge
+    where the host stopped its owner still wrote the first-fault record. The stop now wins,
+    as in §9 and the ISS; `test_v341_ctx_stop_edges` and FF (tooth `ff-stop`) check it.
+  - D-85 (2026-12-13, by review; fixed in 3.4.1): a transmit stopped by `abort` at line bit
+    512 or later, possible only with `ext`, reported k mod 512, not min(k, 511). The counter
+    now saturates and T2 proves it (tooth `t2-count`).
 - **The units behind sixteen instructions.** The instruction proof checks what an
   instruction hands the pins, mailboxes, tape, capture unit, line unit and bus monitor, and
   what it reads back from them, but not what those units then do on their own. That rests
@@ -3834,7 +2730,8 @@ and the SDF-annotated runs replay the chip tests with those delays.
   records: what each holds, when it is generated and drained, and how the region ends,
   wraps or overflows are proved against a model of §6.5 (C5, C7 to C13). That a word
   written to the tape then reads back is proved through the port (Y1 to Y8) and for the
-  memory macro around the vendor's model, bounded to 10 cycles (Y9).
+  memory macro around the vendor's model, bounded to 10 cycles (Y9). The input history and
+  the expectation checker are proved against a model of §6.3 and §6.4 (E1–E3, 3.4.1).
 - **Pad timing.** CMOS5L pads are not characterised, so timing claims are made at the
   internal tick, not at the package pins. The pad audit above shows the margin each
   protocol has for them, in ticks, not their delay itself.
@@ -3850,7 +2747,9 @@ and the SDF-annotated runs replay the chip tests with those delays.
   by the Pico as the puzzle's own tester, 21 of them judged after the
   run by replaying the chip's record on the model, the 16-second `westminster` chime in a
   run of its own; two programs `escert` refutes are refused there where it and the model
-  said, with no late or unowned edge reaching a pin; [the bench](../fpga/tangprimer25k/README.md)).
+  said, with no late or unowned edge reaching a pin; [the bench](../fpga/tangprimer25k/README.md);
+  and on version 3.4.1's RTL, commit `2a59ae3`, on 13 December, all 91 again, 70 by their
+  digest and 21 by replay, [the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md)).
   The FPGA has plain flip-flops where the layout has clock gates and latch banks, and block
   RAM where it has the SRAM macros; those parts stay covered by the gate-level suites and
   the equivalence proof.
@@ -3858,9 +2757,9 @@ and the SDF-annotated runs replay the chip tests with those delays.
 ## In CI
 
 Every check above runs on GitHub Actions whenever something it depends on changes, except
-three that are run locally: the bring-up script on the chip RTL (`make bringup-test`),
-the firmware through the pins on the gate-level netlist (`make gl-pin-test`) and the
-SDF-annotated chip tests. Lint (Verilator, every warning, and ruff) runs in CI on every
+two that are run locally: the firmware through the pins on the gate-level netlist
+(`make gl-pin-test`) and the SDF-annotated chip tests. The bring-up script on the chip RTL
+(`make bringup-test`) runs in the test workflow's chip job (3.4.1). Lint (Verilator, every warning, and ruff) runs in CI on every
 change, as the test workflow's first job. The host, core unit and bus monitor suites run in CI as part of
 the mutation workflow's baseline. The
 [results page](https://parthdoom.github.io/escapement/#results) shows the latest run of each
@@ -3868,18 +2767,21 @@ workflow on master, with its commit and log, failures included.
 
 | Workflow | Runs on | Checks |
 | --- | --- | --- |
-| `test` | every push | chip tests on the RTL; the software tests, in a job of their own since a runner half as fast as usual took the two halves together past GitHub's 6-hour job limit (master's `1991c4b`, run 47551135019, twice); timing certificates, lockstep co-simulation with the instruction checker, the certificates against the RTL's measured leads (`proof_table.py`), the outside judges and the pad audit, firmware through the pins; the co-simulation and the line unit lockstep again on the standard-cell models (Icarus Verilog 13) |
+| `test` | every push | chip tests on the RTL and the bring-up script on it; the software tests, in a job of their own since a runner half as fast as usual took the two halves together past GitHub's 6-hour job limit (master's `1991c4b`, run 47551135019, twice); timing certificates, lockstep co-simulation with the instruction checker, the certificates against the RTL's measured leads (`proof_table.py`), the outside judges and the pad audit, firmware through the pins; the line unit lockstep on the behavioural RTL (3.4.1); the co-simulation and the line unit lockstep again on the standard-cell models (Icarus Verilog 13) |
 | `formal` | a change to `src/` or `formal/` | five jobs: the properties and covers, the instruction proof among them, with the unbounded core proof as one PDR task per assertion group; the bounded check from reset, one task per assertion group (`make formal-bmc`); the tripwire, line unit, non-interference, tape and digest-from-reset proofs and the monitor's checks from reset (`make formal-v2`); and the planted bugs that must make each fail, in two jobs that take every other one (`make formal-teeth` with `TEETH_SHARD=1/2` and `2/2`) |
-| `mutation` | a change to `src/`, `test/` or the simulator | the whole mutation campaign in 40 shards on the standard-cell models (Icarus Verilog 13), after a baseline of every suite, with the equivalence check of survivors; the shards are dealt by each mutant's time in earlier runs (`test/mutation/costs.json`), the canaries run once beside them, and the summary requires the canaries and exactly one result per mutant |
-| `fw-mutants` | a push to any branch that changes the firmware, `escert`, the simulator, the assembler or the bus models | the firmware mutation campaign (`make fw-mutants`) in 24 shards: every planted timing bug against `escert`, and each certified one attacked on the simulator |
-| `gds` | a change to the RTL or flow | LibreLane layout, then in the same job the Tiny Tapeout precheck, chip tests on the gate-level netlist, and that netlist against the RTL of its commit (`formal/equiv.sh`); then the GDS read back with KLayout, compared with that netlist and proved equal to the RTL, after its two controls (`formal/gds_equiv.sh`) |
+| `mutation` | a change to `src/`, `test/` (but the firmware campaign, the outside judges, the puzzle and the microscope), the simulator, the assembler, the bus models, the host library, the instruction set or the equivalence script | the whole mutation campaign in 40 shards on the standard-cell models (Icarus Verilog 13), after a baseline of every suite, with the equivalence check of survivors; the shards are dealt by each mutant's time in earlier runs (`test/mutation/costs.json`), the canaries run once beside them, and the summary requires the canaries and exactly one result per mutant |
+| `fw-mutants` | a push to any branch that changes the firmware, `escert`, the simulator, the assembler, the bus models, the instruction set or the campaign's own files | the firmware mutation campaign (`make fw-mutants`) in 24 shards: every planted timing bug against `escert`, and each certified one attacked on the simulator |
+| `gds` | a change to the RTL, the macros or the flow, or to what its gate-level tests run (the chip testbench, the host, assembler, simulator and models they use, the instruction set and their two firmware programs) | LibreLane layout, then in the same job the Tiny Tapeout precheck, chip tests on the gate-level netlist, and that netlist against the RTL of its commit (`formal/equiv.sh`); then the GDS read back with KLayout, compared with that netlist and proved equal to the RTL, after its three controls (`formal/gds_equiv.sh`) |
 | `equivalence` | by hand, after a change to the proof alone | the newest harden on the branch with the same `src/` against the RTL (`formal/equiv.sh`) |
 
-Each job writes a summary (`scripts/ci_summary.py`); the site's build collects the
-summaries of the latest master runs (`site/tools/ci_results.py`), once per commit, when the
-last of its workflows finishes. The formal jobs and the netlist proof use the OSS CAD Suite
-release pinned in `scripts/versions.txt`, and the netlist proof the standard-cell liberty of
-the pinned PDK.
+The site's build reads the latest completed master runs and their available job summaries
+(`site/tools/ci_results.py`). It reports when a newer run is in progress and shows the
+inline equivalence step of the same layout run, including skipped or unavailable results.
+The bounded-check summary distinguishes fresh passes from reused passes. A software test
+(`sw/tests/test_ci_summary.py`) keeps the list of `make formal-props` tasks in the summary
+equal to the Makefile's (the 3.4.1 review found 14 missing tasks). The formal jobs and
+netlist proof use the OSS CAD Suite release pinned in `scripts/versions.txt`. The netlist
+proof uses the standard-cell Liberty of the pinned PDK.
 
 The workflows share the repository's 40 runners, which GitHub hands out in the order jobs
 are queued. The checks that decide a change (`test`, `formal`, `gds`, `docs`) are queued
@@ -3903,7 +2805,7 @@ make formal JOBS=8                                               # adds the unbo
 make formal-v2 formal-teeth                                      # tripwires, line unit from reset, non-interference, tape, digest and monitor from reset; planted bugs (TEETH_SHARD=1/2: every other one)
 make formal SKIP=1                                               # while iterating: skip proofs whose inputs match their last PASS (never for a release)
 make equiv                                                       # final netlist equals the RTL (~6 min)
-make gds-equiv RUN=runs/wokwi                                    # GDS read back = sign-off netlist = RTL, two controls (~6 min; Python with klayout)
+make gds-equiv RUN=runs/wokwi                                    # GDS read back = sign-off netlist = RTL, three controls (~7 min; Python with klayout)
 make microscope RUN=runs/wokwi                                   # which contexts reach each flip-flop and latch (~7-13 min)
 make puzzle-files && make puzzle-proofs                          # the puzzle chip's files fetched and rebuilt, its proofs and controls (~5 min)
 CELLS=yes make mutation JOBS=8                                   # mutation campaign, 8 mutants at a time (hours; CI: 40 shards dealt by cost)

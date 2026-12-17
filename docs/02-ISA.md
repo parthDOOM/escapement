@@ -55,9 +55,8 @@ to.
 Every instruction is one 32-bit word, with the opcode in bits [31:24] and a payload in
 [23:0]. Payload bits that the instruction's format does not use are **reserved** and must
 be zero: a word with a nonzero reserved bit, or with an opcode that does not exist, faults
-as ILLEGAL. So do the words `0x00000000` and `0xFFFFFFFF`, which means that a jump into
-erased or uninitialised memory stops the context with a fault instead of executing
-garbage.
+as ILLEGAL. The words `0x00000000` and `0xFFFFFFFF` also fault as ILLEGAL.
+Program SRAM powers up undefined. The host must load the program before starting it.
 
 | Format | Payload fields |
 | --- | --- |
@@ -83,10 +82,9 @@ assembler accepts the names `LSB` and `MSB`. `mode` is 0 for HOLD and 1 for ARRI
 
 ## Instructions
 
-Instructions marked **W** are **wait-class**: when they cannot complete yet, they keep
-their program counter and are tried again at the context's next slot. A wait therefore
-ends within one slot period (four ticks, paired or not) of its condition, which is
-why waits are used to pace a program and events are used for anything that must be exact.
+Instructions marked **W** are **wait-class**. When an instruction stalls, it keeps its
+program counter and retries four ticks later, paired or unpaired. Paired HALT retries
+after two ticks. Waits can pace a program, and events place pin changes on an exact tick.
 
 ### Data
 
@@ -182,7 +180,8 @@ sees them wait.
 
 The line unit does the per-bit work of packet protocols between the tape and the pins:
 NRZI, bit stuffing, symbol coding, CRCs of up to 32 bits, and on receive a choice of
-strobe (a recovered clock, a cell decoder for Manchester codes, or an external clock).
+strobe (a recovered clock, with a four-tick timer for full-speed USB since 3.4.1, a cell
+decoder for Manchester codes, or an external clock).
 [19-LINE-UNIT](19-LINE-UNIT.md) explains it. There is one line unit, and the first context
 whose CONFIG commits in a run owns it; another context that uses it faults ADMIT/OWNER.
 
@@ -279,7 +278,7 @@ expressions. Its directives:
 | `.equ NAME, expr` | a constant |
 | `.default NAME, expr` | a constant that an including file may set first: a module's parameter |
 | `.include "file"` | assemble another file here, with its own namespace for labels and constants |
-| `.org expr`, `.word expr` | set the address; place a raw word |
+| `.org expr`, `.word expr` | set the address (from names defined above it: since 3.4.1 a label that would move between the passes is refused); place a raw word |
 | `.entry ctx, label` | context `ctx` is enabled and starts at `label` |
 | `.own pin, ctx` | context `ctx` owns its logical pin `pin` (`B0` to `B4` name bank B pins) |
 | `.od pin` | bank A pin `pin` is open-drain |

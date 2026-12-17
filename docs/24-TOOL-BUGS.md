@@ -12,7 +12,7 @@ The versions are those of the shuttle's flow and of CI: LibreLane 3.1.0.dev4 wit
 0.69+190 with SBY 0.69 and Yices 2.7.0 from the OSS CAD Suite of 2026-10-04
 ([`scripts/versions.txt`](../scripts/versions.txt)).
 
-| Tool | Defect | How it shows | Upstream (2026-11-22) |
+| Tool | Defect | How it shows | Upstream (2026-11-22, rechecked 2026-12-15) |
 | --- | --- | --- | --- |
 | OpenROAD, global placement | The resizer inside timing-driven placement follows timing-path records its own buffering has freed | A segmentation fault, or RSZ-1008, a delay too large for its fixed-point type; the flow stops | [#11977](https://github.com/The-OpenROAD-Project/OpenROAD/issues/11977), open |
 | OpenROAD, clock-tree synthesis | When two clock gates' banks share a centre, one gate loses its clock input | The disconnected-pin check stops the flow | [#9816](https://github.com/The-OpenROAD-Project/OpenROAD/issues/9816), fixed after the flow's commit |
@@ -155,8 +155,9 @@ on versions 3.2 and 3.3, two on 3.4).
   directly, and the rest of the file's 86,844 (86,702 on 3.2) are applied. Which outputs go through an `assign` depends on the layout: version 3.1 had four,
   without `uo_out[4]`, and version 3.4 has two, `uo_out[3]` and `uo_out[5]`, 3 ps each. Each
   SDF-annotated run of versions 3.2 and 3.3 prints exactly these five errors, and of version 3.4
-  these two, and no other, which the runs check (Icarus names only the SDF line, so each is
-  mapped to its net in the prepared file), since an error of any other kind may mean part of the
+  these two, and no other, which `make gl-test SDF=...` checks after the run
+  (`test/sdf_audit.py`: Icarus names only the SDF line, so each is looked up in the prepared
+  file and its port in the netlist), since an error of any other kind may mean part of the
   file went unread.
 
 An empty typical voltage or temperature in the SDF header also fails, but Icarus is asking

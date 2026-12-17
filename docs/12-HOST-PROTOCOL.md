@@ -16,8 +16,10 @@ changes nothing an older host sends. A host reads the version from the status by
 `sw/eschost` refuses to load an image that needs a newer chip: a paired image onto a chip
 below version 9, which would run it unpaired at half its rate, a paged image onto a
 chip below version 10, and a spanning image onto a chip below version 11, where the
-spanning context would fault at the end of its own page. It sends the newer configuration bytes only to chips that have
-them, so the frames an older chip receives are unchanged.
+spanning context would fault at the end of its own page. The host sends the 13 base and
+bank B configuration bytes on every chip. Older chips ignore the bytes and bits they do
+not implement. The host appends the page and span bytes only on versions that support
+them.
 
 | Version | Chip | Adds |
 | --- | --- | --- |
@@ -74,19 +76,22 @@ Raising CS_n ends the frame at any point; a partial word is discarded. Bytes aft
 end of a command's payload are ignored (response 0x00). An unknown command sets host
 error and ignores the rest of the frame.
 
-The status byte shows the state in the last core cycle before CS_n falls. "The end of a
+The chip refreshes the status byte while synchronised CS_n is high and holds it when
+that signal goes low. "The end of a
 byte", where the commands below decide and act, is the core clock edge after the eighth
 synchronised SCK rise of that byte; a strobe to the core (START, STOP, CTX_STOP, ...) is
 high in the cycle after it. STATUS's bytes 1–3 are each taken at the end of the byte
 before them, so they are not one snapshot. While CS_n is high, SCK is ignored and MISO
 shows status bit 7 (running). In a context mask byte (CTX_STOP, CTX_START, IRQ_CLEAR)
-bits 7:4 are ignored, and a mask of 0 is accepted and does nothing. All configuration
+bits 7:4 are ignored. A zero mask has no effect when the command is allowed in the
+current run state. All configuration
 bytes and host error are 0 after reset.
 
 ## Commands
 
-Multi-byte values are big-endian. "dummy" is a byte the host sends (any value) while
-the chip prepares data; its response is 0x00.
+Transferred words are big-endian. The table gives WRITE_CFG's individual byte fields.
+The host can send any value for a dummy byte. The corresponding MISO byte follows the
+response layout in the table.
 
 | Code | Name | MOSI after command | MISO (after the status byte) | Notes |
 | --- | --- | --- | --- | --- |
@@ -94,7 +99,7 @@ the chip prepares data; its response is 0x00.
 | 0x10 | WRITE_IMEM | addr, then words (4 bytes each) | zeros | Writes addr, addr+1, … in the host's page (v2, IMEM_PAGE; the address wraps inside the page). While stopped as in v1.6; during a run (v1.7) each word is written in a free fetch slot (live reload, below) |
 | 0x11 | READ_IMEM | addr, dummy, then 4 dummy bytes per word | words from addr, addr+1, … in the host's page (v2) | Readback verification of a loaded image; while stopped (during a run the words read are undefined, and host error is not set) |
 | 0x12 | WRITE_CFG | ctx_enable, entry0, entry1, entry2, entry3, pin_owned[7:0], pin_owner[15:8], pin_owner[7:0], pin_od, then optionally ctx_bank (bits 3:0) and ctx_pair (bits 7:4, v1.7), pin_owned[12:8], pin_owner[25:24], pin_owner[23:16], then optionally (v2) ctx_page (bits 2k+1:2k: context k's page), then optionally (3.1) ctx_span (bits 3:0) | zeros | 9, 13, 14 or 15 bytes; only while stopped (during a run: host error at the command byte, nothing written). Each byte is stored as it arrives, so a frame of another length writes the bytes it delivers and leaves the rest. Takes effect at the next START. Bytes 10–13 (v1.2) configure bank B, and byte 10's high nibble pair mode (v1.7); a 9-byte frame leaves them unchanged (0 after reset), a v1.1 chip ignores them, and a v1.2 to v1.6 chip ignores byte 10 bits 7:4. Byte 14 (v2): a shorter frame leaves it unchanged (0 after reset: every context on page 0), and an older chip ignores it. Byte 15 (3.1): context k spans if bit k is set and context k ^ 2 is not enabled; a shorter frame leaves it unchanged (0 after reset), and an older chip ignores it |
-| 0x13 | WRITE_TAPE | addr, then words (4 bytes each) | zeros | As WRITE_IMEM, into the tape; only while stopped, else host error (at the command byte and at every word) and no write |
+| 0x13 | WRITE_TAPE | addr, then words (4 bytes each) | zeros | As WRITE_IMEM, into the tape; only while stopped. While running, sets host error at the command byte and drops the frame at the first refused word |
 | 0x14 | READ_TAPE | addr, dummy, then 4 dummy bytes per word | words from addr, addr+1, … | As READ_IMEM, from the tape, at any time (v1.3; below) |
 | 0x15 | TAPE_ACK | rptr | zeros | v1.3: the host has read the capture records before `rptr`; sets the capture unit's `rptr` at the end of the byte ([11-SEMANTICS](11-SEMANTICS.md) §6.5). Allowed while running or stopped |
 | 0x20 | START | — | — | One-cycle core `start` pulse at the end of the command byte; ignored (host error) while running |
@@ -115,9 +120,8 @@ capture unit uses the tape port ([11-SEMANTICS](11-SEMANTICS.md) §10, `tape_bus
 never delays an instruction, a line unit access or a capture record. A word's fetch is requested when its
 address is set (the address byte, then each prefetch) and must happen before the word is
 sent (data that arrives only in the cycle it is sent counts as not fetched), at least one
-SPI byte later (64 core cycles at the fastest SCK). The port is free
-in almost every cycle; only firmware that does nothing but LDT and STT in all four
-contexts for that whole time could keep it busy. If a word was not fetched in time,
+SPI byte later (64 core cycles at the fastest SCK). A fetch can miss that window if
+the tape remains occupied throughout it. If a word was not fetched in time,
 **host error** is set and the word sent is undefined: the host clears the error and
 reads again. Reads while stopped behave as in v1.2.
 
@@ -137,26 +141,32 @@ READ_TAPE plus a share of the status read and TAPE_ACK.
 
 ## Live reload
 
-One context `k` gets a new program while the others run on, untouched:
+One context `k` gets a new program while the others continue. Start with a running chip
+and a clear host error flag.
 
-1. CTX_STOP with bit `k`. At the end of the mask byte `k` stops as at STOP: its commit at
-   that edge is discarded, its FIFO and checker are cleared, its pins are released, a line
-   unit job it owns ends. No fault is recorded and no IRQ is raised.
-2. WRITE_IMEM of the changed words. During a run a completed word waits in the host
+1. CTX_STOP with bit `k`. When the core consumes the stop strobe, it discards `k`'s commit
+   for that edge, clears its FIFO and checker, releases its pins and ends any line
+   unit job it owns. No fault or IRQ is recorded. Check host error before sending writes.
+2. WRITE_IMEM of the changed words. On chips that support pages, select the destination
+   and check host error before writing. Use page 0 for a single-page image.
+   During a run a completed word waits in the host
    interface and is written in the next cycle whose fetch slot belongs to a context that is
-   not RUNNING, so no running context's fetch is delayed. With `k` stopped that is within 4
-   cycles, long before the next word (64 cycles at the fastest SCK). A word can wait longer
-   only while every context is RUNNING; then a second word, or a command that moves the
-   address (READ_IMEM, READ_TAPE, another WRITE_IMEM), sets host error and is not carried
+   out of RUNNING, so no running context's fetch is delayed. With `k` stopped and still
+   owning its slots, the grant comes within four cycles if the run continues without a
+   restart. A disabled context can lend its slots to a paired partner. While a word is
+   still waiting, a second word or a command that moves the address (READ_IMEM, READ_TAPE,
+   another WRITE_IMEM) sets host error and is not carried
    out: the rest of its frame is ignored (response 0x00), as for an unknown command, so no
-   later word of that frame is written. The waiting word is still written where it was
-   aimed, and host error means that nothing else of the refused frame happened: the host
-   clears the error and sends the frame again. WRITE_TAPE stays stopped-only.
-3. CTX_START with bit `k`. The start waits for the edge before `k`'s first slot of a frame
+   later word of that frame is written. Any word accepted before the refusal still
+   writes to its original address. WRITE_TAPE stays stopped-only.
+3. Check host error after the address, page and word writes. If there was an error, keep
+   `k` stopped and complete the load before restarting.
+4. CTX_START with bit `k`. The start waits for the edge before `k`'s first slot of a frame
    (slot `k`; a paired context, slot min(k, k^2)): `k` restarts there with its registers
    reset, its timer at the frame's first tick, PC at its entry point. It sees exactly what a
    run started at that frame shows it, so its timing certificate holds unchanged.
-4. STATUS: host error clear, `k` RUNNING.
+5. Check host error for the start command. The context may already have halted by the
+   time a subsequent STATUS arrives.
 
 Pins, bank and pairing stay as configured: the new program must use the same configuration
 (WRITE_CFG stays stopped-only). The program words of running contexts must not change
@@ -166,10 +176,14 @@ word is in a page another enabled context fetches from; no other enabled context
 an instruction of the capture unit, or uses the line unit or the monitor while the reloaded
 context, before or after, can claim it; none reads the tape, with LDT or through the line
 unit, while the reloaded context can write it; none reads pins while the reloaded context
-owns a bank A pin; and escert certifies the new program; the module's docstring gives the
-reasons),
-and `Host.reload` sends steps 1 to 4. READ_IMEM cannot verify the words during the run; the
-host checks host error instead, and can READ_IMEM after the next STOP. The execution digest
+owns a bank A pin; the reload changes no word set by `.tape`, since the host writes the tape
+only while stopped; every tape word escert takes as constant for the new program, such as a
+line unit's configuration, keeps one value for the whole run of the running image, since
+the restarted context finds the tape as the run left it; and escert certifies the new
+program; the module's docstring gives the reasons),
+and `Host.reload` performs the sequence using CLEAR_ERR for the stage checks. CLEAR_ERR
+returns the status before clearing the flag. READ_IMEM can verify the words after the next
+STOP. The execution digest
 folds every commit, so it depends on when the reload happened.
 
 ## Typical session
@@ -177,8 +191,8 @@ folds every commit, so it depends on when the reload happened.
 1. STATUS, and check the version: 0xB runs every image; an older chip runs an image
    that does not use what came after it (the table at the top).
 2. STOP.
-3. WRITE_IMEM with the image, page by page with IMEM_PAGE for a paged image, then
-   READ_IMEM to compare (verification is in host software).
+3. WRITE_IMEM with the image, then READ_IMEM to compare. On chips that support pages,
+   select each destination with IMEM_PAGE. For a single-page image select page 0.
    WRITE_TAPE / READ_TAPE likewise for any initial tape contents (the SRAM powers up
    undefined).
 4. WRITE_CFG.

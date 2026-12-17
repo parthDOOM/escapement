@@ -15,18 +15,27 @@ are what it generates, and what receivers and two-way buses still need by hand.
 ## The timing model in one paragraph
 
 Each context commits one instruction every 4 ticks (40 ns ticks at 25 MHz), or every 2
-when it is paired (idiom 15). Wait-class instructions repeat on a 4-tick grid. Pins change only through events with
-absolute deadlines taken from `tmr`: a DRIVE, or the line unit started by a SEND's LINE event;
-EXPECT and SAMPLE events watch pins without changing them. The chip checks each event at
-enqueue: its deadline must be after the commit tick and after the previous queued
-event, otherwise the context faults (ADMIT) and its pins release. An admitted event
-happens exactly on its tick. Firmware therefore runs **ahead** of real time, by up to
-four queued events.
+when it is paired (idiom 15). Wait-class instructions repeat on a 4-tick grid.
+Firmware schedules pin writes as DRIVE events and packet launches as SEND's LINE
+events, using absolute deadlines from `tmr`. EXPECT and SAMPLE watch inputs.
+Admission checks the deadline against the commit tick and queue tail. A full queue
+makes the instruction wait. A SEND can also wait on an engaged line unit or drop
+a packet with an out-of-range commit deadline. Retiring events apply on their
+deadline ticks. Stop, fault and line-unit control also affect the pin registers.
+Firmware can schedule up to four events ahead.
 
 The chip is rated up to 50 MHz (D-5). Programs that take their timing from `CLK_KHZ`
 rebuild for another clock by defining it before the include, for example
-`.equ nec_tx.CLK_KHZ, 50000` then `.include "nec_tx.asm"`. Of the 91 programs, 74 rebuild and certify at 33, 33.333, 40 and 50 MHz; four are tied to one clock by their protocol (10BASE-T transmit at 40 MHz, USB low speed at 24 MHz, VGA at its 25 MHz pixel clock); four need a whole number of ticks per bit (`eth_rx` at 40 or 50 MHz, XY2-100 and the MIL-STD-1553B terminal from 40 to 50 MHz in 2 MHz steps, FlexRay at 2.5 Mbit/s from 25 to 50 MHz in 2.5 MHz steps); and nine count in ticks or follow another device's clock, among them the S/PDIF transmitter, whose clock must be 128 × fs × its cell length, and the puzzle chip, whose limits are ticks of the chip's clock. Rerun
-`python -m escert` after any rebuild: a delay that fits at one clock can outgrow a
+`.equ nec_tx.CLK_KHZ, 50000` then `.include "nec_tx.asm"`. The
+[clock-band sweep](04-VERIFICATION.md#clock-band-refresh-after-the-specification-audit)
+covers all 82 programs that use the parameter. At default rates, 74 certify at
+all four of 33, 33.333, 40 and 50 MHz. Three use a fixed clock, four use discrete
+clocks, and VGA Pong uses 25.000–25.175 MHz. The other nine library programs
+count in ticks or follow another device's clock. These include the S/PDIF
+transmitter, whose clock must be 128 × fs × its cell length, and the puzzle chip,
+whose limits are in core ticks. The [below-4 MHz clock guards](04-VERIFICATION.md#below-4-mhz-clock-guards)
+give the limits for fourteen low-clock programs. Require a CHECKED certificate
+for the exact image and configuration after any rebuild. A delay that fits at one clock can outgrow a
 16-bit compare, ADDT's 24 bits or the 2^16-tick gap escert can bound at a faster one.
 
 ## Idioms
@@ -230,7 +239,7 @@ set, and `escasm.paged()` puts words 256 to 511 on the next page and makes it th
 Nothing else changes: the program runs straight on from word 255 to 256, and `escert`
 follows its branches across the boundary and certifies it like any other. Prefer one page
 where the program fits, since spanning costs the partner context. `modbus_full` serves the
-whole Modbus data model (functions 01 to 06, 15, 16 and 23, four tables) in 419 words on
+whole Modbus data model (functions 01 to 06, 15, 16 and 23, four tables) in 420 words on
 context 0 with context 2 off; `modbus_rtu` is the same server with holding registers only,
 in one page.
 

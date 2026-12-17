@@ -1,14 +1,17 @@
 # RM_IHPSG13_1P_256x32_c2_bm_bist
 
-IHP foundry 256-word x 32-bit single-port SRAM (bit mask, BIST), the Escapement
-program store (docs/01-ARCHITECTURE.md, decision D-2). Vendored so the gds workflow
-hardens against a fixed copy.
+IHP foundry 256-word x 32-bit single-port SRAM (bit mask, BIST): the Escapement tape
+(`u_tape.sram`). Until version 2 it was also the program store (docs/01-ARCHITECTURE.md,
+decision D-2); since then the store is the 1024 x 32 macro beside it. Vendored so the gds
+workflow hardens against a fixed copy.
 
 ## Source
 
 - Repository: <https://github.com/IHP-GmbH/IHP-Open-PDK>
 - Commit: `2bbec755dc67ca3db0261c3d6163e15735d66710` (the revision tt-gds-action
-  `ihp-cmos5l` installs)
+  `ihp-cmos5l` installed when it was vendored; every file here is byte-identical to the
+  `ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/` views of `89d42ee`, the ttihp27a flow's PDK,
+  checked 2026-12-15)
 - Path: `ihp-sg13g2/libs.ref/sg13g2_sram/{gds,lef,lib,cdl,verilog}/`
 - At this commit `ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram` is a symlink to that
   directory: the CMOS5L PDK re-exports the SG13G2 macros.

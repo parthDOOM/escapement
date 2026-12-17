@@ -15,7 +15,7 @@ board's microcontroller; see [Simulated chips and the FPGA bench](#7-simulated-c
 
 | Item | Notes |
 | --- | --- |
-| Tiny Tapeout demo board with the Escapement chip on its carrier | ttDBv3 (RP2350) with tt-micropython-firmware v3.1.1, or an RP2040 board with v2.0.4, the last RP2040 release. The board API the script uses was checked in the source of both (section 9) |
+| Tiny Tapeout demo board with the Escapement chip on its carrier | ttDBv3 (RP2350) with tt-micropython-firmware v3.1.1 or later (v3.1.3 has the same board code), or an RP2040 board with v2.0.4, the last RP2040 release. The board API the script uses was checked in the source of both (section 9) |
 | USB cable and a PC | Python 3.10 or later with this repository (`pip install -r test/requirements.txt`), and `pip install mpremote` |
 | Oscilloscope | For the clock pin, `uo[0]` and the uio pins when a stage fails |
 | Logic analyser, 8 channels or more | For the host link (`ui[2:0]`, `uo[0]`) and to compare uio traces with the model. A sample rate of 100 MS/s or more resolves single 40 ns ticks |
@@ -93,8 +93,11 @@ timing is checked through what the run folds in (a RDTIME result, a WAIT outcome
 few ticks while a context waits) and through the STOP window. The ISS replays about 50,000 ticks
 a second, so each program takes some 20 seconds and all 21 about seven minutes.
 
-Rebuild the bundles whenever a firmware, the assembler or the ISS changes: a stale
-bundle fails stage 5, as it should.
+The bundle builder certifies the assembled image and writes ordinary bundles only
+when every enabled context is CHECKED. Stages 5 and 6 check the builder's certificate
+records before loading. Stage 5 also compares the measured lead with the certified
+bound. Regenerate the bundle after changing its firmware, parameters or toolchain
+so the records describe the image being loaded.
 
 ## 3. Copy the files to the board
 
@@ -148,11 +151,11 @@ compare.
     can_rx.asm             steady ok    digest 0x27f46eca = model at tick 35928
     can_tx.asm             steady ok    digest 0x3dd6dd2f = model at tick 35924; min lead 0:3 (cert 3)
     can_tx_lu.asm          steady ok    digest 0x831a3e4f = model at tick 35924; min lead 0:none (cert 1)
-    cec.asm                none   ok    no digest prediction; state compared; min lead 0:13 (cert 4)
+    cec.asm                replay rec   digest 0x... after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:13 (cert 4)
     ...
     uart_tx.asm            halt   ok    digest 0x63114ed9 model 0x63114ed9; min lead 0:9 (cert 9)
     usb_hid.asm            steady ok    digest 0x0cafaeb5 = model at tick 35926; min lead 0:none (cert 1)
-[5] PASS  94 of 94 firmware match the model and their certificates
+[5] PASS  ... of ... firmware match the model and their certificates; 21 more within their certificates, recorded for replay_check.py (proof.json)
 [6] UART smoke test (optional) ...
     uart_tx.asm: RP UART received 55 4b 21 0a
 [6] PASS  1 UART smoke test(s) received exactly the model's bytes
@@ -392,7 +395,7 @@ The same script runs under CPython against two simulated chips:
 | Command | Chip | What it shows |
 | --- | --- | --- |
 | `make sw-test` (`sw/tests/test_bringup.py`) | `sw/tests/demoboard_mock.py`: the host interface modelled cycle by cycle after `escapement_host.v`, the ISS as the core, both SRAMs, and faults | A correct chip passes stages 0–6 with every firmware, without the RP and the chip ever driving the same pin and with every SCK phase at least 4 clocks. 22 injected board and chip faults (selection, DIP switch, clock, reset state, MISO/MOSI stuck, a v1.0 or v1.1 chip, a too-fast host, SRAM address and data lines stuck or shorted, a dead output, a stuck input, a half-rate clock, a bank B output stuck low or high, a bank B input stuck) each fail the stage meant to catch them with the expected diagnosis; so do a stuck register bit, a fault in the digest path only, stale bundles and a certificate the chip's telemetry contradicts (stage 5) |
-| `make bringup-test` (`test/bringup/`, about 15 minutes) | The RTL of the whole chip under cocotb, with the board's uio wiring in `tb_bringup.v` | Stages 0–6 pass on the RTL with four firmware (`BRINGUP_FIRMWARE=all` for every one); a stale bundle fails stage 5 |
+| `make bringup-test` (`test/bringup/`, about 40 minutes; in CI's test workflow) | The RTL of the whole chip under cocotb, with the board's uio wiring in `tb_bringup.v` | Stages 0–6 pass on the RTL with four firmware (`BRINGUP_FIRMWARE=all` for every one); a stale bundle fails stage 5 |
 
 On hardware, the same script runs on an FPGA bench: the chip's RTL built for a Sipeed
 Tang Primer 25K, with a Raspberry Pi Pico W as the host on the chip's pins
@@ -401,8 +404,9 @@ SRAM macros with block RAM of the same timing contract, and the clock gates and 
 banks with plain flip-flops, so it checks the logic, the host protocol, the firmware and
 the script itself, not the hardened netlist, the silicon's pads, memories or timing. On
 version 3.1 (2026-11-21) every stage passes: in stage 5 all 80 library programs and the 5
-bench programs match the simulator's digest or final state and stay within their
-certificates, among them `modbus_full`, the first program that spans two pages. The run of
+bench programs stay within their certificates, 67 of the 85 bundles match the simulator's
+digest, among them `modbus_full`, the first program that spans two pages, and 18 with no
+prediction the board could hold were compared on their first fault only. The run of
 19 November, on version 3, refused one bench program, `eth_trx`, as it should have: it had no
 certificate, and its findings were a real fault. With that fixed, the program is CHECKED and
 passed on 21 November. The run was repeated on 22 November with the reset synchroniser
@@ -410,13 +414,17 @@ passed on 21 November. The run was repeated on 22 November with the reset synchr
 stage with 94 of 94, the 85 with `pwm_audio` and the eight held-out programs added; its
 clock gates are plain enables in the FPGA build, so the run checks the logic of the parked
 fetch and the gated banks, not their power. On 29 November version 3.3 passed every stage
-with the same 94 of 94, twice. In those runs stage 5 compared 22 bundles only by their first
-fault: 21 programs with no prediction the board could hold, and the bench program `eth_trx`.
+with the same 94 of 94, twice. In every run until then stage 5 compared the bundles with no
+prediction the board could hold only by their first fault: on 3.2 and 3.3, 22 of the 94, the
+21 programs and the bench program `eth_trx`.
 On 3 December version 3.4 passed every stage twice with the 21 bundled as `replay`, and
 `replay_check.py` found every one of them equal to the model, so all 90 programs matched it
 ([the run](../fpga/tangprimer25k/README.md#earlier-result-2026-12-03-version-34)). On 4 December, with
 firmware 91 added and three programs changed, it passed every stage again and all 91 matched
-([the run](../fpga/tangprimer25k/README.md#result-2026-12-04-version-34-firmware-91)). The same bench also runs programs against real
+([the run](../fpga/tangprimer25k/README.md#earlier-result-2026-12-04-version-34-firmware-91)), and
+again on 10 December. On 13 December the version 3.4.1 RTL, at commit `2a59ae3`, passed every
+stage, and all 91 matched: 70 by their digest on the board and 21 by replay
+([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md)). The same bench also runs programs against real
 equipment: 10BASE-T Ethernet with a laptop in both directions, answering its ARP requests
 and pings; Arm SWD reading the debug ports of an RP2040; and a USB keyboard that the laptop
 enumerates and that types a line into it, six times out of six. The README there has these
@@ -466,8 +474,10 @@ On 2026-10-17:
   <https://docs.micropython.org/en/latest/reference/mpremote.html>.
 - Tiny Tapeout clock specification: <https://www.tinytapeout.com/specs/clock/>.
 
-Rechecked on 2026-11-28: v3.1.1 is still the latest release, and the one commit on main since
-(`15ba5ce`, 2026-11-12) adds three shuttles to the release workflow and changes no source.
-That workflow's `TT_RUNS_SUPPORTED` lists the shuttles whose index a release carries, and
-`ttihp27a` is not yet among them, so stage 0 needs a release made after this shuttle's index
-is published ("not in this board's shuttle index" until then).
+Rechecked on 2026-12-15: the latest release is v3.1.3 (2026-12-11, after v3.1.2 on
+2026-12-04), and every commit on main since v3.1.1 (`15ba5ce`, `8aa13d7`, `b2aa210`,
+`f2e54eb`) changes only the release workflow, adding shuttles and pinning actions: the board
+code checked above is the same in all three releases. That workflow's `TT_RUNS_SUPPORTED`
+lists the shuttles whose index a release carries; the newest IHP entries are `ttihp26a` and
+`ttihp0p4`, and `ttihp27a` is not yet among them, so stage 0 needs a release made after this
+shuttle's index is published ("not in this board's shuttle index" until then).

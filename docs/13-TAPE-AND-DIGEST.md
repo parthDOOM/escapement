@@ -96,13 +96,13 @@ The digest is useful in three ways:
 
 - **A run against the model in one read.** Both the simulator and the RTL are exact to
   the tick, so after a run the host reads one word (`READ_DBG` select 16), and the
-  simulator predicts the same word from the same image and inputs. Equal words mean the
-  chip executed the same commits, outcomes, register values and pin states as the
-  reference, with a chance of about 2^−32 that a difference goes unnoticed.
+  simulator predicts the same word from the same image and inputs. Equality checks
+  one compact signature of the commit records, register writes and pin states.
+  Distinct traces can produce the same signature.
 - **Inputs come from the tape.** For a program whose behaviour depends on its inputs, the
   capture records those inputs. Capture, the simulator and the digest together therefore
-  make a run of the chip fully observable without a debug port: replay the captured inputs in
-  the simulator, and the digest confirms the replay matches what the chip did.
+  let the host check a run without a debug port. Replay the captured inputs in
+  the simulator and compare its digest with the board's.
 - **It is cheap**: 53 flip-flops, 32 for the signature and 21 for the previous outputs
   (16 for `uio_out` and `uio_oe`, 5 since v1.2 for bank B).
 
@@ -154,7 +154,9 @@ replay.
   the capture rules are killed by the suites ([04-VERIFICATION](04-VERIFICATION.md)).
 - **Record and replay** (`sw/tests/test_tape_replay.py`). A UART capture replays with
   identical edge spacing, and a trace that is too dense is refused with ADMIT, not
-  replayed late.
+  replayed late. A one-shot capture that fills its region decodes whole: for all 256
+  words, `ptr` returns to `base` and only `full` says the tape is full (until 3.4.1 the
+  decoder returned no records then).
 
 ## Limits
 

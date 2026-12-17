@@ -175,17 +175,22 @@ minutes.
 
 **On the FPGA bench** (version 3.4; [the bench](../fpga/tangprimer25k/README.md#the-puzzle-chip)).
 The Pico plays the puzzle's tester (`fpga/tangprimer25k/puzzlebench.py`): it drives `clk`,
-`rst_n`, `enable` and `I`, and reads `O` and `success` just before every rising edge. On
-6 December the paired program ran on both builds: the 113 sequences (the 17 of the tests
-above and 96 from `test/puzzle/stimuli.py`, 18,960 clock periods) show every reading the
-reference model gives. The control holds: on each of the 42 sequences whose reply `net_589`
+`rst_n`, `enable` and `I`, and samples `O` and `success` just before each rising edge. On
+6 December the paired program ran 113 sequences on each build: the 17 tests above and
+96 sequences from `test/puzzle/stimuli.py`. The judge compares readings from the second
+rising edge of each sequence, after the reset prefix. All 18,847 compared readings
+matched the reference model across 18,960 stimulus periods per build. The control holds:
+on each of the 42 sequences whose reply `net_589`
 changes, each build shows its own value and not the other's. No context faulted, both
 contexts' smallest leads were 1, their certificates' bound, and the proof tripwires stayed
 clear. The laptop judges the readings again, running the model itself, and finds all 226
 runs equal. The Pico plays the clock at about 2.3 kHz, so the bench shows the behaviour; the
 rated clock is the simulation's to check, as above. The unpaired program of 4 December gave
 the same results on the same bitstream, and there the bring-up's stage 5 also ran it with
-its inputs idle: its digest was the model's.
+its inputs idle: its digest was the model's. On version 3.4.1, on 13 December, stage 5 ran
+the paired program the same way, digest equal to the model's and both leads 1, their bound
+([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md)); the puzzle bench itself
+was not rerun.
 
 ## Rerunning it
 

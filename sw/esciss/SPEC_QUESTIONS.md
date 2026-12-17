@@ -1,8 +1,9 @@
 # Spec questions found while writing the ISS (docs/11-SEMANTICS.md v1.0.1)
 
 These are the questions of the ISS's first version, against v1.0.1. The ISS now implements
-version 3.4; the questions later versions settled are in docs/11's version table and in
-docs/06-DECISIONS.md.
+version 3.4.1; the questions later versions settled are in docs/11's version table and in
+docs/06-DECISIONS.md. Where a later version settled an entry differently from the first
+ISS, or a later ISS changed, the entry says so (1, 2, 4, 14, 18, 19).
 
 Each entry lists the section, the question, and what the ISS does. The ISS uses the most
 literal reading. The code marks the reachable cases as `SPEC-Q n`. The RTL must make the
@@ -14,16 +15,29 @@ same choice, or the spec must be amended, before the per-tick comparison can be 
    §9 says that Stop discards instructions in flight. It says nothing about a context
    that becomes FAULTED by LATE_HEAD between fetch and commit.
    *ISS:* a commit whose context is not RUNNING during its commit cycle is discarded,
-   and no commit record is produced. (This is only reachable through LATE_HEAD, which
-   §6.3 says cannot happen.)
+   and no commit record is produced. (In v1.0.1 this was reachable only through
+   LATE_HEAD, which §6.3 says cannot happen. Since v1.7 a host CTX_STOP at the commit
+   edge discards it too, and §3 now states the rule.)
 
 2. **§6.3 / §8. LATE_HEAD at the same edge as a commit of the same context.** This case
    cannot happen.
    *ISS:* the commit's register effects apply and are recorded with outcome C or W.
    The context then becomes FAULTED, and the flush discards anything the commit
    appended. When first-fault is empty and several contexts fault at one edge, the
-   lowest context index is recorded. Only LATE_HEAD can make several contexts fault at
-   one edge, because only one context commits per edge.
+   lowest context index is recorded. In v1.0.1 only LATE_HEAD could make several
+   contexts fault at one edge, because only one context commits per edge.
+   *Later:* a line unit CONFIG completing invalid (v1.4) faults its owner at an edge
+   where another context's commit may fault, and §8 (3.4) records the lower-numbered of
+   the two, and a LATE_HEAD only if neither faults there. The RTL
+   (src/ESC_CORE_SPEC_QUESTIONS.md, Q4) also makes the late context's own commit at that
+   edge an F with no effects. *ISS now (3.4.1):* the same, and §8 states it. A late
+   context's commit at that edge is FAULT LATE_HEAD (unless it faults itself) and counts
+   as that commit's fault; a late head is a fault like the others (no retirement, no
+   checker evaluation); and it is recorded only if no commit or CONFIG faults at the edge,
+   for the lowest late context. One difference stays: a host CTX_STOP of the late context
+   at that edge wins, with no record, as §9 says of a context stop; the RTL's record would
+   take the LATE_HEAD. All of it is in a state the design's proof P2 shows cannot be
+   reached (`test_late_head_*` inject one).
 
 3. **§9 Stop.**
    (a) Does the commit due at the stop edge E_t happen? *ISS:* no. It is treated as in
@@ -44,6 +58,9 @@ same choice, or the spec must be amended, before the per-tick comparison can be 
    at E_c) does not start, because retirement is suppressed. This shows up in the final
    state (counts). **Recommend making this explicit.** "Fault wins, no evaluation" is
    the more common RTL coding.
+   *Settled (v1.0.2):* §8 deactivates the checker without evaluating tick c, and the ISS
+   now does that for every fault (`_apply_checker_eval_on_fault`), LATE_HEAD included
+   (entry 2).
 
 5. **§7.1 SHL/SHR with n = 0.** The text says "no change, C=0", and the Flags column
    lists Z, C. Is Z updated?
@@ -109,7 +126,8 @@ same choice, or the spec must be amended, before the per-tick comparison can be 
 
 14. **§7.5 RXREADY/TXREADY polarity.** Z = 1 means "RX empty" or "TX full", which is
     *not ready*. The mnemonic suggests the opposite. *ISS:* literal. This is worth a
-    firmware warning in 02-ISA.md.
+    firmware warning in 02-ISA.md. *Later:* 02-ISA.md's opcode table states both
+    ("Z = 1 if the receive mailbox is empty", "… if the transmit mailbox is full").
 
 15. **§10 v1.0.1 irq_clear.**
     (a) "Unless an IRQ instruction of context k commits at that same edge": *ISS* treats
@@ -129,14 +147,17 @@ same choice, or the spec must be amended, before the per-tick comparison can be 
     shorter than 2^32 cycles. RDTIME and the first-fault tick are mod 2^32.
 
 18. **Harness `stop_when_idle`.** The condition is evaluated on the state *during* cycle
-    t (all contexts IDLE/HALTED/FAULTED, all FIFOs empty, no checker active). That
+    t (all contexts IDLE/HALTED/FAULTED, all FIFOs empty, no checker active; since the
+    capture unit and the line unit, also capture off with nothing staged and the line
+    unit IDLE; the bus timing monitor is not consulted). That
     cycle's pins are recorded and edge E_t is still processed, so `m.now = t + 1`.
     Consequence: pin values after the last DRIVE are held, but no records exist past t.
     A waveform consumer must extend the last level (for the UART firmware, the final
     stop bit's mid-sample at 8805 is past the last record at 8700).
 
-19. **02-ISA.md mentions an EXPECT_BUSY fault.** It is not in the normative spec. It is
-    ignored, and admission rule 6 (OVERLAP) makes it moot.
+19. **02-ISA.md mentioned an EXPECT_BUSY fault.** It is not in the normative spec. It is
+    ignored, and admission rule 6 (OVERLAP) makes it moot. *Later:* 02-ISA.md no longer
+    mentions it.
 
 20. **§10 dbg `insn` in commit records for a FAULT.** This is the fetched word. `post`
     equals the state before the commit, because a fault has no architectural effect,

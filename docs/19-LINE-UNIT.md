@@ -5,8 +5,9 @@ way: NRZI, bit stuffing, a sync prefix, a CRC of any width up to 32 bits, and an
 end-of-packet signal. Each bit can be a pattern of cells (Manchester, pulse-width codes),
 and the second pin can carry a clock, so USB, CAN, 10BASE-T Ethernet frames, SPI at
 10 Mb/s and LED strips are all configurations of the same block. On receive it takes its
-bit strobe from one of three sources: a clock recovered from the line's own edges, a cell
-decoder for Manchester codes, or an external clock on a second pin.
+bit strobe from one of three sources: a clock recovered from the line's own edges (with a
+four-tick timer for full-speed USB since 3.4.1, below), a cell decoder for Manchester
+codes, or an external clock on a second pin.
 
 The division of labour is simple: firmware handles packets, the line unit handles bits.
 The unit also keeps the chip's timing model. A packet starts as an event at an absolute
@@ -38,11 +39,11 @@ A small datapath does the bit work, and one block serves several roles:
 
 Two design rules come from the rest of the chip:
 
-- **A reply is on time or not at all.** A `SEND` whose deadline has already passed is
-  dropped (Z = 0) instead of faulting. Its deadline usually comes from the line, through
-  `GETL`'s `tmr = e`, so a late one means the line did something early, not that the
-  program is wrong; the protocol's own retry recovers. Every other event still faults
-  when late.
+- **A reply is on time or not at all.** After the queue-space and line-unit checks,
+  a `SEND` whose deadline is outside the strictly forward half-range of the commit
+  tick completes with Z = 0 and no queued packet. A deadline inside that range still
+  has to follow the remaining queue tail. Firmware can schedule a reply from the
+  receive end tick that `GETL` copies to `tmr`.
 - **One owner.** The first context whose `LINE` CONFIG commits owns the line unit for
   the run, and only the line unit drives the pins it claims. The other contexts keep
   their own pins and timing.
@@ -88,19 +89,22 @@ at 25 MHz by default and is rated up to 50 MHz.
 `firmware/usb_hid.asm` is a self-contained low-speed HID boot keyboard in 249
 instructions:
 
-- **Context 0** is the device and takes its partner's slot. It handles enumeration and the
-  requests for descriptors, strings, status, configuration, SET_ADDRESS, SET_IDLE and
-  SET_REPORT for the LEDs. It stalls unsupported requests, tracks data toggles, applies
-  the new address after the status stage, and handles bus reset.
+- **Context 0** takes its partner's slot. It serves the descriptor and status tables,
+  tracks data toggles, applies SET_ADDRESS after the status stage, and handles bus reset.
+  Reads absent from the request table get STALL.
 - **Context 1** feeds key reports from its host mailbox into the tape, two words per
   report.
 
-Every reply leaves 72 ticks after the end of the host's packet, 75 at the pins: 4.69 bit
-times, inside USB's 2 to 6.5. The firmware arms the receiver again as soon as a packet
-ends, answers whatever arrives instead of an expected ACK, and restarts endpoint 1's
-data toggle at SET_CONFIGURATION and CLEAR_FEATURE(ENDPOINT_HALT) (USB 2.0 9.4.5). Its
-token CRC-5 comes from the line unit's CRC engine, so no host has to patch the program
-with an address.
+The keyboard demonstration keeps one fixed configuration. SET_IDLE completes its
+status stage and reports still come from the mailbox on IN polls. The firmware
+acknowledges a valid LED SET_REPORT transfer and discards its payload. The host-to-device
+path also acknowledges some requests through the same generic status stage.
+
+Each reply's deadline is 72 ticks after the receiver's recorded packet end. The host
+model sees 75 ticks at the pins, or 4.69 bit times, inside USB's 2 to 6.5. The firmware
+re-arms reception when a packet ends, handles a new token in place of an expected ACK,
+and restarts endpoint 1's toggle on its SET_CONFIGURATION and CLEAR_FEATURE(ENDPOINT_HALT)
+paths (USB 2.0 9.4.5). The line unit computes the address-dependent token CRC-5.
 
 VID:PID 1209:0001 is the pid.codes test ID. It is not unique and must not be used
 outside test environments.
@@ -166,6 +170,9 @@ it writes the tape. Normal link pulses continue while the host supplies the fram
 to read the status. The firmware leaves at least 96 bit times between frames. It needs a
 40 MHz clock (half-bits of exactly 2 ticks), plus a transformer or an RJ45 jack with
 magnetics on two pins. The assembler enforces the clock with an `.assert`.
+With the default tape layout, the frame buffer ends before the line-unit configuration.
+Keep these regions separate when overriding `FB` or `TB` so the certifier can establish
+that the configuration stays constant.
 
 ## Receiving: three strobes
 
@@ -296,17 +303,17 @@ below it.
 
 | Suite | Tests | What |
 | --- | ---: | --- |
-| `sw/tests/test_line.py` | 117 | Every rule of §6.6 on the simulator: configuration timing and faults, waveforms against an independent USB model written from the USB 2.0 text, packets of 0 to 8 bytes, stuffing including after the CRC, fractional bit periods, reception at ±5% clock and with jitter, truncated SYNC, dribble bits, stuffing errors, keep-alives, resets, CAN frames through the CAN bus model, late `SEND`s dropped |
+| `sw/tests/test_line.py` | 164 | Every rule of §6.6 on the simulator: configuration timing and faults, waveforms against an independent USB model written from the USB 2.0 text, packets of 0 to 8 bytes, stuffing including after the CRC, fractional bit periods, reception at ±5% clock and with jitter, truncated SYNC, dribble bits, stuffing errors, keep-alives, resets, CAN frames through the CAN bus model, late `SEND`s dropped; and (3.4.1) the four-tick full-speed receive, with pin skew, one-tick crossovers and short EOPs, an EOP that must return to J, and the selection that needs exactly the full-speed configuration |
 | `sw/tests/test_usb_hid.py` | 94 | The keyboard against a reactive USB host. Exact descriptors, minimum gaps, both host clock limits and stress clocks, EOP as short as 17 ticks, keep-alive, dribble and malformed packets, reset detection and recovery, requests and report sequences |
 | `sw/tests/test_escert.py` | 23 more | The certificate above, checked against measured leads; exact boundaries for CONFIG, CRC and reception waits; a CRC job of input-dependent length; the path after a dropped `SEND`; ownership (a `SEND` one tick before the first CONFIG completes, OFF, use before any CONFIG, no `tx_pins`); claimed pins and `tx_pins` taken from the configuration in force at each commit, so a context can switch between a transmit and a receive configuration (an `EMIT` on a pin the old one claims faults until the new one completes, as the simulator does); random programs on the line unit, with operands from the tape and from `MOVI`/`MOVHI` (wherever escert says CHECKED, the simulator never faults and measures no lead below the bound; every OWNER fault is flagged) |
-| `sw/tests/test_usbip.py` | 4 | The USB/IP bridge, with the test playing the kernel's side |
+| `sw/tests/test_usbip.py` | 5 | The USB/IP bridge, with the test playing the kernel's side, including an LED report (HID `SET_REPORT`) between key reports: it shares its request number with `SET_CONFIGURATION` but restarts no data toggle (the bridge restarted its own there until 3.4.1 and dropped the next report) |
 | `sw/tests/test_line_ext.py`, `test_eth.py` | 6 + 10 | Symbol coding, 10BASE-T frame and FCS, SPI, WS2812, CRC-32 and RECV with cells. Ethernet length refusal, link pulses under host backpressure and the minimum interpacket gap |
 | `sw/tests/test_eth_rx.py` | 14 | Clock offsets, jitter, preamble loss at the minimum MAC gap, a frame cut at the buffer limit, sampling configuration and the falling-edge control |
 | `sw/tests/test_spi_sniff.py` | 6 | `spi_sniff.asm` logging every frame in all four SPI modes, bits two ticks apart, pauses inside a frame, and a quiet time past the bit timer still ending the frame |
 | `formal/esc_line.sby` (`make formal-props`, `make formal-v2`) | T1–T9 | The unit against reference models written from §6.6 alone: every transmit boundary on its tick with exactly the levels §6.6 gives (T1, T2); a receive's start, samples and decoded bits (T3); what it then does with each bit, through destuffing, the sync hunt, the stored bits and tape writes, the CRC and the end (T4–T6); and the CONFIG and CRC jobs (T7–T9). k-induction, and bounded from reset to depth 40; these proofs found the three RTL bugs fixed in versions 3.3 and 3.4 ([verification](04-VERIFICATION.md#formal-proofs)) |
-| `make line-test` (`test/line/`) | 19 runs (8 seeds, 11 profiles) | The line unit RTL against the simulator's model, every output on every cycle: configurations from USB-like, CAN-like, 10BASE-T, SPI-clock, pulse-code and random profiles, forced receive profiles for the cell decoder (with and without both-edge sampling) and the external clock, packets at offset clocks with jitter and glitches, noise, the unit's own pins read back, owner faults, stop and start, tape writes from elsewhere. In the final run, 3.8 million edges with no difference, including 555 cell-decoder receives, 489 external-clock receives and 77 with both-edge sampling. |
+| `make line-test` (`test/line/`) | 20 runs (8 seeds, 12 profiled) | The line unit RTL against the simulator's model, every output on every cycle: configurations from USB-like, CAN-like, 10BASE-T, SPI-clock, pulse-code, full-speed USB (3.4.1) and random profiles, forced receive profiles for the cell decoder (with and without both-edge sampling) and the external clock, packets at offset clocks with jitter and glitches, noise, the unit's own pins read back, owner faults, stop and start, tape writes from elsewhere. In version 3.4.1's sign-off run, 4.0 million edges with no difference, including 555 cell-decoder receives, 489 external-clock receives and 77 with both-edge sampling. |
 | `sw/tests/test_firmware.py` | 13 | `can_rx` against a bus model: every frame type, 40 random frames back to back from nodes 0.5% slow or fast, bad CRCs, error flags, DLC over 8, three bits of intermission at 500 kbit/s and 1 Mbit/s from nodes 1.58% slow or fast, and the 12-tick floor |
-| `make cosim` | 4 jobs more | The whole chip, RTL against simulator, tick for tick and the final state of every debug register: `usb_hid.asm` enumerating and sending key reports to the USB host model, `can_rx.asm` receiving standard, extended and remote frames back to back, 40 firmware-shaped line unit programs (receives, packets at end-tick deadlines, CRC jobs, GETL timeouts, owner LDT/STT in the unit's tape cycles, another context's traffic), and random programs with line unit instructions from any context |
+| `make cosim` | 4 jobs more | The whole chip, RTL against simulator, tick for tick and the final state of every debug register: `usb_hid.asm` enumerating and sending key reports to the USB host model, `can_rx.asm` receiving standard, extended and remote frames back to back, 40 firmware-shaped line unit programs (receives, packets at end-tick deadlines, CRC jobs, GETL timeouts, owner LDT/STT in the unit's tape cycles, another context's traffic), and random programs with line unit instructions from any context; and (3.4.1) two directed full-speed USB transactions, a preloaded NAK to an IN token in all four slot phases and a SETUP/ACK exchange, each with the packets that must get no reply (`test_usb_full_speed_turnaround`, `test_usb_full_speed_setup_ack`) |
 
 Planted bugs check that these tests can fail. While the line unit was first built, 18 bugs planted by
 hand in the line unit model, 28 in the firmware and 9 in escert's line unit analysis were

@@ -1,4 +1,4 @@
-# Escapement machine semantics 3.4 (normative)
+# Escapement machine semantics 3.4.1 (normative)
 
 This document is the normative definition of the machine: what every register holds in
 every cycle, and what every instruction does at its commit edge. The Python
@@ -28,6 +28,7 @@ before, execution digest included.
 | 3.1 | Span (§3): a context whose partner is not enabled may also fetch from its partner's page, with a 9-bit PC and link, so its program has 512 words; `ctx_span` (§4) |
 | 3.2 | Nothing new in the machine. GETM's Z flag is listed (§7.8; it was always set), and a few cases the text left open are stated as both implementations and the instruction proof have them: the PC after a fault and what a retry fetches (§3), ILLEGAL before PC_RANGE and WAIT (§7), Z after a shift by 0 (§7.1), HALT's outcome (§7.2) and an IRQ meeting the host's clear (§10) |
 | 3.4 | Nothing new in the machine. A receive that ends before its last completed word is written writes that word first and then its part word, in order (§6.6 Finish). More cases the text left open are stated, as both implementations have them: no commit at a stop edge, a stop outside a run, start and stop together, and a pending LDT write at a context stop (§9); that only the listed state changes, and one rule for Z (§7); two faults at one edge (§8); LDT and STT as wait-class (§7.6); the receiver's status in ARM, its hunt and its SE0 wait (§6.6); GETM 2's tick (§6.7); the mailbox ports, `tape_busy`, and the digest from reset and in cycle 0 (§10, §10.1) |
+| 3.4.1 | USB full-speed receive: `rxs = 3` with two cells, `diff`, `nrzi`, no `clk`, `P_int = 2`, `P_frac = 0` and `S = 2` receives with a four-tick bit timer that reads both pins a tick late, passes over a one-tick crossover, and ends a packet with VIOL unless SE0 returns to J (§6.6). Before 3.4.1 a RECV with that configuration ended at once with VIOL, and `rxs = 3` acted as 0, as it still does with one cell. A context stop at the edge where its line unit's CONFIG completes invalid wins over that fault, so nothing is recorded (§6.6, §9). Before 3.4.1 the RTL recorded the fault, unlike this text and the ISS. Also stated: a restart landing on a context stop's edge happens (§9). A transmit stopped by `abort` at line bit 512 or later reports count 511, as §6.6 says; before 3.4.1 the RTL reported k mod 512, unlike this text and the ISS. Also stated, as both implementations have it: GETM 1 reads the last record's `late`, `rule` and `interval` whether or not it is still valid, as GETM 2 reads its tick (§6.7), and a line unit job ended by OFF, a fault or a stop sets no cause or count, so its status stays as it was (§6.6), and, for the LATE_HEAD that §6.3 makes unreachable, which context is recorded and that a commit of the late context at that edge is a FAULT LATE_HEAD (§8). Corrected: a host write does not make `tape_busy` high (§10), which the text had included by naming every cycle §6.5 calls busy; the RTL never had it |
 
 Notation: all arithmetic on 32-bit values is modulo 2^32 unless stated. `zext` is
 zero extension. `ahead(a, b)` means `1 <= (a - b) mod 2^32 < 2^31` ("a is strictly
@@ -79,17 +80,19 @@ to context s.
 **Fetch and commit.** A `RUNNING` context **fetches** in every run cycle t whose slot
 it owns (except after an LDT, below). The instruction fetched in cycle t reaches its
 **commit tick** t+3 and **commits at edge E_(t+3)** if the context is still `RUNNING`
-during cycle t+3 and PC during cycle t+3 is the address it was fetched from. Otherwise
-it is **discarded**: no commit, no record, no effect. A context that is not `RUNNING`
+during cycle t+3, its PC matches the fetch address and no start or stop takes
+precedence at that edge (§9). Otherwise it is **discarded**: no commit, no record, no
+effect. A context that is not `RUNNING`
 during a fetch cycle of its slot does not fetch, and the slot is empty.
 
 Unpaired, context k fetches PC in every cycle t with `t mod 4 == k`, commits only at
-ticks c with `c mod 4 == (k + 3) mod 4`, and never discards (exactly as before v1.7).
+ticks c with `c mod 4 == (k + 3) mod 4`, and takes its fetch address directly from PC.
 
 **Fetch address (pair mode).** A paired context fetching in cycle t has the instruction
-i it fetched in cycle t-2 (if any) still in flight, committing at E_(t+1). If i was
-fetched from PC during cycle t, the fetch address is i's **next PC**, computed from the
-state during cycle t, which is the state i sees in its commit cycle:
+i it fetched in cycle t-2 (if any) still in flight, with commit scheduled for
+E_(t+1). If i's fetch address matches the context's PC during cycle t, the
+fetch uses i's predicted **next PC** below. The prediction uses the flags,
+loop counter and link register during cycle t, after i's predecessor committed:
 
 | i | next PC |
 | --- | --- |
@@ -105,18 +108,19 @@ Otherwise (nothing in flight, or i will be discarded) the fetch address is PC du
 cycle t. The next PC is exact when i completes. When i's outcome is WAIT, PC stays at
 i, so the fetch made in cycle t is discarded at its commit tick unless it was of i
 itself (HALT); after a FAULT the context is no longer `RUNNING`. So a paired context
-commits every 2 ticks while its instructions complete, commits 4 ticks after an LDT
-(whose register load lands at the edge after its commit, §7.6), re-evaluates a waiting
-instruction every 4 ticks, as an unpaired context does, and a waiting HALT every 2.
+commits every 2 ticks while its instructions complete and 4 ticks after an LDT (whose
+register load lands at the edge after its commit, §7.6), and retries a waiting
+instruction every 4 ticks, as unpaired, but a waiting HALT every 2.
 
 **Instruction memory interface.** In fetch cycle t the machine presents
 `imem_addr` = `{ctx_page[k], the fetch address}`, k being the context that fetches in
 cycle t (v2, S-A: the 8-bit PC selects a word in the context's page; branch targets,
 `RET` and every encoding are unchanged). With every `ctx_page` 0, as after reset, this is
-the v1.7 machine on page 0. The memory returns `imem_rdata = IMEM[imem_addr]`
-during cycle t+1 (synchronous read registered at E_t). During a run IMEM is written only
-by the host's live program writes (§9), each in a cycle in which the memory serves no
-fetch.
+the v1.7 machine on page 0. For an SRAM read, the memory returns `imem_rdata = IMEM[imem_addr]` during cycle t+1
+(synchronous read registered at E_t). When a context retries a waiting instruction,
+the RTL may supply the same word from its hold register instead of reading SRAM.
+That fetch still belongs to the context. The host's live writes use slots whose
+owners are out of `RUNNING` (§9).
 
 **Span (3.1).** Context k **spans** in a run when `ctx_span[k]` is set and its partner
 k ^ 2 is not enabled (`ctx_enable[k ^ 2] = 0`); this is fixed at start (§9), as pairing
@@ -252,9 +256,7 @@ d the new entry's deadline. Check in this order:
    `tx_pins` → FAULT ADMIT/OWNER; SEND while the line unit is engaged (§6.6) → **WAIT**.
 4. Not `ahead(d, c)` → FAULT ADMIT/PAST. (Deadline must be ≥ c+1 and < c + 2^31.)
    SEND (v1.4) instead **drops** the packet: COMPLETE with no entry, no other effect and
-   Z = 0. (A SEND's deadline usually comes from the line, through GETL's `tmr = e`, so
-   a late one means the line did something early, not that the program is wrong: the
-   reply is sent on time or not at all, and the protocol's own retry recovers.)
+   Z = 0 (a reply is on time or not at all: [19-LINE-UNIT](19-LINE-UNIT.md)).
 5. Q nonempty and not `ahead(d, tail(Q).deadline)` → FAULT ADMIT/ORDER.
 6. EXPECT only: if an EXPECT has been admitted since `start`, and not
    `ahead(d, last_expect_end)` → FAULT ADMIT/OVERLAP. On admission set
@@ -400,7 +402,7 @@ half duplex and runs one **job** at a time. Rationale and profiles:
 | `prep` | W4[18:16] | the prefix is sent `prep` + 1 times |
 | `eopl` | W4[19] | the end-of-packet symbols drive L = 1 instead of SE0, and no J follows |
 | `ilow` | W4[20] | the idle state is L = 0 instead of L = 1 |
-| `rxs` | W4[22:21] | (v3) the receive strobe: 0 the bit timer, 1 the cell decoder, 2 an external clock on `n`, 3 the bit timer with support for the four-tick NRZI configuration below |
+| `rxs` | W4[22:21] | (v3) the receive strobe: 0 the bit timer, 1 the cell decoder, 2 an external clock on `n`, 3 the bit timer, which also receives the four-tick NRZI configuration below (3.4.1; before it, 3 acted as 0) |
 | `rxpol` | W4[23] | (v3) with the cell decoder, a decoded bit is inverted; with an external clock, the strobe is a falling edge of `n` instead of a rising one |
 | `both` | W4[24] | (v3) with the cell decoder, both-edge decoding: the line is also read from `hsync` (§5), and the decoder's timer, `P_int` and `S` count half ticks |
 | `long` | W4[25] | (v3) RECV's limit counts in units of 256 bits instead of 8 |
@@ -464,9 +466,8 @@ stuffing violation inside a differential packet; 4 FULL, the receive limit was r
 5 NOSYNC, a packet ended before its sync pattern did; 6 MISMATCH, a transmit stopped by
 `abort`. A job sets the last-job field and clears cause and count when it starts, and
 sets cause and count when it ends. `crc` is the live register. All fields are 0 at
-start. The count itself has 14 bits (a long receive stores up to 8,192); the status field
-shows its low 9 bits, and GETM 3 reads it whole (§7.8). Likewise GETM 4 reads all 32 bits
-of `crc`, of which the status shows the high 16.
+start. The status shows the low 9 bits of the 14-bit count (a long receive stores up to
+8,192) and the high 16 of the 32-bit `crc`; GETM 3 and 4 read them whole (§7.8).
 
 #### CONFIG (from LINE, word a, committing at E_c)
 
@@ -478,7 +479,8 @@ E_(c+17) instead:
 1. If the new W0 has `tx_pins` and `d`, or with `diff` `n`, is not a logical pin the owner
    owns (§5), or `diff` and `d == n`, the owner faults ADMIT/OWNER at the completion edge,
    E_(c+9) or E_(c+17). Otherwise, if the configuration is invalid, it faults ADMIT/CONFIG
-   there. A fault leaves the LU unconfigured (§8).
+   there. A fault leaves the LU unconfigured (§8). A context stop of the owner at that edge
+   (§9) wins over either fault: the LU ends as on the stop, and nothing is recorded (3.4.1).
 2. Otherwise the new configuration takes effect. Pins claimed before and not claimed now
    are released (`oe <= 0`); the claimed pins are set to the idle state; `crc` = the new
    start value; cause OK, count 0; `e` = the completion edge (c + 9 or c + 17); mode IDLE.
@@ -536,16 +538,9 @@ ends there with cause MISMATCH, count = min(k, 511) and `e = B_(k+1)`.
 #### RECV and reception
 
 RECV at E_c (`v = R[rs]`) with a configuration of more than one cell ends at once: last
-job RECV, cause VIOL, count 0, `e = c`, mode IDLE. Two cells can use the cell decoder
-(`rxs = 1`) or the four-tick NRZI bit timer. The latter requires `rxs = 3`, `diff`,
-`nrzi`, `clk = 0`, `P_int = 2`, `P_frac = 0`, and `S = 2`. Its receive period is
-four ticks, including in the idle test below. It uses both pins from the previous
-tick for the idle test, resynchronization and samples. If those pins are SE0 or SE1
-and differ from both the preceding pair and the current pair, the receiver uses
-the preceding pair instead. This rejects a one-tick crossover. The two samples
-of history are initially the pins at the RECV commit. Once the receiver waits for
-the end of SE0, it tests the current pins. Transmit uses the configured cell
-period. For an accepted receive: mode ARM, buffer word
+job RECV, cause VIOL, count 0, `e = c`, mode IDLE, unless it has two cells and uses the
+cell decoder (`rxs = 1`) or the four-tick bit timer (3.4.1, below). For an accepted
+receive: mode ARM, buffer word
 a = `v[7:0]`, limit `L_max = 8·v[12:8]` stored bits, or with `long` (v3)
 `L_max = 256·v[12:8]` (`v[12:8] = 0` counts as 32, so 256 bits, or with `long` 8,192
 bits). During cycle t the **line level** `x_t` is `sync[d]` with `diff` and `sync[r]`
@@ -553,6 +548,15 @@ without, and `se0_t` holds if `diff` and `sync[d] = sync[n] = 0`. The line is **
 t if `x_t = 1` and not `se0_t`. (`sync` here is the owner's view, §5.) The receive as a
 job starts at t0 (below): until then the status keeps the previous job's fields, with
 busy set.
+
+**Four-tick bit timer (3.4.1).** It needs two cells, `rxs = 3`, `diff`, `nrzi`, `clk = 0`,
+`P_int = 2`, `P_frac = 0` and `S = 2`. Its receive period is four ticks, in the idle test
+too; transmit keeps the configured cell period. It reads both pins from the previous tick
+for the idle test, resynchronization and samples. If that pair is SE0 or SE1 and differs
+from both the pair before it and the current pair, the receiver uses the pair before it
+instead, which rejects a one-tick crossover. The two pairs of history are initially the
+pins at the RECV commit. Once the receiver waits for the end of SE0, it tests the current
+pins.
 
 **Start.** In ARM, the receiver starts at the first tick t0 > c with `x_t0 = 0` for which
 the line was idle in each of the K cycles before t0, all of them after c, where
@@ -635,13 +639,12 @@ at e is anything other than `sync[d] = 1`, `sync[n] = 0`. The cause is OK otherw
 **Finish.** The receive writes what it still holds after e, in order, each in its own owner
 commit cycle, and the mode becomes IDLE at the edge of the last of these writes; the job
 has ended at E_e all the same (cause, count and `e` are set there). First, a full buffer
-word still waiting for its write (step 5) is written to its address in the first owner
+word still waiting for its write (step 5), which happens only when the receive ends within
+three ticks of that word's last bit (v3.4), is written to its address in the first owner
 commit cycle u > e. Then, if count is not a multiple of 32 and the cause is not SE0 or
 NOSYNC, the part word (bits not stored are 0) is written to `T[a + ⌊(count − 1)/32⌋]`
-in the first owner commit cycle after that write, or after e if no full word was waiting.
-(v3.4) Both happen only when the receive ends within three ticks of a word's last bit,
-before the owner's commit cycle writes it: the part word is then the next tape word, and
-the two writes are 4 cycles apart. With neither write the mode becomes IDLE at E_e.
+in the first owner commit cycle after that write (4 cycles later, so the next tape word),
+or after e if no full word was waiting. With neither write the mode becomes IDLE at E_e.
 
 #### CRC (from LINE, word a, nb bits, committing at E_c)
 
@@ -658,8 +661,10 @@ the CRC in a field directly, as a USB token's CRC-5.)
 
 LINE OFF at E_c ends any job and any armed receiver at once (an access scheduled in cycle
 c happens; none after it), releases the claimed pins (`oe <= 0`) and unclaims them, and
-leaves the LU unconfigured in mode IDLE; the owner stays. A LINE entry that retires while the LU is
-not in PEND has no effect. When the owner faults (§8) the LU does the same at that edge.
+leaves the LU unconfigured in mode IDLE; the owner stays. A job ended this way sets no cause
+or count: the status keeps the last job, cause, count and `crc` it had, so a receive ended
+by OFF shows cause OK and the bits it had stored (3.4.1 states this; both implementations
+had it). A LINE entry that retires while the LU is not in PEND has no effect. When the owner faults (§8) the LU does the same at that edge.
 Start and stop reset the LU (§9). The owner's HALT waits while the LU is engaged and
 cancels an armed receiver when it completes (§7.2).
 
@@ -724,8 +729,9 @@ counted or recorded at E_c. Other bits are ignored.
 
 **Reads** (GETM, §7.8), during cycle c: `sel` 0, the four counts, `nv[k]` in bits
 [8k+7:8k]; 1, the record `{[31] valid, [30] late, [17:16] rule, [15:0] interval}`; 2, the
-record's `tick`. The tick is that of the last record taken since reset (0 if none), valid
-now or not: start and `clear` do not change it.
+record's `tick`. The record's `late`, `rule`, `interval` and `tick` are those of the last
+record taken since reset (0 if none), valid now or not: start and `clear` change only
+`valid` (3.4.1 states this for the first three; both implementations had it).
 
 **Start** (§9): every rule has `en = 0`, `armed = 0`, `cnt = 0`, every `nv` is 0, the
 record is not `valid`, there is no owner, and `prev` is `psync` during the start cycle.
@@ -796,9 +802,8 @@ n = 0 writes R[rd] unchanged, so Z is set from that value.
 | GETI rd (wait, v1.1) | if the FIFO **during cycle c** holds any SAMPLE entry (including one retiring at E_c): WAIT. Else R[rd] = ish (during cycle c) and ish is cleared at E_c | Z |
 | GETX rd | R[rd] = {fail_count[7:0], pass_count[7:0], 14'b0, active, failed_since_start} | Z |
 
-A wait-class instruction is re-evaluated every 4 ticks from its first try (§3, paired or
-not; a paired HALT every 2), so its completion is quantised to a 4-tick grid. Exact-tick
-I/O uses events.
+A wait-class instruction is retried every 4 ticks, paired or not, and a paired HALT every
+2 (§3, WAIT), so its completion is quantised to a 4-tick grid. Exact-tick I/O uses events.
 
 ### 7.4 Events
 
@@ -906,7 +911,9 @@ context `FAULTED` at that edge, with these effects:
   E_t: PC during cycle t), tick}. At most one commit faults at an edge, but a CONFIG of
   another context may complete with a fault at the same edge (§6.6): the record then
   names the lower-numbered of the two. A LATE_HEAD (unreachable, §6.3) is recorded only
-  if neither faults there.
+  if neither faults there, and then for the lowest-numbered late context. A commit of a
+  context with a late head at that edge has no effect: unless it faults itself, it is a
+  FAULT LATE_HEAD, recorded as that commit's fault (3.4.1 states this).
 - (v1.4) If the context owns the line unit, the line unit ends its job and any armed
   receiver, unclaims its pins (released above, as the context's own) and becomes
   unconfigured (§6.6).
@@ -963,7 +970,8 @@ both at once: each is a command frame of its own.)
 - If k owns the line unit, the line unit ends its job as on a fault of its owner (§8).
 - A pending LDT register write of k (§7.6) still happens, and folds into the digest at
   E_t (§10.1).
-- No first-fault record, no IRQ. Other contexts are unaffected.
+- No first-fault record, no IRQ, even when k's line unit CONFIG completes invalid at E_t
+  (§6.6, 3.4.1). Other contexts are unaffected.
 
 **Context restart** (v1.7; `ctx_start[k]`, host CTX_START during a run, k enabled and not
 RUNNING): pending until the edge E_t with (t + 1) mod 4 = first(k), where first(k) = k, or
@@ -972,11 +980,12 @@ min(k, k ^ 2) if k is paired, so that cycle t + 1 is k's first slot of the frame
 the per-context items: registers, PC = entry_pc[k], FIFO, checker, statistics, IRQ,
 mailboxes), RUNNING, with `tmr = 4m` (the frame's first tick) instead of 0. Pins, line
 unit ownership and monitor ownership are unchanged (k's pins stay released until k drives them). A context stop
-or run stop before that edge cancels the pending restart. A `ctx_start[k]` for k not enabled, or in a
-cycle where k is RUNNING, is ignored: the host refuses both, but decides a cycle before its
-strobe, when a pending restart of k may be landing. At E_t nothing of k commits (k is
-not RUNNING), so k sees from E_t on exactly what a run started at that frame shows it: its
-first fetch is at t + 1 and its timing certificate holds unchanged.
+or run stop before that edge cancels the pending restart; a context stop at that edge is
+ignored and the restart happens. A `ctx_start[k]` for k not enabled, or in a cycle where k
+is RUNNING, is ignored (the host refuses both, but decides a cycle before its strobe). At
+E_t nothing of k commits (k is not RUNNING), so k sees from E_t on exactly what a run
+started at that frame shows it, and its first fetch is at t + 1 ([12-HOST-PROTOCOL](12-HOST-PROTOCOL.md),
+Live reload).
 
 A program word written during a run (host WRITE_IMEM, v1.7) is written in a cycle whose
 fetch slot belongs to a context that is not RUNNING, and fetches after that cycle read it.
@@ -1103,11 +1112,12 @@ bank B (`ob` stays 0x1F) produces the same digest as on 1.1.0.
 
 - Tape (v1.1): `tape_addr[7:0]`, `tape_we`, `tape_re`, `tape_wdata[31:0]` out,
   `tape_rdata[31:0]` in (same timing contract as `imem_rdata`), `tape_busy` out. v1.3:
-  `tape_busy` is high in the cycles §6.5 calls busy and in the cycles in which the
-  capture unit drains: a commit observed at that cycle's edge is an LDT or STT (whatever
-  its outcome), or (v1.4) a SEND or LINE (whatever its outcome), or the line unit has an
-  access scheduled in that cycle (§6.6; also at a start or stop edge, where none is made,
-  so a host access may wait one cycle more than it needs). The top gives the host the port in every other cycle, during a run too. A
+  `tape_busy` is high exactly in the cycles §6.5 calls busy, other than a host write, and
+  in the cycles in which the capture unit drains: a commit observed at that cycle's edge
+  is an LDT or STT (whatever its outcome), or (v1.4) a SEND or LINE (whatever its
+  outcome), or the line unit has an access scheduled in that cycle (§6.6; also at a start
+  or stop edge, where none is made, so a host access may wait one cycle more than it
+  needs), or the capture unit drains. The top gives the host the port in every other cycle, during a run too. A
   host access in cycle t changes `tape_rdata` only from cycle t+1 on, and the core
   reads `tape_rdata` only in the cycle right after its own LDT, so a host access never
   changes a value the core sees. `tape_host_we` in: the host

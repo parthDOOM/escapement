@@ -118,4 +118,8 @@ The tests run with shorter steps than the chip uses, so a run takes seconds; the
 are the same. On the FPGA bench, the game was played on the chip's RTL by hand, through
 the title screen, games to ten points, the winner screen and Esc, first on version 3 and
 again on version 3.4 on 3 December 2026
-([the run](../fpga/tangprimer25k/results/2026-12-03/RUNLOG.md)).
+([the run](../fpga/tangprimer25k/results/2026-12-03/RUNLOG.md)). On version 3.4.1, on
+13 December 2026, a scripted check replaced the hand play: all 1,024 program words and 256
+tape words verified, the countdown started a game on a button press, an up press moved the
+left paddle, and Esc returned to the title, with no NACK from the display, no fault and no
+tripwire ([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md#oled-pong)).

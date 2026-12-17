@@ -204,7 +204,11 @@ remote.yaml: learned_nec_all_rx.asm (63 words, CHECKED)
 
 The receiver reads pulse codes, where every phase boundary is an edge. The packet becomes a
 list of runs, marks and spaces, and the receiver measures each one edge to edge: a WAITP for
-the other level, its timeout longer than any run the packet accepts, then RDTIME. A run is
+the other level, its timeout longer than any run the packet accepts, then RDTIME. Where two
+fixed symbols in a row meet at one level, say a header that ends with a mark and a sync that
+begins with one, the wire has no edge between them, so they are one run and are measured as
+one (until 3.4.1 the receiver timed the first alone, found it too long and dropped every
+packet, though escert certified it). A run is
 accepted within 25% and 60 µs of its length, the slack an IR receiver module's pulse
 stretching needs. Both can be set per table (`receive: {tolerance, slack_us}`). For each bit
 the first run where its two symbols differ decides it, and the bit's other runs must fit
@@ -214,7 +218,7 @@ drops the packet, and the receiver waits for the line to go quiet before it list
 The NEC remote's repeat codes are dropped that way, since their 2.2 ms space fits no symbol.
 
 The receiver queues no events, so escert certifies it with nothing to refuse, and it reads
-the pin whoever owns it. The tests (`sw/tests/test_escgen_rx.py`) show it three ways:
+the pin whoever owns it. The tests (`sw/tests/test_escgen_rx.py`) show it four ways:
 
 - **Against the recording.** The receiver built from the table that esclearn learned from
   `nec_all.sr`, fed that recording, reports the 21 frames esclearn read, word for word, and
@@ -224,6 +228,8 @@ the pin whoever owns it. The tests (`sw/tests/test_escgen_rx.py`) show it three 
 - **Against the shipped tables.** The NEC, Samsung, JVC and Sony SIRC tables loop through a
   demodulator model (active low, two carrier periods of delay) and EV1527 straight from
   the pin. Each receiver reads back every word its transmitter sends.
+- **Across symbols that meet at one level.** A header ending with a mark, then a sync
+  beginning with one: the receiver reads back every word its transmitter sends.
 
 The other eleven tables are refused with the reason. RC-5, MIDI and UART are Manchester or
 asynchronous codes, whose equal bits merge into one run, so edges do not delimit them.

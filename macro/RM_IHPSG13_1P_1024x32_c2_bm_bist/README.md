@@ -1,7 +1,8 @@
 # RM_IHPSG13_1P_1024x32_c2_bm_bist
 
-IHP foundry 1024-word x 32-bit single-port SRAM (bit mask, BIST): an alternative build of
-the v2 program store's four pages (src/escapement_pstore.v, MACROS). Vendored as the 256x32 is.
+IHP foundry 1024-word x 32-bit single-port SRAM (bit mask, BIST): the program store's four
+pages in one macro (`u_sram.g_whole.u0.sram`), the build the chip ships (src/project.v
+STORE_MACROS = 1, src/escapement_pstore.v; D-50). Vendored as the 256x32 is.
 
 ## Source
 
