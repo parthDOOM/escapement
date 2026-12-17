@@ -8,7 +8,7 @@ shapes rather than by its name, and the result is compared with the sign-off net
 proved equal to the RTL with formal/equiv.sh.
 
     gds_netlist.py extract GDS --stdcells LIB.gds --macro M.gds ... -o EXTRACTED.json
-                   [--control via|short]
+                   [--control via|short|power]
     gds_netlist.py compare EXTRACTED.json --def DEF --netlist NETLIST.v
     gds_netlist.py verilog EXTRACTED.json -o NETLIST.v
 
@@ -23,10 +23,13 @@ extract
      except the top cell's Metal4 labels, which name the chip's ports.
   3. KLayout's LayoutToNetlist connects Metal1, Via1, Metal2, Via2, Metal3, Via3, Metal4.
   4. Written: every placed cell with its reference, its placement boundary's lower-left
-     corner and its pins' nets.
+     corner and its pins' nets, and how many of its shapes without a pin label the wiring
+     outside it reaches (none in a sound layout).
   Controls (`--control`, each must make compare fail and name the place): `via` deletes one
   Via1 from the top cell (a net split), `short` draws a Metal2 bar between two neighbouring
-  Via1 landings on distinct nets with standard-cell drivers (a short).
+  Via1 landings on distinct nets with standard-cell drivers (a short), `power` draws a
+  Metal1 bar from a Via1 landing on a net with one standard-cell driver to the power rail at
+  the nearest row boundary, touching nothing else on Metal1 (a short to power).
 
 compare (exit status 1 on any difference)
   - Cells are paired by placement (the DEF's component corner equals the cell's boundary
@@ -34,11 +37,18 @@ compare (exit status 1 on any difference)
   - The cell the geometry found must be the netlist's cell.
   - Every net of the netlist must meet exactly one extracted net on its pins, and every
     extracted net exactly one netlist net (the netlist's `assign` aliases are one net).
-  - Every power pin is on VPWR or VGND; every port label names the netlist net of that name.
+  - Every power pin is on VPWR or VGND, and no other pin is on a net a power pin is on (the
+    net matching above leaves power pins out, so a signal shorted to a rail alone would
+    otherwise match: found in the 3.4.1 review, F041); every port label names the netlist
+    net of that name.
+  - No cell's unlabelled shapes are reached from outside it (a short into the cell, which
+    the pin matching cannot see).
 
 verilog
-  Refused first: a net with two outputs on it (a short) and an input on a net with no output,
-  SRAM data output or port (an open), which no netlist could state. Then the extracted
+  Refused first: a net with two outputs on it (a short), an input on a net with no output,
+  SRAM data output or port (an open), a pin other than a power pin on a power net (a short
+  to power) and wiring that reaches a cell's unlabelled shapes (a short into the cell),
+  none of which a netlist could state. Then the extracted
   netlist as gate-level Verilog for formal/equiv.sh: cells named by position, nets by
   extraction id, ports by their labels, power pins left out. Three names come from
   structure, because equiv.sh cuts there: rst_n_s, the output of the reset synchroniser's
@@ -163,6 +173,36 @@ def add_short(ly, top, vias, l2n, metal2, cells, ports):
     raise SystemExit("control: no neighbouring Via1 landings on distinct driven nets")
 
 
+def add_power(ly, top, vias, l2n, metal1, metal2, cells, ports):
+    import klayout.db as kdb
+    # A net with one standard-cell driver, joined to the power rail at the nearest row
+    # boundary (the rows are the standard cells' boundary corners) by a Metal1 bar that
+    # touches only two Metal1 shapes, the landing's and the rail, so nothing else joins.
+    drivers = Counter(n for c in cells if c["kind"] == "std"
+                      for p, n in c["pins"].items() if p in OUT_PINS and n is not None)
+    rows = sorted({c["ll"][1] for c in cells if c["kind"] == "std"})
+    height = min(b - a for a, b in zip(rows, rows[1:]) if b - a > 0)
+    bounds = rows + [rows[-1] + height]
+    for (x, y), _ in vias[len(vias) // 2:]:
+        net = l2n.probe_net(metal2, kdb.DPoint(x, y).to_itype(ly.dbu))
+        if net is None:
+            continue
+        name = net.expanded_name()
+        if name in ports or drivers[name] != 1:
+            continue
+        for rail in (max((b for b in bounds if b < y), default=None),
+                     min((b for b in bounds if b > y), default=None)):
+            if rail is None:
+                continue
+            box = kdb.DBox(x - 0.08, min(y, rail), x + 0.08, max(y, rail))
+            if metal1.interacting(kdb.Region(box.to_itype(ly.dbu))).merged().count() != 2:
+                continue
+            top.shapes(ly.layer(8, 0)).insert(box)
+            return (f"control power: Metal1 bar {box} joins {name} to the rail at y = {rail:.3f} "
+                    f"from its Via1 landing ({x:.3f}, {y:.3f}) um")
+    raise SystemExit("control: no Via1 landing on a driven net with a clear path to a rail")
+
+
 def extract(args) -> int:
     import klayout.db as kdb
     ly = kdb.Layout()
@@ -215,9 +255,12 @@ def extract(args) -> int:
     l2n, cond = connect_layout(ly, top)
     tc = l2n.netlist().circuit_by_name(top.name)
     cells = placed_cells(tc, match, corner)
-    if args.control == "short":
+    if args.control in ("short", "power"):
         ports = {n.expanded_name() for n in tc.each_net() if not n.expanded_name().startswith("$")}
-        print(add_short(ly, top, via_landings(top), l2n, cond[2], cells, ports))
+        if args.control == "short":
+            print(add_short(ly, top, via_landings(top), l2n, cond[2], cells, ports))
+        else:
+            print(add_power(ly, top, via_landings(top), l2n, cond[0], cond[2], cells, ports))
         del tc, cond, l2n
         l2n, _ = connect_layout(ly, top)
         tc = l2n.netlist().circuit_by_name(top.name)
@@ -259,14 +302,16 @@ def placed_cells(tc, match, corner):
         name = sc.circuit_ref().name
         if name not in match:
             continue                                 # via cells: geometry only
-        pins = {}
+        pins, inner = {}, 0
         for p in sc.circuit_ref().each_pin():
             n = sc.net_for_pin(p.id())
             if p.name():
                 pins[p.name()] = n.expanded_name() if n else None
+            else:
+                inner += 1                           # a shape with no pin label, reached from outside
         bb = corner[name].transformed(sc.trans)
         cells.append({"kind": match[name][0], "ref": match[name][1],
-                      "ll": [round(bb.left, 4), round(bb.bottom, 4)], "pins": pins})
+                      "ll": [round(bb.left, 4), round(bb.bottom, 4)], "pins": pins, "inner": inner})
     return cells
 
 
@@ -340,6 +385,7 @@ def compare(args) -> int:
                             f"is no DEF component")
     s2e, e2s, where = defaultdict(set), defaultdict(set), {}
     npins = 0
+    power = {n for c in paired.values() for p, n in c["pins"].items() if p in POWER_PINS and n}
     for name, (cell, pins) in nl.items():
         c = paired.get(name)
         if c is None:
@@ -353,6 +399,9 @@ def compare(args) -> int:
                 problems.append(f"{name}.{p}: no such pin in the GDS cell {c['ref']}")
                 continue
             e = c["pins"][p]
+            if e in power:
+                problems.append(f"{name}.{p} at ({c['ll'][0]:.2f}, {c['ll'][1]:.2f}) um is on the "
+                                f"power net {e}: a short to power (the netlist net is {net})")
             npins += 1
             s2e[net].add(e)
             e2s[e].add(net)
@@ -369,6 +418,9 @@ def compare(args) -> int:
         for p, want in POWER_PINS.items():
             if p in c["pins"] and c["pins"][p] != want:
                 problems.append(f"{c['ref']} at {c['ll']}: {p} on {c['pins'][p]}, not {want}")
+        if c.get("inner", 0):
+            problems.append(f"{c['ref']} at {c['ll']}: wiring reaches {c['inner']} of its shapes "
+                            f"that carry no pin label (a short into the cell)")
     for port in ext["ports"]:
         if port in ("VPWR", "VGND"):
             continue
@@ -418,6 +470,15 @@ def verilog(args) -> int:
     if opens:
         raise SystemExit(f"{len(opens)} inputs on a net with no driver (an open): "
                          + "; ".join(opens[:5]))
+    power = {n for c in cells for p, n in c["pins"].items() if p in POWER_PINS and n}
+    tied = [f"{n}: {c['ref']}.{p} at {c['ll']} um" for c in cells
+            for p, n in c["pins"].items() if p not in POWER_PINS and n in power]
+    if tied:
+        raise SystemExit(f"{len(tied)} pins on a power net (a short to power): " + "; ".join(tied[:5]))
+    inner = [f"{c['ref']} at {c['ll']} um ({c['inner']})" for c in cells if c.get("inner", 0)]
+    if inner:
+        raise SystemExit(f"{len(inner)} cells whose unlabelled shapes the wiring reaches "
+                         "(a short into the cell): " + "; ".join(inner[:5]))
     is_buf = lambda k: bool(BUFFER.match(cells[k]["ref"]))       # noqa: E731
 
     def forward(net):
@@ -495,7 +556,7 @@ def main() -> int:
     e.add_argument("gds")
     e.add_argument("--stdcells", required=True, help="the PDK's standard-cell GDS")
     e.add_argument("--macro", action="append", default=[], help="a macro's GDS (repeat)")
-    e.add_argument("--control", choices=("none", "via", "short"), default="none")
+    e.add_argument("--control", choices=("none", "via", "short", "power"), default="none")
     e.add_argument("-o", "--output", required=True)
     c = sub.add_parser("compare")
     c.add_argument("extracted")

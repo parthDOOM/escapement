@@ -64,7 +64,9 @@
 # Via3 or TopMetal1 within 1 um of those POWER stripes inside the VDD!/VDDARRAY!
 # split band (local y 39.085..45.205; checked with gdstk, 2026-10-04).
 # Moving the macro by a whole VPITCH keeps alignment; any other x needs
-# FP_PDN_VOFFSET recomputed. Do not add -snap_to_grid.
+# FP_PDN_VOFFSET recomputed. Do not add -snap_to_grid. (Since v3 both macros sit at die
+# x = 12 + 19 x 67.44 = 1293.36, src/config.json, so the local positions above hold for both;
+# the 1024x32 LEF's Metal4 power columns are the 256x32's, checked 2026-12-13.)
 source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
 source $::env(SCRIPTS_DIR)/openroad/common/set_global_connections.tcl
 set_global_connections

@@ -18,6 +18,7 @@ on:
       - 'sw/esciss/**'
       - 'sw/escasm/**'
       - 'sw/escmodels/**'
+      - 'isa/**'
       - 'test/mutation/fw_mutants.py'
       - 'test/cosim/fw_cases.py'
       - '.github/workflows/fw-mutants.yaml'

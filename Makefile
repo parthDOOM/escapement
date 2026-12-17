@@ -17,12 +17,12 @@ help:
 	@echo "pad-audit  every co-simulation case with its pins delayed 0 to 3 ticks each way (pads and board)"
 	@echo "judges     sigrok's protocol decoders read each case's pins, each with a control that must fail (needs sigrok-cli)"
 	@echo "test       chip-level tests on the RTL (test/, as in CI)"
-	@echo "gl-test    chip-level tests on a gate-level netlist (test/gate_level_netlist.v)"
+	@echo "gl-test    chip-level tests on a gate-level netlist (test/gate_level_netlist.v); SDF=<file> CLK_NS=20: with timing, every SDF error audited"
 	@echo "pin-test   SWD, SPI target, NEC (25, 33, 50 MHz), two banks, a learned protocol and VGA Pong through the chip pins (gl-pin-test: on the netlist)"
 	@echo "cosim      ISS vs RTL lockstep co-simulation (COSIM_SEEDS random programs, default 200)"
 	@echo "cosim-parallel  the same, split over JOBS cores (default 8)"
 	@echo "host-test  host SPI interface tests"
-	@echo "bringup-test  sw/rp2350/bringup.py against the RTL on a simulated demo board (~15 min)"
+	@echo "bringup-test  sw/rp2350/bringup.py against the RTL on a simulated demo board (~30 min; 32 on the 3.4 run)"
 	@echo "           (add SIM=verilator to any simulation target to run it on Verilator: 3-7x faster on the long ones)"
 	@echo "unit-test  directed core tests"
 	@echo "line-test  line unit RTL against the ISS model, every output every cycle (LINE_SEEDS, default 8)"
@@ -87,8 +87,18 @@ pin-test:
 gl-pin-test:
 	cd test && $(MAKE) -B GATES=yes COCOTB_TEST_MODULES=test_firmware_pins COCOTB_RESULTS_FILE=results_pins.xml
 
+# SDF=<a harden's final/sdf/<corner>/*.sdf> (with CLK_NS): with timing, then test/sdf_audit.py, since
+# Icarus reports an SDF error without failing the run and one may mean part of the file went unread
+# (docs/24-TOOL-BUGS.md): every SDF error and warning must be a known, harmless kind.
 gl-test:
+ifeq ($(SDF),)
 	cd test && $(MAKE) -B GATES=yes
+else
+	mkdir -p test/sim_build
+	cd test && { $(MAKE) -B GATES=yes SDF=$(abspath $(SDF)) > sim_build/gl_sdf.log 2>&1; s=$$?; \
+	  cat sim_build/gl_sdf.log; exit $$s; }
+	$(PYTHON) test/sdf_audit.py test/sim_build/gl_sdf.log test/sim_build/gl_sdf_prep
+endif
 
 cosim:
 	cd test/cosim && $(MAKE) -B
@@ -141,7 +151,7 @@ formal-bmc:
 
 # each proof runs (fcache.py runs them all and fails if any fails)
 formal-props:
-	cd formal && $(PYTHON) fcache.py $(SKIP_FLAG) esc_core.sby:cover esc_core.sby:ahead esc_ctx.sby:kind \
+	cd formal && $(PYTHON) fcache.py $(SKIP_FLAG) esc_core.sby:cover esc_core.sby:ahead esc_ctx.sby:kind esc_ctx.sby:cover \
 	  esc_greg.sby esc_lreg.sby esc_host.sby esc_top.sby esc_line.sby:kind esc_mon.sby:kind esc_mon.sby:cover \
 	  esc_cap.sby:kind esc_cap.sby:cover \
 	  esc_core.sby:park esc_core.sby:park_cover esc_core.sby:isa esc_core.sby:isa_grid esc_core.sby:isa_cover \
@@ -194,6 +204,6 @@ precheck:
 # .gitignore has it) and the generated split scripts
 clean:
 	rm -rf test/sim_build test/*/sim_build \
-	  test/results.xml test/results_*.xml test/*/results.xml test/cosim/results_*.xml test/cosim/cosim_failures
+	  test/results.xml test/results_*.xml test/*/results.xml test/cosim/results_*.xml test/cosim/cells_results_*.xml test/cosim/cosim_failures
 	rm -rf formal/esc_*/ formal/esc_core_split.sby formal/esc_core_bmcsplit.sby formal/equiv_build \
 	  formal/gds_equiv_build test/microscope/build test/puzzle/build

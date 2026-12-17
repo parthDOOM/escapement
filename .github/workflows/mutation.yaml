@@ -33,6 +33,13 @@ on:
       - '!test/microscope/**'
       - 'sw/esciss/**'
       - 'sw/escasm/**'
+      # the suites' bus models and host, and the ISA table the assembler and simulator read
+      - 'sw/escmodels/**'
+      - 'sw/eschost/**'
+      - 'isa/**'
+      # firmware/ is left out on purpose: the cosim and pins suites run firmware as stimulus,
+      # and a firmware change is checked against the RTL by the test workflow on every push;
+      # re-running every mutant for it would cost the whole campaign's runner time
       - 'formal/equiv.sh'
       - '.github/workflows/mutation.yaml'
   workflow_dispatch:

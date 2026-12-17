@@ -1,0 +1,98 @@
+"""The results page's formal count (scripts/ci_summary.py) against what CI runs.
+
+ci_summary.py's QUICK names one SymbiYosys task directory per task of `make formal-props`; a
+task missing from it is run by CI but left out of the page's count. Version 3.2 found six
+missing, and the 3.4.1 review found 14 (the page said 67 of 67 tasks for a job that passed
+80). These tests read the Makefile's formal-props recipe, expand a bare `FILE.sby` to every
+task in its [tasks] section (as fcache.py runs it), and require the two lists to match.
+"""
+
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _ci_summary():
+    spec = importlib.util.spec_from_file_location("ci_summary", ROOT / "scripts" / "ci_summary.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _sby_tasks(sby):
+    """The [tasks] section of formal/FILE: one task name per non-empty line (first word)."""
+    tasks, inside = [], False
+    for line in (ROOT / "formal" / sby).read_text().splitlines():
+        s = line.strip()
+        if s.startswith("["):
+            inside = s == "[tasks]"
+            continue
+        if inside and s and not s.startswith("#"):
+            tasks.append(s.split()[0].rstrip(":"))
+    return tasks
+
+
+def _formal_props_dirs():
+    """The work directories `make formal-props` creates, FILE_TASK as fcache.run_tasks names them."""
+    text = (ROOT / "Makefile").read_text()
+    m = re.search(r"^formal-props:\n((?:\t.*\n)+)", text, re.M)
+    assert m, "no formal-props recipe in the Makefile"
+    recipe = m.group(1).replace("\\\n", " ")
+    dirs = []
+    for tok in re.findall(r"\b([\w]+\.sby)(?::(\w+))?", recipe):
+        sby, task = tok
+        stem = sby[:-4]
+        for t in ([task] if task else _sby_tasks(sby)):
+            dirs.append(f"{stem}_{t}")
+    return dirs
+
+
+def test_quick_names_every_formal_props_task():
+    quick = [d for d, _ in _ci_summary().QUICK]
+    props = _formal_props_dirs()
+    assert len(quick) == len(set(quick)), "a task listed twice in QUICK"
+    assert len(props) == len(set(props)), "a task run twice by formal-props"
+    missing, extra = sorted(set(props) - set(quick)), sorted(set(quick) - set(props))
+    assert not missing, f"run by formal-props, missing from QUICK ({len(missing)}): {' '.join(missing)}"
+    assert not extra, f"in QUICK, not run by formal-props ({len(extra)}): {' '.join(extra)}"
+
+
+def test_formal_summary_counts_every_task(tmp_path):
+    """With every QUICK task passed and two PDR groups, the check counts all of them."""
+    cs = _ci_summary()
+    for d, _ in cs.QUICK:
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "status").write_text("PASS 0 0\n")
+    split = tmp_path / "split.json"
+    split.write_text(json.dumps({"tasks": [
+        {"where": ["esc_core.v:1"], "status": "PASS", "secs": 1, "text": "a"},
+        {"where": ["esc_core.v:2", "esc_core.v:3"], "status": "PASS", "secs": 1, "text": "b"}]}))
+    check = cs.formal([str(tmp_path), str(split)])
+    n = len(cs.QUICK) + 2
+    assert check["status"] == "pass"
+    assert check["detail"] == f"{n} of {n} tasks pass; 2 unbounded core proof tasks"
+    # one task not run makes the check fail rather than vanish from the count
+    (tmp_path / cs.QUICK[-1][0] / "status").unlink()
+    check = cs.formal([str(tmp_path), str(split)])
+    assert check["status"] == "fail" and check["detail"].startswith(f"{n - 1} of {n} ")
+
+
+def test_bmc_summary_distinguishes_cached_passes_and_timeouts(tmp_path):
+    summary = _ci_summary()
+    report = tmp_path / "bmc.json"
+    tasks = [
+        {"where": ["esc_core.v:1"], "status": "PASS", "secs": 2},
+        {"where": ["esc_core.v:2"], "status": "SKIP", "passed": "previous run"},
+    ]
+    report.write_text(json.dumps({"depth": 20, "engine": "smtbmc", "tasks": tasks}), encoding="utf-8", newline="\n")
+    check = summary.bmc([str(report)])
+    assert check["status"] == "pass"
+    assert "1 of 2 tasks pass" in check["detail"] and "prior passes reused for 1" in check["detail"]
+    assert [item["status"] for item in check["items"]] == ["PASS", "cached"]
+    tasks.append({"where": ["esc_core.v:3"], "status": "TIMEOUT", "secs": 120})
+    report.write_text(json.dumps({"depth": 20, "engine": "smtbmc", "tasks": tasks}), encoding="utf-8", newline="\n")
+    check = summary.bmc([str(report)])
+    assert check["status"] == "fail" and check["items"][-1]["status"] == "TIMEOUT"

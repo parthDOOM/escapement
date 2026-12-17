@@ -29,8 +29,19 @@ on:
       - 'macro/**'
       - 'info.yaml'
       - 'test/Makefile'
+      - 'test/sim.mk'
       - 'test/tb.v'
       - 'test/test.py'
+      # what the GL test (test.py) imports and loads: the assembler, simulator, host and
+      # bus models, their ISA table, the SPI master, and the two firmware it runs
+      - 'test/common/**'
+      - 'sw/escasm/**'
+      - 'sw/esciss/**'
+      - 'sw/eschost/**'
+      - 'sw/escmodels/**'
+      - 'isa/**'
+      - 'firmware/uart_tx.asm'
+      - 'firmware/logic_analyzer.asm'
       - 'formal/gds_equiv.sh'
       - 'formal/gds_netlist.py'
       - '.github/workflows/gds.yaml'
@@ -189,8 +200,9 @@ jobs:
             formal/equiv_build/*.log
 
       # The GDS read back with KLayout, every cell known by its shapes (not its name), compared
-      # with the sign-off netlist and proved equal to the RTL, after two controls (one via
-      # deleted, one Metal2 short) are caught: formal/gds_equiv.sh. A second reading of the
+      # with the sign-off netlist and proved equal to the RTL, after three controls (one via
+      # deleted, one Metal2 short, one Metal1 short to a power rail) are caught:
+      # formal/gds_equiv.sh. A second reading of the
       # layout that shares no tool with the flow's own LVS (the cells' reference geometry still
       # comes from the PDK).
       - name: GDS read back, cells by geometry, and its equivalence

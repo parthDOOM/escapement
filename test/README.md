@@ -18,12 +18,18 @@ is the default and the reference.
 | `mon/` | `make mon-test` | The bus timing monitor RTL alone against the simulator's model, every read on every cycle: random pins and rules, starts, stops and clears, a stretch that saturates a violation count and one interval longer than the 16-bit count; it fails if any kind of event never happened |
 | `mutation/` | `make mutation` | Mutation campaign: each mutant is a one-line change to a copy of `src/`, run against the suites that can see the mutated file, cheapest first, and proved equivalent if none fails ([verification](../docs/04-VERIFICATION.md#mutation-testing)); `JOBS` mutants at a time |
 | `power.py` | via `scripts/power-workload.sh` | Gate-level workloads that produce switching activity for power analysis |
+| `puzzle/` | `make puzzle-files`, `make puzzle-proofs` | The puzzle chip: its netlist rebuilt from the puzzle's GDS at a pinned commit (hash-checked), proved equal to the reference model `starchip_ref.v` (parts A and C, both values of the undriven net) with five controls that must fail; part B, the board's uniqueness, runs with the software tests |
+| `microscope/` | `make microscope` | Non-interference on the gate netlist read back from a hardened GDS: 64 lanes, each context's program changed within the reload guard, every flip-flop and latch watched; fails for want of evidence as well as on a crossing |
+| `cosim/escert_diff.py`, `cosim/test_escdiff.py` | by hand | The escert differential campaign (docs/04): certificates against ISS runs, and the certified programs again in lockstep with the RTL |
 
 ## Gate-level simulation
 
 Harden the design (`make harden`), copy the final netlist
 (`runs/<tag>/final/nl/tt_um_escapement.nl.v`) to `test/gate_level_netlist.v`, and run
-`make gl-test` with `PDK_ROOT` pointing at the pinned IHP-Open-PDK.
+`make gl-test` with `PDK_ROOT` pointing at the pinned IHP-Open-PDK. With timing:
+`make gl-test SDF=runs/<tag>/final/sdf/<corner>/<file>.sdf CLK_NS=20`. `sdf_prep.py` makes the
+harden's SDF and netlist readable by Icarus, and `sdf_audit.py` then accounts for every SDF error
+the run printed (Icarus reports one without failing the run; [tool bugs](../docs/24-TOOL-BUGS.md)).
 
 ## Waveforms
 

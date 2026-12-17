@@ -303,7 +303,7 @@ EXCLUDED = {
           "the X stage's operands, whose registers (opa, opb, the ahead tests, lead16, p3ok) reach only a "
           "commit, which needs p3v, and p3v is 0 while stopped and for three edges after a start; f_chain "
           "needs x_ok, gated by p2v, likewise. Every start reloads both before they matter"
-       for m in ("esc_core_stuck_f2077774")},  # esc_core.v:1128 start: nq keeps its value
+       for m in ("esc_core_stuck_f2077774",)},  # esc_core.v:1128 start: nq keeps its value
     "esc_core_arith_acea6627": "PROVED (exclusion audit, 12-01, dead value, k-induction: "
                                "formal/xaudit/deadcore.sh acea6627 nq 1209 \"dbg_sel_ctx - 2'd1\" "
                                "x_ok 6 formal/xaudit/deadcore_nq.vh; v3.4 line numbers): as "

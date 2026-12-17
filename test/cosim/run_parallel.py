@@ -68,8 +68,13 @@ SIM = os.environ.get("SIM", "icarus")
 # ISA=no (as in the Makefile) builds without the ISA checker; its own build directory, since
 # a define alone does not make cocotb recompile
 ISA = os.environ.get("ISA", "yes") == "yes"
-BUILD = (f"sim_build/shared_{SIM}" + ("_cells" if os.environ.get("CELLS") == "yes" else "")
-         + ("" if ISA else "_noisa"))
+CELLS = os.environ.get("CELLS") == "yes"
+BUILD = (f"sim_build/shared_{SIM}" + ("_cells" if CELLS else "") + ("" if ISA else "_noisa"))
+# Results files: results_<job>.xml, or cells_results_<job>.xml for the standard-cell build, so
+# a CELLS=yes run after an RTL run (CI's verification job) does not overwrite the RTL run's
+# files and the results page shows each under its own name (until 3.4.1 the cell run's results
+# appeared under the RTL row).
+RESULTS = "cells_results_" if CELLS else "results_"
 # The simulator's build product in BUILD (cocotb's Makefile.<sim> target): compiled
 # once, then every job runs from it. Verilator's C++ build takes longer than most jobs.
 BUILD_TARGET = {"verilator": "Vtop", "icarus": "sim.vvp"}.get(SIM)
@@ -93,7 +98,7 @@ def run(job: str, test_filter: str, seed0: int, seeds: int,
     if test_filter == CORNER:
         env.update(COSIM_CORNER_SEED0=str(seed0), COSIM_CORNER_SEEDS=str(seeds))
     sim_build = BUILD if BUILD_TARGET else f"sim_build/{job}"
-    cmd = ["make", "-s", f"SIM_BUILD={sim_build}", f"COCOTB_RESULTS_FILE=results_{job}.xml"]
+    cmd = ["make", "-s", f"SIM_BUILD={sim_build}", f"COCOTB_RESULTS_FILE={RESULTS}{job}.xml"]
     r = subprocess.run(cmd, cwd=HERE, env=env, capture_output=True, text=True)
     out = r.stdout + r.stderr
     m = re.search(r"TESTS=(\d+) PASS=(\d+) FAIL=(\d+)", out)
@@ -162,6 +167,9 @@ def main() -> int:
             print(tail)
     print(f"\nrandom test: {total[0]} programs, {total[1]} commits, {total[2]} cycles, "
           f"{total[3]} skipped (longer than the 256-word program memory)")
+    if not args.only_corner and total[0] + total[3] != args.seeds:
+        print(f"random test: {total[0] + total[3]} of {args.seeds} seeds reported")
+        failed += 1
     print(f"{args.seeds} random programs in {n} jobs + directed and firmware tests + "
           f"{args.corner_seeds} corner programs, ISA checker "
           f"{'on' if ISA else 'off'}: {'PASS' if not failed else 'FAIL'}")

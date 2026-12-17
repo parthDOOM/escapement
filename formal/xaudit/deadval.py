@@ -29,6 +29,10 @@ lines = open(src_in, encoding="utf-8").read().split("\n")
 w = re.compile(r"(?<![\w.])" + re.escape(reg) + r"(\s*\[[^\]]*\])?\s*<=\s*([^;]+);")
 use = re.compile(r"(?<![\w.])" + re.escape(reg) + r"(?!\w)")
 decl = re.compile(r"^\s*reg\s*(\[[^\]]+\])?\s*([\w\s,]*?)\b" + re.escape(reg) + r"\b")
+# the mutated write gives the shadow VALUE as written: a VALUE that reads REG would read the
+# original's REG where the mutant reads its own, which is REG_s (review 3.4.1: write it so)
+if line_no and use.search(value):
+    sys.exit(f"VALUE reads {reg}: write it with {reg}_s, the mutant's own {reg}")
 
 depth, out, n_w, hit, declared, cat_decl = [], [], 0, False, False, []
 for i, ln in enumerate(lines, 1):

@@ -94,19 +94,35 @@ jobs:
           cd test
           make clean
           make
-          # make will return success even if the test fails, so check results.xml for a failed
-          # or errored test case (cocotb 2.1 writes failures="0" on a pass: match the element)
+          # cocotb 2.1's make fails on a failed test, but its exit status is the failure count
+          # (256 failures would exit 0), so check results.xml for a failed or errored test case
+          # too (cocotb 2.1 writes failures="0" on a pass: match the element)
           ! grep -qE '<(failure|error)' results.xml
+
+      # The bring-up script (sw/rp2350/bringup.py) on the RTL of the whole chip (make
+      # bringup-test; docs/16): stages 0 to 6, a stale bundle refused, the replay bundles
+      # against the model. Three tests, about 40 minutes. The host, core unit and bus monitor
+      # suites run in the mutation workflow's baseline.
+      - name: Bring-up script on the chip RTL
+        run: |
+          make bringup-test
+          test -s test/bringup/results.xml
+          ! grep -qE '<(failure|error)' test/bringup/results.xml
 
       - name: Test Summary
         uses: test-summary/action@v2.4
         with:
-          paths: "test/results.xml"
+          paths: |
+            test/results.xml
+            test/bringup/results.xml
         if: always()
 
       - name: Results page summary
         if: always()
-        run: python3 scripts/ci_summary.py results/summary.json junit "Chip tests on the RTL" test/results.xml
+        run: |
+          S=results/summary.json
+          python3 scripts/ci_summary.py $S junit "Chip tests on the RTL" test/results.xml
+          python3 scripts/ci_summary.py $S junit "Bring-up script on the chip RTL" test/bringup/results.xml
 
       - name: Upload results page summary
         if: always()
@@ -281,6 +297,11 @@ jobs:
           make pin-test
           ! grep -qE '<(failure|error)' test/results_pins.xml
 
+      # the line unit alone against the simulator's model, on the behavioural RTL (the cells
+      # step below runs it again on the standard cells)
+      - name: Line unit
+        run: make line-test JOBS=4
+
       # v1.4 (D-40): the clock gates and latch banks exist only in the standard-cell build,
       # so the lockstep co-simulation and the line unit run once more on the PDK's cell models
       - name: Standard-cell models at the pinned PDK commit
@@ -305,6 +326,7 @@ jobs:
           python3 scripts/ci_summary.py $S junit "FPGA bench scripts against the simulated chip" results/bench.xml
           python3 scripts/ci_summary.py $S cert results/cert.log
           python3 scripts/ci_summary.py $S junit "RTL against the model, lockstep" test/cosim/results_*.xml
+          python3 scripts/ci_summary.py $S junit "RTL against the model, lockstep, on the standard cells" test/cosim/cells_results_*.xml
           python3 scripts/ci_summary.py $S junit "Firmware through the chip pins" test/results_pins.xml
 
       - name: Upload results page summary

@@ -25,9 +25,11 @@ annotation early or abort the run, and each is changed here in copies of the two
           is a quoted string ("1.000::1.000") that Icarus accepts; it stays as written.
 
 The Makefile compiles with -ginterconnect: without it Icarus drops every INTERCONNECT (the wire
-delays, 75,856 in the 8x4's SDF) with an error line each. With all four steps the chip's run must
-print no SDF ERROR and no SDF WARNING (a check kept since version 1.7). OUT_DIR gets gate_level_netlist.v
-and the SDF under the input's file name.
+delays, 75,856 in the 8x4's SDF) with an error line each. With all four steps the chip's run prints
+no SDF WARNING and no SDF ERROR but one kind: an INTERCONNECT to a port the netlist drives through
+an `assign`, which Icarus cannot find (since version 3.2; version 3.4 has two). `make gl-test SDF=`
+checks that after the run (sdf_audit.py). OUT_DIR gets gate_level_netlist.v and the SDF under the
+input's file name.
 
 python3 sdf_prep.py --self-test: a small design with each case (an escaped buffer, a wire, an
 escaped two-bit SRAM-like cell with per-bit IOPATHs and a bit-selected SETUP, the header). With

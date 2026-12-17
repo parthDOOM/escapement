@@ -8,15 +8,19 @@
 
 if { [info exists ::env(ENV_TCL)] } { source $::env(ENV_TCL) }
 set pdk $::env(PDK_LIB)
-set mac $::env(MACRO_DIR)/RM_IHPSG13_1P_256x32_c2_bm_bist
 
 define_corners nom_fast_1p32V_m40C nom_typ_1p20V_25C nom_slow_1p08V_125C
 read_liberty -corner nom_fast_1p32V_m40C $pdk/sg13cmos5l_stdcell_fast_1p32V_m40C.lib
 read_liberty -corner nom_typ_1p20V_25C $pdk/sg13cmos5l_stdcell_typ_1p20V_25C.lib
 read_liberty -corner nom_slow_1p08V_125C $pdk/sg13cmos5l_stdcell_slow_1p08V_125C.lib
-read_liberty -corner nom_fast_1p32V_m40C $mac/RM_IHPSG13_1P_256x32_c2_bm_bist_fast_1p32V_m55C.lib
-read_liberty -corner nom_typ_1p20V_25C $mac/RM_IHPSG13_1P_256x32_c2_bm_bist_typ_1p20V_25C.lib
-read_liberty -corner nom_slow_1p08V_125C $mac/RM_IHPSG13_1P_256x32_c2_bm_bist_slow_1p08V_125C.lib
+# every SRAM macro's liberty (v2 on: the 1024x32 store beside the 256x32 tape; until 3.4.1 only
+# the 256x32 was read, v1.0's one macro); one the netlist does not use is never linked
+foreach mac [lsort [glob -type d $::env(MACRO_DIR)/RM_IHPSG13_1P_*]] {
+    set name [file tail $mac]
+    read_liberty -corner nom_fast_1p32V_m40C $mac/${name}_fast_1p32V_m55C.lib
+    read_liberty -corner nom_typ_1p20V_25C $mac/${name}_typ_1p20V_25C.lib
+    read_liberty -corner nom_slow_1p08V_125C $mac/${name}_slow_1p08V_125C.lib
+}
 
 read_db $::env(ODB)
 read_sdc $::env(SDC)

@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # The GDS read back to a netlist, cells known by geometry, then proved equal to the RTL
-# (make gds-equiv). Three checks and two controls:
+# (make gds-equiv). Three checks and three controls:
 #   1. formal/gds_netlist.py extract: KLayout's nets of the submitted GDS, every placed cell
 #      identified by its shapes against the PDK's standard cells and macro/'s SRAM GDS;
 #   2. compare: the same cells, cell types and nets as the sign-off netlist (cells paired by
 #      placement, never by name);
 #   3. verilog + formal/equiv.sh: the read-back netlist is sequentially equivalent to the RTL.
-#   Controls, run before the proof: the GDS with one Via1 deleted and with a Metal2 short
-#   must each make the comparison fail, and the netlist writer must refuse each (an input
-#   with no driver, a net with two). The proof is not their judge: given those two netlists,
+#   Controls, run before the proof: the GDS with one Via1 deleted, with a Metal2 short and
+#   with a Metal1 short from a signal to a power rail must each make the comparison fail,
+#   and the netlist writer must refuse each (an input with no driver, a net with two, a
+#   signal on a power net). The proof is not their judge: given the first two netlists,
 #   equiv.sh neither failed nor passed in an hour (the faults need state the first 40 cycles
-#   do not reach), so a layout fault is caught by the comparison, not by the proof.
+#   do not reach), so a layout fault is caught by the comparison, not by the proof. The
+#   third it cannot see at all: read without the power check, that layout's netlist differs
+#   from the clean one only in a net's name, and equiv.sh proves it equal (F041, 3.4.1).
 #
 # Usage: formal/gds_equiv.sh [RUN_DIR] [OUT_DIR]
 #   RUN_DIR  a LibreLane run with final/gds, final/def and final/nl (default runs/wokwi)
@@ -37,7 +40,7 @@ echo "== extract $GDS"
 $TOOL extract "$GDS" --stdcells "$STD" "${MACROS[@]}" -o "$OUT/extracted.json"
 echo "== compare with $NL"
 $TOOL compare "$OUT/extracted.json" --def "$DEF" --netlist "$NL"
-for c in via short; do
+for c in via short power; do
   echo "== control $c (must be DIFFERENT)"
   $TOOL extract "$GDS" --stdcells "$STD" "${MACROS[@]}" --control $c -o "$OUT/control_$c.json" | grep "control"
   if $TOOL compare "$OUT/control_$c.json" --def "$DEF" --netlist "$NL" > "$OUT/control_$c.log"; then

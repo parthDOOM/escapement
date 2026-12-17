@@ -28,25 +28,40 @@ QUICK = [
     ("esc_core_cover", "Core cover: each property's precondition is reachable"),
     ("esc_core_ahead", "B1-B9 values registered a cycle early (k-induction)"),
     ("esc_ctx_kind", "P2 never late, per context (k-induction)"),
+    ("esc_ctx_cover", "Per-context cover: a stop flushing a queue mid-run, a restarted context queueing again"),
     ("esc_greg_prove", "G1-G3 clock-gated banks (k-induction)"),
     ("esc_greg_cover", "Clock-gate cover"),
     ("esc_lreg_prove", "G4 latch banks (k-induction)"),
     ("esc_lreg_cover", "Latch bank cover"),
     ("esc_host_prove", "S1 configuration frozen during a run (PDR)"),
     ("esc_host_cover", "Host interface cover"),
+    ("esc_host_tape", "Y8 the host takes a fetched tape word in the cycle after its grant (PDR)"),
     ("esc_line_kind", "L2 line unit's registered values (k-induction)"),
     ("esc_top_prove", "C6 live-write grant at the top level (k-induction)"),
     ("esc_top_cover", "Live-write grant cover"),
     ("esc_mon_kind", "M1-M7 bus timing monitor (k-induction)"),
     ("esc_mon_cover", "Bus monitor cover"),
+    ("esc_cap_kind", "C1-C5, C7-C12 capture unit, against its reference model (k-induction)"),
+    ("esc_cap_cover", "Capture unit cover"),
     ("esc_core_park", "A parked fetch takes the word the store would return (k-induction)"),
     ("esc_core_park_cover", "Parked fetch cover"),
     ("esc_core_isa", "Each committed instruction does what the semantics say (k-induction)"),
     ("esc_core_isa_grid", "A waiting instruction is retried 4 ticks later, a paired HALT 2 (k-induction)"),
     ("esc_core_isa_cover", "Instruction checker cover"),
+    ("esc_core_monh", "M14-M15 what the core hands the bus monitor (k-induction)"),
+    ("esc_core_monh_cover", "Monitor hand-off cover"),
+    ("esc_host_check_kind", "X1-X10 host interface against its protocol model (k-induction)"),
+    ("esc_host_check_cover", "Host protocol model cover: every strobe and write"),
+    ("esc_host_check_cover_spec", "Host protocol cover at the protocol's timing: a run starts, X1 compares a MISO bit"),
+    ("esc_core_tape", "Y1-Y7 the tape port's users against its model (k-induction)"),
+    ("esc_core_tape_cover", "Tape path cover"),
+    ("esc_tape_macro_cover", "Tape memory macro cover"),
+    ("esc_core_dg", "DG1-DG3 execution digest against its model (k-induction)"),
+    ("esc_core_dg_cover", "Digest cover: every kind of active edge"),
 ]
 # every task in formal-props (Makefile) must be listed above, or the results page undercounts it
-# (version 3.2 found six missing)
+# (version 3.2 found six missing; the 3.4.1 review found 14, as 67 of the job's 80 tasks):
+# sw/tests/test_ci_summary.py now checks the two lists match
 
 
 def secs_of(d: Path):
@@ -87,13 +102,17 @@ def bmc(args):
     tasks = res["tasks"]
     items = [{"name": f"Core, bounded: {t['where'][0]}" + (f" and {len(t['where']) - 1} more"
                                                          if len(t["where"]) > 1 else ""),
-              "status": t["status"], "secs": t.get("secs"), "text": t.get("text")} for t in tasks]
-    ok = sum(t["status"] in ("PASS", "SKIP") for t in tasks)
+              "status": "cached" if t["status"] == "SKIP" else t["status"],
+              "secs": t.get("secs"), "text": t.get("text") or t.get("passed")} for t in tasks]
+    passed = sum(t["status"] == "PASS" for t in tasks)
+    cached = sum(t["status"] == "SKIP" for t in tasks)
     lines = sum(len(t["where"]) for t in tasks)
-    detail = (f"{ok} of {len(tasks)} tasks pass to depth {res['depth']} from reset "
-              f"({lines} assertion lines, {res['engine']})")
+    detail = f"{passed} of {len(tasks)} tasks pass to depth {res['depth']} from reset"
+    if cached:
+        detail += f", prior passes reused for {cached}"
+    detail += f" ({lines} assertion lines, {res['engine']})"
     return {"name": f"Core properties, bounded to {res['depth']} steps",
-            "status": "pass" if tasks and ok == len(tasks) else "fail", "detail": detail, "items": items}
+            "status": "pass" if tasks and passed + cached == len(tasks) else "fail", "detail": detail, "items": items}
 
 
 def junit(args):
