@@ -2,7 +2,7 @@
 import { json } from "./util";
 
 export type Block = { key: string; label: string; color: string; about: string; cells: number; area_um2: number };
-export type Floorplan = { die_um: [number, number]; bin_um: number; w: number; h: number; blocks: Block[];
+export type Floorplan = { gds_sha256?: string; die_um: [number, number]; bin_um: number; w: number; h: number; blocks: Block[];
   grid: Uint8Array; dens: Record<string, Uint8Array> };
 
 const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -14,9 +14,16 @@ export function floorplan(): Promise<Floorplan> {
       ...d,
       grid: b64(d.grid),
       dens: Object.fromEntries(Object.entries(d.dens as Record<string, string>).map(([k, v]) => [k, b64(v)])),
-    }));
+    })).catch((error) => { fp = null; throw error; });
   }
   return fp;
+}
+
+/** Use a placement map only on the exact GDS it accompanies. */
+export async function matchingFloorplan(hash?: string): Promise<Floorplan | null> {
+  if (!hash) return null;
+  const map = await floorplan();
+  return map.gds_sha256 === hash ? map : null;
 }
 
 /** Paint the map into a canvas, one pixel per bin, row 0 at the top (north up).

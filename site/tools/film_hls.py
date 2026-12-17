@@ -3,11 +3,11 @@
     python site/tools/film_hls.py VIDEO.mp4 site/public [--tag TAG] [--url URL] [--poster-at S]
 
 Writes site/public/film/<hash>/ (master.m3u8, one playlist and fMP4 segments per rendition,
-poster.jpg) and site/public/data/film.json, which tells the page where they are. <hash> is
-the first 12 hex digits of the video's SHA-256, so the files can be cached for good: a new
-film gets a new directory. Three renditions, 1080p, 720p and 480p (none above the source),
-H.264 + AAC in 4-second segments with a keyframe at every segment start, so the player can
-switch between them at any segment. The video's own audio is kept in every rendition.
+poster.jpg) and site/public/data/film.json, which tells the page where they are. The
+directory name is derived from the video's SHA-256. The rendition ladder is 1080p, 720p
+and 480p. It stops at the source height, with one rung at source size for a smaller input.
+Video uses H.264 and starts each roughly four-second segment with a keyframe. When the
+source has audio, each rendition carries it as AAC.
 Needs ffmpeg and ffprobe on the PATH. CI runs it in site.yaml; the outputs are not in git.
 """
 import argparse
@@ -57,15 +57,20 @@ def main() -> None:
     ap.add_argument("--poster-at", type=float, default=2.0, help="the poster's time in seconds")
     a = ap.parse_args()
 
-    digest = hashlib.sha256(a.video.read_bytes()).hexdigest()[:12]
+    sha = hashlib.sha256()
+    with a.video.open("rb") as video:
+        for chunk in iter(lambda: video.read(1024 * 1024), b""):
+            sha.update(chunk)
+    digest = sha.hexdigest()[:12]
     info = probe(a.video)
-    rungs = [r for r in LADDER if r[0] <= info["h"]] or [LADDER[-1]]
+    height = info["h"] // 2 * 2
+    rungs = [r for r in LADDER if r[0] <= height] or [(height, *LADDER[-1][1:])]
     out = a.public / "film" / digest
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
 
-    gop = round(info["fps"] * SEG)
+    gop = max(1, round(info["fps"] * SEG))
     n = len(rungs)
     cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(a.video),
            "-filter_complex",
@@ -83,6 +88,7 @@ def main() -> None:
                    for i, (h, *_x) in enumerate(rungs))
     cmd += ["-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p",
             "-g", str(gop), "-keyint_min", str(gop), "-sc_threshold", "0",
+            "-force_key_frames", f"expr:gte(t,n_forced*{SEG})",
             "-f", "hls", "-hls_time", str(SEG), "-hls_playlist_type", "vod",
             "-hls_segment_type", "fmp4", "-hls_flags", "independent_segments",
             "-hls_fmp4_init_filename", "init.mp4",
@@ -92,8 +98,15 @@ def main() -> None:
     subprocess.run(cmd, check=True)
 
     t = min(max(a.poster_at, 0.0), max(info["duration"] - 0.1, 0.0))
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", str(a.video), "-frames:v", "1",
-                    "-vf", "scale=1280:-2:flags=lanczos", "-q:v", "3", str(out / "poster.jpg")], check=True)
+    poster = out / "poster.jpg"
+    for seek in dict.fromkeys((t, 0.0)):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{seek:.3f}", "-i", str(a.video), "-frames:v", "1",
+                        "-vf", f"scale={min(1280, info['w'] // 2 * 2)}:-2:flags=lanczos",
+                        "-q:v", "3", str(poster)], check=True)
+        if poster.is_file() and poster.stat().st_size:
+            break
+    else:
+        sys.exit("ffmpeg did not write a poster")
 
     master = (out / "master.m3u8").read_text(encoding="utf-8")
     if master.count("#EXT-X-STREAM-INF") != len(rungs):

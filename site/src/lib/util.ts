@@ -32,24 +32,34 @@ export function json<T = any>(path: string): Promise<T> {
     p = fetch(asset(path)).then((r) => {
       if (!r.ok) throw new Error(path + ": " + r.status);
       return r.json();
+    }).catch((error) => {
+      cache.delete(path);
+      throw error;
     });
     cache.set(path, p);
   }
   return p;
 }
 
-export function useJson<T = any>(path: string | null): [T | null, string | null] {
-  const [v, setV] = useState<T | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+export function useJson<T = any>(path: string | null): [T | null, string | null, () => void] {
+  const [result, setResult] = useState<{ path: string; value: T | null; error: string | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!path) return;
     let live = true;
-    json<T>(path).then((d) => live && setV(d), (e) => live && setErr(String(e)));
+    json<T>(path).then(
+      (value) => { if (live) setResult({ path, value, error: null }); },
+      (error) => { if (live) setResult({ path, value: null, error: String(error) }); },
+    );
     return () => {
       live = false;
     };
-  }, [path]);
-  return [v, err];
+  }, [path, attempt]);
+  const current = result?.path === path ? result : null;
+  return [current?.value ?? null, current?.error ?? null, () => {
+    setResult(null);
+    setAttempt((n) => n + 1);
+  }];
 }
 
 /** True once the element has come near the viewport (and while it stays there, if `track`). */
@@ -166,8 +176,8 @@ export function niceStep(span: number, n = 8) {
   return [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw)!;
 }
 
-export function fmtTime(ticks: number): string {
-  const ns = ticks * TICK_NS;
+export function fmtTime(ticks: number, tickNs = TICK_NS): string {
+  const ns = ticks * tickNs;
   if (ns < 1000) return ns.toFixed(0) + " ns";
   if (ns < 1e6) return (ns / 1000).toFixed(ns < 1e4 ? 2 : 1) + " µs";
   return (ns / 1e6).toFixed(2) + " ms";
@@ -184,12 +194,16 @@ export function webgl(): boolean {
 
 export const hex = (v: number, n = 8) => (v >>> 0).toString(16).toUpperCase().padStart(n, "0");
 
-/** Scroll to a section, and keep aiming at it for a moment while sections above it load
- *  and change height (a plain smooth scroll would stop short or overshoot). */
-export function scrollToSection(id: string) {
+let stopFollowingSection = () => {};
+
+/** Keep the destination in view while figures above it finish loading. */
+export function scrollToSection(id: string, remember = false) {
+  stopFollowingSection();
   const el = document.getElementById(id);
   if (!el) return;
-  try { history.replaceState(null, "", "#" + id); } catch { /* sandboxed */ }
+  if (remember && location.hash !== "#" + id) {
+    try { history.pushState(null, "", "#" + id); } catch { /* sandboxed */ }
+  }
   el.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
   let last = document.documentElement.scrollHeight;
   const ro = new ResizeObserver(() => {
@@ -197,5 +211,6 @@ export function scrollToSection(id: string) {
     if (h !== last) { last = h; el.scrollIntoView({ behavior: "auto", block: "start" }); }
   });
   ro.observe(document.body);
-  setTimeout(() => ro.disconnect(), 2500);
+  const expiry = window.setTimeout(() => ro.disconnect(), 2500);
+  stopFollowingSection = () => { ro.disconnect(); clearTimeout(expiry); };
 }

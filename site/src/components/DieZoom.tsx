@@ -2,17 +2,20 @@
 // and read off which block is under the pointer.
 import { useEffect, useRef, useState } from "react";
 import { asset, css, DPR, fit, useJson, useWheelGuard, ZOOM_KEY } from "../lib/util";
-import { Block, blockAt, Floorplan, floorplan, paint } from "../lib/floorplan";
+import { Block, blockAt, Floorplan, matchingFloorplan, paint } from "../lib/floorplan";
 import type { DieInfo } from "./Die3D";
 
-// The program store (1024 x 32) is the larger of the two macros, the tape (256 x 32) the smaller.
-const area = (b: number[]) => (b[2] - b[0]) * (b[3] - b[1]);
-const macroName = (box: number[], all: { box: number[] }[]) =>
-  area(box) >= Math.max(...all.map((m) => area(m.box))) ? "Program memory · SRAM 1024 × 32" : "Tape · SRAM 256 × 32";
+function macroName(m: DieInfo["macros"][number]) {
+  const name = m.cell ?? m.name;
+  if (name.includes("1024x32")) return "Program memory · SRAM 1024 × 32";
+  if (name.includes("256x32")) return "Tape · SRAM 256 × 32";
+  return m.name;
+}
 
 export default function DieZoom() {
-  const [info, err] = useJson<DieInfo>("die/die.json");
-  const [fp, setFp] = useState<Floorplan | null>(null);
+  const [info, err, retry] = useJson<DieInfo>("die/die.json");
+  const [map, setMap] = useState<Floorplan | null>(null);
+  const fp = info?.gds_sha256 && map?.gds_sha256 === info.gds_sha256 ? map : null;
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const [labels, setLabels] = useState(true);
@@ -22,9 +25,15 @@ export default function DieZoom() {
   const wheelHint = useWheelGuard(box);
   const state = useRef({ labels: true, overlay: null as string | null, schedule: () => {}, reset: () => {} });
   state.current.labels = labels;
-  state.current.overlay = overlay;
+  state.current.overlay = fp ? overlay : null;
 
-  useEffect(() => { floorplan().then(setFp); }, []);
+  useEffect(() => {
+    let live = true;
+    matchingFloorplan(info?.gds_sha256).then((f) => {
+      if (live) setMap(f);
+    }).catch(() => { if (live) setMap(null); });
+    return () => { live = false; };
+  }, [info?.gds_sha256]);
 
   useEffect(() => {
     if (!info || !cv.current) return;
@@ -96,8 +105,8 @@ export default function DieZoom() {
           g.fillStyle = "rgba(10,12,20,0.78)"; g.fillRect(X + 6, Y + 6, tw, 19);
           g.fillStyle = "#f0c66e"; g.fillText(t, X + 11, Y + 10);
         };
-        info.macros.forEach((m) => lab(m.box[0], m.box[1], m.box[2], m.box[3], macroName(m.box, info.macros)));
-        lab(30, H - 12, 191, H, "Tiny Tapeout pins");
+        info.macros.forEach((m) => lab(m.box[0], m.box[1], m.box[2], m.box[3], macroName(m)));
+        if (f) lab(30, H - 12, 192, H, "Tiny Tapeout pins");
       }
       const um = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((u) => u * s >= 70) || 500;
       setScale(um + " µm");
@@ -148,6 +157,8 @@ export default function DieZoom() {
     state.current.reset = () => { reset(); schedule(); };
     reset(); draw();
     return () => {
+      cancelAnimationFrame(raf);
+      cache.forEach((im) => { im.onload = null; });
       ro.disconnect();
       c.removeEventListener("pointerdown", down); c.removeEventListener("pointermove", move);
       c.removeEventListener("pointerup", up); c.removeEventListener("pointercancel", up);
@@ -166,13 +177,13 @@ export default function DieZoom() {
     <figure>
       <div className="zoom" ref={box}>
         <canvas ref={cv} aria-label="Zoomable die layout" />
-        {err && <span className="stage-msg">The die images are rendered from the GDS when the site is built.</span>}
-        <div className="zoom-ui">
+        {err && <span className="stage-msg">The die images could not be loaded. <button className="icon-btn" type="button" onClick={retry}>Retry</button></span>}
+        {info && <div className="zoom-ui">
           <button className="icon-btn" type="button" aria-pressed={labels} onClick={() => setLabels(!labels)}>labels</button>
-          <button className="icon-btn" type="button" aria-pressed={!!overlay} onClick={() => setOverlay(overlay ? null : "all")}>blocks</button>
+          {fp && <button className="icon-btn" type="button" aria-pressed={!!overlay} onClick={() => setOverlay(overlay ? null : "all")}>blocks</button>}
           <button className="icon-btn" type="button" onClick={() => state.current.reset()}>fit</button>
-        </div>
-        {overlay && under && <span className="cell-tag">{under.label} · {under.about}</span>}
+        </div>}
+        {fp && overlay && under && <span className="cell-tag">{under.label} · {under.about}</span>}
         <span className="wheel-hint" data-on={wheelHint || undefined}>{ZOOM_KEY} + scroll to zoom</span>
         <span className="scale"><i style={{ width: bar.current }} />{scale}</span>
       </div>
@@ -190,12 +201,11 @@ export default function DieZoom() {
           ))}
         </div>
       )}
-      <figcaption>
-        Drag to pan; pinch, double-click, or hold {ZOOM_KEY} and scroll to zoom. Program memory bottom left, tape top right, Tiny Tapeout's pins
-        along the top left. <b>Blocks</b> colours each 5 µm square by the part of the design with the most cell
-        area in it; pick one block to see where its cells went. Synthesis flattens the design, so the map is
-        reconstructed from the net names the cells drive: a close approximation, not a placement constraint.
-      </figcaption>
+      {info && <figcaption>
+        Drag to pan. Pinch, double-click, or hold {ZOOM_KEY} and scroll to zoom.
+        {fp && <> <b>Blocks</b> colours {fp.bin_um} µm bins by estimated cell area, using net names and connections.</>}
+        {info.commit && <> The GDS was built from <a href={`https://github.com/parthDOOM/escapement/commit/${info.commit}`}>{info.commit.slice(0, 8)}</a>.</>}
+      </figcaption>}
     </figure>
   );
 }

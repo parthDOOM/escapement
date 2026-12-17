@@ -1,6 +1,6 @@
 """Which logic sits where: a block map of the placed design, from the final DEF.
 
-    python site/tools/floorplan.py final.def stdcell.lef site/public/data/floorplan.json
+    python site/tools/floorplan.py final.def stdcell.lef site/public/data/floorplan.json --gds final.gds
 
 Synthesis flattens the design and renames most cells (_12345_), but many nets keep
 their RTL names (u_core.g_ctx[2].u_ctx.r0[5], u_host.state, ...). A cell that drives
@@ -10,11 +10,13 @@ decap cells and the layout-art macro are skipped. The result is a grid of bins, 
 labelled with the block that has the most cell area in it; it is an approximation, and
 the page says so.
 """
+import argparse
 import base64
+import hashlib
 import json
 import re
-import sys
 from collections import Counter, defaultdict
+from pathlib import Path
 
 BIN_UM = 5.0
 SKIP = re.compile(r"^(FILLER|TAP|PHY|DECAP|ANTENNA|u_art)|fill|decap|tap|antenna", re.I)
@@ -104,7 +106,7 @@ def read_def(path):
     return comps, nets, die
 
 
-def main(defp, lefp, out):
+def main(defp, lefp, out, gds=None):
     size, outputs = read_lef(lefp)
     comps, nets, die = read_def(defp)
     cells = {k: v for k, v in comps.items() if not SKIP.search(k) and not SKIP.search(v[0])
@@ -176,7 +178,9 @@ def main(defp, lefp, out):
                         "area_um2": round(stats[k][1])} for k, l, c, d in BLOCKS],
             "grid": base64.b64encode(bytes(grid)).decode(),
             "dens": {k: base64.b64encode(bytes(v)).decode() for k, v in dens.items()}}
-    with open(out, "w") as f:
+    if gds:
+        data["gds_sha256"] = hashlib.sha256(Path(gds).read_bytes()).hexdigest()
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, separators=(",", ":"))
     print(f"{len(cells)} cells, {seeded} named, {sum(s[0] for s in stats.values())} placed in blocks")
     for k in KEYS:
@@ -184,4 +188,10 @@ def main(defp, lefp, out):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    ap = argparse.ArgumentParser()
+    ap.add_argument("def_file")
+    ap.add_argument("lef_file")
+    ap.add_argument("out")
+    ap.add_argument("--gds", help="GDS from the same harden, to identify the overlay's layout")
+    args = ap.parse_args()
+    main(args.def_file, args.lef_file, args.out, args.gds)

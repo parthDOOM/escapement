@@ -4,24 +4,27 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { asset, DPR, reduced, useJson, useWheelGuard, webgl, ZOOM_KEY } from "../lib/util";
-import { floorplan, paint } from "../lib/floorplan";
+import { matchingFloorplan, paint } from "../lib/floorplan";
 
 type Layer = { key: string; label: string; color: string; z: number; t: number };
 export type DieInfo = { die_um: [number, number]; tile: number; levels: { z: number; w: number; h: number; nx: number; ny: number }[];
-  macros: { name: string; box: [number, number, number, number] }[]; layers: Layer[] };
+  macros: { name: string; cell?: string; box: [number, number, number, number] }[]; layers: Layer[];
+  gds_sha256?: string; commit?: string };
 
 export default function Die3D() {
   const [info, err] = useJson<DieInfo>("die/die.json");
   const stage = useRef<HTMLDivElement>(null);
   const [explode, setExplode] = useState(60);
   const [vis, setVis] = useState<Record<string, boolean>>({ blocks: false });
+  const [mapHash, setMapHash] = useState<string | null>(null);
   const [hint, setHint] = useState(true);
   const api = useRef<{ place: (k: number) => void; show: (key: string, v: boolean) => void } | null>(null);
-  const ok = webgl();
+  const [ok] = useState(webgl);
   const wheelHint = useWheelGuard(stage);
 
   useEffect(() => {
     if (!info || !ok || !stage.current) return;
+    let live = true;
     const el = stage.current;
     const [W, H] = info.die_um, U = 0.01; // 1 unit = 100 µm
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -53,7 +56,8 @@ export default function Die3D() {
       planes.push({ p, z: L.z, i: i + 1, key: L.key });
     });
     // the block map: the floor of the stack, seen through the faded layout when shown
-    floorplan().then((f) => {
+    matchingFloorplan(info.gds_sha256).then((f) => {
+      if (!f || !live) return;
       const tex = new THREE.CanvasTexture(paint(f, null, 0.85));
       tex.magFilter = THREE.NearestFilter;
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -64,7 +68,8 @@ export default function Die3D() {
       p.renderOrder = 0; p.visible = false; scene.add(p);
       planes.push({ p, z: 0, i: 0, key: "blocks" });          // on the floor of the stack
       place(cur);
-    });
+      setMapHash(f.gds_sha256 ?? null);
+    }).catch(() => { if (live) setMapHash(null); });
     let cur = 0.6;
     const place = (k: number) => {
       cur = k;
@@ -77,6 +82,7 @@ export default function Die3D() {
       if (looping) return;
       looping = true;
       const step = () => {
+        if (!live) return;
         ctl.update();
         renderer.render(scene, cam);
         if (on && (ctl.autoRotate || frames-- > 0)) requestAnimationFrame(step);
@@ -108,6 +114,7 @@ export default function Die3D() {
       },
     };
     return () => {
+      live = false;
       io.disconnect(); ro.disconnect(); ctl.dispose(); renderer.dispose();
       renderer.domElement.remove();
       api.current = null;
@@ -118,9 +125,9 @@ export default function Die3D() {
   return (
     <figure>
       <div className="stage" ref={stage}>
-        {fallback && !err && (
+        {fallback && info && (
           <img className="fallback" src={asset("die/die_0_0_0.jpg")}
-            alt="The Escapement die: both SRAM macros in one column on the east side and 39,699 standard cells beside them" />
+            alt="Escapement die rendered from the routed GDS" />
         )}
         {err && <span className="stage-msg">The die images are rendered from the GDS when the site is built.</span>}
         {!fallback && hint && <span className="hint">drag to turn · {ZOOM_KEY} + scroll to zoom</span>}
@@ -132,10 +139,10 @@ export default function Die3D() {
                 onChange={(e) => { const v = +e.target.value; setExplode(v); api.current?.place(v / 100); }} />
             </label>
             <div className="legend" aria-label="Layers">
-              <button type="button" aria-pressed={!!vis.blocks} className="blocks-btn"
+              {mapHash && mapHash === info.gds_sha256 && <button type="button" aria-pressed={!!vis.blocks} className="blocks-btn"
                 onClick={() => { const v = !vis.blocks; setVis((s) => ({ ...s, blocks: v })); api.current?.show("blocks", v); }}>
                 <i className="rainbow" />Logic blocks
-              </button>
+              </button>}
               {info.layers.map((L) => {
                 const v = vis[L.key] !== false;
                 return (

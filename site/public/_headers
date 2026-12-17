@@ -1,13 +1,13 @@
-# Netlify cache rules. Built files in /assets have content hashes; the rest change with the chip.
+# Netlify caches hashed build assets and revalidates the files served at reusable URLs.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 /pyodide/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, no-cache
 /film/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, no-cache
 /die/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, no-cache
 /data/*
-  Cache-Control: public, max-age=300
+  Cache-Control: public, no-cache
 /py/*
-  Cache-Control: public, max-age=300
+  Cache-Control: public, no-cache

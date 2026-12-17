@@ -324,14 +324,14 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .stats div { background: var(--bg); padding: 0.9rem 1rem; display: grid; gap: 0.2rem; }
 .stats b { font: 600 var(--step-2)/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
 .stats span { font-size: 0.78rem; color: var(--fg-3); }
-.bars { display: grid; gap: 0.7rem; }
-.bars .row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 4.2rem; gap: 0.8rem; align-items: center; font-size: var(--step--1); }
+.bars { display: grid; gap: 0.7rem; margin: 0; }
+.bars dt { font-weight: 600; }
+.bars .row { display: grid; grid-template-columns: 3rem minmax(0, 1fr) 4.5rem; gap: 0.6rem; align-items: center; margin: 0; font-size: var(--step--1); }
 .bars .track { height: 0.9rem; background: var(--bg-3); border-radius: 3px; position: relative; overflow: hidden; }
 .bars .fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
 .bars .before { background: color-mix(in srgb, var(--fg-3) 55%, transparent); }
 .bars .after { background: var(--brass); }
-.bars .val { font-family: var(--font-mono); text-align: right; color: var(--fg-2); font-variant-numeric: tabular-nums; }
-@media (max-width: 480px) { .bars .row { grid-template-columns: 6rem minmax(0, 1fr) 3.6rem; } }
+.bars .val { font-family: var(--font-mono); text-align: right; color: var(--fg-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---- steps ---- */
 .steps { display: grid; gap: 0.9rem; counter-reset: s; padding: 0; margin: 0; list-style: none; }

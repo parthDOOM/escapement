@@ -25,7 +25,7 @@ export type MeasuredI2c = {
   late_lag_ns: number; late_reply: number; stretch_setup_ns: number; stretch_reply: number;
   sample_ns: number; timeout_irq: number;
 };
-export type AuditedRun = {
+export type CheckedRun = {
   date: string; files: string; total: number; library_matches: number;
   direct: number; replay: number; fault_lead: number;
 };
@@ -38,7 +38,8 @@ export type Fpga = {
   hierarchy: { blocks: Block[]; total: Record<string, number>; edges_top: Edge[]; edges_core: Edge[] };
   wires: Wire[]; pico: string[]; j3: string[]; pmod: Record<string, Record<string, string>>;
   clock_mhz: number | null;
-  audited_run: AuditedRun;
+  audited_run: CheckedRun;
+  regression_run: CheckedRun;
   measured_i2c: MeasuredI2c;
 };
 

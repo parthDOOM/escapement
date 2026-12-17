@@ -9,25 +9,27 @@ const MAX = 9;
 export function Power() {
   return (
     <figure className="panel">
-      <div className="bars">
+      <dl className="bars">
         {ROWS.map(([n, a, b]) => (
           <div key={n} className="bar-pair">
+            <dt>{n}</dt>
             {[a, b].map((v, i) => (
-              <div className="row" key={i}>
-                <span>{i ? "" : n}</span>
-                <div className="track"><div className={"fill " + (i ? "after" : "before")} style={{ width: (v / MAX * 100).toFixed(1) + "%" }} /></div>
+              <dd className="row" key={i}>
+                <span>{i ? "v3.2" : "v1.1"}</span>
+                <div className="track" aria-hidden="true"><div className={"fill " + (i ? "after" : "before")} style={{ width: (v / MAX * 100).toFixed(1) + "%" }} /></div>
                 <span className="val">{v.toFixed(2)} mW</span>
-              </div>
+              </dd>
             ))}
           </div>
         ))}
-      </div>
-      <figcaption>Grey: the first netlist, version 1.1 before clock gating. Brass: version 3.2. Both after clock-tree synthesis, with the wiring estimated from placement; on its signed-off layout, with the wiring extracted from its routes, version 3.4 uses 2.15, 1.77 and 1.38 mW.</figcaption>
+      </dl>
+      <figcaption>25 MHz at the typical corner, after clock-tree synthesis with wiring estimated from placement.
+        The v1.1 baseline predates clock gating.</figcaption>
     </figure>
   );
 }
 
-// Each tapeout candidate, from asic/reports/area.csv (the adopted runs only).
+// Twelve layout milestones through v3.4, from asic/reports/area.csv.
 const VERSIONS = [
   { v: "v1.0", date: "11 Oct", cells: 28749, util: 55.6,
     what: "The first full chip: host link, four-context core, program memory." },
@@ -38,30 +40,31 @@ const VERSIONS = [
   { v: "v1.3", date: "19 Oct", cells: 25931, util: 59.7,
     what: "Streaming capture: the host reads the tape during a run, so a capture lasts as long as the host keeps up, and PulseView records through the board." },
   { v: "v1.4", date: "21 Oct", cells: 27972, util: 58.2,
-    what: "The line unit: USB and CAN on the pins, coded in hardware. Registers became latches, so the larger design takes less area than v1.3." },
+    what: "Adds the line unit for USB and CAN signalling. Moving register banks to latches let it fit in less standard-cell area than v1.3." },
   { v: "v1.5", date: "31 Oct", cells: 28961, util: 59.5,
     what: "Deadline tests decided a cycle early: the slow-corner limit rises from 28.6 to 38.6 MHz, so the chip is rated up to 33 MHz." },
-  { v: "v1.6", date: "2 Nov", cells: 32239, util: 65.9,
+  { v: "v1.6", date: "1 Nov", cells: 32239, util: 65.9,
     what: "Decode, operands and pin writes a stage earlier: signed off at 20 ns, so the chip is rated up to 50 MHz. 10BASE-T transmit runs inside the rating." },
   { v: "v3", date: "14 Nov", cells: 37230, util: 61.9,
     what: "Eight by four tiles, with what versions 1.7 and 2 built: pair mode and live reload, a 1,024-word store in four pages and proof tripwires. Version 3 adds line-unit receive, a half-tick input sampler and a bus timing monitor. Still signed off at 20 ns." },
   { v: "v3.1", date: "22 Nov", cells: 38514, util: 62.6,
     what: "A program can span into its idle partner's page, and reset gains a synchroniser. Better wire estimates and slow-corner repair settings close the electrical rules at all corners. Signed off at 20 ns, with a 16.6 ns limit at the slow corner." },
   { v: "v3.2", date: "26 Nov", cells: 39588, util: 64.4,
-    what: "More clock gating cut stopped-chip power from 3.36 to 1.27 mW. A flip-flop shortened the transmit-pin claim path, and turning off rebuffering in one repair step prevented a 97-buffer chain. Signed off at 20 ns, with a 17.0 ns limit at the slow corner." },
+    what: "Extends clock gating and parks waiting contexts. Estimated stopped-chip power fell from 3.36 to 1.27 mW. A flip-flop shortened the transmit-pin claim path, and turning off rebuffering in one repair step prevented a 97-buffer chain. Signed off at 20 ns, with a 17.0 ns limit at the slow corner." },
   { v: "v3.3", date: "29 Nov", cells: 39638, util: 64.5,
     what: "The line unit's proofs found two corners where the RTL departed from the specification: a cell decoder sum that wrapped after a long silence, and a prefetch that read one word past a very long stream. Both comparisons are a bit wider. Signed off at 20 ns; the slow corner passes down to 17.2 ns." },
   { v: "v3.4", date: "2 Dec", cells: 39699, util: 64.8,
-    what: "Every part no proof yet held to the specification was restated from it and proved. Two proofs found bugs: a receive that ended just after a word's last bit lost the word, and a refused host command still wrote the rest of its frame. One flip-flop and about 40 cells fix them. Signed off at 20 ns; the slow corner passes down to 17.4 ns." },
+    what: "Specification-based proofs found a receive that could lose its last word and a refused host command that still wrote later words. The receive fix adds one flip-flop and the host fix costs about 40 cells. Signed off at 20 ns, with a 17.4 ns limit at the slow corner." },
 ];
 
 /** Cells of each adopted layout on a labelled axis (the changes are a few thousand cells on
  *  24,000 to 39,700, which bars from zero hide), with each version's tag under its point. One
- *  card below tells the selected version's story: the latest by default, any other while its
+ *  card below tells the selected version's story: v3.4 by default, any other while its
  *  point or tag is hovered, focused or tapped, until another is. Every card is laid out in the same grid cell, so
  *  the card area is as tall as the longest story and does not move when the selection changes. */
 export function History() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
   const LAST = VERSIONS.length - 1;
   const [sel, setSel] = useState(LAST);
   const theme = useThemeTick();
@@ -107,22 +110,29 @@ export function History() {
   };
   useEffect(draw, [sel, theme]);
   useResize(draw, [sel]);
-  const pick = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  useEffect(() => {
+    const el = scroll.current;
+    if (el) el.scrollLeft = el.scrollWidth - el.clientWidth;
+  }, []);
+  const pick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const i = Math.floor(((e.clientX - r.left - PAD) / (r.width - PAD)) * n);
     setSel(Math.min(n - 1, Math.max(0, i)));
   };
   return (
     <figure className="panel history">
-      <div className="hist-plot">
-        <canvas ref={ref} className="hist-chart" role="img" onPointerMove={pick} onPointerDown={pick}
-          aria-label={"Standard cells per layout: " + VERSIONS.map((x) => `${x.v} ${x.cells.toLocaleString()}`).join(", ")} />
-        <div className="hist-axis" style={{ "--n": n, paddingLeft: PAD } as React.CSSProperties}>
-          {VERSIONS.map((x, i) => (
-            <button key={x.v} type="button" className={"hist-tag" + (i === sel ? " on" : "")}
-              aria-pressed={i === sel} onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)}
-              onClick={() => setSel(i)}>{x.v}</button>
-          ))}
+      <div className="hist-scroll" ref={scroll}>
+        <div className="hist-plot">
+          <canvas ref={ref} className="hist-chart" role="img"
+            onPointerMove={(e) => { if (e.pointerType === "mouse") pick(e); }} onClick={pick}
+            aria-label={"Standard cells per layout: " + VERSIONS.map((x) => `${x.v} ${x.cells.toLocaleString()}`).join(", ")} />
+          <div className="hist-axis" style={{ "--n": n, paddingLeft: PAD } as React.CSSProperties}>
+            {VERSIONS.map((x, i) => (
+              <button key={x.v} type="button" className={"hist-tag" + (i === sel ? " on" : "")}
+                aria-pressed={i === sel} onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)}
+                onClick={() => setSel(i)}>{x.v}</button>
+            ))}
+          </div>
         </div>
       </div>
       <div className="hist-cards" aria-live="polite">
@@ -132,7 +142,7 @@ export function History() {
             <div key={x.v} className={"hist-card" + (i === sel ? " on" : "")} aria-hidden={i !== sel}>
               <div className="hist-head">
                 <b>{x.v}</b>
-                <span className="dim small">{x.date}{i === LAST ? " · the layout going to silicon" : ""}</span>
+                <span className="dim small">{x.date}</span>
               </div>
               <div className="hist-nums mono">
                 <span>{x.cells.toLocaleString()} cells</span>
@@ -144,9 +154,8 @@ export function History() {
           );
         })}
       </div>
-      <figcaption>Standard cells and utilisation of each adopted layout; the axis starts at 22,000 cells. Point
-        at a version to read its story. Every 6 × 4 run, adopted or rejected, is logged with its reason in{" "}
-        <code>asic/reports/area.csv</code>, and version 3.4's adopted layout is its last row.</figcaption>
+      <figcaption>Select a version for its fabrication layout figures. The vertical axis starts at 22,000 cells.{" "}
+        <a href="https://github.com/parthDOOM/escapement/blob/master/asic/reports/area.csv">Layout run log</a></figcaption>
     </figure>
   );
 }

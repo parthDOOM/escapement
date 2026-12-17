@@ -161,8 +161,9 @@ def bitstream(run):
     return m.group(1) if m else None
 
 
-def audited_run():
-    run = ROOT / "fpga" / "results" / "2026-12-10-spec-audit"
+def checked_bundles(directory):
+    """Summarise the checked telemetry of a regression run."""
+    run = ROOT / "fpga" / "results" / directory
     proof = json.loads((run / "proof.json").read_text())
     matches = {name: result["kind"] for name, result in proof.items() if result["digest_ok"]}
     return {
@@ -241,7 +242,8 @@ def main():
         "pnr": pnr((pnr_run / "chip-pnr.log").read_text()),
         "pnr_date": pnr_run.name,
         "hierarchy": json.loads((pnr_run / "hierarchy.json").read_text()),
-        "audited_run": audited_run(),
+        "audited_run": checked_bundles("2026-12-10-spec-audit"),
+        "regression_run": checked_bundles("2026-12-13-v341-regression"),
         "measured_i2c": measured_i2c(),
         **wiring(),
     }

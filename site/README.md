@@ -17,30 +17,48 @@ Both commands first run `npm run data`, which needs Python 3 with PyYAML:
 - `tools/pybundle.py` packs `sw/` (assembler, simulator, certificate checker, bus models),
   `firmware/` and the ISA table for the browser, copies the Pyodide runtime next to it, and
   builds the instruction table from `isa/isa.yaml` and `docs/02-ISA.md`.
-- `tools/runs.py` runs every stock firmware once, so the page has its waveforms before
-  Python has loaded, and learns each sample recording of "record it, speak it".
-- `tools/fpga_bench.py` builds the FPGA page's data from the committed evidence of the
-  latest bench run (`fpga/tangprimer25k/results/`), its manifests and the pin constraints;
-  nothing on that page is typed in by hand.
+- `tools/runs.py` runs the stock playground scenarios ahead of time and generates the
+  sample results for "record it, speak it" and "make it late". It publishes stock
+  playground runs only if each enabled context has a checked certificate. Edited
+  playground programs can still be simulated to inspect what they do.
+- `tools/fpga_bench.py` builds the bring-up baseline from `fpga/tangprimer25k/results/`,
+  the matching manifests and the pin constraints. It reads the audit and v3.4.1 regression
+  counts and the measured I²C results from `fpga/results/`.
 
-`tools/ci_results.py` writes the results page's data from the latest master run of each
-verification workflow; the site workflow runs it before the build (it needs the GitHub CLI).
+The site workflow runs `tools/ci_results.py` with the GitHub CLI before the build. It reads
+the latest completed master runs, flags newer runs in progress, and reports the equivalence
+step on the same run as the layout checks.
 
-The playground (`py/escplay.py`) and "record it, speak it" (`py/learnplay.py`: esclearn,
-escgen and escert on a recording) run in a web worker under Pyodide. They wire the
-project's own tools together and add nothing to them, so what the page shows is what the
-tests check.
+The playground (`py/escplay.py`), "record it, speak it" (`py/learnplay.py`) and "make it
+late" (`py/lateplay.py`) call the project's Python tools in a shared Pyodide worker.
+The playground's register inspector follows its own last completed live run. The learning
+panel certifies the image it simulates at the chosen clock, with the replay tape loaded.
+The edge audit keeps a separate trace. It reconstructs DRIVE output from admitted events
+and fault edges, including asynchronous faults, and compares each tick with the simulator's
+pin samples. Pins owned by contexts that execute line-unit instructions are outside its scope.
+
+Waveforms use the simulator's pin samples and FIFO depths. A pin change applied at the
+edge ending tick `d` appears in cycle `d+1`. The viewer marks retired events and can
+link a pin transition to a retired DRIVE on that pin. Faults and stops can clear the
+FIFO before a scheduled deadline.
 
 ## Generated from the layout
 
 | File | Tool | Source |
 | --- | --- | --- |
-| `public/die/` (not committed) | `tools/die_assets.py` | final GDS, rendered by CI |
-| `public/data/slice.json` | `tools/slice_model.py` | final GDS |
-| `public/data/floorplan.json` | `tools/floorplan.py` | final DEF and the standard-cell LEF |
+| `public/die/` (not committed) | `tools/die_assets.py` | GDS from the latest successful master harden, with its source commit |
+| `public/data/slice.json` | `tools/slice_model.py` | archived v3.4 GDS |
+| `public/data/floorplan.json` | `tools/floorplan.py` | v3.4.1 local pinned-flow DEF, standard-cell LEF and matching GDS identity (`d99704f0…`) |
+| `public/data/microscope.json` | `../test/microscope/figure.py` | GDS read-back experiment and routed DEF of the v3.4.1 local pinned-flow layout (`d99704f0…`) |
 
-The die images need KLayout's Python package. Without them the two die views show a note
-instead; everything else works. To render them locally:
+The die viewer offers the block overlay only when the GDS SHA-256 matches the map's
+source. Generate a map with the DEF, LEF and GDS from the same harden. The floorplan and
+microscope describe the v3.4.1 layout hardened locally with the pinned flow; the transistor
+view and the sign-off figures on the site describe the archived v3.4 layout. Until master's
+harden produces that GDS, the die viewer shows no block overlay.
+
+The die images need KLayout's Python package. Use `--commit` to record the harden's
+source commit when it is known. To render them locally:
 
 ```sh
 pip install klayout==0.29.12 numpy pillow
@@ -49,8 +67,15 @@ python tools/die_assets.py path/to/tt_um_escapement.gds public/die
 
 ## Deploying
 
-`.github/workflows/site.yaml` builds the site with the die imagery from the latest
-successful `gds` run on master and publishes `site/dist` to GitHub Pages. It also deploys to
+`.github/workflows/site.yaml` builds the site after the verification runs on a master commit
+have finished. A failed or cancelled check can also trigger the refresh. The workflow builds
+with the die imagery from the latest successful master `gds` run and publishes `site/dist`
+to GitHub Pages. It also deploys to
 Netlify (secrets `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`) or Vercel (`VERCEL_TOKEN`,
 `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`) when those secrets are set. Cache headers for both
-are in `public/_headers` and `public/vercel.json`.
+are in `public/_headers` and `public/vercel.json`. The hashed bundle assets are immutable.
+The browser revalidates files served at reusable data, die, film and Python runtime URLs.
+
+When the latest release includes a `-video.mp4` asset, CI uses `tools/film_hls.py` to make
+its playback streams and poster. The home page loads the stream on request and links back
+to the release MP4 if playback fails.

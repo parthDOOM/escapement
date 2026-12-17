@@ -47,7 +47,7 @@ export default function UsbCircuit() {
 
       {/* VBUS, not used */}
       <W d={`M760 ${vbus} H800`} c="var(--bad)" dash="3 4" />
-      <CablePin y={vbus} c="var(--bad)" stripe={false} name="red · VBUS" role="taped off: both boards have their own power" />
+      <CablePin y={vbus} c="var(--bad)" stripe={false} name="red · VBUS" role="taped off · separate board power" />
     </svg>
   );
 }

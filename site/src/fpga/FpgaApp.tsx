@@ -11,7 +11,7 @@ import { scrollToSection, useJson } from "../lib/util";
 import PinSchematic from "./PinSchematic";
 import MeasuredI2c from "./MeasuredI2c";
 import { BlockDiagram, FpgaVsAsic } from "./Blocks";
-import type { AuditedRun, Firmware, Fpga } from "./types";
+import type { CheckedRun, Firmware, Fpga } from "./types";
 import { REPO } from "./types";
 
 const SECTIONS = [
@@ -99,14 +99,15 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">A Raspberry Pi Pico W plays the Tiny Tapeout demo board and a Sipeed Tang Primer 25K
               plays the chip. The baseline records {d.firmware.length} bench cases, with {digestMatches} execution
               digests matched to the model. The other passing cases use fault and timing-lead checks.</p>
-            <p className="hero-hw"><a href="#audited-run">December audit and FPGA equivalence</a> ·{" "}
+            <p className="hero-hw"><a href="#v341-regression">v3.4.1 regression</a> ·{" "}
+              <a href="#audited-run">Specification audit and FPGA equivalence</a> ·{" "}
               <a href="#measured-i2c">Measured I²C at the timing limits</a></p>
             <div className="facts">
               <div><b>{d.pinid.map.length}</b><span>signals wired, {d.pinid.pass ? "all identified" : "see wiring"}</span></div>
               <div><b>{passed} of {d.stages.length}</b><span>bring-up stages pass</span></div>
               <div><b>{ok} of {d.firmware.length}</b><span>bench cases pass their recorded checks</span></div>
               <div><b>{d.clock_mhz?.toFixed(4)}</b><span>MHz, the clock the chip measured</span></div>
-              <div><b>{d.pnr.fmax_mhz?.toFixed(1)}</b><span>MHz limit of this FPGA build</span></div>
+              <div><b>{d.pnr.fmax_mhz?.toFixed(1)}</b><span>MHz, nextpnr's estimate for the routed build</span></div>
               {packed
                 ? <div><b>{d.chip.checks_failed}</b><span>clock routing and skew checks failed</span></div>
                 : <div><b>{d.chip.skew_ns?.toFixed(3)} ns</b><span>clock skew across every clock sink</span></div>}
@@ -140,7 +141,7 @@ function Page({ d }: { d: Fpga }) {
           </figure>
           <div className="sub-head" id="pins" style={{ marginTop: "3.5rem" }}>
             <p className="eyebrow">The chip's pins</p>
-            <h3>Twenty-four pins, two banks</h3>
+            <h3>Host, status and protocol pins</h3>
           </div>
           <Pinout />
         </div>
@@ -154,14 +155,14 @@ function Page({ d }: { d: Fpga }) {
             <p className="eyebrow">Synthesis</p>
             <h2>The design on the FPGA</h2>
             <p className="lede">The same blocks as the silicon floorplan, synthesised for the GW5A with their boundaries
-              kept. Line widths and labels give each bus's width in bits, both directions.</p>
+              kept. Each label gives the bit count in the direction of its arrow.</p>
           </div>
           <figure className="panel scroll-x"><BlockDiagram d={d} /></figure>
           <div className="stats" style={{ marginTop: "2rem" }} aria-label="FPGA build">
             <div><b>{n(lut[0])}</b><span>LUT4 of {n(lut[1])} ({Math.round((100 * lut[0]) / lut[1])}%)</span></div>
             <div><b>{n(ff[0])}</b><span>flip-flops of {n(ff[1])} ({Math.round((100 * ff[0]) / ff[1])}%)</span></div>
             <div><b>{bram[0]}</b><span>block RAMs of {bram[1]}</span></div>
-            <div><b>{d.pnr.fmax_mhz?.toFixed(1)} MHz</b><span>clock limit, after routing (run at 25)</span></div>
+            <div><b>{d.pnr.fmax_mhz?.toFixed(1)} MHz</b><span>nextpnr's routed estimate (bench run at 25 MHz)</span></div>
             <div><b>{d.chip.skew_ns?.toFixed(3)} ns</b><span>clock skew{packed ? ", the falling-edge sink" : ""}</span></div>
           </div>
           <div className="cols" style={{ marginTop: "3rem" }}>
@@ -172,12 +173,12 @@ function Page({ d }: { d: Fpga }) {
                 and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off version 3.4 layout.</p>
               <p>A full gate-level drawing of either is a wall of boxes: tens of thousands of cells. The die views on
                 the <a href="../silicon/">layout page</a> show the real layout down to the transistors.</p>
-              <p className="note">nextpnr reports {d.pnr.hold_flags} hold flags, all at block RAM address pins. A lone
-                counter feeding a block RAM gets such flags too, also with the clock on the Dock's own oscillator pin,
-                which the tool routes entirely on global wires: they come from its block RAM timing model, not from this
-                design. The build fails unless the clock is global, the skew is at most 0.05 ns, setup passes at 25 MHz
-                and no other hold flag appears{packed ? " (this run's bitstream fails the first two checks)" : ""};
-                bring-up stage 3 then exercises every block RAM on the board.</p>
+              <p className="note">{d.pnr.hold_flags === 0 ? "nextpnr reported no hold flags for this build." :
+                `nextpnr reported ${d.pnr.hold_flags} hold flags for this build.`} Earlier builds reported block RAM
+                address hold flags, which a stand-alone counter feeding a block RAM also reproduced. The build requires
+                a global clock, at most 0.05 ns skew, setup at 25 MHz and no hold flags outside the block RAM address pins
+                {packed ? " (this bitstream failed the first two checks)" : ""}. Bring-up stage 3 exercises the memories
+                on the board.</p>
             </div>
             <FpgaVsAsic d={d} />
           </div>
@@ -244,12 +245,13 @@ function Page({ d }: { d: Fpga }) {
                 {" "}{d.pinid.date}, are kept next to the bench sources, and this page is generated from them.</p>
               <p>{packed
                 ? "This run's bitstream was packed by hand after the clock routing and skew checks failed. Its sha256 is in the manifest."
-                : "Rebuilding from the published scripts gives a bit-identical bitstream: the same sha256."} To repeat the
+                : "The manifest gives the SHA-256 of the bitstream used in this run."} To repeat the
                 run, follow <a href={`${REPO}/tree/master/fpga/tangprimer25k`}>fpga/tangprimer25k</a>: two boards,
                 32 jumper wires and the OSS CAD Suite.</p>
             </div>
           </div>
           <AuditEvidence audit={d.audited_run} />
+          <RegressionEvidence run={d.regression_run} />
         </div>
       </section>
 
@@ -258,24 +260,23 @@ function Page({ d }: { d: Fpga }) {
       <section id="ethernet" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Ethernet · 16 to 22 November 2026</p>
+            <p className="eyebrow">Ethernet · versions 3 and 3.1 · 16 to 22 November 2026</p>
             <h2>10BASE-T with a laptop</h2>
-            <p className="lede">Version 3.1's bitstream at 40 MHz, with only resistors, capacitors and a patch cable cut
-              open at one end between the Dock and a laptop's Ethernet port: first each direction as its own
-              program load, then both in one, answering the laptop's ping.</p>
+            <p className="lede">At 40 MHz, the Dock connects to a laptop's Ethernet port through resistors, capacitors
+              and a patch cable cut open at one end. The bench verified each direction on its own, then combined
+              them to answer the laptop's ping.</p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
-            <div><b>20 of 20</b><span>test frames from <code>eth_tx</code> arrived intact</span></div>
-            <div><b>20 of 20</b><span>of the laptop's own frames into <code>eth_rx</code>, each with a good FCS</span></div>
+            <div><b>20 of 20</b><span>test frames from <code>eth_tx</code> arrived intact on v3.1</span></div>
+            <div><b>25 of 25</b><span>frames into <code>eth_rx</code> with a good FCS on v3.1, after 20 of 20 on v3</span></div>
             <div><b>Ping</b><span>answered by <code>eth_trx</code>, with the Pico as the IP stack: 7 of 10 in the logged run, 99 of 100 in a later run checked by hand</span></div>
             <div><b>0.9 ms</b><span>to push a frame over the bit-banged link</span></div>
           </div>
           <figure className="panel">
             <div className="scroll-x"><EthCircuit /></div>
-            <figcaption>Both circuits as built on the breadboard. The wires on the left come from the Dock's Pmod
-              sockets, and the conductors on the right are a patch cable cut open at this end, with its plug in the
-              laptop. Transmit drives the pair a laptop receives on; receive takes the pair it sends on. On the
-              receive bench both are wired, because the chip's link pulses keep the laptop's link up.</figcaption>
+            <figcaption>The bench circuits with the v3.1 receive bias. The chip drives the pair the laptop receives on
+              and listens on the pair the laptop sends on. Both circuits are wired during receive so the chip's link
+              pulses keep the laptop's link up.</figcaption>
           </figure>
           <div className="cols" style={{ marginTop: "2rem" }}>
             <figure className="panel photo">
@@ -345,8 +346,8 @@ function Page({ d }: { d: Fpga }) {
               </tbody>
             </table>
           </div>
-          <p className="note" style={{ marginTop: "1.5rem" }}>The circuits, the logs, the captures and the commands
-            are in <a href={`${REPO}/tree/master/fpga/tangprimer25k#ethernet-10base-t-2026-11-16`}>fpga/tangprimer25k</a>.</p>
+          <p className="note" style={{ marginTop: "1.5rem" }}>
+            <a href={`${REPO}/tree/master/fpga/tangprimer25k#ethernet-10base-t-2026-11-16`}>Circuits, captures and commands</a></p>
         </div>
       </section>
 
@@ -437,16 +438,16 @@ function Page({ d }: { d: Fpga }) {
       <section id="usb" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">USB · version 3.1, 2026-11-22 · rerun on version 3.3</p>
+            <p className="eyebrow">Low-speed USB · version 3.1, 2026-11-22 · rerun on version 3.3</p>
             <h2>A keyboard on a laptop's USB port</h2>
-            <p className="lede">The firmware <code>usb_hid</code> makes the chip a low-speed USB keyboard. The chip has
-              no USB hardware: its two data pins go to the laptop's port through two resistors, Windows enumerates
+            <p className="lede">The firmware <code>usb_hid</code> makes the chip a low-speed USB keyboard. It uses
+              the shared line unit, with two general-purpose pins wired to the laptop through resistors. Windows enumerates
               it, and it types a line into a window.</p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
             <div><b>6 of 6</b><span>runs typed exactly the line the chip was given</span></div>
             <div><b>151</b><span>characters in the longest line, 302 key reports</span></div>
-            <div><b>4.69</b><span>bit times from the computer's packet to every reply, inside USB's 2 to 6.5</span></div>
+            <div><b>4.69</b><span>bit times for reply turnaround in the audited host model, inside USB's 2 to 6.5</span></div>
             <div><b>24 MHz</b><span>the chip's clock: 16 ticks a bit, the Pico's 144 MHz divided by 6</span></div>
           </div>
           <figure className="panel" style={{ marginBottom: "2rem" }}>
@@ -461,7 +462,7 @@ function Page({ d }: { d: Fpga }) {
             <figure className="panel photo">
               <img src="../img/usb-bench.jpg" width={1400} height={914} loading="lazy"
                 alt="The USB bench: the laptop, the Tang Primer 25K Dock and the bench Pico W, and the breadboard with the USB cable's two data lines and their resistors." />
-              <figcaption>The USB bench: a USB cable cut open at its far end, its plug in the laptop.</figcaption>
+              <figcaption>The low-speed USB bench, with the cut cable plugged into the laptop.</figcaption>
             </figure>
             <figure className="panel photo">
               <img src="../img/usb-board.jpg" width={1400} height={1050} loading="lazy"
@@ -489,10 +490,12 @@ function Page({ d }: { d: Fpga }) {
                 firmware also enumerates on a real Linux kernel over USB/IP.</p>
             </div>
           </div>
-          <p className="note" style={{ marginTop: "1.5rem" }}>Low speed (1.5 Mb/s) is what keyboards and mice use;
-            full speed has not been tried. VID:PID 1209:0001 is the pid.codes test ID. The runs above are version
-            3.1's; rerun on version 3.3, unlogged, the result was the same. The circuit, the log and the
-            commands are in <a href={`${REPO}/tree/master/fpga/tangprimer25k#usb-keyboard-2026-11-22`}>fpga/tangprimer25k</a>.</p>
+          <p className="note" style={{ marginTop: "1.5rem" }}>These low-speed runs (1.5 Mb/s) used the pid.codes
+            test ID 1209:0001. The 3.1 run was logged and the 3.3 repeat was unlogged.{" "}
+            <a href={`${REPO}/tree/master/fpga/tangprimer25k#usb-keyboard-2026-11-22`}>Circuit, log and commands</a></p>
+          <p className="note">For full speed (12 Mb/s), v3.4.1 passed directed IN/NAK and SETUP/ACK tests in
+            RTL and simulator lockstep at 48 MHz.{" "}
+            <a href={`${REPO}/blob/2a59ae3759a468089184d12801f34e15b4246f16/test/cosim/test_cosim.py#L453`}>Directed full-speed tests</a></p>
         </div>
       </section>
 
@@ -536,17 +539,15 @@ function Page({ d }: { d: Fpga }) {
                 periods with every edge at an absolute deadline, and certifies. A ring of 128 words on the tape absorbs
                 the host's timing: a full ring leaves the word in the mailbox, which holds the host back, and an empty
                 one plays silence and counts it.</p>
-              <p><strong>Lossless by construction.</strong> A mailbox holds two words and STATUS shows only whether it
-                is full, so the Pico pushes at most one word per context per STATUS read. A lost word would raise the
-                host error flag and stop the game; in the run it never did.</p>
+              <p>A mailbox holds two words and STATUS reports whether it is full. The Pico pushes at most one
+                word to each mailbox with room per STATUS read. The Pico checks the host error flag during play.</p>
             </div>
           </div>
           <figure className="panel" style={{ marginTop: "2rem" }}>
             <div className="scroll-x"><DoomCircuit /></div>
-            <figcaption>The sound circuit. The 1 kΩ and 33 nF make a low-pass filter at 4.8 kHz, which passes the
-              sound and cuts the carrier by 25 dB; the 10 kΩ and 1.5 kΩ bring the 3.3 V swing down to a microphone's
-              level. It is DC-coupled: the 1.5 kΩ is the load a laptop expects from an electret microphone, so it
-              recognises a headset, and Windows plays the input through its speakers.</figcaption>
+            <figcaption>The sound circuit filters the 88 kHz PWM carrier and attenuates the signal for the laptop's
+              microphone input. The filter pole is about 5.2 kHz with the resistor divider in place and the laptop
+              disconnected. The 1.5 kΩ load lets the laptop recognise a headset microphone.</figcaption>
           </figure>
           <p className="note" style={{ marginTop: "1.5rem" }}>The game side, rp2040-doom with the console's backend, is
             GPL-licensed and uses id Software's game data, so it is kept outside this repository. The firmware, the
@@ -561,11 +562,9 @@ function Page({ d }: { d: Fpga }) {
           <div className="sec-head">
             <p className="eyebrow">Refusal · version 3.1, 2026-11-24 · 3.2, 2026-11-27 · 3.3, 2026-11-29 · 3.4, 2026-12-03</p>
             <h2>Asked for the impossible, the chip refuses where it was foretold</h2>
-            <p className="lede">Every other run on this bench is a program that works. Here two programs ask for what
-              the chip must not do: a UART whose bit is five ticks long, so its second edge cannot be queued before its
-              deadline, and a drive on a pin its context does not own. The certificate checker refutes both before they
-              run, and the bench checks that the chip refuses each one there, and that nothing late or unowned reaches
-              a pin.</p>
+            <p className="lede">Two programs exercise the chip's refusal checks. A UART with a five-tick bit period
+              misses the deadline for queueing its second edge. Another program tries to drive an unowned pin.
+              The certificate checker refutes both, and the FPGA records each fault where the model predicts it.</p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
             <div><b>2 of 2</b><span>refused at the instruction and tick the model predicts, with its digest</span></div>
@@ -581,10 +580,9 @@ function Page({ d }: { d: Fpga }) {
                 through the debug port after the run, are the model's, field for field.</p>
             </div>
             <div className="prose">
-              <p><strong>Nothing reaches a pin.</strong> While each run is still on (STOP would release every pin
-                anyway), the Pico swaps its pull-ups on the program's pins for pull-downs and reads them: all low, so
-                the faulted context let go of its pin and the unowned one was never driven. The chip's tripwires, its
-                own monitors for the proved properties, read zero. Log and sources:
+              <p><strong>Pins released after the fault.</strong> Before issuing STOP, the Pico switched to pull-downs
+                and read the affected pins low. The chip's monitors for late events, unowned drives and drives after
+                a context fault all read zero. Log and sources:
                 <a href={`${REPO}/tree/master/fpga/tangprimer25k#the-chip-refuses`}> fpga/tangprimer25k</a>.</p>
             </div>
           </div>
@@ -605,7 +603,7 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
             <div><b>200</b><span>edges of four frames recorded by the chip, with the line's level at START</span></div>
-            <div><b>290 / 920 µs</b><span>the learned marks of a 0 and a 1, 25 bits a frame, 9.85 ms between frames</span></div>
+            <div><b>290 / 920 µs</b><span>the learned marks of a 0 and a 1, 25 bits a frame, 9.806 ms between frames on v3.4</span></div>
             <div><b>8 of 8</b><span>frames read by the learned receiver as the remote's own words</span></div>
             <div><b>0x0A8888</b><span>an address the remote never sent, sent by the learned transmitter and read back</span></div>
           </div>
@@ -638,11 +636,11 @@ function Page({ d }: { d: Fpga }) {
             <p className="eyebrow">Held-out round · 2026-11-25</p>
             <h2>Eight protocols drawn at random, on the same chip</h2>
             <p className="lede">The held-out round wrote eight protocols drawn at random from a public pool by a sealed draw, on
-              version 3.1 as tagged. Here each runs on the chip with no device on the other end of its bus: only the two boards, and a
-              second Pico as a two-channel logic analyser, which for M-Bus the Pico W joins as the bus master.</p>
+              version 3.1 as tagged. A second Pico recorded the FPGA's digital pins. The host Pico W also
+              acted as the M-Bus master at logic level.</p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
-            <div><b>94 of 94</b><span>bring-up bundles passing within their certificates, the eight among them; on version 3.4 all eight match the model (three by replay)</span></div>
+            <div><b>94 of 94</b><span>bring-up bundles within their certificates. Of the eight held-out bundles, five matched by digest and three by first fault. On v3.4 all eight matched the model, three by replay.</span></div>
             <div><b>7 of 7</b><span>captured programs passed their judges: the simulator, the protocol's limits, and sigrok where it can</span></div>
             <div><b>0</b><span>controls passed: each judge refused the same capture with one pulse inverted</span></div>
             <div><b>22.0</b><span>bit times from each M-Bus telegram to the slave's reply, live with the Pico W as master</span></div>
@@ -678,7 +676,7 @@ function Page({ d }: { d: Fpga }) {
               bank B, and reads the byte on <code>uio[7:0]</code> and the success flag just before every rising edge.</p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
-            <div><b>113 of 113</b><span>sequences show every reading the reference model gives, 18,960 clock periods, on each of the two images</span></div>
+            <div><b>113 of 113</b><span>sequences matched on each image. Of 18,960 stimulus periods, the judge compared 18,847 readings, starting at each sequence's second rising edge.</span></div>
             <div><b>42 of 42</b><span>sequences whose reply the undriven net changes show each image's own value, not the other's</span></div>
             <div><b>226 of 226</b><span>runs equal to the model when the laptop judges the readings again, running the model itself</span></div>
             <div><b>1 and 1</b><span>each context's smallest lead, its certificate's bound; no fault, proof tripwires clear</span></div>
@@ -749,7 +747,7 @@ const SWD_STEPS: [string, string, string][] = [
   ["DP read: RDBUFF, the ROM word at 0x10", "OK 0x0301754D", "RDBUFF OK 0x0301754d"],
 ];
 
-function AuditEvidence({ audit }: { audit: AuditedRun }) {
+function AuditEvidence({ audit }: { audit: CheckedRun }) {
   const record = `${REPO}/blob/${AUDIT_REVISION}/${audit.files}`;
   const proof = `${REPO}/blob/${FPGA_PROOF_REVISION}/${audit.files}/FPGA-EQUIVALENCE.md`;
   return (
@@ -775,6 +773,22 @@ function AuditEvidence({ audit }: { audit: AuditedRun }) {
         </div>
       </div>
     </>
+  );
+}
+
+function RegressionEvidence({ run }: { run: CheckedRun }) {
+  const record = `${REPO}/blob/master/${run.files}`;
+  return (
+    <div className="sub-head" id="v341-regression">
+      <h3>v3.4.1 FPGA regression</h3>
+      <p>{run.date} · RTL at <code>2a59ae3</code> · At 25 MHz, all <strong>{run.library_matches} library programs</strong> matched the model and
+        met their certified timing bounds. Across {run.total} bundles including fixtures, {run.direct} matched the
+        digest on the board, {run.replay} matched by replay, and {run.fault_lead} Ethernet fixture passed the fault
+        and timing-lead checks.</p>
+      <p>OLED Pong, the scripted DOOM run and measured I²C were verified at the bench. Four wire captures accompanied
+        the measured I²C run. The separate 48 MHz smoke test exercised the host link and SRAM.</p>
+      <p><a href={`${record}/RUNLOG.md`}>Bench record</a> · <a href={`${record}/proof.json`}>Checked telemetry</a></p>
+    </div>
   );
 }
 
@@ -812,10 +826,10 @@ function FirmwareTable({ fw }: { fw: Firmware[] }) {
               <tr key={f.name}>
                 <td className="mono">{f.name.replace(/\.(asm|json)$/, "")}</td>
                 <td><span className="kind">{f.kind}</span></td>
-                <td className="mono">{f.digest ?? "no fault"}</td>
-                <td className="mono">{f.model ?? "no fault"}</td>
-                <td className="num mono">{f.tick ? n(f.tick) : ""}</td>
-                <td className="mono">{f.leads.map(([c, l, k]) => (l === null ? `ctx ${c}: — (cert ${k})` : `ctx ${c}: ${l} ≥ ${k}`)).join(" · ")}</td>
+                <td className="mono">{f.digest ?? (f.kind === "none" && f.ok ? "no fault" : "—")}</td>
+                <td className="mono">{f.model ?? "—"}</td>
+                <td className="num mono">{f.tick === undefined ? "" : n(f.tick)}</td>
+                <td className="mono">{f.leads.map(([c, l, k]) => (l === null ? `ctx ${c}: — (cert ${k})` : `ctx ${c}: ${l} ${l >= k ? "≥" : "<"} ${k}`)).join(" · ")}</td>
                 <td><span className={"pill " + (f.ok ? "ok" : f.uncertified ? "warn" : "bad")} title={f.note}>
                   {f.ok ? "match" : f.uncertified ? "no certificate" : "differs"}</span></td>
               </tr>

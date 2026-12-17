@@ -37,8 +37,10 @@ export function BlockDiagram({ d }: { d: Fpga }) {
   const pairs = new Map<string, { a: string; b: string; ab: number; ba: number }>();
   const add = (e: Edge) => {
     const f = ALIAS[e.from] ?? e.from, t = ALIAS[e.to] ?? e.to;
-    if (!node.has(f) || !node.has(t) || f === t) return;
-    const [a, b] = f < t ? [f, t] : [t, f];
+    const from = node.get(f), to = node.get(t);
+    if (!from || !to || f === t) return;
+    const forward = from.x === to.x ? from.y < to.y : from.x < to.x;
+    const [a, b] = forward ? [f, t] : [t, f];
     const k = a + "|" + b;
     const p = pairs.get(k) ?? { a, b, ab: 0, ba: 0 };
     if (f === a) p.ab += e.bits; else p.ba += e.bits;
@@ -54,10 +56,12 @@ export function BlockDiagram({ d }: { d: Fpga }) {
   };
   return (
     <svg className="fig-svg" viewBox="0 0 1146 530" role="img"
-      aria-label="Block diagram of the chip as synthesised for the FPGA: pins, port glue, host link, program store and tape, the shared pipeline, four contexts, the capture unit, the line unit and the bus monitor, with the width of every bus between them.">
+      aria-label="Block diagram of the chip as synthesised for the FPGA. Labels give the number of bits in each displayed direction.">
       {[...pairs.values()].map((p) => {
         const A = node.get(p.a)!, B = node.get(p.b)!;
-        const label = [p.ab && `${p.ab}`, p.ba && `${p.ba}`].filter(Boolean).join(" ⇄ ");
+        const vertical = A.x === B.x;
+        const label = [p.ab && `${p.ab}${vertical ? "↓" : "→"}`, p.ba && `${vertical ? "↑" : "←"}${p.ba}`]
+          .filter(Boolean).join(" ");
         const total = p.ab + p.ba;
         // two blocks stacked in one column with no room between them: a bracket on their right
         const stacked = A.x === B.x && Math.abs(A.y - B.y) < Math.max(A.h, B.h) + 30;
@@ -69,6 +73,8 @@ export function BlockDiagram({ d }: { d: Fpga }) {
           : `M${s.x} ${s.y} C${mx} ${s.y} ${mx} ${t.y} ${t.x} ${t.y}`;
         return (
           <g key={p.a + p.b}>
+            <title>{[p.ab && `${A.label} to ${B.label}: ${p.ab} bits`, p.ba && `${B.label} to ${A.label}: ${p.ba} bits`]
+              .filter(Boolean).join(". ")}</title>
             <path d={d} fill="none" stroke="var(--brass)"
               strokeWidth={Math.max(1.2, Math.min(7, Math.sqrt(total) / 4))} opacity={0.75} />
             <rect x={mx - (label.length * 6.4 + 10) / 2} y={my - 10} width={label.length * 6.4 + 10} height={18} rx={4} fill="var(--bg-2)" opacity={0.92} />

@@ -25,12 +25,12 @@ const GROUP: Record<string, string> = { activ: "Transistors", poly: "Transistors
   metal1: "Metal1", metal2: "Metal2", metal3: "Metal3", metal4: "Metal4", topmetal1: "TopMetal1" };
 
 export default function Slice3D() {
-  const [S] = useJson<Slice>("data/slice.json");
+  const [S, error, retry] = useJson<Slice>("data/slice.json");
   const stage = useRef<HTMLDivElement>(null);
   const [tag, setTag] = useState<string | null>(null);
   const [groups, setGroups] = useState<{ name: string; color: string; on: boolean }[]>([]);
   const toggle = useRef<(name: string) => void>(() => {});
-  const ok = webgl();
+  const [ok] = useState(webgl);
   const wheelHint = useWheelGuard(stage);
 
   useEffect(() => {
@@ -140,9 +140,11 @@ export default function Slice3D() {
   return (
     <figure>
       <div className="stage" ref={stage}>
-        {ok && <span className="wheel-hint" data-on={wheelHint || undefined}>{ZOOM_KEY} + scroll to zoom</span>}
-        {ok ? <span className="hint">drag to turn · {ZOOM_KEY} + scroll to zoom · hover a cell</span>
-          : <span className="hint">The 3D view needs WebGL</span>}
+        {ok && S && <span className="wheel-hint" data-on={wheelHint || undefined}>{ZOOM_KEY} + scroll to zoom</span>}
+        {error ? <span className="stage-msg">The transistor view could not be loaded. <button className="icon-btn" type="button" onClick={retry}>Retry</button></span>
+          : !ok ? <span className="hint">The 3D view needs WebGL</span>
+          : S ? <span className="hint">drag to turn · {ZOOM_KEY} + scroll to zoom · hover a cell</span>
+          : <span className="hint">Loading the transistor view…</span>}
         <span className="cell-tag" aria-live="polite" hidden={!tag}>{tag}</span>
         <div className="stage-ui">
           <div className="legend" aria-label="Layers">
@@ -154,8 +156,7 @@ export default function Slice3D() {
           </div>
         </div>
       </div>
-      <figcaption>A 40 × 24 µm window of the routed chip, every layer from the transistors up, at true relative
-        heights.</figcaption>
+      {S && <figcaption>A {S.size_um[0]} × {S.size_um[1]} µm window from the v3.4 GDS.</figcaption>}
     </figure>
   );
 }

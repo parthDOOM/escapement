@@ -7,11 +7,9 @@ name: site
 # as repository secrets (NETLIFY_AUTH_TOKEN + NETLIFY_SITE_ID, or VERCEL_TOKEN +
 # VERCEL_ORG_ID + VERCEL_PROJECT_ID).
 #
-# Built once per master commit, when the last of its verification workflows finishes (D-69):
-# every push to master runs the test workflow, so a change to the site itself is built then
-# too. Each finishing workflow starts this one, and the `when` job lets only the last of them
-# build; the others end there, skipped. Before, each started a build that cancelled the one
-# still running, which left cancelled checks on the commit and six builds where one does.
+# Each completed verification workflow triggers the site check. The `when` job skips the
+# build while other verification runs on that commit are still pending (D-69).
+# The site workflow runs serially so one publish does not interrupt another.
 
 on:
   workflow_run:
@@ -31,10 +29,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Is this the last verification workflow of its commit to finish? A failed run is shown on
-  # the results page too; a cancelled one changes nothing.
+  # A failure or cancellation can be the last verification result for a commit.
   when:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-24.04
     outputs:
       last: ${{ steps.last.outputs.last }}
@@ -97,11 +93,11 @@ jobs:
           find gds -name 'tt_um_escapement.gds' | head -1 > gds_path
           test -s gds_path
 
-      - name: Die imagery and 3D slice
+      - name: Die imagery
         run: |
           GDS=$(cat gds_path)
-          python site/tools/die_assets.py "$GDS" site/public/die
-          python site/tools/slice_model.py "$GDS" site/public/data/slice.json
+          COMMIT=$(jq -er '.commit' "$(dirname "$GDS")/commit_id.json")
+          python site/tools/die_assets.py "$GDS" site/public/die --commit "$COMMIT"
 
       - name: Results page data (latest master run of each verification workflow)
         env:
@@ -109,8 +105,8 @@ jobs:
         run: python site/tools/ci_results.py site/public/data/ci.json
 
       # The film: the latest release's video asset, as HLS for the page's player
-      # (site/tools/film_hls.py). The video never enters the repository; the encode is cached
-      # by the asset's digest, so a replaced asset is encoded once. No video asset: no film.
+      # (site/tools/film_hls.py). The cache includes the asset identity and release metadata,
+      # which are needed when restoring the film's download link. No video asset: no film.
       - name: Film (the latest release's video)
         id: film
         env:
@@ -118,8 +114,8 @@ jobs:
         run: |
           gh release view -R "$GITHUB_REPOSITORY" --json tagName,assets \
             -q '.tagName as $t | [.assets[] | select(.name | endswith("-video.mp4"))][0]
-                | select(. != null) | "tag=\($t)\nname=\(.name)\nurl=\(.url)\ndigest=\(.digest)"' \
-            | tee -a "$GITHUB_OUTPUT"
+                | select(. != null) | "tag=\($t)\nname=\(.name)\nurl=\(.url)\nasset_id=\(.id)\ndigest=\(.digest)"' \
+            >> "$GITHUB_OUTPUT"
 
       - name: Film cache
         if: steps.film.outputs.name != ''
@@ -129,7 +125,7 @@ jobs:
           path: |
             site/public/film
             site/public/data/film.json
-          key: film-${{ steps.film.outputs.digest }}-${{ hashFiles('site/tools/film_hls.py') }}
+          key: film-${{ steps.film.outputs.asset_id }}-${{ steps.film.outputs.tag }}-${{ steps.film.outputs.name }}-${{ steps.film.outputs.digest }}-${{ hashFiles('site/tools/film_hls.py') }}
 
       - name: Film as HLS
         if: steps.film.outputs.name != '' && steps.filmcache.outputs.cache-hit != 'true'

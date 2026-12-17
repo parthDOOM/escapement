@@ -10,10 +10,12 @@ Writes into OUT_DIR:
   die.json           die size, tile levels, macro outlines and the layer stack
 """
 import argparse
+import hashlib
 import json
 import math
 import os
 import tempfile
+from pathlib import Path
 
 import klayout.db as db
 import klayout.lay as lay
@@ -47,7 +49,7 @@ def macro_boxes(gds):
         name = inst.cell.name
         if name.startswith("RM_IHPSG13"):
             b = inst.dbbox()
-            macros.append({"name": inst.property("NAME") or name,
+            macros.append({"name": inst.property("NAME") or name, "cell": name,
                            "box": [round(b.left, 2), round(b.bottom, 2),
                                    round(b.right, 2), round(b.top, 2)]})
     return top.dbbox(), macros
@@ -104,6 +106,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--max", type=int, default=16384, help="widest level, px")
     ap.add_argument("--layer-width", type=int, default=2048)
+    ap.add_argument("--commit", help="source commit recorded by the harden")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     die, macros = macro_boxes(a.gds)
@@ -141,6 +144,7 @@ def main():
         z, w = z + 1, w * 2
 
     info = {
+        "gds_sha256": hashlib.sha256(Path(a.gds).read_bytes()).hexdigest(),
         "die_um": [round(W, 2), round(H, 2)],
         "tile": TILE,
         "levels": levels,
@@ -149,7 +153,9 @@ def main():
                    for (_, k, lab, c, _, zz, t) in LAYERS if k in drawn],
         "layer_px": [lw, lh],
     }
-    with open(os.path.join(a.out, "die.json"), "w") as f:
+    if a.commit:
+        info["commit"] = a.commit
+    with open(os.path.join(a.out, "die.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(info, f, indent=1)
 
 

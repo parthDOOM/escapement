@@ -34,7 +34,7 @@ export default function SwdCircuit() {
   const clk = 120, dio = 230, gnd = 330;
   return (
     <svg className="fig-svg" viewBox="0 0 1110 380" role="img"
-      aria-label="The SWD bench. SWCLK, the chip's uio[4] on J6 bottom row column 6, goes to a breadboard row, and from it to the spare Pico's debug-header SWCLK and to its GP2, the analyser's channel 1. SWDIO, uio[5] on J6 bottom row column 5, goes to a second row, and from it to the debug-header SWDIO and to GP3, channel 2. The spare Pico's debug GND goes to the bench Pico W's pin 38.">
+      aria-label="The SWD bench. SWCLK, the chip's uio[4] on J6 bottom row column 6, goes to a breadboard row, and from it to the spare Pico's debug-header SWCLK and to its GP2, capture channel 0. SWDIO, uio[5] on J6 bottom row column 5, goes to a second row, and from it to the debug-header SWDIO and to GP3, capture channel 1. The spare Pico's debug GND goes to the bench Pico W's pin 38.">
       <text x={20} y={30} fontSize={12} fill="var(--fg-3)" letterSpacing="0.08em">FROM THE DOCK</text>
       <text x={505} y={30} fontSize={12} fill="var(--brass)" letterSpacing="0.08em" textAnchor="middle">BREADBOARD</text>
       <text x={800} y={30} fontSize={12} fill="var(--fg-3)" letterSpacing="0.08em">SPARE PICO · RP2040</text>
@@ -46,7 +46,7 @@ export default function SwdCircuit() {
       <W d={`M580 ${clk} H660 V${clk - 30} H807`} c={CLK} />
       <W d={`M660 ${clk} V${clk + 30} H807`} c={CLK} /><Dot x={660} y={clk} />
       <PicoPin y={clk - 30} name="SWCLK" role="debug header: the target" c={CLK} />
-      <PicoPin y={clk + 30} name="GP2 · pin 4" role="analyser channel 1" c={CLK} />
+      <PicoPin y={clk + 30} name="GP2 · pin 4" role="capture channel 0" c={CLK} />
 
       {/* SWDIO */}
       <DockPin y={dio} sig="SWDIO · uio[5]" where="J6 bottom row, col 5" />
@@ -54,7 +54,7 @@ export default function SwdCircuit() {
       <W d={`M580 ${dio} H660 V${dio - 30} H807`} c={DIO} />
       <W d={`M660 ${dio} V${dio + 30} H807`} c={DIO} /><Dot x={660} y={dio} />
       <PicoPin y={dio - 30} name="SWDIO" role="debug header: its own pull-up" c={DIO} />
-      <PicoPin y={dio + 30} name="GP3 · pin 5" role="analyser channel 2" c={DIO} />
+      <PicoPin y={dio + 30} name="GP3 · pin 5" role="capture channel 1" c={DIO} />
 
       {/* ground */}
       <DockPin y={gnd} sig="GND" where="the Pico W's pin 38" />

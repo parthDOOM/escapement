@@ -29,9 +29,8 @@ export default function SiliconApp() {
           <div className="wrap">
             <p className="eyebrow">Physical design · v3.4 · IHP SG13CMOS5L 130 nm · 8×4 tiles</p>
             <h1>The <em>layout</em></h1>
-            <p className="lede">The die as it goes to silicon, cut down to its transistors, and the twelve layouts that
-              led to it. The whole die, its sign-off numbers and its power are on <a href={asset("#silicon")}>the
-              chip's page</a>.</p>
+            <p className="lede">The v3.4 die down to its transistors, and the twelve layouts from v1.0 through v3.4.
+              See the routed die and v3.4 sign-off results on <a href={asset("#silicon")}>the chip’s page</a>.</p>
           </div>
         </section>
         <Ruler n={31} />
@@ -43,7 +42,7 @@ export default function SiliconApp() {
               </Suspense></Guard>
               <div className="prose">
                 <h3>Down to the transistors</h3>
-                <p>In the final layout, red polysilicon gates cross green active regions to form transistors.
+                <p>In the v3.4 layout, red polysilicon gates cross green active regions to form transistors.
                   Contacts and vias connect the devices to four signal layers, Metal1 through Metal4.
                   Each standard-cell row is 3.78 µm tall.</p>
                 <h3>From the GDS back to the RTL</h3>
@@ -81,7 +80,7 @@ export default function SiliconApp() {
           <div className="wrap">
             <div className="sec-head">
               <p className="eyebrow">History</p>
-              <h2>Twelve layouts, one story</h2>
+              <h2>Twelve layouts through v3.4</h2>
             </div>
             <History />
             <p className="more"><a href={`${REPO}/blob/master/docs/03-PHYSICAL-DESIGN.md`}>Physical design in full:

@@ -3,7 +3,7 @@ import { useJson } from "../lib/util";
 type Item = { name: string; status: string; secs?: number | null; text?: string };
 type Check = { name: string; status: string; detail?: string; items?: Item[] };
 type Wf = {
-  workflow: string; what: string; running: boolean;
+  workflow: string; what: string; running: boolean; unavailable?: boolean;
   conclusion?: string; sha?: string; date?: string; url?: string; checks?: Check[];
 };
 type Ci = { repo: string; generated: string; workflows: Wf[] };
@@ -17,23 +17,33 @@ const TITLE: Record<string, string> = {
 const when = (iso?: string) =>
   iso ? new Date(iso).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
+const STATUS: Record<string, [string, "ok" | "wait" | "bad"]> = {
+  pass: ["passed", "ok"], success: ["passed", "ok"], fail: ["failed", "bad"], failure: ["failed", "bad"],
+  error: ["error", "bad"], startup_failure: ["startup failed", "bad"], timeout: ["timed out", "bad"], timed_out: ["timed out", "bad"],
+  skip: ["skipped", "wait"], skipped: ["skipped", "wait"], cancelled: ["cancelled", "wait"],
+  cached: ["cached pass", "wait"], unavailable: ["unavailable", "wait"], "not run": ["not run", "wait"],
+  queued: ["queued", "wait"], in_progress: ["in progress", "wait"], unknown: ["unknown", "wait"],
+};
+
+const describe = (s: string) => STATUS[s.toLowerCase()] ?? [s.replace(/_/g, " ").toLowerCase(), "wait"];
+
 function Status({ wf }: { wf: Wf }) {
-  if (!wf.conclusion) return <span className="pill wait">{wf.running ? "running" : "no run yet"}</span>;
-  const ok = wf.conclusion === "success";
-  return <span className={"pill " + (ok ? "ok" : "bad")}>{ok ? "passed" : wf.conclusion}</span>;
+  const [label, style] = wf.conclusion ? describe(wf.conclusion)
+    : [wf.unavailable ? "unavailable" : wf.running ? "running" : "no run yet", "wait"];
+  return <span className={"pill " + style}>{label}</span>;
 }
 
 function Mark({ s }: { s: string }) {
-  const ok = s === "pass" || s === "PASS";
-  return <span className={"mark " + (ok ? "ok" : "bad")} aria-label={ok ? "passed" : "failed"}>{ok ? "✓" : "✗"}</span>;
+  const [label, style] = describe(s);
+  return <span role="img" className={"mark " + style} aria-label={label} title={label}>{style === "ok" ? "✓" : style === "bad" ? "✗" : "–"}</span>;
 }
 
 /** The latest master run of each verification workflow, as the site's build found it. */
 export default function CiResults() {
-  const [ci, err] = useJson<Ci>("data/ci.json");
+  const [ci, err, retry] = useJson<Ci>("data/ci.json");
   if (err) return (
-    <p className="ci-note">The results of the latest CI runs are added when the site is built by CI;
-      this copy was built without them. They are on <a href="https://github.com/parthDOOM/escapement/actions">GitHub Actions</a>.</p>
+    <p className="ci-note">CI results are unavailable. <button type="button" className="icon-btn" onClick={retry}>Retry</button>{" "}
+      <a href="https://github.com/parthDOOM/escapement/actions">Run logs on GitHub Actions</a></p>
   );
   if (!ci) return null;
   const repo = "https://github.com/" + ci.repo;
@@ -81,8 +91,7 @@ export default function CiResults() {
           </div>
         ))}
       </div>
-      <p className="ci-note">Collected from GitHub Actions when this page was built, {when(ci.generated)}.
-        A failed run shows here as failed; nothing is filtered.</p>
+      <p className="ci-note">Latest completed master runs collected at {when(ci.generated)}.</p>
     </div>
   );
 }

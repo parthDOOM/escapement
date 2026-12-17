@@ -78,7 +78,7 @@ export default function EthCircuit() {
   const D = 420, A = 760;
   return (
     <svg className="fig-svg" viewBox="0 0 1110 560" role="img"
-      aria-label="The Ethernet bench's breadboard circuits. Transmit: TD+ from J6 top column 6 through 47 ohms and 100 nanofarads to the cable's green-white wire, the laptop's RX+; TD- from J6 top column 5 the same way to the green wire, RX-. Receive: the cable's orange-white (laptop TX+) and orange (TX-) wires with 100 ohms across them; orange-white through 100 nanofarads and 100 ohms to RXP on J6 top column 4, which is biased by 1.5 kilohms with two 10 kilohms across it to 3V3 from J6 column 1 and by 1 kilohm in parallel with 1.5 kilohms to ground from J4 bottom column 2, about 1.12 volts idle; orange through 100 nanofarads to ground.">
+      aria-label="The Ethernet bench's breadboard circuits. Transmit: TD+ from J6 top column 6 through 33 to 47 ohms and 100 nanofarads to the cable's green-white wire, the laptop's RX+. TD- from J6 top column 5 goes the same way to the green wire, RX-. Receive: the cable's orange-white (laptop TX+) and orange (TX-) wires have 100 ohms across them. Orange-white goes through 100 nanofarads and 100 ohms to RXP on J6 top column 4. The RXP pull-up is 1.5 kilohms and two 10 kilohm resistors, all in parallel to 3V3 from J6 column 1. The pull-down is 1 kilohm in parallel with 1.5 kilohms to ground from J4 bottom column 2. RXP idles at about 1.12 volts. Orange goes through 100 nanofarads to ground.">
       {/* the two sides */}
       <text x={20} y={30} fontSize={12} fill="var(--fg-3)" letterSpacing="0.08em">FROM THE DOCK</text>
       <text x={800} y={30} fontSize={12} fill="var(--fg-3)" letterSpacing="0.08em">PATCH CABLE TO THE LAPTOP</text>
@@ -88,10 +88,10 @@ export default function EthCircuit() {
       <text x={420} y={30} fontSize={12} fill="var(--brass)" letterSpacing="0.08em" textAnchor="middle">TRANSMIT · eth_tx</text>
       <DockPin y={tdp} sig="TD+ · uio[0]" where="J6 top row, col 6" />
       <DockPin y={tdn} sig="TD− · uio[1]" where="J6 top row, col 5" />
-      <W d={`M237 ${tdp} H330`} /><Res x={330} y={tdp} label="47 Ω" />
+      <W d={`M237 ${tdp} H330`} /><Res x={330} y={tdp} label="33–47 Ω" />
       <W d={`M386 ${tdp} H520`} /><Cap x={520} y={tdp} label="100 nF" />
       <W d={`M530 ${tdp} H800`} c={GREEN} />
-      <W d={`M237 ${tdn} H330`} /><Res x={330} y={tdn} label="47 Ω" side="below" />
+      <W d={`M237 ${tdn} H330`} /><Res x={330} y={tdn} label="33–47 Ω" side="below" />
       <W d={`M386 ${tdn} H520`} /><Cap x={520} y={tdn} label="100 nF" side="below" />
       <W d={`M530 ${tdn} H800`} c={GREEN} />
       <text x={848} y={(tdp + tdn) / 2 + 4} fontSize={11} fill="var(--fg-3)">twisted pair</text>
@@ -107,7 +107,7 @@ export default function EthCircuit() {
       <DockPin y={gnd} sig="GND" where="J4 bottom row, col 2" />
       {/* 3V3 rail and the pull-up */}
       <W d={`M237 ${rail} H${D}`} />
-      <W d={`M${D} ${rail} V${rail + 6}`} /><Res x={D} y={rail + 6} len={40} vertical label="1.5 kΩ ∥ 2 × 10 kΩ" side="right" />
+      <W d={`M${D} ${rail} V${rail + 6}`} /><Res x={D} y={rail + 6} len={40} vertical label="1.5 kΩ ∥ 10 kΩ ∥ 10 kΩ" side="right" />
       <W d={`M${D} ${rail + 46} V${sig}`} />
       {/* RXP node D */}
       <W d={`M237 ${sig} H${D}`} /><Dot x={D} y={sig} />

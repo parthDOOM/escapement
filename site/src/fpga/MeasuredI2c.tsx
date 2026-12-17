@@ -43,7 +43,7 @@ export default function MeasuredI2c({ result }: { result: Measurement }) {
           </div>
           <figure className="panel photo">
             <img src="../img/i2c-measured-bench.jpg" width={4032} height={3024} loading="lazy"
-              alt="The measured I²C bench with a Tang Primer 25K Dock, Raspberry Pi Pico boards, and an SSD1306 display mounted beside the wiring on a breadboard." />
+              alt="The measured I²C bench with a Tang Primer 25K Dock, a Pico W and an SSD1306 display beside the breadboard wiring." />
             <figcaption>J6 jumpers join the top and bottom pins in column 4 for SCL and column 3 for SDA.
               The powered SSD1306 module supplies the pull-ups.</figcaption>
           </figure>
