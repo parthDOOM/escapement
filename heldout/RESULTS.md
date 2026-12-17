@@ -1,8 +1,9 @@
 # Held-out round: results
 
 The held-out round tests a claim at the centre of Escapement: that the chip takes protocols it
-was not designed for. Twenty-four protocols, each with a public specification and none of them
-already in [`firmware/`](../firmware), were listed in [`pool.txt`](pool.txt), and eight were
+was not designed for. [`pool.txt`](pool.txt) lists 24 candidates with public specifications
+or published interface references. The pool excluded protocols already in
+[`firmware/`](../firmware). Eight were
 drawn from that list at random rather than picked ([`README.md`](README.md)). The draw is
 `random.Random("e3839cc985016dea828246d4a44981f5").sample(range(1, 25), 8)`, the seed passed as
 a string, which gives pool numbers 19, 9, 14, 24, 1, 21, 16 and 6. The drawn list was sealed in
@@ -14,14 +15,13 @@ assembler and its instruction-set simulator stayed as they were at that commit. 
 certificate checker was changed once, to fix the soundness bug the round found (Toolchain
 findings, below). Each protocol went through the same steps.
 
-1. **Firmware**, written from the protocol's public specification, with the section of every
+1. **Firmware**, written from the specification or interface reference, with the section of every
    timing number cited in the program's header.
 2. **A bus model** of the device on the other end of the wire (`sw/escmodels/`), written
    by a separate, fresh session. It was given the specification, the conventions of
    `sw/escmodels/` and the model's interface (its pins, its parameters and the checks it
-   makes), and told not to read the firmware, the tests or the notes. It fails loudly on any
-   timing the specification forbids, so a firmware bug cannot pass quietly. The interface
-   came from the firmware's side, so that side chose what each model checks, though not how.
+   makes), and told to work from those inputs. The model reports violations of the timing
+   rules it implements. The interface came from the firmware's side and specified the checks.
    The rules were instructions, not enforced, and what each session read is its own report;
    both sides came from the same kind of AI assistant, so a misreading they share is
    possible, which the outside judges (step 6) guard against where one exists. Each brief, and
@@ -125,11 +125,12 @@ it could.
 The bench ran on 25 November 2026. The chip's RTL runs in a Tang Primer 25K FPGA (the
 bitstream of 22 November), clocked at 25 MHz by a Raspberry Pi Pico W, which is also the
 chip's host. A second Pico, running gusmanb's LogicAnalyzer firmware (v6.0), records two of the
-chip's pins; it has headers on only two of its inputs. No device is on the other end of any
-bus.
+chip's pins. For M-Bus the host Pico also drives the other side at logic level. The other
+captures cover the FPGA's side of each bus.
 
-First, bring-up passed all six stages, and in its last stage 94 of 94 programs, the eight
-held-out ones among them, matched the model and their certificates on the chip. Then
+First, bring-up passed all six stages and all 94 bundles stayed within their certificates.
+Of the eight held-out programs, five matched by digest and three were compared by first
+fault. The v3.4 replay checked the full saved state for those three. Then
 [`heldoutjudge.py`](../fpga/tangprimer25k/heldoutjudge.py) ran each program while the
 analyser recorded it, and judged each capture in up to three ways:
 
@@ -235,3 +236,32 @@ judges work around them.
 - `am230x` prints nothing for a start signal that no sensor answers.
 - sigrok has no decoder for MIL-STD-1553B, BiSS or the SNES pad (`ssi32` is a Bosch SPI
   message protocol, and `nes_gamepad` is the 8-bit NES pad).
+
+## After the round: the specification audit (December 2026)
+
+The table above records the round as it ran on 24 and 25 November 2026. In December the
+specification audit ([`docs/27-PROTOCOL-AUDIT.md`](../docs/27-PROTOCOL-AUDIT.md)) read every
+bus model and its program again, against the current editions of their specifications. In
+four of the eight programs it found a bug that the round had passed. The round's bus models,
+negative controls, sigrok judges and bench all missed these bugs, because each model shared
+the gap with its program. Each program is fixed, and its model now checks the case:
+
+- **MIL-STD-1553B.** The terminal accepted a command sync with 500 ns added to its first
+  half. It also missed commands sent at the 4 us minimum gap after a silent receive. The
+  fixed program has 487 words (462 in the table). It is CHECKED at 50 MHz with minimum lead
+  14, and the status SEND's lead is at least 71 ticks.
+- **BiSS C.** The master skipped INIT and rounded an 80 kHz request below the 80 kHz floor.
+  It could also restart less than 40 us after an invalid stop bit. The fixed program has
+  138 words (123) and is CHECKED at 25 MHz with lead 15.
+- **DHT22.** At a clock that is not a whole number of megahertz (4.999 MHz), the host sent an
+  800 us start pulse for a nominal 1 ms and rejected valid replies at both timing extremes.
+  It also accepted a reply whose final low lasted 100 us. The fixed program has 138 words
+  (128) and is CHECKED with lead 20.
+- **Microwire, 93C46.** With a 50 MHz core, a 16-tick half clock and a 2.5 V part, the
+  sample could read the previous bit (`0x552A` after writing `0xAA55`). The sample now falls
+  during the clock's low half. The program still has 133 words.
+
+The images of the other four (S/PDIF, PS/2 host, SNES pad and M-Bus slave) are the round's
+own. The table's "Nothing found" for DHT22 is the round's result, not the program's whole
+history. These sizes, the comparison of each image with the round's commit `5c2d8df` and the
+certificates (escert, each program's default build) were checked on 14 December 2026.

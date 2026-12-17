@@ -15,9 +15,10 @@ other program changed, so this run is of the puzzle chip alone.
    certified with a lead of 1; 113 sequences, 18,960 clock periods, 42 whose reply net_589
    changes; the rated clock 142, 10 and 37 ticks.
 3. **The puzzle chip** (`puzzle.log`, the console; `puzzle-judge.log`), 21:40:
-   `bench.ps1 puzzle`. On each image, 113 of 113 sequences as the model says before every
-   rising edge; the control, 42 of 42 sequences showing the image's own value of net_589;
-   no fault, leads 1 and 1 (certificates 1 and 1), proof tripwires clear. The clock as
+   `bench.ps1 puzzle`. On each image, 113 of 113 sequences matched the model across all
+   18,847 readings from the second rising edge of each sequence. All 42 control
+   sequences showed the image's own value of net_589. No fault, leads 1 and 1
+   (certificates 1 and 1), proof tripwires clear. The clock as
    played: shortest low phase 171 us, high 264 us, period 439 us on the first image and
    441 us on the second (about 2.3 kHz; the rating is the simulation's to check). The
    laptop's judge, running the model itself from the sequences: 226 runs, none different

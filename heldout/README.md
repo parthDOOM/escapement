@@ -4,7 +4,8 @@ A test of the claim that Escapement takes protocols it was not designed for: eig
 protocols chosen before any of them is written, and sealed so the choice cannot change
 afterwards.
 
-- [`pool.txt`](pool.txt) lists 24 protocols, each with a public specification and none in
+- [`pool.txt`](pool.txt) lists 24 protocols with public specifications or published
+  interface references, none in
   [`firmware/`](../firmware) when the pool was fixed (2026-11-04, v1.6).
 - Eight were drawn from the pool at random (Python's `random.Random(seed).sample(range(1, 25), 8)`
   with a fresh 128-bit seed), not picked.
@@ -13,7 +14,7 @@ afterwards.
   written. [`draw.json`](draw.json) records the draw: its date, the seed and both hashes.
 
 Each drawn protocol was then written from its specification, certified with `escert`,
-co-simulated against an independent model, and run on the FPGA bench. The list was opened
+co-simulated against a model written in a separate session, and run on the FPGA bench. The list was opened
 on 24 November 2026; every outcome is in [`RESULTS.md`](RESULTS.md).
 
 To check the seal and repeat the draw:

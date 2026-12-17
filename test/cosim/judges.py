@@ -198,7 +198,10 @@ def judge(i: int, show: bool = False):
     ctl = dict(chans)
     ctl[j.flip] = flipped(chans[j.flip], j.flip_at)
     clines = run(ctl)
-    caught = not j.want(clines)
+    # the control is caught only by a decode the judge refuses, not by a tool that failed to
+    # run (sigrok-cli, rtl_433, rcswitch_rx, tshark: their stderr as an ERROR line); an
+    # "ERROR no preamble" and the like are the decode's own verdict and count
+    caught = not j.want(clines) and not any(x.startswith(TOOL_FAILED) for x in clines)
     return j.case, lines, ok, caught
 
 
@@ -283,6 +286,9 @@ def rcswitch(channel: str):
 TSHARK = shutil.which("tshark")
 TSHARK_FIELDS = ["eth.dst", "eth.src", "eth.type", "eth.fcs.status", "ip.src", "ip.dst", "ip.len",
                  "ip.checksum.status", "udp.srcport", "udp.dstport", "udp.length", "data.data"]
+
+
+TOOL_FAILED = ("ERROR sigrok-cli", "ERROR rtl_433", "ERROR rcswitch_rx", "ERROR tshark")
 
 
 def manchester_frames(channel: str, invert: bool = True):

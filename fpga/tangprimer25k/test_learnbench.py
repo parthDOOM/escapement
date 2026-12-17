@@ -95,3 +95,23 @@ def test_capture_learn_receive_transmit(bench):
     gaps = [i for i in range(1, len(marks)) if marks[i][0] - marks[i - 1][1] > 5000]
     assert len(gaps) == 1 and len(marks) - gaps[0] == 25, marks
     assert learnhost.judge(learn / "capture.json", learn / "sent.json", NEW_WORD)
+
+
+def test_rc_switch_decides_the_verdict_where_it_is_built(tmp_path, monkeypatch):
+    """The outside decoder is a judge, not a printout: where rc-switch is built, a reading that
+    is not the word sent fails the run even when the learned model reads it."""
+    class Model:
+        def decode(self, records, pin):
+            return [[NEW_WORD]]
+    monkeypatch.setattr(learnhost, "learned_model", lambda capture, src: (None, Model()))
+    sent = tmp_path / "sent.json"
+    sent.write_text(json.dumps({"marks": [[0, 400], [1600, 2000], [12000, 12400]]}))
+    msb_first = int(format(NEW_WORD, "024b")[::-1], 2)              # rc-switch's bit order
+    monkeypatch.setattr(learnhost, "rcswitch_line", lambda marks: None)
+    assert learnhost.judge(tmp_path / "capture.json", sent, NEW_WORD)
+    monkeypatch.setattr(learnhost, "rcswitch_line", lambda marks: "value=%d bits=24" % msb_first)
+    assert learnhost.judge(tmp_path / "capture.json", sent, NEW_WORD)
+    monkeypatch.setattr(learnhost, "rcswitch_line", lambda marks: "value=%d bits=24" % (msb_first ^ 1))
+    assert not learnhost.judge(tmp_path / "capture.json", sent, NEW_WORD)
+    monkeypatch.setattr(learnhost, "rcswitch_line", lambda marks: "")
+    assert not learnhost.judge(tmp_path / "capture.json", sent, NEW_WORD)

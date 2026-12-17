@@ -223,3 +223,19 @@ def test_mbus_judge(tmp_path):
     assert at + len(e5) < n
     s2m[at:at + len(e5)] = e5
     assert J.mbus(dict(cap, s2m=s2m), rate, baud, notes, tmp_path)[0]
+
+
+def test_a_decoder_that_fails_on_a_control_does_not_count_as_refusing_it(tmp_path, monkeypatch):
+    """A control proves the judge has teeth only if the judge, not the tool, refused it: a
+    sigrok-cli failure on the control capture fails the run, as a control that passes does."""
+    assert J.control_fault([]) == J.CONTROL_PASSED
+    assert J.control_fault(["valid samples ['0x0'], pushed ['0x1200']"]) is None
+    monkeypatch.setattr(J, "sigrok", lambda *a, **k: [J.TOOL_FAILED + ": no such decoder"])
+    line = [i // 4 % 2 for i in range(4000)]                          # a stream of 4-sample pulses
+    spdif_bad = J.spdif(line, 100_000_000, [0x1234], tmp_path)[0]
+    assert J.control_fault(spdif_bad).startswith("CONTROL: the decoder failed on the control capture")
+    cap = {"m2s": [1] * 2000, "s2m": [1] * 2000}
+    mbus_bad = J.mbus(cap, 1_000_000, 2400, [], tmp_path)[0]
+    assert J.control_fault(mbus_bad).startswith("CONTROL: the decoder failed")
+    mw = {"cs": [0, 1, 1, 0], "sk": [0, 1, 0, 1], "si": [0, 0, 1, 1], "so": [1] * 4}
+    assert J.control_fault(J.microwire([mw], 1_000_000, tmp_path)).startswith("CONTROL: the decoder failed")

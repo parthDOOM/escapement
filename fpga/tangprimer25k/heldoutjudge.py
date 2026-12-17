@@ -602,6 +602,17 @@ class Analyser:
 
 
 CONTROL_PASSED = "CONTROL: the capture with a pulse inverted still passes"
+TOOL_FAILED = "ERROR sigrok-cli"
+
+
+def control_fault(problems: list) -> str | None:
+    """What is wrong with a decoder judge's verdict on a control capture, or None when the
+    judge refused it as it must. A decoder that failed on the control has refused nothing:
+    that counts against the run, as the control passing does."""
+    failed = [str(x) for x in problems if TOOL_FAILED in str(x)]
+    if failed:
+        return "CONTROL: the decoder failed on the control capture: " + failed[0][:200]
+    return None if problems else CONTROL_PASSED
 
 
 def run_request(name, p, bench, la, keep):
@@ -630,8 +641,9 @@ def run_spdif(name, p, bench, la, keep, work):
         cap, pushed = la.capture(p, lambda code=code: bench.result(code))
         keep(f"{name}-{k}", cap, p["rate"])
         problems, summary, at = spdif(cap["line"], p["rate"], pushed, work)
-        if not spdif(pulse_flipped(cap["line"], at), p["rate"], pushed, work)[0]:
-            problems.append(CONTROL_PASSED)
+        fault = control_fault(spdif(pulse_flipped(cap["line"], at), p["rate"], pushed, work)[0])
+        if fault:
+            problems.append(fault)
         bad += [f"word {k}: {x}" for x in problems]
         notes.append(summary)
     return bad + bench.finish(), "; ".join(notes)
@@ -645,8 +657,9 @@ def run_mbus(name, p, bench, la, keep, work):
     bench.run("b.mbus_release()")
     keep(name, cap, p["rate"])
     bad, summary = mbus(cap, p["rate"], p["baud"], notes, work)
-    if not mbus(dict(cap, s2m=flipped(cap["s2m"])), p["rate"], p["baud"], notes, work)[0]:
-        bad.append(CONTROL_PASSED)
+    fault = control_fault(mbus(dict(cap, s2m=flipped(cap["s2m"])), p["rate"], p["baud"], notes, work)[0])
+    if fault:
+        bad.append(fault)
     return bad + bench.finish(), summary
 
 
@@ -699,8 +712,10 @@ def run_microwire(name, p, bench, la, keep, work, halves="both", out=None):
         bad += microwire(merged, p["rate"], work)
         ctl = list(merged)
         ctl[1] = dict(ctl[1], si=flipped(ctl[1]["si"], 0.7))       # a data bit of the write
-        if not microwire(ctl, p["rate"], work):
-            bad.append("CONTROL: the merged capture with a DI pulse inverted still decodes")
+        fault = control_fault(microwire(ctl, p["rate"], work))
+        if fault:
+            bad.append(fault if fault != CONTROL_PASSED else
+                       "CONTROL: the merged capture with a DI pulse inverted still decodes")
     return bad, "3 commands, each captured twice and merged on SK"
 
 

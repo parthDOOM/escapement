@@ -138,13 +138,17 @@ def judge(capture: Path, sent: Path, word: int, src: int = SRC) -> bool:
         ", ".join(" ".join("0x%x" % w for w in fr) for fr in got) or "nothing",
         "the word sent, 0x%x" % word if ok else "NOT 0x%x" % word))
     rc = rcswitch_line(marks)
-    if rc is not None:
+    if rc is None:
+        print("judge: rc-switch is not built here (test/cosim/outside_decoders.sh): the learned "
+              "model alone judges")
+    else:
         # rc-switch shifts bits in first to last (MSB first), the learned model LSB first
         vals = [(int(v), int(b)) for v, b in re.findall(r"value=(\d+) bits=(\d+)", rc)]
         same = [v for v, b in vals if v == int(format(word, "0%db" % b)[::-1], 2)]
         print("judge: rc-switch (outside decoder) reads: %s%s" % (
             ", ".join("0x%x (%d bits)" % vb for vb in vals) or "nothing",
-            ": the word sent, bits in rc-switch's order" if same else ""))
+            ": the word sent, bits in rc-switch's order" if same else ": NOT the word sent"))
+        ok = ok and bool(same)                           # where it is built, it judges too
     return ok
 
 

@@ -10,7 +10,9 @@ At a 50 MHz chip clock (20 ns a tick) the same settings must give twice the tick
 console that misstates the clock must fail the judge. The chip probing its own emulator
 must find every rule, and fail without the wire from uio[7] to SDA or at the wrong clock;
 and the outside witness's judge must read the wire right on recordings made on the ISS,
-its two controls failing.
+its two controls failing. The measured controller's witness must read a synthetic register
+transfer as drawn and refuse each control: a short SCL high or low, late or barely set-up
+target data, a flipped bit, a wrong FPGA result and a transfer it cannot decode.
 """
 import json
 import sys
@@ -177,3 +179,80 @@ def test_the_witness_reads_the_wire_and_its_controls_fail():
     assert not ack_b and (wb["byte"], wb["ack"]) == (0x7A, False) and wb["highs"] == [180.0] * 8, wb
     assert pw.judge(pw.held_high(cap), 50_000_000)["ack"] is False
     assert pw.judge(pw.flipped_bit(cap), 50_000_000)["byte"] != 0x7A
+
+
+def measured_capture(low=98, high=42, ctrl_lag=15, tgt_lag=25, flip=None):
+    """A measured-I2C register transfer as the analyser records it, in samples (20 ns at
+    50 MS/s): START, 84 40 5A with the target's ACKs, repeated START, 85 with its ACK, A5
+    from the target, the controller's NACK, STOP. The controller changes SDA ctrl_lag
+    samples after SCL falls; on the target's bits it releases SDA then and the target sets
+    its level tgt_lag samples after the fall. flip=(byte, bit) inverts one data bit."""
+    scl, sda = [1] * 50, [1] * 50
+
+    def hold(n, s, d):
+        scl.extend([s] * n)
+        sda.extend([d] * n)
+
+    def low_phase(v, target):
+        d = sda[-1]
+        for i in range(low):
+            if i == ctrl_lag:
+                d = 1 if target else v
+            if target and i == tgt_lag:
+                d = v
+            scl.append(0)
+            sda.append(d)
+
+    def clock(v, target):
+        low_phase(v, target)
+        hold(high, 1, v)
+
+    hold(30, 1, 0)                                         # START
+    segments = (([0x84, 0x40, 0x5A], (False, True)), ([0x85, 0xA5], None))
+    for n, (data, _) in enumerate(segments):
+        for k, byte in enumerate(data):
+            target_byte = n == 1 and k == 1
+            if flip and flip[0] == (3 * n + k if n == 0 else 3 + k):
+                byte ^= 1 << (7 - flip[1])
+            for b in range(8):
+                clock((byte >> (7 - b)) & 1, target_byte)
+            clock(1 if target_byte else 0, not target_byte)   # ACK by the target, or the NACK
+        if n == 0:
+            low_phase(1, False)                            # repeated START: SDA up, SCL up,
+            hold(high // 2, 1, 1)                          # then SDA falls while SCL is high
+            hold(high // 2, 1, 0)
+    low_phase(0, False)                                    # STOP: SDA low, SCL up, SDA up
+    hold(high // 2, 1, 0)
+    hold(50, 1, 1)
+    return {"SCL": scl, "SDA": sda}
+
+
+def test_the_measured_witness_judges_the_wire_and_its_controls_fail():
+    import probewitness as pw
+    rate, reply = 50_000_000, {"reply": 0xA5, "target": [0x405A, 1], "irq": 0, "fault": 0}
+    wire = pw.measured_transfer(measured_capture(), rate)
+    assert wire == {"bytes_and_ack_bits": [[0x84, 0], [0x40, 0], [0x5A, 0], [0x85, 0], [0xA5, 1]],
+                    "min_phase_ns": {"high": 840, "low": 1960, "period": 2800},
+                    "max_target_lag_ns": 500, "min_target_setup_ns": 1460, "sample_ns": 20.0}, wire
+    for case in ("late-data", "stretch"):
+        assert pw.measured_violations(case, wire, reply) == []
+    # controls: each must be refused
+    short = pw.measured_transfer(measured_capture(high=29), rate)          # 580 ns high
+    assert "late-data: SCL high does not establish the 600 ns minimum" in pw.measured_violations("late-data", short, reply)
+    edge = pw.measured_transfer(measured_capture(high=30), rate)           # read as exactly 600 ns:
+    assert edge["min_phase_ns"]["high"] == 600                             # one sample short of proof
+    assert "late-data: SCL high does not establish the 600 ns minimum" in pw.measured_violations("late-data", edge, reply)
+    quick = pw.measured_transfer(measured_capture(low=64), rate)           # 1,280 ns low
+    assert any("SCL low" in v for v in pw.measured_violations("late-data", quick, reply))
+    late = pw.measured_transfer(measured_capture(tgt_lag=45), rate)        # 900 ns, one sample short of proof
+    assert late["max_target_lag_ns"] == 900
+    assert "late-data: target lag does not establish the 900 ns maximum" in pw.measured_violations("late-data", late, reply)
+    assert pw.measured_violations("stretch", late, reply) == []           # a stretch's lag is not judged
+    setup = pw.measured_transfer(measured_capture(tgt_lag=93), rate)       # data 100 ns before the rise
+    assert any("setup" in v for v in pw.measured_violations("stretch", setup, reply))
+    flipped = pw.measured_transfer(measured_capture(flip=(4, 3)), rate)    # a bit of A5 on the wire
+    assert "late-data: unexpected bytes or ACK bits on the wire" in pw.measured_violations("late-data", flipped, reply)
+    assert pw.measured_violations("late-data", wire, dict(reply, reply=0x5A)) == ["late-data: unexpected FPGA result"]
+    with pytest.raises(ValueError):                                        # no repeated START
+        cap = measured_capture()
+        pw.measured_transfer({"SCL": cap["SCL"], "SDA": [1] * len(cap["SDA"])}, rate)

@@ -188,9 +188,12 @@ def main() -> int:
         if dpidr_pins is not None:
             ctl = dict(dpidr_pins, swdio=flipped(dpidr_pins["swdio"]))
             ann = sigrok(vcd(ctl, NS), work)
-            caught = f"0x{dpidr_v:08x}" not in ann
+            # a decoder that failed on the control has refused nothing: that fails the run too
+            failed = any(x.startswith("ERROR") for x in ann)
+            caught = not failed and f"0x{dpidr_v:08x}" not in ann
             say(f"control: the DPIDR capture with one SWDIO pulse inverted decodes to "
-                f"{' '.join(ann)[:80]!r}: {'fails, as it must' if caught else 'STILL PASSES'}")
+                f"{' '.join(ann)[:80]!r}: " + ("the decoder FAILED on it" if failed else
+                                              "fails, as it must" if caught else "STILL PASSES"))
             bad += not caught
     say("swdjudge: " + ("PASS: sigrok's swd decoder read every access after the wake-up off the "
                         "wire as the chip and its host had it, every SWCLK phase >= 640 ns "
