@@ -113,27 +113,29 @@
   author       = {James Cherry},
   title        = {{OpenSTA}: Parallax Static Timing Analyzer},
   howpublished = {\url{https://github.com/parallaxsw/OpenSTA}},
-  note         = {As run inside the LibreLane 3.1.0.dev4 flow container}
+  note         = {Used through OpenROAD in the implementation flows}
 }
 
 @inproceedings{openroad,
   author       = {Tutu Ajayi and others},
   title        = {Toward an Open-Source Digital Flow: First Learnings from the {OpenROAD} Project},
   booktitle    = {Design Automation Conference (DAC)},
-  year         = {2019}
+  year         = {2019},
+  url          = {https://doi.org/10.1145/3316781.3326334}
 }
 
 @inproceedings{openlane,
   author       = {Mohamed Shalan and Tim Edwards},
   title        = {Building {OpenLANE}: A 130nm {OpenROAD}-Based Tapeout-Proven Flow},
   booktitle    = {International Conference on Computer-Aided Design (ICCAD)},
-  year         = {2020}
+  year         = {2020},
+  url          = {https://doi.org/10.1145/3400302.3415735}
 }
 
 @misc{librelane,
   title        = {{LibreLane}: An {ASIC} Implementation Flow},
   howpublished = {\url{https://github.com/librelane/librelane}},
-  note         = {Version 3.1.0.dev4}
+  note         = {Version 3.1.0.dev4 for the v3.4 shuttle flow}
 }
 
 @misc{klayout,
@@ -166,7 +168,9 @@
   author       = {David Shah and Eddie Hung and Clifford Wolf and Serge Bazanski and Dan Gisselquist and Miodrag Milanovi{\'c}},
   title        = {{Yosys+nextpnr}: An Open Source Framework from {Verilog} to Bitstream for Commercial {FPGAs}},
   booktitle    = {IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM)},
-  year         = {2019}
+  year         = {2019},
+  pages        = {1--4},
+  url          = {https://doi.org/10.1109/FCCM.2019.00010}
 }
 
 @misc{apicula,
@@ -191,7 +195,9 @@
   author       = {Takahiro Hirofuchi and Eiji Kawai and Kazutoshi Fujikawa and Hideki Sunahara},
   title        = {{USB/IP}: A Peripheral Bus Extension for Device Sharing over {IP} Network},
   booktitle    = {USENIX Annual Technical Conference, FREENIX Track},
-  year         = {2005}
+  year         = {2005},
+  pages        = {47--60},
+  url          = {https://www.usenix.org/legacy/events/usenix05/tech/freenix/hirofuchi.html}
 }
 
 @inproceedings{pret,
@@ -206,7 +212,27 @@
   author       = {Isaac Liu and Jan Reineke and David Broman and Michael Zimmer and Edward A. Lee},
   title        = {A {PRET} Microarchitecture Implementation with Repeatable Timing and Competitive Performance},
   booktitle    = {IEEE International Conference on Computer Design (ICCD)},
-  year         = {2012}
+  pages        = {87--93},
+  year         = {2012},
+  doi          = {10.1109/ICCD.2012.6378622}
+}
+
+@inproceedings{flexpret,
+  author       = {Michael Zimmer and David Broman and Chris Shaver and Edward A. Lee},
+  title        = {{FlexPRET}: A Processor Platform for Mixed-Criticality Systems},
+  booktitle    = {IEEE Real-Time and Embedded Technology and Applications Symposium (RTAS)},
+  pages        = {101--110},
+  year         = {2014},
+  doi          = {10.1109/RTAS.2014.6925994}
+}
+
+@phdthesis{zimmerio,
+  author       = {Michael Patrick Zimmer},
+  title        = {Predictable Processors for Mixed-Criticality Systems and Precision-Timed {I/O}},
+  school       = {University of California, Berkeley},
+  note         = {UCB/EECS-2015-181, Sec.~3.6.1},
+  year         = {2015},
+  url          = {https://www2.eecs.berkeley.edu/Pubs/TechRpts/2015/EECS-2015-181.html}
 }
 
 @article{tta,
@@ -222,7 +248,8 @@
 @misc{xmos,
   author       = {David May},
   title        = {The {XMOS} {XS1} Architecture},
-  howpublished = {XMOS Ltd.},
+  howpublished = {XMOS Ltd., Secs.~15.7 and 15.9--15.10},
+  url          = {https://www.xmos.com/download/The-XMOS-XS1-Architecture(1.0).pdf},
   year         = {2009}
 }
 
@@ -281,13 +308,15 @@
 @manual{usb20,
   title        = {Universal Serial Bus Specification, Revision 2.0},
   organization = {USB Implementers Forum},
+  url          = {https://www.usb.org/document-library/usb-20-specification},
   year         = {2000}
 }
 
 @manual{i2c,
   title        = {{UM10204}: {I2C}-Bus Specification and User Manual},
   organization = {NXP Semiconductors},
-  note         = {Rev. 7.0},
+  note         = {Rev. 7.0, Table 11},
+  url          = {https://www.nxp.com/docs/en/user-guide/UM10204.pdf},
   year         = {2021}
 }
 
@@ -295,6 +324,7 @@
   title        = {{IEEE} Standard for {Ethernet} ({IEEE} Std 802.3-2022)},
   organization = {IEEE},
   note         = {Clause 14, 10BASE-T},
+  url          = {https://standards.ieee.org/ieee/802.3/10422/},
   year         = {2022}
 }
 
