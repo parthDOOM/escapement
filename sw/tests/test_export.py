@@ -178,6 +178,37 @@ b00000001 %
     assert recs == [(0, 0b01), (1, 0b11), (2, 0b00), (3, 0b10)]
 
 
+def test_vcd_identifier_after_a_vector_or_real_is_not_a_change(tmp_path):
+    """Past 94 signals, identifier codes take two characters, such as '1!'. In 'b0101 1!' the
+    second token is the bus's code, not "signal ! becomes 1"; the reader once took it as
+    one and gave 'a', which never changes here, three edges. Comments are skipped too."""
+    (tmp_path / "w.vcd").write_text("""$timescale 1ns $end
+$scope module top $end
+$var wire 1 ! a $end
+$var wire 4 1! bus [3:0] $end
+$var real 64 0! level $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+0!
+b0000 1!
+r0 0!
+$end
+#1000
+b0101 1!
+$comment 1! changes $end
+#2000
+r1.5 0!
+#3000
+b0000 1!
+#4000
+1!
+""")
+    recs, names = read_vcd(tmp_path / "w.vcd", signals=["a"])
+    assert names == ["a"] and recs == [(0, 0), (100, 1)]
+
+
 def test_replay_from_an_exported_vcd(tmp_path, uart_capture):
     """Capture -> VCD file -> replay image (CLI) -> the chip re-sends the same bytes with
     the captured edge spacing."""

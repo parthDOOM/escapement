@@ -151,6 +151,30 @@ def test_keys_typed_after_the_bridge_went_idle(kernel):
     assert k.result()[1:] == (seq, 0, bytes(8))               # the release
 
 
+def test_led_report_between_keyboard_reports_keeps_the_toggle():
+    """A HID SET_REPORT (the LEDs: Caps Lock pressed on any keyboard) after an odd number of
+    reports. It shares bRequest 9 with SET_CONFIGURATION but restarts no toggle; the bridge
+    once restarted its own there and dropped the next report (the release) as a repeat."""
+    press, release = keyboard_reports("a")
+    k = Kernel()
+    try:
+        assert k.control(0x00, 9, 1, 0, 0) == (0, 0)              # SET_CONFIGURATION 1
+        for report, led in ((press, True), (release, False)):
+            seq = k.submit(1, 1, 8, wait=False)
+            b = k.bridge
+            with b._lock:                                         # one report at a time
+                b.words += [int.from_bytes(report[:4], "little"),
+                            int.from_bytes(report[4:], "little")]
+                b.outstanding += 1
+            b.work.set()
+            assert k.result()[1:] == (seq, 0, report)
+            if led:
+                assert k.control(0x21, 9, 0x0200, 0, 1, b"\x02") == (0, 1)   # Caps Lock LED
+        assert k.bridge.outstanding == 0 and k.bridge.errors == []
+    finally:
+        k.close()
+
+
 def test_unlink_of_a_finished_urb_reports_zero(kernel):
     k = kernel
     _, seq, status, _ = k.submit(0, 1, 2, struct.pack("<BBHHH", 0x80, 0, 0, 0, 2))

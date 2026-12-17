@@ -5,7 +5,7 @@
  * libserialport refuses a pty twice: it looks the port up in /sys/class/tty/<name>, which
  * has no pts/N entries, and it reads and sets the modem lines (TIOCMGET, TIOCMBIS, ...),
  * which the pty driver does not implement (ENOTTY). The shim points the lookup at ptmx
- * and answers the modem-line ioctls on a pty with "DSR and CTS up".
+ * and answers the modem-line ioctls on a pty with "DSR, CTS and carrier detect up".
  *
  *     cc -shared -fPIC -o pty_serial_shim.so pty_serial_shim.c -ldl
  *     LD_PRELOAD=./pty_serial_shim.so sigrok-cli -d ols:conn=/dev/pts/5 ...

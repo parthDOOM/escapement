@@ -4,6 +4,7 @@ the ISS's paged fetch, escert per page, live reload per page, and the host's fra
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ import pytest
 from escasm import AsmError, assemble, page_view, paged
 from escert import certify
 from eschost.live import plan_reload
-from eschost.protocol import (IMEM_PAGE, WRITE_CFG, WRITE_IMEM, Host, check_pages,
+from eschost.protocol import (IMEM_PAGE, READ_IMEM, WRITE_CFG, WRITE_IMEM, AsyncHost, Host, check_pages,
                               page_loads, reload_writes)
 from esciss import Machine
 from escmodels import Board, CecDevice, UartRx
@@ -195,6 +196,40 @@ def test_host_frames_for_a_paged_image():
     assert cmds[cmds.index(IMEM_PAGE) + 1] == WRITE_IMEM
     cfg = [f for f in chip.frames if f[0] == WRITE_CFG]
     assert len(cfg) == 1 and len(cfg[0]) == 15 and cfg[0][14] == img.ctx_page_packed == 2 << 2
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_flat_load_selects_page_zero_after_a_manual_page_selection(asynchronous):
+    class PagedChip(FakeChip):
+        def __init__(self):
+            super().__init__(11)
+            self.page = 2
+            self.pages = [bytearray(1024) for _ in range(4)]
+            self.pages[2][:] = bytes([0xA5]) * 1024
+
+        def xfer(self, frame):
+            response = super().xfer(frame)
+            if frame[0] == IMEM_PAGE:
+                self.page = frame[1]
+            elif frame[0] == WRITE_IMEM:
+                addr = frame[1] * 4
+                self.pages[self.page][addr:addr + len(frame) - 2] = frame[2:]
+            elif frame[0] == READ_IMEM:
+                addr = frame[1] * 4
+                response = response[:3] + self.pages[self.page][addr:addr + len(frame) - 3]
+            return response
+
+    chip = PagedChip()
+    image = assemble(".entry 0, start\nstart: HALT")
+    if asynchronous:
+        async def xfer(frame):
+            return chip.xfer(frame)
+        words = asyncio.run(AsyncHost(xfer).load(image))
+    else:
+        words = Host(chip.xfer).load(image)
+    expected = b"".join(word.to_bytes(4, "big") for word in image.words[:words])
+    assert chip.page == 0 and chip.pages[0][:len(expected)] == expected
+    assert chip.pages[2] == bytes([0xA5]) * 1024
 
 
 def test_host_frames_for_an_older_chip_are_unchanged():

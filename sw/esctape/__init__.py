@@ -18,12 +18,13 @@ EPOCH = 1 << 24
 
 def capture_order(tape: list[int], status: int, cfg: int) -> list[int]:
     """The captured words, oldest first (handles ring mode), from GETC/sel-17 status and
-    the sel-18 configuration."""
+    the sel-18 configuration. A one-shot capture that filled its region has `full` set
+    and `ptr` back at `lim`, which for all 256 words (`base == lim`) is `base` again."""
     base, lim = cfg & 0xFF, (cfg >> 8) & 0xFF
-    ptr, wrapped = status & 0xFF, bool((status >> 28) & 1)
+    ptr, full, wrapped = status & 0xFF, bool((status >> 29) & 1), bool((status >> 28) & 1)
     size = (lim - base) & 0xFF or 256
     region = [(base + i) & 0xFF for i in range(size)]
-    k = (ptr - base) & 0xFF
+    k = size if full else (ptr - base) & 0xFF
     order = region[k:] + region[:k] if wrapped else region[:k]
     return [tape[a] for a in order]
 

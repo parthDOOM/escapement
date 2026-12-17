@@ -5,9 +5,12 @@ the frame it restarted in. The RTL is checked against the ISS in test/cosim."""
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 from escasm import assemble
+from eschost.protocol import AsyncHost, Host
 from esciss import Machine
 
 PROG = """
@@ -292,24 +295,100 @@ def test_plan_reload_refuses_a_reader_of_pins_the_reloaded_context_drives(insn):
         assert plan_reload(image(a_bank=True), image(a_bank=True, up=56, down=12), 1)
 
 
-class _Live:
-    """Answers every frame with a running status byte (version 9) and records the frames."""
+def _can_tx_lu(kbps=1000, old=None, new=None):
+    """firmware/can_tx_lu.asm at KBPS, with one line replaced: its line unit's configuration
+    (W0 to W2, the bit period in W1) is in the tape, set by .tape."""
+    from pathlib import Path
+    fw = Path(__file__).resolve().parents[2] / "firmware"
+    text = (fw / "can_tx_lu.asm").read_text(encoding="utf-8")
+    if old is not None:
+        assert old in text
+        text = text.replace(old, new, 1)
+    return assemble(f".equ KBPS, {kbps}\n" + text, base_dir=fw)
 
-    def __init__(self, running=True):
+
+def test_plan_reload_refuses_a_tape_change():
+    """The host writes the tape only while the chip is stopped, so a reload keeps the running
+    image's .tape words. can_tx_lu from 500 to 1000 kbit/s changes two program words and its
+    line unit's bit period W1, a .tape word: reloaded that way (on the ISS), it sends at
+    500 kbit/s, unlike a start of the new image, although escert certifies the new image
+    with W1 = 1000 kbit/s. The planner refuses it."""
+    from eschost.live import plan_reload
+    with pytest.raises(ValueError, match="tape words set by .tape"):
+        plan_reload(_can_tx_lu(500), _can_tx_lu(1000), 0)
+
+
+def test_plan_reload_checks_the_tape_words_a_line_unit_reads():
+    """escert reads a line unit context's configuration words from the image's tape, as a run
+    from START finds them. A reloaded context finds what the run so far left there, so each
+    word escert takes as constant for the new program must be constant for the whole run of
+    the running image. can_tx_lu stores only its frame words: a reload that changes a wait is
+    allowed. If the old program also has a store whose address comes from the host (any tape
+    word), the configuration words may have changed, and the reload is refused."""
+    from eschost.live import plan_reload
+    wait = ("ADDT  0xFFFFFF", "ADDT  0xFFFFFE")
+    assert plan_reload(_can_tx_lu(1000, *wait), _can_tx_lu(1000), 0)
+    store = ("next:\n", "next:\n    STT   r1, r1, 0\n")
+    with pytest.raises(ValueError, match="can change during the run"):
+        plan_reload(_can_tx_lu(1000, *store), _can_tx_lu(1000), 0)
+
+
+class _Live:
+    """Records frames and models the status byte before each command takes effect."""
+
+    def __init__(self, running=True, refused=None, host_err=False, version=9):
         self.frames, self.running = [], running
+        self.refused, self.host_err, self.version = refused, host_err, version
 
     def __call__(self, frame):
         self.frames.append(bytes(frame))
-        return bytes([0x89 if self.running else 0x09]) + bytes(len(frame) - 1)
+        status = self.version | (0x80 if self.running else 0) | (0x10 if self.host_err else 0)
+        if frame[0] == 0x51:
+            self.host_err = False
+        elif frame[0] == self.refused:
+            self.host_err = True
+        return bytes([status]) + bytes(len(frame) - 1)
 
 
 def test_host_reload_sends_stop_words_start():
-    from eschost.protocol import Host
     chip = _Live()
     runs = [(a, [NEW.words[a]]) for a in range(256) if OLD.words[a] != NEW.words[a]]
     Host(chip).reload(1, runs)
     ops = [f[0] for f in chip.frames]
-    assert ops == [0x00, 0x22] + [0x10] * len(runs) + [0x23, 0x51]
+    assert ops == [0x00, 0x22, 0x51] + [0x10] * len(runs) + [0x51, 0x23, 0x51]
     assert chip.frames[1][1] == 0b0010 and chip.frames[-2][1] == 0b0010
     with pytest.raises(IOError, match="running"):
         Host(_Live(running=False)).reload(1, runs)
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.parametrize(("refused", "message", "commands"), [
+    (None, "clear host error flag", [0x00]),
+    (0x22, "stop was refused", [0x00, 0x22, 0x51]),
+    (0x10, "program load failed", [0x00, 0x22, 0x51, 0x10, 0x51]),
+    (0x23, "reported a host error", [0x00, 0x22, 0x51, 0x10, 0x51, 0x23, 0x51]),
+])
+def test_reload_checks_errors_before_advancing(asynchronous, refused, message, commands):
+    chip = _Live(refused=refused, host_err=refused is None)
+    runs = [(5, [NEW.words[5]])]
+    with pytest.raises(IOError, match=message):
+        if asynchronous:
+            async def xfer(frame):
+                return chip(frame)
+            asyncio.run(AsyncHost(xfer).reload(1, runs))
+        else:
+            Host(chip).reload(1, runs)
+    assert [frame[0] for frame in chip.frames] == commands
+
+
+@pytest.mark.parametrize("paged, address, page", [(False, 5, 0), (True, 517, 2)])
+def test_reload_selects_page_before_writing(paged, address, page):
+    runs = [(address, [NEW.words[5]])]
+    chip = _Live(version=11)
+    Host(chip).reload(1, runs, paged=paged)
+    assert chip.frames[3] == bytes((0x24, page))
+    assert chip.frames[5][0:2] == bytes((0x10, 5))
+    chip = _Live(refused=0x24, version=11)
+    with pytest.raises(IOError, match="page select was refused"):
+        Host(chip).reload(1, runs, paged=paged)
+    assert [frame[0] for frame in chip.frames] == [0x00, 0x22, 0x51, 0x24, 0x51]

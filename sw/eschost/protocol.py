@@ -125,7 +125,7 @@ def stream_chunks(base, lim, rptr, ptr):
 
 def plan_write_cfg(ctx_enable, entry_pcs, pin_owned, pin_owner, pin_od, ctx_bank=0, ctx_pair=0,
                    ctx_page=None, ctx_span=None):
-    # Always the 13-byte frame with bank B: a chip of protocol version 6 ignores bytes after
+    # Always include the 13 configuration bytes through bank B: a version-6 chip ignores bytes after
     # the ninth, and from version 7 on no chip keeps a previous program's bank B settings.
     # Byte 10 bits 7:4 are the pair-mode contexts (ignored below version 9). Byte 14, the contexts'
     # pages, when ctx_page is given: load() gives it to every chip with pages, so none keeps
@@ -240,9 +240,9 @@ PLANS = {
 
 
 def page_loads(image):
-    """[(page or None, first word, words)]: what load() writes. A 256-word image is one
-    write at 0 with no IMEM_PAGE (as on every older chip); a paged one is one write per
-    page holding code, each after IMEM_PAGE."""
+    """[(page or None, first word, words)]: what load() writes. None denotes a single-page
+    image: select page 0 if the chip supports pages. A paged image writes each page
+    that holds code."""
     if not is_paged(image):
         return [(None, 0, image.words[:image_extent(image)])]
     out = []
@@ -302,8 +302,8 @@ class Host:
         check_span(image, st)
         n = 0
         for page, base, words in page_loads(image):
-            if page is not None:
-                self.imem_page(page)
+            if page is not None or st["version"] >= PAGES_VERSION:
+                self.imem_page(0 if page is None else page)
             self.write_imem(0, words)
             if verify:
                 got = self.read_imem(0, len(words))
@@ -332,18 +332,31 @@ class Host:
         `runs` ([(addr, [words])], from eschost.live.plan_reload, which checks they are
         certified and touch no word a running context can reach), CTX_START. The chip
         writes each word in a cycle with no fetch. READ_IMEM reads only while stopped, so
-        the words are not read back here; a write the chip could not take sets host error,
-        which is checked (CLEAR_ERR returns the status before clearing it)."""
+        the words are not read back here. A refused stop aborts before any writes,
+        and a load error leaves the context stopped. CLEAR_ERR returns the status
+        before clearing it."""
         st = self.status()
         if not st["running"]:
             raise IOError("reload needs a running chip (load() while stopped)")
+        if st["host_err"]:
+            raise IOError("reload needs a clear host error flag")
         self.ctx_stop(1 << ctx)
+        if self.clear_err()["host_err"]:
+            raise IOError("reload of context %d: stop was refused" % ctx)
+        if not paged and st["version"] >= PAGES_VERSION:
+            self.imem_page(0)
+            if self.clear_err()["host_err"]:
+                raise IOError("reload of context %d: page select was refused" % ctx)
         for page, addr, words in reload_writes(paged, runs):
             if page is not None:
                 self.imem_page(page)
+                if self.clear_err()["host_err"]:
+                    raise IOError("reload of context %d: page select was refused" % ctx)
             self.write_imem(addr, words)
         if paged:
             self.imem_page(0)
+        if self.clear_err()["host_err"]:
+            raise IOError("reload of context %d: program load failed" % ctx)
         self.ctx_start(1 << ctx)
         if self.clear_err()["host_err"]:
             raise IOError("reload of context %d: the chip reported a host error" % ctx)
@@ -391,8 +404,8 @@ class AsyncHost:
         check_span(image, st)
         n = 0
         for page, base, words in page_loads(image):
-            if page is not None:
-                await self.imem_page(page)
+            if page is not None or st["version"] >= PAGES_VERSION:
+                await self.imem_page(0 if page is None else page)
             await self.write_imem(0, words)
             if verify:
                 got = await self.read_imem(0, len(words))
@@ -419,15 +432,28 @@ class AsyncHost:
 
     async def reload(self, ctx, runs, paged=False):
         """As Host.reload."""
-        if not (await self.status())["running"]:
+        st = await self.status()
+        if not st["running"]:
             raise IOError("reload needs a running chip (load() while stopped)")
+        if st["host_err"]:
+            raise IOError("reload needs a clear host error flag")
         await self.ctx_stop(1 << ctx)
+        if (await self.clear_err())["host_err"]:
+            raise IOError("reload of context %d: stop was refused" % ctx)
+        if not paged and st["version"] >= PAGES_VERSION:
+            await self.imem_page(0)
+            if (await self.clear_err())["host_err"]:
+                raise IOError("reload of context %d: page select was refused" % ctx)
         for page, addr, words in reload_writes(paged, runs):
             if page is not None:
                 await self.imem_page(page)
+                if (await self.clear_err())["host_err"]:
+                    raise IOError("reload of context %d: page select was refused" % ctx)
             await self.write_imem(addr, words)
         if paged:
             await self.imem_page(0)
+        if (await self.clear_err())["host_err"]:
+            raise IOError("reload of context %d: program load failed" % ctx)
         await self.ctx_start(1 << ctx)
         if (await self.clear_err())["host_err"]:
             raise IOError("reload of context %d: the chip reported a host error" % ctx)

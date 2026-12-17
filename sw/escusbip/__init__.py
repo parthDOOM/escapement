@@ -186,8 +186,10 @@ class Bridge:
             self.errors.append(f"seq {u.seqnum}: {e}")
             self._reply(ret_submit(u.seqnum, EPROTO))
             return
-        if setup[1] == 9 or (setup[0] == 2 and setup[1] == 1):   # the toggle restarts
-            self.toggle = "DATA0"
+        if (setup[0], setup[1]) in ((0x00, 9), (0x02, 1)):       # the toggle restarts at
+            self.toggle = "DATA0"                                # SET_CONFIGURATION and
+        # CLEAR_FEATURE(ENDPOINT_HALT) (USB 2.0 9.4.5), as in the firmware; not at a HID
+        # SET_REPORT (0x21, 9), the kernel's LED report, which shares the request number
         self.log.append((u.seqnum, setup.hex(), r if r == "STALL" else len(r)))
         if r == "STALL":
             self._reply(ret_submit(u.seqnum, EPIPE))

@@ -63,6 +63,25 @@ def test_record_then_replay_is_tick_exact():
            [b[0] - a[0] for a, b in zip(cap, cap[1:])]
 
 
+@pytest.mark.parametrize("lim, nbytes, n", [(0, 30, 256), (255, 30, 255), (0, 4, 41)])
+def test_a_full_one_shot_capture_decodes_whole(lim, nbytes, n):
+    """A one-shot capture that fills its region ends with `full` and `ptr` at `lim`: for all
+    256 words (logic_analyzer.asm's default) that is `base` again, and the decoder once
+    returned no records at all. 'U' bytes: ten edges each, so 30 fill the tape."""
+    peer = UartTx(1, TPB, b"U" * nbytes, start=300, gap_bits=0.0)
+    src = (f'.equ logic_analyzer.MASK, 2\n.equ logic_analyzer.LIM, {lim}\n'
+           '.include "logic_analyzer.asm"\n')
+    m = Machine(assemble(src, base_dir=FW), board=Board(peer))
+    m.run(int(300 + nbytes * 10 * TPB + 400), stop_when_idle=False)
+    m.stop()
+    m.run(1)
+    st = m.dbg_read(0, 17)
+    recs = decode_capture(m.tape, st, m.dbg_read(0, 18))
+    assert (st >> 29) & 1 == (n != 41) and len(recs) == n
+    e = edges(recs, 1)
+    assert e[0] == (12, 1) and all(a[0] < b[0] for a, b in zip(e, e[1:]))   # oldest first
+
+
 def test_too_dense_trace_is_refused_not_late():
     # 10 ticks between edges: denser than the replay loop's 40 ticks/record
     recs = [(1000 + 10 * k, 0x02 * (k & 1)) for k in range(40)]

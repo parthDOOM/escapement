@@ -98,7 +98,8 @@ _UNITS = {"s": 1.0, "ms": 1e-3, "us": 1e-6, "ns": 1e-9, "ps": 1e-12, "fs": 1e-15
 def read_vcd(path, clock_hz=CLOCK_HZ, signals=None) -> tuple[list[tuple[int, int]], list[str]]:
     """Records from a VCD: bit i of the levels is the i-th 1-bit signal, in the order of
     `signals` (names) or of their declaration (at most 8). Simultaneous changes form one
-    record; x and z read as 0. Returns (records, names)."""
+    record; x and z read as 0; vector and real changes, and comments, are skipped whole.
+    Returns (records, names)."""
     text = Path(path).read_text()
     head, _, body = text.partition("$enddefinitions")
     m = re.search(r"\$timescale\s+(\d+)\s*([a-z]+)\s+\$end", head)
@@ -117,8 +118,19 @@ def read_vcd(path, clock_hz=CLOCK_HZ, signals=None) -> tuple[list[tuple[int, int
         raise ValueError(f"{path}: need 1 to 8 one-bit signals, found {len(chosen)}")
     bit = {code: i for i, (code, _) in enumerate(chosen)}
     records, lv, t, pending = [], 0, None, False
+    skip, comment = False, False
     for tok in body.split()[1:]:            # [0] is the "$end" closing $enddefinitions
-        if tok[0] == "#":
+        if skip:                            # the identifier of a vector or real change:
+            skip = False                    # '1!' there is a code, not "! becomes 1"
+            continue
+        if comment:
+            comment = tok != "$end"
+            continue
+        if tok == "$comment":
+            comment = True
+        elif tok[0] in "bBrR":              # b<bits> <id>, r<number> <id> (1364 sec. 18.2)
+            skip = True
+        elif tok[0] == "#":
             if pending:
                 records.append((t, lv))
             t, pending = round(int(tok[1:]) * tick_s * clock_hz), False

@@ -26,15 +26,23 @@ other context or break ctx's own timing:
 - no other enabled context reads pins (GETP, WAITP, SAMPLE, EXPECT, a line-unit reception,
   the monitor) that can include a bank A pin ctx owns: a bank A pin reads back what drives
   it, and the proof gives both copies the same pins;
+- the reload changes no word the images set with .tape: the host writes the tape only while
+  the chip is stopped (WRITE_TAPE), so the chip keeps the running image's;
+- every tape word escert takes as constant for ctx in `new` (a line unit's configuration
+  words, read at its CONFIG) keeps that value for the whole run of `running`: escert reads
+  them from the image as a run from START would find them, and the reloaded context finds
+  instead what the run so far left there, which ctx's old program, a receive or a capture
+  may have written;
 
 - escert certifies ctx in `new` (CHECKED): a restarted context sees what a run start shows
-  it, so the certificate holds for the reloaded program as it would after START.
+  it (with the tape rules above), so the certificate holds for the reloaded program as it
+  would after START.
 """
 
 from __future__ import annotations
 
 from escasm import page_view, spans
-from escert import _decode, _reach, analyse
+from escert import _decode, _reach, _uses_line, analyse, const_tape, const_tape_before_stores
 
 # The capture unit's instructions. Its drain waits for a free tape port, and every context's
 # LDT and STT makes the port busy (11-SEMANTICS §6.5), so a context that uses it sees the
@@ -85,6 +93,11 @@ def plan_reload(running, new, ctx: int) -> list:
         raise ValueError(f"context {ctx} is not enabled")
     if len(running.words) != len(new.words):
         raise ValueError("reload changes the program store's size; load() it while stopped")
+    tape = sorted(a for a in set(running.tape_used) | set(new.tape_used)
+                  if running.tape[a] != new.tape[a])
+    if tape:
+        raise ValueError(f"reload changes tape words set by .tape ({tape[:8]}), which the host "
+                         f"writes only while stopped; load() it while stopped")
     changed = [a for a in range(len(new.words)) if running.words[a] != new.words[a]]
     if not changed:
         return []
@@ -128,6 +141,19 @@ def plan_reload(running, new, ctx: int) -> list:
                                  f"{ctx} drives bank A pins {drives_a}, which read back on the "
                                  f"chip, so the reload could change what {k} reads; load() it "
                                  f"while stopped")
+    if _uses_line(new, ctx):
+        # the words analyse(new, ctx) takes as constant (const_tape, and the words still
+        # holding their image value before its first store with a register address)
+        need = dict(const_tape(new))
+        need.update(const_tape_before_stores(new, ctx)[0])
+        have = const_tape(running)
+        moved = sorted(a for a, v in need.items() if have.get(a) != v)
+        if moved:
+            raise ValueError(f"context {ctx}'s new program reads tape words {moved[:8]} (its line "
+                             f"unit's configuration) as its image sets them, but in the running "
+                             f"image they can change during the run (a store, a receive or a "
+                             f"capture, context {ctx}'s old program included); load() it while "
+                             f"stopped")
     cert = analyse(new, ctx)
     if cert.status != "CHECKED":
         raise ValueError(f"context {ctx} of the new image is not certified: {cert.status}")
