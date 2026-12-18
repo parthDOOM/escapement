@@ -100,9 +100,10 @@
 #   y-edge       3.4.1 Y5: tape_busy low at a start or stop edge with an access due  esc_core.sby tape_bmc
 #   i-add-c .. i-ret-pc  ISA: one wrong result per spike instruction (ADD's C, SHR's C one
 #                bit off, DJNZ's lc saturating, JZ on C, CALL's lr, RET to lr+1)  esc_core.sby isa
-#   i-sub-c .. i-ff-tick  ISA tier 1: SUB's borrow, CMP leaving Z, MOVHI's low half, AND, the
+#   i-sub-c .. i-rsv      ISA tier 1: SUB's borrow, CMP leaving Z, MOVHI's low half, AND, the
 #                immediates sign-extended, SHL's C, LDSH's source, JNC, LDLC, IRQ's code, an
-#                unlisted opcode legal, a reserved R bit ignored, the fault record's tick  esc_core.sby isa
+#                unlisted opcode legal, and a reserved R bit ignored  esc_core.sby isa
+#   i-ff-tick   ISA: a first-fault timestamp off by one  esc_core.sby isa_ff_tick_bmc
 #   i-rdtime .. i-grid  ISA tier 2: RDTIME's tick, SETT's source, ADDT sign-extended, WAITT not
 #                done at tmr, HALT ignoring each of its three conditions, HALT's PC, the paired
 #                HALT's 2-tick retry  esc_core.sby isa
@@ -617,7 +618,7 @@ isa_tooth i-ldlc    "s/d_op\[I_LDLC\]: begin w_lc_we = 1'b1; w_lc = f_imm16; end
 isa_tooth i-irq     "s/\.w_irq_code  (insn\[7:0\])/.w_irq_code  (insn[8:1])/" '\.w_irq_code  (insn\[8:1\])' 'isa_[a-z0-9_]*irq[a-z0-9_]*'
 isa_tooth i-unlisted "s/illegal_of = ~(|onehot(w\[31:24\]))/illegal_of = (~(|onehot(w[31:24])) \& (w[31:24] != 8'h05))/" "w\[31:24\] != 8'h05" 'isa_[a-z0-9_]*(out|state|ff[a-z0-9_]*)'
 isa_tooth i-rsv     "s/RSV_R = 24'h0FFFFF,/RSV_R = 24'h0FFFFE,/" "RSV_R = 24'h0FFFFE," 'isa_[a-z0-9_]*(out|state|ff[a-z0-9_]*)'
-isa_tooth i-ff-tick "s/ff_cm   ? {f_cause, f_sub, cctx, cs_pc, now} :/ff_cm   ? {f_cause, f_sub, cctx, cs_pc, now + 32'd1} :/" 'cs_pc, now + 32.d1}' 'isa_[a-z0-9_]*(ff|tick)[a-z0-9_]*'
+tooth i-ff-tick esc_core.v "s/ff_cm   ? {f_cause, f_sub, cctx, cs_pc, now} :/ff_cm   ? {f_cause, f_sub, cctx, cs_pc, now + 32'd1} :/" 'cs_pc, now + 32.d1}' esc_core.sby isa_ff_tick_bmc 300
 
 # tier 2: time, HALT, WAIT and the retry grid. reached() itself is registered and pinned by
 # the ahead lemma B2, which the isa task assumes, so a bug there would contradict an

@@ -520,10 +520,10 @@ async def test_tape_reads_use_one_cycle_per_word(dut):
 
 @cocotb.test()
 async def test_imem_pages_are_separate(dut):
-    """IMEM_PAGE selects the page WRITE_IMEM and READ_IMEM address: four pages of 256
-    words, each holding its own words; the address wraps inside the page; the tape has no
-    pages."""
+    """Program memory starts on page 0. Each of its four pages has 256 words and wraps
+    within the page. IMEM_PAGE selects the page for reads and writes. The tape has no pages."""
     host, spi, _ = await setup(dut)
+    assert int(dut.mem_page.value) == 0, "reset must select program page 0"
     rng = random.Random(21)
     pages = [[rng.randrange(1 << 32) for _ in range(256)] for _ in range(4)]
     for p in (2, 0, 3, 1):

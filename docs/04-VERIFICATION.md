@@ -355,7 +355,10 @@ breaks:
 | Tape and capture | LDT and STT one address off; STT writing the wrong register; LDT and STT not waiting for the line unit's port; CAPT configured from the wrong operand; GETC leaving Z unchanged |
 | Line unit and monitor | LINE's illegal ops from 5, not 4; a CONFIG taking another context's line unit; RECV not waiting while the unit is engaged; GETL's Z inverted and its tick one late; GETM reading the monitor, or the line unit's count and CRC, for a context that does not own it; MON giving the monitor to context 0 |
 
-Seventy-four fail the `isa` or `isa_grid` task. HALT completing with events queued breaks H3, and
+Seventy-three fail the `isa` or `isa_grid` task. The first-fault timestamp control fails
+`isa_ff_tick` at step 6 of `isa_ff_tick_bmc`, which starts from reset. The regular ISA proof
+assumes the independently proved first-fault record equality, so that assumption would
+mask the planted timestamp error. HALT completing with events queued breaks H3, and
 EXPECT recording the window's start as its end breaks the latch-bank check that its
 register holds what was written (G5); each is caught where that property is proved,
 bounded from reset. Writing the checker also turned up places where the specification was
@@ -1456,6 +1459,12 @@ harness and the tests as they are today.
   a width in a module's parameter list, which no longer elaborates, and a comparison in an
   `if` read as an assignment (`if (idx <= idx;`). Parameter lists are now left alone, and
   only a `<=` outside every parenthesis is taken for an assignment (`c005a47`, whose full run left no survivor).
+- **Version 3.4.1: the reset program page.** The host loader began selecting page 0
+  explicitly for a single-page image, so chip tests using that loader stopped exercising
+  the reset default. Shard 39 found that changing the default to page 1 survived the
+  suites and produced different outputs in the equivalence check. The host suite now
+  checks the reset default before its first `IMEM_PAGE` command.
+  [Shard 39 log](https://github.com/parthDOOM/escapement/actions/runs/50041804743/job/154639006001)
 
 ## Timing certificates
 
