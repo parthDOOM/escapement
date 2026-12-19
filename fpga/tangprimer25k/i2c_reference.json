@@ -1,0 +1,28 @@
+{
+  "evidence": "fpga/results/2026-12-13-v341-regression",
+  "bench_rtl_revision": "2a59ae3759a468089184d12801f34e15b4246f16",
+  "bench_manifest_sha256": "4d6f0758558bfc6e8d46b1c066c15feb0d8a38957d890ca18554866142e88af1",
+  "controller_timing": {
+    "CLK_KHZ": 50000,
+    "I2C_KHZ": 0,
+    "T_LOW_M": 88,
+    "T_HI_M": 30,
+    "T_DAT_M": 12,
+    "T_PER_M": 125
+  },
+  "mailbox_command": 1111513603,
+  "controller_pins": {"SCL": 2, "SDA": 3},
+  "target_pins": {"SCL": 6, "SDA": 7},
+  "analyser_channels": {"GP2": "SDA", "GP3": "SCL"},
+  "timebase_uncertainty_samples": 1,
+  "wire_frames": [
+    {"start": "START", "bytes_and_ack_bits": [[132, 0], [64, 0], [90, 0]]},
+    {"start": "REPEATED START", "bytes_and_ack_bits": [[133, 0], [165, 1]]}
+  ],
+  "wire_end": "STOP",
+  "cases": {
+    "late-data": {"reply": 165, "target": [16474, 1], "irq": 0},
+    "stretch": {"reply": 165, "target": [16474, 1], "irq": 0},
+    "timeout": {"reply": null, "target": [], "irq": 494}
+  }
+}

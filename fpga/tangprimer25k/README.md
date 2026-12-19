@@ -18,6 +18,10 @@ streaming capture at 25.0094 MHz. All 91 library programs matched the model and 
 certified leads. The two refusal cases matched the model's fault records.
 [Release bench record](../results/2026-12-18-v341-regression/RUNLOG.md)
 
+The [measured I²C reference](I2C-REFERENCE.md) replays the archived December 13
+captures and controller behavior offline. It also records a bounded SCL timeout
+experiment with a simulated peer.
+
 ## Result, 2026-12-13 (version 3.4.1)
 
 The bitstream came from the version 3.4.1 sign-off build; its 11 RTL inputs match the
