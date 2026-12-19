@@ -78,4 +78,25 @@ Reproduce the decoded control-flow and ISS checks with:
 python fpga/tangprimer25k/i2c_wait_sites.py --out wait-sites.json
 ```
 
-The three complete ISS cases cover 132 SCL waits. The addressed target returns `0xA5` with or without the optional payload write. With no target answering `0x43`, the controller returns `0x0FFF`, reporting four target NACKs and a pulled-up read byte. In both successful target-model runs the reply was visible six ticks before the observed STOP. Keep mailbox visibility and wire completion as separate milestones. General transaction correctness still needs a peer model that can vary timing independently at every phase and a compositional bound on the full path through STOP or recovery.
+The three complete ISS cases cover 132 SCL waits. The addressed target returns `0xA5` with or without the optional payload write. With no target answering `0x43`, the controller returns `0x0FFF`, reporting four target NACKs and a pulled-up read byte.
+
+## Transaction timing bounds
+
+Start with the controller idle on the `POP` in its mailbox loop, both wires high and the event FIFO empty. Give the controller one register command with the repeated-start read enabled, with or without the one-byte payload write. Keep TX mailbox space available until the reply. Assume the same image, slot schedule, and event guarantees as above. No other controller, host stop or reload intervenes. On each SCL rise the peer may choose a separate hold after the controller releases SCL. It starts a hold while SCL is already low and, after releasing SCL, leaves it high until the next controller fall. A hold of at most 4,997 ticks is accepted at every phase. A hold that remains low at the synchronized timeout check takes the recovery path. For a wire STOP the peer also leaves SDA released through the STOP sequence.
+
+The checker follows the decoded image from the cycle after the command's `POP` commits. It tracks the loop counter, link register, deadline arithmetic and pending events, and enumerates the 16 or 8 possible sequences of sampled target ACK/NACK bits. Payload data does not select scheduling branches. At each matched SCL wait the FIFO is empty. The checker requires a fresh `RDTIME`-based anchor before a later instruction can use the timer again. For fixed ACK decisions, shifting a matched wait to a later slot moves its next segment by the same multiple of four ticks. Relative deadlines and their rounding within the segment remain the same. Thus a schedule that places every match in its last eligible slot bounds all independent hold choices that take that path. At any first timeout, the prefix has the same bound and the checked recovery block adds 9 ticks to IRQ visibility and 27 to guaranteed release of the controller's drives. Lifted times apply as the tick counter wraps, since each compared distance is checked inside the signed half-range.
+
+| Command path | SCL waits | Reply visible by (ticks) | STOP by (ticks) | IRQ visible by first timeout (ticks) | Both controller drives released by first timeout (ticks) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Write payload, then read | 47 | 241,536 | 241,542 | 241,512 | 241,530 |
+| Set register, then read | 38 | 195,332 | 195,338 | 195,308 | 195,326 |
+
+One tick is 20 ns. The STOP bounds are 4.83084 ms and 3.90676 ms. Both paths publish a normal mailbox reply six ticks before the scheduled STOP edge. Recovery bounds cover controller drive release even if the peer still holds the wire low.
+
+Reproduce the calculation and the ISS cross-check with:
+
+```sh
+python fpga/tangprimer25k/i2c_transaction_bound.py --out transaction-bound.json
+```
+
+The cross-check accounts for 255 wait visits in six ISS cases. For each command shape it checks a successful transfer with separately programmed hold lengths and a 4,997-tick hold, a permanent hold at the final STOP wait after the same earlier holds, and an all-NACK transfer with no addressed target. It compares the predicted SCL-release deadlines, wait completion slots, reply and STOP observations, and timeout milestones. A synthetic image with the first write-bit re-anchor replaced by a constant load is rejected. The bounds concern timing for the modeled binary and entry conditions. Transaction-wide data correctness for every legal peer, command reuse and connector timing remain separate checks.

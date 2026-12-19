@@ -11,10 +11,10 @@ from escasm import assemble
 from esciss import Machine
 from esciss.decode import Decoded, decode
 from esciss.machine import HALTED
-from escmodels.board import Board
+from escmodels.board import Board, Device
 from escmodels.i2c import I2cTarget
 from escprobe import controller, emulate
-from i2c_bit_timing import TIMEOUT, check_instruction_blocks, slot_at_or_after
+from i2c_bit_timing import TIMEOUT, check_instruction_blocks, slot_at_or_after, wait_decision
 from replay_measured_i2c import PROFILE, require, sha256
 
 WAIT_SITES = {35: "repeated START", 60: "STOP", 84: "write data bit", 97: "target ACK",
@@ -99,13 +99,27 @@ def check_ingress_control(image, scl, sda):
     raise ValueError("alternate ingress control passed")
 
 
-def replay(image, profile, command, stalled_pc=None, peer=True):
+class ClockHold(Device):
+    """A separate open-drain drive that can prolong each low phase independently."""
+
+    def __init__(self, scl):
+        self.scl = scl
+        self.start = self.end = 0
+
+    def step(self, tick, bus):
+        return (self.scl if self.start <= tick < self.end else 0), 0
+
+
+def replay(image, profile, command, stalled_pc=None, peer=True, holds=(), stall_at=None):
     scl_pin, sda_pin = (profile["controller_pins"][line] for line in ("SCL", "SDA"))
     scl, sda = 1 << scl_pin, 1 << sda_pin
     # With the optional write, the target's pointer advances before the repeated START.
     target = I2cTarget(scl_pin, sda_pin, 0x42, {0x40: 0xA5, 0x41: 0xA5}, tick_ns=20)
-    devices = (target,) if peer else ()
-    board = Board(*devices, record=peer and stalled_pc is None)
+    clock_hold = ClockHold(scl)
+    devices = (target, clock_hold) if peer else (clock_hold,)
+    board = Board(*devices, record=stalled_pc is None and stall_at is None)
+    loop = image.symbols["i2c_ctrl.loop"]
+    consumed_at = None
     stall_deadline = None
     applied_stall_at = None
     irq_seen_at = None
@@ -119,12 +133,10 @@ def replay(image, profile, command, stalled_pc=None, peer=True):
         level = board(tick, out, oe)
         if irq_seen_at is not None and release_seen_at is None and oe & (scl | sda) == 0:
             release_seen_at = tick
-        if stall_deadline is not None and tick >= stall_deadline:
-            if applied_stall_at is None:
-                require(oe & scl and not out & scl, "the peer must begin its hold while SCL is already low")
+        if tick == clock_hold.start and clock_hold.end > tick:
+            require(oe & scl and not out & scl, "the peer must begin its hold while SCL is already low")
+            if tick == stall_deadline:
                 applied_stall_at = tick
-            board.bus &= ~scl
-            return level & ~scl
         return level
 
     machine = Machine(image, board=wire)
@@ -134,7 +146,7 @@ def replay(image, profile, command, stalled_pc=None, peer=True):
     visits = []
     current_wait = None
     timeout = image.symbols["i2c_ctrl.timeout"]
-    for _ in range(RUN_TICKS):
+    for _ in range(RUN_TICKS + sum(holds)):
         tick, previous = machine.now, len(machine.commits)
         ctx = machine.ctx[0]
         pc = ctx.pc
@@ -146,14 +158,21 @@ def replay(image, profile, command, stalled_pc=None, peer=True):
             continue
         commit = machine.commits[-1]
         require(commit["pc"] == pc, "unexpected commit PC in the single-context replay")
+        if pc == loop and commit["outcome"] == "C":
+            require(consumed_at is None, "unexpected second command")
+            consumed_at = machine.now
         if pc == timeout + 4 and commit["outcome"] == "C":
             recovery_deadline = commit["post"]["tmr"]
         if pc + 3 in WAIT_SITES and commit["outcome"] == "C":
             deadline = commit["post"]["tmr"]
             require(ctx.fifo and ctx.fifo[-1].deadline == deadline, "release did not become the newest event")
             releases[pc + 3] = deadline
-            if pc + 3 == stalled_pc and stall_deadline is None:
+            index = len(visits)
+            if (pc + 3 == stalled_pc or index == stall_at) and stall_deadline is None:
                 stall_deadline = deadline
+                clock_hold.start, clock_hold.end = deadline, float("inf")
+            elif index < len(holds) and holds[index]:
+                clock_hold.start, clock_hold.end = deadline, deadline + 1 + holds[index]
         if pc in WAIT_SITES:
             d = releases[pc]
             require(not pending, f"PC {pc}: nonempty queue at WAITP commit tick {tick}")
@@ -162,6 +181,14 @@ def replay(image, profile, command, stalled_pc=None, peer=True):
                 require(tick == slot_at_or_after(d) + 8, f"PC {pc}: incorrect first WAITP slot")
                 current_wait = {"pc": pc, "scl_release_deadline": d, "first_attempt_tick": tick}
             if commit["outcome"] == "C":
+                if holds or stall_at is not None:
+                    hold = holds[len(visits)] if len(visits) < len(holds) else 0
+                    rise = None if d == stall_deadline else d + 1 + hold
+                    if rise is not None and board.record:
+                        require(not board.history[rise - 1] & scl and board.history[rise] & scl,
+                                f"unexpected resolved SCL rise at tick {rise}")
+                    require(wait_decision(d, rise) == (tick, bool(commit["post"]["z"])),
+                            f"unexpected WAITP decision after hold {hold} at PC {pc}")
                 visits.append(dict(current_wait, completed_tick=tick, matched=bool(commit["post"]["z"])))
                 current_wait = None
         if ctx.tx and reply_seen_at is None:
@@ -170,7 +197,8 @@ def replay(image, profile, command, stalled_pc=None, peer=True):
                 irq_seen_at is not None and ctx.state == HALTED and release_seen_at is not None):
             break
     require(not machine.ff.valid and not board.contention, "unexpected hardware fault or contention")
-    if stalled_pc is None:
+    require(consumed_at is not None, "controller did not consume the command")
+    if stalled_pc is None and stall_at is None:
         ack = (0 if peer else 0xF) if command & 1 else (0 if peer else 0x7)
         expected = (ack << 8) | (0xA5 if peer else 0xFF)
         require(list(machine.ctx[0].tx) == [expected] and irq_seen_at is None, "unexpected transaction outcome")
@@ -183,11 +211,11 @@ def replay(image, profile, command, stalled_pc=None, peer=True):
             # It logs that ACK as well as the actual controller NACK after the data.
             transcript.extend(["Sr", ("addr", 0x85, True), ("rdack", 0), ("rdack", 1), "P"])
             require(target.transactions == [transcript], f"unexpected peer transcript {target.transactions}")
-            pair = scl | sda
-            stops = [t for t in range(1, len(board.history))
-                     if board.history[t - 1] & pair == scl and board.history[t] & pair == pair]
-            require(len(stops) == 1, f"expected one STOP on the wire, found {stops}")
-            stop_tick = stops[0]
+        pair = scl | sda
+        stops = [t for t in range(1, len(board.history))
+                 if board.history[t - 1] & pair == scl and board.history[t] & pair == pair]
+        require(len(stops) == 1, f"expected one STOP on the wire, found {stops}")
+        stop_tick = stops[0]
         require(set(v["pc"] for v in visits) == WAIT_SITES.keys() and all(v["matched"] for v in visits),
                 "successful fixture did not reach and complete all waits")
     else:
@@ -195,12 +223,14 @@ def replay(image, profile, command, stalled_pc=None, peer=True):
                 "stuck peer did not give the expected IRQ and empty TX mailbox")
         last = visits[-1]
         c = slot_at_or_after(last["scl_release_deadline"] + TIMEOUT)
-        require(last["pc"] == stalled_pc and not last["matched"] and last["completed_tick"] == c,
-                f"wrong timeout decision at PC {stalled_pc}")
+        require((stalled_pc is None or last["pc"] == stalled_pc) and
+                (stall_at is None or len(visits) == stall_at + 1) and not last["matched"] and last["completed_tick"] == c,
+                f"wrong timeout decision at PC {last['pc']}")
         require(irq_seen_at == c + 9 and recovery_deadline == c + 26 and release_seen_at is not None and
                 release_seen_at <= c + 27 and board.bus & scl == 0 and machine.outputs()[1] & (scl | sda) == 0,
-                f"wrong recovery timing at PC {stalled_pc}")
+                f"wrong recovery timing at PC {last['pc']}")
     return {"command": command, "peer_addressed": peer, "stalled_pc": stalled_pc, "visits": visits,
+            "command_consumed_at_tick": consumed_at, "peer_holds": list(holds), "stalled_wait_index": stall_at,
             "reply": next(iter(machine.ctx[0].tx), None), "reply_observed_at_tick": reply_seen_at, "wire_stop_tick": stop_tick,
             "irq_observed_at_tick": irq_seen_at, "recovery_event_deadline": recovery_deadline,
             "controller_pins_first_seen_released_after_irq": release_seen_at}
