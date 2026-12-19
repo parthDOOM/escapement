@@ -368,12 +368,16 @@ Protocol checks rejected 162 of the 311 certified mutants they exercised.
 **Mutation testing.** To check the tests themselves, faults are planted in the RTL one at
 a time across every module and simulated on the PDK's standard-cell models; a fault the
 tests do not notice is a hole in the tests, to be closed with a new test, proved to change
-no output, or excluded with a written argument. The final campaign, on version 3.4, planted 1,027
-faults: 935 were caught by a test, 33 were proved to change no output, and 59 are excluded,
-most of them reset or start values that nothing reads before they are reloaded. None
-survives. Version 3.4's audit of version 3.3's 60 exclusions found two of the arguments
-wrong, tie-offs of the SRAM macros' delay pins that no suite checked, and a new test now
-catches both.
+no output, or excluded with a written argument. At `ce3139c`, the v3.4.1 campaign planted
+1,028 faults. The suites caught 935, equivalence proved 34 to change no output, and 59
+were excluded with written arguments. A new host check catches a change to the default
+program page at reset. [Release RTL mutation](https://github.com/parthDOOM/escapement/actions/runs/50208602752)
+
+The same revision passed 2,737 software tests with seven skipped, 108 lockstep cases in
+each of two builds, and all 91 timing certificates. All 151 formal proof, cover and
+bounded-check tasks passed, and all 194 controls produced the expected proof failures.
+[Release test CI](https://github.com/parthDOOM/escapement/actions/runs/50208602692) ·
+[Release formal CI](https://github.com/parthDOOM/escapement/actions/runs/50208602959)
 
 **Real devices as oracles.** Models written from datasheets can share a misreading with the
 firmware they test, so recordings of real hardware, from a USB Power Delivery charger to a
@@ -444,9 +448,9 @@ prediction and the certificate.
 
 ![The bench: a Raspberry Pi Pico W wired to a Sipeed Tang Primer 25K Dock](img/bench-setup.jpg)
 
-On 13 December 2026 the v3.4.1 FPGA build at `2a59ae3` ran all 91 library programs
+On 18 December 2026 the v3.4.1 FPGA build at `ce3139c` ran all 91 library programs
 at 25 MHz. Each matched the reference model and stayed within its certified timing bound
-([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md);
+([the run](../fpga/results/2026-12-18-v341-regression/RUNLOG.md);
 [the bench](https://parthdoom.github.io/escapement/fpga/)), as version 3.4's did on 4 and
 10 December ([4 December](../fpga/tangprimer25k/README.md#earlier-result-2026-12-04-version-34-firmware-91))
 and the 90 before the puzzle chip did in two runs on 3 December. 70 match by the digest the
@@ -641,7 +645,7 @@ and can be rerun:
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |
 | Every program is certified, and the chip measures the bound | `escert`, and each bound beside the lead the RTL measures | `make cert proof-table` |
 | The certificate checker refuses what can fault | 840 planted firmware timing bugs | `make fw-mutants` |
-| The tests notice a broken design | 1,027 planted RTL faults | `make mutation` |
+| The tests notice a broken design | 1,028 planted RTL faults in v3.4.1 | `make mutation` |
 | The programs speak the protocol, not our model of it | decoders written by other people, each with a control that must fail | `make judges` |
 | The protocols survive pad and board delays | every case with its pins up to three ticks slower each way | `make pad-audit` |
 | The layout meets 20 ns and every electrical rule at every corner | the CI harden's sign-off reports, summarised in [physical design](03-PHYSICAL-DESIGN.md#sign-off-results) | `make harden` |

@@ -43,7 +43,7 @@ The v3.4.1 layout, hardened locally with the pinned shuttle flow, occupies
 $1724\times711\,\mu$m and passed timing, slew and capacitance checks at all three
 analysed corners at 20\,ns. Its gate-level UART workload at 25\,MHz, with SRAM energy
 counted edge by edge, is estimated at 2.22\,mW. The v3.4.1 FPGA
-baseline at commit \texttt{2a59ae3} passed all 91 library programs against their
+release run at \texttt{ce3139c} passed all 91 library programs against their
 models and timing certificates. Eight of these protocols were drawn at random from
 a pool of 24. The draw was sealed by a committed hash before implementation, and
 all eight fit the tagged v3.1 design within their stated limits.
@@ -806,10 +806,10 @@ To check the tests themselves, faults are planted in the RTL one at a time acros
 module and simulated on the process kit's standard-cell models \cite{mutation}; a fault
 the tests do not notice is a hole in the tests. Each surviving fault is read against the
 RTL and either closed with a new test, proved to change no output, or excluded with a
-written argument. The final campaign, on version 3.4, planted 1,027 faults in the
-hardware (it also planted 47 in the monitor's proof blocks, which synthesis never reads;
-counted as proved harmless until a review after version 3.4, they are now left out of every
-count): 935 were caught by a test, 33 were proved to change no output, and 59 are excluded with a written argument, most of them reset or start values that nothing reads before they are reloaded. None survives. Version 3.4's audit of version 3.3's 60 exclusions found two of the arguments wrong, tie-offs of the SRAM macros' delay pins that no suite checked; a new test now catches both.
+written argument. Version 3.4.1 planted 1,028 faults at \texttt{ce3139c}. The suites
+caught 935, equivalence proved 34 to change no output, and 59 were excluded with
+written reasons. A new host test exercises the reset program page before selecting
+a page. \href{https://github.com/parthDOOM/escapement/actions/runs/50208602752}{Release RTL campaign.}
 The certificate checker is tested the same way. Timing bugs of the kinds firmware authors
 make, such as a deleted wait or an inverted branch, were planted one at a time in 88
 programs, 840 in all with firmware 91: every program but the logic analyser, which has nothing to plant them
@@ -875,26 +875,27 @@ delay on this process has not been characterised, and every protocol still works
 
 \begin{table}[t]
 \centering
-\caption{Verification methods and results for v3.4. The table also includes earlier
-measured lead, FPGA bench and held-out results at their stated versions.}
+\caption{Verification methods and results for v3.4.1, with earlier tests at their
+stated versions. The test and formal runs use \texttt{ce3139c}. The GDS and
+firmware mutation runs use \texttt{7c9ee21}.}
 \label{tab:verif}
 \footnotesize
 \begin{tabular}{@{}p{0.30\columnwidth}p{0.62\columnwidth}@{}}
 \toprule
 Method & Result \\
 \midrule
-Formal properties & 146 tasks passed across unbounded proofs, bounded checks and covers. 169 planted controls, plus one in review \\
-Instructions & all 55 proved against the specification; 253 of 253 covers; 76 planted bugs caught; one specification error found \\
-Netlist vs.\ RTL & Sequentially equivalent at 337 compared bits with shared SRAM read data \\
-Lockstep co-simulation & 191 random programs, 100 corner programs, 85 firmware cases: no difference; the instruction checker satisfied on every commit \\
+Formal properties & 151 tasks passed, including 49 unbounded core tasks. All 194 controls produced the expected failures. \href{https://github.com/parthDOOM/escapement/actions/runs/50208602959}{Formal CI} \\
+Instructions & All 55 proved against the specification under the documented RTL assumptions. One specification error found \\
+Netlist vs.\ RTL & Routed and GDS-extracted netlists proved sequentially equivalent with shared SRAM read data \\
+Lockstep co-simulation & 108 of 108 cases pass in each of two builds, with the instruction checker applied at commit \\
 Timing certificates & 91 of 91 shipped builds certified. On v3.3, measured lead met the bound in all 84 measured contexts and equalled it in 64 \\
-Mutation testing & 1,027 faults: 935 caught, 33 proved harmless, 59 argued, 0 surviving \\
+Mutation testing & 1,028 faults. 935 caught, 34 proved equivalent, 59 excluded with written reasons \\
 Outside judges (v3.4 corpus) & decoders by others agree on 79 of 91 programs; every control fails \\
-Planted firmware bugs & 840 timing bugs: 203 refuted, 26 not proven, 611 certified, 0 certified that fault \\
+Planted firmware bugs & 837 timing bugs. 187 refuted, 34 unproved, 616 certified. None of the certified mutants faulted in the checks \\
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
-Test suites & 2,053 software, 12 chip (RTL and netlist), 9 through the pins \\
+Test suites & 2,737 software passes, 7 skips. 12 chip tests and 9 RTL pin tests pass. \href{https://github.com/parthDOOM/escapement/actions/runs/50208602692}{Test CI} \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
-FPGA bench & 91 of 91 programs match the model and their certificates (version 3.4, 4 Dec.\ 2026, 21 of them by replaying the chip's record on the model; the puzzle chip also played as the puzzle's tester, 113 sequences on both values of its undriven net; on versions 3.1 to 3.3, 69 by the model's digest and those 21 by their first fault); on versions 3.1 to 3.4, a late and an unowned edge refused as \texttt{escert} predicted, and a 433\,MHz remote's protocol learned from the chip's capture of its recorded frames, its generated receiver and transmitter run on the chip (the transmitter judged by rc-switch on version 3.4); on version 3.1, a laptop's ping over 10BASE-T; SWD on a real RP2040, judged by sigrok; on version 3.1 (and 3.3, unlogged), a USB keyboard on a laptop; on versions 3.1 and 3.4, DOOM, with no word lost on the host link \\
+FPGA bench & 91 of 91 library programs match the model and certificate bounds at 25\,MHz on \texttt{ce3139c}. 70 match by digest and 21 by replay. Both deadline and ownership refusal controls pass. The earlier real-device runs are described in Section~\ref{sec:apps} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1091,8 +1092,9 @@ FPGA's own falling-edge flip-flops. The earlier ECP5 port routes
 to 41.7\,MHz on a ULX3S 25F.
 
 On 13 December the v3.4.1 FPGA bitstream built from the RTL at \texttt{2a59ae3}
-passed a host-link and short SRAM check at 48\,MHz. At 25\,MHz it passed the
-full memory, pin and streaming-capture checks and ran 96 bundles. All 91
+passed a host-link and short SRAM check at 48\,MHz. On 18 December the release
+bitstream at \texttt{ce3139c} passed the full memory, pin and streaming-capture
+checks at 25\,MHz and ran 96 bundles. All 91
 library programs matched the model and met their certified lead bounds.
 Across the 96 bundles, 74 matched a saved digest, 21 matched by replay
 and one Ethernet fixture used the fault and lead check.

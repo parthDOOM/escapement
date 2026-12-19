@@ -65,17 +65,18 @@ design, demos, and [tool bugs](docs/24-TOOL-BUGS.md).
 
 ## Results
 
-The release CI results below are from `7c9ee21`. The die render and workload power
-estimates come from the local pinned-flow harden. Formal and RTL mutation results
-for the release are PENDING-CI.
+Tests, formal proofs and RTL mutation passed at `ce3139c`. The clean GDS harden and
+firmware mutation are from `7c9ee21`. The test fixes since then left the RTL, layout
+and firmware inputs to those runs unchanged. The die render and workload power come
+from the local pinned-flow harden.
 
 | Aspect | Result |
 | --- | --- |
 | [Layout](docs/03-PHYSICAL-DESIGN.md#v341-layout) | 8 × 4 tiles, 42,113 standard cells, two SRAMs and 67.26% core utilisation including the SRAMs. Local timing passed at 50 MHz across all three corners with zero slew and capacitance violations and +0.134 ns worst hold slack. CI's clean harden passed shuttle precheck. [GDS CI](https://github.com/parthDOOM/escapement/actions/runs/50041804713) |
-| [Proofs](docs/04-VERIFICATION.md) | The v3.4.1 baseline checked the unbounded deadline property and all 55 instructions against the specification. Release CI proved both the routed and GDS-extracted netlists equivalent to the RTL. [Baseline formal](https://github.com/parthDOOM/escapement/actions/runs/49048817329) · [Release netlists](https://github.com/parthDOOM/escapement/actions/runs/50041804713) |
-| Tests | CI passed 12/12 chip RTL tests, 91/91 timing certificates, and 108/108 lockstep cases in each of two builds. Software recorded 2,736 passes, 7 skips and one CEC fixture failure. The local gate-level runs passed 12/12 with SDF at each corner and 9/9 through the pins. [Test CI](https://github.com/parthDOOM/escapement/actions/runs/50041805030) |
-| Mutation | Of 837 firmware timing mutants, 187 were refuted, 34 remained unproved and 616 were certified. None of the certified mutants faulted in the checks. Protocol tests rejected 162 of the 311 certified mutants they exercised. [Firmware CI](https://github.com/parthDOOM/escapement/actions/runs/50041804717) · [RTL CI](https://github.com/parthDOOM/escapement/actions/runs/50041804743) |
-| FPGA bench | On the 13 December build (`2a59ae3`), all 91 library programs matched the model and met their certified lead bounds at 25 MHz. The 48 MHz smoke test checked the host link and SRAM. Measured I2C passed late data, clock stretching and timeout. [Bench run](fpga/results/2026-12-13-v341-regression/RUNLOG.md) |
+| [Proofs](docs/04-VERIFICATION.md) | 151 formal proof, cover and bounded-check tasks passed, including the unbounded deadline property and the checks of all 55 instructions against the specification. All 194 planted controls produced the expected proof failures. CI proved both the routed and GDS-extracted netlists equivalent to the RTL. [Formal CI](https://github.com/parthDOOM/escapement/actions/runs/50208602959) · [Release netlists](https://github.com/parthDOOM/escapement/actions/runs/50041804713) |
+| Tests | 2,737 software tests passed, 7 skipped. CI passed 12/12 chip RTL tests, 91/91 timing certificates and 108/108 lockstep cases in each of two builds. The local gate-level runs passed 12/12 with SDF at each corner and 9/9 through the pins. [Test CI](https://github.com/parthDOOM/escapement/actions/runs/50208602692) |
+| Mutation | Of 1,028 RTL mutants, 935 were caught, 34 proved equivalent and 59 excluded with written reasons. Of 837 firmware timing mutants, 187 were refuted, 34 remained unproved and 616 were certified. None of the certified mutants faulted in the checks. Protocol tests rejected 162 of the 311 certified mutants they exercised. [RTL CI](https://github.com/parthDOOM/escapement/actions/runs/50208602752) · [Firmware CI](https://github.com/parthDOOM/escapement/actions/runs/50041804717) |
+| FPGA bench | On 18 December, all 91 library programs at `ce3139c` matched the model and met their certified leads at 25 MHz. Both refusal controls passed. The 13 December run also passed a 48 MHz host link and SRAM smoke test and measured-I²C late data, stretching and timeout cases. [Release bench](fpga/results/2026-12-18-v341-regression/RUNLOG.md) · [Earlier bench](fpga/results/2026-12-13-v341-regression/RUNLOG.md) |
 | [Power](docs/15-POWER.md) | Gate-level activity on the local routed layout at 25 MHz and the typical corner, with SRAM energy counted edge by edge: **2.22 mW** sending UART and **1.42 mW** stopped. |
 
 ## Quick start

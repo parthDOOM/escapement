@@ -26,6 +26,7 @@ export type MeasuredI2c = {
   sample_ns: number; timeout_irq: number;
 };
 export type CheckedRun = {
+  revision: string | null;
   date: string; files: string; total: number; library_matches: number;
   direct: number; replay: number; fault_lead: number;
 };

@@ -293,7 +293,13 @@ export default function App() {
                 <a href={`${REPO}/blob/master/docs/04-VERIFICATION.md#timing-certificates`}>Timing certificates and clock bands</a></p>
             </div>
             <div id="results">
-              <p>On the v3.4.1 release commit <code>7c9ee21</code>, the clean harden passed shuttle precheck
+              <p>At <code>ce3139c</code>, v3.4.1 CI passed <strong>2,737 software tests</strong> with seven skipped,
+                108 lockstep cases on each of two builds, and 151 formal proof, cover and bounded-check tasks.
+                All 194 formal controls produced the expected failures.{" "}
+                <a href={`${REPO}/actions/runs/50208602692`}>Test CI</a>{" · "}
+                <a href={`${REPO}/actions/runs/50208602959`}>Formal CI</a>{" · "}
+                <a href={`${REPO}/actions/runs/50208602752`}>RTL mutation CI</a></p>
+              <p>On <code>7c9ee21</code>, the release harden passed shuttle precheck
                 and both netlist equivalence checks. The firmware campaign certified 616 of 837 planted timing
                 mutants. None of the certified mutants faulted, and protocol tests rejected 162 of the 311 they
                 exercised.{" "}
@@ -319,11 +325,9 @@ export default function App() {
                   simulator’s prediction. Different traces can produce the same signature.</p>
                 <p>To check the tests themselves, faults are planted in the RTL one at a time, across every module,
                   the line unit and the bus monitor included, and simulated on the PDK's standard-cell models. The
-                  final campaign, on version 3.4, planted 1,027: the tests caught 935, 33 are proved to change no output
-                  of the chip, and 59 are excluded with a written reason, most of them reset or start values that nothing
-                  reads before they are reloaded. None survives. Version 3.4 read version 3.3's 60 exclusions again: 50 now
-                  have a proof behind their argument (they are among the 59 above), and two that mattered after all
-                  are caught by a new test. CI reruns the campaign on RTL changes.</p>
+                  v3.4.1 campaign planted 1,028. The tests caught 935, equivalence proved 34 to change no output,
+                  and 59 are excluded with a written reason. A host test now checks the reset program page
+                  before the first page-selection command.</p>
               </div>
               <ProofTable />
             </div>

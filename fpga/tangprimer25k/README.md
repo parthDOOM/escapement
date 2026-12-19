@@ -11,6 +11,13 @@ so the script runs unchanged.
 | Chip | Sipeed Tang Primer 25K Dock (GW5A-LV25MG121NC1/I0), loaded over its onboard USB debugger |
 | Build | `fpga/escapement_board.v` with `ESC_NO_CG` and `fpga/escapement_sram_fpga.v`, as in `fpga/README.md` |
 
+## Release result, 2026-12-18 (version 3.4.1)
+
+At `ce3139c`, the regular bench passed wiring, full SRAM, both pin banks and
+streaming capture at 25.0094 MHz. All 91 library programs matched the model and their
+certified leads. The two refusal cases matched the model's fault records.
+[Release bench record](../results/2026-12-18-v341-regression/RUNLOG.md)
+
 ## Result, 2026-12-13 (version 3.4.1)
 
 The bitstream came from the version 3.4.1 sign-off build; its 11 RTL inputs match the

@@ -165,10 +165,13 @@ def checked_bundles(directory):
     """Summarise the checked telemetry of a regression run."""
     run = ROOT / "fpga" / "results" / directory
     proof = json.loads((run / "proof.json").read_text())
+    build = (run / "chip.MANIFEST").read_text(encoding="utf-8")
+    revision = re.search(r"^repo: ([0-9a-f]{40})\b", build, re.M)
     matches = {name: result["kind"] for name, result in proof.items() if result["digest_ok"]}
     return {
         "date": run.name[:10],
         "files": run.relative_to(ROOT).as_posix(),
+        "revision": revision.group(1)[:7] if revision else None,
         "total": len(proof),
         "library_matches": sum(name.endswith(".asm") and kind != "none" for name, kind in matches.items()),
         "direct": sum(kind in {"steady", "halt"} for kind in matches.values()),
@@ -243,7 +246,7 @@ def main():
         "pnr_date": pnr_run.name,
         "hierarchy": json.loads((pnr_run / "hierarchy.json").read_text()),
         "audited_run": checked_bundles("2026-12-10-spec-audit"),
-        "regression_run": checked_bundles("2026-12-13-v341-regression"),
+        "regression_run": checked_bundles("2026-12-18-v341-regression"),
         "measured_i2c": measured_i2c(),
         **wiring(),
     }

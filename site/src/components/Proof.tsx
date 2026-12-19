@@ -78,15 +78,14 @@ export default function Proof() {
 }
 
 const CHECKS = [
-  ["Proof tasks: unbounded proofs, covers and bounded checks", "146", "Passed. 169 planted controls, plus one in review."],
-  ["Instructions against the specification, at every commit and in every reachable state", "55", "proved; 253 covers reached, 76 planted bugs caught, one specification error found"],
-  ["Random programs against the model, behavioural and standard-cell builds", "191 each", "19,850 commits each, 0 mismatches"],
-  ["Firmware cases with independent bus models, RTL against the model", "85", "0 mismatches"],
-  ["Line unit against its model, every output every cycle", "3.8 million edges", "0 mismatches"],
-  ["Planted RTL faults (mutants) across every module, standard-cell models", "1,027", "935 caught, 33 proved equivalent, 59 excluded, 0 surviving"],
+  ["Formal proof, cover and bounded-check tasks", "151", "Passed. All 194 planted controls produced the expected failures."],
+  ["Instructions against the specification, at every commit and in every reachable state", "55", "Proved under the documented RTL assumptions."],
+  ["Lockstep cases against the model, behavioural and standard-cell builds", "108 each", "0 mismatches in either build"],
+  ["Shipped firmware with timing certificates", "91", "91 CHECKED"],
+  ["Planted RTL faults (mutants) across every module, standard-cell models", "1,028", "935 caught, 34 proved equivalent, 59 excluded with written reasons"],
   ["Timing certificates against measured leads (84 cases, 84 contexts with a bound; version 3.3)", "84", "64 exact, 0 below"],
-  ["Planted firmware timing bugs: a simulator search checks certified mutants and looks for witnesses for unresolved cases", "840", "203 refuted, 26 not proven, 611 certified, 0 certified that fault"],
-  ["Software tests: assembler, simulator, certificates, models, bring-up, firmware at 33 to 50 MHz", "2,053", "pass"],
+  ["Planted firmware timing bugs", "837", "187 refuted, 34 unproved, 616 certified. No certified mutant faulted in the checks."],
+  ["Software tests: assembler, simulator, certificates, models, bring-up and firmware", "2,737", "Passed, with 7 skipped"],
   ["Outside judges: decoders by others (sigrok, IRMP, Wireshark, rtl_433, rc-switch)", "79 of 91 programs in v3.4", "82 checks agree and reject their corrupted recordings."],
   ["The puzzle chip (firmware 91): its reference model proved equal to the netlist recovered from the puzzle's layout, and the emulation judged by that netlist and by the puzzle's own waveform", "4 proofs, 5 controls", "equivalent; every control fails, on the laptop and in CI"],
   ["Firmware cases with every pin up to three ticks slower each way (pads and board; version 3.3)", "84", "pass"],
@@ -101,7 +100,7 @@ export function ProofTable() {
   const first = page * CHECKS_PER_PAGE;
   return (
     <div>
-      <h3>v3.4 verification results</h3>
+      <h3>v3.4.1 verification results</h3>
       <Pagination page={page} pageSize={CHECKS_PER_PAGE} total={CHECKS.length} label="Verification check"
         items={["check", "checks"]} controls="proof-check-table" onPageChange={setPage} />
       <div className="table-box panel">

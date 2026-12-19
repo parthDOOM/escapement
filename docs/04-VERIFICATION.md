@@ -28,7 +28,8 @@ check, each able to catch what the others miss:
 | Equivalence checking | The hardened netlist equals the RTL for every input sequence | `formal/equiv.sh` |
 | Continuous integration | Every check above reruns on each change it depends on | `.github/workflows`, [results page](https://parthdoom.github.io/escapement/#results) |
 
-The numbers in this chapter come from the version 3.4 chain unless a section says otherwise:
+The [v3.4.1 release results](#in-ci) include the final CI verdicts and the FPGA
+regression at `ce3139c`. The historical overview below uses the version 3.4 chain:
 every check CI runs, run one after another on the laptop on commit `bbe63a8`, the merged
 version 3.4, with the proof tasks changed after it run again on a later commit, `77dc7c0`
 ([the chain's record](../asic/reports/v3.4-chain.md): every step, every proof task and planted
@@ -2785,12 +2786,31 @@ the mutation workflow's baseline. The
 [results page](https://parthdoom.github.io/escapement/#results) shows the latest run of each
 workflow on master, with its commit and log, failures included.
 
-On `v341` at `7c9ee21`, the chip RTL tests passed 12/12, bring-up passed 3/3, lockstep
-passed 108/108 on both the behavioural RTL and standard-cell models, and all 91 firmware
-certificates were CHECKED. The FPGA bench scripts passed 74/74 against the simulated chip,
-and the RTL pin tests passed 9/9. The software job recorded 2,736 passes, seven skips and
-one failure in a CEC mutation fixture. The clock-floor assertion moved the instruction it
-targets down one line. [Release test CI](https://github.com/parthDOOM/escapement/actions/runs/50041805030)
+On `v341` at `ce3139c`, software recorded 2,737 passes and seven skips. The chip RTL tests
+passed 12/12, bring-up passed 3/3, lockstep passed 108/108 on both the behavioural RTL and
+standard-cell models, and all 91 firmware certificates were CHECKED. The FPGA bench
+scripts passed 74/74 against the simulated chip, and the RTL pin tests passed 9/9. The
+earlier CEC mutation fixture failure was fixed by finding its target instruction after
+the clock-floor assertion moved it. [Release test CI](https://github.com/parthDOOM/escapement/actions/runs/50208602692)
+
+The formal workflow passed all five jobs. Its 151 tasks comprise 82 main tasks including
+49 unbounded core tasks, 57 core checks to depth 20 from reset, and 12 additional
+`formal-v2` tasks. All 194 controls produced the expected proof failures, 97 in each
+shard. A failure can be a counterexample from reset or a failure of the induction step
+on the expected assertion. The first-fault tick control fails from reset at step 6.
+[Release formal CI](https://github.com/parthDOOM/escapement/actions/runs/50208602959)
+
+The RTL mutation workflow passed all 40 shards and its baseline, canaries and summary.
+Of 1,028 mutants, the suites caught 935, equivalence proved 34 to change no output, and
+59 were excluded with written arguments. The repaired host test catches the reset-page
+mutant. The clean GDS and firmware mutation workflows ran at `7c9ee21`, before the test
+and proof fixes. [RTL mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50208602752) ·
+[GDS CI](https://github.com/parthDOOM/escapement/actions/runs/50041804713) ·
+[Firmware mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50041804717)
+
+On 18 December the regular FPGA bench at `ce3139c` matched all 91 library programs and
+their lead bounds at 25 MHz, with 70 direct matches and 21 matched by replay. Two refusal
+controls matched the model's fault records. [Release bench](../fpga/results/2026-12-18-v341-regression/RUNLOG.md)
 
 | Workflow | Runs on | Checks |
 | --- | --- | --- |

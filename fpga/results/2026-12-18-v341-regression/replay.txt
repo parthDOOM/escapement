@@ -1,0 +1,23 @@
+lin_resp.asm PASS digest 0x697a8a2b = model at tick 1062484
+dali.asm PASS digest 0xd86c5c57 = model at tick 1063092
+cec.asm PASS digest 0x0f443ea8 = model at tick 1064116
+mbus_slave.asm PASS digest 0x3c65b3c3 = model at tick 1058220
+modbus_full.asm PASS digest 0x04d6db20 = model at tick 1059684
+eth_tx.asm PASS digest 0x6341c733 = model at tick 1057700
+dmx512_tx.asm PASS digest 0x5480bf61 = model at tick 1055612
+dshot_tx.asm PASS digest 0x57f15716 = model at tick 1057129
+sbus_rx.asm PASS digest 0x5428c2ee = model at tick 1058748
+modbus_rtu.asm PASS digest 0xfbcf02a5 = model at tick 1055676
+ps2_host.asm PASS digest 0x08e78003 = model at tick 1074140
+ws2812_gen.asm PASS digest 0xa2cdf83d = model at tick 1058299
+servo.asm PASS digest 0xd82f8d26 = model at tick 1058320
+pwm_audio.asm PASS digest 0x1d4e8895 = model at tick 1058001
+seven_seg.asm PASS digest 0x6884b4ad = model at tick 1071568
+spdif_tx.asm PASS digest 0xf84c742e = model at tick 1057218
+ws2801_tx.asm PASS digest 0x95e46750 = model at tick 1059824
+onewire_dev.asm PASS digest 0x26fa52f2 = model at tick 1058116
+udp_tx.asm PASS digest 0x6ba396f7 = model at tick 1055132
+sent_tx.asm PASS digest 0xb90b35a3 = model at tick 1055605
+vga_pong.asm PASS digest 0x46f42782 = model at tick 1074133
+{('library', 'steady'): 66, ('library', 'replay'): 21, ('fixture', 'steady'): 3, ('library', 'halt'): 4, ('fixture', 'halt'): 1, ('fixture', 'none'): 1}
+Exit codes: firmware=0, refusal=0, replay=0

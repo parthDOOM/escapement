@@ -781,12 +781,13 @@ function RegressionEvidence({ run }: { run: CheckedRun }) {
   return (
     <div className="sub-head" id="v341-regression">
       <h3>v3.4.1 FPGA regression</h3>
-      <p>{run.date} · RTL at <code>2a59ae3</code> · At 25 MHz, all <strong>{run.library_matches} library programs</strong> matched the model and
+      <p>{run.date} · RTL at <code>{run.revision}</code> · At 25 MHz, all <strong>{run.library_matches} library programs</strong> matched the model and
         met their certified timing bounds. Across {run.total} bundles including fixtures, {run.direct} matched the
         digest on the board, {run.replay} matched by replay, and {run.fault_lead} Ethernet fixture passed the fault
         and timing-lead checks.</p>
-      <p>OLED Pong, the scripted DOOM run and measured I²C were verified at the bench. Four wire captures accompanied
-        the measured I²C run. The separate 48 MHz smoke test exercised the host link and SRAM.</p>
+      <p>The release run also passed both refusal controls. On 13 December, a separate build passed OLED Pong,
+        scripted DOOM, measured I²C with four wire captures, and a 48 MHz host-link and SRAM smoke test.{" "}
+        <a href={`${REPO}/blob/master/fpga/results/2026-12-13-v341-regression/RUNLOG.md`}>13 December bench record</a></p>
       <p><a href={`${record}/RUNLOG.md`}>Bench record</a> · <a href={`${record}/proof.json`}>Checked telemetry</a></p>
     </div>
   );
