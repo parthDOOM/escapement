@@ -28,4 +28,29 @@ The first command checks all three bundle identities and four original wire capt
 
 The second command assembles the measured **controller alone** at the same timings. An independent model of the peer holds SCL low through the second address bit while the controller drives SDA low. It tries all integer release delays from 4,992 through 5,008 ticks after the controller releases SCL, plus a permanently held SCL, for each of four mailbox injection ticks. The four injections cover input delivery at four tick residues. In this program the stretched bit reached two distinct absolute ticks on those runs.
 
-All four injection phases continued at a 4,999-tick hold and timed out at 5,000 ticks in this setup. With the peer holding SCL indefinitely, the controller had already released SCL and released SDA 18 ticks after the first host-visible IRQ sample. For the command inserted at tick 200, the ISS records controller SCL release at tick 570, IRQ visible at tick 5,580, and SDA release at tick 5,598. These are bounded ISS observations for one point in the address phase. The phase relationship between the peer, input synchronizer and `WAITP` matters when deriving the general bound. The next proof slice is to establish that relationship, then connect it to the read-bit `SAMPLE` rule and whole-transaction completion. [ISA timing and WAITP priority](../../docs/11-SEMANTICS.md)
+All four injection phases continued at a 4,999-tick hold and timed out at 5,000 ticks in this setup. With the peer holding SCL indefinitely, the controller had already released SCL and released SDA 18 ticks after the first host-visible IRQ sample. For the command inserted at tick 200, the ISS records controller SCL release at tick 570, IRQ visible at tick 5,580, and SDA release at tick 5,598. These are bounded ISS observations for one point in the address phase.
+
+## Local wait and read-bit timing
+
+Let `d` be the deadline at which the controller retires the SCL release. The pins reflect the release in cycle `d + 1`. Assume the release was admitted and retires as scheduled, the context reaches `WAITT` by its first eligible commit at or after `d`, and the context runs unpaired without a stop, fault or competing event. The read path has an empty event queue after the release retires. Assume an open-drain peer whose SCL goes high once, in cycle `r >= d + 1`, and stays high until the controller's next fall. A peer holding SCL low through the timeout gives the recovery case. The time variables below are lifted to absolute cycle numbers across wrap. The timer distances used here are shorter than the signed half-range. [ISA timing and WAITP priority](../../docs/11-SEMANTICS.md)
+
+For context 0 let `slot(x)` be the first cycle at or after `x` whose index is 3 modulo 4. `WAITT`, `ADDT` and `WAITP` take successive commit slots, so `WAITP` first checks at `slot(d) + 8`. The two-stage input synchronizer makes the pin rise visible in cycle `r + 2`. The first matching slot is therefore `slot(max(slot(d) + 8, r + 2))`. The timeout slot is `slot(d + 5000)`. A match on that same slot succeeds because `WAITP` tests the pin before evaluating expiry. This gives the following bounds for `r - (d + 1)`, the peer hold measured after the controller's release becomes visible.
+
+| `d mod 4` | Last matching hold (ticks) | First timeout hold (ticks) |
+| ---: | ---: | ---: |
+| 0 | 5,000 | 5,001 |
+| 1 | 4,999 | 5,000 |
+| 2 | 4,998 | 4,999 |
+| 3 | 4,997 | 4,998 |
+
+The earlier ISS trial used `d = 569`, which has residue 1. In that trial the last matching rise reaches the synchronized input exactly on the timeout slot at tick 5,571. The formula gives a conservative 4,997-tick hold across all four release phases. On timeout at slot `c`, `JNZ` commits at `c + 4` and the IRQ commits at `c + 8`. The IRQ is visible during `c + 9`. `RDTIME` reads `c + 12`, and the release retires 14 ticks later. The pins reflect that release at `c + 27`, even if the peer continues holding SCL low.
+
+For a matched **read** bit, let `c` be the completing `WAITP` slot. `RDTIME` reads `c + 8`, and the `SAMPLE` is admitted at `c + 20` for retirement at `c + 40`. It shifts the SDA input from cycle `c + 38` because it reads the synchronized pin value. The falling SCL event retires at `c + 56` and appears on the output in cycle `c + 57`. Over the four phases, the SDA input cycle falls 40–48 ticks after the resolved SCL rise and 19 ticks before the output fall. The sampled bit follows for either data value whenever SDA has settled by the SCL rise and remains stable through the sampled cycle. Connector thresholds and analog rise times require their own timing budget.
+
+Reproduce this slice with:
+
+```sh
+python fpga/tangprimer25k/i2c_bit_timing.py --out bit-timing.json
+```
+
+The checker matches the relevant decoded firmware blocks and compares the equations with direct modular, per-slot evaluation on 60,072 normalized cases. The cases include three origins, four release phases per origin, 5,005 finite holds and one indefinite hold per phase. Every longer hold has the same low input through the timeout slot. The ISS cross-check covers three boundary cases on the address write, plus 32 read bits from four complete transfers against the independent register target. A synthetic one-cycle SDA glitch on the first read bit changes `0xA5` to `0x25` only on the predicted raw input cycle. This is a local instruction argument with bounded execution evidence. Whole-transaction proof still needs to establish the entry and queue assumptions at each call site, relate peer timing to the bus model, and compose ACK, read and recovery phases.
