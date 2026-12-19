@@ -53,4 +53,29 @@ Reproduce this slice with:
 python fpga/tangprimer25k/i2c_bit_timing.py --out bit-timing.json
 ```
 
-The checker matches the relevant decoded firmware blocks and compares the equations with direct modular, per-slot evaluation on 60,072 normalized cases. The cases include three origins, four release phases per origin, 5,005 finite holds and one indefinite hold per phase. Every longer hold has the same low input through the timeout slot. The ISS cross-check covers three boundary cases on the address write, plus 32 read bits from four complete transfers against the independent register target. A synthetic one-cycle SDA glitch on the first read bit changes `0xA5` to `0x25` only on the predicted raw input cycle. This is a local instruction argument with bounded execution evidence. Whole-transaction proof still needs to establish the entry and queue assumptions at each call site, relate peer timing to the bus model, and compose ACK, read and recovery phases.
+The checker matches the relevant decoded firmware blocks and compares the equations with direct modular, per-slot evaluation on 60,072 normalized cases. The cases include three origins, four release phases per origin, 5,005 finite holds and one indefinite hold per phase. Every longer hold has the same low input through the timeout slot. The ISS cross-check covers three boundary cases on the address write, plus 32 read bits from four complete transfers against the independent register target. A synthetic one-cycle SDA glitch on the first read bit changes `0xA5` to `0x25` only on the predicted raw input cycle. This is a local instruction argument with bounded execution evidence.
+
+## Entry conditions at every SCL wait
+
+The measured binary has six reachable `WAITP` sites. Each is reached only through a successful SCL-release `EMIT`, `WAITT`, and `ADDT 5000`. Its next instruction is the branch that reads the wait's Z flag. The checker decodes the exact assembled words and walks both sides of conditional branches, tracking the ISA's single link register through `CALL` and `RET`. It checks that each stage after the `EMIT` has only the immediately preceding instruction as a predecessor. The same check rejects a test image whose main-loop jump enters a `WAITP` directly.
+
+| Wait PC | Use | Visits with payload write | Visits without payload write |
+| ---: | --- | ---: | ---: |
+| 35 | Repeated START setup | 1 | 1 |
+| 60 | STOP setup | 1 | 1 |
+| 84 | Write data bits | 32 | 24 |
+| 97 | Target ACK bits | 4 | 3 |
+| 120 | Read data bits | 8 | 8 |
+| 135 | Controller's final NACK | 1 | 1 |
+
+If `EMIT` completes at slot `e`, the admission certificate excludes a late deadline, so its release deadline `d` is after `e`. That places the next commit slot `e + 4` at or before `slot(d)`. The `WAITT` can therefore complete at `slot(d)`. At the release's retirement the queue has drained through `d`, because the release was its newest entry and admission orders deadlines. The decoded suffix enqueues nothing before the `WAITP`. The first attempt is consequently at `slot(d) + 8` with an empty queue and timer `d + 5000`. This argument assumes continued execution of the same image, no host stop or reload during the sequence, and the existing admission and retirement guarantees. It also applies on any later visit to these sites under those conditions.
+
+On a timeout, all six branches join the same recovery block with the queue empty. The recovery publishes IRQ `0xEE` at `c + 9` and sets both controller drives to release at `c + 27`, where `c` is the completing wait slot. Either drive may already be released. The stuck-clock witnesses keep the peer's SCL drive active so that controller release can be checked while the wire is still low.
+
+Reproduce the decoded control-flow and ISS checks with:
+
+```sh
+python fpga/tangprimer25k/i2c_wait_sites.py --out wait-sites.json
+```
+
+The three complete ISS cases cover 132 SCL waits. The addressed target returns `0xA5` with or without the optional payload write. With no target answering `0x43`, the controller returns `0x0FFF`, reporting four target NACKs and a pulled-up read byte. In both successful target-model runs the reply was visible six ticks before the observed STOP. Keep mailbox visibility and wire completion as separate milestones. General transaction correctness still needs a peer model that can vary timing independently at every phase and a compositional bound on the full path through STOP or recovery.
