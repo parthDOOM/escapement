@@ -14,7 +14,7 @@ from i2c_wait_sites import WAIT_SITES, check_sites, predecessors, replay
 from replay_measured_i2c import PROFILE, require, sha256
 
 
-def schedule(image, scl, sda, command, nack_bits, holds=None, stall_at=None):
+def schedule(image, scl, sda, command, nack_bits, holds=None, stall_at=None, *, trace=None):
     """Exact slots for fixed ACK choices and holds, or latest slots if holds is None."""
     words = [decode(w) for w in image.words[:image.used_words]]
     loop = image.symbols["i2c_ctrl.loop"]
@@ -36,12 +36,14 @@ def schedule(image, scl, sda, command, nack_bits, holds=None, stall_at=None):
         if pc == loop:
             require(reply is not None and stop is not None, "returned without publishing reply and scheduling STOP")
             require(ack_count == (4 if command & 1 else 3), "unexpected target ACK count")
-            return {"reply": reply, "stop": stop, "waits": waits}
+            require(all(deadline < tick for deadline, _ in events), "event still pending at the next POP")
+            return {"reply": reply, "stop": stop, "next_pop": tick + 1 - origin, "waits": waits}
         require(0 <= pc < len(words) and words[pc] is not None, f"illegal instruction at PC {pc}")
         inst = words[pc]
         op, f = inst.name, inst.f
         events = [event for event in events if event[0] >= tick]
         next_pc = pc + 1
+        deadline = None
         if op == "RDTIME":
             times[f["rd"]] = tick
         elif op == "ADDI":
@@ -80,6 +82,7 @@ def schedule(image, scl, sda, command, nack_bits, holds=None, stall_at=None):
                 require(timer > tick and (not events or timer > events[-1][0]) and len(events) < 4,
                         f"invalid event admission at PC {pc}")
                 events.append((timer, inst))
+                deadline = timer - origin
         elif op == "GETI":
             for deadline, event in events:
                 if event.name == "SAMPLE":
@@ -134,6 +137,8 @@ def schedule(image, scl, sda, command, nack_bits, holds=None, stall_at=None):
         else:
             require(op == "LDSH", f"unmodeled instruction at PC {pc}: {op}")
         require(op == "TSTI" or f.get("rd") != 3, f"command register overwritten at PC {pc}")
+        if trace is not None:
+            trace.append((inst, tick - origin, deadline))
         pc, tick = next_pc, tick + 4
     raise ValueError("transaction did not terminate")
 
