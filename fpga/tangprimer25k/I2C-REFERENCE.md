@@ -132,9 +132,25 @@ Four controls modify copies of the controller image. The bundle records the firs
 | Drive ACK after the last read bit | SDA is low in the controller NACK slot | 11,900 |
 | Timeout leaves SDA driven | SDA is still driven at the controller release bound | 5,598 |
 
-The four archived analyser captures carry their original hashes, sample rates, channel mapping and one-sample uncertainty. Their transition lists can reconstruct the sampled SCL and SDA arrays for the existing wire judge. Both participants' drive state and exact host event times are unknown for these captures. The archived timeout has telemetry only and has no corresponding sampled trace in the bundle. The digital witnesses have run on the ISS. Their RTL, routed-netlist and fresh connector replays remain separate verification steps.
+The four archived analyser captures carry their original hashes, sample rates, channel mapping and one-sample uncertainty. Their transition lists can reconstruct the sampled SCL and SDA arrays for the existing wire judge. Both participants' drive state and exact host event times are unknown for these captures. The archived timeout has telemetry only and has no corresponding sampled trace in the bundle.
 
 ```sh
 python fpga/tangprimer25k/i2c_witness_bundle.py --export witness-bundle.json
 python fpga/tangprimer25k/i2c_witness_bundle.py --replay witness-bundle.json
+```
+
+## RTL witness replay
+
+The co-simulation harness loads the same configuration and instruction words from the bundle. The open-drain peer is fresh for every case and chooses its input drive in response to RTL outputs. The checker compares the controller, peer and resolved-bus transitions, START and STOP, mailbox consumption and replies, sample retirement, IRQ and final fault and sample state with the saved ISS observations. It then runs the wire and timeout properties on the RTL observations. A mismatch in a recorded channel reports the first differing entry in that channel.
+
+All eight cases matched across 86,000 cycles per build with Icarus Verilog 13, using both the behavioural RTL and `CELLS=yes` with the pinned IHP clock-gate and latch models. The 4,999-tick hold completed and the 5,000-tick hold timed out in both. The four control images matched the ISS discrepancies and their ticks. The ISA checker reported no failures. These runs use the co-simulation core and SRAM harness with a cycle-level host mailbox interface. The routed-netlist and fresh connector replays are still open.
+
+From `test/cosim`, give the bundle and output file as absolute paths. Add `CELLS=yes PDK_ROOT=<path>` to use the IHP cell models.
+
+```sh
+set -o pipefail
+I2C_WITNESS_BUNDLE=/path/to/witness-bundle.json \
+I2C_WITNESS_RTL_OUT=/path/to/witness-rtl.json \
+make COCOTB_TEST_MODULES=test_i2c_witness WAVES=0 2>&1 | tee witness-rtl.log
+python -c 'from pathlib import Path; from isa_fail import failures; assert not failures(Path("witness-rtl.log").read_text())'
 ```

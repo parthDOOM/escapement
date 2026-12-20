@@ -206,18 +206,15 @@ def wire_contract(transactions):
     return plan, transcript
 
 
-def observe_wire(image, scl, sda, transactions, queued_at, holds):
-    """Drive a scripted open-drain peer from observed controller SCL transitions."""
+def wire_observer(scl, sda, transactions, holds):
+    """Return a fresh closed-loop peer and the wire observations it collects."""
     plan, _ = wire_contract(transactions)
     require(len(holds) == len(plan), "missing peer clock holds")
-    require(len(queued_at) == len(transactions) and sorted(set(queued_at)) == list(queued_at),
-            "commands need distinct host enqueue cycles")
-    actual, stops, starts, consumed, replies, trace, sample_ticks = [], [], [], [], [], [], []
+    actual, stops, starts, trace = [], [], [], []
     ctrl_low = False
     bus = scl | sda
     index = -1
     fall = controller_release = None
-    irq = None
 
     def wire(tick, out, oe):
         nonlocal index, ctrl_low, bus, fall, controller_release
@@ -261,6 +258,17 @@ def observe_wire(image, scl, sda, transactions, queued_at, holds):
         bus = level
         return level | (0xFF & ~pair)
 
+    return wire, {"starts": starts, "stops": stops, "wire_events": actual, "line_transitions": trace}
+
+
+def observe_wire(image, scl, sda, transactions, queued_at, holds):
+    """Run the exact controller on the ISS with the witness's peer and host."""
+    require(len(queued_at) == len(transactions) and sorted(set(queued_at)) == list(queued_at),
+            "commands need distinct host enqueue cycles")
+    wire, observation = wire_observer(scl, sda, transactions, holds)
+    stops = observation["stops"]
+    consumed, replies, sample_ticks = [], [], []
+    irq = None
     host = {tick: command for tick, (command, _, _) in zip(queued_at, transactions)}
     machine = Machine(image, board=wire, record=False)
     loop = image.symbols["i2c_ctrl.loop"]
@@ -282,9 +290,9 @@ def observe_wire(image, scl, sda, transactions, queued_at, holds):
             break
         if len(stops) == len(transactions) and len(replies) == len(transactions) and machine.now >= stops[-1] + 2:
             break
-    return {"consumed": consumed, "starts": starts, "stops": stops, "replies": replies,
+    return {**observation, "consumed": consumed, "replies": replies,
             "irq": irq, "fault": bool(machine.ff.valid), "sample_shift": machine.ctx[0].ish, "sample_retire_ticks": sample_ticks,
-            "wire_events": actual, "line_transitions": trace, "end_tick_exclusive": machine.now}
+            "end_tick_exclusive": machine.now}
 
 
 def run_wire(image, scl, sda, transactions, arrival, holds):

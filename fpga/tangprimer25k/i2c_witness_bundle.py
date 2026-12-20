@@ -91,13 +91,19 @@ def first_discrepancy(case, observation, scl, sda):
     return None
 
 
+def image_for_case(image, case):
+    patch = case.get("control")
+    if patch is None:
+        return image
+    pc = patch["pc"]
+    words = list(image.words)
+    require(words[pc] == patch["original"], f"control image mismatch at PC {pc}")
+    words[pc] = patch["replacement"]
+    return replace(image, words=words)
+
+
 def trial(image, scl, sda, case):
-    if patch := case.get("control"):
-        pc = patch["pc"]
-        words = list(image.words)
-        require(words[pc] == patch["original"], f"control image mismatch at PC {pc}")
-        words[pc] = patch["replacement"]
-        image = replace(image, words=words)
+    image = image_for_case(image, case)
     observation = observe_wire(image, scl, sda, case["transactions"], case["queued_at"], case["holds"])
     return {"observation": observation, "first_discrepancy": first_discrepancy(case, observation, scl, sda)}
 
@@ -216,7 +222,7 @@ def make_bundle():
             "digital_cases": cases, "bench_observations": import_captures(profile)}
 
 
-def verify_bundle(bundle):
+def digital_fixture(bundle):
     require(bundle["schema"] == SCHEMA and bundle["clock_hz"] == 50_000_000 and bundle["core_tick_ns"] == 20 and
             bundle["initial"] == INITIAL and bundle["line_transition_columns"] == PIN_COLUMNS,
             "unsupported witness schema, timebase or initial state")
@@ -226,6 +232,11 @@ def verify_bundle(bundle):
     scl, sda = (1 << bundle["pins"][pin] for pin in ("SCL", "SDA"))
     cases = bundle["digital_cases"]
     require(cases and len({case["name"] for case in cases}) == len(cases), "missing or duplicate digital witnesses")
+    return image, scl, sda, cases
+
+
+def verify_bundle(bundle):
+    image, scl, sda, cases = digital_fixture(bundle)
     for case in cases:
         actual = trial(image, scl, sda, case)
         discrepancy = actual["first_discrepancy"]
