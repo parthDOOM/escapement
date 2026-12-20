@@ -69,6 +69,30 @@ def run(image, script, **kw) -> Run:
     return Run(image, script, **kw).check()
 
 
+def test_full_speed_host_accepts_64_byte_data_packet():
+    host = UsbHost(period=4, full_speed=True, max_data_bytes=64)
+    payload = b"\xff" * 64  # also exercises bit stuffing throughout the payload
+
+    def poll(h):
+        return (yield from in_txn(h, 0, 0, ack=False))
+
+    host.start(poll)
+    token_symbols = usb.line(token("IN", 0, 0))
+    reply_symbols = usb.line(usb.data_packet("DATA1", payload))
+    sop = 2 * host.p + (len(token_symbols) - 1) * host.p + 20
+    eop = sop + len(reply_symbols) * host.p
+    levels = {usb.J: 1, usb.K: 2, usb.SE0: 0}
+    for tick in range(eop + 1):
+        if sop <= tick < eop:
+            host(tick, levels[reply_symbols[(tick - sop) // host.p]], 3)
+        else:
+            host(tick, 0, 0)
+
+    assert not host.errors
+    assert host.result.packet.body[:-2] == payload
+    assert host.result.turnaround == 20
+
+
 # ----------------------------------------------------------------------------- host scripts
 
 

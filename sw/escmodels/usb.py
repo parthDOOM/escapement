@@ -339,7 +339,7 @@ class Reply:
 
 
 class UsbHost:
-    """A USB host board model for the keyboard's 8-byte endpoints (D+ = uio[dp], D- = uio[dm]).
+    """A USB host board model (D+ = uio[dp], D- = uio[dm]).
 
     A script, a generator taking this host, drives the bus. It yields:
       ("idle", n)        resume n ticks later
@@ -355,13 +355,19 @@ class UsbHost:
     `rate` is the host's bit time in ticks (default `period`). USB 2.0 allows a host
     ±500 ppm, a low-speed function ±1.5%, and a full-speed-only function ±0.25% in bit
     rate (7.1.11). Scripts may also supply stress waveforms outside those limits.
+    `max_data_bytes` limits the payload size of device DATA packets, defaulting to 8.
     """
 
     def __init__(self, period: int = 16, dp: int = 0, dm: int = 1, gap: int = 2,
                  rate: Optional[float] = None, eop_ticks: Optional[int] = None, *,
-                 full_speed: bool = False):
+                 full_speed: bool = False, max_data_bytes: int = 8):
+        if not 0 <= max_data_bytes <= (64 if full_speed else 8):
+            raise ValueError("invalid USB DATA payload limit for the selected speed")
         self.p, self.dp, self.dm = period, dp, dm
         self.full_speed = full_speed
+        self.max_data_bits = 24 + 8 * max_data_bytes  # PID and CRC16 precede and follow the data
+        sync_and_data = 8 + self.max_data_bits
+        self.max_wave_bits = sync_and_data + sync_and_data // 6 + 2  # stuffing and SE0
         self.tolerance = 0.0025 if full_speed else 0.015
         self.rate = float(period if rate is None else rate)
         self.eop_ticks = eop_ticks          # override for receiver EOP boundary tests
@@ -491,7 +497,8 @@ class UsbHost:
                     if len(pkt.bits) != 8:
                         pkt.error = "handshake is not 8 bits"
                 elif pkt.name in ("DATA0", "DATA1"):
-                    if len(pkt.bits) % 8 or not 24 <= len(pkt.bits) <= 88 or not pkt.crc16_ok():
+                    if (len(pkt.bits) % 8 or not 24 <= len(pkt.bits) <= self.max_data_bits
+                            or not pkt.crc16_ok()):
                         pkt.error = "DATA has invalid length or CRC"
                 else:
                     pkt.error = f"invalid device PID {pkt.pid:#x}"
@@ -507,8 +514,7 @@ class UsbHost:
                     self.errors.append(f"t={t}: device released its pins before driving EOP J")
             self.replies.append(Reply(pkt, ta))
             self._resume(self.replies[-1])
-        elif t - self._sop >= 114 * self.p:
-            # SYNC, PID, at most 8 data bytes, CRC, stuffing and EOP fit this bound.
+        elif t - self._sop >= self.max_wave_bits * self.p:
             self.errors.append(f"t={t}: device packet did not end")
             self._listen = None
             self._resume(None)

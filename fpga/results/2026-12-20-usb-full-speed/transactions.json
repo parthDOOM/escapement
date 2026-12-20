@@ -1,0 +1,60 @@
+{
+  "setup-ack": {
+    "clock_hz": 48000000,
+    "rp_clock_hz": 144000000,
+    "status": {
+      "fault": false,
+      "ctx_state": 2,
+      "version": 11,
+      "rx_full": 0,
+      "host_err": false,
+      "irq": false,
+      "tx_empty": 15,
+      "running": true,
+      "irq_pending": 0
+    },
+    "transaction": 270008382,
+    "tripwires": 0,
+    "tape": {
+      "0x10": "0x0010002d",
+      "0x20": "0x000680c3",
+      "0x21": "0x40000001",
+      "0x22": "0x0094dd00",
+      "0x30": "0x00100069",
+      "0x34": "0x1018003e"
+    },
+    "certificate": [
+      "ctx 0: CHECKED, min_lead >= 1 (5 event sites, 261 states)\n  SEND pc 39: deadline = ge + [-inf, inf], lead >= -2: MAY DROP on a quiet line; may be dropped if the line was busy unwaited\n  GETL pc 14: waits within 4 ticks of the arm or its last timeout\n  GETL pc 35: waits within 217 ticks of the arm or its last timeout\n  GETL pc 44: waits within 4 ticks of the arm or its last timeout"
+    ],
+    "bundle_sha256": "f6466b0c9df41ad7274396de3d88fdfec64e5985aedb033f358249bb6b124222"
+  },
+  "setup-silent": {
+    "clock_hz": 48000000,
+    "rp_clock_hz": 144000000,
+    "status": {
+      "fault": false,
+      "ctx_state": 2,
+      "version": 11,
+      "rx_full": 0,
+      "host_err": false,
+      "irq": false,
+      "tx_empty": 15,
+      "running": true,
+      "irq_pending": 0
+    },
+    "transaction": 270008382,
+    "tripwires": 0,
+    "tape": {
+      "0x10": "0x0010002d",
+      "0x20": "0x000680c3",
+      "0x21": "0x40000001",
+      "0x22": "0x0094dd00",
+      "0x30": "0x0010002d",
+      "0x34": "0x1018003e"
+    },
+    "certificate": [
+      "ctx 0: CHECKED, min_lead >= inf (0 event sites, 213 states)\n  GETL pc 14: waits within 4 ticks of the arm or its last timeout\n  GETL pc 35: waits within 217 ticks of the arm or its last timeout\n  GETL pc 44: waits within 4 ticks of the arm or its last timeout"
+    ],
+    "bundle_sha256": "3c3184529364b09199582efe1dae66954495f941daaf112b703d58bc8bbabc15"
+  }
+}
