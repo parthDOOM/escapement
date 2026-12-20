@@ -143,7 +143,7 @@ python fpga/tangprimer25k/i2c_witness_bundle.py --replay witness-bundle.json
 
 The co-simulation harness loads the same configuration and instruction words from the bundle. The open-drain peer is fresh for every case and chooses its input drive in response to RTL outputs. The checker compares the controller, peer and resolved-bus transitions, START and STOP, mailbox consumption and replies, sample retirement, IRQ and final fault and sample state with the saved ISS observations. It then runs the wire and timeout properties on the RTL observations. A mismatch in a recorded channel reports the first differing entry in that channel.
 
-All eight cases matched across 86,000 cycles per build with Icarus Verilog 13, using both the behavioural RTL and `CELLS=yes` with the pinned IHP clock-gate and latch models. The 4,999-tick hold completed and the 5,000-tick hold timed out in both. The four control images matched the ISS discrepancies and their ticks. The ISA checker reported no failures. These runs use the co-simulation core and SRAM harness with a cycle-level host mailbox interface. The routed-netlist and fresh connector replays are still open.
+All eight cases matched across 86,000 cycles per build with Icarus Verilog 13, using both the behavioural RTL and `CELLS=yes` with the pinned IHP clock-gate and latch models. The 4,999-tick hold completed and the 5,000-tick hold timed out in both. The four control images matched the ISS discrepancies and their ticks. The ISA checker reported no failures. These runs use the co-simulation core and SRAM harness with a cycle-level host mailbox interface.
 
 From `test/cosim`, give the bundle and output file as absolute paths. Add `CELLS=yes PDK_ROOT=<path>` to use the IHP cell models.
 
@@ -153,4 +153,20 @@ I2C_WITNESS_BUNDLE=/path/to/witness-bundle.json \
 I2C_WITNESS_RTL_OUT=/path/to/witness-rtl.json \
 make COCOTB_TEST_MODULES=test_i2c_witness WAVES=0 2>&1 | tee witness-rtl.log
 python -c 'from pathlib import Path; from isa_fail import failures; assert not failures(Path("witness-rtl.log").read_text())'
+```
+
+## Routed-netlist witness replay
+
+The pin harness uses the whole-chip routed netlist from the v3.4.1 release, SHA-256 `3901bdcd8a079659da48796885581e135e8e1055791e95496cbebcb2a0c1902b`. It loads and reads back all 149 used program words over SPI at a 50 MHz core clock. The peer reacts to the controller's I²C pin outputs. Starting at the first observed START, the checker compares the controller drives, peer drives, resolved bus transitions, wire events and IRQ pin tick with the ISS witness. It reads reply words and pending IRQ status over SPI. The SPI host's transfers set the command arrival and reply polling times. Sample retirement and other internal observations are checked by the separate RTL harness. [Master GDS run](https://github.com/parthDOOM/escapement/actions/runs/50516612350)
+
+Five pin projections matched in the zero-delay gate simulation. The 4,999-tick hold returned `0xA5`. Both the 5,000-tick and indefinite holds raised IRQ `0xEE` with an empty reply mailbox, and the controller released both pins at the expected deadline. The second SPI command queued before the first STOP, the next START followed 90 ticks later, and replies were `0x0A81` and `0x0336`. The deliberate bad recovery image raised the same IRQ and kept SDA driven at the release deadline, matching its failing witness. All five cases had zero proof tripwires. Fresh connector measurements remain open.
+
+From `test/`, use the verified netlist and the pinned IHP PDK.
+
+```sh
+CLK_NS=20 I2C_WITNESS_BUNDLE=/path/to/witness-bundle.json \
+I2C_WITNESS_PIN_NETLIST=/path/to/tt_um_escapement.v \
+I2C_WITNESS_PIN_OUT=/path/to/witness-netlist.json \
+make GATES=yes GL_NETLIST=/path/to/tt_um_escapement.v PDK_ROOT=/path/to/pdk \
+    COCOTB_TEST_MODULES=test_i2c_witness_pins WAVES=0
 ```
