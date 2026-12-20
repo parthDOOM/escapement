@@ -366,15 +366,15 @@ export default function App() {
             <div className="cols" style={{ marginTop: "3rem" }}>
               <div className="prose">
                 <h3>Workload power at 25 MHz</h3>
-                <p>The ungated v1.1 netlist used 93% of its UART workload power while stopped. Flip-flops and
-                  the clock tree kept switching, and both SRAMs still read every cycle. Clock gating and on-demand
+                <p>The ungated v1.1 trial used 8.61 mW sending UART and 7.99 mW stopped in a placement-based estimate.
+                  Flip-flops and the clock tree kept switching, and both SRAMs still read every cycle. The chart starts
+                  with the first routed release, which already had clock gating. Clock gating and on-demand
                   SRAM reads cut those costs. Version 3.2 extended the gating and reused held instructions for
                   waiting contexts. With the wiring estimated from placement, v3.1 used 4.42 mW sending UART and
                   3.36 mW stopped, compared with v3.2’s 1.85 and 1.27 mW.</p>
-                <p>With v3.4.1’s routed wiring, the estimates are 2.22 mW sending UART, 1.82 mW capturing with the
-                  logic analyser, and 1.42 mW stopped. OpenSTA uses switching activity from gate-level simulation
-                  at the typical corner. The totals use energy from counted SRAM read and write edges
-                  in place of OpenSTA’s macro subtotal.</p>
+                <p>Between v3.4 and v3.4.1, estimated power rose by 3.0% for UART transmit, 3.3% for logic-analyser
+                  capture, and 3.4% while stopped. OpenSTA uses switching activity from gate-level simulation and
+                  parasitics extracted from the routes. The totals count SRAM energy on read and write edges.</p>
               </div>
               <Power />
             </div>

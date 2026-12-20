@@ -38,6 +38,14 @@ The layout has 6% more standard cells than v3.4's. These workload estimates use 
 routed artifacts. The [clean CI harden](https://github.com/parthDOOM/escapement/actions/runs/50041804713)
 reproduced the layout geometry and byte-identical netlist.
 
+For the site's historical comparison, the first routed v1.1 release was replayed at
+25 MHz at the typical corner with the same three 8,000-cycle workloads. OpenSTA used
+the release's extracted routing, and SRAM energy was counted on clock edges.
+The v1.1 results are **3.25 mW** sending UART, **2.86 mW** capturing and **2.33 mW**
+stopped. The [v1.1 release harden](https://github.com/parthDOOM/escapement/actions/runs/39000196247)
+uses its original IHP PDK revision. The earlier ungated trial in Section 1 had
+placement-estimated wiring.
+
 The measurements in sections 1 to 3 were taken on versions 1.1 to 1.6, on the 6 × 4
 layouts, as each change was made. The v3.4 design at 8 × 4 was measured
 on its signed-off layout (`scripts/power-workload.sh RUN final`: the final netlist and

@@ -6,7 +6,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { css, DPR, useJson, useWheelGuard, webgl, ZOOM_KEY } from "../lib/util";
 
 type Poly = { o: [number, number][]; h: [number, number][][] };
-type Slice = { size_um: [number, number]; layers: { key: string; z: number; t: number; polys: Poly[] }[];
+type Slice = { version?: string; size_um: [number, number]; layers: { key: string; z: number; t: number; polys: Poly[] }[];
   cells: { cell: string; box: [number, number, number, number] }[] };
 
 const CELLS: [string, string][] = [["dfrbp", "D flip-flop with reset"], ["dfrbpq", "D flip-flop with reset"], ["dlhq", "latch"],
@@ -156,7 +156,7 @@ export default function Slice3D() {
           </div>
         </div>
       </div>
-      {S && <figcaption>A {S.size_um[0]} × {S.size_um[1]} µm window from the v3.4 GDS.</figcaption>}
+      {S && <figcaption>A {S.size_um[0]} × {S.size_um[1]} µm window from the {S.version ? `${S.version} ` : ""}GDS.</figcaption>}
     </figure>
   );
 }

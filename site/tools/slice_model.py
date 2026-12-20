@@ -1,6 +1,6 @@
 """A small window of the routed chip as layered polygons, for the 3D close-up.
 
-    python site/tools/slice_model.py GDS OUT.json [--box X0,Y0,X1,Y1]
+    python site/tools/slice_model.py GDS OUT.json [--box X0,Y0,X1,Y1] [--version TAG]
 
 Every drawing layer from active to TopMetal1, vias included, is flattened, clipped to the
 window and merged. Standard-cell outlines and names come along for labels. Coordinates
@@ -8,7 +8,9 @@ are in um relative to the window's lower-left corner; z and thickness are from t
 technology LEF (front end drawn at z = 0).
 """
 import argparse
+import hashlib
 import json
+from pathlib import Path
 
 import klayout.db as db
 
@@ -41,6 +43,7 @@ def main():
     ap.add_argument("gds")
     ap.add_argument("out")
     ap.add_argument("--box", default="600,330,640,354")
+    ap.add_argument("--version", help="release tag of the source layout")
     a = ap.parse_args()
     x0, y0, x1, y1 = [float(t) for t in a.box.split(",")]
     ly = db.Layout()
@@ -70,11 +73,13 @@ def main():
             continue
         cells.append({"cell": name, "box": [round(cb.left - x0, 3), round(cb.bottom - y0, 3),
                                              round(cb.right - x0, 3), round(cb.top - y0, 3)]})
-    out = {"box_um": [x0, y0, x1, y1], "size_um": [round(x1 - x0, 3), round(y1 - y0, 3)],
+    out = {"gds_sha256": hashlib.sha256(Path(a.gds).read_bytes()).hexdigest(),
+           "box_um": [x0, y0, x1, y1], "size_um": [round(x1 - x0, 3), round(y1 - y0, 3)],
            "layers": layers, "cells": cells}
+    if a.version:
+        out["version"] = a.version
     text = json.dumps(out, separators=(",", ":"))
-    with open(a.out, "w") as f:
-        f.write(text)
+    Path(a.out).write_text(text + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

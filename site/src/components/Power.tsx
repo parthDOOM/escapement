@@ -1,30 +1,38 @@
 import { useEffect, useRef, useState } from "react";
 import { css, fit, useResize, useThemeTick } from "../lib/util";
 
-// docs/15-POWER.md: the first v1.1 netlist and version 3.2, both after clock-tree synthesis with the
-// wiring estimated from placement, the way every version was measured (at 25 MHz)
-const ROWS: [string, number, number][] = [["Sending UART", 8.61, 1.85], ["Logic analyser", 8.45, 1.54], ["Stopped", 7.99, 1.27]];
-const MAX = 9;
+// 25 MHz workload estimates from the three routed releases in docs/15-POWER.md.
+const SERIES = [
+  { version: "v1.1", color: "before", decimals: 2 },
+  { version: "v3.4", color: "previous", decimals: 3 },
+  { version: "v3.4.1", color: "after", decimals: 3 },
+];
+const ROWS: [string, number, number, number][] = [
+  ["Sending UART", 3.25, 2.154, 2.219],
+  ["Logic analyser", 2.86, 1.765, 1.824],
+  ["Stopped", 2.33, 1.375, 1.422],
+];
+const MAX = 3.5;
 
 export function Power() {
   return (
     <figure className="panel">
       <dl className="bars">
-        {ROWS.map(([n, a, b]) => (
+        {ROWS.map(([n, ...values]) => (
           <div key={n} className="bar-pair">
             <dt>{n}</dt>
-            {[a, b].map((v, i) => (
-              <dd className="row" key={i}>
-                <span>{i ? "v3.2" : "v1.1"}</span>
-                <div className="track" aria-hidden="true"><div className={"fill " + (i ? "after" : "before")} style={{ width: (v / MAX * 100).toFixed(1) + "%" }} /></div>
-                <span className="val">{v.toFixed(2)} mW</span>
+            {SERIES.map(({ version, color, decimals }, i) => (
+              <dd className="row" key={version}>
+                <span>{version}</span>
+                <div className="track" aria-hidden="true"><div className={`fill ${color}`} style={{ width: `${values[i] / MAX * 100}%` }} /></div>
+                <span className="val">{values[i].toFixed(decimals)} mW</span>
               </dd>
             ))}
           </div>
         ))}
       </dl>
-      <figcaption>25 MHz at the typical corner, after clock-tree synthesis with wiring estimated from placement.
-        The v1.1 baseline predates clock gating.</figcaption>
+      <figcaption>25 MHz at the typical corner. All three released builds use extracted routing and SRAM energy
+        counted per access.</figcaption>
     </figure>
   );
 }

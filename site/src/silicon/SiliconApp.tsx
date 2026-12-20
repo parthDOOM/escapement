@@ -18,8 +18,7 @@ class Guard extends Component<{ children: React.ReactNode }, { err: string | nul
   }
 }
 
-// The layout in depth, moved here from the chip's page: the transistor close-up and the twelve
-// adopted layouts from v1.0 to v3.4.1 (Power.tsx, VERSIONS). The chip's page keeps the die, its sign-off numbers and power.
+// The transistor close-up and layout history. The chip's page carries the full die and power chart.
 export default function SiliconApp() {
   return (
     <>
@@ -27,10 +26,10 @@ export default function SiliconApp() {
       <main id="top">
         <section className="hero page-hero">
           <div className="wrap">
-            <p className="eyebrow">Physical design · v3.4 · IHP SG13CMOS5L 130 nm · 8×4 tiles</p>
+            <p className="eyebrow">Physical design · v3.4.1 · IHP SG13CMOS5L 130 nm · 8×4 tiles</p>
             <h1>The <em>layout</em></h1>
-            <p className="lede">The v3.4 die down to its transistors, and the layout history through v3.4.1.
-              See the v3.4.1 layout results on <a href={asset("#silicon")}>the chip’s page</a>.</p>
+            <p className="lede">The v3.4.1 die down to its transistors, and the layouts that led to it.
+              See the full die and sign-off figures on <a href={asset("#silicon")}>the chip’s page</a>.</p>
           </div>
         </section>
         <Ruler n={31} />
@@ -42,15 +41,16 @@ export default function SiliconApp() {
               </Suspense></Guard>
               <div className="prose">
                 <h3>Down to the transistors</h3>
-                <p>In the v3.4 layout, red polysilicon gates cross green active regions to form transistors.
+                <p>Red polysilicon gates cross green active regions to form transistors.
                   Contacts and vias connect the devices to four signal layers, Metal1 through Metal4.
                   Each standard-cell row is 3.78 µm tall.</p>
                 <h3>From the GDS back to the RTL</h3>
-                <p>In KLayout, we identified cells by shape and rebuilt the wiring from the v3.4 GDS. All{" "}
-                  <strong>137,997 placed cells</strong> and <strong>39,339 nets</strong> matched the sign-off netlist.
-                  We then proved the extracted netlist sequentially equivalent to the RTL. The comparison caught a
-                  deleted via and an added Metal2 short in separate controls.{" "}
-                  <a href={`${REPO}/blob/f264186d34f885d8521d6eec975a5469fbbe283c/docs/04-VERIFICATION.md#the-netlist-read-back-from-the-gds`}>
+                <p>In KLayout, we identified cells by shape and rebuilt the wiring from the v3.4.1 release GDS.
+                  The comparison paired <strong>132,497 placed cells</strong> and matched{" "}
+                  <strong>41,748 nets</strong> with the sign-off netlist. The extracted netlist was proved
+                  sequentially equivalent to the RTL across 337 output bits. A deleted via, a signal short and a short
+                  to power each failed the comparison.{" "}
+                  <a href={`${REPO}/actions/runs/50516612350`}>
                     Read the extraction and proof results
                   </a>.</p>
               </div>
@@ -62,12 +62,12 @@ export default function SiliconApp() {
                   global-route overflow from 5,276 to 76 on the six-by-four layouts. On the eight-by-four layout,
                   placing both SRAMs along the east edge leaves a continuous region for the logic and its horizontal routes.</p>
                 <p>Moving deadline checks, instruction decode, operand reads and pin-write decisions earlier shortened
-                  the path to commit. Version 3.4 is signed off at 20 ns (50 MHz).</p>
+                  the path to commit. Version 3.4.1 passed sign-off at 20 ns (50 MHz) at all three corners.</p>
               </div>
               <div className="prose">
                 <h3>Area and power</h3>
                 <p>In v1.4, replacing most register flip-flops with latches that were 44% smaller made room for the
-                  line unit. The v3.4 layout has 5,621 storage cells, including 128 clock-gate latches. A gated register
+                  line unit. The v3.4.1 layout has 5,625 sequential cells and 128 clock gates. A gated register
                   bank receives the clock only when written.</p>
                 <p>A waiting context reissues its held instruction and saves a program-store read. The SRAMs are
                   selected only for an access.</p>
