@@ -116,3 +116,25 @@ Four two-command ISS witnesses queue the second command while the first is still
 ```sh
 python fpga/tangprimer25k/i2c_transaction_data.py --out transaction-data.json
 ```
+
+## Portable witness bundle
+
+The witness bundle records the exact assembled controller image, including its context and pin configuration, and hashes that complete image. It includes the 50 MHz timebase, reset and start convention, host enqueue ticks, commands and per-clock peer holds. Replay uses the bundled image and stimulus to run the ISS again. The open-drain peer reacts to the controller's SCL drive. The recorded wire levels are observations of their interaction.
+
+Digital traces record each change in controller drive, peer drive or resolved level, plus the recognized wire events, mailbox results, sample retirement ticks and IRQ. The checker compares a fresh run with both the protocol property and the saved trace. On the second address bit, a hold of 4,999 ticks after controller release completes the transfer. A hold of 5,000 ticks raises IRQ `0xEE` at tick 5,580. The indefinitely held case reaches the same IRQ and both controller drives are released by tick 5,598. The peer can still hold the resolved SCL low. The bundle also carries a two-command witness with mixed ACK/NACK bits and independent stretches.
+
+Four controls modify copies of the controller image. The bundle records the first observed discrepancy and its core tick for each.
+
+| Control | First discrepancy | Core tick |
+| --- | --- | ---: |
+| Read sample one tick too early | First SAMPLE retires at 10,730 instead of 10,731 | 10,730 |
+| Omit repeated START | A clock edge appears where the transcript requires repeated START | 9,428 |
+| Drive ACK after the last read bit | SDA is low in the controller NACK slot | 11,900 |
+| Timeout leaves SDA driven | SDA is still driven at the controller release bound | 5,598 |
+
+The four archived analyser captures carry their original hashes, sample rates, channel mapping and one-sample uncertainty. Their transition lists can reconstruct the sampled SCL and SDA arrays for the existing wire judge. Both participants' drive state and exact host event times are unknown for these captures. The archived timeout has telemetry only and has no corresponding sampled trace in the bundle. The digital witnesses have run on the ISS. Their RTL, routed-netlist and fresh connector replays remain separate verification steps.
+
+```sh
+python fpga/tangprimer25k/i2c_witness_bundle.py --export witness-bundle.json
+python fpga/tangprimer25k/i2c_witness_bundle.py --replay witness-bundle.json
+```

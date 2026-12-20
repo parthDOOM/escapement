@@ -10,6 +10,7 @@ import probe_bundles
 from escasm import assemble
 from esciss import Machine
 from esciss.decode import Decoded, decode
+from esciss.machine import SAMPLE
 from escprobe import controller, emulate
 from i2c_bit_timing import SYNC_TICKS, TIMEOUT
 from i2c_transaction_bound import schedule
@@ -192,82 +193,113 @@ def check_controls(image, scl, sda, command):
     return evidence
 
 
-def run_wire(image, scl, sda, transactions, arrival, holds):
-    """Drive a scripted open-drain peer from observed controller SCL transitions."""
+def wire_contract(transactions):
+    """Build independent clock phases and the expected wire transcript."""
     plan, transcript = [], []
     for command, nacks, received in transactions:
-        transcript.append(("start",))
+        transcript.append(["start"])
         for role, bit in phases(command, nacks, received):
             plan.append((role, bit))
-            transcript.append(("rise", bit))
+            transcript.append(["rise", bit])
             if role in {"repeated START", "STOP"}:
-                transcript.append((role,))
+                transcript.append([role])
+    return plan, transcript
+
+
+def observe_wire(image, scl, sda, transactions, queued_at, holds):
+    """Drive a scripted open-drain peer from observed controller SCL transitions."""
+    plan, _ = wire_contract(transactions)
     require(len(holds) == len(plan), "missing peer clock holds")
-    actual, stops, starts, consumed, replies = [], [], [], [], []
+    require(len(queued_at) == len(transactions) and sorted(set(queued_at)) == list(queued_at),
+            "commands need distinct host enqueue cycles")
+    actual, stops, starts, consumed, replies, trace, sample_ticks = [], [], [], [], [], [], []
     ctrl_low = False
     bus = scl | sda
     index = -1
     fall = controller_release = None
+    irq = None
 
     def wire(tick, out, oe):
         nonlocal index, ctrl_low, bus, fall, controller_release
         if tick < 0:
             return scl | sda
-        low_now = bool(oe & ~out & scl)
+        pair = scl | sda
+        controller_low = oe & ~out & pair
+        peer_low = 0
+        require(not oe & out & pair, "open-drain controller is driving high")
+        low_now = bool(controller_low & scl)
         if low_now and not ctrl_low:
             index += 1
-            require(index < len(plan), "unexpected extra clock phase")
             fall, controller_release = tick, None
         if ctrl_low and not low_now:
             controller_release = tick
         ctrl_low = low_now
-        level = (scl | sda) & ~(oe & ~out)
-        if index >= 0:
+        if 0 <= index < len(plan):
             hold = holds[index]
-            if controller_release is not None and tick < controller_release + hold:
-                level &= ~scl
+            if hold is None or (hold and (controller_release is None or tick < controller_release + hold)):
+                peer_low |= scl
             role, bit = plan[index]
             if role in {"target ACK", "read data bit"} and not bit:
                 # For stretched phases present the bit at the last low tick.
-                ready = tick > fall if not hold else (
-                    controller_release is not None and tick >= controller_release + hold - 1)
+                ready = tick > fall if hold == 0 else (
+                    hold is not None and controller_release is not None and tick >= controller_release + hold - 1)
                 if ready:
-                    level &= ~sda
+                    peer_low |= sda
+        level = pair & ~(controller_low | peer_low)
+        pins = [controller_low, peer_low, level]
+        if not trace or trace[-1][1:] != pins:
+            trace.append([tick, *pins])
         if level & scl and not bus & scl:
-            actual.append(("rise", int(bool(level & sda))))
+            actual.append([tick, "rise", int(bool(level & sda))])
         if level & bus & scl and (level ^ bus) & sda:
             if level & sda:
-                actual.append(("STOP",))
+                actual.append([tick, "STOP"])
                 stops.append(tick)
             else:
-                actual.append(("start" if len(starts) == len(stops) * 2 else "repeated START",))
+                actual.append([tick, "start" if len(starts) == len(stops) * 2 else "repeated START"])
                 starts.append(tick)
         bus = level
-        return bus
+        return level | (0xFF & ~pair)
 
-    machine = Machine(image, board=wire)
-    machine.run(200 + arrival, stop_when_idle=False)
-    machine.host_rx_push(0, transactions[0][0])
-    machine.run(1, stop_when_idle=False)
-    machine.host_rx_push(0, transactions[1][0])
+    host = {tick: command for tick, (command, _, _) in zip(queued_at, transactions)}
+    machine = Machine(image, board=wire, record=False)
     loop = image.symbols["i2c_ctrl.loop"]
-    for _ in range(17_000 + sum(holds)):
-        previous = len(machine.commits)
+    for _ in range(queued_at[-1] + 17_000 + sum(hold or 0 for hold in holds)):
+        if machine.now in host:
+            machine.host_rx_push(0, host[machine.now])
+        ctx = machine.ctx[0]
+        pc = ctx.pc
+        if ctx.fifo and ctx.fifo[0].kind == SAMPLE and ctx.fifo[0].deadline == machine.now:
+            sample_ticks.append(machine.now)
         machine.run(1, stop_when_idle=False)
-        if len(machine.commits) != previous:
-            inst = machine.commits[-1]
-            if inst["pc"] == loop and inst["outcome"] == "C":
-                consumed.append(machine.now)
+        if pc == loop and machine.ctx[0].pc == loop + 1:
+            consumed.append(machine.now)
+        if irq is None and machine.ctx[0].irq_pending:
+            irq = [machine.now, machine.ctx[0].irq_code]
         if machine.ctx[0].tx:
-            replies.append((machine.now, machine.host_tx_pop(0)))
-        if len(stops) == len(transactions) and len(replies) == len(transactions):
+            replies.append([machine.now, machine.host_tx_pop(0)])
+        if irq is not None and machine.now >= irq[0] + 32:
             break
-    require(actual == transcript, "pin-level START, clock data or STOP differs from the contract")
-    require(not machine.ff.valid and not machine.ctx[0].irq_pending and machine.ctx[0].ish == 0,
+        if len(stops) == len(transactions) and len(replies) == len(transactions) and machine.now >= stops[-1] + 2:
+            break
+    return {"consumed": consumed, "starts": starts, "stops": stops, "replies": replies,
+            "irq": irq, "fault": bool(machine.ff.valid), "sample_shift": machine.ctx[0].ish, "sample_retire_ticks": sample_ticks,
+            "wire_events": actual, "line_transitions": trace, "end_tick_exclusive": machine.now}
+
+
+def run_wire(image, scl, sda, transactions, arrival, holds):
+    queued_at = [200 + arrival, 201 + arrival]
+    observation = observe_wire(image, scl, sda, transactions, queued_at, holds)
+    _, transcript = wire_contract(transactions)
+    require([edge[1:] for edge in observation["wire_events"]] == transcript,
+            "pin-level START, clock data or STOP differs from the contract")
+    require(not observation["fault"] and observation["irq"] is None and observation["sample_shift"] == 0,
             "unexpected fault, IRQ or uncleared samples")
+    consumed, stops = observation["consumed"], observation["stops"]
+    starts, replies = observation["starts"], observation["replies"]
     require(len(consumed) == len(replies) == len(transactions), "command or reply count mismatch")
     for i, (command, nacks, received) in enumerate(transactions):
-        require(replies[i] == (stops[i] - 6, expected_reply(command, nacks, received)), "wrong mailbox reply")
+        require(replies[i] == [stops[i] - 6, expected_reply(command, nacks, received)], "wrong mailbox reply")
     require(consumed[1] == stops[0] + 2 and starts[2] - stops[0] >= 80,
             "second command starts too early or missed its first eligible POP")
     return {"arrival_offset": arrival, "consumed": consumed, "starts": starts,
