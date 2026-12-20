@@ -92,17 +92,15 @@ def replay_captures(evidence, profile, observations):
     return report, control
 
 
-def simulate(bundle, window, profile, case):
-    """Run the assembled pair with ideal open-drain wiring. Record transitions instead of every commit."""
-    image = assemble(controller.limit_source(window, **bundle["target"]), base_dir=controller.FIRMWARE)
+def simulate_pair(image, profile, command):
+    """Run a controller and peer on the two ideal open-drain jumpers."""
     pins = profile["controller_pins"]
-    controller_mask = sum(1 << pin for pin in pins.values())
     pairs = [1 << pins[line] | 1 << profile["target_pins"][line] for line in pins]
     transitions = []
 
     def wires(tick, out, oe):
         drives = oe & 0xFF
-        require(not out & drives, f"{case}: active high drive on the open-drain fixture at tick {tick}")
+        require(not out & drives, f"active high drive on the open-drain fixture at tick {tick}")
         resolved = 0xFF ^ sum(pair for pair in pairs if pair & drives)
         levels = (resolved, drives)
         if not transitions or transitions[-1][1:] != levels:
@@ -111,7 +109,7 @@ def simulate(bundle, window, profile, case):
 
     machine = Machine(image, board=wires, record=False)
     machine.run(START_TICK, stop_when_idle=False)
-    machine.host_rx_push(0, bundle["command"])
+    machine.host_rx_push(0, command)
     target = []
     reply = irq = None
     terminal_tick = None
@@ -120,7 +118,7 @@ def simulate(bundle, window, profile, case):
         if (word := machine.host_tx_pop(1)) is not None:
             target.append(word)
         if (word := machine.host_tx_pop(0)) is not None:
-            require(reply is None, f"{case}: duplicate reply")
+            require(reply is None, "duplicate controller reply")
             reply = word
         ctx = machine.ctx[0]
         if ctx.irq_pending:
@@ -129,17 +127,27 @@ def simulate(bundle, window, profile, case):
             terminal_tick = machine.now
         if terminal_tick is not None and machine.now >= terminal_tick + 200:
             break
-    require(terminal_tick is not None, f"{case}: no terminal observation within {MAX_TICKS} ticks")
-    outcome = {"reply": reply, "target": target, "irq": irq or 0}
+    require(terminal_tick is not None, f"no terminal observation within {MAX_TICKS} ticks")
+    return machine, {"outcome": {"reply": reply, "target": target, "irq": irq or 0},
+                     "command_queued_at_tick": START_TICK, "terminal_observed_at_tick": terminal_tick,
+                     "transitions_tick_resolved_uio_drive_enable": transitions}
+
+
+def simulate(bundle, window, profile, case):
+    """Check the historical pair image and its offline digital trace."""
+    image = assemble(controller.limit_source(window, **bundle["target"]), base_dir=controller.FIRMWARE)
+    machine, result = simulate_pair(image, profile, bundle["command"])
+    pins = profile["controller_pins"]
+    controller_mask = sum(1 << pin for pin in pins.values())
+    transitions = result["transitions_tick_resolved_uio_drive_enable"]
+    outcome = result["outcome"]
     require(outcome == profile["cases"][case], f"{case}: ISS outcome {outcome}")
     require(not machine.ff.valid, f"{case}: unexpected ISS hardware fault")
     for ctx, status, lead in bundle["cert"]:
         require(status == "CHECKED" and lead <= machine.ctx[ctx].min_lead < 0xFFFF,
                 f"{case}: context {ctx} did not reproduce its certificate bound")
     require(not transitions[-1][2] & controller_mask, f"{case}: controller still driving after completion")
-    result = {"outcome": outcome, "command_queued_at_tick": START_TICK, "terminal_observed_at_tick": terminal_tick,
-              "transitions_tick_resolved_uio_drive_enable": transitions}
-    if reply is not None:
+    if outcome["reply"] is not None:
         cap = {"rate": profile["controller_timing"]["CLK_KHZ"] * 1000}
         spans = zip(transitions, [entry[0] for entry in transitions[1:]] + [machine.now])
         levels = [value for (start, value, _), end in spans for _ in range(end - start)]
@@ -147,7 +155,7 @@ def simulate(bundle, window, profile, case):
             cap[line] = [(value >> pin) & 1 for value in levels]
         expected = [row for frame in profile["wire_frames"] for row in frame["bytes_and_ack_bits"]]
         result["digital_wire"] = check_capture(cap, expected)
-    print(f"{case}: ISS PASS, terminal observation at tick {terminal_tick}")
+    print(f"{case}: ISS PASS, terminal observation at tick {result['terminal_observed_at_tick']}")
     return result
 
 

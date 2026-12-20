@@ -170,3 +170,26 @@ I2C_WITNESS_PIN_OUT=/path/to/witness-netlist.json \
 make GATES=yes GL_NETLIST=/path/to/tt_um_escapement.v PDK_ROOT=/path/to/pdk \
     COCOTB_TEST_MODULES=test_i2c_witness_pins WAVES=0
 ```
+
+## Connector replay fixture
+
+The bench-only target can hold SCL on the second address clock, the position used in the digital boundary witnesses. The six paired images preserve every controller instruction and its execution configuration. Both contexts have CHECKED two-tick lead certificates. The ISS calibration distinguishes when the controller releases SCL from when the target releases it. Later clocks use the target's unstretched path. The original December 13 bundles are byte-identical with the new option disabled.
+
+| Trial | Ideal added SCL hold (ticks) | ISS verdict | Required connector outcome |
+| --- | ---: | --- | --- |
+| Unstretched reference | 0 | Complete | Complete |
+| Lower guard | 4,920 | Complete | Complete |
+| Envelope edge | 4,997 | Complete | Record the observed outcome |
+| Last digital match | 4,999 | Complete | Record the observed outcome |
+| First digital timeout | 5,000 | Timeout | Record the observed outcome |
+| Upper guard | 5,080 | Timeout | Timeout |
+
+Build the fixtures from the portable bundle, then run the capture once the host Pico, Tang Primer and analyser are connected. The wiring uses the existing OLED pull-ups and the straight J6 bridges at column 4 for SCL (`uio[2]` to `uio[6]`) and column 3 for SDA (`uio[3]` to `uio[7]`). Use analyser GP2 on SDA and GP3 on SCL with a common ground. Load the release FPGA bitstream matching the [18 December build manifest](../results/2026-12-18-v341-regression/chip.MANIFEST) and use the repository's `probebench` on the host Pico. The runner checks the wiring and verifies the staged bundles by hash.
+
+```sh
+python fpga/tangprimer25k/i2c_connector_replay.py prepare witness-bundle.json connector-plan
+python fpga/tangprimer25k/i2c_connector_replay.py capture connector-plan/connector-plan.json captures --host COMx --la COMy --tc /path/to/TerminalCapture.exe
+python fpga/tangprimer25k/i2c_connector_replay.py judge connector-plan/connector-plan.json captures
+```
+
+At 100 MS/s the judge records the second SCL low width with ±10 ns sampling uncertainty. The difference from the unstretched capture carries ±20 ns. Two resolved signals show connector low time and the transfer's wire outcome. They leave the separate controller and target release ticks unknown. The three cases near the boundary therefore record their observed verdicts, while the two guard settings establish the wider bracket. The connector runner and judge have been exercised offline with ISS-generated samples. Fresh connector measurements are pending.
