@@ -32,8 +32,8 @@ Three units do work that firmware cannot do per bit:
   recovery, Manchester cells) for one context. With it the chip is a low-speed USB
   keyboard (at 24 MHz), receives and sends CAN frames, drives WS2812 strings, sends and
   receives 10BASE-T Ethernet frames (at 40 or 50 MHz) and listens to an SPI bus. Version
-  3.4.1 adds a four-tick receive for full-speed USB at 48 MHz, so far checked in
-  simulation only.
+  3.4.1 adds a four-tick receive for full-speed USB at 48 MHz, checked in simulation and
+  on the FPGA bench, where it enumerated on a Windows laptop as a keyboard.
 - A **bus timing monitor** checks up to four interval rules between pin edges (for example
   an I2C setup or hold time) at every tick, counts the violations and records the first.
 - A **capture unit** streams timestamped pin changes into the tape.

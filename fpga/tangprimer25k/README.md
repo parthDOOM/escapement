@@ -848,11 +848,35 @@ on a real Linux kernel are in [19-LINE-UNIT](../../docs/19-LINE-UNIT.md#on-a-rea
 
 This is USB 1.1 at low speed, which is what keyboards, mice and most simple devices use. Full
 speed (12 Mb/s) needs 4 ticks a bit at 48 MHz. Version 3.4.1 adds the line unit's four-tick
-receive for it, so far checked in directed RTL co-simulation only
-([line unit](../../docs/19-LINE-UNIT.md)): on this bench the 3.4.1 build has run at 48 MHz
-for its host link and memories, and a full-speed keyboard, a real host's enumeration and
-connector measurements have not been tried. VID:PID 1209:0001 is the pid.codes test ID, for
-test environments only.
+receive for it ([line unit](../../docs/19-LINE-UNIT.md)), and the full-speed run below
+enumerated on Windows. VID:PID 1209:0001 is the pid.codes test ID, for test environments only.
+
+### Full speed, 2026-12-20
+
+On the v3.4.1 release build (`ce3139c`), Windows enumerated the chip as a full-speed HID
+keyboard, listing `HID\VID_1209&PID_0001` as an OK HID Keyboard Device, and received an X
+press and release from it. The firmware is a set of probes written for this bench, built up
+from a single SETUP/ACK through descriptors and address assignment to key reports. Each image
+was CHECKED and passed the USB host model of `sw/escmodels/usb.py` before it ran. The final
+probe passed six consecutive runs. The [run log](../results/2026-12-20-usb-full-speed/RUNLOG.md)
+has every step, the probe sources and the raw results.
+
+The circuit is the low-speed one with the pull-up moved, since a full-speed device announces
+itself on D+:
+
+| From | Through | To |
+| --- | --- | --- |
+| USB D+ (green) | 27 Ω | J6 top row, col 6 (uio[0]) |
+| USB D− (white or grey) | 27 Ω | J6 top row, col 5 (uio[1]) |
+| USB D+, on the cable side of its 27 Ω | 1.5 kΩ | the Pico W's GP9 (the Dock end of wire 22) |
+| USB GND (black) | | the Pico W's pin 38 (GND) |
+| USB VBUS (red) | | nothing: taped off |
+
+The Pico sets its system clock to 144 MHz and divides by 3 for the chip's 48 MHz. For the
+report runs, wires 24 (GP19) and 23 (GP18) went to D+ and D− on the cable side of the
+resistors, with J6 col 4 left empty. A passive PIO sampler on those two pins recorded the
+host's tokens independently of the chip. The run did not measure analogue edge rates,
+voltage levels or turnaround at the connector, and the probes are not yet a library keyboard.
 
     .\bench.ps1 load chip
     .\bench.ps1 deploy

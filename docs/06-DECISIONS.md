@@ -1041,8 +1041,11 @@ returns to K each get no reply. A SETUP/ACK exchange, with DATA0 at the 8-tick m
 acknowledges 21 ticks after EOP, or 22 when only three SE0 ticks are sampled; a wrong PID and
 a bad CRC16 get none. The line unit lockstep has a
 full-speed profile, and six teeth make the line unit proof fail if the filter, the period, the
-idle count, the history's start, the SE0 end or the J check is broken (04-VERIFICATION). Still
-to do: full-speed HID firmware, enumeration by a real host and measurements at the connector.
+idle count, the history's start, the SE0 end or the J check is broken (04-VERIFICATION). On
+20 December the FPGA build at `ce3139c` enumerated on Windows as a full-speed HID keyboard
+and delivered key reports, with CHECKED firmware written for that bench
+([the run](../fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)). Still to do: a full-speed
+keyboard in the firmware library and measurements at the connector.
 
 **D-83 A context stop wins over its CONFIG's fault (3.4.1).** A line unit CONFIG completes
 nine or seventeen ticks after its LINE commits, and if the configuration is invalid its owner

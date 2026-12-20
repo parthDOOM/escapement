@@ -22,9 +22,12 @@ hash sealed the draw before implementation, and all eight fit on the tagged v3.1
 within their stated limits. [Held-out results](heldout/RESULTS.md)
 
 **v3.4.1 adds four-tick receive for USB full-speed packets at 12 Mb/s with a 48 MHz core clock.**
-Directed RTL co-simulation passed a preloaded IN reply and a SETUP/ACK exchange. Full-speed HID
-firmware, real-host enumeration and connector measurements are still pending.
-[Line-unit configuration](docs/19-LINE-UNIT.md)
+Directed RTL co-simulation passed a preloaded IN reply and a SETUP/ACK exchange. On 20 December
+the v3.4.1 FPGA build enumerated on a Windows laptop at full speed as a HID keyboard, and its key
+reports arrived in six consecutive runs. The bench firmware for those runs was written for the
+bench, and every image was CHECKED. A full-speed keyboard in the firmware library and
+measurements at the connector are still to do.
+[Line-unit configuration](docs/19-LINE-UNIT.md) · [Full-speed bench](fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)
 
 ```mermaid
 flowchart LR
@@ -76,7 +79,7 @@ from the local pinned-flow harden.
 | [Proofs](docs/04-VERIFICATION.md) | 151 formal proof, cover and bounded-check tasks passed, including the unbounded deadline property and the checks of all 55 instructions against the specification. All 194 planted controls produced the expected proof failures. CI proved both the routed and GDS-extracted netlists equivalent to the RTL. [Formal CI](https://github.com/parthDOOM/escapement/actions/runs/50208602959) · [Release netlists](https://github.com/parthDOOM/escapement/actions/runs/50041804713) |
 | Tests | 2,737 software tests passed, 7 skipped. CI passed 12/12 chip RTL tests, 91/91 timing certificates and 108/108 lockstep cases in each of two builds. The local gate-level runs passed 12/12 with SDF at each corner and 9/9 through the pins. [Test CI](https://github.com/parthDOOM/escapement/actions/runs/50208602692) |
 | Mutation | Of 1,028 RTL mutants, 935 were caught, 34 proved equivalent and 59 excluded with written reasons. Of 837 firmware timing mutants, 187 were refuted, 34 remained unproved and 616 were certified. None of the certified mutants faulted in the checks. Protocol tests rejected 162 of the 311 certified mutants they exercised. [RTL CI](https://github.com/parthDOOM/escapement/actions/runs/50208602752) · [Firmware CI](https://github.com/parthDOOM/escapement/actions/runs/50041804717) |
-| FPGA bench | On 18 December, all 91 library programs at `ce3139c` matched the model and met their certified leads at 25 MHz. Both refusal controls passed. The 13 December run also passed a 48 MHz host link and SRAM smoke test and measured-I²C late data, stretching and timeout cases. [Release bench](fpga/results/2026-12-18-v341-regression/RUNLOG.md) · [Earlier bench](fpga/results/2026-12-13-v341-regression/RUNLOG.md) |
+| FPGA bench | On 18 December, all 91 library programs at `ce3139c` matched the model and met their certified leads at 25 MHz. Both refusal controls passed. The 13 December run also passed a 48 MHz host link and SRAM smoke test and measured-I²C late data, stretching and timeout cases. On 20 December the same build enumerated on Windows as a full-speed (12 Mb/s) HID keyboard and delivered key reports. [Release bench](fpga/results/2026-12-18-v341-regression/RUNLOG.md) · [Earlier bench](fpga/results/2026-12-13-v341-regression/RUNLOG.md) · [Full-speed USB](fpga/results/2026-12-20-usb-full-speed/RUNLOG.md) |
 | [Power](docs/15-POWER.md) | Gate-level activity on the local routed layout at 25 MHz and the typical corner, with SRAM energy counted edge by edge: **2.22 mW** sending UART and **1.42 mW** stopped. |
 
 ## Quick start

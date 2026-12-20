@@ -284,8 +284,10 @@ lowering the bound for all. The first try read one pin and failed in simulation 
 jitter limit, where the two pins' thresholds cross at different moments and the line shows
 SE0 or SE1 for a tick; the receiver now reads both pins a tick late and passes over such a
 crossover (D-84). Two directed co-simulations of the whole chip answer an IN token and
-complete a SETUP/ACK exchange within USB's turnaround limit. Full-speed HID firmware, a real
-host's enumeration and measurements at the connector are still to do. A review of the
+complete a SETUP/ACK exchange within USB's turnaround limit. On the FPGA bench, firmware
+written for the run took the release build through a real Windows enumeration as a
+full-speed keyboard, and its key presses arrived. Measurements at the connector are still to
+do. A review of the
 version found two corner cases of the line unit that no program reaches, a context stop on
 the edge where its configuration completed invalid, and a transmit abort past bit 511, and
 both were fixed in it (D-83, D-85).
