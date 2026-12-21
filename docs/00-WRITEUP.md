@@ -434,13 +434,13 @@ Power follows one rule: pay only for work. A register that is not being written 
 see the clock, most of the large banks are latches, 44% smaller in area than flip-flops,
 each memory is selected only in the cycles that read it, and a context waiting on a `WAIT`
 reissues its held instruction instead of reading the program store again. The first
-netlist spent 93% of its busy power doing nothing. In gate-level simulation of its signed-off
-layout, with the wiring extracted from its routes, version 3.4 uses 2.15 mW sending a UART
-and 1.38 mW stopped, at 25 MHz and the typical corner, and 4.27 and 2.75 mW at the rated
+netlist spent 93% of its busy power doing nothing. In gate-level simulation of its routed
+layout, with the wiring extracted from its routes, version 3.4.1 uses 2.22 mW sending a UART
+and 1.42 mW stopped, at 25 MHz and the typical corner, and 4.41 and 2.84 mW at the rated
 50 MHz; sending a 10BASE-T frame through the line unit, at the 40 MHz it needs, takes
-4.47 mW. Measured the way every earlier
+4.59 mW. The first v1.1 release, measured the same way, used 3.25 and 2.33 mW. Measured the way every earlier
 version was, after clock-tree synthesis with the wiring estimated from placement, version 3.2,
-whose clock gating 3.3 and 3.4 keep, uses 1.85 and 1.27 mW against 4.42 and 3.36 mW for version 3.1; what a stopped chip still spends goes to the registers that must keep running,
+whose clock gating versions 3.3 to 3.4.1 keep, uses 1.85 and 1.27 mW against 4.42 and 3.36 mW for version 3.1; what a stopped chip still spends goes to the registers that must keep running,
 such as the pin synchronisers and the host link, and to the clock tree and its gates
 ([power](15-POWER.md)).
 
