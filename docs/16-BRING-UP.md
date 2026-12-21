@@ -15,7 +15,7 @@ board's microcontroller; see [Simulated chips and the FPGA bench](#7-simulated-c
 
 | Item | Notes |
 | --- | --- |
-| Tiny Tapeout demo board with the Escapement chip on its carrier | ttDBv3 (RP2350) with tt-micropython-firmware v3.1.1 or later (v3.1.3 has the same board code), or an RP2040 board with v2.0.4, the last RP2040 release. The board API the script uses was checked in the source of both (section 9) |
+| Tiny Tapeout demo board with the Escapement chip on its carrier | ttDBv3, the ETR demo board (RP2350B), with tt-micropython-firmware v3.1.1 or later (v3.1.3 has the same board code), or an RP2040 board with v2.0.4, the last RP2040 release. The board API the script uses was checked in the source of both (section 9) |
 | USB cable and a PC | Python 3.10 or later with this repository (`pip install -r test/requirements.txt`), and `pip install mpremote` |
 | Oscilloscope | For the clock pin, `uo[0]` and the uio pins when a stage fails |
 | Logic analyser, 8 channels or more | For the host link (`ui[2:0]`, `uo[0]`) and to compare uio traces with the model. A sample rate of 100 MS/s or more resolves single 40 ns ticks |
@@ -26,6 +26,19 @@ Before power-on:
   uio pin reads 1 when the chip does not drive it, through the RP's pull-up.
 - Switch every input DIP switch off. The SDK refuses to drive a ui pin that reads high.
 - Leave the input and output Pmods empty.
+
+At first power-on, before copying anything (from Tiny Tapeout's ETR demo board guide,
+section 9):
+
+- Power through the USB-C port at the top right, with the chip's breakout seated. Two LEDs
+  light, marked USB and 3v3, and the board draws about 180 to 200 mA from 5 V.
+- The board reads the chip's ROM, then runs the factory test project, which counts in
+  binary on the 7-segment display. This shows the board, the mux and a project on this
+  chip working before Escapement is selected.
+- Updating the board's firmware (hold BOOT while plugging in, then copy the UF2 file)
+  erases every file on the board, `config.ini` included: copy the files of section 3 after
+  any update, not before.
+- All I/O is 3.3 V.
 
 ## 2. Build the bundles (on the PC)
 
@@ -481,3 +494,10 @@ code checked above is the same in all three releases. That workflow's `TT_RUNS_S
 lists the shuttles whose index a release carries; the newest IHP entries are `ttihp26a` and
 `ttihp0p4`, and `ttihp27a` is not yet among them, so stage 0 needs a release made after this
 shuttle's index is published ("not in this board's shuttle index" until then).
+
+Rechecked on 2026-12-21: v3.1.3 is still the latest release. The first-power steps in
+section 1 come from Tiny Tapeout's ETR demo board guide,
+<https://tinytapeout.com/guides/get-started-demoboard-etr/>, which names the board's
+microcontroller as an RP2350B. The firmware has supported this board since v3.0.8 ("TT ETR DB
+v3.3 Support"). The guide's API calls (`tt.shuttle.<project>.enable()`, `tt.clock_project_PWM`,
+`RPMode.ASIC_RP_CONTROL`) are the ones `bringup.py` uses.
