@@ -80,15 +80,21 @@ def i2c_cases(contract):
 
 async def i2c_case(dut, host, board, contract, image, name, txs, choices):
     scl, sda = 1 << contract.pins["SCL"], 1 << contract.pins["SDA"]
-    iss = oracle.observe(image, contract, txs, [200], choices)
+    # Every command is queued over SPI as soon as the last push ends, and each later one must
+    # arrive before the first STOP, so the controller takes it at its idle POP whatever the
+    # exact arrival tick; the ISS run queues them on consecutive ticks to match.
+    iss = oracle.observe(image, contract, txs, [200 + i for i in range(len(txs))], choices)
     assert oracle.judge(contract, txs, iss) == [], f"{name}: the ISS run fails its own oracle"
     iss_events = oracle.wire_events(iss["line_transitions"], scl, sda)
     iss_start = next(e[0] for e in iss_events if e[1] == "start")
     peer = oracle.Peer(contract, txs, choices)
     await host.start()
     board.arm(peer)
-    status = await host.mbx_push(contract.context, txs[0].command)
-    assert not status["host_err"], status
+    pushed = []
+    for tx in txs:
+        status = await host.mbx_push(contract.context, tx.command)
+        assert not status["host_err"], status
+        pushed.append(board.tick)
     for _ in range(64):
         starts = [e[0] for e in oracle.wire_events(peer.trace, scl, sda) if e[1] == "start"]
         if starts:
@@ -116,6 +122,9 @@ async def i2c_case(dut, host, board, contract, image, name, txs, choices):
     events = [[e[0] - starts[0], *e[1:]] for e in oracle.wire_events(peer.trace, scl, sda) if e[0] >= starts[0]]
     assert [e for e in events if e[0] < span] == [[e[0] - iss_start, *e[1:]] for e in iss_events
                                                   if iss_start <= e[0] < iss_start + span], f"{name}: wire events"
+    if len(txs) > 1:
+        first_stop = next(e[0] for e in oracle.wire_events(peer.trace, scl, sda) if e[1] == "STOP")
+        assert max(pushed[1:]) < first_stop, f"{name}: a later command arrived after the first STOP"
     irq_rel = None if board.first_irq is None else board.first_irq - starts[0]
     want_irq = None if iss["irq"] is None else iss["irq"][0] - iss_start
     assert irq_rel == want_irq, f"{name}: IRQ pin {irq_rel} ticks after START, ISS {want_irq}"
