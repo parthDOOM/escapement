@@ -11,7 +11,10 @@ a string, which gives pool numbers 19, 9, 14, 24, 1, 21, 16 and 6. The drawn lis
 could not change afterwards.
 
 All eight were written on 24 November 2026 on version 3.1 (commit `cb47436`): the chip, its
-assembler and its instruction-set simulator stayed as they were at that commit. The
+assembler and its instruction-set simulator stayed as they were at that commit. The round's
+commit, `5c2d8df`, is `cb47436` with the eight programs, their tests, co-simulation cases and
+outside judges added; no file of the chip, the assembler, the simulator or the certificate
+checker differs between the two. The
 certificate checker was changed once, to fix the soundness bug the round found (Toolchain
 findings, below). Each protocol went through the same steps.
 

@@ -727,8 +727,9 @@ The archived v3.4 chain records 146 passing tasks: 47 unbounded core proofs
 (including R2's separate retry), 32 additional proofs and covers, 55 bounded tasks
 covering 77 assertion lines to depth 20, and 12 further tasks covering tripwires,
 non-interference, and unit and datapath checks. The chain records 169 planted controls;
-the later \texttt{m13-tick} control brings the documented total to 170. Each control
-prevents the corresponding proof from passing.
+the later \texttt{m13-tick} control brings the documented total to 170. The release's
+formal run plants 194: version 3.4.1 added controls for its full-speed USB receive and
+its review's fixes. Each control prevents the corresponding proof from passing.
 
 \subsection{Two implementations of one specification}
 
@@ -1081,14 +1082,14 @@ Stopped & 7.99 & 1.27 & 2.33 & 1.42 & 2.84 \\
 \end{tabular}
 \end{table}
 
-On the v3.4.1 layout at 25\,MHz, a stopped chip's estimated 1.42\,mW includes 0.71\,mW in
+On the v3.4.1 layout at 25\,MHz, a stopped chip's 1.42\,mW includes 0.71\,mW in
 flip-flops and latches and 0.71\,mW in the clock tree, with 0.006\,mW in logic; sending a
 UART adds 0.80\,mW: 0.49\,mW in logic, 0.19\,mW in flip-flops and latches, 0.10\,mW in
 the clock tree and 0.02\,mW in program-store reads. Leakage is about 0.01\,mW
 in every workload. At 50\,MHz each workload, with its UART at the same baud rate and the
 same 320\,$\mu$s window, costs 1.99 times as much: nearly all of the power is
 switching and internal power, which scale with the clock. The busiest unit is the line
-unit. Sending one 60-byte 10BASE-T frame at 40\,MHz gives an estimate of
+unit. Sending one 60-byte 10BASE-T frame at 40\,MHz takes
 4.59\,mW: 1.88\,mW in flip-flops and latches, 1.55\,mW in the clock tree,
 1.13\,mW in logic and 0.03\,mW in the two memories. The v3.4 layout, signed off in CI,
 measured 2.7 to 3.4\% less in each workload (2.15, 1.77 and 1.38\,mW at 25\,MHz); the

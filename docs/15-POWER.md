@@ -34,6 +34,17 @@ over 320 µs windows at 25 and 50 MHz and a 62.5 µs window for the Ethernet tra
 | idle (stopped), 50 MHz | 2.75 mW | 2.836 mW | +3.1% |
 | Ethernet transmit, 40 MHz | 4.47 mW | 4.591 mW | +2.7% |
 
+At 25 MHz the v3.4.1 totals divide as follows (OpenSTA's rows, leakage included, with the SRAM
+energy counted edge by edge in place of its macro row):
+
+| Version 3.4.1 | uart_tx (sending) | logic analyser (capturing) | idle (stopped) |
+| --- | ---: | ---: | ---: |
+| flip-flops and latches | 0.893 mW | 0.747 mW | 0.706 mW |
+| clock tree | 0.815 mW | 0.720 mW | 0.710 mW |
+| logic | 0.493 mW | 0.355 mW | 0.006 mW |
+| SRAM macros (counted edge by edge) | 0.0175 mW | 0.0015 mW | 0 |
+| **total** | **2.219 mW** | **1.824 mW** | **1.422 mW** |
+
 The layout has 6% more standard cells than v3.4's. These workload estimates use the local
 routed artifacts. The [clean CI harden](https://github.com/parthDOOM/escapement/actions/runs/50041804713)
 reproduced the layout geometry and byte-identical netlist.

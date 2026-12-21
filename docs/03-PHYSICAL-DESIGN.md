@@ -59,7 +59,7 @@ tools named; the detailed sections below record v3.4.
 ## What limits this layout
 
 The die is larger than the design needs: the standard cells and the two memories fill
-64.8% of the core. The limit is wiring, not area. A Tiny Tapeout block in
+67.3% of the core in version 3.4.1 (64.8% in version 3.4). The limit is wiring, not area. A Tiny Tapeout block in
 this process has four signal layers below the top metal. Of Metal2 to Metal4 only Metal3
 runs horizontally, and Metal1, the other horizontal layer, is shared with the cells' own
 pins and power rails ([routing](#routing)). On a die more than twice as wide as it
@@ -218,7 +218,7 @@ flip-flop separately.
 
 ## Sign-off results
 
-The figures are for version 3.4, from the local harden of commit `bbe63a8` with
+Version 3.4.1's figures are in [its layout section](#v341-layout) above. The figures here are for version 3.4, from the local harden of commit `bbe63a8` with
 [`scripts/local-harden.sh`](../scripts/local-harden.sh), the flow CI's harden runs (the CI
 harden of `2267b0e`, run 47016971906, which has the same `src/`, produced the same netlist). Version 3.4 is version 3.3 with the line unit's
 receive fix, which costs one flip-flop (D-80), and the host's refusal of a whole frame, about

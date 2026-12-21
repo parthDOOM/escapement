@@ -300,7 +300,9 @@ this way.
 
 The archived v3.4 record contains 146 passing proof, cover and bounded-check tasks,
 including R2's separate retry. Its 169 planted controls exercise the proofs' ability
-to fail. The later `m13-tick` check brings the documented total to 170.
+to fail. The later `m13-tick` check brings the documented total to 170. The release's
+formal run plants 194: version 3.4.1 added controls for its full-speed USB receive and its
+review's fixes ([release formal CI](https://github.com/parthDOOM/escapement/actions/runs/50208602959)).
 
 ## 6. Checking the checks
 
@@ -410,24 +412,22 @@ characterised, and every protocol still works.
 
 ## 7. The layout
 
-Version 3.4 occupies 8 × 4 Tiny Tapeout tiles, 1724.16 × 710.64 µm, with 39,699 standard
-cells, a 1,024 × 32 program store and a 256 × 32 tape, at 64.8% utilisation. It is limited
+Version 3.4.1 occupies 8 × 4 Tiny Tapeout tiles, 1724.16 × 710.64 µm, with 42,113 standard
+cells, a 1,024 × 32 program store and a 256 × 32 tape, at 67.3% utilisation. It is limited
 by wiring, not cell area: four metal layers carry signals, only one of them horizontally,
 and each SRAM blocks three of them over its footprint, so the floorplan puts both memories
 in one column on the east side and leaves the logic a single rectangle.
 
 The layout is signed off at 20 ns at all three corners, so the chip is rated for clocks up
-to 50 MHz. The slow corner passes setup down to 17.4 ns, and the worst hold slack, at the
-fast corner, is +0.128 ns. Slew and capacitance checks pass at every corner, with 17
-accepted fanout flags. LVS, DRC and antenna checks are clean and shuttle precheck passed.
-For versions 3.3 and 3.4 the CI and local builds produced identical netlists (v3.4's CI
-run 47016971906 used `2267b0e`). Version 3.4.1's layout, hardened locally with the pinned
-shuttle flow, has 42,113 standard cells at 67.3% utilisation, passes setup at every corner
+to 50 MHz. It was hardened locally with the pinned shuttle flow, passes setup at every corner
 at 20 ns with +0.134 ns of fast-corner hold slack, and is clean for slew, capacitance, DRC,
 LVS and antenna; it needed a placement density of 61.9% and a shorter repair wire limit
 ([the v3.4.1 layout record](03-PHYSICAL-DESIGN.md#v341-layout)). The from-scratch CI harden
-reproduced the layout geometry and byte-identical netlist, and passed shuttle precheck
-and both netlist equivalence checks. In gate-level simulation of the local layout it uses
+at `7c9ee21` reproduced the layout geometry and byte-identical netlist, and passed shuttle
+precheck and both netlist equivalence checks. Version 3.4, with 39,699 cells at 64.8%,
+passed setup at the slow corner down to 17.4 ns with +0.128 ns of hold slack; for versions
+3.3 and 3.4 the CI and local builds also produced identical netlists (v3.4's CI run
+47016971906 used `2267b0e`). In gate-level simulation of the local layout it uses
 2.22 mW sending a UART and 1.42 mW stopped at 25 MHz ([power](15-POWER.md)).
 
 Power follows one rule: pay only for work. A register that is not being written does not
@@ -440,7 +440,9 @@ and 1.42 mW stopped, at 25 MHz and the typical corner, and 4.41 and 2.84 mW at t
 50 MHz; sending a 10BASE-T frame through the line unit, at the 40 MHz it needs, takes
 4.59 mW. The first v1.1 release, measured the same way, used 3.25 and 2.33 mW. Measured the way every earlier
 version was, after clock-tree synthesis with the wiring estimated from placement, version 3.2,
-whose clock gating versions 3.3 to 3.4.1 keep, uses 1.85 and 1.27 mW against 4.42 and 3.36 mW for version 3.1; what a stopped chip still spends goes to the registers that must keep running,
+whose clock gating versions 3.3 to 3.4.1 keep, uses 1.85 and 1.27 mW against 4.42 and 3.36 mW for version 3.1. Those estimates leave out the
+routed wires' load, so they are compared only with each other, never with the routed figures
+above. What a stopped chip still spends goes to the registers that must keep running,
 such as the pin synchronisers and the host link, and to the clock tree and its gates
 ([power](15-POWER.md)).
 
@@ -461,7 +463,9 @@ at 25 MHz. Each matched the reference model and stayed within its certified timi
 [the bench](https://parthdoom.github.io/escapement/fpga/)), as version 3.4's did on 4 and
 10 December ([4 December](../fpga/tangprimer25k/README.md#earlier-result-2026-12-04-version-34-firmware-91))
 and the 90 before the puzzle chip did in two runs on 3 December. 70 match by the digest the
-board predicts and checks, `westminster`, a 16-second chime, among them. The other 21
+board predicts and checks, `westminster`, a 16-second chime, among them. (The run's 96 bundles
+add five bench fixtures: four match by digest too, 74 in all, and `eth_trx` is checked by its
+first fault and its leads.) The other 21
 neither halt nor settle into a pattern the board can hold: the board runs each for 40 ms,
 stops it and records its digest, state, registers, pins and first fault, and the laptop
 replays the model to the point where its digest is the chip's and finds the whole record
@@ -487,7 +491,12 @@ seeing every access in a third-party analyser's recording exactly as the chip re
 and, through two resistors, `usb_hid` enumerated on a laptop's USB port and typed the
 number it was given, six runs out of six, on version 3.1
 ([the USB bench](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22)). The keyboard was
-rerun on version 3.3 with the same result, unlogged; its log is from the version 3.1 run. The
+rerun on version 3.3 with the same result, unlogged; its log is from the version 3.1 run. On
+20 December the version 3.4.1 build, clocked at 48 MHz, enumerated on a Windows laptop as a
+full-speed (12 Mb/s) keyboard, and its key reports arrived in six runs out of six. The bench
+firmware for those runs was written for the bench, and every image was CHECKED; a full-speed
+keyboard in the library and measurements at the connector are still to do
+([the full-speed run](../fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)). The
 DOOM console below ran on version 3.1 and again, logged, on version 3.4.
 
 The refusal has run on real pins too: two programs that `escert` refutes, one with an edge
@@ -634,28 +643,39 @@ capacitors of section 8. 10BASE-T also allows each station's bit rate only 100 p
 error, and Tiny Tapeout measured their demo board's clock at +92 ppm, so for Ethernet the
 clock pin is best driven by a dedicated 40 MHz oscillator.
 
+A context issues one instruction every 4 ticks, or every 2 when it pairs with a neighbour, so
+where a bit takes a few instructions the protocol sets a floor on the clock or a ceiling on
+its rate: the 1553B terminal needs 40 MHz, and the BiSS C master clocks at most at the chip's
+clock / 72 (section 10). A PIO state machine issues one instruction per cycle and reaches
+higher bit rates. `escert` and the admission kernel are tested, not proved: the kernel is 281
+lines and accepts 21 of the 92 programs in `firmware/`, none that `escert` does not certify,
+and `escert` is held to its claims by the planted timing bugs of section 6 and by the
+simulator's attacks on every one of them it certifies. Timed contracts and live reload have run
+only in simulation, the contract images also on the v3.4.1 netlist with SDF timing; their
+bench runs are still to do ([contracts](28-CONTRACTS.md)).
+
 ## 12. Check it yourself
 
 `make quickstart` takes `uart_tx` from its source to the chip's RTL in about a minute:
 assembled, certified, simulated, read by sigrok's UART decoder, refused a schedule it cannot
 keep, then loaded over the SPI host port with the chip's digest compared with the
-simulator's. Each headline claim above rests on a check that runs in continuous integration
-and can be rerun:
+simulator's. Each headline claim above rests on a check that can be rerun; all but the last
+two, the held-out round and the bench, run in continuous integration:
 
 | Claim | Checked by | Rerun |
 | --- | --- | --- |
 | No queued head is past its deadline | the unbounded core proof, one PDR task per assertion group (`formal/esc_core.sby`) | `make formal` |
 | Every instruction does what the specification says | the instruction checker, proved at every commit (`formal/esc_isa_check.v`, `esc_core.sby` isa) | `make formal-props` |
-| The proofs can fail | 169 planted controls in the v3.4 record and one added in review. Each prevents its proof from passing. | `make formal-teeth` |
+| The proofs can fail | 194 planted controls in the release's formal run (170 in the v3.4 record; version 3.4.1 added controls for its full-speed USB receive and its review's fixes). Each prevents its proof from passing. | `make formal-teeth` |
 | The signed-off netlist is the design | sequential equivalence of the sign-off netlist and the RTL (`formal/equiv.sh`) | `make equiv` |
 | A program can be swapped beside a running one | the non-interference proof (`formal/esc_ni_ind.sby`) | `make formal-v2` |
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |
 | Every program is certified, and the chip measures the bound | `escert`, and each bound beside the lead the RTL measures | `make cert proof-table` |
-| The certificate checker refuses what can fault | 840 planted firmware timing bugs | `make fw-mutants` |
+| The certificate checker refuses what can fault | 837 planted firmware timing bugs in the release's campaign | `make fw-mutants` |
 | The tests notice a broken design | 1,028 planted RTL faults in v3.4.1 | `make mutation` |
 | The programs speak the protocol, not our model of it | decoders written by other people, each with a control that must fail | `make judges` |
 | The protocols survive pad and board delays | every case with its pins up to three ticks slower each way | `make pad-audit` |
-| The layout meets 20 ns and every electrical rule at every corner | the CI harden's sign-off reports, summarised in [physical design](03-PHYSICAL-DESIGN.md#sign-off-results) | `make harden` |
+| The layout meets 20 ns, slew and capacitance at every corner, with the library's 12 fanout flags accepted | the CI harden's sign-off reports, summarised in [physical design](03-PHYSICAL-DESIGN.md#v341-layout) | `make harden` |
 | It takes protocols it was not designed for | eight drawn at random from a public pool by a sealed draw, each from its specification through the bench | [the held-out round](../heldout/RESULTS.md) |
 | It runs on real pins | the FPGA bench: six bring-up stages, every program, Ethernet, SWD and USB with real equipment, the DOOM console, the refusal, and a protocol learned on the chip | [the bench](../fpga/tangprimer25k/README.md) |
 

@@ -106,8 +106,9 @@ def main() -> int:
     step(4, "An outside decoder reads the same pin")
     sigrok = shutil.which("sigrok-cli")
     if sigrok is None:
-        show("skipped: sigrok-cli is not installed (apt install sigrok-cli). `make judges` runs\n"
-             "decoders by other people over 73 of the 80 programs, each with a control that fails.")
+        show("skipped: sigrok-cli is not installed (apt install sigrok-cli). Decoders by other\n"
+             "people read 79 of the 91 programs (`make judges` and the software tests), each with a\n"
+             "control that fails.")
     else:
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "uart_tx.vcd"
@@ -140,8 +141,8 @@ def main() -> int:
     ok = ok and c5.status == "REFUTED" and ff.valid
 
     print("\nAll steps agree." if ok else "\nSomething disagreed: see above.")
-    print("Next: `make quickstart` runs this image on the chip's RTL; docs/14-FIRMWARE-GUIDE.md\n"
-          "shows how to write a program of your own.")
+    print("Next: `make quickstart` runs this image on the chip's RTL; docs/30-TUTORIAL.md takes a\n"
+          "program of your own from source to certificate, and docs/14-FIRMWARE-GUIDE.md has the idioms.")
     return 0 if ok else 1
 
 
