@@ -148,6 +148,60 @@ def test_every_iss_state_lies_inside_its_certified_state(images, which):
     assert checked > 2000          # about 2,600 first attempts per controller
 
 
+class Noise:
+    """Input pins that change at random: quiet stretches and bursts of fast edges."""
+
+    def __init__(self, rng, width):
+        self.rng, self.width, self.level, self.next = rng, width, rng.getrandbits(width), 0
+
+    def at(self, t):
+        if t >= self.next:
+            self.level ^= 1 << self.rng.randrange(self.width)
+            self.next = t + self.rng.choice([1, 3, 8, 40, 200, 2000])
+        return self.level
+
+
+@pytest.mark.parametrize("name", ["uart_tx", "stepper", "combo_uart_i2c"])
+def test_library_states_lie_inside_their_certified_states(name):
+    """The FIFO-wait relation and the producer's widening, on library programs it admits
+    (a transmitter that fills the FIFO, one with a subroutine loop, three contexts): every
+    context's first commit attempts under random pins and mailbox traffic."""
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[2] / "firmware" / f"{name}.asm"
+    image = assemble(path.read_text(encoding="utf-8"), base_dir=path.parent, name=path.name)
+    cert = certify(image, CLOCK)
+    admit(image, cert, CLOCK)
+    ctxs = [int(k) for k in cert["contexts"]]
+    states = {k: {int(pc): State.from_json(s) for pc, s in cert["contexts"][str(k)].items()} for k in ctxs}
+    rng = random.Random(1)
+    a, b = Noise(rng, 8), Noise(rng, 5)
+    machine = Machine(image, board=lambda t, out, oe: (a.at(t) & ~oe) | (out & oe), board_b=lambda t, ob: b.at(t))
+    pushes = {rng.randrange(20_000): (rng.choice(ctxs), rng.getrandbits(32)) for _ in range(6)}
+    first = {k: True for k in ctxs}
+    checked = 0
+    for _ in range(20_000):
+        if machine.now in pushes:
+            machine.host_rx_push(*pushes[machine.now])
+        # Context k attempts at ticks k + 3 + 4n (docs/11-SEMANTICS.md section 3).
+        attempts = [k for k in ctxs if machine.now >= k + 3 and machine.now % 4 == (k + 3) % 4
+                    and machine.ctx[k].state == 1]
+        for k in attempts:
+            if first[k]:
+                pc = machine.ctx[k].pc
+                small = concrete(machine, k)
+                assert covers(states[k][pc], small), (name, machine.now, k, pc, small.to_json())
+                checked += 1
+        before = len(machine.commits)
+        machine.run(1, stop_when_idle=False)
+        mine = {c["ctx"]: c for c in machine.commits[before:]}
+        for k in attempts:
+            first[k] = k in mine and mine[k]["outcome"] != "W"
+        for k in ctxs:
+            if machine.ctx[k].tx and rng.random() < 0.5:
+                machine.host_tx_pop(k)
+    assert checked > 50          # stepper waits most of the time: about 100
+
+
 class Chip:
     """A program store behind the host frames; `corrupt` flips one word on the way back."""
 

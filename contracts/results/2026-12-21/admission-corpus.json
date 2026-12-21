@@ -1,6 +1,6 @@
 {
  "firmware": 92,
- "accepted": 11,
+ "accepted": 21,
  "accepted_without_escert_checked": 0,
  "rows": [
   {
@@ -8,9 +8,9 @@
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 160: SAMPLE deadline is not provably ahead of the commit (lead (-43, 269))",
-   "states": 0,
-   "seconds": 0.0
+   "kernel": "accepted",
+   "states": 167,
+   "seconds": 0.039
   },
   {
    "firmware": "biss_c.asm",
@@ -19,7 +19,7 @@
    ],
    "kernel": "refused: PC 4: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.001
   },
   {
    "firmware": "can_rx.asm",
@@ -35,7 +35,7 @@
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 102: EMITR deadline is not provably ahead of the commit (lead (-8, 432))",
+   "kernel": "refused: PC 120: EMITR may not be later than the newest pending entry",
    "states": 0,
    "seconds": 0.001
   },
@@ -55,7 +55,7 @@
    ],
    "kernel": "refused: PC 81: SAMPLE may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.003
+   "seconds": 0.006
   },
   {
    "firmware": "combo_two_banks.asm",
@@ -65,9 +65,9 @@
     "CHECKED",
     "CHECKED"
    ],
-   "kernel": "refused: PC 72: EMIT deadline is not provably ahead of the commit (lead (0, 104))",
+   "kernel": "refused: PC 92: EMIT deadline is not provably ahead of the commit (lead (-19, 96))",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.012
   },
   {
    "firmware": "combo_uart_i2c.asm",
@@ -76,9 +76,9 @@
     "CHECKED",
     "CHECKED"
    ],
-   "kernel": "refused: PC 47: SAMPLE deadline is not provably ahead of the commit (lead (-575, 1765))",
-   "states": 0,
-   "seconds": 0.005
+   "kernel": "accepted",
+   "states": 209,
+   "seconds": 0.022
   },
   {
    "firmware": "dali.asm",
@@ -87,16 +87,16 @@
    ],
    "kernel": "refused: PC 138: EMITX deadline is not provably ahead of the commit (lead None)",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.007
   },
   {
    "firmware": "dcc_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 24: EMIT deadline is not provably ahead of the commit (lead (-2936, 11588))",
+   "kernel": "refused: PC 78: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.001
   },
   {
    "firmware": "dcf77_tx.asm",
@@ -114,7 +114,7 @@
    ],
    "kernel": "accepted",
    "states": 138,
-   "seconds": 0.006
+   "seconds": 0.023
   },
   {
    "firmware": "dmx512_tx.asm",
@@ -123,7 +123,7 @@
    ],
    "kernel": "refused: PC 18: EMITX deadline is not provably ahead of the commit (lead (-2260, 3172))",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.001
   },
   {
    "firmware": "dshot_tx.asm",
@@ -131,16 +131,16 @@
     "CHECKED",
     "CHECKED"
    ],
-   "kernel": "refused: PC 24: EMIT deadline is not provably ahead of the commit (lead (-4, 69))",
+   "kernel": "refused: PC 10: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.033
   },
   {
    "firmware": "em4100_tag.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 40: EMIT deadline is not provably ahead of the commit (lead (-12716, 38340))",
+   "kernel": "refused: PC 18: RXREADY is outside the supported subset",
    "states": 0,
    "seconds": 0.0
   },
@@ -169,16 +169,16 @@
    ],
    "kernel": "refused: PC 22: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.001
   },
   {
    "firmware": "flexray_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 144: EMITX deadline is not provably ahead of the commit (lead (-4, 50))",
+   "kernel": "refused: PC 140: EMITX deadline is not provably ahead of the commit (lead (-3, 38))",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.062
   },
   {
    "firmware": "freq_meter.asm",
@@ -196,7 +196,7 @@
    ],
    "kernel": "accepted",
    "states": 176,
-   "seconds": 0.023
+   "seconds": 0.027
   },
   {
    "firmware": "i2c_ctrl.asm",
@@ -205,7 +205,7 @@
    ],
    "kernel": "accepted",
    "states": 149,
-   "seconds": 0.007
+   "seconds": 0.013
   },
   {
    "firmware": "i2c_eeprom.asm",
@@ -230,36 +230,36 @@
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 46: EMIT deadline is not provably ahead of the commit (lead (-4844, 16100))",
+   "kernel": "refused: PC 46: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.015
   },
   {
    "firmware": "jtag_idcode.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 7: EMIT deadline is not provably ahead of the commit (lead (0, 104))",
+   "kernel": "refused: PC 27: EMIT deadline is not provably ahead of the commit (lead (-19, 96))",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.01
   },
   {
    "firmware": "jvc_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 36: EMIT deadline is not provably ahead of the commit (lead (-600, 1958))",
+   "kernel": "refused: PC 36: EMIT deadline is not provably ahead of the commit (lead (-3, 1316))",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.009
   },
   {
    "firmware": "lin_resp.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 95: SAMPLE deadline is not provably ahead of the commit (lead (-1829, 8371))",
+   "kernel": "refused: PC 19: RXREADY is outside the supported subset",
    "states": 0,
-   "seconds": 0.002
+   "seconds": 0.009
   },
   {
    "firmware": "lin_tx.asm",
@@ -268,7 +268,7 @@
    ],
    "kernel": "refused: PC 104: EMITX deadline is not provably ahead of the commit (lead (-14229, 23367))",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.0
   },
   {
    "firmware": "logic_analyzer.asm",
@@ -284,9 +284,9 @@
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 143: EMITX deadline is not provably ahead of the commit (lead (-60, 114))",
+   "kernel": "refused: PC 143: EMITX may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.002
   },
   {
    "firmware": "mbus_slave.asm",
@@ -304,16 +304,16 @@
    ],
    "kernel": "refused: PC 108: EMITX may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.001
   },
   {
    "firmware": "midi_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 12: EMITX deadline is not provably ahead of the commit (lead (-740, 4776))",
+   "kernel": "refused: PC 8: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.007
   },
   {
    "firmware": "mil1553_rt.asm",
@@ -339,18 +339,18 @@
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 28: SAMPLE deadline is not provably ahead of the commit (lead (-1833, 8375))",
+   "kernel": "refused: PC 10: RXREADY is outside the supported subset",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.007
   },
   {
    "firmware": "morse.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 76: EMIT deadline is not provably ahead of the commit (lead None)",
+   "kernel": "refused: PC 91: RXREADY is outside the supported subset",
    "states": 0,
-   "seconds": 0.003
+   "seconds": 0.014
   },
   {
    "firmware": "nec_rx.asm",
@@ -359,34 +359,34 @@
    ],
    "kernel": "accepted",
    "states": 103,
-   "seconds": 0.004
+   "seconds": 0.01
   },
   {
    "firmware": "nec_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 69: EMIT deadline is not provably ahead of the commit (lead (-101, 1667))",
+   "kernel": "refused: PC 67: EMIT deadline is not provably ahead of the commit (lead (-3, 1316))",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.01
   },
   {
    "firmware": "nec_tx_gen.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 36: EMIT deadline is not provably ahead of the commit (lead (-600, 1958))",
+   "kernel": "refused: PC 36: EMIT deadline is not provably ahead of the commit (lead (-3, 1316))",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.01
   },
   {
    "firmware": "nrf24_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 163: SAMPLE deadline is not provably ahead of the commit (lead (-5, 69))",
-   "states": 0,
-   "seconds": 0.0
+   "kernel": "accepted",
+   "states": 183,
+   "seconds": 0.052
   },
   {
    "firmware": "oled_disp.asm",
@@ -395,7 +395,7 @@
    ],
    "kernel": "accepted",
    "states": 189,
-   "seconds": 0.012
+   "seconds": 0.021
   },
   {
    "firmware": "oled_menu.asm",
@@ -404,7 +404,7 @@
    ],
    "kernel": "accepted",
    "states": 120,
-   "seconds": 0.005
+   "seconds": 0.021
   },
   {
    "firmware": "oled_pong.asm",
@@ -413,7 +413,7 @@
    ],
    "kernel": "accepted",
    "states": 247,
-   "seconds": 0.006
+   "seconds": 0.018
   },
   {
    "firmware": "oled_text.asm",
@@ -422,16 +422,16 @@
    ],
    "kernel": "accepted",
    "states": 123,
-   "seconds": 0.007
+   "seconds": 0.011
   },
   {
    "firmware": "onewire.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 32: SAMPLE deadline is not provably ahead of the commit (lead (-77, 2077))",
-   "states": 0,
-   "seconds": 0.0
+   "kernel": "accepted",
+   "states": 43,
+   "seconds": 0.019
   },
   {
    "firmware": "onewire_dev.asm",
@@ -440,25 +440,25 @@
    ],
    "kernel": "refused: PC 9: RXREADY is outside the supported subset",
    "states": 0,
-   "seconds": 0.004
+   "seconds": 0.014
   },
   {
    "firmware": "oregon_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 68: EMIT deadline is not provably ahead of the commit (lead (-36556, 97620))",
+   "kernel": "refused: PC 83: EMIT deadline is not provably ahead of the commit (lead (-8, 61035))",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.029
   },
   {
    "firmware": "panasonic_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 100: EMIT deadline is not provably ahead of the commit (lead (-616, 2012))",
+   "kernel": "refused: PC 100: EMIT deadline is not provably ahead of the commit (lead (-396, 16384))",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.009
   },
   {
    "firmware": "ps2_device.asm",
@@ -467,7 +467,7 @@
    ],
    "kernel": "accepted",
    "states": 65,
-   "seconds": 0.001
+   "seconds": 0.003
   },
   {
    "firmware": "ps2_host.asm",
@@ -495,7 +495,7 @@
    ],
    "kernel": "refused: PC 68: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.002
   },
   {
    "firmware": "qi_rx.asm",
@@ -529,9 +529,9 @@
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 70: EMIT deadline is not provably ahead of the commit (lead (-636, 2066))",
+   "kernel": "refused: PC 70: EMIT deadline is not provably ahead of the commit (lead (-3, 1388))",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.009
   },
   {
    "firmware": "replay.asm",
@@ -540,34 +540,34 @@
    ],
    "kernel": "refused: PC 14: EMITR deadline is not provably ahead of the commit (lead None)",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.001
   },
   {
    "firmware": "samsung_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 36: EMIT deadline is not provably ahead of the commit (lead (-600, 1958))",
+   "kernel": "refused: PC 36: EMIT deadline is not provably ahead of the commit (lead (-3, 1316))",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.01
   },
   {
    "firmware": "sbus_rx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 13: SAMPLE deadline is not provably ahead of the commit (lead (-255, 1537))",
+   "kernel": "refused: PC 93: TXREADY is outside the supported subset",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.012
   },
   {
    "firmware": "sd_spi.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 230: EMITX deadline is not provably ahead of the commit (lead (-3, 77))",
+   "kernel": "refused: PC 230: EMITX may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.014
   },
   {
    "firmware": "sent_tx.asm",
@@ -577,7 +577,7 @@
    ],
    "kernel": "refused: PC 30: EMIT deadline is not provably ahead of the commit (lead None)",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.006
   },
   {
    "firmware": "servo.asm",
@@ -593,36 +593,36 @@
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 1: EMIT deadline is not provably ahead of the commit (lead (-3999959, 19999965))",
-   "states": 0,
-   "seconds": 0.0
+   "kernel": "accepted",
+   "states": 12,
+   "seconds": 0.002
   },
   {
    "firmware": "sharp_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 55: EMIT deadline is not provably ahead of the commit (lead (-600, 1946))",
-   "states": 0,
-   "seconds": 0.0
+   "kernel": "accepted",
+   "states": 61,
+   "seconds": 0.008
   },
   {
    "firmware": "sirc_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 29: EMIT deadline is not provably ahead of the commit (lead (-568, 1859))",
+   "kernel": "refused: PC 29: EMIT deadline is not provably ahead of the commit (lead (-364, 32768))",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.009
   },
   {
    "firmware": "snes_pad.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 13: SAMPLE deadline is not provably ahead of the commit (lead (-106, 870))",
+   "kernel": "refused: PC 15: EMIT deadline is not provably ahead of the commit (lead (-269, 592))",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.001
   },
   {
    "firmware": "spdif_tx.asm",
@@ -638,18 +638,18 @@
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 45: SAMPLE deadline is not provably ahead of the commit (lead (-12, 56))",
+   "kernel": "refused: PC 51: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.032
   },
   {
    "firmware": "spi_flash.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 150: SAMPLE deadline is not provably ahead of the commit (lead (-5, 69))",
-   "states": 0,
-   "seconds": 0.001
+   "kernel": "accepted",
+   "states": 156,
+   "seconds": 0.04
   },
   {
    "firmware": "spi_sniff.asm",
@@ -667,7 +667,7 @@
    ],
    "kernel": "accepted",
    "states": 211,
-   "seconds": 0.022
+   "seconds": 0.053
   },
   {
    "firmware": "spi_tx.asm",
@@ -683,54 +683,54 @@
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 94: EMIT deadline is not provably ahead of the commit (lead None)",
-   "states": 0,
-   "seconds": 0.003
+   "kernel": "accepted",
+   "states": 178,
+   "seconds": 0.024
   },
   {
    "firmware": "swd_idcode.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 161: EMITX deadline is not provably ahead of the commit (lead (-15, 45))",
+   "kernel": "refused: PC 173: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.011
   },
   {
    "firmware": "swim_host.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 196: EMIT deadline is not provably ahead of the commit (lead (-56, 343))",
+   "kernel": "refused: PC 196: EMIT deadline is not provably ahead of the commit (lead (-8, 274))",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.013
   },
   {
    "firmware": "uart_rx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 27: SAMPLE deadline is not provably ahead of the commit (lead (-575, 1765))",
-   "states": 0,
-   "seconds": 0.001
+   "kernel": "accepted",
+   "states": 40,
+   "seconds": 0.007
   },
   {
    "firmware": "uart_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 11: EMITX deadline is not provably ahead of the commit (lead (-308, 1428))",
-   "states": 0,
-   "seconds": 0.001
+   "kernel": "accepted",
+   "states": 20,
+   "seconds": 0.002
   },
   {
    "firmware": "uart_tx_gen.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 12: EMITX deadline is not provably ahead of the commit (lead (-162, 1278))",
+   "kernel": "refused: PC 8: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.006
   },
   {
    "firmware": "udp_tx.asm",
@@ -758,7 +758,7 @@
    ],
    "kernel": "refused: PC 145: EMITR may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.003
   },
   {
    "firmware": "vga_pong.asm",
@@ -766,18 +766,18 @@
     "CHECKED",
     "CHECKED"
    ],
-   "kernel": "refused: PC 4: EMIT deadline is not provably ahead of the commit (lead (-36571, 38293))",
+   "kernel": "refused: PC 226: EMITX deadline is not provably ahead of the commit (lead None)",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.002
   },
   {
    "firmware": "westminster.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 66: EMIT deadline is not provably ahead of the commit (lead (-3749918, 3939549))",
+   "kernel": "refused: PC 64: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.002
   },
   {
    "firmware": "wiegand_rx.asm",
@@ -786,43 +786,43 @@
    ],
    "kernel": "accepted",
    "states": 68,
-   "seconds": 0.01
+   "seconds": 0.037
   },
   {
    "firmware": "wiegand_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 18: EMIT deadline is not provably ahead of the commit (lead (-24892, 74924))",
+   "kernel": "refused: PC 18: EMIT may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.002
   },
   {
    "firmware": "ws2801_tx.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 16: EMITX deadline is not provably ahead of the commit (lead (-4, 82))",
+   "kernel": "refused: PC 16: EMITX deadline is not provably ahead of the commit (lead (-4, 63))",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.002
   },
   {
    "firmware": "ws2812.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 16: EMIT deadline is not provably ahead of the commit (lead (-5, 49))",
+   "kernel": "refused: PC 12: EMIT deadline is not provably ahead of the commit (lead (-15, 45))",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.002
   },
   {
    "firmware": "ws2812_gen.asm",
    "escert": [
     "CHECKED"
    ],
-   "kernel": "refused: PC 18: EMITX deadline is not provably ahead of the commit (lead (-10, 52))",
+   "kernel": "refused: PC 16: EMIT deadline is not provably ahead of the commit (lead (-11, 45))",
    "states": 0,
-   "seconds": 0.001
+   "seconds": 0.002
   },
   {
    "firmware": "ws2812_lu.asm",
@@ -841,9 +841,9 @@
     "CHECKED",
     "CHECKED"
    ],
-   "kernel": "refused: PC 14: EMIT deadline is not provably ahead of the commit (lead (-16297, 16375))",
+   "kernel": "refused: PC 73: EMITX may not be later than the newest pending entry",
    "states": 0,
-   "seconds": 0.0
+   "seconds": 0.002
   }
  ]
 }

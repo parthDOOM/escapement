@@ -178,8 +178,30 @@ def step(pc, inst, s: State, owned: int):
             # If the head were still there and the FIFO not full, a later entry would have
             # retired before it, which deadline order forbids: either way the head is gone.
             head = pending[0]
-            waited = advance(State(s.lr, lead, regs, events), 0, ceil4(events[head][2]))
+            _, hlo, hhi, hrel = events[head]
+            a, b = 0, ceil4(hhi)
+            exact = None
+            if lead is not None and hrel is not None:
+                # The head's deadline is tmr + hrel, and tmr does not move while the admission
+                # waits. A wait ends at the first attempt c' with the head retired: c' >= d and
+                # c' - 4 < d, so tmr - c' is in [-hrel - 3, -hrel], and the wait c' - c lies in
+                # [lead.lo + hrel, lead.hi + hrel + 3]. The head is still there exactly when
+                # d - c = lead + hrel >= 1; when it has retired (lead <= -hrel) there is no wait
+                # and the lead is unchanged.
+                skip = hlo <= 0 and lead[0] + hrel <= 0
+                wait = hhi >= 1 and lead[1] + hrel >= 1
+                if not skip and not wait:
+                    raise Rejected(f"PC {pc}: {name} has no consistent FIFO state")
+                a = 0 if skip else max(0, lead[0] + hrel)
+                b = max(a, min(b, lead[1] + hrel + 3)) if wait else 0
+                parts = ([(lead[0], min(lead[1], -hrel))] if skip else []) + ([(-hrel - 3, -hrel)] if wait else [])
+                exact = (min(p[0] for p in parts), max(p[1] for p in parts))
+            waited = advance(State(s.lr, lead, regs, events), a, b)
             lead, regs = waited.lead, list(waited.regs)
+            if exact is not None and lead is not None:
+                lead = (max(lead[0], exact[0]), min(lead[1], exact[1]))
+                if lead[0] > lead[1]:
+                    raise Rejected(f"PC {pc}: {name} has no consistent lead after the FIFO wait")
             # advance() by at least 0 keeps every entry, so the head keeps its index.
             events = [e for i, e in enumerate(waited.events) if i != head]
         pending = [e for e in events if e[2] >= 1]

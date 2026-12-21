@@ -8,10 +8,10 @@ from __future__ import annotations
 
 from esciss.decode import decode
 
-from .kernel import Rejected, State, entry_state, step
+from .kernel import WINDOW, Rejected, State, entry_state, step
 
-WIDEN = 12
-LIMIT = 50_000
+WIDEN = 48
+LIMIT = 200_000
 
 
 def _hull(a, b):
@@ -33,11 +33,38 @@ def join(a: State, b: State) -> State:
     return State(a.lr | b.lr, _hull(a.lead, b.lead), tuple(_hull(x, y) for x, y in zip(a.regs, b.regs)), events)
 
 
+# Widening with thresholds: a bound that still moves jumps to the next rung of a fixed ladder
+# instead of becoming unknown, so a lower bound of 1 (a deadline ahead of the commit) or a
+# window-sized upper bound survives a late join. Each bound can jump only finitely often.
+DOWN = [1, 0, -3, -4] + [-(1 << k) for k in range(3, 31)] + [-WINDOW]
+UP = [1 << k for k in range(0, 31)]
+
+
+def _down(x):
+    return next(t for t in DOWN if t <= x)
+
+
+def _up(x):
+    return next((t for t in UP if t >= x), None)
+
+
+def _widen_iv(o, n):
+    if o is None or n is None:
+        return None
+    lo = n[0] if n[0] >= o[0] else _down(n[0])
+    hi = n[1] if n[1] <= o[1] else _up(n[1])
+    return None if hi is None or hi >= WINDOW else (lo, hi)
+
+
 def widen(old: State, new: State) -> State:
-    moved = lambda o, n: None if o != n else n
-    events = [(k, -1, hi if (o is not None and hi == o[2]) else 1 << 29, rel)
-              for (k, lo, hi, rel), o in zip(new.events, [None] * (len(new.events) - len(old.events)) + list(old.events))]
-    return State(new.lr, moved(old.lead, new.lead), tuple(moved(o, n) for o, n in zip(old.regs, new.regs)), events)
+    olds = [None] * (len(new.events) - len(old.events)) + list(old.events)
+    events = []
+    for (k, lo, hi, rel), o in zip(new.events, olds):
+        if o is None or hi > o[2]:
+            hi = _up(hi) or (1 << 30)
+        events.append((k, -1 if o is None or lo < o[1] else lo, hi, rel))
+    return State(new.lr, _widen_iv(old.lead, new.lead), tuple(_widen_iv(o, n) for o, n in zip(old.regs, new.regs)),
+                 events)
 
 
 def produce(k, words, entry, owned) -> dict:
