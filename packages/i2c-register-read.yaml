@@ -1,0 +1,6 @@
+# The I2C register transaction from the measured-profile contract, on bank A.
+package: i2c-register-read
+contract: contracts/i2c-measured-50mhz.yaml
+context: 0
+page: 0
+# No reload entry: it keeps running while the other package is replaced.
