@@ -297,6 +297,15 @@ jobs:
           make pin-test
           ! grep -qE '<(failure|error)' test/results_pins.xml
 
+      # the images generated from timed contracts (docs/28-CONTRACTS.md) on the RTL: against the
+      # ISS at the core, then loaded over SPI and run through the chip's pins against the
+      # contract oracle's own peers (test/cosim/test_contract_rtl.py, test/test_contract_pins.py)
+      - name: Contract images on the RTL and through the pins
+        run: |
+          make contract-rtl
+          test -s test/cosim/contract_rtl_results.xml && test -s test/results_contract_pins.xml
+          ! grep -qE '<(failure|error)' test/cosim/contract_rtl_results.xml test/results_contract_pins.xml
+
       # the line unit alone against the simulator's model, on the behavioural RTL (the cells
       # step below runs it again on the standard cells)
       - name: Line unit
@@ -328,6 +337,7 @@ jobs:
           python3 scripts/ci_summary.py $S junit "RTL against the model, lockstep" test/cosim/results_*.xml
           python3 scripts/ci_summary.py $S junit "RTL against the model, lockstep, on the standard cells" test/cosim/cells_results_*.xml
           python3 scripts/ci_summary.py $S junit "Firmware through the chip pins" test/results_pins.xml
+          python3 scripts/ci_summary.py $S junit "Contract images on the RTL and through the pins" test/cosim/contract_rtl_results.xml test/results_contract_pins.xml
 
       - name: Upload results page summary
         if: always()

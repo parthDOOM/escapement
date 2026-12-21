@@ -116,7 +116,7 @@ gl-pin-test:
 # Generated contract images (docs/28-CONTRACTS.md) on the RTL: against the ISS at the core, then
 # through the chip's pins; GATES=yes GL_NETLIST=... PDK_ROOT=... runs the pin test on a netlist.
 contract-rtl:
-	cd test/cosim && $(MAKE) -B COCOTB_TEST_MODULES=test_contract_rtl COCOTB_RESULTS_FILE=results_contract_rtl.xml
+	cd test/cosim && $(MAKE) -B COCOTB_TEST_MODULES=test_contract_rtl COCOTB_RESULTS_FILE=contract_rtl_results.xml
 	cd test && CLK_NS=20 $(MAKE) -B COCOTB_TEST_MODULES=test_contract_pins COCOTB_RESULTS_FILE=results_contract_pins.xml
 
 # SDF=<a harden's final/sdf/<corner>/*.sdf> (with CLK_NS): with timing, then test/sdf_audit.py, since

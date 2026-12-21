@@ -126,7 +126,7 @@ make contract-rtl                     # the generated images on the RTL, then th
 #   CONTRACT_PINS_FULL=<name> CONTRACT_PINS_SHARD=k/n CLK_NS=20 make GATES=yes ... COCOTB_TEST_MODULES=test_contract_pins_full
 ```
 
-`make contracts` runs all of it into `contracts/results/` in about 16 minutes; the results of 21 December are in [contracts/results/2026-12-21](../contracts/results/2026-12-21/). The CI smoke tests are `sw/tests/test_esccontract.py`, `test_escproof.py` and `test_packages.py` (29 tests, under half a minute with six workers), which `make sw-test` runs.
+`make contracts` runs all of it into `contracts/results/` in about 16 minutes; the results of 21 December are in [contracts/results/2026-12-21](../contracts/results/2026-12-21/). The CI smoke tests are `sw/tests/test_esccontract.py`, `test_escproof.py` and `test_packages.py` (29 tests, under half a minute with six workers), which `make sw-test` runs. CI's test workflow also runs `make contract-rtl` on every push: the 34 directed cases at the core and the ten through the chip pins, on the RTL.
 
 ## What remains
 

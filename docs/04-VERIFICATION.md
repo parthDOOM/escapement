@@ -2712,7 +2712,7 @@ oracle's suites the same way, all 1,614 matched over 22.7 million cycles. Throug
 pins, with the image loaded and commanded over the SPI host link, six I²C cases match the ISS
 from the first START and four SPI runs on bank B pass the oracle, on the RTL and on the
 v3.4.1 release netlist, in a zero-delay gate simulation and with the release's SDF delays at
-50 MHz at all three corners (`make contract-rtl`; 28-CONTRACTS gives the netlist commands).
+50 MHz at all three corners (`make contract-rtl`, which CI runs on the RTL on every push; 28-CONTRACTS gives the netlist commands).
 
 ## Test suites
 
