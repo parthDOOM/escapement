@@ -191,8 +191,12 @@ differential crossover is not taken as a bit
 ([D-84](06-DECISIONS.md#version-341-usb-full-speed-receive-and-two-fixes-found-in-review)).
 Two directed co-simulations of the whole chip exercise it: a preloaded reply to an IN token,
 26 ticks after the token's end of packet in every slot phase, within USB's 6.5 bit times,
-and a SETUP/ACK exchange; a wrong address, PID or CRC gets no reply. Full-speed HID
-firmware, enumeration by a real host and measurements at the connector are still to do.
+and a SETUP/ACK exchange; a wrong address, PID or CRC gets no reply. On the FPGA bench,
+the release build at 48 MHz enumerated on a Windows laptop as a full-speed HID keyboard, and
+its key reports arrived in six consecutive runs
+([the run](../fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)). The firmware was written
+for that bench, and each image was CHECKED and passed the USB host model before it ran. A
+full-speed keyboard in the firmware library and measurements at the connector are still to do.
 
 **The tape and the capture unit.** A second SRAM, the **tape**, is shared by the firmware,
 the line unit, the capture unit and the host by a fixed rule. A load or store uses the port
@@ -378,6 +382,9 @@ each of two builds, and all 91 timing certificates. All 151 formal proof, cover 
 bounded-check tasks passed, and all 194 controls produced the expected proof failures.
 [Release test CI](https://github.com/parthDOOM/escapement/actions/runs/50208602692) ·
 [Release formal CI](https://github.com/parthDOOM/escapement/actions/runs/50208602959)
+On master at `7f2d6b0` the test, GDS and both mutation workflows passed again with the
+same results and the same layout, and with one more software test, 2,738 in all
+([verification](04-VERIFICATION.md#in-ci)).
 
 **Real devices as oracles.** Models written from datasheets can share a misreading with the
 firmware they test, so recordings of real hardware, from a USB Power Delivery charger to a

@@ -56,4 +56,4 @@
     xy2_100.asm            steady ok    digest 0x348a63e6 = model at tick 62451; min lead 0:9 (cert 9), 1:8 (cert 5), 2:7 (cert 5)
 [5] PASS  36 of 48 firmware match the model and their certificates; 12 more within their certificates, recorded for replay_check.py (/esc_v341_1797566316_1/proof.json)
 bring-up PASSED
-Local directory E:\Jane_Street\escapement-private\v341-fpga-bench-2026-12-18\bench-stage is mounted at /remote
+Local directory <bench stage> is mounted at /remote

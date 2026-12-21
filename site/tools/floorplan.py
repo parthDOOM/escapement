@@ -18,6 +18,8 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from gds_layout import layout_sha256
+
 BIN_UM = 5.0
 SKIP = re.compile(r"^(FILLER|TAP|PHY|DECAP|ANTENNA|u_art)|fill|decap|tap|antenna", re.I)
 
@@ -180,6 +182,7 @@ def main(defp, lefp, out, gds=None):
             "dens": {k: base64.b64encode(bytes(v)).decode() for k, v in dens.items()}}
     if gds:
         data["gds_sha256"] = hashlib.sha256(Path(gds).read_bytes()).hexdigest()
+        data["gds_layout_sha256"] = layout_sha256(gds)   # pairs with any harden of this layout
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, separators=(",", ":"))
     print(f"{len(cells)} cells, {seeded} named, {sum(s[0] for s in stats.values())} placed in blocks")

@@ -4,19 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { asset, DPR, reduced, useJson, useWheelGuard, webgl, ZOOM_KEY } from "../lib/util";
-import { matchingFloorplan, paint } from "../lib/floorplan";
+import { GdsId, matchingFloorplan, paint, sameLayout } from "../lib/floorplan";
 
 type Layer = { key: string; label: string; color: string; z: number; t: number };
 export type DieInfo = { die_um: [number, number]; tile: number; levels: { z: number; w: number; h: number; nx: number; ny: number }[];
   macros: { name: string; cell?: string; box: [number, number, number, number] }[]; layers: Layer[];
-  gds_sha256?: string; commit?: string };
+  gds_sha256?: string; gds_layout_sha256?: string; commit?: string };
 
 export default function Die3D() {
   const [info, err] = useJson<DieInfo>("die/die.json");
   const stage = useRef<HTMLDivElement>(null);
   const [explode, setExplode] = useState(60);
   const [vis, setVis] = useState<Record<string, boolean>>({ blocks: false });
-  const [mapHash, setMapHash] = useState<string | null>(null);
+  const [mapId, setMapId] = useState<GdsId | null>(null);
   const [hint, setHint] = useState(true);
   const api = useRef<{ place: (k: number) => void; show: (key: string, v: boolean) => void } | null>(null);
   const [ok] = useState(webgl);
@@ -56,7 +56,7 @@ export default function Die3D() {
       planes.push({ p, z: L.z, i: i + 1, key: L.key });
     });
     // the block map: the floor of the stack, seen through the faded layout when shown
-    matchingFloorplan(info.gds_sha256).then((f) => {
+    matchingFloorplan(info).then((f) => {
       if (!f || !live) return;
       const tex = new THREE.CanvasTexture(paint(f, null, 0.85));
       tex.magFilter = THREE.NearestFilter;
@@ -68,8 +68,8 @@ export default function Die3D() {
       p.renderOrder = 0; p.visible = false; scene.add(p);
       planes.push({ p, z: 0, i: 0, key: "blocks" });          // on the floor of the stack
       place(cur);
-      setMapHash(f.gds_sha256 ?? null);
-    }).catch(() => { if (live) setMapHash(null); });
+      setMapId({ gds_sha256: f.gds_sha256, gds_layout_sha256: f.gds_layout_sha256 });
+    }).catch(() => { if (live) setMapId(null); });
     let cur = 0.6;
     const place = (k: number) => {
       cur = k;
@@ -139,7 +139,7 @@ export default function Die3D() {
                 onChange={(e) => { const v = +e.target.value; setExplode(v); api.current?.place(v / 100); }} />
             </label>
             <div className="legend" aria-label="Layers">
-              {mapHash && mapHash === info.gds_sha256 && <button type="button" aria-pressed={!!vis.blocks} className="blocks-btn"
+              {sameLayout(mapId, info) && <button type="button" aria-pressed={!!vis.blocks} className="blocks-btn"
                 onClick={() => { const v = !vis.blocks; setVis((s) => ({ ...s, blocks: v })); api.current?.show("blocks", v); }}>
                 <i className="rainbow" />Logic blocks
               </button>}

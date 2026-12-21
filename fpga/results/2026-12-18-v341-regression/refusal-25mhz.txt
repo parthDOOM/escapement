@@ -16,4 +16,4 @@ late:   uio pins 0x01 with pull-downs during the run: none driven
 late:   proof tripwires 0x000: never late, no unowned pin driven, no faulted context driving
 late: PASS  uart_tx_late.json
 late: PASS: every program was refused where escert and the model said, and no late or unowned edge reached a pin
-Local directory E:\Jane_Street\escapement-private\v341-fpga-bench-2026-12-18\bench-stage is mounted at /remote
+Local directory <bench stage> is mounted at /remote

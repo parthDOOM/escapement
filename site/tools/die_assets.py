@@ -22,6 +22,8 @@ import klayout.lay as lay
 import numpy as np
 from PIL import Image
 
+from gds_layout import layout_sha256
+
 Image.MAX_IMAGE_PIXELS = None
 
 TILE = 1024
@@ -145,6 +147,7 @@ def main():
 
     info = {
         "gds_sha256": hashlib.sha256(Path(a.gds).read_bytes()).hexdigest(),
+        "gds_layout_sha256": layout_sha256(a.gds),     # the same for every harden of this layout
         "die_um": [round(W, 2), round(H, 2)],
         "tile": TILE,
         "levels": levels,

@@ -85,7 +85,7 @@ const CHECKS = [
   ["Planted RTL faults (mutants) across every module, standard-cell models", "1,028", "935 caught, 34 proved equivalent, 59 excluded with written reasons"],
   ["Timing certificates against measured leads (84 cases, 84 contexts with a bound; version 3.3)", "84", "64 exact, 0 below"],
   ["Planted firmware timing bugs", "837", "187 refuted, 34 unproved, 616 certified. No certified mutant faulted in the checks."],
-  ["Software tests: assembler, simulator, certificates, models, bring-up and firmware", "2,737", "Passed, with 7 skipped"],
+  ["Software tests: assembler, simulator, certificates, models, bring-up and firmware", "2,738", "Passed, with 7 skipped"],
   ["Outside judges: decoders by others (sigrok, IRMP, Wireshark, rtl_433, rc-switch)", "79 of 91 programs in v3.4", "82 checks agree and reject their corrupted recordings."],
   ["The puzzle chip (firmware 91): its reference model proved equal to the netlist recovered from the puzzle's layout, and the emulation judged by that netlist and by the puzzle's own waveform", "4 proofs, 5 controls", "equivalent; every control fails, on the laptop and in CI"],
   ["Firmware cases with every pin up to three ticks slower each way (pads and board; version 3.3)", "84", "pass"],

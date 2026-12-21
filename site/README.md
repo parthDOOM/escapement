@@ -47,14 +47,17 @@ FIFO before a scheduled deadline.
 | File | Tool | Source |
 | --- | --- | --- |
 | `public/die/` (not committed) | `tools/die_assets.py` | GDS from the latest successful master harden, with its source commit |
-| `public/data/slice.json` | `tools/slice_model.py` | archived v3.4 GDS |
-| `public/data/floorplan.json` | `tools/floorplan.py` | v3.4.1 pinned-flow DEF and standard-cell LEF, paired with the verified identical CI geometry (`6367be9e…`) |
+| `public/data/slice.json` | `tools/slice_model.py` | v3.4.1 release GDS (`0015ffd8…`) |
+| `public/data/floorplan.json` | `tools/floorplan.py` | v3.4.1 release CI DEF and pinned standard-cell LEF, paired with the release GDS (`0015ffd8…`, layout `3c6a132e…`) |
 | `public/data/microscope.json` | `../test/microscope/figure.py` | GDS read-back experiment and routed DEF of the v3.4.1 local pinned-flow layout (`d99704f0…`) |
 
-The die viewer offers the block overlay only when the GDS SHA-256 matches the map's
-source. Generate a map with a DEF, LEF and GDS for the same layout. The floorplan,
-microscope and sign-off figures describe the v3.4.1 layout. The transistor view shows
-the archived v3.4 layout. The viewer's main render follows master's latest successful harden.
+The die viewer offers the block overlay only when the render and the map come from the same
+layout. Both record the GDS file's SHA-256 and a layout SHA-256 taken with the GDSII date
+fields zeroed (`tools/gds_layout.py`). A re-harden of an unchanged design writes new dates
+but keeps the layout hash, so the overlay stays paired; any change to a shape breaks it.
+Generate a map with a DEF, LEF and GDS for the same layout. The floorplan,
+microscope, transistor view and sign-off figures describe the v3.4.1 layout.
+The viewer's main render follows master's latest successful harden.
 
 The die images need KLayout's Python package. Use `--commit` to record the harden's
 source commit when it is known. To render them locally:
@@ -75,6 +78,7 @@ Netlify (secrets `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`) or Vercel (`VERCEL_TOK
 are in `public/_headers` and `public/vercel.json`. The hashed bundle assets are immutable.
 The browser revalidates files served at reusable data, die, film and Python runtime URLs.
 
+Publishing a release also triggers a site rebuild from the default branch.
 When the latest release includes a `-video.mp4` asset, CI uses `tools/film_hls.py` to make
 its playback streams and poster. The home page loads the stream on request and links back
 to the release MP4 if playback fails.

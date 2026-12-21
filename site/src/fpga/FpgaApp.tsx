@@ -494,8 +494,11 @@ function Page({ d }: { d: Fpga }) {
             test ID 1209:0001. The 3.1 run was logged and the 3.3 repeat was unlogged.{" "}
             <a href={`${REPO}/tree/master/fpga/tangprimer25k#usb-keyboard-2026-11-22`}>Circuit, log and commands</a></p>
           <p className="note">For full speed (12 Mb/s), v3.4.1 passed directed IN/NAK and SETUP/ACK tests in
-            RTL and simulator lockstep at 48 MHz.{" "}
-            <a href={`${REPO}/blob/2a59ae3759a468089184d12801f34e15b4246f16/test/cosim/test_cosim.py#L453`}>Directed full-speed tests</a></p>
+            RTL and simulator lockstep at 48 MHz. On 20 December the v3.4.1 FPGA build enumerated on a
+            Windows laptop as a full-speed HID keyboard, and its key reports arrived in six consecutive runs,
+            with CHECKED firmware written for that bench. Signals at the connector were not measured.{" "}
+            <a href={`${REPO}/blob/2a59ae3759a468089184d12801f34e15b4246f16/test/cosim/test_cosim.py#L453`}>Directed full-speed tests</a>{" "}·{" "}
+            <a href={`${REPO}/blob/master/fpga/results/2026-12-20-usb-full-speed/RUNLOG.md`}>Full-speed bench</a></p>
         </div>
       </section>
 

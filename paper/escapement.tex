@@ -53,7 +53,8 @@ USB keyboard. Versions 3.1 and 3.4 drove the display and audio for host-run DOOM
 The bench also demonstrated deadline and ownership refusals, learning from capture
 and measured I2C against a target at timing limits. Version 3.4.1 adds four-tick
 receive for full-speed USB at 12\,Mb/s with a 48\,MHz core clock, exercised in
-directed digital tests.
+directed digital tests and enumerated by Windows as a full-speed keyboard on the
+FPGA bench.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -893,7 +894,7 @@ Mutation testing & 1,028 faults. 935 caught, 34 proved equivalent, 59 excluded w
 Outside judges (v3.4 corpus) & decoders by others agree on 79 of 91 programs; every control fails \\
 Planted firmware bugs & 837 timing bugs. 187 refuted, 34 unproved, 616 certified. None of the certified mutants faulted in the checks \\
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
-Test suites & 2,737 software passes, 7 skips. 12 chip tests and 9 RTL pin tests pass. \href{https://github.com/parthDOOM/escapement/actions/runs/50208602692}{Test CI} \\
+Test suites & 2,738 software passes, 7 skips. 12 chip tests and 9 RTL pin tests pass. \href{https://github.com/parthDOOM/escapement/actions/runs/50657446552}{Test CI} \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
 FPGA bench & 91 of 91 library programs match the model and certificate bounds at 25\,MHz on \texttt{ce3139c}. 70 match by digest and 21 by replay. Both deadline and ownership refusal controls pass. The earlier real-device runs are described in Section~\ref{sec:apps} \\
 \bottomrule
@@ -1168,7 +1169,11 @@ packet framing before replying. The checker proves a deadline 72 ticks after the
 receiver's recorded packet end and reports the condition for admission. With the
 synchronised input, the host model sees 75 ticks between pin edges, or 4.69 bit times,
 within USB's 2 to 6.5 bit-time window \cite{usb20}. At 48\,MHz, directed full-speed
-IN/NAK and SETUP/ACK exchanges pass in RTL and simulator lockstep on v3.4.1.
+IN/NAK and SETUP/ACK exchanges pass in RTL and simulator lockstep on v3.4.1. On the
+FPGA bench the v3.4.1 build enumerated on a Windows laptop as a full-speed HID
+keyboard, and its key reports arrived in six consecutive runs. That firmware was
+written for the bench and each image was \texttt{CHECKED}; the connector's
+analogue signal was not measured.
 
 \textbf{Record it, speak it.} Pointed at a transmitter it has never seen, such as an
 infrared remote, the chip records the waveform, a host tool, \texttt{esclearn}, works out

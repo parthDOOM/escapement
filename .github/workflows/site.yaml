@@ -16,6 +16,8 @@ on:
     workflows: [gds, test, formal, mutation, fw-mutants]
     types: [completed]
     branches: [master]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -29,8 +31,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Pages accepts deployments from master. A release event runs on the tag ref,
+  # so dispatch the build on the default branch.
+  refresh-film:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: gh workflow run site.yaml -R "$GITHUB_REPOSITORY" --ref "$BRANCH"
+
   # A failure or cancellation can be the last verification result for a commit.
   when:
+    if: github.event_name != 'release'
     runs-on: ubuntu-24.04
     outputs:
       last: ${{ steps.last.outputs.last }}
