@@ -924,7 +924,7 @@ just above it; the hand-written serial memory is twice as fast.
 An admission certificate binds an image's words, configuration, tape and declared clock
 and gives an abstract state for each reachable instruction. A 281-line kernel checks that
 the states are inductive under the instruction timing and that every admission meets the
-specification's rules; it does not search. It accepts 21 of the 92 library programs,
+specification's rules; it does not search. It accepts 21 of the 92 programs in the firmware directory,
 including both I\textsuperscript{2}C controllers, and none that \texttt{escert} does not
 certify; every concrete state of about 2{,}600 simulated commit attempts per controller,
 and of 122{,}034 across the 21 accepted programs, lies inside its certified state. Its soundness is tested, not proved. Two packages, the

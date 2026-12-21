@@ -314,7 +314,7 @@ export default function App() {
               <p>In simulation, a timed I²C contract compiled to a second controller that passed 740 runs against a
                 peer making worst-case choices on every clock, as did the hand-written controller. A 1 MHz Fast-mode
                 Plus requirement was refused with its 1.3 µs bound. A 281-line kernel checked admission
-                certificates for 21 of the 92 library programs, none that <code>escert</code> does not certify. One
+                certificates for 21 of the 92 programs in <code>firmware/</code>, none that <code>escert</code> does not certify. One
                 package was replaced live 24 times while the other's pins stayed identical tick for tick. The
                 generated images matched the simulator on the RTL in all 1,614 runs of the oracle's suites and passed through the chip's pins on the release
                 netlist, with SDF timing at 50 MHz at all three corners. The bench runs for this work are still to do.{" "}

@@ -44,23 +44,24 @@ gives version 3.4's run (47017327949). The planted firmware bug results below us
 master's `8050ba3` (run 47673737354), after the puzzle chip's timing fix. The formal
 totals use the archived v3.4 record and the subsequent `m13-tick` control. The
 pad audit gives the baseline runs on version 3.3 (commit `798c8b7`), and the held-out
-round was run on version 3.1. The table uses master's software test count
-from run 47673737362, before the specification audits. The results at a glance:
+round was run on version 3.1. The table below gives the counts of the v3.4.1 release and of
+master after it ([in CI](#in-ci)), with earlier versions' counts in brackets where they
+differ. The results at a glance:
 
 | Check | Result |
 | --- | --- |
-| Formal proofs | 146 passing tasks including all 55 instructions against the specification ([v3.4 chain and separate R2 retry](../asic/reports/v3.4-chain.md)). The chain records 169 planted controls. The later `m13-tick` check brings the documented total to 170. |
+| Formal proofs | 151 passing tasks including all 55 instructions against the specification; all 194 planted controls produce the expected proof failures ([release formal CI](https://github.com/parthDOOM/escapement/actions/runs/50208602959); the [v3.4 chain](../asic/reports/v3.4-chain.md): 146 tasks and 170 controls) |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | GDS read back (cells by their shapes) | The same 137,997 cells, 126,076 pins and 39,339 nets as the sign-off netlist, and sequentially equivalent to the RTL; a deleted via and a Metal2 short are each caught ([below](#the-netlist-read-back-from-the-gds)) |
-| Lockstep co-simulation | 191 random programs, 100 corner programs and 85 firmware cases: no difference, and the instruction checker satisfied on every commit (on both builds of the RTL, the behavioural RTL and the standard-cell build, in CI on master's `8050ba3`, run 47673737362, with the puzzle chip's timing fix) |
+| Lockstep co-simulation | 108 of 108 lockstep cases on each of the two builds in release and master CI. Earlier, 191 random programs, 100 corner programs and 85 firmware cases: no difference, and the instruction checker satisfied on every commit (on both builds of the RTL, the behavioural RTL and the standard-cell build, in CI on master's `8050ba3`, run 47673737362, with the puzzle chip's timing fix) |
 | Timing certificates | 91 of 91 programs certified, 105 checked lines and none possible, unknown or refused; on version 3.3 the measured lead equalled the bound in 64 of 84 contexts and was never below it |
-| Mutation testing | 1,027 planted RTL faults: 935 caught, 33 proved harmless, 59 excluded with an argument, none surviving (run 47017327949, less 47 edits to proof-only code it also ran; version 3.3: 1,018, 925, 33 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
+| Mutation testing | 1,028 planted RTL faults: 935 caught, 34 proved harmless, 59 excluded with an argument, none surviving ([master RTL mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50657446628); version 3.4: 1,027, 935, 33 and 59, run 47017327949, less 47 edits to proof-only code it also ran; version 3.3: 1,018, 925, 33 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
 | Outside judges (v3.4 corpus) | decoders written by other people agree on 79 of 91 programs, and every control fails. The puzzle chip's own waveform and the netlist recovered from its layout agree with its emulation ([the puzzle chip](26-PUZZLE-CHIP.md)) |
-| Planted firmware bugs | 840 timing bugs in 88 programs, two of them also as a build of their own: 203 refuted with a reproducer, 26 not proven, 611 certified, none certified that can fault (run 47673737354, with firmware 91 after its timing fix; version 3.4's run: 824, 196, 26 and 602; version 3.3: 823, 196, 23 and 604) |
-| Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
+| Planted firmware bugs | 837 timing bugs: 187 refuted with a reproducer, 34 not proven, 616 certified, none certified that can fault ([master firmware mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50657446561), repeating the release run's counts; master's `8050ba3`, run 47673737354, with firmware 91 after its timing fix: 840, 203, 26 and 611, broken down [below](#planted-timing-bugs); version 3.4's run: 824, 196, 26 and 602; version 3.3: 823, 196, 23 and 604) |
+| Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated and judged where a decoder exists; seven made their edges on the FPGA bench (the MIL-STD-1553B terminal had no bus controller to answer), and the S/PDIF per-frame packet is certified only as MAY DROP. The December specification audit later found and fixed a bug in four of them ([below](#the-held-out-round)) |
 | Pads and board (3.3) | every firmware case still passes with its pins up to three ticks slower each way |
 | Timed contracts (simulation) | a second I²C controller compiled from a contract passes 740 oracle runs against a hostile peer, as does the hand-written one; a rate the template cannot reach is refused with its bound; SPI READ targets pass at their bound and are refused just above it; an admission kernel accepts 21 of 92 programs, none that escert does not certify; a live package reload leaves the other package's pins identical; the generated images match the ISS on the RTL and pass through the chip's pins on the release netlist, with SDF timing at all three corners ([28-CONTRACTS](28-CONTRACTS.md)) |
-| Test suites | 2,053 software tests (run 47673737362; 7 skipped by design: five functions only `modbus_full` has, not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS, which need that run's files); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
+| Test suites | 2,738 software tests ([master test CI](https://github.com/parthDOOM/escapement/actions/runs/50657446552); 7 skipped by design: five functions only `modbus_full` has, not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS, which need that run's files); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
 
 ## How the checks grew
 
@@ -2002,7 +2003,7 @@ Most inverted branches are of this kind, because escert already follows both dir
 a branch whose flag depends on inputs, so inverting one leaves the same timed paths. For a
 certified mutant with a bench, the campaign therefore also records the bench's own
 protocol check. Of the 312 certified mutants with a bench, the bus models see the
-protocol fail in 159 (version 3.4's run: 307 and 149; version 3.3: 309 and 151): a frame with a bad CRC, a USB device that never enumerates, a
+protocol fail in 159 (at the release commit: 311 and 162; version 3.4's run: 307 and 149; version 3.3: 309 and 151): a frame with a bad CRC, a USB device that never enumerates, a
 frame never sent. Every unmutated program passes its benches, so each failure is the
 mutant's doing. escert and the bus models catch different bugs, and the campaign shows both.
 
@@ -2698,7 +2699,7 @@ An admission certificate binds an image's words, configuration, tape and declare
 and gives an abstract state for every reachable instruction; a 281-line kernel checks that
 the states are inductive under the ISA's timing rules and that every event admission meets
 section 6.2 of the semantics. It accepts both I²C controllers and both generated SPI targets,
-21 of the 92 library programs in all, and none that escert does not certify. Every concrete
+21 of the 92 programs in `firmware/` in all (the 91 library programs and the replay player), and none that escert does not certify. Every concrete
 state of about 2,600 ISS commit attempts per I²C controller lies inside its certified state,
 as does every one of 122,034 first commit attempts in random runs of all 21 accepted programs.
 The kernel's soundness is tested, not proved.

@@ -668,4 +668,5 @@ shows the latest run of each on master.
 The first version already had the central idea, and each later one added a capability
 while keeping it intact. [07-STORY](07-STORY.md) tells that history with the reasons behind
 each step, and [06-DECISIONS](06-DECISIONS.md) records every decision with the alternatives
-that were rejected.
+that were rejected. [29-AI-USE](29-AI-USE.md) describes how AI assistants were used, who worked
+with them, and how their work was checked.

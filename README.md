@@ -2,32 +2,35 @@
 
 ![Annotated render of the Escapement v3.4.1 layout, the local pinned-flow harden](docs/img/usb-full-die-annotated.png)
 
-**Scheduled pin writes never retire late. The RTL proof covers arbitrary firmware.**
+**Escapement is a chip that speaks hardware protocols as small programs, and checks, before a
+program runs, that every edge it schedules will come out on time, or names the ones it cannot
+promise.**
 
-Escapement is a programmable protocol engine for the
-[Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/),
-built for IHP's 130 nm SG13CMOS5L process and Tiny Tapeout as an 8 × 4 tile design.
-Four hardware contexts schedule pin changes at absolute clock ticks. Each event is checked
-at admission. A late pin-write request faults the context, and a late packet launch request
-is dropped with a status the firmware can read. A stop or fault can cancel queued events.
-The proof covers tick-counter wraparound and applies at the chip's output registers.
+It is an entry to the [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/),
+built for IHP's 130 nm SG13CMOS5L process as an 8 × 4 tile Tiny Tapeout design. The chip knows
+nothing about UART, I²C or USB. It knows how to change a pin at a chosen clock tick, how to read
+a pin at a chosen tick, and how to refuse a request it cannot meet instead of carrying it out
+late. Each protocol it speaks is a program, so a protocol it was not built for needs a new
+program, not a new chip.
 
-UART, SPI, I2C, CAN, PS/2, WS2812, 1-Wire, JTAG, ARM SWD, low-speed USB, 10BASE-T
-Ethernet, HDMI-CEC, DALI, SENT and DShot are among the **91 library firmware programs**.
-The line unit handles packet bits, the capture unit records timestamped edges, and the
-bus monitor checks pin intervals against firmware-configured timing limits.
+## In five answers
 
-Eight programs came from a random draw from a public pool of 24 protocols. A committed
-hash sealed the draw before implementation, and all eight fit on the tagged v3.1 design
-within their stated limits. [Held-out results](heldout/RESULTS.md)
+| Question | Answer | Shown in |
+| --- | --- | --- |
+| Can it run protocols it was not designed for? | Eight protocols drawn at random from a sealed public pool of 24 were written on the frozen version 3.1 design. All eight were certified, matched the RTL in co-simulation and passed their bus models' tests; seven made their edges on the FPGA bench (the MIL-STD-1553B terminal had no bus controller there to answer), and the S/PDIF transmitter's per-frame packet is certified only as MAY DROP. A later audit against the specifications found bugs in four of them that every check had missed; each is fixed and its model now checks the case. The library has 91 programs, from UART to a USB keyboard and 10BASE-T Ethernet. | [Held-out round](heldout/RESULTS.md) · [Firmware guide](docs/14-FIRMWARE-GUIDE.md) |
+| What does this architecture make possible? | Pin changes are queued with an absolute deadline and checked when they are issued, so a late edge at the pin registers becomes a reported fault, not a silent glitch. That lets a static checker bound each program's timing before it runs, lets I²C and SPI firmware be compiled from their timing rules, and lets one program be replaced while another keeps its timing. | [Write-up](docs/00-WRITEUP.md) · [Timed contracts](docs/28-CONTRACTS.md) |
+| How is it verified? | Formal proofs (SymbiYosys) of the deadline property, for all time, and of all 55 instructions against the specification. The routed netlist, and one read back from the final layout's wiring and cell pins, are proved equivalent to the RTL. Simulator and RTL run in lockstep, mutation testing covers RTL and firmware, and outside protocol decoders read the pins. A static checker, `escert`, certifies every program's timing; it is tested, not itself proved. | [Verification](docs/04-VERIFICATION.md) |
+| What runs on hardware? | FPGA builds of the chip's RTL (Tang Primer 25K). On 18 December all 91 library programs matched the model at 25 MHz: 70 by a digest the board checks itself, and 21 by replaying the board's record on the laptop. Version 3.4.1 enumerated as a full-speed USB keyboard. Earlier versions (3 and 3.1) typed as a low-speed one, answered a laptop's ping over 10BASE-T and debugged an RP2040 over SWD, and DOOM ran with the chip as its display and sound processor. | [Bench records](fpga/results/) · [Write-up §8](docs/00-WRITEUP.md#8-on-the-bench) |
+| What are the limits? | The guarantee holds at the pin registers; pads and the board add their own delay. A context issues one instruction every 4 clock ticks (2 when paired), which sets clock floors and rate ceilings. One line unit and one bus monitor serve all four contexts. `escert` and the admission kernel are tested, not proved. USB and 10BASE-T need a few external resistors and capacitors, and Ethernet a dedicated clock. Timed contracts and live reload run in simulation so far. | [Limits](docs/00-WRITEUP.md#11-limits) |
 
-**v3.4.1 adds four-tick receive for USB full-speed packets at 12 Mb/s with a 48 MHz core clock.**
-Directed RTL co-simulation passed a preloaded IN reply and a SETUP/ACK exchange. On 20 December
-the v3.4.1 FPGA build enumerated on a Windows laptop at full speed as a HID keyboard, and its key
-reports arrived in six consecutive runs. The bench firmware for those runs was written for the
-bench, and every image was CHECKED. A full-speed keyboard in the firmware library and
-measurements at the connector are still to do.
-[Line-unit configuration](docs/19-LINE-UNIT.md) · [Full-speed bench](fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)
+## Try it
+
+- **In a browser, with nothing to install:** the [playground](https://parthdoom.github.io/escapement/#play)
+  runs the real assembler, timing checker and simulator.
+- **On a machine with Python 3.10+, GNU Make and Icarus Verilog 13:** `make quickstart` assembles,
+  certifies and simulates the UART example on the RTL in about a minute ([commands below](#quick-start)).
+
+## How it works
 
 ```mermaid
 flowchart LR
@@ -53,26 +56,90 @@ flowchart LR
     Sync --> LU
 ```
 
+Four hardware contexts share one core. Each runs its own program and queues pin events with
+absolute deadlines on a 32-bit tick counter. A late pin write faults its context; a late packet
+launch is dropped with a status the firmware can read. A line unit handles packet bit coding,
+stuffing and CRC, a capture unit timestamps edges, and a bus monitor checks pin intervals against
+limits the firmware sets. The [architecture](docs/01-ARCHITECTURE.md) and the
+[instruction set](docs/02-ISA.md) describe them in full.
+
+| Term | Meaning |
+| --- | --- |
+| Context | One of four hardware threads, each with its own program, registers, pins and event queue |
+| Lead | How many ticks before its deadline an event was queued; it must be at least one |
+| `CHECKED` | `escert`'s verdict that every event a program queues has a lead of at least one, for every input |
+| Refusal | The chip declining a late or unowned event, with a fault or status, instead of carrying it out |
+| Line unit | Shared hardware for packet bit coding, bit stuffing and CRC (USB, Ethernet, CAN) |
+| Tape | A 256-word memory the contexts, the host and the units share for data |
+| Paired | A context that takes a switched-off partner's instruction slots, issuing one instruction every 2 ticks instead of 4 |
+| Spans | A context that also uses a switched-off partner's 256-word program page, for up to 512 words |
+| `MAY DROP` | `escert`'s mark on a packet launch it cannot prove on time; if late, the chip drops the launch and reports a status the firmware reads, never sending it late |
+| Admission kernel | A 281-line checker (`sw/escproof`) a host can run at load time to refuse an image whose timing certificate does not check; much smaller than `escert`, and so far it accepts fewer programs |
+
+### Compared with PIO and PRU
+
+The competition points to the RP2040's PIO and TI's PRU. Both keep time by counting
+instructions: an edge comes out when the program reaches it, so its timing is right if every path
+to it takes the right number of cycles, and nothing reports it when one does not. Escapement
+separates when an edge happens from when the program asks for it. A program queues an edge with
+an absolute deadline up to four events ahead, the hardware puts it on the pin on that tick, and
+an edge asked for too late is refused rather than shifted. Because the deadline is in the
+request, a checker can read a program and prove its timing, and two programs can share the chip
+without one's branches moving the other's edges. The cost is speed: a context issues one
+instruction every 4 ticks (every 2 when it pairs with a neighbour), where a PIO state machine
+issues one per cycle, so PIO reaches higher bit rates. [Write-up §2](docs/00-WRITEUP.md#2-deciding-an-edge-and-making-it)
+
+### Pins, clock and external parts
+
+| Pins | Use |
+| --- | --- |
+| `ui[0:2]`, `uo[0]` | Host SPI link (CS_N, SCK, MOSI, MISO), through which programs are loaded and data exchanged |
+| `uo[1]`, `uo[2]` | IRQ or fault, and RUN |
+| `uio[0:7]` | Bank A: eight protocol pins, push-pull or open-drain |
+| `ui[3:7]`, `uo[3:7]` | Bank B: five protocol pins with separate input and output |
+
+The chip runs at 25 MHz by default and is rated up to 50 MHz. Some programs state a higher
+minimum clock: full-speed USB uses 48 MHz. USB and 10BASE-T need resistors and capacitors on the
+board, and 10BASE-T a dedicated 40 MHz oscillator for its 100 ppm limit
+([write-up §8](docs/00-WRITEUP.md#8-on-the-bench), [FPGA bench wiring](fpga/tangprimer25k/README.md)).
+
+### Bring-up on the demo board
+
+```sh
+python sw/rp2350/make_bundle.py bundles          # on the PC: one checked bundle per program
+mpremote fs cp sw/eschost/protocol.py :protocol.py && mpremote fs cp sw/rp2350/bringup.py :bringup.py
+mpremote fs cp -r bundles :
+mpremote repl                                    # then: import bringup; bringup.run()
+```
+
+`bringup.run()` steps through stages 0 to 5, from selecting the design and checking clock and
+reset to running the program bundles, and stops at the first failure with its likely cause. Stage 0 needs a demo-board
+firmware release whose shuttle index lists this shuttle, `ttihp27a`
+([bring-up guide](docs/16-BRING-UP.md)).
+
 ## Where to read
 
-| Document | What it covers |
+| If you want to | Read |
 | --- | --- |
-| [The write-up](docs/00-WRITEUP.md) | The design, why it is built this way, and how each claim is checked |
-| [The site](https://parthdoom.github.io/escapement/) | Firmware playground, die views, proof runs and the FPGA bench |
-| [The paper](paper/escapement.pdf) | The architecture, verification and versioned results |
-| [Verification](docs/04-VERIFICATION.md) | Proof assumptions, test results and reproduction commands |
-| [How it was built](docs/07-STORY.md) | The project's design history |
-| [Timed contracts](docs/28-CONTRACTS.md) | Firmware compiled from a timing contract, a black-box oracle, checked admission and a live package reload |
+| Understand the design and why it is built this way | [The write-up](docs/00-WRITEUP.md), then the [paper](paper/escapement.pdf) |
+| Write or load a program | [Firmware guide](docs/14-FIRMWARE-GUIDE.md), [toolchain](docs/05-TOOLCHAIN.md), [bring-up](docs/16-BRING-UP.md) |
+| Look something up | [Instruction set](docs/02-ISA.md), [semantics](docs/11-SEMANTICS.md), [host protocol](docs/12-HOST-PROTOCOL.md), [line unit](docs/19-LINE-UNIT.md) |
+| Check a claim | [Verification](docs/04-VERIFICATION.md), [timed contracts](docs/28-CONTRACTS.md), [held-out round](heldout/RESULTS.md) |
+| See it working | [The site](https://parthdoom.github.io/escapement/): playground, die views, proof runs and the FPGA bench |
+| Know how it was made | [How it was built](docs/07-STORY.md), [decisions](docs/06-DECISIONS.md), [how AI was used](docs/29-AI-USE.md) |
 
-The [documentation](docs/) also covers the machine semantics, host protocol, physical
-design, demos, and [tool bugs](docs/24-TOOL-BUGS.md).
+The [documentation](docs/) also covers physical design, power, demos and
+[tool bugs](docs/24-TOOL-BUGS.md).
 
-## Results
+## Results in detail
 
-Tests, formal proofs and RTL mutation passed at `ce3139c`. The clean GDS harden and
-firmware mutation are from `7c9ee21`. The test fixes since then left the RTL, layout
-and firmware inputs to those runs unchanged. The die render and workload power come
-from the local pinned-flow harden.
+The layout for the shuttle is the GDS that Tiny Tapeout's GitHub Action builds from this
+repository; the latest run is linked in the Layout row. A from-scratch CI harden at `7c9ee21`
+passed shuttle precheck and reproduced the local harden's routed netlist byte for byte
+([physical design](docs/03-PHYSICAL-DESIGN.md#v341-layout)). The die render and workload power
+come from that local harden. Every count below comes from the CI run linked in its row; tests,
+formal proofs and RTL mutation passed at `ce3139c`, and the GDS harden and firmware mutation at
+`7c9ee21`, whose RTL, layout and firmware inputs are unchanged since.
 
 | Aspect | Result |
 | --- | --- |
@@ -81,8 +148,16 @@ from the local pinned-flow harden.
 | Tests | 2,738 software tests passed, 7 skipped. CI passed 12/12 chip RTL tests, 91/91 timing certificates and 108/108 lockstep cases in each of two builds. The local gate-level runs passed 12/12 with SDF at each corner and 9/9 through the pins. [Test CI](https://github.com/parthDOOM/escapement/actions/runs/50657446552) |
 | Mutation | Of 1,028 RTL mutants, 935 were caught, 34 proved equivalent and 59 excluded with written reasons. Of 837 firmware timing mutants, 187 were refuted, 34 remained unproved and 616 were certified. None of the certified mutants faulted in the checks. Protocol tests rejected 162 of the 311 certified mutants they exercised. [RTL CI](https://github.com/parthDOOM/escapement/actions/runs/50657446628) · [Firmware CI](https://github.com/parthDOOM/escapement/actions/runs/50657446561) |
 | FPGA bench | On 18 December, all 91 library programs at `ce3139c` matched the model and met their certified leads at 25 MHz. Both refusal controls passed. The 13 December run also passed a 48 MHz host link and SRAM smoke test and measured-I²C late data, stretching and timeout cases. On 20 December the same build enumerated on Windows as a full-speed (12 Mb/s) HID keyboard and delivered key reports. [Release bench](fpga/results/2026-12-18-v341-regression/RUNLOG.md) · [Earlier bench](fpga/results/2026-12-13-v341-regression/RUNLOG.md) · [Full-speed USB](fpga/results/2026-12-20-usb-full-speed/RUNLOG.md) |
-| [Contracts](docs/28-CONTRACTS.md) | In simulation, a timed I²C contract compiled to a second controller (144 words, certified) that passed 740 oracle runs against a hostile peer, as did the hand-written controller. A 1 MHz Fast-mode Plus requirement was refused with its lower bound (1.3 µs), and the contract edited to 1.3 µs passed. Generated SPI READ targets for modes 0 and 3 passed at their 416 kHz bound and were refused just above it. A 281-line kernel admitted 21 of the 92 library programs, none that escert does not certify. One package was replaced live 24 times while the other's pins stayed identical tick for tick. The generated images matched the ISS on the RTL in all 1,614 runs of the oracle's suites and passed through the chip's pins on the v3.4.1 netlist, with SDF timing at 50 MHz at all three corners. The bench runs are still to do. |
+| [Contracts](docs/28-CONTRACTS.md) | In simulation, a timed I²C contract compiled to a second controller (144 words, certified) that passed 740 oracle runs against a hostile peer, as did the hand-written controller. A 1 MHz Fast-mode Plus requirement was refused with its lower bound (1.3 µs), and the contract edited to 1.3 µs passed. Generated SPI READ targets for modes 0 and 3 passed at their 416 kHz bound and were refused just above it. A 281-line admission kernel accepted 21 of the 92 programs in `firmware/` (the 91 library programs and the bench's replay player), none that escert does not certify. One package was replaced live 24 times while the other's pins stayed identical tick for tick. The generated images matched the ISS on the RTL in all 1,614 runs of the oracle's suites and passed through the chip's pins on the v3.4.1 netlist, with SDF timing at 50 MHz at all three corners. The bench runs are still to do. |
 | [Power](docs/15-POWER.md) | Gate-level activity on the local routed layout at 25 MHz and the typical corner, with SRAM energy counted edge by edge: **2.22 mW** sending UART and **1.42 mW** stopped. |
+
+**v3.4.1 adds four-tick receive for USB full-speed packets at 12 Mb/s with a 48 MHz core clock.**
+Directed RTL co-simulation passed a preloaded IN reply and a SETUP/ACK exchange. On 20 December
+the v3.4.1 FPGA build enumerated on a Windows laptop at full speed as a HID keyboard, and its key
+reports arrived in six consecutive runs. The bench firmware for those runs was written for the
+bench, and every image was CHECKED. A full-speed keyboard in the firmware library and
+measurements at the connector are still to do.
+[Line-unit configuration](docs/19-LINE-UNIT.md) · [Full-speed bench](fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)
 
 ## Quick start
 
@@ -107,6 +182,25 @@ covers the proofs, mutation testing, hardening and the FPGA builds.
 Ordinary [board bundles](docs/16-BRING-UP.md#2-build-the-bundles-on-the-pc) require
 a CHECKED timing certificate for every enabled context.
 
+## How AI was used
+
+AI assistants wrote much of the code, documentation and commit messages, helped hunt bugs,
+design adversarial tests, set up environments and CI, run layout experiments, read data sheets,
+record bench logs and generate the project video. Samhita drove the first held-out round with AI
+as the assistant, Dhruv and Gahan took that work on to the second round, now in preparation, and Pranav worked on the
+move from 6 × 4 to 8 × 4 tiles. Every session ran in manual mode, each step approved, mostly
+with Claude Opus 5.5 and Astra 6.1 at high reasoning effort. Results are checked by
+solvers, by planted bugs the tests must catch, by protocol decoders written by other people and
+by the bench. Where a program and its bus model were both written with an assistant, a
+misreading they share can pass every check: the held-out audit found four such bugs.
+[How AI was used](docs/29-AI-USE.md)
+
+## Credits
+
+[Designing Silicon From Scratch](https://youtu.be/q6ytRHaTEXI) by Breaking Taps, and
+[FPGAs Aren't Processors (Unless You Want Them to Be)](https://youtu.be/d3nuepnbmC4) by
+Excessive Overkill.
+
 ## Repository layout
 
 | Path | Contents |
@@ -129,5 +223,3 @@ a CHECKED timing certificate for every enabled context.
 Apache-2.0 ([LICENSE](LICENSE)). The SRAM macro views come from
 [IHP-Open-PDK](https://github.com/IHP-GmbH/IHP-Open-PDK) (Apache-2.0); see
 [macro/](macro/).
-
-AI coding assistants were used for writing code.
