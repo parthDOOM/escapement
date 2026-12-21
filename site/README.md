@@ -48,11 +48,14 @@ FIFO before a scheduled deadline.
 | --- | --- | --- |
 | `public/die/` (not committed) | `tools/die_assets.py` | GDS from the latest successful master harden, with its source commit |
 | `public/data/slice.json` | `tools/slice_model.py` | v3.4.1 release GDS (`0015ffd8…`) |
-| `public/data/floorplan.json` | `tools/floorplan.py` | v3.4.1 release CI DEF and pinned standard-cell LEF, paired with the release GDS (`0015ffd8…`) |
+| `public/data/floorplan.json` | `tools/floorplan.py` | v3.4.1 release CI DEF and pinned standard-cell LEF, paired with the release GDS (`0015ffd8…`, layout `3c6a132e…`) |
 | `public/data/microscope.json` | `../test/microscope/figure.py` | GDS read-back experiment and routed DEF of the v3.4.1 local pinned-flow layout (`d99704f0…`) |
 
-The die viewer offers the block overlay only when the GDS SHA-256 matches the map's
-source. Generate a map with a DEF, LEF and GDS for the same layout. The floorplan,
+The die viewer offers the block overlay only when the render and the map come from the same
+layout. Both record the GDS file's SHA-256 and a layout SHA-256 taken with the GDSII date
+fields zeroed (`tools/gds_layout.py`). A re-harden of an unchanged design writes new dates
+but keeps the layout hash, so the overlay stays paired; any change to a shape breaks it.
+Generate a map with a DEF, LEF and GDS for the same layout. The floorplan,
 microscope, transistor view and sign-off figures describe the v3.4.1 layout.
 The viewer's main render follows master's latest successful harden.
 

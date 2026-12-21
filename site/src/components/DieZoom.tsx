@@ -2,7 +2,7 @@
 // and read off which block is under the pointer.
 import { useEffect, useRef, useState } from "react";
 import { asset, css, DPR, fit, useJson, useWheelGuard, ZOOM_KEY } from "../lib/util";
-import { Block, blockAt, Floorplan, matchingFloorplan, paint } from "../lib/floorplan";
+import { Block, blockAt, Floorplan, matchingFloorplan, paint, sameLayout } from "../lib/floorplan";
 import type { DieInfo } from "./Die3D";
 
 function macroName(m: DieInfo["macros"][number]) {
@@ -15,7 +15,7 @@ function macroName(m: DieInfo["macros"][number]) {
 export default function DieZoom() {
   const [info, err, retry] = useJson<DieInfo>("die/die.json");
   const [map, setMap] = useState<Floorplan | null>(null);
-  const fp = info?.gds_sha256 && map?.gds_sha256 === info.gds_sha256 ? map : null;
+  const fp = sameLayout(map, info) ? map : null;
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const [labels, setLabels] = useState(true);
@@ -29,11 +29,11 @@ export default function DieZoom() {
 
   useEffect(() => {
     let live = true;
-    matchingFloorplan(info?.gds_sha256).then((f) => {
+    matchingFloorplan(info).then((f) => {
       if (live) setMap(f);
     }).catch(() => { if (live) setMap(null); });
     return () => { live = false; };
-  }, [info?.gds_sha256]);
+  }, [info?.gds_sha256, info?.gds_layout_sha256]);
 
   useEffect(() => {
     if (!info || !cv.current) return;

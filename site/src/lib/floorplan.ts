@@ -2,7 +2,10 @@
 import { json } from "./util";
 
 export type Block = { key: string; label: string; color: string; about: string; cells: number; area_um2: number };
-export type Floorplan = { gds_sha256?: string; die_um: [number, number]; bin_um: number; w: number; h: number; blocks: Block[];
+/** Which GDS a render or a map came from: the file's SHA-256, and the SHA-256 with the GDSII
+ *  date fields zeroed (site/tools/gds_layout.py), which every harden of one layout shares. */
+export type GdsId = { gds_sha256?: string; gds_layout_sha256?: string };
+export type Floorplan = GdsId & { die_um: [number, number]; bin_um: number; w: number; h: number; blocks: Block[];
   grid: Uint8Array; dens: Record<string, Uint8Array> };
 
 const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -19,11 +22,19 @@ export function floorplan(): Promise<Floorplan> {
   return fp;
 }
 
-/** Use a placement map only on the exact GDS it accompanies. */
-export async function matchingFloorplan(hash?: string): Promise<Floorplan | null> {
-  if (!hash) return null;
+/** Whether a map and a render describe the same layout: their date-free hashes agree, or,
+ *  when either lacks one, their file hashes do. */
+export function sameLayout(a?: GdsId | null, b?: GdsId | null): boolean {
+  if (!a || !b) return false;
+  if (a.gds_layout_sha256 && b.gds_layout_sha256) return a.gds_layout_sha256 === b.gds_layout_sha256;
+  return !!a.gds_sha256 && a.gds_sha256 === b.gds_sha256;
+}
+
+/** Use a placement map only on the layout it was made from. */
+export async function matchingFloorplan(id?: GdsId | null): Promise<Floorplan | null> {
+  if (!id) return null;
   const map = await floorplan();
-  return map.gds_sha256 === hash ? map : null;
+  return sameLayout(map, id) ? map : null;
 }
 
 /** Paint the map into a canvas, one pixel per bin, row 0 at the top (north up).
