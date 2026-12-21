@@ -1,0 +1,270 @@
+{
+ "suite": "shapes",
+ "transactions": [
+  {
+   "command": 1111513603,
+   "nacks": 0,
+   "received": 90
+  }
+ ],
+ "queued_at": [
+  200
+ ],
+ "choices": [
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  },
+  {
+   "hold": 0,
+   "valid": 45,
+   "release": 45
+  }
+ ],
+ "violations": [
+  {
+   "rule": "transcript",
+   "tick": 830,
+   "index": 9,
+   "expected": [
+    "rise",
+    0
+   ],
+   "observed": [
+    "rise",
+    1
+   ]
+  },
+  {
+   "rule": "controller.reply",
+   "tick": 3684,
+   "stop": 3118
+  }
+ ]
+}

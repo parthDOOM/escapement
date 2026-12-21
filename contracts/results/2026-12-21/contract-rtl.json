@@ -1,0 +1,457 @@
+{
+ "scope": "esc_core with the co-simulation SRAM configuration and direct host mailboxes; ISS and RTL driven by the same closed-loop boards",
+ "contracts": [
+  {
+   "contract": "i2c-measured-50mhz",
+   "words": 144,
+   "cases": [
+    {
+     "case": "i2c-measured-50mhz: edge 0x42405a03 nacks 0x0",
+     "cycles": 7283,
+     "rtl_commits": 1820,
+     "transitions": 133,
+     "replies": [
+      [
+       6880,
+       90
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: edge 0x42405a03 nacks 0xf",
+     "cycles": 7283,
+     "rtl_commits": 1820,
+     "transitions": 133,
+     "replies": [
+      [
+       6880,
+       3930
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: edge 0x42405a02 nacks 0x0",
+     "cycles": 6015,
+     "rtl_commits": 1503,
+     "transitions": 106,
+     "replies": [
+      [
+       5612,
+       90
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: edge 0x42405a02 nacks 0xf",
+     "cycles": 6015,
+     "rtl_commits": 1503,
+     "transitions": 106,
+     "replies": [
+      [
+       5612,
+       1882
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: edge 0x42405a01 nacks 0x0",
+     "cycles": 4619,
+     "rtl_commits": 1154,
+     "transitions": 80,
+     "replies": [
+      [
+       4216,
+       0
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: edge 0x42405a01 nacks 0xf",
+     "cycles": 4619,
+     "rtl_commits": 1154,
+     "transitions": 80,
+     "replies": [
+      [
+       4216,
+       1792
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: edge 0x42405a00 nacks 0x0",
+     "cycles": 3351,
+     "rtl_commits": 837,
+     "transitions": 53,
+     "replies": [
+      [
+       2948,
+       0
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: edge 0x42405a00 nacks 0xf",
+     "cycles": 3351,
+     "rtl_commits": 837,
+     "transitions": 53,
+     "replies": [
+      [
+       2948,
+       768
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: served hold on clock 5",
+     "cycles": 12275,
+     "rtl_commits": 3068,
+     "transitions": 134,
+     "replies": [
+      [
+       11872,
+       2755
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: first timed-out hold on clock 3",
+     "cycles": 6192,
+     "rtl_commits": 1453,
+     "transitions": 14,
+     "replies": [],
+     "irq": [
+      5792,
+      238
+     ],
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: stuck clock on clock 10",
+     "cycles": 7196,
+     "rtl_commits": 1704,
+     "transitions": 32,
+     "replies": [],
+     "irq": [
+      6796,
+      238
+     ],
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: random pair 0",
+     "cycles": 15815,
+     "rtl_commits": 3953,
+     "transitions": 287,
+     "replies": [
+      [
+       7096,
+       642
+      ],
+      [
+       15412,
+       4070
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-measured-50mhz: random pair 1",
+     "cycles": 9351,
+     "rtl_commits": 2337,
+     "transitions": 167,
+     "replies": [
+      [
+       3604,
+       768
+      ],
+      [
+       8948,
+       0
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "contract": "i2c-fast-25mhz",
+   "words": 144,
+   "cases": [
+    {
+     "case": "i2c-fast-25mhz: edge 0x42405a03 nacks 0x0",
+     "cycles": 4457,
+     "rtl_commits": 1114,
+     "transitions": 137,
+     "replies": [
+      [
+       4060,
+       90
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: edge 0x42405a03 nacks 0xf",
+     "cycles": 4457,
+     "rtl_commits": 1114,
+     "transitions": 137,
+     "replies": [
+      [
+       4060,
+       3930
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: edge 0x42405a02 nacks 0x0",
+     "cycles": 3729,
+     "rtl_commits": 932,
+     "transitions": 109,
+     "replies": [
+      [
+       3332,
+       90
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: edge 0x42405a02 nacks 0xf",
+     "cycles": 3729,
+     "rtl_commits": 932,
+     "transitions": 109,
+     "replies": [
+      [
+       3332,
+       1882
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: edge 0x42405a01 nacks 0x0",
+     "cycles": 2933,
+     "rtl_commits": 733,
+     "transitions": 83,
+     "replies": [
+      [
+       2536,
+       0
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: edge 0x42405a01 nacks 0xf",
+     "cycles": 2933,
+     "rtl_commits": 733,
+     "transitions": 83,
+     "replies": [
+      [
+       2536,
+       1792
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: edge 0x42405a00 nacks 0x0",
+     "cycles": 2205,
+     "rtl_commits": 551,
+     "transitions": 55,
+     "replies": [
+      [
+       1808,
+       0
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: edge 0x42405a00 nacks 0xf",
+     "cycles": 2205,
+     "rtl_commits": 551,
+     "transitions": 55,
+     "replies": [
+      [
+       1808,
+       768
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: served hold on clock 5",
+     "cycles": 6949,
+     "rtl_commits": 1737,
+     "transitions": 138,
+     "replies": [
+      [
+       6552,
+       2755
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: first timed-out hold on clock 3",
+     "cycles": 3452,
+     "rtl_commits": 768,
+     "transitions": 14,
+     "replies": [],
+     "irq": [
+      3052,
+      238
+     ],
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: stuck clock on clock 10",
+     "cycles": 4036,
+     "rtl_commits": 914,
+     "transitions": 33,
+     "replies": [],
+     "irq": [
+      3636,
+      238
+     ],
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: random pair 0",
+     "cycles": 10605,
+     "rtl_commits": 2651,
+     "transitions": 285,
+     "replies": [
+      [
+       4796,
+       642
+      ],
+      [
+       10208,
+       4070
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    },
+    {
+     "case": "i2c-fast-25mhz: random pair 1",
+     "cycles": 8689,
+     "rtl_commits": 2172,
+     "transitions": 227,
+     "replies": [
+      [
+       2348,
+       256
+      ],
+      [
+       8292,
+       963
+      ]
+     ],
+     "irq": null,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "contract": "spi-read-mode0-50mhz",
+   "words": 105,
+   "cases": [
+    {
+     "case": "spi-read-mode0-50mhz: frame kinds at the edge",
+     "cycles": 21767,
+     "rtl_commits": 5441,
+     "miso_changes": 33,
+     "verdict": "pass"
+    },
+    {
+     "case": "spi-read-mode0-50mhz: frame kinds, hostile times 0",
+     "cycles": 31916,
+     "rtl_commits": 7978,
+     "miso_changes": 33,
+     "verdict": "pass"
+    },
+    {
+     "case": "spi-read-mode0-50mhz: frame kinds, hostile times 1",
+     "cycles": 33496,
+     "rtl_commits": 8373,
+     "miso_changes": 33,
+     "verdict": "pass"
+    },
+    {
+     "case": "spi-read-mode0-50mhz: addresses 0xF8 to 0xFF",
+     "cycles": 38697,
+     "rtl_commits": 9674,
+     "miso_changes": 41,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "contract": "spi-read-mode3-50mhz",
+   "words": 115,
+   "cases": [
+    {
+     "case": "spi-read-mode3-50mhz: frame kinds at the edge",
+     "cycles": 21767,
+     "rtl_commits": 5441,
+     "miso_changes": 27,
+     "verdict": "pass"
+    },
+    {
+     "case": "spi-read-mode3-50mhz: frame kinds, hostile times 0",
+     "cycles": 31668,
+     "rtl_commits": 7916,
+     "miso_changes": 27,
+     "verdict": "pass"
+    },
+    {
+     "case": "spi-read-mode3-50mhz: frame kinds, hostile times 1",
+     "cycles": 33334,
+     "rtl_commits": 8333,
+     "miso_changes": 27,
+     "verdict": "pass"
+    },
+    {
+     "case": "spi-read-mode3-50mhz: addresses 0xF8 to 0xFF",
+     "cycles": 38845,
+     "rtl_commits": 9711,
+     "miso_changes": 39,
+     "verdict": "pass"
+    }
+   ]
+  }
+ ]
+}

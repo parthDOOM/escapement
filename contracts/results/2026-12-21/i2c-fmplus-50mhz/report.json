@@ -1,0 +1,19 @@
+{
+ "contract": "contracts/i2c-fmplus-50mhz.yaml",
+ "edits": {},
+ "verdict": "BOUND",
+ "reason": "the shortest worst-case unstretched bit period in this template is 65 ticks (1300 ns), at D=12, L=25, H=21; controller.t_period_max allows 50 ticks. L >= 25 comes from the contract's low time and the target's data-valid time; H >= 21 so that the SAMPLE and the SCL fall are admitted after the RDTIME; and the high phase adds 19 ticks for the 4-tick wait slots, the 2-cycle synchroniser and the 8 ticks from the wait to RDTIME",
+ "params": {
+  "floor": {
+   "D": 12,
+   "L": 25,
+   "S": 13,
+   "H": 21,
+   "period": 57
+  },
+  "TO": 5000
+ },
+ "resources": {},
+ "candidates_tried": 0,
+ "compile_seconds": 0.0
+}

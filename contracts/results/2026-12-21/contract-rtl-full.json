@@ -1,0 +1,61 @@
+{
+ "scope": "every run of the oracle's suites (esccontract.validate suite_cases, bound_cases, spi_cases) on the ISS and on the RTL core with the same closed-loop boards; pins, replies, IRQ and fault equal, and the oracle accepts the RTL run",
+ "contracts": {
+  "i2c-fast-25mhz": {
+   "runs": 740,
+   "cycles": 6409428,
+   "rtl_commits": 1577158,
+   "shards": 6,
+   "suites": {
+    "shapes": 16,
+    "bytes": 256,
+    "served": 132,
+    "stuck": 132,
+    "first": 132,
+    "random": 40,
+    "bounds": 32
+   },
+   "failed": 0
+  },
+  "i2c-measured-50mhz": {
+   "runs": 740,
+   "cycles": 11688576,
+   "rtl_commits": 2896707,
+   "shards": 8,
+   "suites": {
+    "shapes": 16,
+    "bytes": 256,
+    "served": 132,
+    "stuck": 132,
+    "first": 132,
+    "random": 40,
+    "bounds": 32
+   },
+   "failed": 0
+  },
+  "spi-read-mode0-50mhz": {
+   "runs": 67,
+   "cycles": 2287219,
+   "rtl_commits": 571765,
+   "shards": 2,
+   "suites": {
+    "frames": 11,
+    "addresses": 16,
+    "random": 40
+   },
+   "failed": 0
+  },
+  "spi-read-mode3-50mhz": {
+   "runs": 67,
+   "cycles": 2282800,
+   "rtl_commits": 570659,
+   "shards": 2,
+   "suites": {
+    "frames": 11,
+    "addresses": 16,
+    "random": 40
+   },
+   "failed": 0
+  }
+ }
+}

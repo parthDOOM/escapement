@@ -1,0 +1,120 @@
+{
+ "contract": "contracts/i2c-fast-25mhz.yaml",
+ "edits": {},
+ "verdict": "PASS",
+ "reason": "escert CHECKED",
+ "params": {
+  "D": 12,
+  "L": 33,
+  "S": 13,
+  "H": 21,
+  "RA": 9,
+  "TO": 2500,
+  "LEAD": 13,
+  "HDSTA": 15,
+  "SUSTA": 13,
+  "SUSTO": 13,
+  "TBUF": 33,
+  "REC": 14
+ },
+ "resources": {
+  "words": 144,
+  "page_words": 256,
+  "registers": "r0-r3",
+  "min_lead": 1,
+  "event_sites": 243,
+  "period_ticks": 65
+ },
+ "candidates_tried": 1,
+ "compile_seconds": 0.09,
+ "image_sha256": "51c5be9469b63ffe288db3c9a972f57daf20327adebc27259e61d4f5abe28917",
+ "certificate": "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+ "validation": {
+  "contract": "contracts/i2c-fast-25mhz.yaml",
+  "clock_hz": 25000000,
+  "certificate": [
+   "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)"
+  ],
+  "structure": {
+   "waits": [
+    67,
+    108,
+    128
+   ],
+   "timeout_ticks": 2500,
+   "recovery_pc": 138,
+   "irq": 238,
+   "recovery_release_offset": 14,
+   "states": 289
+  },
+  "suites": {
+   "shapes": 16,
+   "bytes": 256,
+   "served": 132,
+   "stuck": 132,
+   "first": 132,
+   "random": 40
+  },
+  "bounds_from_host_write_ticks": [
+   {
+    "command": 1111513603,
+    "reply": 120985,
+    "stop": 120982,
+    "runs": 8
+   },
+   {
+    "command": 1111513602,
+    "reply": 97829,
+    "stop": 97826,
+    "runs": 8
+   },
+   {
+    "command": 1111513601,
+    "reply": 72113,
+    "stop": 72110,
+    "runs": 8
+   },
+   {
+    "command": 1111513600,
+    "reply": 48957,
+    "stop": 48954,
+    "runs": 8
+   }
+  ],
+  "verdict": "PASS",
+  "runs": 740,
+  "seconds": 91.7
+ },
+ "reference": {
+  "source": {
+   "source": "firmware/i2c_ctrl.asm",
+   "defines": {
+    "CLK_KHZ": 25000,
+    "I2C_KHZ": 400
+   }
+  },
+  "image_sha256": "e227b55f5dd3e1de67f17c156272fe6d6063b1bece8c894ba247a1723bf64b6a",
+  "words": 149,
+  "validation": {
+   "contract": "contracts/i2c-fast-25mhz.yaml",
+   "clock_hz": 25000000,
+   "certificate": [
+    "ctx 0: CHECKED, min_lead >= 2 (211 event sites, 1149 states)"
+   ],
+   "structure": {
+    "failed": "PC 102: JZ tests a flag that may come from the bus"
+   },
+   "suites": {
+    "shapes": 16,
+    "bytes": 256,
+    "served": 132,
+    "stuck": 132,
+    "first": 132,
+    "random": 40
+   },
+   "verdict": "PASS",
+   "runs": 708,
+   "seconds": 58.1
+  }
+ }
+}

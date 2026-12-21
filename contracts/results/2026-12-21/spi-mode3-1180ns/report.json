@@ -1,0 +1,17 @@
+{
+ "contract": "contracts/spi-read-mode3-50mhz.yaml",
+ "edits": {
+  "peer.t_sck_high": "1.18 us",
+  "peer.t_sck_low": "1.18 us"
+ },
+ "verdict": "BOUND",
+ "reason": "SCK period 118 ticks: the first data bit can reach the pin 115 ticks after the 16th rising edge, so with 5 ticks of set-up the period must be at least 120",
+ "params": {
+  "S": 13,
+  "Q": 13,
+  "POLL": 96
+ },
+ "resources": {},
+ "candidates_tried": 0,
+ "compile_seconds": 0.0
+}
