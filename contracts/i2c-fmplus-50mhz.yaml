@@ -1,0 +1,46 @@
+# The I2C register transaction at Fast-mode Plus rate on a 50 MHz core. Unlike the other
+# contracts this one asks for throughput: t_period_max bounds the bit clock, so the
+# compiler must refuse when its schedule cannot reach 1 MHz.
+contract: i2c-register-read
+title: I2C register write, then repeated-START read (UM10204 Fast-mode Plus, 1 MHz)
+clock_hz: 50000000
+context: 0
+pins: {SCL: 2, SDA: 3}
+command:
+  address: [30, 24]
+  register: [23, 16]
+  data: [15, 8]
+  write_data_bit: 0
+  read_bit: 1
+reply: "[15:8] target ACK bits, oldest highest (1 = NACK); [7:0] the byte read"
+
+controller:
+  t_low:     {min: 500 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode Plus tLOW"}
+  t_high:    {min: 260 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode Plus tHIGH"}
+  t_period:  {min: 1000 ns, source: "UM10204 rev. 7, Table 11, Fast-mode Plus fSCL <= 1000 kHz"}
+  t_period_max: {max: 1000 ns, source: "this contract: the bit clock at the full Fast-mode Plus rate",
+                 assumption: "rise to rise of consecutive clocks within one byte, when the target does not stretch"}
+  t_hd_dat:  {min: 0 ns,    source: "UM10204 rev. 7, Table 11, Fast-mode Plus tHD;DAT"}
+  t_su_dat:  {min: 50 ns,   source: "UM10204 rev. 7, Table 11, Fast-mode Plus tSU;DAT"}
+  t_hd_sta:  {min: 260 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode Plus tHD;STA"}
+  t_su_sta:  {min: 260 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode Plus tSU;STA"}
+  t_su_sto:  {min: 260 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode Plus tSU;STO"}
+  t_buf:     {min: 500 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode Plus tBUF"}
+  reply:     {max: 2 us,    source: "this contract: the mailbox reply at most this long after STOP"}
+
+peer:
+  hold:       {max: 99.94 us, source: "this contract: any SCL hold up to this long is served",
+               assumption: "measured from the controller's SCL release; one choice per clock"}
+  data_valid: {max: 450 ns,   source: "UM10204 rev. 7, Table 11, Fast-mode Plus tVD;DAT and tVD;ACK",
+               assumption: "before this the target may drive anything on SDA in its own bits"}
+  release:    {max: 450 ns,   source: "UM10204 rev. 7, Table 11, Fast-mode Plus tVD;DAT: the target's SDA has changed by then"}
+
+timeout:
+  after:          {max: 100.02 us, source: "the 100 us stuck-clock timeout of the other contracts"}
+  irq: 0xEE
+  irq_within:     {max: 0.5 us, source: "this contract"}
+  release_within: {max: 1 us,   source: "this contract"}
+
+analog:
+  rise_time: {max: 120 ns, source: "UM10204 rev. 7, Table 11, Fast-mode Plus tr",
+              assumption: "pull-ups and bus capacitance of the fixture; connector timing is measured separately"}

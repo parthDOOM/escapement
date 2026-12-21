@@ -1,0 +1,49 @@
+# One I2C register transaction for the measured target profile at 50 MHz.
+# Every rule names its bound, its source and how it is checked. The compiler turns the
+# times into core ticks (a minimum rounds up, a maximum rounds down) and the oracle in
+# sw/esccontract/oracle.py checks the rules on the pins, without reading the program.
+contract: i2c-register-read
+title: I2C register write, then repeated-START read (measured target profile)
+clock_hz: 50000000
+context: 0
+pins: {SCL: 2, SDA: 3}          # both open drain, owned by the context
+command:                         # host mailbox word, the format of firmware/i2c_ctrl.asm
+  address: [30, 24]
+  register: [23, 16]
+  data: [15, 8]
+  write_data_bit: 0
+  read_bit: 1
+reply: "[15:8] target ACK bits, oldest highest (1 = NACK); [7:0] the byte read"
+
+reference:                       # the hand-written firmware judged by the same oracle
+  source: firmware/i2c_ctrl.asm
+  defines: {CLK_KHZ: 50000, I2C_KHZ: 0, T_LOW_M: 88, T_HI_M: 30, T_DAT_M: 12, T_PER_M: 125}
+
+controller:                      # what the chip must do on the wire
+  t_low:     {min: 1760 ns, source: "measured target, T_LOW_M = 88 ticks (fpga/results/2026-12-13-v341-regression)"}
+  t_high:    {min: 600 ns,  source: "measured target, T_HI_M = 30 ticks"}
+  t_period:  {min: 2500 ns, source: "measured target, T_PER_M = 125 ticks"}
+  t_hd_dat:  {min: 240 ns,  source: "measured target, T_DAT_M = 12 ticks"}
+  t_su_dat:  {min: 100 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode"}
+  t_hd_sta:  {min: 600 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode"}
+  t_su_sta:  {min: 600 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode"}
+  t_su_sto:  {min: 600 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode"}
+  t_buf:     {min: 1300 ns, source: "UM10204 rev. 7, Table 11, Fast-mode"}
+  reply:     {max: 2 us,    source: "this contract: the mailbox reply at most this long after STOP"}
+
+peer:                            # what the target may do
+  hold:       {max: 99.94 us, source: "this contract: any SCL hold up to this long is served",
+               assumption: "measured from the controller's SCL release; one choice per clock"}
+  data_valid: {max: 1740 ns,  source: "measured profile: the bench target's bit is on the line before the controller's earliest release (88 ticks)",
+               assumption: "before this the target may drive anything on SDA in its own bits"}
+  release:    {max: 0 ns,     source: "bench target: SDA released at the SCL fall that ends its bit"}
+
+timeout:
+  after:          {max: 100.02 us, source: "firmware/i2c_ctrl.asm: 100 us stuck-clock timeout"}
+  irq: 0xEE
+  irq_within:     {max: 0.5 us, source: "this contract"}
+  release_within: {max: 1 us,   source: "this contract"}
+
+analog:                          # carried, not checked by the digital oracle
+  rise_time: {max: 300 ns, source: "UM10204 rev. 7, Table 11, Fast-mode tr",
+              assumption: "pull-ups and bus capacitance of the fixture; connector timing is measured separately"}
