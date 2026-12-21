@@ -61,7 +61,23 @@ def firmware_cases() -> list[str]:
     src = (HERE / "fw_cases.py").read_text()
     block = src[src.index("FIRMWARE_CASES = {"):]
     block = block[:block.index("\n}\n")]
-    return re.findall(r'^\s+"(\w+)":', block, re.M)
+    return re.findall(r'^\s+"(\w+)":', block, re.M) + round2_cases()
+
+
+def round2_cases(root: Path | None = None) -> list[str]:
+    """Held-out round 2's cases whose program is in firmware/ (fw_cases._round2_cases adds
+    them to FIRMWARE_CASES): each cases file's PROGRAM and the keys of its CASES block."""
+    root = root or HERE.parents[1]
+    out = []
+    for f in sorted((root / "heldout" / "round2" / "cases").glob("*.py")):
+        src = f.read_text()
+        prog = re.search(r'^PROGRAM\s*=\s*"([^"]+)"', src, re.M)
+        if not prog or not (root / "firmware" / prog.group(1)).exists():
+            continue
+        block = src[src.index("CASES = {"):]
+        block = block[:block.index("\n}\n")]
+        out += re.findall(r'^\s+"(\w+)":', block, re.M)
+    return out
 
 
 SIM = os.environ.get("SIM", "icarus")

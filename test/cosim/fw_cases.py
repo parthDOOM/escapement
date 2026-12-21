@@ -1691,3 +1691,24 @@ def fw_image(name, fw, firmware_dir, src=None):
     if name in TAPE_PREP:
         TAPE_PREP[name](image)
     return image
+
+
+def _round2_cases(root=Path(__file__).resolve().parents[2]):
+    """Held-out round 2 (heldout/round2/README.md): a cases file there joins the cases once
+    its program is in firmware/, with each case's parameters in FW_EQU."""
+    import importlib.util
+    for f in sorted((root / "heldout" / "round2" / "cases").glob("*.py")):
+        spec = importlib.util.spec_from_file_location(f"heldout_round2_{f.stem}", f)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        if not (root / "firmware" / mod.PROGRAM).exists():
+            continue
+        for name, (equ, ticks, factory) in mod.CASES.items():
+            if name in FIRMWARE_CASES:
+                raise ValueError(f"round 2 case {name} ({f.name}) is already a case")
+            FIRMWARE_CASES[name] = (mod.PROGRAM, ticks, factory)
+            if equ:
+                FW_EQU[name] = dict(equ)
+
+
+_round2_cases()
