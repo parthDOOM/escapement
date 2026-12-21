@@ -311,6 +311,14 @@ export default function App() {
                 <a href={`${REPO}/actions/runs/50657446554`}>GDS sign-off</a>{" · "}
                 <a href={`${REPO}/actions/runs/50657446628`}>RTL mutation</a>{" · "}
                 <a href={`${REPO}/actions/runs/50657446561`}>Firmware mutation</a></p>
+              <p>In simulation, a timed I²C contract compiled to a second controller that passed 740 runs against a
+                peer making worst-case choices on every clock, as did the hand-written controller. A 1 MHz Fast-mode
+                Plus requirement was refused with its 1.3 µs bound. A 259-line kernel checked admission
+                certificates for 11 of the 92 library programs, none that <code>escert</code> does not certify. One
+                package was replaced live 24 times while the other's pins stayed identical tick for tick. The
+                generated images matched the simulator on the RTL in all 1,614 runs of the oracle's suites and passed through the chip's pins on the release
+                netlist, with SDF timing at 50 MHz at all three corners. The bench runs for this work are still to do.{" "}
+                <a href={`${REPO}/blob/master/docs/28-CONTRACTS.md`}>Timed contracts</a></p>
               <CiResults />
             </div>
             <div className="cols" style={{ marginTop: "3rem" }}>

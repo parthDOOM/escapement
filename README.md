@@ -62,6 +62,7 @@ flowchart LR
 | [The paper](paper/escapement.pdf) | The architecture, verification and versioned results |
 | [Verification](docs/04-VERIFICATION.md) | Proof assumptions, test results and reproduction commands |
 | [How it was built](docs/07-STORY.md) | The project's design history |
+| [Timed contracts](docs/28-CONTRACTS.md) | Firmware compiled from a timing contract, a black-box oracle, checked admission and a live package reload |
 
 The [documentation](docs/) also covers the machine semantics, host protocol, physical
 design, demos, and [tool bugs](docs/24-TOOL-BUGS.md).
@@ -80,6 +81,7 @@ from the local pinned-flow harden.
 | Tests | 2,738 software tests passed, 7 skipped. CI passed 12/12 chip RTL tests, 91/91 timing certificates and 108/108 lockstep cases in each of two builds. The local gate-level runs passed 12/12 with SDF at each corner and 9/9 through the pins. [Test CI](https://github.com/parthDOOM/escapement/actions/runs/50657446552) |
 | Mutation | Of 1,028 RTL mutants, 935 were caught, 34 proved equivalent and 59 excluded with written reasons. Of 837 firmware timing mutants, 187 were refuted, 34 remained unproved and 616 were certified. None of the certified mutants faulted in the checks. Protocol tests rejected 162 of the 311 certified mutants they exercised. [RTL CI](https://github.com/parthDOOM/escapement/actions/runs/50657446628) · [Firmware CI](https://github.com/parthDOOM/escapement/actions/runs/50657446561) |
 | FPGA bench | On 18 December, all 91 library programs at `ce3139c` matched the model and met their certified leads at 25 MHz. Both refusal controls passed. The 13 December run also passed a 48 MHz host link and SRAM smoke test and measured-I²C late data, stretching and timeout cases. On 20 December the same build enumerated on Windows as a full-speed (12 Mb/s) HID keyboard and delivered key reports. [Release bench](fpga/results/2026-12-18-v341-regression/RUNLOG.md) · [Earlier bench](fpga/results/2026-12-13-v341-regression/RUNLOG.md) · [Full-speed USB](fpga/results/2026-12-20-usb-full-speed/RUNLOG.md) |
+| [Contracts](docs/28-CONTRACTS.md) | In simulation, a timed I²C contract compiled to a second controller (144 words, certified) that passed 740 oracle runs against a hostile peer, as did the hand-written controller. A 1 MHz Fast-mode Plus requirement was refused with its lower bound (1.3 µs), and the contract edited to 1.3 µs passed. Generated SPI READ targets for modes 0 and 3 passed at their 416 kHz bound and were refused just above it. A 259-line kernel admitted 11 of the 92 library programs, none that escert does not certify. One package was replaced live 24 times while the other's pins stayed identical tick for tick. The generated images matched the ISS on the RTL in all 1,614 runs of the oracle's suites and passed through the chip's pins on the v3.4.1 netlist, with SDF timing at 50 MHz at all three corners. The bench runs are still to do. |
 | [Power](docs/15-POWER.md) | Gate-level activity on the local routed layout at 25 MHz and the typical corner, with SRAM energy counted edge by edge: **2.22 mW** sending UART and **1.42 mW** stopped. |
 
 ## Quick start
@@ -93,6 +95,7 @@ make quickstart                               # assemble, certify, simulate and 
 make sw-test                                  # assembler, ISS, certificates, models
 make cert                                     # timing certificates for the firmware library
 make proof-table                              # certified leads alongside simulator leads
+make contracts                                # timed contracts, admission certificates, live package reload (~16 min)
 make test                                     # chip-level RTL tests
 make cosim                                    # ISS against RTL, in lockstep
 ```

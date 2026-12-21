@@ -902,6 +902,41 @@ FPGA bench & 91 of 91 library programs match the model and certificate bounds at
 \end{table}
 
 % =====================================================================================
+\subsection{Contracts, generated firmware and checked admission}
+
+A contract states one operation as rules on the wire, each with its source: what the peer
+may do and what the chip must do in return. An oracle runs any image on the simulator
+against a peer that makes an independent worst-case choice on every clock inside the
+contract's envelope, and judges only the pins, the mailbox and the IRQ. For the measured
+I\textsuperscript{2}C register transaction it accepts both the hand-written controller and
+one compiled from the contract, at 50\,MHz on the measured profile and at 25\,MHz on
+UM10204 Fast-mode limits, over 740 runs each. The compiled controller samples SDA on
+every clock, so no branch reads the bus, and one run with every clock held to the served
+limit bounds every peer: 241{,}305 ticks to the reply with the payload write. A
+1\,MHz Fast-mode Plus requirement is refused before any code is written, because the
+template's shortest worst-case bit period is 1.3\,$\mu$s; the contract edited to
+1.3\,$\mu$s compiles and passes. A compiler ablation that ignores the target's data-valid
+time is still certified CHECKED by \texttt{escert}, which cannot see the peer, and passes
+a target that answers at once; the oracle refutes it on its first run with a replayable witness.
+Generated SPI READ targets for modes 0 and 3 pass at their 416\,kHz bound and are refused
+just above it; the hand-written serial memory is twice as fast.
+
+An admission certificate binds an image's words, configuration, tape and declared clock
+and gives an abstract state for each reachable instruction. A 259-line kernel checks that
+the states are inductive under the instruction timing and that every admission meets the
+specification's rules; it does not search. It accepts 11 of the 92 library programs,
+including both I\textsuperscript{2}C controllers, and none that \texttt{escert} does not
+certify; every concrete state of about 2{,}600 simulated commit attempts per controller
+lies inside its certified state. Its soundness is tested, not proved. Two packages, the
+I\textsuperscript{2}C controller and an SPI target, run side by side, and the SPI package
+is replaced live between frames 24 times over six seeds while the other's pin channels stay
+identical tick for tick; an update covering a shared page, one that changes the pin
+configuration and one asked for during a frame are refused. The generated images match the
+simulator on the RTL in all 1{,}614 runs of the oracle's suites, and pass through the chip's pins, loaded and
+commanded over the SPI host link, on the RTL and on the release netlist, the latter also with
+its SDF delays at 50\,MHz at all three corners. These results are from simulation; the connector measurements and the live
+reload on the bench are still to do.
+
 \section{Implementation}
 \label{sec:impl}
 

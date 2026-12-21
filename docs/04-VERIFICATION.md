@@ -59,6 +59,7 @@ from run 47673737362, before the specification audits. The results at a glance:
 | Planted firmware bugs | 840 timing bugs in 88 programs, two of them also as a build of their own: 203 refuted with a reproducer, 26 not proven, 611 certified, none certified that can fault (run 47673737354, with firmware 91 after its timing fix; version 3.4's run: 824, 196, 26 and 602; version 3.3: 823, 196, 23 and 604) |
 | Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated, judged where a decoder exists and run on the FPGA bench; all eight fit ([below](#the-held-out-round)) |
 | Pads and board (3.3) | every firmware case still passes with its pins up to three ticks slower each way |
+| Timed contracts (simulation) | a second I²C controller compiled from a contract passes 740 oracle runs against a hostile peer, as does the hand-written one; a rate the template cannot reach is refused with its bound; SPI READ targets pass at their bound and are refused just above it; an admission kernel accepts 11 of 92 programs, none that escert does not certify; a live package reload leaves the other package's pins identical; the generated images match the ISS on the RTL and pass through the chip's pins on the release netlist, with SDF timing at all three corners ([28-CONTRACTS](28-CONTRACTS.md)) |
 | Test suites | 2,053 software tests (run 47673737362; 7 skipped by design: five functions only `modbus_full` has, not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS, which need that run's files); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
 
 ## How the checks grew
@@ -2678,6 +2679,38 @@ reports each case's fastest pin: the 10BASE-T transmitters change a pin every 50
 unit's SPI every 80 ns, and most programs every microsecond or slower. `vga_pong`, which has
 no co-simulation case, changes its colour pins at most once per 40 ns pixel, and the only
 inputs it samples are its buttons.
+
+## Timed contracts and admission certificates
+
+[28-CONTRACTS](28-CONTRACTS.md) adds checks that judge a program from outside. A contract states one
+operation's rules on the wire, with a source for each number. An oracle runs any image on
+the ISS against a peer that makes an independent, worst-case choice on every clock inside
+the contract's envelope, and judges only the pins, the mailbox and the IRQ. It accepts both
+the hand-written I²C controller and one compiled from the contract, at 50 MHz on the
+measured profile and at 25 MHz on UM10204 Fast-mode; it rejects three of the four broken
+controls in [I2C-REFERENCE](../fpga/tangprimer25k/I2C-REFERENCE.md) and accepts the fourth,
+a sample one tick early that stays inside the data window, which only the decoded-image
+check there pins down. A compiler ablation that ignores the peer's data-valid time is still
+certified CHECKED by escert and passes a target that answers at once, and the oracle refutes
+it on its first run with a replayable witness.
+
+An admission certificate binds an image's words, configuration, tape and declared clock,
+and gives an abstract state for every reachable instruction; a 259-line kernel checks that
+the states are inductive under the ISA's timing rules and that every event admission meets
+section 6.2 of the semantics. It accepts both I²C controllers and both generated SPI targets,
+11 of the 92 library programs in all, and none that escert does not certify. Every concrete
+state of about 2,600 ISS commit attempts per I²C controller lies inside its certified state.
+The kernel's soundness is tested, not proved.
+
+The generated images also run on the RTL. At the core, every case runs on the ISS through the
+oracle and on the RTL with a fresh copy of the same closed-loop peer: 34 directed cases over
+the two I²C contracts and both SPI builds, about 470,000 cycles, with equal pin channels,
+replies, IRQ and fault flag, and the oracle accepting the RTL run; replaying every run of the
+oracle's suites the same way, all 1,614 matched over 22.7 million cycles. Through the chip's
+pins, with the image loaded and commanded over the SPI host link, six I²C cases match the ISS
+from the first START and four SPI runs on bank B pass the oracle, on the RTL and on the
+v3.4.1 release netlist, in a zero-delay gate simulation and with the release's SDF delays at
+50 MHz at all three corners (`make contract-rtl`; 28-CONTRACTS gives the netlist commands).
 
 ## Test suites
 

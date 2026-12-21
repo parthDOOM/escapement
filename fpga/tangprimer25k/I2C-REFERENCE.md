@@ -193,3 +193,7 @@ python fpga/tangprimer25k/i2c_connector_replay.py judge connector-plan/connector
 ```
 
 At 100 MS/s the judge records the second SCL low width with ±10 ns sampling uncertainty. The difference from the unstretched capture carries ±20 ns. Two resolved signals show connector low time and the transfer's wire outcome. They leave the separate controller and target release ticks unknown. The three cases near the boundary therefore record their observed verdicts, while the two guard settings establish the wider bracket. The connector runner and judge have been exercised offline with ISS-generated samples. Fresh connector measurements are pending.
+
+## Judged from outside, and a second implementation
+
+[docs/28-CONTRACTS.md](../../docs/28-CONTRACTS.md) writes this transaction as a timed contract and judges controllers by their pins alone, against a peer that makes an independent worst-case choice on every clock. This controller passes it, at 50 MHz on the measured profile and, built for Fast-mode, at 25 MHz on UM10204 Fast-mode limits. A second controller compiled from the same contract passes the same runs. Of the four controls above, the contract oracle rejects three; it accepts the read sample one tick early, which stays inside the window where the target's bit is valid. The exact sample tick is pinned only by the decoded-image check on this page.
