@@ -56,4 +56,4 @@
     oled_disp.asm          steady ok    digest 0x7605d9b1 = model at tick 54818; min lead 0:33 (cert 2)
 [5] PASS  38 of 48 firmware match the model and their certificates; 9 more within their certificates, recorded for replay_check.py (/esc_v341_1797566316_0/proof.json); 1 with no prediction, without a fault and within their certificates
 bring-up PASSED
-Local directory E:\Jane_Street\escapement-private\v341-fpga-bench-2026-12-18\bench-stage is mounted at /remote
+Local directory <bench stage> is mounted at /remote

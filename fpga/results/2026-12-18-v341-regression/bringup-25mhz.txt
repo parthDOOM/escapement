@@ -10,4 +10,4 @@
 [4] pins and clock rate ...
 [4] PASS  uio[7:0] toggle as driven; chip clock 25.0094 MHz from a 25000-tick period; STOP releases pins; all 8 inputs read correctly; bank B: 5 outputs toggle and release high, 5 inputs read correctly; streaming capture: 16 edges through an 8-word ring
 bring-up PASSED
-Local directory E:\Jane_Street\escapement-private\v341-fpga-bench-2026-12-18\bench-stage is mounted at /remote
+Local directory <bench stage> is mounted at /remote
