@@ -97,7 +97,7 @@ export default function App() {
                 <div><b>4</b><span>programs running at once</span></div>
                 <div><b>13</b><span>protocol lines on 18 package pins</span></div>
                 <div><b>91</b><span>firmware programs</span></div>
-                <div><b>2.15 mW</b><span>UART at 25 MHz · v3.4</span></div>
+                <div><b>2.22 mW</b><span>UART at 25 MHz · v3.4.1</span></div>
                 <div><b>0</b><span>late edges, for any program, for all time</span></div>
               </div>
             </div>

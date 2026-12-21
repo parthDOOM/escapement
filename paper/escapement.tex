@@ -1018,42 +1018,46 @@ every cycle. OpenSTA estimates from gate-level activity put stopped power at 93\
 of the UART workload. In v3.4, 128 clock gates clock most register banks only
 when they write. Many large banks use latches that take 44\% less cell area than
 flip-flops. A context waiting on a \texttt{WAIT} reissues its held instruction,
-and each SRAM is selected only for an access. Table~\ref{tab:power} compares
-v1.1 and v3.2 with wiring estimated after clock-tree synthesis and v3.4 with
-routed wiring. The workload totals use SRAM read and write energy counted
+and each SRAM is selected only for an access. Table~\ref{tab:power} makes two
+comparisons, each within one method. With wiring estimated from placement after
+clock-tree synthesis, the way every version up to 3.2 was measured, v3.2 uses 4.7 to
+6.3 times less than the ungated v1.1 netlist. With wiring extracted from the routed
+layout, v3.4.1 uses 1.5 to 1.6 times less than the v1.1 release, which had the first
+clock gates. Routed wiring adds load, so an estimate and a routed figure are not
+compared with each other. The workload totals use SRAM read and write energy counted
 edge by edge in place of OpenSTA's macro subtotal.
 
 \begin{table}[t]
 \centering
-\caption{Workload power estimates in mW at the typical corner. Wiring comes from placement after clock-tree synthesis or from the v3.4 routed layout.}
+\caption{Workload power in mW at the typical corner, from gate-level activity. Estimated: wiring from placement after clock-tree synthesis. Routed: wiring extracted from the routed layout.}
 \label{tab:power}
 \footnotesize
-\begin{tabular}{@{}lrrrr@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
- & \multicolumn{2}{c}{Estimated, 25\,MHz} & \multicolumn{2}{c}{v3.4, signed off} \\
-\cmidrule(lr){2-3}\cmidrule(l){4-5}
-Workload & v1.1, ungated & v3.2 & 25\,MHz & 50\,MHz \\
+ & \multicolumn{2}{c}{Estimated, 25\,MHz} & \multicolumn{2}{c}{Routed, 25\,MHz} & 50\,MHz \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-6}
+Workload & v1.1, ungated & v3.2 & v1.1 & v3.4.1 & v3.4.1 \\
 \midrule
-Sending a UART & 8.61 & 1.85 & 2.15 & 4.27 \\
-Logic analyser capturing & 8.45 & 1.54 & 1.77 & 3.52 \\
-Stopped & 7.99 & 1.27 & 1.38 & 2.75 \\
+Sending a UART & 8.61 & 1.85 & 3.25 & 2.22 & 4.41 \\
+Analyser capturing & 8.45 & 1.54 & 2.86 & 1.82 & 3.64 \\
+Stopped & 7.99 & 1.27 & 2.33 & 1.42 & 2.84 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-On the v3.4 layout at 25\,MHz, a stopped chip's estimated 1.38\,mW includes 0.71\,mW in
-flip-flops and latches and 0.66\,mW in the clock tree, with 0.005\,mW in logic; sending a
-UART adds 0.78\,mW: 0.47\,mW in logic, 0.19\,mW in flip-flops and latches, 0.10\,mW in
+On the v3.4.1 layout at 25\,MHz, a stopped chip's estimated 1.42\,mW includes 0.71\,mW in
+flip-flops and latches and 0.71\,mW in the clock tree, with 0.006\,mW in logic; sending a
+UART adds 0.80\,mW: 0.49\,mW in logic, 0.19\,mW in flip-flops and latches, 0.10\,mW in
 the clock tree and 0.02\,mW in program-store reads. Leakage is about 0.01\,mW
 in every workload. At 50\,MHz each workload, with its UART at the same baud rate and the
-same 320\,$\mu$s window, costs 1.98 to 2.00 times as much: nearly all of the power is
+same 320\,$\mu$s window, costs 1.99 times as much: nearly all of the power is
 switching and internal power, which scale with the clock. The busiest unit is the line
 unit. Sending one 60-byte 10BASE-T frame at 40\,MHz gives an estimate of
-4.47\,mW: 1.89\,mW in flip-flops and latches, 1.46\,mW in the clock tree,
-1.08\,mW in logic and 0.04\,mW in the two memories. On the v3.4.1 layout, hardened
-locally with the pinned flow, the same method gives 2.22\,mW sending a UART, 1.82\,mW
-capturing and 1.42\,mW stopped at 25\,MHz, 3.0 to 3.4\% above v3.4, and 4.59\,mW for
-the 10BASE-T frame.
+4.59\,mW: 1.88\,mW in flip-flops and latches, 1.55\,mW in the clock tree,
+1.13\,mW in logic and 0.03\,mW in the two memories. The v3.4 layout, signed off in CI,
+measured 2.7 to 3.4\% less in each workload (2.15, 1.77 and 1.38\,mW at 25\,MHz); the
+v3.4.1 layout has 6\% more standard cells.
 
 \subsection{On the bench}
 
