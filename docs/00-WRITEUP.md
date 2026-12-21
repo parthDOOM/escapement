@@ -382,6 +382,9 @@ each of two builds, and all 91 timing certificates. All 151 formal proof, cover 
 bounded-check tasks passed, and all 194 controls produced the expected proof failures.
 [Release test CI](https://github.com/parthDOOM/escapement/actions/runs/50208602692) ·
 [Release formal CI](https://github.com/parthDOOM/escapement/actions/runs/50208602959)
+On master at `7f2d6b0` the test, GDS and both mutation workflows passed again with the
+same results and the same layout, and with one more software test, 2,738 in all
+([verification](04-VERIFICATION.md#in-ci)).
 
 **Real devices as oracles.** Models written from datasheets can share a misreading with the
 firmware they test, so recordings of real hardware, from a USB Power Delivery charger to a

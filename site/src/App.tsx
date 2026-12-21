@@ -305,6 +305,12 @@ export default function App() {
                 exercised.{" "}
                 <a href={`${REPO}/actions/runs/50041804713`}>GDS sign-off</a>{" · "}
                 <a href={`${REPO}/actions/runs/50041804717`}>Firmware mutation</a></p>
+              <p>On master at <code>7f2d6b0</code>, the test, GDS and both mutation workflows passed again. The clean
+                harden rebuilt the same layout, and software recorded 2,738 passes with seven skipped.{" "}
+                <a href={`${REPO}/actions/runs/50657446552`}>Test CI</a>{" · "}
+                <a href={`${REPO}/actions/runs/50657446554`}>GDS sign-off</a>{" · "}
+                <a href={`${REPO}/actions/runs/50657446628`}>RTL mutation</a>{" · "}
+                <a href={`${REPO}/actions/runs/50657446561`}>Firmware mutation</a></p>
               <CiResults />
             </div>
             <div className="cols" style={{ marginTop: "3rem" }}>

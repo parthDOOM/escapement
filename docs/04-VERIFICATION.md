@@ -2803,10 +2803,22 @@ on the expected assertion. The first-fault tick control fails from reset at step
 The RTL mutation workflow passed all 40 shards and its baseline, canaries and summary.
 Of 1,028 mutants, the suites caught 935, equivalence proved 34 to change no output, and
 59 were excluded with written arguments. The repaired host test catches the reset-page
-mutant. The clean GDS and firmware mutation workflows ran at `7c9ee21`, before the test
-and proof fixes. [RTL mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50208602752) ·
+mutant. The clean GDS and firmware mutation workflows first ran at `7c9ee21`, before the
+test and proof fixes. [RTL mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50208602752) ·
 [GDS CI](https://github.com/parthDOOM/escapement/actions/runs/50041804713) ·
 [Firmware mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50041804717)
+
+On master at `7f2d6b0`, after the full-speed USB bench record, the test, GDS and both
+mutation workflows passed again. The clean harden rebuilt the same layout: the routed
+netlist is byte-identical, and the GDS matches the release GDS once its date fields are
+zeroed. It passed shuttle precheck, the gate-level chip tests and both netlist
+equivalence checks. The RTL and firmware mutation campaigns repeated the counts above.
+Software recorded 2,738 passes and seven skips; the extra test is the full-speed USB host
+model's 64-byte DATA packet. No formal input changed after `ce3139c`, so its run above
+still covers master. [Master test CI](https://github.com/parthDOOM/escapement/actions/runs/50657446552) ·
+[Master GDS CI](https://github.com/parthDOOM/escapement/actions/runs/50657446554) ·
+[Master RTL mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50657446628) ·
+[Master firmware mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50657446561)
 
 On 18 December the regular FPGA bench at `ce3139c` matched all 91 library programs and
 their lead bounds at 25 MHz, with 70 direct matches and 21 matched by replay. Two refusal
