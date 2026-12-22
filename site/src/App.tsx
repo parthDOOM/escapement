@@ -208,7 +208,9 @@ export default function App() {
               <h2>Protocols are programs</h2>
               <p className="lede">Run library firmware on the chip’s instruction-set simulator against models of the
                 devices on the bus. Edit the source or change what the device sends and see the result. The browser
-                runs the project’s assembler, certificate checker and simulator.</p>
+                runs the project’s assembler, certificate checker and simulator. The library has 107 programs for{" "}
+                <a href="https://github.com/parthDOOM/escapement/blob/master/docs/31-PROTOCOLS.md">62 protocols</a>,
+                69 counting signalling standards such as Morse code and VGA timing.</p>
             </div>
             <Later h={900}><Playground /></Later>
 
@@ -249,6 +251,12 @@ export default function App() {
                 <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/RESULTS.md">Every result and
                 limit</a>, and <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/README.md">the
                 seal, to check yourself</a>.</p>
+              <p>A second round then wrote the pool's other sixteen on v3.4.1, without the first round's separation
+                of writer and judge. Every build handed in is certified, all 96 cases pass on the simulator and in
+                lockstep with the RTL, and escert refuses every planted timing bug that can fault. Four cases miss a
+                control the round requires, each explained in{" "}
+                <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/round2/RESULTS.md">the
+                round's results</a>.</p>
             </div>
             <div className="table-box panel">
               <table>
@@ -314,7 +322,7 @@ export default function App() {
               <p>In simulation, a timed I²C contract compiled to a second controller that passed 740 runs against a
                 peer making worst-case choices on every clock, as did the hand-written controller. A 1 MHz Fast-mode
                 Plus requirement was refused with its 1.3 µs bound. A 299-line kernel checked admission
-                certificates for 26 of the 92 programs in <code>firmware/</code>, none that <code>escert</code> does not certify. One
+                certificates for 33 of the 108 programs in <code>firmware/</code>, none that <code>escert</code> does not certify. One
                 package was replaced live 24 times while the other's pins stayed identical tick for tick. The
                 generated images matched the simulator on the RTL in all 1,614 runs of the oracle's suites and passed through the chip's pins on the release
                 netlist, with SDF timing at 50 MHz at all three corners. On the FPGA bench on 22 December, the compiled

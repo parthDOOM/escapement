@@ -5,11 +5,13 @@ for Tiny Tapeout on 8 × 4 tiles. Four hardware contexts run firmware that sched
 writes at absolute clock ticks. Admission checks whether a write can meet its deadline.
 The RTL proof shows that a retiring write updates the pin registers on its deadline
 tick. Sequential equivalence relates the RTL to the named ASIC netlists. The firmware
-library has 91 programs, from UART and I2C to a USB
+library has 107 programs for 62 protocols ([the list](31-PROTOCOLS.md)), from UART and I2C to a USB
 keyboard and 10BASE-T Ethernet, and three units for what firmware cannot do bit by bit: a
 line unit, a capture unit and a bus timing monitor. Eight of those programs are for
 protocols drawn at random from a public pool of 24, the draw sealed by a hash committed
-before any was written, and all eight fit. Every hardware result here is from FPGA
+before any was written, and all eight fit. The pool's other sixteen were written in a second
+round, without the first round's separation of writer and judge, and all sixteen are certified
+and pass their cases in lockstep with the RTL ([round 2](../heldout/round2/RESULTS.md)). Every hardware result here is from FPGA
 builds of the chip's RTL, each result naming its version, on which the chip has answered a laptop's ping, typed into it as a
 USB keyboard, and been DOOM's display and sound processor. There it has also refused the
 late and unowned edges its certificate checker foretold, and learned a remote's protocol
@@ -674,7 +676,7 @@ where a bit takes a few instructions the protocol sets a floor on the clock or a
 its rate: the 1553B terminal needs 40 MHz, and the BiSS C master clocks at most at the chip's
 clock / 72 (section 10). A PIO state machine issues one instruction per cycle and reaches
 higher bit rates. `escert` and the admission kernel are tested, not proved: the kernel is 299
-lines and accepts 26 of the 92 programs in `firmware/`, none that `escert` does not certify,
+lines and accepts 33 of the 108 programs in `firmware/`, none that `escert` does not certify,
 and `escert` is held to its claims by the planted timing bugs of section 6 and by the
 simulator's attacks on every one of them it certifies. Timed contracts and live reload ran
 in simulation, the contract images also on the v3.4.1 netlist with SDF timing, and on the

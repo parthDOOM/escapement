@@ -53,9 +53,9 @@ PY = sys.executable
 # The figures README.md cites. A change to the library or the kernel that moves one of them
 # must change the README too; this run then says which differs.
 PUBLISHED = {
-    "programs": 92,          # firmware/*.asm: 91 library programs and the replay player
-    "checked": 91,           # library programs escert certifies (`make cert` leaves out replay)
-    "admitted": 26,          # programs the admission kernel accepts
+    "programs": 108,         # firmware/*.asm: 107 library programs and the replay player
+    "checked": 107,          # library programs escert certifies (`make cert` leaves out replay)
+    "admitted": 33,          # programs the admission kernel accepts
 }
 
 TESTS = ["test_escasm.py", "test_esciss.py", "test_escert.py", "test_escproof.py",

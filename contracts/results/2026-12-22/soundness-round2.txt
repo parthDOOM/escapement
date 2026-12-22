@@ -1,0 +1,9 @@
+# python soundness-round2.py REPO 12 PROGRAM, one process per program, 22 December 2026
+dmx512_rx           4,830 first commit attempts, all inside their certified states
+hd44780               912 first commit attempts, all inside their certified states
+hdlc               29,020 first commit attempts, all inside their certified states
+i2s_tx            136,409 first commit attempts, all inside their certified states
+joybus_console     54,651 first commit attempts, all inside their certified states
+midi_rx             3,995 first commit attempts, all inside their certified states
+smbus_host         32,090 first commit attempts, all inside their certified states
+total 261,907

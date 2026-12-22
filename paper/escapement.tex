@@ -43,11 +43,13 @@ The v3.4.1 layout, hardened locally with the pinned shuttle flow, occupies
 $1724\times711\,\mu$m and passed timing, slew and capacitance checks at all three
 analysed corners at 20\,ns. Its gate-level UART workload at 25\,MHz, with SRAM energy
 counted edge by edge, is estimated at 2.22\,mW. On the v3.4.1 release
-bitstream (RTL of \texttt{ce3139c}) the FPGA bench passed all 91 library programs
+bitstream (RTL of \texttt{ce3139c}) the FPGA bench passed all 91 programs of the release's library
 against their models and timing certificates, and on 22 December it ran every
 bench in one session, each passing. Eight of these protocols were drawn at random from
 a pool of 24. The draw was sealed by a committed hash before implementation, and
-all eight fit the tagged v3.1 design within their stated limits.
+all eight fit the tagged v3.1 design within their stated limits. The pool's other sixteen were
+then written on the v3.4.1 RTL in a second round, without the first round's separation of writer
+and judge, and all sixteen are certified and match the RTL in co-simulation.
 
 On that bitstream the chip answered a laptop's Ethernet ping and UDP echo, typed
 lines into it as a USB keyboard at low and full speed, debugged an RP2040 over SWD,
@@ -102,10 +104,10 @@ This paper describes that hardware and how its claims are checked. Its contribut
   testing
   (Section~\ref{sec:verif});
 \item a 130\,nm implementation on an open-source flow and versioned FPGA evidence
-  for all 91 library programs (Section~\ref{sec:impl});
+  for all 91 programs of the release's library (Section~\ref{sec:impl});
 \item a held-out test of the central claim: eight protocols drawn at random from a public
-  pool by a sealed draw, each written on the tagged design and checked like every other program
-  (Section~\ref{sec:apps}).
+  pool by a sealed draw, each written on the tagged design and checked like every other program,
+  and the pool's other sixteen in a second round (Section~\ref{sec:apps}).
 \end{itemize}
 
 % =====================================================================================
@@ -162,7 +164,7 @@ without faulting the context. GETX reads the pass and fail counts and the active
 and failed flags. The host can use READ\_DBG selects 11 and 12 to read the first
 failure's tick, mask, expected level and observed inputs. HALT waits until the FIFO
 is empty and its checker is inactive. An engaged line unit also holds its owner's
-HALT. None of the 91 programs of Section~\ref{sec:apps} uses EXPECT. Unit tests,
+HALT. None of the 107 programs of Section~\ref{sec:apps} uses EXPECT. Unit tests,
 simulator tests and random co-simulation programs exercise it. EXPECT checks inputs
 against a firmware deadline. The monitor checks intervals between sampled edges
 (Section~\ref{sec:units}).
@@ -798,7 +800,12 @@ under the certificate assumptions, with the checker corrected after the held-out
 \begin{samepage}
 The v3.4.1 sweep rebuilt 82 clock-parameterised programs at each integer kHz
 from 4 to 50\,MHz with default protocol rates. All 3{,}009{,}183 admitted builds
-were CHECKED, and the assembler refused 762{,}899. A separate sweep covered
+were CHECKED, and the assembler refused 762{,}899. Builds whose images differ only in
+immediates are proved together and split when they do not certify: behavioural
+cartography \cite{cartography} over one integer parameter, the clock, on the zone
+analysis parametric timed automata are checked with \cite{hune}. The programs are not
+shown to be of the form in which a parameter's good values are monotone \cite{hune}, so
+no floor is inferred: every admitted clock is certified. A separate sweep covered
 14 programs at 1--4{,}000\,kHz with default settings. The guards preserve
 42{,}388 CHECKED builds and refuse 10{,}411 builds that previously assembled
 without CHECKED. The repository's verification guide lists results by program.
@@ -899,6 +906,7 @@ Planted firmware bugs & 837 timing bugs. 187 refuted, 34 unproved, 616 certified
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
 Test suites & 2,738 software passes, 7 skips. 12 chip tests and 9 RTL pin tests pass. \href{https://github.com/parthDOOM/escapement/actions/runs/50657446552}{Test CI} \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures, on v3.1 and v3.4.1 \\
+Held-out round 2 & the pool's other 16, writer and judge not separated: every build certified; all 96 cases pass on the simulator and the RTL; 5 judged by sigrok; 4 cases miss a control, each explained \\
 FPGA bench & 91 of 91 library programs match the model and certificate bounds at 25\,MHz on the release bitstream (\texttt{ce3139c}). 70 match by digest and 21 by replay. Both deadline and ownership refusal controls pass. On 22 December every bench passed in one session (Section~\ref{sec:apps}) \\
 \bottomrule
 \end{tabular}
@@ -927,10 +935,11 @@ just above it; the hand-written serial memory is twice as fast.
 An admission certificate binds an image's words, configuration, tape and declared clock
 and gives an abstract state for each reachable instruction. A 299-line kernel checks that
 the states are inductive under the instruction timing and that every admission meets the
-specification's rules; it does not search. It accepts 26 of the 92 programs in the firmware directory,
+specification's rules; it does not search. It accepts 33 of the 108 programs in the firmware directory,
 including both I\textsuperscript{2}C controllers, and none that \texttt{escert} does not
 certify; every concrete state of about 2{,}600 simulated commit attempts per controller,
-and of 1{,}260{,}035 across the 26 accepted programs, lies inside its certified state. Its soundness is tested, not proved. Two packages, the
+of 1{,}260{,}035 across the 26 accepted before the second held-out round, and of 261{,}907
+across the seven of that round's programs it accepts, lies inside its certified state. Its soundness is tested, not proved. Two packages, the
 I\textsuperscript{2}C controller and an SPI target, run side by side, and the SPI package
 is replaced live between frames 24 times over six seeds while the other's pin channels stay
 identical tick for tick; an update covering a shared page, one that changes the pin
@@ -1213,8 +1222,9 @@ learned model is not the transmitter's only judge.
 \section{What it does}
 \label{sec:apps}
 
-Ninety-one programs are written for the chip, eight of them from the held-out round at the end of this
-section. Among them are UART, SPI, I2C, CAN, PS/2, WS2812, 1-Wire, JTAG, ARM SWD, DMX512,
+One hundred and seven programs are written for the chip, for 62 protocols (69 counting signalling
+standards such as Morse code and VGA timing), among them the 24 of the held-out pool, written in
+the two rounds at the end of this section. Among them are UART, SPI, I2C, CAN, PS/2, WS2812, 1-Wire, JTAG, ARM SWD, DMX512,
 HDMI-CEC, DALI, SENT, DShot, low-speed USB and 10BASE-T Ethernet. Firmware implements the
 protocols using shared hardware for timed edges, packet coding and CRCs.
 
@@ -1344,6 +1354,18 @@ found gaps shared by the firmware and bus models for 1553B, BiSS~C, DHT22 and
 Microwire. Both the firmware and its checks were corrected. The experiment
 covers a random sample from the chosen pool. The pool, seed, salt, seal and results are published with the
 design, so the draw can be repeated and the seal checked.
+
+\textbf{The second round.} The pool's other sixteen protocols were then written on the v3.4.1
+RTL, each with its bus model, cases and interface sheet. The first round's separation was
+dropped: one author wrote both sides, so this round shows that the chip takes the sixteen, not
+that a program written without sight of its judge passes it. Every build handed in is
+CHECKED, every one of the 96 cases passes on the simulator and in lockstep with the RTL, and
+\texttt{escert} refuses every planted timing bug that can fault. Four cases miss a control the
+harness requires: in three a flipped SMBus bit reads as a target stretching the clock, which
+SMBus allows, and in one the reader's 2.5\,MHz card clock stays within ISO~7816's 1 to 5\,MHz
+at half and at twice the speed. The round found a bug in the assembler (an \texttt{.assert}
+message could not hold a comma), faults in the test setup, and one program built at clocks
+\texttt{escert} could not certify; each is fixed, and the results list them.
 
 % =====================================================================================
 \section{How it got here}
@@ -1482,8 +1504,8 @@ Escapement checks scheduled pin writes against absolute deadlines at admission. 
 proof carries each retiring DRIVE to its pin registers at the specified tick, and
 sequential equivalence relates the RTL to the corresponding ASIC netlists. Fixed
 instruction slots let firmware certificates bound scheduling lead, and the chip measures
-that lead at runtime. The library has 91 programs, including eight protocols drawn at
-random from a public pool in a sealed draw. The 130\,nm design fits in $8\times4$ Tiny
+that lead at runtime. The library has 107 programs for 62 protocols, including eight drawn
+at random from a public pool in a sealed draw and the pool's other sixteen. The 130\,nm design fits in $8\times4$ Tiny
 Tapeout tiles. Its v3.4.1 layout, hardened locally with the pinned shuttle flow, is
 estimated at 2.22\,mW sending UART at 25\,MHz. The RTL, firmware, tools, proofs and flow configuration
 are open source. The DOOM console's game side is kept separately.

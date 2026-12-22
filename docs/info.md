@@ -23,8 +23,9 @@ and sample them at exact ticks (SAMPLE). A second 256-word SRAM, the tape, holds
 data and timestamped captures of the pins, so the chip also works as a logic analyser that
 can replay what it recorded. UART, SPI, I2C, CAN, PS/2, WS2812, 1-Wire, JTAG, ARM SWD,
 infrared remotes, HDMI-CEC, DALI, SENT, DShot and many more are firmware: the repository
-holds 91 programs, eight of them for protocols drawn at random from a public pool by a sealed draw
-([held-out round](../heldout/RESULTS.md)).
+holds 107 programs for 62 protocols, the 24 of a public pool among them: eight drawn at random by a
+sealed draw ([held-out round](../heldout/RESULTS.md)) and the other sixteen written in a second
+round ([round 2](../heldout/round2/RESULTS.md)).
 
 Three units do work that firmware cannot do per bit:
 
