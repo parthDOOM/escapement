@@ -317,8 +317,13 @@ export default function App() {
                 certificates for 21 of the 92 programs in <code>firmware/</code>, none that <code>escert</code> does not certify. One
                 package was replaced live 24 times while the other's pins stayed identical tick for tick. The
                 generated images matched the simulator on the RTL in all 1,614 runs of the oracle's suites and passed through the chip's pins on the release
-                netlist, with SDF timing at 50 MHz at all three corners. The bench runs for this work are still to do.{" "}
-                <a href={`${REPO}/blob/master/docs/28-CONTRACTS.md`}>Timed contracts</a></p>
+                netlist, with SDF timing at 50 MHz at all three corners. On the FPGA bench on 22 December, the compiled
+                controller gave the model's outcome in all three measured cases, its clock inside the contract's minima on
+                the wire; admission by certificate over the real host link admitted one image and refused four without
+                sending a frame; and the I²C package served every command while its SPI neighbour was replaced live four
+                times, the SPI target reading the right tape bytes at every address before and after.{" "}
+                <a href={`${REPO}/blob/master/docs/28-CONTRACTS.md`}>Timed contracts</a>{" · "}
+                <a href={`${REPO}/blob/master/fpga/results/2026-12-22-bench/RUNLOG.md`}>Bench record</a></p>
               <CiResults />
             </div>
             <div className="cols" style={{ marginTop: "3rem" }}>

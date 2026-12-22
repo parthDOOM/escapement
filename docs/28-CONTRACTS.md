@@ -107,6 +107,41 @@ The ISS is a model; the generated images also run on the hardware description. [
 
 [test/test_contract_pins_full.py](../test/test_contract_pins_full.py) runs the oracle's whole suites through the pins in the same way, from the same generators as the RTL run above: the 740 runs of each I²C contract (bounds included) and the 67 of each SPI build, 1,614 runs. A pair of back-to-back commands is queued at once, so the second waits in the SPI mailbox while the first runs, and the test checks that it arrived before the first STOP. Every I²C run must equal the ISS from the first START, as in the directed cases; every SPI run is judged by the oracle. All 1,614 runs passed on the same release netlist four times: in the zero-delay gate simulation, and with the release's SDF delays at the slow, typical and fast corners, the 25 MHz contract at its own 40 ns clock and the rest at 50 MHz. That is 6,456 runs through the pins with none failed. The SDF audit passed on all 96 SDF shards, with the same three harmless kinds and nothing rejected. At every timing the runs gave the same counts: 76,135 pin transitions for the measured I²C contract and 78,541 for the 25 MHz one, and 2,041 and 1,841 MISO changes over the 431 frames of the mode-0 and mode-3 SPI targets. Split into 110 shards on 23 simulators, the run took 13 hours on the laptop ([summary](../contracts/results/2026-12-21/contract-pins-full.json)).
 
+## On the FPGA bench
+
+On 22 December 2026 the contract work ran on the Tang Primer 25K bench, on the version 3.4.1
+release bitstream, with a second Pico recording the wires
+([the record](../fpga/results/2026-12-22-bench/RUNLOG.md), items 8 and 15–21).
+
+- **The compiled I²C controller.** At 50 MHz, with the measured bench's target on context 1
+  through two J6 bridges, it gave the hand-written controller's outcome in all three cases:
+  late data and a stretched clock each read 0xA5 and ended with the controller's NACK, and a
+  clock held past 100 µs timed out with IRQ 0x1EE and the bus left idle. On the wire SCL stayed
+  high at least 640 ns, low 2,040 ns and a period of 2,700 ns, against the contract's 600,
+  1,760 and 2,500. The outside witness could not establish one check of the bench *target*: its
+  deliberately late answer lands exactly on Fast-mode's 900 ns limit with this controller, one
+  tick later than with the hand-written one (on the ISS too), which a 20 ns sample cannot
+  separate from 900.
+- **The connector replay.** The six trials of [I2C-REFERENCE.md](../fpga/tangprimer25k/I2C-REFERENCE.md)
+  ran: both guards held (complete at a hold of 4,920 ticks, timeout at 5,080), and on the real
+  connector the boundary lies between 4,920 and 4,997 ticks, a little earlier than the ideal
+  model's 5,000, most likely the SCL rise through the pull-ups.
+- **`load_checked` over the real host link.** The admission code ran unchanged on the laptop
+  with every frame sent to the chip through the Pico W. It admitted `uart_tx` with its
+  certificate (the image read back equal and ran to its halt), and refused four: no
+  certificate, a certificate with the state at one PC removed, another image's certificate,
+  and a board clock other than the certificate's. Each refusal sent no frame, and the chip still
+  held the admitted image.
+- **SPI targets on the wire.** The generated READ target, mode 0 and mode 3, answered eight
+  READs at eight addresses with the tape's bytes, read by the Pico and off the wire, and moved
+  MISO only at SCK's falling edges; each control with one MISO pulse inverted read wrong. The
+  Pico's SCK runs at about 5 kHz, so this shows the behaviour, not the 416 kHz bound.
+- **A live reload.** With the I²C pair running, the SPI context was replaced four times
+  (CTX_STOP, WRITE_IMEM, CTX_START, 79 words, about 0.70 s each over the bit-banged link),
+  switching between mode 0 and mode 3. Every I²C command before and after was served correctly
+  inside the contract's minima, with the same spread of transaction lengths as a control run
+  without reloads, and every SPI READ matched the tape at its address in the mode then loaded.
+
 ## Reproduce
 
 From the repository root, with `sw/` on `PYTHONPATH`:
@@ -132,7 +167,7 @@ make contract-rtl                     # the generated images on the RTL, then th
 
 ## What remains
 
-- **At the bench.** The six connector-replay trials of I2C-REFERENCE.md (prepared, with their bitstream and bundles); the generated I²C controller and SPI targets on the FPGA against the analyser; `load_checked` against the real host link; and the live reload on the FPGA, with the reload duration measured over the real link and the continuing I²C service captured externally.
+- **At the bench.** A reload in the middle of an I²C transaction (the bench's reloads land between transactions; a host frame takes milliseconds and a transaction 139 µs); SPI at its rated clock, which needs a faster controller than the Pico's bit-banged SPI; SPI's release timing, which needs CS recorded on a third channel; and the SCL rise at the connector, which a logic recorder cannot see.
 - **A machine-checked kernel.** The kernel's soundness is argued in its text and tested against the ISS, not proved; a proof in a proof assistant over the ISA's semantics is the next step for D.
 - **Breadth.** The kernel accepts 21 of 92 programs; relations between registers, the timer and the FIFO's entries would widen it further. The SPI template polls slower than the hand-written target.
 - **People.** A second author for the SPI package, and a reviewer who starts from the contracts, the source and the bundles alone.

@@ -99,11 +99,18 @@ Version 3.4 passed with all 90 library programs on 2026-12-03 and all 91 on 2026
 2026-12-10, the 21 without a prediction the board can hold judged by replaying the model. On
 2026-12-13 the version 3.4.1 RTL, at commit `2a59ae3`, passed every stage with all 91, and ran
 OLED Pong, the DOOM console and the measured I2C controller
-([run](results/2026-12-13-v341-regression/RUNLOG.md)). The size figures above are version
+([run](results/2026-12-13-v341-regression/RUNLOG.md)). The release bitstream, at `ce3139c`,
+passed all 91 on 2026-12-18 ([run](results/2026-12-18-v341-regression/RUNLOG.md)), and on
+2026-12-22 it ran every bench in one session, each passing: every program, refusal, learning,
+the puzzle chip, admission by certificate over the host link, the held-out round, Pong, DOOM,
+probing, measured I²C and the controller compiled from its contract, SWD, live reload, SPI
+targets on the wire, USB at low and full speed, and Ethernet with ping and UDP echo
+([run](results/2026-12-22-bench/RUNLOG.md)). The size figures above are version
 3.2's. The bitstream
 builds unaided: the half-tick sampler's falling-edge registers map to the FPGA's own
 falling-edge flip-flops, and the clock reaches every sink on the global network. The same
-bench ran 10BASE-T Ethernet with a laptop in both directions and answered its ping, debugged
-an RP2040 over SWD, and was a USB keyboard on the laptop's port. The scripts, the wiring, the
+bench ran 10BASE-T Ethernet with a laptop in both directions and answered its ping and UDP
+echo, debugged an RP2040 over SWD, and was a USB keyboard on the laptop's port at low and full
+speed. The scripts, the wiring, the
 results and the limits are in the bench's README, and the [bench page](https://parthdoom.github.io/escapement/fpga/)
 draws every wire.

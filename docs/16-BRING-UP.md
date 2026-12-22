@@ -437,10 +437,14 @@ firmware 91 added and three programs changed, it passed every stage again and al
 ([the run](../fpga/tangprimer25k/README.md#earlier-result-2026-12-04-version-34-firmware-91)), and
 again on 10 December. On 13 December the version 3.4.1 RTL, at commit `2a59ae3`, passed every
 stage, and all 91 matched: 70 by their digest on the board and 21 by replay
-([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md)). The same bench also runs programs against real
-equipment: 10BASE-T Ethernet with a laptop in both directions, answering its ARP requests
-and pings; Arm SWD reading the debug ports of an RP2040; and a USB keyboard that the laptop
-enumerates and that types a line into it, six times out of six. The README there has these
+([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md)). The release bitstream, from
+`ce3139c`, passed every stage with all 91 on 18 December and again on 22 December, the second
+time in a session that ran every bench after it
+([the run](../fpga/results/2026-12-22-bench/RUNLOG.md)). The same bench also runs programs
+against real equipment: 10BASE-T Ethernet with a laptop in both directions, answering its ARP
+requests, pings and UDP echo; Arm SWD reading the debug ports of an RP2040; and a USB keyboard
+that the laptop enumerates and that types a line into it, at low and at full speed, six times
+out of six each. The README there has these
 results and lists what a bench run does not show.
 
 The simulated board imitates the parts of tt-micropython-firmware the script uses,

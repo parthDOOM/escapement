@@ -192,9 +192,10 @@ differential crossover is not taken as a bit
 Two directed co-simulations of the whole chip exercise it: a preloaded reply to an IN token,
 26 ticks after the token's end of packet in every slot phase, within USB's 6.5 bit times,
 and a SETUP/ACK exchange; a wrong address, PID or CRC gets no reply. On the FPGA bench,
-the release build at 48 MHz enumerated on a Windows laptop as a full-speed HID keyboard, and
-its key reports arrived in six consecutive runs
-([the run](../fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)). The firmware was written
+the release build at 48 MHz enumerated on a Windows laptop as a full-speed HID keyboard
+([20 December](../fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)) and typed whole lines
+into a window, 6 of 6 exactly, the longest 165 characters and Enter in 332 reports
+([22 December](../fpga/results/2026-12-22-bench/RUNLOG.md)). The firmware was written
 for that bench, and each image was CHECKED and passed the USB host model before it ran. A
 full-speed keyboard in the firmware library and measurements at the connector are still to do.
 
@@ -457,10 +458,15 @@ prediction and the certificate.
 
 ![The bench: a Raspberry Pi Pico W wired to a Sipeed Tang Primer 25K Dock](img/bench-setup.jpg)
 
-On 18 December 2026 the v3.4.1 FPGA build at `ce3139c` ran all 91 library programs
-at 25 MHz. Each matched the reference model and stayed within its certified timing bound
-([the run](../fpga/results/2026-12-18-v341-regression/RUNLOG.md);
-[the bench](https://parthdoom.github.io/escapement/fpga/)), as version 3.4's did on 4 and
+On 22 December 2026 every bench in this section ran on the version 3.4.1 release bitstream
+(RTL of `ce3139c`), one after another in one session, and each passed
+([the record](../fpga/results/2026-12-22-bench/RUNLOG.md);
+[the bench](https://parthdoom.github.io/escapement/fpga/)). Several first failed on the
+breadboard or in the bench's harness; the record gives each failure, how it was found and the
+fix, and no fix touched the chip or its programs. All 91 library programs ran at 25 MHz, and
+each matched the reference model and stayed within its certified timing bound, as on the
+release day, 18 December ([that run](../fpga/results/2026-12-18-v341-regression/RUNLOG.md)),
+as version 3.4's did on 4 and
 10 December ([4 December](../fpga/tangprimer25k/README.md#earlier-result-2026-12-04-version-34-firmware-91))
 and the 90 before the puzzle chip did in two runs on 3 December. 70 match by the digest the
 board predicts and checks, `westminster`, a 16-second chime, among them. (The run's 96 bundles
@@ -478,31 +484,49 @@ puzzle chip, firmware 91, is also played by the Pico as the puzzle's own tester 
 second rising edge. All matched the reference model
 ([the puzzle bench](../fpga/tangprimer25k/README.md#the-puzzle-chip)).
 
-Versions 3 and 3.1 talk 10BASE-T Ethernet with a laptop through resistors, capacitors and
-a patch cable cut open at one end: on version 3.1 `eth_tx` sent 20 of 20 frames intact;
-`eth_rx` received 20 of 20 of the laptop's own frames with a good check sequence on version
-3, and on version 3.1 25 of 25 with the receive threshold's bias at 1.12 V (fewer at a lower
-bias: 41 of 47 at 1.04 V, 13 of 38 at 0.93 V); and `eth_trx` answered its pings, with the Pico as the IP stack
+The chip talks 10BASE-T Ethernet with a laptop through resistors, capacitors and a patch
+cable cut open at one end. On version 3.4.1, on 22 December, `eth_tx` sent 20 of 20 frames in
+three runs, counted by the laptop with no error; `eth_rx_bench` received 32 of 32 of the
+laptop's frames with a good check sequence; and `eth_trx`, with the Pico as the IP stack,
+answered 9 of 10 of the laptop's pings and echoed 19 of 20 UDP datagrams intact. Ping needed
+one addition to the circuit: a pull-down on each transmit line (1 kΩ and 10 kΩ), which holds
+the lines while the chip has released them; without it `eth_trx`'s frames did not reach the
+laptop, though `eth_tx`'s did. On versions 3 and 3.1 `eth_tx` sent 20 of 20, `eth_rx`
+received 20 of 20 and then 25 of 25 with the receive threshold's bias at 1.12 V (fewer at a
+lower bias: 41 of 47 at 1.04 V, 13 of 38 at 0.93 V), and `eth_trx` answered 7 of 10 pings
 ([the Ethernet bench](../fpga/tangprimer25k/README.md#ethernet-10base-t-2026-11-16)).
 
-The chip also debugged a real RP2040 over Serial Wire Debug, with sigrok's `swd` decoder
-seeing every access in a third-party analyser's recording exactly as the chip reported it
+The chip also debugged a real RP2040 over Serial Wire Debug, both of its cores, with
+sigrok's `swd` decoder seeing every access in a third-party analyser's recording exactly as
+the chip reported it
 ([the SWD bench](../fpga/tangprimer25k/README.md#swd-the-chip-debugs-an-rp2040-2026-11-17)),
 and, through two resistors, `usb_hid` enumerated on a laptop's USB port and typed the
-number it was given, six runs out of six, on version 3.1
-([the USB bench](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22)). The keyboard was
-rerun on version 3.3 with the same result, unlogged; its log is from the version 3.1 run. On
-20 December the version 3.4.1 build, clocked at 48 MHz, enumerated on a Windows laptop as a
-full-speed (12 Mb/s) keyboard, and its key reports arrived in six runs out of six. The bench
-firmware for those runs was written for the bench, and every image was CHECKED; a full-speed
-keyboard in the library and measurements at the connector are still to do
-([the full-speed run](../fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)). The
-DOOM console below ran on version 3.1 and again, logged, on version 3.4.
+line it was given, six runs out of six, the longest 151 characters
+([the USB bench](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22)). Clocked at
+48 MHz, the chip typed lines as a full-speed (12 Mb/s) keyboard too, six of six, the longest
+165 characters and Enter. The full-speed firmware was written for the bench, and every image was
+CHECKED; a full-speed keyboard in the library and measurements at the connector are still to
+do. All of these ran on version 3.4.1 on 22 December; SWD and low-speed USB had first run on
+versions 3 and 3.1 in November, and full-speed USB first sent a key on 20 December
+([the full-speed run](../fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)). The DOOM console
+below ran on versions 3.1, 3.4 and 3.4.1.
+
+The bench also ran the timed contracts and the admission kernel of
+[28-CONTRACTS](28-CONTRACTS.md), which until then had run only in simulation. The I²C controller
+compiled from a timed contract gave the hand-written controller's outcomes on the chip, late
+data, a stretched clock and a timeout, with its clock inside the contract's minima on an
+outside recording. `load_checked` ran unchanged on the laptop with every frame going over the
+real host link: it admitted one image, and refused four (no certificate, a certificate with a
+state removed, another image's certificate, a different clock) without sending the chip a
+frame. And with the I²C pair running, the SPI target beside it was replaced live four times,
+switching SPI mode each time, while every I²C command was served inside the contract's
+minima and every SPI READ returned the tape at its address
+([the record](../fpga/results/2026-12-22-bench/RUNLOG.md)).
 
 The refusal has run on real pins too: two programs that `escert` refutes, one with an edge
 due before it can be queued and one driving a pin it does not own, were refused at the
-instruction and tick the model named, and neither edge reached a pin
-([the refusal bench](../fpga/tangprimer25k/README.md#the-chip-refuses)).
+instruction and tick the model named, and neither edge reached a pin, last on version 3.4.1
+on 22 December ([the refusal bench](../fpga/tangprimer25k/README.md#the-chip-refuses)).
 
 ## 9. What it does
 
@@ -514,8 +538,8 @@ receiver, which reads frames that were never recorded, and a recording that fits
 is refused with the reason ([20-LEARN](20-LEARN.md)). On the bench the chip learned a 433 MHz
 socket remote this way from its own capture of the remote's recorded frames, which the
 Pico played into a pin, then sent an address the remote never had, which rc-switch, a decoder
-written by other people, read back from the pin on version 3.4
-([the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
+written by other people, read back from the pin, since version 3.4 and last on version 3.4.1
+on 22 December ([the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
 
 **Pong, on two screens.** Two contexts generate VGA at 640 × 480 and 59.5 Hz at 25 MHz: one makes
 the syncs, the other draws a framebuffer from the tape and runs the game in the vertical
@@ -532,9 +556,10 @@ shareware DOOM and hands every frame and sound to the chip over the host link. O
 streams the frames to the OLED over I2C, a second plays the sound as pulse-width modulation,
 a third checks the I2C bus and a fourth can record the sound pin. In a three-minute run on
 version 3.4, the logs report 557,287 sound words and 2,488 frames with zero lost or
-dropped (523,797 and 2,342 on version 3.1). The scripted v3.4.1 regression recorded
-765 frames and 170,458 sound words in 65 seconds, with zero I2C errors, lost frames
-or dropped words in its telemetry ([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)).
+dropped (523,797 and 2,342 on version 3.1). On version 3.4.1 a scripted 65-second run
+recorded 817 frames and 181,418 sound words on 22 December (765 and 170,458 on 13 December),
+with zero I2C errors, lost frames or dropped words in its telemetry
+([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)).
 
 ![DOOM on the OLED, the chip's RTL on the FPGA bench driving it](img/doom-console.jpg)
 
@@ -563,7 +588,8 @@ reader and an M-Bus slave. Each was tested against a bus model of the device on 
 end, written by a separate session instructed to use the specification and supplied
 interface. All 25 planted variants were caught. All eight programs were certified and
 co-simulated. Six had outside decoders for the simulated pins. Seven passed FPGA capture
-checks, and the 1553B terminal stayed idle during bring-up.
+checks, on version 3.1 and again on the version 3.4.1 release bitstream on 22 December, and
+the 1553B terminal stayed idle during bring-up.
 
 All eight fit within their tested scope using the existing ISA. Registers and program
 words constrained the designs. Two programs span two pages, and where a bit is
@@ -650,9 +676,10 @@ clock / 72 (section 10). A PIO state machine issues one instruction per cycle an
 higher bit rates. `escert` and the admission kernel are tested, not proved: the kernel is 281
 lines and accepts 21 of the 92 programs in `firmware/`, none that `escert` does not certify,
 and `escert` is held to its claims by the planted timing bugs of section 6 and by the
-simulator's attacks on every one of them it certifies. Timed contracts and live reload have run
-only in simulation, the contract images also on the v3.4.1 netlist with SDF timing; their
-bench runs are still to do ([contracts](28-CONTRACTS.md)).
+simulator's attacks on every one of them it certifies. Timed contracts and live reload ran
+in simulation, the contract images also on the v3.4.1 netlist with SDF timing, and on the
+FPGA bench; there each reload landed between I²C transactions, so a reload in the middle of
+one is covered by simulation only ([contracts](28-CONTRACTS.md)).
 
 ## 12. Check it yourself
 

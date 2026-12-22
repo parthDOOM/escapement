@@ -216,7 +216,10 @@ run instead of a played game: 765 frames, 780 I2C bursts and 170,458 sound words
 I2C error, lost frame or dropped word, judged by the console's and the chip's telemetry
 and verified at the bench. The console's first boot read `0xFF` on the host link while loading the
 chip; with the bitstream reloaded and the Pico restarted it passed
-([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md#doom-console)).
+([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md#doom-console)). On 22 December
+the release bitstream ran the same 65-second script: 817 frames in 832 I2C bursts and 181,418
+sound words, every one of its 32 status lines with no I2C error, lost frame or dropped word
+([the run](../fpga/results/2026-12-22-bench/RUNLOG.md), item 12).
 
 ## How it is checked
 

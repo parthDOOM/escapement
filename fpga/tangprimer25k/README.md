@@ -11,6 +11,32 @@ so the script runs unchanged.
 | Chip | Sipeed Tang Primer 25K Dock (GW5A-LV25MG121NC1/I0), loaded over its onboard USB debugger |
 | Build | `fpga/escapement_board.v` with `ESC_NO_CG` and `fpga/escapement_sram_fpga.v`, as in `fpga/README.md` |
 
+## Result, 2026-12-22 (version 3.4.1, every bench)
+
+Every bench on this page ran on the version 3.4.1 release bitstream of 18 December (RTL of
+`ce3139c`, `chip.fs` `1d004ab3…0e21f`), one after another in one session, and each passed. The
+[record](../results/2026-12-22-bench/RUNLOG.md) gives every command, input hash and raw output, and every failed attempt with
+its cause: several benches first failed on the breadboard or in the bench's harness, and no fix
+touched the chip or its programs.
+
+| Bench | Result |
+| --- | --- |
+| wiring and bring-up stages 0–4 | PASS: all 26 signals; chip clock 25.0063 MHz |
+| every program (stage 5) | PASS: all 91 library programs match the model and their certificates, 70 by digest on the board and 21 by replay; 74 of 96 bundles by digest with the fixtures |
+| [refusal](#the-chip-refuses) | PASS: both refused at the model's pc and tick, no pin driven |
+| [learning](#learned-on-the-bench) | PASS: 8 of 8 frames received; rc-switch reads the learned transmitter's word |
+| [puzzle chip](#the-puzzle-chip) | PASS: 113 of 113 sequences on each image, control 42 of 42 |
+| `load_checked` over the real host link | PASS: one admitted, four refused with no frame sent ([contracts](../../docs/28-CONTRACTS.md#on-the-fpga-bench)) |
+| [held-out round](#held-out-round-on-the-bench-2026-11-25) | PASS: 7 of 7 captured programs, with a pull-up on each recorded line |
+| OLED Pong, [DOOM](#doom-console-2026-11-23) | PASS: DOOM 65 s, 181,418 sound words and 817 frames, none dropped or lost |
+| [probing](#probing-a-device) | PASS: the PIO ground truth, an SSD1306 and the chip's own emulator, with an outside recording |
+| [measured I²C](#measured-controller-and-a-target-at-the-timing-limits), hand-written and compiled from the contract | PASS on the chip in all three cases; the witness could not establish one bench-target limit with the compiled controller |
+| [connector replay](I2C-REFERENCE.md) | PASS: both guards hold; boundary between 4,920 and 4,997 ticks on the connector |
+| [SWD](#swd-the-chip-debugs-an-rp2040-2026-11-17) | PASS: both cores; the control fails |
+| live reload, SPI targets on the wire | PASS: four reloads with every I²C command served; 8 of 8 SPI READs at 8 addresses, modes 0 and 3 |
+| [USB](#usb-keyboard-2026-11-22) | PASS: 6 of 6 lines at low speed, 6 of 6 at full speed |
+| [Ethernet](#version-341-2026-12-22) | PASS: transmit 20 of 20; receive 32 of 32; ping 9 of 10; UDP echo 19 of 20, with a pull-down added on each transmit line |
+
 ## Release result, 2026-12-18 (version 3.4.1)
 
 At `ce3139c`, the regular bench passed wiring, full SRAM, both pin banks and
@@ -502,6 +528,8 @@ open at one end. Each direction runs as its own program load: `firmware/eth_tx.a
 
 ![The breadboard close up: the transmit and receive networks, nothing but resistors and capacitors between the chip's pins and the cable](../../docs/img/eth-board.jpg)
 
+![The bench of 22 December, which answered ping and UDP echo: the cut cable, its green and orange pairs into the breadboard, the Dock and the Pico W](../../docs/img/eth-bench-2026-12-22.jpg)
+
 **The clock.** Each Manchester half-bit is exactly 2 ticks, so the chip runs at 40 MHz for
 Ethernet, not the bench's usual 25 MHz. The Pico's PWM divides its system clock by a whole
 number, so `ethbench` first sets the system clock to 160 MHz, which the RP2040's PLL makes
@@ -527,6 +555,8 @@ enough for a bench link to one laptop, but not for long cables, and never for a 
 | --- | --- | --- |
 | J6 top row, col 6: uio[0], TD+ | 33 to 47 Ω, then 100 nF ceramic | cable green-white (T568B pin 3) |
 | J6 top row, col 5: uio[1], TD- | 33 to 47 Ω, then 100 nF ceramic | cable green (T568B pin 6) |
+| TD+, on the chip side of its resistor | 1 kΩ | GND (since 22 December; needed by `eth_trx`) |
+| TD-, on the chip side of its resistor | 10 kΩ | GND (the same) |
 
 Unplug wires 22 and 23 (the Pico's GP9 and GP18) from those two holes first, and plug them back
 for bring-up. The other end of the cable goes into the laptop. No ground wire goes to the
@@ -555,6 +585,10 @@ Three points matter on the bench:
   reversed pair.
 - **A twisted pair all the way.** The two wires from the Dock to the cable are twisted together,
   as the pair is inside the cable.
+- **Hold the released lines.** `eth_trx` releases TD+ and TD- between frames and around its
+  switch to receive. With nothing on them the lines float, and on 22 December its frames did
+  not reach the laptop, while `eth_tx`'s did on the same wiring. A pull-down on each line
+  (1 kΩ on TD+, 10 kΩ on TD-, the parts at hand) fixed it ([below](#version-341-2026-12-22)).
 
 The upload went through three versions because the earlier image sent no pulses while a
 frame uploaded and the receiver could drop the link after 50 to 150 ms without a pulse.
@@ -647,8 +681,8 @@ ARP, IGMP, IPv6), and they arrived byte for byte. But taking part in a network n
 - **Both directions in one load.** `eth_tx` and `eth_rx` each take the chip's one line unit for
   as long as they run. A program that sends and receives must reconfigure the unit between
   frames. 10BASE-T is half duplex, so that is allowed: `eth_trx.asm` does it, and with
-  `ethbench.ping()` it answers ARP, ping and UDP echo (port 7) in simulation, and ARP and
-  ping on the bench (below).
+  `ethbench.ping()` it answers ARP, ping and UDP echo (port 7) in simulation and on the
+  bench (below).
 - **A faster host link.** The bit-banged SPI drains a large frame in about 0.7 s. That is fine
   for a ping, but not for real traffic.
 
@@ -670,8 +704,41 @@ The same load also answers UDP echo (port 7, RFC 862), and `udpecho.py` sends it
 laptop. The chip's part is the one it plays for a ping, which the bench has shown: `eth_trx`
 receives the frame, hands it to the Pico and sends the reply the Pico gives back. Only the
 Pico's reply code is new, and `test_ethbench.py` checks it end to end on the simulated chip,
-with the reply decoded from TD+ and TD- and checked with its CRC. It has not been run on
-the bench.
+with the reply decoded from TD+ and TD- and checked with its CRC. It ran on the bench on
+22 December: 19 of 20 datagrams echoed intact (below).
+
+### Version 3.4.1, 2026-12-22
+
+Every Ethernet bench ran again, last in a session that ran every bench, on the version 3.4.1
+release bitstream ([the record](../results/2026-12-22-bench/RUNLOG.md), item 25). The laptop's
+port counters are the end-to-end evidence: the chip is the only other end of the cable.
+
+| Bench | Result |
+| --- | --- |
+| Transmit, `eth_tx` | 20 of 20 frames counted by the laptop with no error, in three runs. Without the bench's 8 s settle, the first frame left before the laptop had the link up and 19 of 20 arrived. |
+| Receive, `eth_rx_bench` | 32 of 32 received frames with a good FCS (mDNS, DHCP, DHCPv6, SSDP), at a bias of about 1.2 V; 27 of 29 at 1.1 V. The bench reads each frame out over the slow host link and misses those that arrive meanwhile. |
+| Ping, `eth_trx` | 9 of 10 replies, 150 to 310 ms (the first waited for the ARP exchange); the laptop counted 10 unicast frames and no error |
+| UDP echo, `eth_trx` | 19 of 20 datagrams echoed intact, 149 to 180 ms: the first UDP echo on the bench |
+| Chip side of ping and UDP | 87 frames received, 1 with a bad FCS; 2 ARP replies, 9 echo replies, 19 UDP echoes, 30 frames sent; no tripwire |
+
+Before these passed, four faults were found in the breadboard, each with a multimeter or from
+the chip's own data, and none in the chip or its programs:
+
+1. The bias network's up and down groups were swapped: RXP idled at 2.14 V, and the line check
+   saw no edge.
+2. The orange pair made no contact in the breadboard: 100 Ω across it, the termination alone,
+   where the laptop's transformer winding reads 7 to 11 Ω through the pair.
+3. When the contact was remade, the orange pair went in reversed. Every frame's FCS was bad;
+   inverting the bad frames' bits on the laptop turned 14 of 31 into the laptop's own traffic,
+   and none matched without inverting. With the pair swapped, 32 of 32 were good.
+4. The chip received every ARP request and reported its replies sent, but the laptop counted
+   none. `eth_trx`, unchanged since 22 November, sent `eth_tx`'s own test frames and the laptop
+   counted 0 of 10, while `eth_tx` on the same wiring got 20 of 20. With the analyser's leads on
+   TD+ and TD-, `eth_trx`'s frames arrived; with no leads and the receive pair disconnected,
+   they did not. So it was the load on the lines, not reception. A pull-down on each TD line
+   fixed it, and ping and UDP echo passed. Why `eth_tx` does without them was not measured.
+
+Not measured: the analogue levels at the laptop's connector.
 
 ### The line check
 
@@ -784,6 +851,13 @@ The target is powered from its own USB. If it runs MicroPython too, two Picos an
 Afterwards plug wires 26 and 27 back in; `.\bench.ps1 pinid` (with `pinid.fs` loaded) then
 finds all 26 wires again.
 
+**On version 3.4.1, 22 December.** The release bitstream ran the same session
+([record](../results/2026-12-22-bench/RUNLOG.md), item 18): core 0 and core 1 read DPIDR 0x0BC12477, the AHB-AP's IDR
+0x04770031 and the boot ROM word 0x0301754D, and a TARGETSEL naming no port got no answer.
+sigrok's `swd` decoder read every access after the wake-up off the wire as the chip had it.
+The first attempt read no answer at all: SWCLK and SWDIO were crossed at the breadboard, which
+the outside recording showed beside the 17 November one.
+
 ## USB keyboard, 2026-11-22
 
 `firmware/usb_hid.asm` makes the chip a USB 1.1 low-speed keyboard (1.5 Mb/s). On this bench
@@ -855,6 +929,11 @@ speed (12 Mb/s) needs 4 ticks a bit at 48 MHz. Version 3.4.1 adds the line unit'
 receive for it ([line unit](../../docs/19-LINE-UNIT.md)), and the full-speed run below
 enumerated on Windows. VID:PID 1209:0001 is the pid.codes test ID, for test environments only.
 
+**On version 3.4.1, 22 December.** The release bitstream passed 6 of 6 again
+([record](../results/2026-12-22-bench/RUNLOG.md), item 23): five lines of 26 characters and one of 151, 302 reports, each
+received exactly, with Windows listing the keyboard after 7.3 to 8.2 s. The first run failed
+with no USB traffic: one wire of the circuit was on the wrong side of a 27 Ω resistor.
+
 ### Full speed, 2026-12-20
 
 On the v3.4.1 release build (`ce3139c`), Windows enumerated the chip as a full-speed HID
@@ -889,6 +968,22 @@ voltage levels or turnaround at the connector, and the probes are not yet a libr
 
 When the window titled "escapement keyboard" opens, it should have the focus: the chip types
 into whichever window has it. Plug wires 22 and 23 back into J6 for bring-up.
+
+#### A line typed at full speed, 2026-12-22
+
+On 22 December the same build typed whole lines at full speed, judged as the low-speed bench
+judges them ([record](../results/2026-12-22-bench/RUNLOG.md), item 24): five lines of 24 characters and Enter, and one of 165
+characters and Enter in 332 reports in 5.79 s, each received exactly. The probe is the 20 December one
+with two changes: it stops after a number of acknowledged reports the bench sets for each line,
+and it takes one mailbox word per report instead of two. With two, the program waited in its
+second `POP` for the Pico's late second word, missed Windows' polls, and Windows stopped
+polling: the last key repeated and Enter never came. Before every run the probe passed the
+20 December model cases (96 of 96) and 128 line cases with the host model, including a lost
+ACK, an LED request and a slow pusher, and `escert` CHECKED it. A run passes only if Windows
+lists the keyboard as OK, the window receives exactly the line and Enter, every report is
+acknowledged with no fault, and no modifier key is left held. The circuit is the one above.
+
+![The full-speed USB bench on 22 December: the cut USB cable into the breadboard, the Pico W and the Dock](../../docs/img/usb-fs-bench.jpg)
 
 ## DOOM console, 2026-11-23
 
@@ -940,6 +1035,12 @@ speakers. [Filter calculation](../../docs/25-DOOM-CONSOLE.md#the-sound).
 start the Pico. Handling the boards can lose the bitstream, which lives in the FPGA's
 configuration RAM; the Pico then reads a STATUS of 0x00 and stops before the game starts.
 
+**On version 3.4.1, 22 December.** A 65-second scripted run on the release bitstream
+([record](../results/2026-12-22-bench/RUNLOG.md), item 12): 32 status lines, every one with no dropped word, no I²C error and
+no lost frame; 181,418 sound words to the chip and 817 frames in 832 I²C bursts. The Pico W's
+flash was backed up before DOOM was flashed and restored afterwards, its SHA-256 equal to the
+backup's.
+
 ## The puzzle chip
 
 Firmware 91 makes the chip behave as the chip of Jane Street's 2026 ASIC reverse-engineering
@@ -983,6 +1084,11 @@ files only once the bundles are cleared (`results/2026-12-04/RUNLOG.md`).
 
     python fpga\tangprimer25k\puzzle_bundles.py fpga\tangprimer25k\build\puzzle
     .\bench.ps1 puzzle            # copies them, runs the bench, keeps its console, judges it again
+
+**On version 3.4.1, 22 December.** Both images again: 113 of 113 sequences as the model
+says on each, the control 42 of 42 on each, leads 1 and 1, no fault; the laptop judge, running
+the model itself, found 226 runs equal to it. The Pico's clock was at most about 2.4 kHz
+(shortest period 409 µs) ([record](../results/2026-12-22-bench/RUNLOG.md), item 7).
 
 ## The chip refuses
 
@@ -1038,6 +1144,11 @@ one that passed bring-up with 94 of 94 that day) the log is byte for byte that o
 **Rerun on version 3.4, 2026-12-03.** On the version 3.4 bitstream (the chain's, from
 `27b6e49`) the log is again byte for byte that of 27 November. Log:
 `results/2026-12-03/late.log`.
+
+**On version 3.4.1.** Both refusals passed on the release bitstream on 18 December and
+again on 22 December: `refuse_owner` ADMIT OWNER at pc 3, tick 15, digest 0xc7b0c24e, and
+`uart_tx_late` ADMIT PAST at pc 8, tick 35, digest 0x56b72a7a, each equal to the model, with
+no pin driven and no tripwire ([record](../results/2026-12-22-bench/RUNLOG.md), item 4).
 
 ## Learned on the bench
 
@@ -1100,6 +1211,12 @@ the measured gap 9,806 µs (`GAP` 850 ticks shorter than on 29 November), and th
 receiver, built by `outside_decoders.sh`, decodes the Pico's timing of the pin as `0x111150`
 (24 bits), the word sent, `0xa8888`, in rc-switch's bit order. Files: `results/2026-12-03/`,
 laid out as above.
+
+**On version 3.4.1, 22 December.** The chip captured the recording's 4 frames, the laptop
+learned zero as a 290 µs mark and 970 µs space, one as 920 µs and 340 µs, a 9,817 µs gap, and
+the generated receiver (67 words) and transmitter (23 words) were both CHECKED; the receiver
+read 8 of 8 frames, and the learned model and rc-switch read the transmitted word
+([record](../results/2026-12-22-bench/RUNLOG.md), item 6).
 
 ## Probing a device
 
@@ -1279,6 +1396,10 @@ own files, so for these runs `bundles/` and `puzzle/` were cleared; `.\bench.ps1
 Each `probe` run keeps its console, with every trial on it, and `probe_bundles.py judge`
 judges it again on the laptop from the trials alone. Files: `results/2026-12-05-probe/`.
 
+**On version 3.4.1, 22 December.** The PIO ground truth, the SSD1306 and the chip's own
+emulator gave the same thresholds as before, the emulator's with an outside recording that
+agreed with the chip's report 4 of 4 ([record](../results/2026-12-22-bench/RUNLOG.md), items 13 and 14).
+
 ### Measured controller and a target at the timing limits
 
 The controller's `I2C_KHZ=0` mode takes clock-low, clock-high and data-hold times
@@ -1306,6 +1427,14 @@ The timeout case expects IRQ `0xEE` with no completed command. The independent
 capture decodes the two completed transfers and records minimum SCL low, high
 and period, and the target's data lag and setup at the analyser's sample resolution.
 [11 December bench results](../results/2026-12-11-i2c-measured/RUNLOG.md).
+
+**On version 3.4.1, 22 December.** The hand-written controller passed again with its
+witness (reply 0xA5, SCL low ≥ 1,940 ns, high ≥ 820 ns, target lag ≤ 880 ns), and so did the
+controller compiled from `contracts/i2c-measured-50mhz.yaml`, on the chip in all three cases
+and with SCL inside the contract's minima on the wire. The witness could not establish the
+bench target's 900 ns lag limit with the compiled controller, whose clock meets the target's
+polling one tick later: the target's answer lands on exactly 900 ns, on the ISS too
+([record](../results/2026-12-22-bench/RUNLOG.md), items 15 and 16).
 
 ## Held-out round on the bench, 2026-11-25
 
@@ -1403,6 +1532,17 @@ must still find all 26 wires through the splices.
 The Pico W runs at 100 MHz, from which its PWM makes the chip's 25 MHz exactly.
 [`test_heldoutbench.py`](test_heldoutbench.py) runs the Pico W's side against the simulated
 chip, and each judge on captures made from the ISS.
+
+### Version 3.4.1, 2026-12-22
+
+The seven captured programs passed again on the release bitstream, judged by the same judge
+([record](../results/2026-12-22-bench/RUNLOG.md), items 9 and 10). The first two attempts failed in five programs, the same way
+both times. The analyser's inputs pull their nets down, against the Pico W's equally weak
+internal pull-up, so each recorded line idled near the logic threshold and picked up its
+neighbour's edges: in the `biss_c` capture SL was a copy of MA about 4 ns behind, and with the
+lead on SL unplugged `biss_c` answered as the ISS said. With an external pull-up to 3.3 V on
+each recorded line, all seven passed. A recorder on a line the Pico W only pulls up needs a
+pull-up of its own.
 
 ## Why the clock is on L3
 

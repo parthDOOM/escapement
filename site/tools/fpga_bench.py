@@ -1,5 +1,5 @@
-"""The hardware bench page's data (public/data/fpga.json), from the committed evidence of the latest
-run in fpga/tangprimer25k/results/<date>/ and the bench sources.
+"""The hardware bench page's data (public/data/fpga.json), from the committed evidence of the
+latest bench run, fpga/results/2026-12-22-bench/ (version 3.4.1, every bench), and the bench sources.
 
     python site/tools/fpga_bench.py [out.json]
 
@@ -130,7 +130,7 @@ def pnr(text):
 def manifest(path):
     t = path.read_text()
     m = {"text": t}
-    r = re.search(r"^repo: ([0-9a-f]{40}) \(([^)]*)\)(.*)$", t, re.M)
+    r = re.search(r"^repo: ([0-9a-f]{40})(?: \(([^)]*)\))?(.*)$", t, re.M)
     if r:
         m["commit"], m["branch"], m["dirty"] = r.group(1), r.group(2), bool(r.group(3).strip())
     b = re.search(r"^built: (\S+)", t, re.M)
@@ -209,48 +209,70 @@ def measured_i2c():
     }
 
 
+# The latest bench run: every bench on the version 3.4.1 release bitstream (fpga/results/.../RUNLOG.md).
+RUN = ROOT / "fpga" / "results" / "2026-12-22-bench"
+
+
+def stage5(text):
+    """Counts in a bring-up batch's stage 5 summary: matched, recorded for replay, no prediction."""
+    line = re.search(r"^\[5\] (PASS|FAIL)\s+(.*)$", text, re.M)
+    count = lambda pat: int(m.group(1)) if (m := re.search(pat, line.group(2))) else 0
+    matched = re.search(r"(\d+) of (\d+) firmware match", line.group(2))
+    return (line.group(1) == "PASS", int(matched.group(1)), int(matched.group(2)),
+            count(r"(\d+) more within their certificates, recorded"), count(r"(\d+) with no prediction"))
+
+
 def main():
-    # bring-up runs only: a results folder may hold other bench evidence (2026-11-16: Ethernet)
-    runs = sorted(p for p in (BENCH / "results").iterdir() if (p / "bringup.log").exists())
-    run = runs[-1]
-    stages, fw, verdict = bringup((run / "bringup.log").read_text())
-    # 3.4: the programs recorded on the bench and judged after it (sw/rp2350/replay_check.py):
-    # the replay check's lines replace the bench's "rec" lines
-    if (run / "replay.log").exists():
-        _, judged, _ = bringup((run / "replay.log").read_text())
-        by_name = {d["name"]: d for d in judged}
-        fw = [by_name.get(d["name"], d) for d in fw]
-    # the wiring check runs when the wiring changes: the newest one up to this run
-    pin_run = [r for r in runs if (r / "pinid.txt").exists() and r.name <= run.name][-1]
-    pin = (pin_run / "pinid.txt").read_text()
-    # place and route runs when the chip is built: its log and hierarchy come from the newest run
-    # up to this one built to this run's very bitstream (2026-11-24 ran bring-up again on the
-    # bitstream of 2026-11-22). No such run stops the build.
-    fs = bitstream(run)
-    pnr_run = [r for r in runs if r.name <= run.name and (r / "chip-pnr.log").exists()
-               and (r / "hierarchy.json").exists() and bitstream(r) == fs]
-    if not fs or not pnr_run:
-        raise SystemExit(f"fpga_bench: no place-and-route log for {run.name}'s bitstream {fs}")
-    pnr_run = pnr_run[-1]
+    run = RUN
+    # stages 0 to 4 from their own run; stage 5 from the two batches of bundles
+    stages, _, _ = bringup((run / "bringup-25mhz.log").read_text())
+    stages = [s for s in stages if s["n"] < 5]
+    fw, batches = [], []
+    for log in sorted(run.glob("bringup-batch-*.log")):
+        text = log.read_text()
+        _, part, _ = bringup(text)
+        fw += part
+        batches.append(stage5(text))
+    # the programs recorded on the bench, judged after it on the model (judge.py, run-firmware.log)
+    judged = {n: (d, int(t)) for n, d, t in re.findall(
+        r"^(\S+) PASS digest (0x[0-9a-f]{8}) = model at tick (\d+)$", (run / "run-firmware.log").read_text(), re.M)}
+    for d in fw:
+        if d["kind"] == "replay" and d["name"] in judged:
+            digest, tick = judged[d["name"]]
+            d.update(ok=True, digest=digest, model=digest, tick=tick,
+                     detail=f"digest {digest} = model at tick {tick}, by replay")
+    ok_all = all(b[0] for b in batches)
+    matched, total = sum(b[1] for b in batches), sum(b[2] for b in batches)
+    rec, none = sum(b[3] for b in batches), sum(b[4] for b in batches)
+    stages.append({"n": 5, "name": STAGE_NAMES.get(5, "firmware digests"), "pass": ok_all,
+                   "detail": f"{matched} of {total} firmware match the model and their certificates on the "
+                             f"board; {rec} more within their certificates, recorded and matched by replay "
+                             f"({len(judged)} of {rec}); {none} with no prediction, without a fault and "
+                             f"within its certificate"})
+    verdict = "PASSED" if all(s["pass"] for s in stages) and len(judged) == rec else "FAILED"
+    pin = (run / "pinid.log").read_text()
     pinmap = re.findall(r"^GP(\d+)\s+(\S+)$", pin, re.M)
+    chip = manifest(run / "chip.MANIFEST")
+    hashes = (run / "bundles-2026-12-18.sha256").read_text()
     data = {
-        "date": run.name,
-        "files": f"fpga/tangprimer25k/results/{run.name}",
-        "pinid": {"pass": "WIRING: PASS" in pin, "map": [[int(g), s] for g, s in pinmap], "date": pin_run.name},
+        "date": run.name[:10],
+        "files": run.relative_to(ROOT).as_posix(),
+        "pinid": {"pass": "WIRING: PASS" in pin, "map": [[int(g), s] for g, s in pinmap], "date": run.name[:10]},
         "stages": stages,
         "verdict": verdict,
         "firmware": fw,
-        "chip": manifest(run / "chip.MANIFEST"),
-        "bundles": manifest(run / "bundles.MANIFEST"),
-        "pnr": pnr((pnr_run / "chip-pnr.log").read_text()),
-        "pnr_date": pnr_run.name,
-        "hierarchy": json.loads((pnr_run / "hierarchy.json").read_text()),
+        "chip": chip,
+        "bundles": {"text": hashes, "date": "2026-12-18", "files": len(hashes.split("\n")) - 1,
+                    "list": "bundles-2026-12-18.sha256"},
+        "pnr": pnr((run / "chip-pnr.log").read_text()),
+        "pnr_date": (chip.get("built") or "")[:10],
+        "hierarchy": json.loads((run / "hierarchy.json").read_text()),
         "audited_run": checked_bundles("2026-12-10-spec-audit"),
-        "regression_run": checked_bundles("2026-12-18-v341-regression"),
+        "regression_run": checked_bundles(run.name),
         "measured_i2c": measured_i2c(),
         **wiring(),
     }
-    m = re.search(r"chip clock ([\d.]+) MHz", (run / "bringup.log").read_text())
+    m = re.search(r"chip clock ([\d.]+) MHz", (run / "bringup-25mhz.log").read_text())
     data["clock_mhz"] = float(m.group(1)) if m else None
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, separators=(",", ":")))

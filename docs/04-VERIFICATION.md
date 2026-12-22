@@ -58,7 +58,7 @@ differ. The results at a glance:
 | Mutation testing | 1,028 planted RTL faults: 935 caught, 34 proved harmless, 59 excluded with an argument, none surviving ([master RTL mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50657446628); version 3.4: 1,027, 935, 33 and 59, run 47017327949, less 47 edits to proof-only code it also ran; version 3.3: 1,018, 925, 33 and 60, two of whose arguments the 3.4 audit found wrong, now caught by a test) |
 | Outside judges (v3.4 corpus) | decoders written by other people agree on 79 of 91 programs, and every control fails. The puzzle chip's own waveform and the netlist recovered from its layout agree with its emulation ([the puzzle chip](26-PUZZLE-CHIP.md)) |
 | Planted firmware bugs | 837 timing bugs: 187 refuted with a reproducer, 34 not proven, 616 certified, none certified that can fault ([master firmware mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50657446561), repeating the release run's counts; master's `8050ba3`, run 47673737354, with firmware 91 after its timing fix: 840, 203, 26 and 611, broken down [below](#planted-timing-bugs), before the specification audit changed 54 of the firmware files, and with them the planted sites; version 3.4's run: 824, 196, 26 and 602; version 3.3: 823, 196, 23 and 604) |
-| Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated and judged where a decoder exists; seven made their edges on the FPGA bench (the MIL-STD-1553B terminal had no bus controller to answer), and the S/PDIF per-frame packet is certified only as MAY DROP. The December specification audit later found and fixed a bug in four of them ([below](#the-held-out-round)) |
+| Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated and judged where a decoder exists; seven made their edges on the FPGA bench, on 3.1 and again on the 3.4.1 release bitstream on 22 December (the MIL-STD-1553B terminal had no bus controller to answer), and the S/PDIF per-frame packet is certified only as MAY DROP. The December specification audit later found and fixed a bug in four of them ([below](#the-held-out-round)) |
 | Pads and board (3.3) | every firmware case still passes with its pins up to three ticks slower each way |
 | Timed contracts (simulation) | a second I²C controller compiled from a contract passes 740 oracle runs against a hostile peer, as does the hand-written one; a rate the template cannot reach is refused with its bound; SPI READ targets pass at their bound and are refused just above it; an admission kernel accepts 21 of 92 programs, none that escert does not certify; a live package reload leaves the other package's pins identical; the generated images match the ISS on the RTL, and all 1,614 runs of the oracle's suites pass through the chip's pins on the release netlist, without delays and with SDF timing at each of the three corners (6,456 runs) ([28-CONTRACTS](28-CONTRACTS.md)) |
 | Test suites | 2,738 software tests ([master test CI](https://github.com/parthDOOM/escapement/actions/runs/50657446552); 7 skipped by design: five functions only `modbus_full` has, not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS, which need that run's files); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
@@ -2519,10 +2519,12 @@ sentence later; the Wiegand reader's notes say 36 bits, and it sends 34.
 On the FPGA bench ([`fpga/tangprimer25k`](../fpga/tangprimer25k/README.md)), the chip's RTL
 meets live equipment instead of recordings. With a laptop's Ethernet port, `eth_tx` sent 20
 of 20 frames that the laptop counted without a receive error, `eth_rx` received the laptop's
-own traffic with good checksums, and `eth_trx` answered its ARP requests and pings. With an
-RP2040's debug port, `swd_idcode` read both cores' identification registers, and an outside
-analyser decoded the same values off the wire. With a laptop's USB port, `usb_hid`
-enumerated as a keyboard and typed exactly the line it was given, six times out of six.
+own traffic with good checksums, and `eth_trx` answered its ARP requests and pings and echoed
+its UDP datagrams. With an RP2040's debug port, `swd_idcode` read both cores' identification
+registers, and an outside analyser decoded the same values off the wire. With a laptop's USB
+port, `usb_hid` enumerated as a keyboard and typed exactly the line it was given, six times out
+of six, and a bench probe did the same at full speed. All of these ran last on the version
+3.4.1 release bitstream on 22 December ([the run](../fpga/results/2026-12-22-bench/RUNLOG.md)).
 
 ## Outside judges
 
@@ -2622,7 +2624,8 @@ running gusmanb's LogicAnalyzer firmware beside its debug port, so neither the r
 the decoder is ours. sigrok's `swd` decoder read every access after the wake-up, 15 in all,
 off the real wire exactly as the chip reported it to its host, each SWCLK phase measured the
 640 ns the firmware is built for, and the control (one SWDIO pulse inverted) fails
-(fpga/tangprimer25k/README.md, SWD).
+(fpga/tangprimer25k/README.md, SWD). The same held on the version 3.4.1 release bitstream on
+22 December.
 
 Some of the readers have limits that the judges work around, each written in the judge:
 
@@ -2810,7 +2813,9 @@ and the SDF-annotated runs replay the chip tests with those delays.
   digest and 21 by replay, [the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md);
   and on the release RTL at `ce3139c`, on 18 December, all 91 with their lead bounds, 70 by
   digest and 21 by replay, and both refusal controls,
-  [the release run](../fpga/results/2026-12-18-v341-regression/RUNLOG.md)).
+  [the release run](../fpga/results/2026-12-18-v341-regression/RUNLOG.md); and on the same
+  release bitstream on 22 December, all 91 again in a session that ran every bench,
+  [the run](../fpga/results/2026-12-22-bench/RUNLOG.md)).
   The FPGA has plain flip-flops where the layout has clock gates and latch banks, and block
   RAM where it has the SRAM macros; those parts stay covered by the gate-level suites and
   the equivalence proof.
@@ -2863,6 +2868,13 @@ still covers master. [Master test CI](https://github.com/parthDOOM/escapement/ac
 On 18 December the regular FPGA bench at `ce3139c` matched all 91 library programs and
 their lead bounds at 25 MHz, with 70 direct matches and 21 matched by replay. Two refusal
 controls matched the model's fault records. [Release bench](../fpga/results/2026-12-18-v341-regression/RUNLOG.md)
+
+On 22 December the same bitstream ran every bench in one session, at `c40f133` (no RTL,
+firmware or tool input changed after `ce3139c`), and each passed: all 91 library programs
+again, the refusal controls, learning, the puzzle chip, `load_checked` over the real host link,
+the held-out round, Pong, DOOM, probing, measured I²C and the controller compiled from its
+contract, the connector replay, SWD, live reload, SPI targets on the wire, USB at low and full
+speed, and Ethernet with ping and UDP echo. [Bench record](../fpga/results/2026-12-22-bench/RUNLOG.md)
 
 | Workflow | Runs on | Checks |
 | --- | --- | --- |

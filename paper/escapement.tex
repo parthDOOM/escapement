@@ -42,19 +42,21 @@ A line unit, a capture unit and a bus timing monitor share the core's timebase.
 The v3.4.1 layout, hardened locally with the pinned shuttle flow, occupies
 $1724\times711\,\mu$m and passed timing, slew and capacitance checks at all three
 analysed corners at 20\,ns. Its gate-level UART workload at 25\,MHz, with SRAM energy
-counted edge by edge, is estimated at 2.22\,mW. The v3.4.1 FPGA
-release run at \texttt{ce3139c} passed all 91 library programs against their
-models and timing certificates. Eight of these protocols were drawn at random from
+counted edge by edge, is estimated at 2.22\,mW. On the v3.4.1 release
+bitstream (RTL of \texttt{ce3139c}) the FPGA bench passed all 91 library programs
+against their models and timing certificates, and on 22 December it ran every
+bench in one session, each passing. Eight of these protocols were drawn at random from
 a pool of 24. The draw was sealed by a committed hash before implementation, and
 all eight fit the tagged v3.1 design within their stated limits.
 
-Version 3.1's FPGA build answered an Ethernet ping and enumerated as a low-speed
-USB keyboard. Versions 3.1 and 3.4 drove the display and audio for host-run DOOM.
-The bench also demonstrated deadline and ownership refusals, learning from capture
-and measured I2C against a target at timing limits. Version 3.4.1 adds four-tick
-receive for full-speed USB at 12\,Mb/s with a 48\,MHz core clock, exercised in
-directed digital tests and enumerated by Windows as a full-speed keyboard on the
-FPGA bench.
+On that bitstream the chip answered a laptop's Ethernet ping and UDP echo, typed
+lines into it as a USB keyboard at low and full speed, debugged an RP2040 over SWD,
+and drove the display and audio for host-run DOOM. The bench also demonstrated
+deadline and ownership refusals, learning from capture, measured I2C against a
+target at timing limits, a controller compiled from a timed contract, admission by
+certificate over the host link, and a live reload of one package beside another.
+Version 3.4.1 adds four-tick receive for full-speed USB at 12\,Mb/s with a 48\,MHz
+core clock, exercised in directed digital tests and on the FPGA bench.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -896,8 +898,8 @@ Outside judges (v3.4 corpus) & decoders by others agree on 79 of 91 programs; ev
 Planted firmware bugs & 837 timing bugs. 187 refuted, 34 unproved, 616 certified. None of the certified mutants faulted in the checks \\
 Slower pins (v3.3) & every firmware case passes with up to three ticks of delay each way \\
 Test suites & 2,738 software passes, 7 skips. 12 chip tests and 9 RTL pin tests pass. \href{https://github.com/parthDOOM/escapement/actions/runs/50657446552}{Test CI} \\
-Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures \\
-FPGA bench & 91 of 91 library programs match the model and certificate bounds at 25\,MHz on \texttt{ce3139c}. 70 match by digest and 21 by replay. Both deadline and ownership refusal controls pass. The earlier real-device runs are described in Section~\ref{sec:apps} \\
+Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures, on v3.1 and v3.4.1 \\
+FPGA bench & 91 of 91 library programs match the model and certificate bounds at 25\,MHz on the release bitstream (\texttt{ce3139c}). 70 match by digest and 21 by replay. Both deadline and ownership refusal controls pass. On 22 December every bench passed in one session (Section~\ref{sec:apps}) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -935,8 +937,12 @@ identical tick for tick; an update covering a shared page, one that changes the 
 configuration and one asked for during a frame are refused. The generated images match the
 simulator on the RTL in all 1{,}614 runs of the oracle's suites, and pass through the chip's pins, loaded and
 commanded over the SPI host link, on the RTL and on the release netlist, the latter also with
-its SDF delays at 50\,MHz at all three corners. These results are from simulation; the connector measurements and the live
-reload on the bench are still to do.
+its SDF delays at 50\,MHz at all three corners. On the FPGA bench the compiled controller
+gave the model's outcome in all three measured cases with its clock inside the contract's
+minima on the wire, \texttt{load\_checked} admitted one image and refused four over the real
+host link without sending a frame, and the SPI package was replaced live four times while the
+I\textsuperscript{2}C package served every command. Those reloads landed between
+transactions; a reload during one is covered by simulation only.
 
 \section{Implementation}
 \label{sec:impl}
@@ -1138,20 +1144,27 @@ bitstream at \texttt{ce3139c} passed the full memory, pin and streaming-capture
 checks at 25\,MHz and ran 96 bundles. All 91
 library programs matched the model and met their certified lead bounds.
 Across the 96 bundles, 74 matched a saved digest, 21 matched by replay
-and one Ethernet fixture used the fault and lead check.
+and one Ethernet fixture used the fault and lead check. On 22 December the same
+bitstream ran every bench of this section in one session, and each passed, with the
+same counts for the 96 bundles. Faults found on the way were in the breadboard and the
+bench's harness, not in the chip or its programs; the record gives each one.
 
-Version 3.1's bitstream, clocked at 40\,MHz so that each 50\,ns Manchester half-bit is
-exactly two ticks, exchanges 10BASE-T frames with a laptop. Only
-resistors, capacitors and a patch cable cut open at one end connect the Dock to the
-laptop's port. \texttt{eth\_tx} sent 20 of 20 test frames, which the laptop received intact.
-\texttt{eth\_rx} received 20 of 20 frames of the laptop's own traffic on version~3, each
+Clocked at 40\,MHz so that each 50\,ns Manchester half-bit is exactly two ticks, the chip
+exchanges 10BASE-T frames with a laptop. Only resistors, capacitors and a patch cable cut
+open at one end connect the Dock to the laptop's port. On the v3.4.1 release bitstream
+\texttt{eth\_tx} sent 20 of 20 test frames in three runs, counted by the laptop with no
+error; the receive bench took 32 of 32 frames with a good frame check sequence; and
+\texttt{eth\_trx}, with the Pico as the IP stack, answered 9 of 10 pings and echoed 19 of 20
+UDP datagrams intact, once a pull-down on each transmit line held the lines the chip had
+released. On versions~3 and 3.1 \texttt{eth\_tx} sent 20 of 20 test frames, which the laptop
+received intact, and \texttt{eth\_rx} received 20 of 20 frames of the laptop's own traffic on version~3, each
 with a good frame check sequence, and on version~3.1 25 of 25 with the receive threshold's
 bias at 1.12\,V (41 of 47 at 1.04\,V, 13 of 38 at 0.93\,V). On the receive side an FPGA pin's input threshold stands in for the
 line receiver, and the capture unit, recording the line's edges at that pin, showed how to
 bias it. \texttt{eth\_trx} switches the one line unit between the two directions, which
 10BASE-T's half duplex allows, and with the Pico as the IP stack it answered the laptop's
-ARP request and its pings: 7 of 10 in the logged run, and, once the link pulse was
-fixed, 99 of 100 in a later run that was checked by hand but not logged.
+ARP request and its pings on version 3.1: 7 of 10 in the logged run, and, once the link
+pulse was fixed, 99 of 100 in a later run that was checked by hand but not logged.
 
 On the same bench the chip debugged a real RP2040 over Serial Wire Debug. Its debug port
 is multi-drop (SWD protocol version~2): two cores and a rescue port share the wires, start
@@ -1160,7 +1173,8 @@ chip read the port's ID, the AHB-AP's ID and a boot ROM word from either core. A
 third-party logic analyser firmware, running on the target Pico beside its debug port,
 recorded the wires, and sigrok's \texttt{swd} decoder read all 15 accesses after the
 wake-up exactly as the chip reported them, with every SWCLK phase at the 640\,ns the
-firmware is built for; the control, one SWDIO pulse inverted, fails.
+firmware is built for; the control, one SWDIO pulse inverted, fails. This held on
+version~3 and again on the v3.4.1 release bitstream.
 
 The design uses its line unit and general-purpose pins in place of a dedicated USB PHY.
 With its two data pins wired to a laptop's USB port
@@ -1169,8 +1183,10 @@ once the firmware runs, \texttt{usb\_hid} enumerated as a low-speed keyboard, Wi
 its descriptors and product string, and the chip typed the line it was given into a
 window, up to 151 characters, exactly, in six runs out of six. Each line carried a number
 drawn on the laptop for that run, so only a working keyboard could have typed it. These
-runs were on version 3.1, and were repeated, unlogged, on version 3.3 with the same result;
-DOOM's below ran on version 3.1 and, logged, on version 3.4.
+runs were on version 3.1, repeated unlogged on version 3.3, and repeated, logged, on the
+v3.4.1 release bitstream with the same result. At 48\,MHz the same bitstream typed lines as a
+full-speed keyboard too, six of six, the longest 165 characters and Enter. DOOM's below ran on
+versions 3.1, 3.4 and 3.4.1.
 
 The refusal that the chip is built around has also run on these pins. Two programs ask for
 the impossible: a UART whose bit is five ticks long, so its second edge cannot be queued
@@ -1211,9 +1227,9 @@ synchronised input, the host model sees 75 ticks between pin edges, or 4.69 bit 
 within USB's 2 to 6.5 bit-time window \cite{usb20}. At 48\,MHz, directed full-speed
 IN/NAK and SETUP/ACK exchanges pass in RTL and simulator lockstep on v3.4.1. On the
 FPGA bench the v3.4.1 build enumerated on a Windows laptop as a full-speed HID
-keyboard, and its key reports arrived in six consecutive runs. That firmware was
-written for the bench and each image was \texttt{CHECKED}; the connector's
-analogue signal was not measured.
+keyboard and typed lines exactly in six runs of six, the longest 165 characters and Enter
+in 332 reports. That firmware was written for the bench, and each image passed the USB
+host model and was \texttt{CHECKED}; the connector's analogue signal was not measured.
 
 \textbf{Record it, speak it.} Pointed at a transmitter it has never seen, such as an
 infrared remote, the chip records the waveform, a host tool, \texttt{esclearn}, works out
@@ -1232,8 +1248,9 @@ model matches the recovered netlist after reset by 1-induction and an exhaustive
 showing that exactly one board is valid. The firmware is tested separately against that
 model, the gate-level netlist and the puzzle's recorded waveform. One
 net of the layout is driven by nothing, and the published files do not decide its value,
-which changes four bytes of one reply. Both builds are tested. The v3.4 FPGA bench
-matched 113 sequences per build at about 2.3\,kHz for the paired program. The
+which changes four bytes of one reply. Both builds are tested. The FPGA bench
+matched 113 sequences per build at about 2.3\,kHz for the paired program, on v3.4 and
+again on the v3.4.1 release bitstream. The
 simulator tests the 176\,kHz limit at 25\,MHz core-clock rate with varied alignments.
 
 \begin{figure}[t]
@@ -1273,8 +1290,9 @@ Fast-mode limits; and a fourth can record the sound pin. The game sets its own p
 protocols set theirs. A mailbox holds two words and STATUS reports whether it is full.
 The feeder pushes at most one word per context per STATUS read. A v3.4 bench session
 logged 557{,}287 sound words and 2{,}488 frames with zero reported drops or losses
-(523{,}797 words and 2{,}342 frames on v3.1). In a 65-second scripted v3.4.1 run,
-console and FPGA telemetry recorded 765 frames and 170{,}458 sound words with zero
+(523{,}797 words and 2{,}342 frames on v3.1). In a 65-second scripted run on the
+v3.4.1 release bitstream, console and FPGA telemetry recorded 817 frames and
+181{,}418 sound words (765 and 170{,}458 in the same script on 13 December) with zero
 I2C errors, frame losses or dropped words. Two firmware additions made the console: the
 PWM sound program, with every edge certified, and a stream mode that lets the I2C writer
 send a frame from the mailbox while the host renders the next. A late word only holds SCL
@@ -1301,7 +1319,8 @@ host, a BiSS C encoder master, a PS/2 host, a SNES pad reader and an M-Bus slave
 tested against a bus model written in a separate session instructed to use the
 specification and supplied interface. The round caught all 25 planted variants
 and certified and co-simulated all eight. Sigrok decoded simulated pins for six.
-Seven programs passed capture checks on the FPGA. The Pico acted as an M-Bus
+Seven programs passed capture checks on the FPGA, on v3.1 and again on the v3.4.1
+release bitstream, there once a pull-up held each line the analyser recorded. The Pico acted as an M-Bus
 master at logic level. The 1553B terminal stayed idle during bring-up.
 
 All eight implementations fit within their tested scope using the existing ISA.

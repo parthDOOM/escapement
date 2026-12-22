@@ -153,6 +153,18 @@ have, so it was judged by bring-up alone. The logs and
 captures are in [`fpga/tangprimer25k/results/2026-11-25-heldout/`](../fpga/tangprimer25k/results/2026-11-25-heldout). The judge was later restructured and run again,
 with the same result ([`results/2026-11-25-heldout-rerun/`](../fpga/tangprimer25k/results/2026-11-25-heldout-rerun)).
 
+On 22 December 2026 the round ran again on the version 3.4.1 release bitstream, with the
+programs as they are now, after the specification audit's fixes, and the same judge
+([the run](../fpga/results/2026-12-22-bench/RUNLOG.md), items 9 and 10). All seven captured
+programs passed: S/PDIF decoded by sigrok in both captures, the DHT22 and PS/2 hosts and the
+BiSS C master giving the ISS's replies, the SNES reader 0x0, the Microwire master's three
+commands decoded by sigrok, and the M-Bus slave answering 28 characters to the Pico W's 20
+with reply delays of 22.0 bit times, each control refused. The 1553B terminal again matched
+the model in bring-up. The first two attempts failed in five programs, the same way each
+time: the analyser's inputs pull their nets down against the Pico W's equally weak pull-up, so
+each recorded line idled near the threshold and picked up its neighbour's edges. With an
+external pull-up on each recorded line, all seven passed.
+
 The bench does not test any physical layer (the 1553B transformer coupling, the M-Bus line
 levels of a TSS721 transceiver, the RS-422 drivers of BiSS), and, M-Bus aside, it tests only
 the chip's side of each bus.
