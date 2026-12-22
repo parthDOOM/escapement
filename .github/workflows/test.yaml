@@ -219,6 +219,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
+    # every co-simulation case but held-out round 2's, which the round2 job below runs
+    # (test/cosim/case_scope.py)
+    env:
+      COSIM_CASES: main
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -334,4 +338,71 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ci-summary-verification
+          path: results/summary.json
+
+  # Held-out round 2's cases (heldout/round2/README.md), in a job of their own split over four
+  # runners: the lockstep co-simulation, the certificates against measurements and the
+  # outside judges, as the verification job runs them for every other case. Their 80.6M ticks
+  # (ISO 7816's eight cases 27.8M of them) would make the verification job hours longer; split
+  # four ways, every N-th case from the K-th, each runner has 18M to 22M ticks and its longest
+  # case 5.3M. The planted timing bugs (fw-mutants.yaml) run them with every other program.
+  round2:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      COSIM_CASES: round2
+      COSIM_SHARD: ${{ matrix.shard }}/4
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - uses: ./.github/actions/iverilog
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
+
+      # the outside judges' tools, as in the verification job
+      - name: Install sigrok-cli and the outside judges' tools
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y sigrok-cli tshark rtl-433 \
+            g++ libglib2.0-dev python3-dev
+          bash test/cosim/outside_decoders.sh
+          mkdir -p results
+
+      - name: Co-simulation
+        run: COSIM_PROOF_OUT=$PWD/results/proof_rtl.jsonl make cosim-parallel JOBS=4
+
+      - name: Certificates against measurements
+        run: |
+          set -o pipefail
+          make proof-table RTL=$PWD/results/proof_rtl.jsonl | tee results/proof.md
+
+      - name: Outside judges
+        run: |
+          set -o pipefail
+          make judges JOBS=4 | tee results/judges.md
+
+      - name: Results page summary
+        if: always()
+        run: |
+          python3 scripts/ci_summary.py results/summary.json junit \
+            "Held-out round 2, RTL against the model, lockstep (part ${{ matrix.shard }} of 4)" \
+            test/cosim/results_*.xml
+
+      - name: Upload results page summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-summary-round2-${{ matrix.shard }}
           path: results/summary.json

@@ -150,7 +150,13 @@ def main() -> int:
                 rec = json.loads(line)
                 rtl[rec["name"]] = rec
     board = json.loads(Path(args.board).read_text()) if args.board else {}
-    t1, b1 = shipped_table(args.ticks, board)
+    from case_scope import scope
+    if scope() == "round2":
+        # CI's round-2 job: its share of the cases only. The verification job's table runs
+        # every program in firmware/, round 2's among them, in the demo-board environment.
+        t1, b1 = ["(every program: the verification job's table, COSIM_CASES=main)"], []
+    else:
+        t1, b1 = shipped_table(args.ticks, board)
     t2, b2 = cosim_table(rtl)
     print(f"## Shipped firmware, demo-board environment, {args.ticks:,} ticks\n")
     print("\n".join(t1))

@@ -326,8 +326,18 @@ def check_rtl(cases: list[str]) -> dict:
     err = rp.build()
     if err:
         return {"ok": False, "error": err[-1500:]}
-    job, passed, fails, tail, _ = rp.run("round2", rp.BUS, 0, 0, firmware=",".join(cases))
-    return {"ok": passed > 0 and fails == 0, "passed": passed, "failed": fails, "tail": tail[-1500:]}
+    # each case its own simulator process, side by side (ROUND2_RTL_JOBS, default 4), each with
+    # its own results file: the same comparisons as one process running them in turn
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = max(1, int(os.environ.get("ROUND2_RTL_JOBS", "4")))
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        res = list(pool.map(lambda c: rp.run(f"round2_{c}", rp.BUS, 0, 0, firmware=c), cases))
+    passed = sum(r[1] for r in res)
+    fails = sum(r[2] for r in res)
+    tail = "\n".join(f"{c}: {r[3][-1200:]}" for c, r in zip(cases, res) if r[2])
+    return {"ok": passed == len(cases) and fails == 0, "passed": passed, "failed": fails,
+            "cases": {c: ("pass" if r[1] and not r[2] else "FAIL") for c, r in zip(cases, res)},
+            "tail": tail[-3000:]}
 
 
 def check_mutants(program: str, jobs: int = 4) -> dict:

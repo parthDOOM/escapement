@@ -341,6 +341,8 @@ async def cosim_one(dut, name, image, board, max_ticks=MAX_TICKS, rtl_board=None
         iss_host.machine = m
     m.run(max_ticks, stop_when_idle=stop_when_idle)
     n_cycles = len(m.pins)
+    if rtl_host is not None and hasattr(rtl_host, "follow"):
+        rtl_host.follow(iss_host)    # a host that answers the run: replay the ISS's pushes
     all_commits, rtl_commits, rtl_pins, rtl_final = await run_rtl(
         dut, image, rtl_board or board, n_cycles, rtl_host, rtl_board_b or board_b, rtl_tape,
         half=half)
@@ -362,6 +364,8 @@ async def cosim_one(dut, name, image, board, max_ticks=MAX_TICKS, rtl_board=None
     if iss_host is not None and iss_host.received != rtl_host.received:
         errs.append(f"host mailbox results differ: ISS {iss_host.received} RTL {rtl_host.received}")
         dut._log.error(f"[{name}] {errs[-1]}")
+    if rtl_host is not None and getattr(rtl_host, "REBUILD", False):
+        rtl_host.rebuild()      # what the host derives from its reads, from the RTL's words
     return errs, m
 
 

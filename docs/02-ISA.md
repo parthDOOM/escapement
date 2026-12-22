@@ -287,7 +287,7 @@ expressions. Its directives:
 | `.span ctx` | context `ctx` may use 512 words, its own page and that of context ctx XOR 2, which must not be enabled; one per source |
 | `.tape addr, words...` | initial tape words, loaded by the host before the run |
 | `.tapeb addr, bytes...` | initial tape bytes from `addr`, packed little-endian (USB descriptors, for example) |
-| `.assert expr, message` | stop the assembly unless `expr` is nonzero |
+| `.assert expr, message` | stop the assembly unless `expr` is nonzero; the message is the text after the first comma, so it may hold commas |
 | `.if expr`, `.else`, `.endif` | assemble one branch or the other (3.4); nestable; `expr` may use only names defined above it, and the branch not taken defines nothing |
 
 Expressions use `+ - * << >> | & ~` and parentheses, and comparisons (`<`, `<=`, `==`,

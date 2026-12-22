@@ -31,7 +31,68 @@ class HostScript(Device):
         return 0, 0
 
 
-class HostFeed(Device):
+class Replay:
+    """For a host whose pushes depend on the run (flow control, answers to what it reads): it
+    keeps `log`, every push as (tick, ctx, word). The RTL co-simulation cannot ask such a host
+    during the run, so test/cosim/test_cosim.py runs the ISS first and then calls the RTL
+    twin's `follow` with the ISS's host: the twin pushes the same words at the same ticks, as a
+    HostScript, which is exact while the two runs agree, and the co-simulation checks that
+    commit by commit. The host's drain must be HostScript's (one pop per context at each tick
+    that is a multiple of `poll`), which the RTL run repeats."""
+
+    def follow(self, iss_host):
+        self.pushes = sorted(iss_host.log)
+        # the twin's own record of its pushes is the schedule it replays (its step, which
+        # records them on the ISS, does not run on the RTL), so a check of the pushes reads them
+        self.log = list(self.pushes)
+        if hasattr(self, "pushed"):
+            self.pushed = [(t, k) for t, k, _ in self.pushes]
+
+    def rebuild(self):
+        """After the RTL run, for a host that derives results from what it reads (REBUILD set):
+        the RTL run records the words the twin pops (`received`) but never runs its `step`, so
+        results built in `step` would stay empty. This runs the twin's own `step` once more over
+        those words, in order, on a stand-in machine whose pushes go nowhere, so the results come
+        from the RTL's words. The host's state must depend on the words read, not on when."""
+        words = {k: list(v) for k, v in self.received.items()}
+        saved, fake = self.machine, _Pops(words)
+        log = list(getattr(self, "log", []))  # the pushes made on the RTL, kept as they are
+        self.received = {k: [] for k in words}
+        self.machine = fake
+        t = 0
+        while fake.left():
+            self.step(t, None)
+            t += self.poll
+        for _ in range(4):                    # let the last word's handling finish
+            self.step(t, None)
+            t += self.poll
+        self.machine = saved
+        self.log = log
+
+
+class _Pops:
+    """Replay.rebuild's stand-in machine: host_tx_pop gives back the words the RTL's host
+    popped, in order; pushes go nowhere, and every RX mailbox has room."""
+
+    class _Ctx:
+        rx: tuple = ()
+
+    def __init__(self, words: dict):
+        self.words = {k: list(v) for k, v in words.items()}
+        self.ctx = [self._Ctx() for _ in range(4)]
+
+    def host_tx_pop(self, k):
+        q = self.words.get(k)
+        return q.pop(0) if q else None
+
+    def host_rx_push(self, k, w):
+        pass
+
+    def left(self) -> int:
+        return sum(len(v) for v in self.words.values())
+
+
+class HostFeed(Replay, Device):
     """Host model with flow control, as a host that reads STATUS before it pushes: each context
     in `queues` ({ctx: [word, ...]}) gets its next word only while its RX mailbox has room, so
     no push is ever lost (a push into a full mailbox is dropped, sec. 7.5). `gap` is the ticks
@@ -44,6 +105,7 @@ class HostFeed(Device):
         self.gap, self.start, self.drain, self.poll = gap, start, tuple(drain), poll
         self.received = {k: [] for k in self.drain}
         self.pushed: list[tuple[int, int]] = []
+        self.log: list[tuple[int, int, int]] = []
         self.machine = None
         self._next = start
         self._turn = 0
@@ -57,8 +119,10 @@ class HostFeed(Device):
             for i in range(len(ks)):              # round robin over contexts with work and room
                 k = ks[(self._turn + i) % len(ks)]
                 if self.queues[k] and len(m.ctx[k].rx) < 2:
-                    m.host_rx_push(k, self.queues[k].pop(0))
+                    w = self.queues[k].pop(0)
+                    m.host_rx_push(k, w)
                     self.pushed.append((t, k))
+                    self.log.append((t, k, w))
                     self._turn = (self._turn + i + 1) % len(ks)
                     self._next = t + self.gap
                     break

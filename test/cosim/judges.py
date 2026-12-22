@@ -179,8 +179,8 @@ def flipped(levels: list[int], at: float = 0.5) -> list[int]:
 
 
 def judge(i: int, show: bool = False):
-    """JUDGES[i] (by index: a judge's lambdas do not cross to a worker process)."""
-    j = JUDGES[i]
+    """all_judges()[i] (by index: a judge's lambdas do not cross to a worker process)."""
+    j = all_judges()[i]
     pins, tick_ns = run_case(j.case, j.equ, j.ticks)
     chans = {n: pins[p] for n, p in j.channels.items()}
     for n, f in j.transform.items():
@@ -936,6 +936,22 @@ JUDGES: list[Judge] = [
 ]
 
 
+_ALL: list[Judge] | None = None
+
+
+def all_judges() -> list[Judge]:
+    """JUDGES, then held-out round 2's (each cases file's JUDGES, heldout/round2/README.md),
+    each kept when its case is one of this run's cases (fw_cases registers them as
+    COSIM_CASES chooses, case_scope.py). Read when first asked for, not when this file loads:
+    a cases file's judges import this file."""
+    global _ALL
+    if _ALL is None:
+        import fw_cases
+        js = JUDGES + [j for m in fw_cases.ROUND2_MODULES for j in getattr(m, "JUDGES", [])]
+        _ALL = [j for j in js if j.case in FIRMWARE_CASES]
+    return _ALL
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(prog="judges")
     ap.add_argument("cases", nargs="*")
@@ -945,8 +961,8 @@ def main() -> int:
     if SIGROK is None:
         print("judges: sigrok-cli is not on the PATH")
         return 2
-    idx = [i for i, j in enumerate(JUDGES) if not args.cases or j.case in args.cases]
-    js = [JUDGES[i] for i in idx]
+    idx = [i for i, j in enumerate(all_judges()) if not args.cases or j.case in args.cases]
+    js = [all_judges()[i] for i in idx]
     # the outside programs these judges call, each checked before any runs (a missing one
     # would end the whole run with a traceback): test/cosim/outside_decoders.sh fetches the rest
     need = {"rtl_433": RTL_433 if any(j.by == "rtl_433" for j in js) else "",

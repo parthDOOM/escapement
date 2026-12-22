@@ -9,7 +9,8 @@ SIM=verilator) and every job runs from that build. The result is the same set of
 comparisons as `make cosim` with COSIM_SEEDS=S, in roughly 1/N of the time.
 --corner-seeds C (or COSIM_CORNER_SEEDS; default 100, 0 turns them off) also runs C
 corner-biased programs (progen.corner_case, corner coverage, 3.4) from --corner-seed0, split
-over the N jobs. About 1 in 7 of them ends a receive within the write latency of a completed
+over the N jobs. COSIM_CASES and COSIM_SHARD choose the firmware cases (case_scope.py);
+COSIM_CASES=round2, held-out round 2's cases alone, runs no directed or random tests. About 1 in 7 of them ends a receive within the write latency of a completed
 word, the case the v3.4 line unit fix (D-80) corrects: on the v3.3 line unit they fail.
 """
 
@@ -26,6 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from isa_fail import failures as isa_failures  # noqa: E402  (the instruction checker's failures)
+from case_scope import scope, shard  # noqa: E402  (COSIM_CASES, COSIM_SHARD)
 # One job per fixed test: cocotb puts the filter into a shell command unquoted, so a
 # regex alternation ("a|b") would become a pipe. The bus-model test runs one job per
 # firmware (COSIM_FIRMWARE), since it is the longest.
@@ -57,26 +59,32 @@ SLOW = ["sd_spi", "oled_pong", "qi_rx", "morse", "dcf77_tx", "onewire_dev", "ole
 
 def firmware_cases() -> list[str]:
     """Names in fw_cases.FIRMWARE_CASES (read from the source: this runs without sw/ on
-    the path)."""
+    the path), as COSIM_CASES and COSIM_SHARD choose them (case_scope.py)."""
     src = (HERE / "fw_cases.py").read_text()
     block = src[src.index("FIRMWARE_CASES = {"):]
     block = block[:block.index("\n}\n")]
-    return re.findall(r'^\s+"(\w+)":', block, re.M) + round2_cases()
+    main = re.findall(r'^\s+"(\w+)":', block, re.M)
+    if scope() == "main":
+        return main
+    r2 = shard(round2_cases())
+    return r2 if scope() == "round2" else main + r2
 
 
 def round2_cases(root: Path | None = None) -> list[str]:
     """Held-out round 2's cases whose program is in firmware/ (fw_cases._round2_cases adds
     them to FIRMWARE_CASES): each cases file's PROGRAM and the keys of its CASES block."""
+    import ast
     root = root or HERE.parents[1]
     out = []
     for f in sorted((root / "heldout" / "round2" / "cases").glob("*.py")):
-        src = f.read_text()
-        prog = re.search(r'^PROGRAM\s*=\s*"([^"]+)"', src, re.M)
-        if not prog or not (root / "firmware" / prog.group(1)).exists():
+        # parsed, not run, and not matched line by line: a case's parameters written over
+        # several lines put their own quoted keys at the start of a line
+        top = {t.id: node.value for node in ast.parse(f.read_text()).body
+               if isinstance(node, ast.Assign) for t in node.targets if isinstance(t, ast.Name)}
+        prog = top.get("PROGRAM")
+        if not isinstance(prog, ast.Constant) or not (root / "firmware" / prog.value).exists():
             continue
-        block = src[src.index("CASES = {"):]
-        block = block[:block.index("\n}\n")]
-        out += re.findall(r'^\s+"(\w+)":', block, re.M)
+        out += [k.value for k in top["CASES"].keys]
     return out
 
 
@@ -156,8 +164,11 @@ def main() -> int:
             s += count
     if args.only_corner:
         work = []
-    nc = max(1, min(args.jobs, args.corner_seeds))
-    base, extra = divmod(args.corner_seeds, nc)
+    round2 = scope() == "round2"
+    if round2:              # round 2's cases alone (CI's round-2 job): no directed or random tests
+        work = [w for w in work if w[1] == BUS]
+    nc = 0 if round2 else max(1, min(args.jobs, args.corner_seeds))
+    base, extra = divmod(args.corner_seeds, nc) if nc else (0, 0)
     s = args.corner_seed0
     for k in range(nc):
         count = base + (k < extra)
@@ -181,6 +192,11 @@ def main() -> int:
         if fails:
             failed += fails
             print(tail)
+    if round2:
+        print(f"\n{len(work)} held-out round 2 cases (COSIM_CASES=round2, "
+              f"COSIM_SHARD={os.environ.get('COSIM_SHARD') or 'all'}), ISA checker "
+              f"{'on' if ISA else 'off'}: {'PASS' if not failed else 'FAIL'}")
+        return 1 if failed else 0
     print(f"\nrandom test: {total[0]} programs, {total[1]} commits, {total[2]} cycles, "
           f"{total[3]} skipped (longer than the 256-word program memory)")
     if not args.only_corner and total[0] + total[3] != args.seeds:

@@ -143,6 +143,17 @@ def test_an_arithmetic_error_is_an_asm_error_with_its_line(src, msg):
         assemble(src)
 
 
+def test_an_assert_message_may_hold_commas():
+    """The message is split from the expression at the first comma only (held-out round 2:
+    iolink_device's message could not say "COM2, COM3")."""
+    assert assemble('.assert 1, "COM2 from 7.68 MHz, COM3 from 46.08 MHz"\nHALT\n').words
+    assert assemble(".assert 1, a, b, c\nHALT\n").words
+    with pytest.raises(AsmError, match="assertion failed: one, two, three"):
+        assemble('.assert 0, "one, two, three"\n')
+    with pytest.raises(AsmError, match=r"\.assert EXPR\[, message\]"):
+        assemble(".assert , message\n")
+
+
 @pytest.mark.parametrize("src, msg", [
     (".if 1\nNOP\n", ".if without .endif"),
     ("NOP\n.endif\n", ".endif without .if"),

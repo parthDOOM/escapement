@@ -1693,10 +1693,19 @@ def fw_image(name, fw, firmware_dir, src=None):
     return image
 
 
+ROUND2_MODULES: list = []      # the cases files with a case registered (judges.py reads their JUDGES)
+ROUND2_CASES: list[str] = []    # the round-2 case names registered, in order
+
+
 def _round2_cases(root=Path(__file__).resolve().parents[2]):
     """Held-out round 2 (heldout/round2/README.md): a cases file there joins the cases once
-    its program is in firmware/, with each case's parameters in FW_EQU."""
+    its program is in firmware/, with each case's parameters in FW_EQU. COSIM_CASES=main
+    leaves every one out, and COSIM_SHARD keeps a share of them (case_scope.py)."""
     import importlib.util
+    from case_scope import scope, shard
+    if scope() == "main":
+        return
+    found = []
     for f in sorted((root / "heldout" / "round2" / "cases").glob("*.py")):
         spec = importlib.util.spec_from_file_location(f"heldout_round2_{f.stem}", f)
         mod = importlib.util.module_from_spec(spec)
@@ -1704,11 +1713,23 @@ def _round2_cases(root=Path(__file__).resolve().parents[2]):
         if not (root / "firmware" / mod.PROGRAM).exists():
             continue
         for name, (equ, ticks, factory) in mod.CASES.items():
-            if name in FIRMWARE_CASES:
+            if name in FIRMWARE_CASES or name in [c[1] for c in found]:
                 raise ValueError(f"round 2 case {name} ({f.name}) is already a case")
-            FIRMWARE_CASES[name] = (mod.PROGRAM, ticks, factory)
-            if equ:
-                FW_EQU[name] = dict(equ)
+            found.append((mod, name, equ, ticks, factory))
+    keep = set(shard([c[1] for c in found]))
+    for mod, name, equ, ticks, factory in found:
+        if name not in keep:
+            continue
+        FIRMWARE_CASES[name] = (mod.PROGRAM, ticks, factory)
+        if equ:
+            FW_EQU[name] = dict(equ)
+        ROUND2_CASES.append(name)
+        if mod not in ROUND2_MODULES:
+            ROUND2_MODULES.append(mod)
 
 
 _round2_cases()
+from case_scope import scope as _scope  # noqa: E402
+if _scope() == "round2":                # round 2's cases alone (CI's round-2 job)
+    for _n in [n for n in FIRMWARE_CASES if n not in ROUND2_CASES]:
+        del FIRMWARE_CASES[_n]

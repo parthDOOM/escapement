@@ -512,8 +512,10 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                         tape[ta] = sum((v & 0xFF) << (8 * j) for j, v in enumerate(vals[i:i + 4]))
             elif directive == ".assert":
                 # .assert EXPR[, message] : assembly fails unless EXPR is non-zero (for
-                # a program's assumptions about its parameters, such as the clock)
-                if not 1 <= len(ops) <= 2:
+                # a program's assumptions about its parameters, such as the clock). Split at
+                # the first comma only: the message is text and may hold commas of its own
+                ops = [p.strip() for p in rest.split(",", 1)] if rest.strip() else []
+                if not 1 <= len(ops) <= 2 or not ops[0]:
                     raise AsmError(f"{where}: .assert EXPR[, message]")
                 if final and not ev(ops[0]):
                     msg = ops[1].strip().strip('"') if len(ops) == 2 else ops[0]
