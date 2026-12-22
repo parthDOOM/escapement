@@ -103,14 +103,100 @@ def test_late_or_unproved_programs_stay_out():
         certify(stray, CLOCK)
 
 
+HEAD = ".entry 0, main\n.own 0, 0\nmain:\n    ADDT 60\n"
+
+
+@pytest.mark.parametrize("body", [
+    "    RXREADY\n    JZ   done\n    POP  r0\n    EMIT 1, 1, 1\ndone:\n    HALT\n",
+    "    RXREADY\n    JNZ  got\n    HALT\ngot:\n    POP  r0\n    EMIT 1, 1, 1\n    HALT\n",
+])
+def test_a_pop_after_rxready_saw_a_word_does_not_wait(body):
+    """RXREADY sets Z when the RX mailbox is empty; only the context's own POP takes a word out,
+    so on the edge taken with Z = 0 the POP commits at once and the lead stays known."""
+    image = assemble(HEAD + body)
+    assert escert(image)[0].status == "CHECKED"
+    cert = certify(image, CLOCK)
+    admit(image, cert, CLOCK)
+    states = cert["contexts"]["0"]
+    assert any(s.get("rxne") for s in states.values()) and any(s.get("zrx") for s in states.values())
+
+
+@pytest.mark.parametrize("body", [
+    # the POP on the edge where the mailbox was empty
+    "    RXREADY\n    JZ   go\n    HALT\ngo:\n    POP  r0\n    EMIT 1, 1, 1\n    HALT\n",
+    # an instruction between RXREADY and the branch: the kernel follows Z only straight after
+    "    RXREADY\n    NOP\n    JZ   done\n    POP  r0\n    EMIT 1, 1, 1\ndone:\n    HALT\n",
+    # a jump to the next instruction: both edges reach the POP
+    "    RXREADY\n    JZ   next\nnext:\n    POP  r0\n    EMIT 1, 1, 1\n    HALT\n",
+    # one word seen, two taken
+    "    RXREADY\n    JZ   done\n    POP  r0\n    POP  r1\n    EMIT 1, 1, 1\ndone:\n    HALT\n",
+])
+def test_a_pop_the_mailbox_check_does_not_cover_still_waits(body):
+    with pytest.raises(Rejected, match="not provably ahead"):
+        certify(assemble(HEAD + body), CLOCK)
+
+
+def test_a_forged_mailbox_claim_is_refused():
+    image = assemble(HEAD + "    RXREADY\n    JZ   done\n    POP  r0\n    EMIT 1, 1, 1\ndone:\n    HALT\n")
+    cert = reopened(certify(image, CLOCK))
+    states = cert["contexts"]["0"]
+    for flag in ("rxne", "zrx"):
+        pc = next(p for p, s in states.items() if not s.get(flag) and int(p) > 0)
+        forged = copy.deepcopy(cert)
+        forged["contexts"]["0"][pc][flag] = True
+        refused(image, forged)
+        bad = copy.deepcopy(cert)
+        bad["contexts"]["0"][pc][flag] = 1
+        refused(image, bad, match="true or false")
+
+
+def test_mailbox_paths_lie_inside_their_certified_states():
+    """onewire_dev checks its mailbox each millisecond the line is idle and pops after RXREADY:
+    with every input high and a word pushed every 50 to 3,000 ticks, its first commit attempts
+    run through those POPs, and each lies inside its certified state, the mailbox facts
+    included."""
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[2] / "firmware" / "onewire_dev.asm"
+    image = assemble(path.read_text(encoding="utf-8"), base_dir=path.parent, name=path.name)
+    cert = certify(image, CLOCK)
+    admit(image, cert, CLOCK)
+    states = {int(pc): State.from_json(s) for pc, s in cert["contexts"]["0"].items()}
+    rng = random.Random(3)
+    machine = Machine(image, board=lambda t, out, oe: (0xFF & ~oe) | (out & oe), board_b=lambda t, ob: 0x1F)
+    pushes, t = {}, rng.randrange(200)
+    while t < 120_000:
+        pushes[t] = rng.getrandbits(32)
+        t += rng.randrange(50, 3000)
+    first, checked, claimed = True, 0, 0
+    for _ in range(120_000):
+        if machine.now in pushes:
+            machine.host_rx_push(0, pushes[machine.now])
+        attempt = machine.now % 4 == 3 and machine.ctx[0].state == 1
+        if attempt and first:
+            pc = machine.ctx[0].pc
+            small = concrete(machine, 0)
+            assert covers(states[pc], small), (machine.now, pc, small.to_json(), states[pc].to_json())
+            checked += 1
+            claimed += states[pc].rxne
+        before = len(machine.commits)
+        machine.run(1, stop_when_idle=False)
+        if attempt:
+            first = len(machine.commits) > before and machine.commits[-1]["outcome"] != "W"
+        if machine.ctx[0].tx:
+            machine.host_tx_pop(0)
+    assert checked > 1000 and claimed >= 3          # about 1,900 and 4
+
+
 def concrete(machine, k):
     x = machine.ctx[k]
     c = machine.now
     signed = lambda v: ((v - c + (1 << 31)) % (1 << 32)) - (1 << 31)
     events = [(frozenset({"SAMPLE" if e.kind == SAMPLE else "DRIVE"}), signed(e.deadline), signed(e.deadline),
                ((e.deadline - x.tmr + (1 << 31)) % (1 << 32)) - (1 << 31)) for e in x.fifo if signed(e.deadline) >= 0]
+    # The mailbox facts a certificate may claim: rxne, a word is waiting; zrx, Z = 0 only with
+    # a word waiting.
     return State(frozenset({x.lr}), (signed(x.tmr),) * 2,
-                 tuple((signed(r),) * 2 for r in x.r), events)
+                 tuple((signed(r),) * 2 for r in x.r), events, bool(x.z or x.rx), bool(x.rx))
 
 
 @pytest.mark.parametrize("which", ["generated", "handwritten"])

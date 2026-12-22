@@ -60,7 +60,7 @@ differ. The results at a glance:
 | Planted firmware bugs | 837 timing bugs: 187 refuted with a reproducer, 34 not proven, 616 certified, none certified that can fault ([master firmware mutation CI](https://github.com/parthDOOM/escapement/actions/runs/50657446561), repeating the release run's counts; master's `8050ba3`, run 47673737354, with firmware 91 after its timing fix: 840, 203, 26 and 611, broken down [below](#planted-timing-bugs), before the specification audit changed 54 of the firmware files, and with them the planted sites; version 3.4's run: 824, 196, 26 and 602; version 3.3: 823, 196, 23 and 604) |
 | Held-out round (3.1) | eight protocols drawn at random from a public pool by a sealed draw, each certified, co-simulated and judged where a decoder exists; seven made their edges on the FPGA bench, on 3.1 and again on the 3.4.1 release bitstream on 22 December (the MIL-STD-1553B terminal had no bus controller to answer), and the S/PDIF per-frame packet is certified only as MAY DROP. The December specification audit later found and fixed a bug in four of them ([below](#the-held-out-round)) |
 | Pads and board (3.3) | every firmware case still passes with its pins up to three ticks slower each way |
-| Timed contracts (simulation) | a second I²C controller compiled from a contract passes 740 oracle runs against a hostile peer, as does the hand-written one; a rate the template cannot reach is refused with its bound; SPI READ targets pass at their bound and are refused just above it; an admission kernel accepts 21 of 92 programs, none that escert does not certify; a live package reload leaves the other package's pins identical; the generated images match the ISS on the RTL, and all 1,614 runs of the oracle's suites pass through the chip's pins on the release netlist, without delays and with SDF timing at each of the three corners (6,456 runs) ([28-CONTRACTS](28-CONTRACTS.md)) |
+| Timed contracts (simulation) | a second I²C controller compiled from a contract passes 740 oracle runs against a hostile peer, as does the hand-written one; a rate the template cannot reach is refused with its bound; SPI READ targets pass at their bound and are refused just above it; an admission kernel accepts 26 of 92 programs, none that escert does not certify; a live package reload leaves the other package's pins identical; the generated images match the ISS on the RTL, and all 1,614 runs of the oracle's suites pass through the chip's pins on the release netlist, without delays and with SDF timing at each of the three corners (6,456 runs) ([28-CONTRACTS](28-CONTRACTS.md)) |
 | Test suites | 2,738 software tests ([master test CI](https://github.com/parthDOOM/escapement/actions/runs/50657446552); 7 skipped by design: five functions only `modbus_full` has, not run against `modbus_rtu`, and the microscope's two runs on the netlist read back from a hardened GDS, which need that run's files); 12 chip tests on the RTL and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist |
 
 ## How the checks grew
@@ -2701,12 +2701,16 @@ certified CHECKED by escert and passes a target that answers at once, and the or
 it on its first run with a replayable witness.
 
 An admission certificate binds an image's words, configuration, tape and declared clock,
-and gives an abstract state for every reachable instruction; a 281-line kernel checks that
+and gives an abstract state for every reachable instruction; a 299-line kernel checks that
 the states are inductive under the ISA's timing rules and that every event admission meets
 section 6.2 of the semantics. It accepts both I²C controllers and both generated SPI targets,
-21 of the 92 programs in `firmware/` in all (the 91 library programs and the replay player), and none that escert does not certify. Every concrete
+26 of the 92 programs in `firmware/` in all (the 91 library programs and the replay player), and none that escert does not certify. Every concrete
 state of about 2,600 ISS commit attempts per I²C controller lies inside its certified state,
-as does every one of 122,034 first commit attempts in random runs of all 21 accepted programs.
+as does every one of 1,260,035 first commit attempts in random runs of all 26 accepted programs,
+with sparse or dense mailbox traffic and pins that change at random or stay quiet.
+The kernel follows the RX mailbox where a program checks it: right after RXREADY, the edge
+taken with Z = 0 knows a word is waiting, which only the context's own POP can take, so that
+POP commits at once and the lead stays known.
 The kernel's soundness is tested, not proved.
 
 The generated images also run on the RTL. At the core, every case runs on the ISS through the

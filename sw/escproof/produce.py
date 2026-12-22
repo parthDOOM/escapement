@@ -30,7 +30,8 @@ def join(a: State, b: State) -> State:
             events.append((k, -1, hi, rel))
         else:
             events.append((x[0] | y[0], min(x[1], y[1]), max(x[2], y[2]), x[3] if x[3] == y[3] else None))
-    return State(a.lr | b.lr, _hull(a.lead, b.lead), tuple(_hull(x, y) for x, y in zip(a.regs, b.regs)), events)
+    return State(a.lr | b.lr, _hull(a.lead, b.lead), tuple(_hull(x, y) for x, y in zip(a.regs, b.regs)), events,
+                 a.zrx and b.zrx, a.rxne and b.rxne)
 
 
 # Widening with thresholds: a bound that still moves jumps to the next rung of a fixed ladder
@@ -64,7 +65,7 @@ def widen(old: State, new: State) -> State:
             hi = _up(hi) or (1 << 30)
         events.append((k, -1 if o is None or lo < o[1] else lo, hi, rel))
     return State(new.lr, _widen_iv(old.lead, new.lead), tuple(_widen_iv(o, n) for o, n in zip(old.regs, new.regs)),
-                 events)
+                 events, new.zrx, new.rxne)
 
 
 def produce(k, words, entry, owned) -> dict:

@@ -673,8 +673,8 @@ A context issues one instruction every 4 ticks, or every 2 when it pairs with a 
 where a bit takes a few instructions the protocol sets a floor on the clock or a ceiling on
 its rate: the 1553B terminal needs 40 MHz, and the BiSS C master clocks at most at the chip's
 clock / 72 (section 10). A PIO state machine issues one instruction per cycle and reaches
-higher bit rates. `escert` and the admission kernel are tested, not proved: the kernel is 281
-lines and accepts 21 of the 92 programs in `firmware/`, none that `escert` does not certify,
+higher bit rates. `escert` and the admission kernel are tested, not proved: the kernel is 299
+lines and accepts 26 of the 92 programs in `firmware/`, none that `escert` does not certify,
 and `escert` is held to its claims by the planted timing bugs of section 6 and by the
 simulator's attacks on every one of them it certifies. Timed contracts and live reload ran
 in simulation, the contract images also on the v3.4.1 netlist with SDF timing, and on the

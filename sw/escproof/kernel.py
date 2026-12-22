@@ -9,6 +9,9 @@ state at the instruction's first commit attempt, with every time an offset from 
   events  the FIFO entries still present (oldest first): their kinds, an interval for
           deadline - now (a lower end of -1 means the entry may already have retired), and
           deadline - tmr when that is exact
+  zrx     (optional) the previous instruction was RXREADY, so Z = 0 means a word is waiting
+  rxne    (optional) the context's RX mailbox holds a word: only the context's own POP takes
+          one out (the host only pushes, and a restart is a new entry), so it stays until then
 
 The kernel accepts when the entry state is covered, every successor of every listed
 state is covered by the successor's listed state, and every event admission meets the
@@ -33,8 +36,9 @@ EVENTS = {"EMIT": "DRIVE", "EMITR": "DRIVE", "EMITX": "DRIVE", "SAMPLE": "SAMPLE
 WAITS = {"WAITT", "WAITP", "POP", "PUSH", "GETI"}
 PLAIN = {"ADDI", "ADDT", "ADDTR", "SETT", "RDTIME", "MOV", "MOVI", "MOVHI", "OR", "AND", "XOR", "SHL", "SHR",
          "ADD", "SUB", "CMP", "CMPI", "TSTI", "GETP", "GETX", "LDSH", "STSH", "LDLC", "IRQ", "NOP",
-         "LDT", "STT"}   # LDT and STT wait only in a line-unit cycle of their own context (section 7.6);
+         "LDT", "STT",   # LDT and STT wait only in a line-unit cycle of their own context (section 7.6);
                          # a context in this subset never uses the line unit
+         "RXREADY", "TXREADY"}   # one slot each, and they write only Z (section 7.5)
 FLOW = {"JMP", "JZ", "JNZ", "JC", "JNC", "DJNZ", "CALL", "RET", "HALT"}
 SUPPORTED = set(EVENTS) | WAITS | PLAIN | FLOW
 READS_ONLY_RD = {"TSTI", "CMP", "CMPI"}         # every other instruction with an rd field writes it
@@ -63,15 +67,18 @@ def within(small, big):
 
 
 class State:
-    __slots__ = ("lr", "lead", "regs", "events")
+    __slots__ = ("lr", "lead", "regs", "events", "zrx", "rxne")
 
-    def __init__(self, lr=frozenset(), lead=None, regs=(None,) * 4, events=()):
+    def __init__(self, lr=frozenset(), lead=None, regs=(None,) * 4, events=(), zrx=False, rxne=False):
         self.lr, self.lead, self.regs, self.events = frozenset(lr), lead, tuple(regs), tuple(events)
+        self.zrx, self.rxne = zrx, rxne
 
     def to_json(self):
-        return {"lr": sorted(self.lr), "lead": self.lead and list(self.lead),
-                "regs": [r and list(r) for r in self.regs],
-                "events": [[sorted(k), lo, hi, rel] for k, lo, hi, rel in self.events]}
+        d = {"lr": sorted(self.lr), "lead": self.lead and list(self.lead),
+             "regs": [r and list(r) for r in self.regs],
+             "events": [[sorted(k), lo, hi, rel] for k, lo, hi, rel in self.events]}
+        d.update({k: True for k in ("zrx", "rxne") if getattr(self, k)})
+        return d
 
     @classmethod
     def from_json(cls, d):
@@ -80,9 +87,11 @@ class State:
             events = tuple((frozenset(e[0]), int(e[1]), int(e[2]), None if e[3] is None else int(e[3]))
                            for e in d["events"])
             state = cls(frozenset(int(p) for p in d["lr"]), pair(d["lead"]), tuple(pair(r) for r in d["regs"]),
-                        events)
+                        events, d.get("zrx", False), d.get("rxne", False))
         except (KeyError, TypeError, ValueError, IndexError) as error:
             raise Rejected(f"malformed state: {error}") from None
+        if not isinstance(state.zrx, bool) or not isinstance(state.rxne, bool):
+            raise Rejected("malformed state: zrx and rxne are true or false")
         if len(state.regs) != 4 or len(state.events) > 4:
             raise Rejected("malformed state: four registers and at most four events")
         for x in (state.lead, *state.regs):
@@ -96,6 +105,8 @@ class State:
 
 def covers(big: State, small: State) -> bool:
     if not small.lr <= big.lr or not within(small.lead, big.lead):
+        return False
+    if (big.zrx and not small.zrx) or (big.rxne and not small.rxne):
         return False
     if not all(within(s, b) for s, b in zip(small.regs, big.regs)):
         return False
@@ -143,6 +154,7 @@ def step(pc, inst, s: State, owned: int):
     name, f = inst.name, inst.f
     if name not in SUPPORTED:
         raise Rejected(f"PC {pc}: {name} is outside the supported subset")
+    zrx, rxne = s.zrx, s.rxne
     s = refine(s)
     # Wait: the attempt tick is now; the commit is delta in [a, b] later (a multiple of 4).
     lead_at_commit = s.lead
@@ -162,6 +174,8 @@ def step(pc, inst, s: State, owned: int):
         # Timer unknown: WAITT still commits only once reached(c, tmr), so tmr <= c.
         s = advance(s, 0, INF)
         s = refine(State(s.lr, (-WINDOW, 0), s.regs, s.events))
+    elif name == "POP" and rxne:
+        pass                         # a word is waiting: it commits at this attempt (section 7.5)
     elif name in {"WAITT", "WAITP", "POP", "PUSH"}:
         s = advance(s, 0, INF)
     elif name == "GETI":
@@ -250,9 +264,13 @@ def step(pc, inst, s: State, owned: int):
         succ = sorted(s.lr)
     else:
         succ = [pc + 1]
-    if name == "CALL":
-        after = State({pc + 1}, after.lead, after.regs, after.events)
-    return [(p, after) for p in succ]
+    lr = {pc + 1} if name == "CALL" else after.lr
+    # The mailbox: a POP takes the word; right after RXREADY, the edge taken with Z = 0 (JZ's
+    # fall-through, JNZ's jump) saw a word, which stays until this context pops it.
+    keep = rxne and name != "POP"
+    edges = [(p, keep or (zrx and i == (0 if name == "JZ" else 1) and name in {"JZ", "JNZ"}))
+             for i, p in enumerate(succ)]
+    return [(p, State(lr, after.lead, after.regs, after.events, name == "RXREADY", ne)) for p, ne in edges]
 
 
 def entry_state(k):
