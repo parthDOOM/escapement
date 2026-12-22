@@ -1,0 +1,9 @@
+{"program": "i2s_tx.asm", "builds": [
+  {"CLK_KHZ": 25000, "FS_HZ": 8000},
+  {"CLK_KHZ": 25000, "FS_HZ": 16000},
+  {"CLK_KHZ": 25000, "FS_HZ": 26000},
+  {"CLK_KHZ": 33333, "FS_HZ": 22050},
+  {"CLK_KHZ": 40000, "FS_HZ": 32000},
+  {"CLK_KHZ": 50000, "FS_HZ": 44100},
+  {"CLK_KHZ": 50000, "FS_HZ": 48000}
+]}

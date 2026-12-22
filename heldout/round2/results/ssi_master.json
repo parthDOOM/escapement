@@ -1,0 +1,407 @@
+{
+ "name": "ssi_master",
+ "program": "ssi_master.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 4000,
+     "BAUD_KHZ": 100,
+     "BITS": 13,
+     "PERIOD_US": 400
+    },
+    "ok": true,
+    "words": 23,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 29
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": null
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000
+    },
+    "ok": true,
+    "words": 23,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 29
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": null
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "BAUD_KHZ": 893,
+     "PERIOD_US": 60
+    },
+    "ok": true,
+    "words": 23,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 27
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": null
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333,
+     "BAUD_KHZ": 400,
+     "BITS": 31,
+     "PERIOD_US": 300,
+     "CTX": 3,
+     "CTX_HOST": 2,
+     "PIN_CLK": 6,
+     "PIN_DATA": 7
+    },
+    "ok": true,
+    "words": 23,
+    "contexts": [
+     2,
+     3
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 2,
+      "status": "CHECKED",
+      "min_lead": null
+     },
+     {
+      "ctx": 3,
+      "status": "CHECKED",
+      "min_lead": 26
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "BAUD_KHZ": 1786,
+     "BITS": 16,
+     "PERIOD_US": 200
+    },
+    "ok": true,
+    "words": 23,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 27
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": null
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "BAUD_KHZ": 100,
+     "BITS": 31,
+     "PERIOD_US": 330000
+    },
+    "ok": true,
+    "words": 23,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 29
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": null
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "ssi_async_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      113166,
+      113191
+     ],
+     "caught": true,
+     "errors": [
+      "reply 7 0x2944363 (asked at t=122912) is not the latest frame ['0x29446c6']",
+      "SSI: t=113216: a clock period of 4000 ns, asked for 2000 (never faster, 10% slower at most)",
+      "SSI: t=113766: a train of 24 clocks, the frame is 25"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "SSI: t=25232: a clock period of 4000 ns, asked for 2000 (never faster, 10% slower at most)",
+       "SSI: t=25332: a clock period of 4000 ns, asked for 2000 (never faster, 10% slower at most)",
+       "SSI: t=25432: a clock period of 4000 ns, asked for 2000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "SSI: t=6308: a clock period of 1000 ns, asked for 2000 (never faster, 10% slower at most)",
+       "SSI: t=6333: a clock period of 1000 ns, asked for 2000 (never faster, 10% slower at most)",
+       "SSI: t=6358: a clock period of 1000 ns, asked for 2000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "ssi_slow_encoder_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      33139,
+      33153
+     ],
+     "caught": true,
+     "errors": [
+      "reply 17 0x291dc81 (asked at t=34750) is not the latest frame ['0x2a3b902']",
+      "SSI: t=33167: a clock period of 2240 ns, asked for 1120 (never faster, 10% slower at most)",
+      "SSI: t=33727: a train of 24 clocks, the frame is 25"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "SSI: t=3166: a clock period of 2240 ns, asked for 1120 (never faster, 10% slower at most)",
+       "SSI: t=3222: a clock period of 2240 ns, asked for 1120 (never faster, 10% slower at most)",
+       "SSI: t=3278: a clock period of 2240 ns, asked for 1120 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "1 trains in 64750 ticks, want 29 or more",
+       "reply 1 0x0 (asked at t=2750) is not the latest frame ['0x2eeeeee']",
+       "reply 2 0x0 (asked at t=4750) is not the latest frame ['0x2eeeeee']"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "ssi_quick_encoder_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      120041,
+      120055
+     ],
+     "caught": true,
+     "errors": [
+      "reply 9 0x18be2 (asked at t=124997) is not the latest frame ['0x117c5']",
+      "SSI: t=120475: a train of 15 clocks, the frame is 16"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "SSI: t=20166: a clock period of 1120 ns, asked for 560 (never faster, 10% slower at most)",
+       "SSI: t=20222: a clock period of 1120 ns, asked for 560 (never faster, 10% slower at most)",
+       "SSI: t=20278: a clock period of 1120 ns, asked for 560 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "SSI: t=5027: clock low 140 ns (250 at 2 MHz)",
+       "SSI: t=5034: clock high 140 ns (250 at 2 MHz)",
+       "SSI: t=5041: clock low 140 ns (250 at 2 MHz)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "ssi_sync_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      14441,
+      14461
+     ],
+     "caught": true,
+     "errors": [
+      "reply 7 0x3731 (asked at t=15731) is not the latest frame ['0x2e62']",
+      "SSI: t=14941: a train of 12 clocks, the frame is 13"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "reply 3 0x3777 (asked at t=7199) is not the latest frame ['0x234c']",
+       "reply 6 0x25ec (asked at t=13598) is not the latest frame ['0x2f8c']",
+       "SSI: t=3402: a clock period of 20000 ns, asked for 10000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "SSI: t=850: a clock period of 5000 ns, asked for 10000 (never faster, 10% slower at most)",
+       "SSI: t=870: a clock period of 5000 ns, asked for 10000 (never faster, 10% slower at most)",
+       "SSI: t=890: a clock period of 5000 ns, asked for 10000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "ssi_ctx3_33mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 6,
+     "ticks": [
+      80033,
+      80075
+     ],
+     "caught": true,
+     "errors": [
+      "reply 6 0xc0542384 (asked at t=84991) is not the latest frame ['0x80a84708']",
+      "SSI: t=82595: a train of 30 clocks, the frame is 31"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "reply 3 0x80e77706 (asked at t=44995) is not the latest frame ['0x80a1dcfc']",
+       "reply 6 0x80ac4cea (asked at t=84991) is not the latest frame ['0x80a84708']",
+       "SSI: t=20332: a clock period of 5040 ns, asked for 2500 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "reply 2 0x80e1dd00 (asked at t=31663) is not the latest frame ['0x80e3bafa']",
+       "reply 5 0x80aeed0e (asked at t=71659) is not the latest frame ['0x80ad10f0']",
+       "reply 8 0x80b5d4a2 (asked at t=111655) is not the latest frame ['0x80bc031c']"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 5,
+  "failed": 0,
+  "cases": {
+   "ssi_async_25mhz": "pass",
+   "ssi_slow_encoder_25mhz": "pass",
+   "ssi_quick_encoder_50mhz": "pass",
+   "ssi_sync_4mhz": "pass",
+   "ssi_ctx3_33mhz": "pass"
+  },
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/ssi_master-mutants.json",
+  "tail": [
+   "Not proven either way: 0; of these, 0 fault on their bench built with its own parameters (its clock), another program than the one judged.",
+   "- CHECKED, protocol broken ssi_master.asm:63 short: ssi_async_25mhz: SSI: t=12614: a clock period of 1960 ns, asked for 2000 (never faster, 10% slower at most)",
+   "- CHECKED, protocol broken ssi_master.asm:65 short: ssi_async_25mhz: SSI: t=12582: a clock period of 1320 ns, asked for 2000 (never faster, 10% slower at most)"
+  ]
+ },
+ "ok": true
+}

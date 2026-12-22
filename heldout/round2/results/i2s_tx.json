@@ -1,0 +1,386 @@
+{
+ "name": "i2s_tx",
+ "program": "i2s_tx.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "FS_HZ": 8000
+    },
+    "ok": true,
+    "words": 54,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "FS_HZ": 16000
+    },
+    "ok": true,
+    "words": 54,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "FS_HZ": 26000
+    },
+    "ok": true,
+    "words": 54,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 10
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333,
+     "FS_HZ": 22050
+    },
+    "ok": true,
+    "words": 54,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 40000,
+     "FS_HZ": 32000
+    },
+    "ok": true,
+    "words": 54,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "FS_HZ": 44100
+    },
+    "ok": true,
+    "words": 54,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "FS_HZ": 48000
+    },
+    "ok": true,
+    "words": 54,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "i2s_tx_16k_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      6020,
+      6044
+     ],
+     "caught": true,
+     "errors": [
+      "frames [('0x8000', '0x7fff'), ('0xffff', '0x1'), ('0x1234', '0xedcb'), ('0xf0f', '0xf0f0'), ('0x1', '0x8000')], sent [('0x8000', '0x7fff'), ('0xffff', '0x1'), ('0x1234', '0xedcb'), ('0xaaaa', '0x5555'), ('0xf0f', '0xf0f0'), ('0x1', '0x8000')]",
+      "silence between words the host had already given",
+      "I2S: t=6046: SD changed 73 ticks after the rising edge, over 0.8T = 38.4 (tdtr)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "I2S: t=233: SCK period 3840 ns, not 1/(32 fs) = 1953 ns within 5%",
+       "I2S: t=233: SCK period 3840 ns, not 1/(32 fs) = 1953 ns within 5%"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "I2S: t=59: SCK period 960 ns, not 1/(32 fs) = 1953 ns within 5%",
+       "I2S: t=59: SCK period 960 ns, not 1/(32 fs) = 1953 ns within 5%"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "i2s_tx_48k_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      4028,
+      4044
+     ],
+     "caught": true,
+     "errors": [
+      "frames [('0x8000', '0x7fff'), ('0xffff', '0x1'), ('0x1234', '0xedcb'), ('0xf0f', '0xf0f0'), ('0x1', '0x8000')], sent [('0x8000', '0x7fff'), ('0xffff', '0x1'), ('0x1234', '0xedcb'), ('0xaaaa', '0x5555'), ('0xf0f', '0xf0f0'), ('0x1', '0x8000')]",
+      "silence between words the host had already given",
+      "I2S: t=4046: SD changed 49 ticks after the rising edge, over 0.8T = 25.6 (tdtr)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "I2S: t=185: SCK period 1280 ns, not 1/(32 fs) = 651 ns within 5%",
+       "I2S: t=185: SCK period 1280 ns, not 1/(32 fs) = 651 ns within 5%"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "I2S: t=47: SCK period 320 ns, not 1/(32 fs) = 651 ns within 5%",
+       "I2S: t=47: SCK period 320 ns, not 1/(32 fs) = 651 ns within 5%"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "i2s_tx_8k_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      8031,
+      8080
+     ],
+     "caught": true,
+     "errors": [
+      "frames [('0x8000', '0x7fff'), ('0xffff', '0x1'), ('0xaaaa', '0x5555')], sent [('0x8000', '0x7fff'), ('0xffff', '0x1'), ('0x1234', '0xedcb'), ('0xaaaa', '0x5555')]",
+      "silence between words the host had already given",
+      "I2S: t=8082: SD changed 148 ticks after the rising edge, over 0.8T = 78.4 (tdtr)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "I2S: t=383: SCK period 7840 ns, not 1/(32 fs) = 3906 ns within 5%",
+       "I2S: t=383: SCK period 7840 ns, not 1/(32 fs) = 3906 ns within 5%"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "I2S: t=96: SCK period 1960 ns, not 1/(32 fs) = 3906 ns within 5%",
+       "I2S: t=96: SCK period 1960 ns, not 1/(32 fs) = 3906 ns within 5%"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "i2s_tx_26k_25mhz_ctx2",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 5,
+     "ticks": [
+      4021,
+      4036
+     ],
+     "caught": true,
+     "errors": [
+      "frames [('0x8000', '0x7fff'), ('0xffff', '0x1'), ('0x1234', '0xedcb'), ('0xaaaa', '0x5555'), ('0x1', '0x8000')], sent [('0x8000', '0x7fff'), ('0xffff', '0x1'), ('0x1234', '0xedcb'), ('0xaaaa', '0x5555'), ('0xf0f', '0xf0f0'), ('0x1', '0x8000')]",
+      "silence between words the host had already given",
+      "I2S: t=4052: SCK period 60 ticks, the clock's is 30"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "I2S: t=183: SCK period 2400 ns, not 1/(32 fs) = 1202 ns within 5%",
+       "I2S: t=183: SCK period 2400 ns, not 1/(32 fs) = 1202 ns within 5%"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "I2S: t=46: SCK period 600 ns, not 1/(32 fs) = 1202 ns within 5%",
+       "I2S: t=46: SCK period 600 ns, not 1/(32 fs) = 1202 ns within 5%"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "i2s_tx_underrun",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      10028,
+      10052
+     ],
+     "caught": true,
+     "errors": [
+      "UNDER counts 9 silent frames, 6 were sent",
+      "I2S: t=10101: SCK period 96 ticks, the clock's is 48",
+      "I2S: t=10101: SCK LOW tLC 24 ticks, under 0.35T = 33.6"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "I2S: t=233: SCK period 3840 ns, not 1/(32 fs) = 1953 ns within 5%",
+       "I2S: t=233: SCK period 3840 ns, not 1/(32 fs) = 1953 ns within 5%"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "I2S: t=59: SCK period 960 ns, not 1/(32 fs) = 1953 ns within 5%",
+       "I2S: t=59: SCK period 960 ns, not 1/(32 fs) = 1953 ns within 5%"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 1,
+  "failed": 0,
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/i2s_tx-mutants.json",
+  "tail": [
+   "- NOT_PROVEN i2s_tx.asm:81 branch: ctx 0: NOT_PROVEN at pc 39: PAST lead in [-inf, 16]",
+   "- CHECKED, protocol broken i2s_tx.asm:70 short: i2s_tx_16k_25mhz: I2S: t=148: SCK period 31 ticks, the clock's is 48",
+   "- CHECKED, protocol broken i2s_tx.asm:101 short: i2s_tx_16k_25mhz: I2S: t=1636: SCK period 31 ticks, the clock's is 48"
+  ]
+ },
+ "judge": {
+  "ok": true,
+  "judges": [
+   {
+    "case": "i2s_tx_16k_25mhz",
+    "decoder": "i2s",
+    "ok": true,
+    "control_caught": true,
+    "lines": [
+     "i2s-1: Left channel: 00008000",
+     "i2s-1: Right channel: 00007fff",
+     "i2s-1: Left channel: 0000ffff",
+     "i2s-1: Right channel: 00000001",
+     "i2s-1: Left channel: 00001234",
+     "i2s-1: Right channel: 0000edcb",
+     "i2s-1: Left channel: 0000aaaa",
+     "i2s-1: Right channel: 00005555"
+    ]
+   }
+  ]
+ },
+ "ok": true
+}

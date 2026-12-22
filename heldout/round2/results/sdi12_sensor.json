@@ -1,0 +1,594 @@
+{
+ "name": "sdi12_sensor",
+ "program": "sdi12_sensor.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 4000
+    },
+    "ok": true,
+    "words": 333,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 8
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 8000
+    },
+    "ok": true,
+    "words": 333,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 8
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 16000
+    },
+    "ok": true,
+    "words": 333,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 8
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000
+    },
+    "ok": true,
+    "words": 333,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 8
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333
+    },
+    "ok": true,
+    "words": 333,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 8
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 40000
+    },
+    "ok": true,
+    "words": 333,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 8
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000
+    },
+    "ok": true,
+    "words": 333,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 8
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 4000,
+     "BRK_US": 8000,
+     "RESP_US": 8500,
+     "GAP_MS": 2
+    },
+    "ok": true,
+    "words": 333,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 8
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "BRK_US": 11500,
+     "RESP_US": 14500,
+     "GAP_MS": 20
+    },
+    "ok": true,
+    "words": 333,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 8
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "sdi12_basic_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      1171877,
+      1185209
+     ],
+     "caught": true,
+     "errors": [
+      "exchanges [('0!', '0\\r\\n'), ('0I!', '014ESCAPE  SDI12 001\\rz'), ('0M!', '00011\\r\\n'), ('0D0!', '0+3.14-2\\r\\n'), ('?!', '0\\r\\n')], want [('0!', '0\\r\\n'), ('0I!', '014ESCAPE  SDI12 001\\r\\n'), ('0M!', '00011\\r\\n'), ('0D0!', '0+3.14-2\\r\\n'), ('?!', '0\\r\\n')]",
+      "SDI-12: response '014ESCAPE  SDI12 001\\rz' to '0I!' does not end with <CR><LF>",
+      "SDI-12: response '014ESCAPE  SDI12 001\\rz' to '0I!' does not end with <CR><LF>"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0!', None), ('0I!', None), ('0M!', None), ('0D0!', None), ('?!', None)], want [('0!', '0\\r\\n'), ('0I!', '014ESCAPE  SDI12 001\\r\\n'), ('0M!', '00011\\r\\n'), ('0D0!', '0+3.14-2\\r\\n'), ('?!', '0\\r\\n')]",
+       "the host was passed [], want ['0I!', '0M!', '0D0!']"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0!', None), ('0I!', None), ('0M!', None), ('0D0!', None), ('?!', None)], want [('0!', '0\\r\\n'), ('0I!', '014ESCAPE  SDI12 001\\r\\n'), ('0M!', '00011\\r\\n'), ('0D0!', '0+3.14-2\\r\\n'), ('?!', '0\\r\\n')]",
+       "the host was passed [], want ['0I!', '0M!', '0D0!']"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "sdi12_slow_fast_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      980151,
+      983484
+     ],
+     "caught": true,
+     "errors": [
+      "exchanges [('0D0!', '0+3.1t-2\\r\\n'), ('0!', '0\\r\\n')], want [('0D0!', '0+3.14-2\\r\\n'), ('0!', '0\\r\\n')]",
+      "SDI-12: t=956821: a character with odd parity",
+      "SDI-12: t=956821: a character with odd parity"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0D0!', None), ('0!', None)], want [('0D0!', '0+3.14-2\\r\\n'), ('0!', '0\\r\\n')]"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0D0!', None), ('0!', None)], want [('0D0!', '0+3.14-2\\r\\n'), ('0!', '0\\r\\n')]"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "sdi12_short_break_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      422386,
+      435719
+     ],
+     "caught": true,
+     "errors": [
+      "exchanges [('0!', None), ('0!', None)], want [('0!', None), ('0!', '0\\r\\n')]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0!', None), ('0!', None)], want [('0!', None), ('0!', '0\\r\\n')]"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0!', None), ('0!', None)], want [('0!', None), ('0!', '0\\r\\n')]"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "sdi12_other_address_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      546372,
+      563039
+     ],
+     "caught": true,
+     "errors": [
+      "exchanges [('1!', None), ('0!', None), ('0!', None)], want [('1!', None), ('0!', None), ('0!', '0\\r\\n')]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('1!', None), ('0!', None), ('0!', None)], want [('1!', None), ('0!', None), ('0!', '0\\r\\n')]"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('1!', None), ('0!', None), ('0!', None)], want [('1!', None), ('0!', None), ('0!', '0\\r\\n')]"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "sdi12_retry_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      267999,
+      271332
+     ],
+     "caught": true,
+     "errors": [
+      "exchanges [('0!', None), ('0!', None)], want [('0!', None), ('0!', '0\\r\\n')]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0!', None), ('0!', None)], want [('0!', None), ('0!', '0\\r\\n')]"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0!', None), ('0!', None)], want [('0!', None), ('0!', '0\\r\\n')]"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "sdi12_sleep_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      665727,
+      669060
+     ],
+     "caught": true,
+     "errors": [
+      "exchanges [('0!', '0\\r\\n'), ('0!', None), ('0!', None)], want [('0!', '0\\r\\n'), ('0!', '0\\r\\n'), ('0!', None)]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0!', None), ('0!', None), ('0!', None)], want [('0!', '0\\r\\n'), ('0!', '0\\r\\n'), ('0!', None)]"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0!', None), ('0!', None), ('0!', None)], want [('0!', '0\\r\\n'), ('0!', '0\\r\\n'), ('0!', None)]"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "sdi12_change_address_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      347637,
+      385052
+     ],
+     "caught": true,
+     "errors": [
+      "exchanges [('0A3!', '3\\r\\n'), ('3!', None), ('0!', None)], want [('0A3!', '3\\r\\n'), ('3!', '3\\r\\n'), ('0!', None)]",
+      "SDI-12: t=317641: a character with start 0, stop 0",
+      "SDI-12: t=317641: a character with start 0, stop 0"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0A3!', None), ('3!', None), ('0!', None)], want [('0A3!', '3\\r\\n'), ('3!', '3\\r\\n'), ('0!', None)]",
+       "the host was told [], want ['0x2000033']"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0A3!', None), ('3!', None), ('0!', None)], want [('0A3!', '3\\r\\n'), ('3!', '3\\r\\n'), ('0!', None)]",
+       "the host was told [], want ['0x2000033']"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "sdi12_service_request_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      808118,
+      814785
+     ],
+     "caught": true,
+     "errors": [
+      "exchanges [('0M!', '00021\\r\\n'), ('0D0!', None), ('0X!', None)], want [('0M!', '00021\\r\\n'), ('0D0!', '0+3.14-2\\r\\n'), ('0X!', None)]",
+      "the host was passed ['0M!', '0Dp!', '0X!'], want ['0M!', '0D0!', '0X!']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0M!', '\\x00\\x18\\x1e\\x18'), ('0D0!', None), ('0X!', None)], want [('0M!', '00021\\r\\n'), ('0D0!', '0+3.14-2\\r\\n'), ('0X!', None)]",
+       "unsolicited [], want ['0\\r\\n']",
+       "the host was passed [], want ['0M!', '0D0!', '0X!']"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0M!', 'Jx'), ('0D0!', None), ('0X!', None)], want [('0M!', '00021\\r\\n'), ('0D0!', '0+3.14-2\\r\\n'), ('0X!', None)]",
+       "unsolicited [], want ['0\\r\\n']",
+       "the host was passed [], want ['0M!', '0D0!', '0X!']"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "sdi12_defaults_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      1296019,
+      1337685
+     ],
+     "caught": true,
+     "errors": [
+      "exchanges [('0!', 'p\\r\\n')], want [('0!', '0\\r\\n')]",
+      "SDI-12: a response to '0!' from address 'p'",
+      "SDI-12: a response to '0!' from address 'p'"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0!', None)], want [('0!', '0\\r\\n')]"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('0!', None)], want [('0!', '0\\r\\n')]"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "sdi12_25mhz_ctx1",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 4,
+     "ticks": [
+      1191855,
+      1212688
+     ],
+     "caught": true,
+     "errors": [
+      "exchanges [('5!', '7\\r\\n')], want [('5!', '5\\r\\n')]",
+      "SDI-12: t=1150190: a character with odd parity",
+      "SDI-12: a response to '5!' from address '7'"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('5!', None)], want [('5!', '5\\r\\n')]"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "exchanges [('5!', None)], want [('5!', '5\\r\\n')]"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 1,
+  "failed": 0,
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/sdi12_sensor-mutants.json",
+  "tail": [
+   "- CHECKED, protocol broken sdi12_sensor.asm:365 waitt: sdi12_defaults_25mhz: exchanges [('0!', None)], want [('0!', '0\\r\\n')]",
+   "- CHECKED, protocol broken sdi12_sensor.asm:208 branch: sdi12_defaults_25mhz: exchanges [('0!', None)], want [('0!', '0\\r\\n')]",
+   "- CHECKED, protocol broken sdi12_sensor.asm:370 branch: sdi12_defaults_25mhz: exchanges [('0!', None)], want [('0!', '0\\r\\n')]"
+  ]
+ },
+ "ok": true
+}

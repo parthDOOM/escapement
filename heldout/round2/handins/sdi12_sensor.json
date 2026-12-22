@@ -1,0 +1,11 @@
+{"program": "sdi12_sensor.asm", "builds": [
+  {"CLK_KHZ": 4000},
+  {"CLK_KHZ": 8000},
+  {"CLK_KHZ": 16000},
+  {"CLK_KHZ": 25000},
+  {"CLK_KHZ": 33333},
+  {"CLK_KHZ": 40000},
+  {"CLK_KHZ": 50000},
+  {"CLK_KHZ": 4000, "BRK_US": 8000, "RESP_US": 8500, "GAP_MS": 2},
+  {"CLK_KHZ": 50000, "BRK_US": 11500, "RESP_US": 14500, "GAP_MS": 20}
+]}

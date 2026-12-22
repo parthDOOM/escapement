@@ -1,0 +1,414 @@
+{
+ "name": "knx_tx",
+ "program": "knx_tx.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 4000
+    },
+    "ok": true,
+    "words": 153,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 33
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000
+    },
+    "ok": true,
+    "words": 153,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 33
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333,
+     "CTX": 3,
+     "PIN_TX": 6,
+     "PIN_RX": 7
+    },
+    "ok": true,
+    "words": 153,
+    "contexts": [
+     3
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 3,
+      "status": "CHECKED",
+      "min_lead": 30
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000
+    },
+    "ok": true,
+    "words": 153,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 33
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "TAPE": 227
+    },
+    "ok": true,
+    "words": 153,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 33
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "knx_ack_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      308990,
+      309865
+     ],
+     "caught": true,
+     "errors": [
+      "attempts [('BC 11 01 0A 03 FF', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]",
+      "replies [], want ['0x1cc']",
+      "KNX: t=139704: a character with odd parity or no stop bit"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]",
+       "replies [], want ['0x1cc']",
+       "KNX: t=278008: a pulse of 70.00 us (35)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('1A 10 10 10 F2', True), ('12 10 10 10 F2', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]",
+       "replies [], want ['0x1cc']",
+       "KNX: t=70552: a pulse of 17.48 us (35)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "knx_repeats_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      372910,
+      374021
+     ],
+     "caught": true,
+     "errors": [
+      "attempts [('BC 11 01 0A 03 E1 00 81 3A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('B0 11 01 0A 04 FF', True), ('B0 11 01 0A 04 E3 00 80 0C 1A 24', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('B0 11 01 0A 04 E3 00 80 0C 1A 24', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True)]",
+      "replies ['0x4cc', '0x5cc'], want ['0x4cc', '0x4c0']",
+      "KNX: t=345660: a character with odd parity or no stop bit"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('B0 11 01 0A 04 E3 00 80 0C 1A 24', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True)]",
+       "replies [], want ['0x4cc', '0x4c0']",
+       "KNX: t=46192: a pulse of 70.00 us (35)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('36 30 21 20 E5', True), ('22 30 21 20 F1', True), ('22 30 21 20 F1', True), ('22 30 21 20 F1', True), ('34 30 30 20 22 E0', True), ('20 30 30 20 22 F0', True), ('20 30 30 20 22 F0', True), ('20 30 30 20 22 F0', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('9C 11 01 0A 03 E1 00 81 1A', True), ('B0 11 01 0A 04 E3 00 80 0C 1A 24', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True)]",
+       "replies ['0x400', '0x400'], want ['0x4cc', '0x4c0']",
+       "KNX: t=12598: a pulse of 17.50 us (35)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "knx_nak_limit_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      204266,
+      204406
+     ],
+     "caught": true,
+     "errors": [
+      "attempts [('B0 11 01 0A 04 E3 00 80 0C 1A 24', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('FE', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True)], want [('B0 11 01 0A 04 E3 00 80 0C 1A 24', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True)]",
+      "replies ['0x5cc'], want ['0x40c']",
+      "KNX: t=203844: a telegram after 51.6 bit times of bus idle (53)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True)], want [('B0 11 01 0A 04 E3 00 80 0C 1A 24', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True)]",
+       "replies [], want ['0x40c']",
+       "KNX: t=44080: a pulse of 70.00 us (35)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('34 30 30 20 22 E0', True), ('20 30 30 20 22 F0', True), ('20 30 30 20 22 F0', True), ('20 30 30 20 22 F0', True)], want [('B0 11 01 0A 04 E3 00 80 0C 1A 24', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True), ('90 11 01 0A 04 E3 00 80 0C 1A 04', True)]",
+       "replies ['0x400'], want ['0x40c']",
+       "KNX: t=12370: a pulse of 17.50 us (35)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "knx_arbitration_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      81733,
+      81874
+     ],
+     "caught": true,
+     "errors": [
+      "KNX: t=102904: a telegram after 50.5 bit times of bus idle (53)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [(None, False), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True)], want [(None, False), ('BC 11 01 0A 03 E1 00 81 3A', True)]",
+       "replies [], want ['0x2cc']",
+       "KNX: t=46192: a pulse of 70.00 us (35)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [(None, False), ('36 30 21 20 E5', True), ('22 30 21 20 F1', True)], want [(None, False), ('BC 11 01 0A 03 E1 00 81 3A', True)]",
+       "replies [], want ['0x2cc']",
+       "KNX: t=12598: a pulse of 17.50 us (35)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "knx_long_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      91244,
+      91384
+     ],
+     "caught": true,
+     "errors": [
+      "attempts [('B8 11 01 0A 05 EF 00 80 4B 4E 58 F0', True)], want [('B8 11 01 0A 05 EF 00 80 4B 4E 58 20 6F 6E 20 63 68 69 70 21 21 21 58', True)]",
+      "replies ['0x1000'], want ['0x1000', '0x1cc']",
+      "KNX: t=29940: a character with odd parity or no stop bit"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('D5', True), ('F7', True), ('D5', True), ('F7', True), ('D5', True), ('F7', True), ('D5', True), ('F7', True), ('D5', True), ('F7', True)], want [('B8 11 01 0A 05 EF 00 80 4B 4E 58 20 6F 6E 20 63 68 69 70 21 21 21 58', True)]",
+       "replies ['0x1000'], want ['0x1000', '0x1cc']",
+       "KNX: t=51080: a pulse of 70.00 us (35)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('24 30 A0 20 A1 30 A3 30 30 34 20 F0', True), ('30 30 A0 20 A1 30 A3 30 30 34 20 E4', True)], want [('B8 11 01 0A 05 EF 00 80 4B 4E 58 20 6F 6E 20 63 68 69 70 21 21 21 58', True)]",
+       "replies ['0x1000'], want ['0x1000', '0x1cc']",
+       "KNX: t=19370: a pulse of 17.50 us (35)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "knx_value_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      679179,
+      680929
+     ],
+     "caught": true,
+     "errors": [
+      "attempts [('B0 11 01 0A 04 E3 FC', True)], want [('B0 11 01 0A 04 E3 00 80 0C 1A 24', True)]",
+      "replies [], want ['0x1cc']",
+      "KNX: t=262488: a character with odd parity or no stop bit"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('55', True), ('FF', True), ('55', True), ('FF', True), ('55', True), ('FF', True)], want [('B0 11 01 0A 04 E3 00 80 0C 1A 24', True)]",
+       "replies [], want ['0x1cc']",
+       "KNX: t=523176: a pulse of 70.00 us (35)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('18 10 50 10 10 F0', True), ('10 10 50 10 10 F0', True)], want [('B0 11 01 0A 04 E3 00 80 0C 1A 24', True)]",
+       "replies [], want ['0x1cc']",
+       "KNX: t=132144: a pulse of 17.50 us (35)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "knx_ctx3_33mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 7,
+     "ticks": [
+      411388,
+      412555
+     ],
+     "caught": true,
+     "errors": [
+      "attempts [('BC 11 01 0A 03 FF', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]",
+      "replies [], want ['0x1cc']",
+      "KNX: t=185707: a character with odd parity or no stop bit"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('F5', True), ('FF', True), ('F5', True), ('FF', True), ('F5', True), ('FF', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]",
+       "replies [], want ['0x1cc']",
+       "KNX: t=370014: a pulse of 70.02 us (35)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "attempts [('1A 10 10 10 F2', True), ('12 10 10 10 F2', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]",
+       "replies [], want ['0x1cc']",
+       "KNX: t=93553: a pulse of 17.52 us (35)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 1,
+  "failed": 0,
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/knx_tx-mutants.json",
+  "tail": [
+   "- CHECKED, protocol broken knx_tx.asm:168 short: knx_ack_25mhz: replies [], want ['0x1cc']",
+   "- CHECKED, protocol broken knx_tx.asm:151 branch: knx_ack_25mhz: attempts [('FF', True), ('FF', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]",
+   "- CHECKED, protocol broken knx_tx.asm:158 branch: knx_ack_25mhz: attempts [('BC', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]"
+  ]
+ },
+ "ok": true
+}

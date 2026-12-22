@@ -1,0 +1,6 @@
+{"program": "joybus_console.asm", "builds": [
+  {"CLK_KHZ": 20000},
+  {"CLK_KHZ": 25000},
+  {"CLK_KHZ": 33333, "CTX": 3, "PIN_DATA": 7},
+  {"CLK_KHZ": 50000}
+]}

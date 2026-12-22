@@ -132,10 +132,22 @@ def test_fixed_clock_firmware_certifies_at_its_clock_and_refuses_50_mhz(fw):
         assemble(f'.equ {fw}.CLK_KHZ, 50000\n.include "{fw}.asm"\n', base_dir=FW)
 
 
+# A clock at which a program's default rate is outside its own tolerance: it must refuse to
+# assemble there, and certify at that clock at the rate given. Held-out round 2's PROFIBUS
+# master: 500 kbit/s is 66.67 ticks a bit at 33.333 MHz, and 67 is 0.5 % slow, which its
+# guard refuses; 93.75 kbit/s (its context-3 case at 33.333 MHz) is 355.6 ticks a bit.
+DEFAULT_RATE_REFUSED = {("profibus_master", 33333): {"BAUD": 93750}}
+
+
 @pytest.mark.parametrize("khz", [33000, 33333, 40000, 50000])
 @pytest.mark.parametrize("fw", CLK_33)
 def test_clock_parameterised_firmware_certifies_at_33_to_50_mhz(fw, khz):
-    image = assemble(f'.equ {fw}.CLK_KHZ, {khz}\n.include "{fw}.asm"\n', base_dir=FW)
+    rate = DEFAULT_RATE_REFUSED.get((fw, khz))
+    if rate is not None:
+        with pytest.raises(AsmError, match="assertion failed"):
+            assemble(f'.equ {fw}.CLK_KHZ, {khz}\n.include "{fw}.asm"\n', base_dir=FW)
+    equ = "".join(f".equ {fw}.{k}, {v}\n" for k, v in (rate or {}).items())
+    image = assemble(f'.equ {fw}.CLK_KHZ, {khz}\n{equ}.include "{fw}.asm"\n', base_dir=FW)
     certs = certify(image)
     assert certs and all(c.status == "CHECKED" for c in certs), [str(c) for c in certs]
 
@@ -163,7 +175,10 @@ FLOOR_ASSERTS = {"i2c_ctrl": 23000, "ws2812": 22052, "servo": 1346, "swd_idcode"
                  "cec": 152, "dcc_tx": 268, "dmx512_tx": 2942, "j1850_vpw": 360,
                  "jvc_tx": 741, "nec_tx_gen": 741, "onewire": 867, "panasonic_tx": 722,
                  "ps2_device": 1738, "rc5_tx": 738, "samsung_tx": 741, "sent_tx": 1667,
-                 "sharp_tx": 703, "sirc_tx": 780}
+                 "sharp_tx": 703, "sirc_tx": 780,
+                 # held-out round 2's KNX sender shipped with no floor: it built from 2,350 kHz,
+                 # POSSIBLE up to 2,680 (279 ticks a bit); the guard is on BIT >= 280
+                 "knx_tx": 2684}
 # The highest rate each program's .assert admits at 25 MHz: escert must certify there, and
 # one more must not assemble (each guard is on ticks, so a rate parameter reaches it too).
 RATE_ASSERTS = {("can_tx", "BAUD"): 714285, ("can_tx_lu", "KBPS"): 1136,

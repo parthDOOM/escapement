@@ -1,0 +1,430 @@
+{
+ "name": "mdio_manager",
+ "program": "mdio_manager.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 4000,
+     "MDC_KHZ": 100
+    },
+    "ok": true,
+    "words": 61,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 1
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "MDC_KHZ": 800
+    },
+    "ok": true,
+    "words": 61,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 1
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "MDC_KHZ": 893
+    },
+    "ok": true,
+    "words": 61,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 1
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333,
+     "MDC_KHZ": 1000,
+     "CTX": 3,
+     "PIN_MDC": 6,
+     "PIN_MDIO": 7
+    },
+    "ok": true,
+    "words": 61,
+    "contexts": [
+     3
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 3,
+      "status": "CHECKED",
+      "min_lead": 1
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 40000,
+     "MDC_KHZ": 1250
+    },
+    "ok": true,
+    "words": 61,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 1
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "MDC_KHZ": 1786
+    },
+    "ok": true,
+    "words": 61,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 1
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "MDC_KHZ": 1000
+    },
+    "ok": true,
+    "words": 61,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 1
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "mdio_basic_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      12625,
+      12701
+     ],
+     "caught": true,
+     "errors": [
+      "MDIO: t=13725: a frame after 31 preamble ones (32)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "MDIO: t=202: an MDC period of 2560 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+       "MDIO: t=266: an MDC period of 2560 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+       "MDIO: t=330: an MDC period of 2560 ns in a frame, asked for 1250 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "MDIO: t=50: an MDC period of 640 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+       "MDIO: t=66: an MDC period of 640 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+       "MDIO: t=82: an MDC period of 640 ns in a frame, asked for 1250 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "mdio_fast_slow_phy_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      3697,
+      3763
+     ],
+     "caught": true,
+     "errors": [
+      "MDIO: t=4659: a frame after 31 preamble ones (32)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "MDIO: t=190: an MDC period of 1120 ns in a frame, asked for 560 (never faster, 10% slower at most)",
+       "MDIO: t=246: an MDC period of 1120 ns in a frame, asked for 560 (never faster, 10% slower at most)",
+       "MDIO: t=302: an MDC period of 1120 ns in a frame, asked for 560 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "frames on the line ['0x608b0011', '0x50828000', '0x60834000', '0x60873c24'], want ['0x608a0022', '0x50828000', '0x60828000', '0x60867849']",
+       "replies ['0x30011', '0x34000', '0x33c24'], want ['0x20022', '0x28000', '0x27849']",
+       "MDIO: t=40: MDC high 140 ns (160)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "mdio_fast_quick_phy_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      3697,
+      3763
+     ],
+     "caught": true,
+     "errors": [
+      "MDIO: t=4659: a frame after 31 preamble ones (32)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "MDIO: t=190: an MDC period of 1120 ns in a frame, asked for 560 (never faster, 10% slower at most)",
+       "MDIO: t=246: an MDC period of 1120 ns in a frame, asked for 560 (never faster, 10% slower at most)",
+       "MDIO: t=302: an MDC period of 1120 ns in a frame, asked for 560 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "MDIO: t=40: MDC high 140 ns (160)",
+       "MDIO: t=47: 280 ns between rising edges of MDC (400)",
+       "MDIO: t=47: an MDC period of 280 ns in a frame, asked for 560 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "mdio_two_phys_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      9493,
+      9509
+     ],
+     "caught": true,
+     "errors": [
+      "frames on the line ['0x608a0022', '0x610a0141', '0x50920101', '0x51120202', '0x49fffff', '0x61120202', '0x6293ffff', '0x52921234', '0x61021000'], want ['0x608a0022', '0x610a0141', '0x50920101', '0x51120202', '0x60920101', '0x61120202', '0x6293ffff', '0x52921234', '0x61021000']",
+      "replies ['0x20022', '0x20141', '0x3ffff', '0x20202', '0x3ffff', '0x21000'], want ['0x20022', '0x20141', '0x20101', '0x20202', '0x3ffff', '0x21000']",
+      "MDIO: t=9541: an MDC period of 2560 ns in a frame, asked for 1250 (never faster, 10% slower at most)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "MDIO: t=202: an MDC period of 2560 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+       "MDIO: t=266: an MDC period of 2560 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+       "MDIO: t=330: an MDC period of 2560 ns in a frame, asked for 1250 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "MDIO: t=50: an MDC period of 640 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+       "MDIO: t=66: an MDC period of 640 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+       "MDIO: t=82: an MDC period of 640 ns in a frame, asked for 1250 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "mdio_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      5233,
+      5305
+     ],
+     "caught": true,
+     "errors": [
+      "MDIO: t=6585: a frame after 31 preamble ones (32)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "MDIO: t=226: an MDC period of 20000 ns in a frame, asked for 10000 (never faster, 10% slower at most)",
+       "MDIO: t=306: an MDC period of 20000 ns in a frame, asked for 10000 (never faster, 10% slower at most)",
+       "MDIO: t=386: an MDC period of 20000 ns in a frame, asked for 10000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "MDIO: t=56: an MDC period of 5000 ns in a frame, asked for 10000 (never faster, 10% slower at most)",
+       "MDIO: t=76: an MDC period of 5000 ns in a frame, asked for 10000 (never faster, 10% slower at most)",
+       "MDIO: t=96: an MDC period of 5000 ns in a frame, asked for 10000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "mdio_ctx3_33mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 6,
+     "ticks": [
+      4468,
+      4537
+     ],
+     "caught": true,
+     "errors": [
+      "MDIO: t=5625: a frame after 31 preamble ones (32)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "MDIO: t=214: an MDC period of 2040 ns in a frame, asked for 1000 (never faster, 10% slower at most)",
+       "MDIO: t=282: an MDC period of 2040 ns in a frame, asked for 1000 (never faster, 10% slower at most)",
+       "MDIO: t=350: an MDC period of 2040 ns in a frame, asked for 1000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "MDIO: t=53: an MDC period of 510 ns in a frame, asked for 1000 (never faster, 10% slower at most)",
+       "MDIO: t=70: an MDC period of 510 ns in a frame, asked for 1000 (never faster, 10% slower at most)",
+       "MDIO: t=87: an MDC period of 510 ns in a frame, asked for 1000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 1,
+  "failed": 0,
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/mdio_manager-mutants.json",
+  "tail": [
+   "- CHECKED, protocol broken mdio_manager.asm:74 short: mdio_basic_25mhz: MDIO: t=1531: an MDC period of 880 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+   "- CHECKED, protocol broken mdio_manager.asm:78 short: mdio_basic_25mhz: MDIO: t=1561: an MDC period of 800 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+   "- CHECKED, protocol broken mdio_manager.asm:61 branch: mdio_basic_25mhz: frames on the line ['0x60880000', '0x608c0000', '0x5083ffff', '0x60800000', '0x5093ffff', '0x60900000', '0x5093ffff', '0"
+  ]
+ },
+ "judge": {
+  "ok": true,
+  "judges": [
+   {
+    "case": "mdio_basic_25mhz",
+    "decoder": "mdio",
+    "ok": true,
+    "control_caught": true,
+    "lines": [
+     "mdio-1: READ:  0022 PHYAD: 01 REGAD: 02",
+     "mdio-1: READ:  1561 PHYAD: 01 REGAD: 03",
+     "mdio-1: WRITE: 1140 PHYAD: 01 REGAD: 00",
+     "mdio-1: READ:  1140 PHYAD: 01 REGAD: 00",
+     "mdio-1: WRITE: AAAA PHYAD: 01 REGAD: 04",
+     "mdio-1: READ:  AAAA PHYAD: 01 REGAD: 04",
+     "mdio-1: WRITE: 5555 PHYAD: 01 REGAD: 04",
+     "mdio-1: READ:  5555 PHYAD: 01 REGAD: 04"
+    ]
+   }
+  ]
+ },
+ "ok": true
+}

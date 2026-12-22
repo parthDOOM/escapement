@@ -1,0 +1,283 @@
+[
+ {
+  "fw": "midi_rx.asm",
+  "op": "waitt",
+  "line": 86,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "midi_rx_play",
+    []
+   ],
+   [
+    "midi_rx_common",
+    []
+   ],
+   [
+    "midi_rx_rates",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "addt",
+  "line": 61,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "midi_rx_play",
+    []
+   ],
+   [
+    "midi_rx_common",
+    []
+   ],
+   [
+    "midi_rx_rates",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "addt",
+  "line": 70,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 14: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 83, 'pc': 14, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "addt",
+  "line": 74,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 18: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 447, 'pc': 18, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "short",
+  "line": 74,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "midi_rx_play",
+    [
+     "words ['0x200007c', '0x2000001', '0x2000083', '0x2000002', '0x200000c', '0x2000012', '0x200003f', '0x2000050', '0x200008",
+     "2 stray data bytes counted, want 0"
+    ]
+   ],
+   [
+    "midi_rx_common",
+    [
+     "words ['0x2000042', '0x20000fe', '0x2000011', '0xdc7f00', '0x200007c', '0xad2023', '0x2000020', '0x200006e', '0x2000061'",
+     "0 stray data bytes counted, want 3"
+    ]
+   ],
+   [
+    "midi_rx_rates",
+    [
+     "words ['0x200007c', '0x2000001', '0x2000083', '0x2000002', '0x200000c', '0x2000014', '0x200007f', '0x2000080', '0x200000",
+     "3 stray data bytes counted, want 0"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "short",
+  "line": 80,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "midi_rx_play",
+    [
+     "words ['0x200007c', '0x2000001', '0x2000083', '0x2000002', '0x2000004', '0x200000a', '0x200003f', '0xf14000', '0x2000068",
+     "3 stray data bytes counted, want 0"
+    ]
+   ],
+   [
+    "midi_rx_common",
+    [
+     "words ['0x2000062', '0x20000fe', '0x2000009', '0x200007c', '0x951013', '0x2000010', '0x2000076', '0xf60000', '0x2000071'",
+     "0 stray data bytes counted, want 3"
+    ]
+   ],
+   [
+    "midi_rx_rates",
+    [
+     "words ['0x200007c', '0x2000001', '0x2000083', '0x2000002', '0x2000004', '0x2000014', '0x200007f', '0x2000080', '0x200000",
+     "5 stray data bytes counted, want 0"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "short",
+  "line": 84,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "midi_rx_play",
+    [
+     "words ['0x200003c', '0x2000001', '0x2000043', '0x2000002', '0x2000004', '0x200000a', '0x200003f', '0xf14000', '0x2000028"
+    ]
+   ],
+   [
+    "midi_rx_common",
+    [
+     "words ['0x2000022', '0x200007e', '0x2000009', '0x200003c', '0x2000010', '0x2000036', '0xf60000', '0x2000031', '0x2000001",
+     "0 stray data bytes counted, want 3"
+    ]
+   ],
+   [
+    "midi_rx_rates",
+    [
+     "words ['0x200003c', '0x2000001', '0x2000043', '0x2000002', '0x2000004', '0x2000014', '0x200003f', '0x2000040', '0x200000"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "branch",
+  "line": 63,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "midi_rx_play",
+    [
+     "words [], want ['0x903c64', '0x904064', '0xf80000', '0x904364', '0x903c00', '0xf80000', '0x904000', '0x904300', '0xc5100"
+    ]
+   ],
+   [
+    "midi_rx_common",
+    [
+     "words [], want ['0xf00000', '0x100007e', '0x100007f', '0xf80000', '0x1000009', '0x1000001', '0xf70000', '0x903c64', '0xf",
+     "0 stray data bytes counted, want 3"
+    ]
+   ],
+   [
+    "midi_rx_rates",
+    [
+     "words [], want ['0x903c64', '0x904064', '0xf80000', '0x904364', '0x903c00', '0xf80000', '0x904000', '0x904300', '0xc5100"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "branch",
+  "line": 107,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "midi_rx_play",
+    []
+   ],
+   [
+    "midi_rx_common",
+    [
+     "words ['0xf00000', '0xf80000', '0xf70000', '0x1000055', '0x903c64', '0xf20000', '0x1000010', '0x1000020', '0x100003c', '",
+     "7 stray data bytes counted, want 3"
+    ]
+   ],
+   [
+    "midi_rx_rates",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "branch",
+  "line": 112,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "midi_rx_play",
+    []
+   ],
+   [
+    "midi_rx_common",
+    [
+     "words ['0xf00000', '0x100007e', '0x100007f', '0xf80000', '0x1000009', '0x1000001', '0xf75500', '0x903c64', '0xf21020', '"
+    ]
+   ],
+   [
+    "midi_rx_rates",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "branch",
+  "line": 114,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "midi_rx_play",
+    []
+   ],
+   [
+    "midi_rx_common",
+    [
+     "words ['0xf00000', '0x100007e', '0x100007f', '0xf80000', '0x1000009', '0x1000001', '0xf75500', '0x903c64', '0xf21020', '"
+    ]
+   ],
+   [
+    "midi_rx_rates",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "branch",
+  "line": 142,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "midi_rx_play",
+    []
+   ],
+   [
+    "midi_rx_common",
+    [
+     "0 stray data bytes counted, want 3"
+    ]
+   ],
+   [
+    "midi_rx_rates",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "midi_rx.asm",
+  "op": "branch",
+  "line": 163,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "midi_rx_play",
+    [
+     "words ['0x903c64', '0x904064', '0xf80000', '0x904364', '0x903c00', '0xf80000', '0x904000', '0x904300', '0xc51000', '0xd5"
+    ]
+   ],
+   [
+    "midi_rx_common",
+    []
+   ],
+   [
+    "midi_rx_rates",
+    [
+     "words ['0x903c64', '0x904064', '0xf80000', '0x904364', '0x903c00', '0xf80000', '0x904000', '0x904300', '0xc51000', '0xd5"
+    ]
+   ]
+  ]
+ }
+]

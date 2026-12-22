@@ -1,0 +1,424 @@
+{
+ "name": "smbus_host",
+ "program": "smbus_host.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 4000
+    },
+    "ok": true,
+    "words": 185,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 2
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 8000
+    },
+    "ok": true,
+    "words": 185,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 8
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000
+    },
+    "ok": true,
+    "words": 185,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333
+    },
+    "ok": true,
+    "words": 185,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "CTX": 2,
+     "PIN_SCL": 6,
+     "PIN_SDA": 7
+    },
+    "ok": true,
+    "words": 185,
+    "contexts": [
+     2
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 2,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "LATE_MS": 9
+    },
+    "ok": true,
+    "words": 185,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": false,
+  "cases": [
+   {
+    "case": "smbus_all",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      84040,
+      84718
+     ],
+     "caught": false,
+     "errors": [],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "SMBus: t=95: tHD:STA 2.20 us (4.0)",
+       "SMBus: t=175: tLOW 3.20 us (4.7)",
+       "SMBus: t=244: tHIGH 2.76 us (4.0)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": false
+   },
+   {
+    "case": "smbus_stretch_two",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      27098,
+      27236
+     ],
+     "caught": false,
+     "errors": [],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "SMBus: t=95: tHD:STA 2.20 us (4.0)",
+       "SMBus: t=175: tLOW 3.20 us (4.7)",
+       "SMBus: t=244: tHIGH 2.76 us (4.0)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": false
+   },
+   {
+    "case": "smbus_bad_pec",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      25198,
+      25446
+     ],
+     "caught": false,
+     "errors": [],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "SMBus: t=95: tHD:STA 2.20 us (4.0)",
+       "SMBus: t=175: tLOW 3.20 us (4.7)",
+       "SMBus: t=244: tHIGH 2.76 us (4.0)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": false
+   },
+   {
+    "case": "smbus_timeout",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      763456,
+      763586
+     ],
+     "caught": true,
+     "errors": [
+      "results [{'call': 'aborted', 'word': 1024}, {'call': 'read_byte', 'nack': 'address'}], want [{'call': 'aborted', 'word': 1024}, {'call': 'read_byte', 'data': [60], 'pec_ok': True}]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "results [{'call': 'write_word', 'nack': 'pec'}, {'call': 'read_byte', 'data': [60], 'pec_ok': True}], want [{'call': 'aborted', 'word': 1024}, {'call': 'read_byte', 'data': [60], 'pec_ok': True}]"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "SMBus: t=95: tHD:STA 2.20 us (4.0)",
+       "SMBus: t=175: tLOW 3.20 us (4.7)",
+       "SMBus: t=244: tHIGH 2.76 us (4.0)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "smbus_host_late",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      207460,
+      207590
+     ],
+     "caught": true,
+     "errors": [
+      "results [{'call': 'aborted', 'word': 2048}, {'call': 'read_byte', 'nack': 'command'}], want [{'call': 'aborted', 'word': 2048}, {'call': 'read_byte', 'data': [60], 'pec_ok': True}]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "results [{'call': 'write_word', 'done': True}, {'call': 'read_byte', 'data': [60], 'pec_ok': True}], want [{'call': 'aborted', 'word': 2048}, {'call': 'read_byte', 'data': [60], 'pec_ok': True}]",
+       "device 0x0B acted on [(2, 8738)], want []"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "SMBus: t=95: tHD:STA 2.20 us (4.0)",
+       "SMBus: t=175: tLOW 3.20 us (4.7)",
+       "SMBus: t=244: tHIGH 2.76 us (4.0)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "smbus_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      10960,
+      11633
+     ],
+     "caught": true,
+     "errors": [
+      "results [{'call': 'write_byte', 'done': True}, {'call': 'read_byte', 'data': [153], 'pec_ok': True}, {'call': 'write_word', 'nack': 'command'}, {'call': 'read_word', 'nack': 'address'}], want [{'call': 'write_byte', 'done': True}, {'call': 'read_byte', 'data': [153], 'pec_ok': True}, {'call': 'write_word', 'done': True}, {'call': 'read_word', 'data': [52, 18], 'pec_ok': True}]",
+      "device 0x0B acted on [(1, 153)], want [(1, 153), (2, 4660)]",
+      "SMBus: t=11684: tHIGH 193.75 us (50 at most)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "SMBus: t=49: tHD:STA 2.25 us (4.0)",
+       "SMBus: t=120: tLOW 2.50 us (4.7)",
+       "SMBus: t=120: SCL at 111 kHz (100 at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "smbus_50mhz_ctx2",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 6,
+     "ticks": [
+      60214,
+      60474
+     ],
+     "caught": true,
+     "errors": [
+      "results [{'call': 'block_write', 'done': True}, {'call': 'block_read', 'data': [3, 12, 255, 4], 'pec_ok': False}, {'call': 'call', 'nack': 'address'}], want [{'call': 'block_write', 'done': True}, {'call': 'block_read', 'data': [3, 9, 8, 7], 'pec_ok': True}, {'call': 'call', 'data': [0, 16], 'pec_ok': True}]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "SMBus: t=151: tHD:STA 2.20 us (4.0)",
+       "SMBus: t=295: tLOW 2.88 us (4.7)",
+       "SMBus: t=423: tHIGH 2.56 us (4.0)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 7,
+  "failed": 0,
+  "cases": {
+   "smbus_all": "pass",
+   "smbus_stretch_two": "pass",
+   "smbus_bad_pec": "pass",
+   "smbus_timeout": "pass",
+   "smbus_host_late": "pass",
+   "smbus_4mhz": "pass",
+   "smbus_50mhz_ctx2": "pass"
+  },
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/smbus_host-mutants.json",
+  "tail": [
+   "- CHECKED, protocol broken smbus_host.asm:94 branch: smbus_all: results [{'call': 'quick', 'ack': True}, {'call': 'send', 'done': True}, {'call': 'receive', 'data': [255], 'pec_ok': Tr; smbus_stretch_two: results [{'call': 'write_word', 'done': True}, {'call': 'read_word', 'data': [255, 255], 'pec_ok': True}, {'call': 'read; smbus_bad_pec: results [{'call': 'read_word', 'data': [255, 255], 'pec_ok': True}, {'call': 'read_word', 'data': [255, 255], 'pec_ok': ; smbus_timeout: results [{'call': 'write_word', 'done': True}, {'call': 'read_byte', 'data': [255], 'pec_ok': True}], want [{'call': 'ab; smbus_host_late: results [{'call': 'aborted', 'word': 2048}, {'call': 'read_byte', 'data': [255], 'pec_ok': True}], want [{'call': 'abort",
+   "- CHECKED, protocol broken smbus_host.asm:118 branch: smbus_all: results [{'call': 'quick', 'ack': True}, {'call': 'send', 'done': True}, {'call': 'receive', 'data': [0], 'pec_ok': Fals; smbus_stretch_two: results [{'call': 'write_word', 'done': True}, {'call': 'read_word', 'data': [0, 0], 'pec_ok': False}, {'call': 'read_by; smbus_bad_pec: results [{'call': 'read_word', 'data': [0, 0], 'pec_ok': False}, {'call': 'read_word', 'data': [0, 0], 'pec_ok': False},; smbus_timeout: results [{'call': 'aborted', 'word': 1024}, {'call': 'read_byte', 'data': [0], 'pec_ok': False}], want [{'call': 'aborte; smbus_host_late: results [{'call': 'aborted', 'word': 2048}, {'call': 'read_byte', 'data': [0], 'pec_ok': False}], want [{'call': 'aborte",
+   "- CHECKED, protocol broken smbus_host.asm:137 branch: smbus_all: results [{'call': 'quick', 'ack': True}, {'call': 'send', 'done': True}, {'call': 'receive', 'data': [90], 'pec_ok': Fal; smbus_stretch_two: results [{'call': 'write_word', 'done': True}, {'call': 'read_word', 'data': [165, 165], 'pec_ok': False}, {'call': 'rea; smbus_bad_pec: results [{'call': 'read_word', 'data': [239, 190], 'pec_ok': True}, {'call': 'read_word', 'data': [239, 190], 'pec_ok': ; smbus_timeout: results [{'call': 'aborted', 'word': 1024}, {'call': 'read_byte', 'data': [60], 'pec_ok': False}], want [{'call': 'abort; smbus_host_late: results [{'call': 'aborted', 'word': 2048}, {'call': 'read_byte', 'data': [60], 'pec_ok': False}], want [{'call': 'abort"
+  ]
+ },
+ "judge": {
+  "ok": true,
+  "judges": [
+   {
+    "case": "smbus_all",
+    "decoder": "i2c",
+    "ok": true,
+    "control_caught": true,
+    "lines": [
+     "i2c-1: Start",
+     "i2c-1: Write",
+     "i2c-1: Address write: 0B",
+     "i2c-1: Stop",
+     "i2c-1: Start",
+     "i2c-1: Write",
+     "i2c-1: Address write: 0B",
+     "i2c-1: Data write: 42"
+    ]
+   }
+  ]
+ },
+ "ok": false
+}

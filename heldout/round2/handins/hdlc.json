@@ -1,0 +1,8 @@
+{"program": "hdlc.asm", "builds": [
+  {"CLK_KHZ": 25000, "BAUD": 64000},
+  {"CLK_KHZ": 25000, "BAUD": 320000, "RX_BAUD": 125000},
+  {"CLK_KHZ": 33333, "BAUD": 128000},
+  {"CLK_KHZ": 50000, "BAUD": 125000},
+  {"CLK_KHZ": 50000, "BAUD": 250000, "RX_BAUD": 250000},
+  {"CLK_KHZ": 25000, "BAUD": 320000, "CTX_TX": 2, "CTX_RX": 3, "PIN_TXC": 4, "PIN_TXD": 5, "PIN_RXC": 6, "PIN_RXD": 7, "RX_BAUD": 125000}
+]}

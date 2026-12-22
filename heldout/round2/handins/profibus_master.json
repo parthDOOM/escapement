@@ -1,0 +1,8 @@
+{"program": "profibus_master.asm", "builds": [
+  {"CLK_KHZ": 4000, "BAUD": 9600, "SLOT_BITS": 100},
+  {"CLK_KHZ": 24000},
+  {"CLK_KHZ": 25000},
+  {"CLK_KHZ": 33333, "BAUD": 93750, "SLOT_BITS": 100, "CTX": 3, "PIN_RX": 5, "PIN_TX": 6, "PIN_DE": 7},
+  {"CLK_KHZ": 50000, "BAUD": 187500, "SLOT_BITS": 100, "MAX_RETRY": 3},
+  {"CLK_KHZ": 50000}
+]}

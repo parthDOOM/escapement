@@ -1,0 +1,8 @@
+{"program": "ssi_master.asm", "builds": [
+  {"CLK_KHZ": 4000, "BAUD_KHZ": 100, "BITS": 13, "PERIOD_US": 400},
+  {"CLK_KHZ": 25000},
+  {"CLK_KHZ": 25000, "BAUD_KHZ": 893, "PERIOD_US": 60},
+  {"CLK_KHZ": 33333, "BAUD_KHZ": 400, "BITS": 31, "PERIOD_US": 300, "CTX": 3, "CTX_HOST": 2, "PIN_CLK": 6, "PIN_DATA": 7},
+  {"CLK_KHZ": 50000, "BAUD_KHZ": 1786, "BITS": 16, "PERIOD_US": 200},
+  {"CLK_KHZ": 50000, "BAUD_KHZ": 100, "BITS": 31, "PERIOD_US": 330000}
+]}

@@ -1,0 +1,347 @@
+{
+ "name": "iolink_device",
+ "program": "iolink_device.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 4000,
+     "COM": 1
+    },
+    "ok": true,
+    "words": 315,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 16
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 8000
+    },
+    "ok": true,
+    "words": 315,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 16
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000
+    },
+    "ok": true,
+    "words": 315,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 16
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333,
+     "CTX": 3,
+     "PIN_RX": 5,
+     "PIN_TX": 6,
+     "PIN_EN": 7
+    },
+    "ok": true,
+    "words": 315,
+    "contexts": [
+     3
+    ],
+    "paired": [],
+    "spans": [
+     3
+    ],
+    "certs": [
+     {
+      "ctx": 3,
+      "status": "CHECKED",
+      "min_lead": 16
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000
+    },
+    "ok": true,
+    "words": 315,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 16
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "COM": 3
+    },
+    "ok": true,
+    "words": 315,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 16
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "iol_startup_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      697881,
+      698532
+     ],
+     "caught": true,
+     "errors": [
+      "1 answers differ, first: message 14 got None want [0, 45]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "24 answers differ, first: message 1 got None want [23, 27]",
+       "told [], want ['0x195', '0x29a', '0x399']"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "24 answers differ, first: message 1 got None want [23, 27]",
+       "told [], want ['0x195', '0x29a', '0x399']"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "iol_com3_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      239966,
+      240183
+     ],
+     "caught": true,
+     "errors": [
+      "1 answers differ, first: message 12 got [0, 61] want [0, 45]",
+      "IO-Link: t=238881: a frame without start, stop or even parity: [0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 1]",
+      "IO-Link: answer 12 ['0x0', '0x3d']: CKS checksum wrong"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "25 answers differ, first: message 0 got None want [4, 63]",
+       "told [], want ['0x195', '0x29a', '0x399']"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "25 answers differ, first: message 0 got None want [4, 63]",
+       "told [], want ['0x195', '0x29a', '0x399']"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "iol_errors_8mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      123175,
+      123800
+     ],
+     "caught": true,
+     "errors": [
+      "1 answers differ, first: message 5 got None want [23, 67]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "6 answers differ, first: message 4 got None want [117]"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "6 answers differ, first: message 4 got None want [117]"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "iol_fallback_com1_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      903966,
+      904799
+     ],
+     "caught": true,
+     "errors": [
+      "1 answers differ, first: message 15 got None want [0, 45]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "24 answers differ, first: message 2 got None want [88, 3]",
+       "told [], want ['0x195', '0x29a', '0x399', '0x35a']"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "24 answers differ, first: message 2 got None want [88, 3]",
+       "told [], want ['0x195', '0x29a', '0x399', '0x35a']"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "iol_ctx3_33mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 5,
+     "ticks": [
+      759840,
+      761576
+     ],
+     "caught": true,
+     "errors": [
+      "1 answers differ, first: message 11 got None want [12, 69]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "22 answers differ, first: message 0 got None want [23, 67]",
+       "told [], want ['0x195', '0x29a', '0x399']"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "22 answers differ, first: message 0 got None want [23, 67]",
+       "told [], want ['0x195', '0x29a', '0x399']"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 1,
+  "failed": 0,
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/iolink_device-mutants.json",
+  "tail": [
+   "- CHECKED, protocol broken iolink_device.asm:164 short: iol_startup_25mhz: 24 answers differ, first: message 1 got None want [23, 27]",
+   "- CHECKED, protocol broken iolink_device.asm:362 short: iol_startup_25mhz: 24 answers differ, first: message 1 got [245] want [23, 27]",
+   "- CHECKED, protocol broken iolink_device.asm:222 branch: iol_startup_25mhz: 24 answers differ, first: message 1 got None want [23, 27]"
+  ]
+ },
+ "ok": true
+}

@@ -1,0 +1,9 @@
+{"program": "mdio_manager.asm", "builds": [
+  {"CLK_KHZ": 4000, "MDC_KHZ": 100},
+  {"CLK_KHZ": 25000, "MDC_KHZ": 800},
+  {"CLK_KHZ": 25000, "MDC_KHZ": 893},
+  {"CLK_KHZ": 33333, "MDC_KHZ": 1000, "CTX": 3, "PIN_MDC": 6, "PIN_MDIO": 7},
+  {"CLK_KHZ": 40000, "MDC_KHZ": 1250},
+  {"CLK_KHZ": 50000, "MDC_KHZ": 1786},
+  {"CLK_KHZ": 50000, "MDC_KHZ": 1000}
+]}

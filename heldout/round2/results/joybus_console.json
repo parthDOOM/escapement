@@ -1,0 +1,304 @@
+{
+ "name": "joybus_console",
+ "program": "joybus_console.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 20000
+    },
+    "ok": true,
+    "words": 129,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000
+    },
+    "ok": true,
+    "words": 129,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333,
+     "CTX": 3,
+     "PIN_DATA": 7
+    },
+    "ok": true,
+    "words": 129,
+    "contexts": [
+     3
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 3,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000
+    },
+    "ok": true,
+    "words": 129,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "joy_n64_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      11030,
+      11055
+     ],
+     "caught": true,
+     "errors": [
+      "commands [[0], [1], [1], [255], [85]], want [[0], [1], [1], [1], [255], [85]]",
+      "reports ['0x3', '0x5000200', '0x4', '0x0', '0x102', '0x80000000', '0x100', '0x3', '0x5000200', '0x100'], want ['0x3', '0x5000200', '0x4', '0x0', '0x4', '0x800028ec', '0x4', '0x1821807f', '0x3', '0x5000200', '0x100']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "commands [], want [[0], [1], [1], [1], [255], [85]]",
+       "reports ['0x100', '0x100', '0x100', '0x100', '0x100', '0x100'], want ['0x3', '0x5000200', '0x4', '0x0', '0x4', '0x800028ec', '0x4', '0x1821807f', '0x3', '0x5000200', '0x100']",
+       "Joybus: t=224: a pulse 6.00 us low (1 or 3)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "commands [[255]], want [[0], [1], [1], [1], [255], [85]]",
+       "reports ['0x100', '0x100', '0x100', '0x100', '0x100', '0x100'], want ['0x3', '0x5000200', '0x4', '0x0', '0x4', '0x800028ec', '0x4', '0x1821807f', '0x3', '0x5000200', '0x100']",
+       "Joybus: t=56: 2.00 us from one falling edge to the next (4)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "joy_gc_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      33122,
+      33272
+     ],
+     "caught": true,
+     "errors": [
+      "reports ['0x3', '0x9002000', '0x8', '0x808080', '0x80801f1f', '0x208', '0x1181fe01', '0x101c021', '0xa', '0x808080', '0x80800000', '0x1f1f0000'], want ['0x3', '0x9002000', '0x8', '0x808080', '0x80801f1f', '0x8', '0x1180ff00', '0x8080e010', '0xa', '0x808080', '0x80800000', '0x1f1f0000']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "commands [], want [[0], [64, 3, 0], [64, 3, 0], [67, 0, 0]]",
+       "reports ['0x100', '0x100', '0x100', '0x100'], want ['0x3', '0x9002000', '0x8', '0x808080', '0x80801f1f', '0x8', '0x1180ff00', '0x8080e010', '0xa', '0x808080', '0x80800000', '0x1f1f0000']",
+       "Joybus: t=224: a pulse 6.00 us low (1 or 3)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "commands [[255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], want [[0], [64, 3, 0], [64, 3, 0], [67, 0, 0]]",
+       "reports ['0x100', '0x100', '0x100', '0x100'], want ['0x3', '0x9002000', '0x8', '0x808080', '0x80801f1f', '0x8', '0x1180ff00', '0x8080e010', '0xa', '0x808080', '0x80800000', '0x1f1f0000']",
+       "Joybus: t=56: 2.00 us from one falling edge to the next (4)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "joy_slow_pad_20mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      16188,
+      16251
+     ],
+     "caught": true,
+     "errors": [
+      "reports ['0x3', '0x5000100', '0x221', '0x84848484', '0x84848484', '0x84848484', '0x85090909', '0x9090909', '0x9090909', '0x9090909', '0x9090909', '0x6d000000'], want ['0x3', '0x5000100', '0x21', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0xb6000000']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "commands [], want [[0], [2, 128, 1]]",
+       "reports ['0x100', '0x100'], want ['0x3', '0x5000100', '0x21', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0xb6000000']",
+       "Joybus: t=224: a pulse 6.00 us low (1 or 3)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "commands [[255], [255, 255, 255]], want [[0], [2, 128, 1]]",
+       "reports ['0x100', '0x100'], want ['0x3', '0x5000100', '0x21', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0x84848484', '0xb6000000']",
+       "Joybus: t=56: 2.00 us from one falling edge to the next (4)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "joy_fast_pad_33mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 7,
+     "ticks": [
+      8124,
+      8219
+     ],
+     "caught": true,
+     "errors": [
+      "reports ['0x3', '0x5000200', '0x204', '0x1', '0x4', '0x800028ec'], want ['0x3', '0x5000200', '0x4', '0x0', '0x4', '0x800028ec']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "commands [], want [[0], [1], [1]]",
+       "reports ['0x100', '0x100', '0x100'], want ['0x3', '0x5000200', '0x4', '0x0', '0x4', '0x800028ec']",
+       "Joybus: t=230: a pulse 6.12 us low (1 or 3)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "commands [], want [[0], [1], [1]]",
+       "reports ['0x100', '0x100', '0x100'], want ['0x3', '0x5000200', '0x4', '0x0', '0x4', '0x800028ec']",
+       "Joybus: t=57: a pulse 1.53 us low (1 or 3)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "joy_short_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      6235,
+      6310
+     ],
+     "caught": true,
+     "errors": [
+      "reports ['0x103', '0x5000200', '0x204', '0x1', '0x3', '0x5000200'], want ['0x103', '0x5000200', '0x4', '0x0', '0x3', '0x5000200']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "commands [], want [[0], [1], [0]]",
+       "reports ['0x100', '0x100', '0x100'], want ['0x103', '0x5000200', '0x4', '0x0', '0x3', '0x5000200']",
+       "Joybus: t=224: a pulse 6.00 us low (1 or 3)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "commands [[255]], want [[0], [1], [0]]",
+       "reports ['0x100', '0x100', '0x100'], want ['0x103', '0x5000200', '0x4', '0x0', '0x3', '0x5000200']",
+       "Joybus: t=56: 2.00 us from one falling edge to the next (4)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 1,
+  "failed": 0,
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/joybus_console-mutants.json",
+  "tail": [
+   "- CHECKED, protocol broken joybus_console.asm:89 short: joy_n64_25mhz: Joybus: t=112: 3.28 us from one falling edge to the next (4); joy_short_25mhz: Joybus: t=112: 3.28 us from one falling edge to the next (4)",
+   "- CHECKED, protocol broken joybus_console.asm:92 short: joy_n64_25mhz: Joybus: t=912: a pulse 0.28 us low (1 or 3); joy_short_25mhz: Joybus: t=912: a pulse 0.28 us low (1 or 3)",
+   "- CHECKED, protocol broken joybus_console.asm:188 branch: joy_n64_25mhz: reports ['0x3', '0x4', '0x4', '0x4', '0x3', '0x100', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0; joy_short_25mhz: reports ['0x103', '0x4', '0x3'], want ['0x103', '0x5000200', '0x4', '0x0', '0x3', '0x5000200']"
+  ]
+ },
+ "ok": true
+}

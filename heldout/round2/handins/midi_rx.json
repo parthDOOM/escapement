@@ -1,0 +1,6 @@
+{"program": "midi_rx.asm", "builds": [
+  {"CLK_KHZ": 8000},
+  {"CLK_KHZ": 25000},
+  {"CLK_KHZ": 33333},
+  {"CLK_KHZ": 50000, "CTX": 1, "PIN_IN": 6}
+]}

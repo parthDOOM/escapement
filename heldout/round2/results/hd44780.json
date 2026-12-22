@@ -1,0 +1,335 @@
+{
+ "name": "hd44780",
+ "program": "hd44780.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 4000
+    },
+    "ok": true,
+    "words": 75,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 5
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 4000,
+     "POWER_MS": 41
+    },
+    "ok": true,
+    "words": 75,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 5
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000
+    },
+    "ok": true,
+    "words": 75,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 5
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333,
+     "CTX": 3,
+     "PIN_D4": 0,
+     "PIN_RS": 4,
+     "PIN_RW": 5,
+     "PIN_E": 6
+    },
+    "ok": true,
+    "words": 74,
+    "contexts": [
+     3
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 3,
+      "status": "CHECKED",
+      "min_lead": 5
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000
+    },
+    "ok": true,
+    "words": 75,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 5
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "POWER_MS": 300
+    },
+    "ok": true,
+    "words": 75,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 5
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "hd44780_hello_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 2,
+     "ticks": [
+      155539,
+      155571
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [(0, 0, '0x20'), (0, 0, '0x28'), (0, 0, '0x8'), (0, 0, '0x1'), (0, 0, '0x80'), (0, 0, '0x80'), (1, 0, '0x84'), (1, 0, '0x84'), (1, 0, '0x84'), (1, 0, '0x84'), (1, 0, '0x84'), (0, 0, '0x8c'), (1, 0, '0x85')], want [(0, 0, '0x20'), (0, 0, '0x28'), (0, 0, '0x8'), (0, 0, '0x1'), (0, 0, '0x6'), (0, 0, '0xc'), (1, 0, '0x48'), (1, 0, '0x45'), (1, 0, '0x4c'), (1, 0, '0x4c'), (1, 0, '0x4f'), (0, 0, '0xc0'), (1, 0, '0x57'), (1, 0, '0x4f'), (1, 0, '0x52'), (1, 0, '0x4c'), (1, 0, '0x44'), (0, 0, '0x80'), (1, 1, '0x48'), (1, 1, '0x45'), (1, 1, '0x4c'), (1, 1, '0x4c'), (1, 1, '0x4f'), (0, 0, '0xc2'), (1, 1, '0x52'), (1, 1, '0x4c'), (1, 1, '0x44')]",
+      "DDRAM differs at ['0x0', '0x1', '0x2', '0x3', '0x4', '0xc', '0x40', '0x41']",
+      "replies [], want ['0x48', '0x45', '0x4c', '0x4c', '0x4f', '0x5', '0x52', '0x4c', '0x44']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HD44780: t=56343: initialization transfer 2 2251.6 us after the last (4100 us)",
+       "HD44780: t=58257: initialization transfer 3 76.6 us after the last (100 us)",
+       "HD44780: t=59571: RS or R/W set 40 ns before E rose (tAS 60)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "hd44780_slow_lcd_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 2,
+     "ticks": [
+      31773,
+      31798
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [(0, 0, '0x20'), (0, 0, '0x20'), (0, 0, '0x8'), (0, 0, '0x1'), (0, 0, '0x6'), (0, 0, '0xc'), (0, 0, '0x48'), (1, 0, '0x4'), (1, 0, '0x0')], want [(0, 0, '0x20'), (0, 0, '0x20'), (0, 0, '0x8'), (0, 0, '0x1'), (0, 0, '0x6'), (0, 0, '0xc'), (0, 0, '0x48'), (1, 0, '0x4'), (1, 0, '0xe'), (1, 0, '0x1f'), (1, 0, '0x4'), (1, 0, '0x4'), (1, 0, '0x1f'), (1, 0, '0xe'), (1, 0, '0x4'), (0, 0, '0x48'), (1, 1, '0x4'), (1, 1, '0xe'), (1, 1, '0x1f'), (1, 1, '0x4'), (1, 1, '0x4'), (1, 1, '0x1f'), (1, 1, '0xe'), (1, 1, '0x4'), (0, 0, '0x80'), (1, 0, '0x1'), (1, 0, '0x41'), (1, 0, '0x42'), (0, 0, '0x80'), (1, 1, '0x1'), (1, 1, '0x41'), (1, 1, '0x42')]",
+      "DDRAM differs at ['0x0', '0x1', '0x2']",
+      "CGRAM [None, None, None, None, None, None, None, None, 4, 0, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None], want [None, None, None, None, None, None, None, None, 4, 14, 31, 4, 4, 31, 14, 4, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HD44780: t=9079: initialization transfer 2 2257.5 us after the last (4100 us)",
+       "HD44780: t=9409: initialization transfer 3 82.5 us after the last (100 us)",
+       "HD44780: t=9656: RS or R/W set 0 ns before E rose (tAS 60)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "hd44780_fast_lcd_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 2,
+     "ticks": [
+      290721,
+      290762
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [(0, 0, '0x20'), (0, 0, '0x28'), (0, 0, '0x8'), (0, 0, '0x1'), (0, 0, '0x80'), (0, 0, '0x80'), (0, 0, '0x8a'), (1, 0, '0x87')], want [(0, 0, '0x20'), (0, 0, '0x28'), (0, 0, '0x8'), (0, 0, '0x1'), (0, 0, '0x6'), (0, 0, '0xc'), (0, 0, '0xa6'), (1, 0, '0x77'), (1, 0, '0x78'), (1, 0, '0x79'), (1, 0, '0x7a'), (0, 0, '0x4'), (0, 0, '0xc5'), (1, 0, '0x33'), (1, 0, '0x32'), (1, 0, '0x31'), (0, 0, '0x14'), (0, 0, '0x14'), (0, 0, '0x6'), (0, 0, '0xa6'), (1, 1, '0x77'), (1, 1, '0x78'), (1, 1, '0x79'), (1, 1, '0x7a')]",
+      "DDRAM differs at ['0xa', '0x26', '0x27', '0x40', '0x41', '0x43', '0x44', '0x45']",
+      "replies [], want ['0x42', '0x44', '0x77', '0x78', '0x79', '0x7a']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HD44780: t=59: E high 420 ns (PWEH 450)",
+       "HD44780: t=112611: E high 420 ns (PWEH 450)",
+       "HD44780: t=112611: initialization transfer 2 2251.0 us after the last (4100 us)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "hd44780_power_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 2,
+     "ticks": [
+      188589,
+      188614
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [(0, 0, '0x20'), (0, 0, '0x28'), (0, 0, '0xc'), (0, 0, '0x1'), (0, 0, '0x80'), (1, 0, '0x4'), (1, 0, '0x6'), (0, 0, '0x8'), (1, 1, '0x20'), (1, 1, '0x20')], want [(0, 0, '0x20'), (0, 0, '0x28'), (0, 0, '0xc'), (0, 0, '0x1'), (0, 0, '0x6'), (1, 0, '0x4f'), (1, 0, '0x6b'), (0, 0, '0x80'), (1, 1, '0x4f'), (1, 1, '0x6b')]",
+      "DDRAM differs at ['0x0', '0x1']",
+      "replies ['0x22', '0x32', '0x40'], want ['0x4f', '0x6b', '0x2']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HD44780: t=82049: initialization transfer 1 20512.2 us after power on (40000 us)",
+       "HD44780: t=91079: initialization transfer 2 2257.5 us after the last (4100 us)",
+       "HD44780: t=91409: initialization transfer 3 82.5 us after the last (100 us)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "hd44780_ctx3_33mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 6,
+     "ticks": [
+      192031,
+      192066
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [(0, 0, '0x20'), (0, 0, '0x28'), (0, 0, '0xc'), (0, 0, '0x1'), (0, 0, '0x80'), (1, 0, '0x84'), (1, 0, '0x86'), (0, 0, '0x88'), (1, 1, '0x20'), (1, 1, '0x20')], want [(0, 0, '0x20'), (0, 0, '0x28'), (0, 0, '0xc'), (0, 0, '0x1'), (0, 0, '0x6'), (1, 0, '0x4f'), (1, 0, '0x6b'), (0, 0, '0x80'), (1, 1, '0x4f'), (1, 1, '0x6b')]",
+      "DDRAM differs at ['0x0', '0x1']",
+      "replies ['0x82', '0x82', '0x88'], want ['0x4f', '0x6b', '0x2']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HD44780: t=75099: initialization transfer 2 2251.3 us after the last (4100 us)",
+       "HD44780: t=77643: initialization transfer 3 76.3 us after the last (100 us)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 1,
+  "failed": 0,
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/hd44780-mutants.json",
+  "tail": [
+   "- CHECKED, protocol broken hd44780.asm:84 branch: hd44780_hello_25mhz: transfers [(0, 0, '0x20'), (0, 0, '0x28'), (0, 0, '0x8'), (0, 0, '0x1'), (0, 0, '0x6'), (0, 0, '0xc'), (1, 0, '0x48'), (",
+   "- CHECKED, protocol broken hd44780.asm:88 branch: hd44780_hello_25mhz: transfers [(0, 0, '0x20'), (1, 0, '0x28'), (1, 0, '0x8'), (1, 0, '0x1'), (1, 0, '0x6'), (1, 0, '0xc'), (0, 0, '0x48'), (",
+   "- CHECKED, protocol broken hd44780.asm:92 branch: hd44780_hello_25mhz: transfers [(0, 0, '0x20'), (1, 1, '0x0'), (1, 1, '0x0'), (1, 1, '0x0'), (1, 1, '0x0'), (1, 1, '0x0'), (1, 1, '0x0'), (1,"
+  ]
+ },
+ "ok": true
+}

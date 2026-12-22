@@ -1,0 +1,576 @@
+[
+ {
+  "fw": "smbus_host.asm",
+  "op": "waitt",
+  "line": 205,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 124: ORDER tmr - tail in [-56, 47] {\"bench\": \"smbus_all\", \"ctx\": 0, \"tick\": 431, \"pc\": 124, \"subcode\": 4, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "waitt",
+  "line": 243,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    []
+   ],
+   [
+    "smbus_stretch_two",
+    []
+   ],
+   [
+    "smbus_bad_pec",
+    []
+   ],
+   [
+    "smbus_timeout",
+    []
+   ],
+   [
+    "smbus_host_late",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "addt",
+  "line": 206,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    []
+   ],
+   [
+    "smbus_stretch_two",
+    [
+     "results [{'call': 'aborted', 'word': 1024}, {'call': 'aborted', 'word': 1024}, {'call': 'read_byte', 'data': [129], 'pec",
+     "device 0x0C acted on [], want [(2, 42405)]"
+    ]
+   ],
+   [
+    "smbus_bad_pec",
+    []
+   ],
+   [
+    "smbus_timeout",
+    []
+   ],
+   [
+    "smbus_host_late",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "addt",
+  "line": 269,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    []
+   ],
+   [
+    "smbus_stretch_two",
+    []
+   ],
+   [
+    "smbus_bad_pec",
+    []
+   ],
+   [
+    "smbus_timeout",
+    []
+   ],
+   [
+    "smbus_host_late",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "short",
+  "line": 152,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    [
+     "SMBus: t=108: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=3572: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=13076: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=22576: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=34588: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=50580: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=66072: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=85080: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=106576: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=131572: tHD:STA 1.12 us (4.0)"
+    ]
+   ],
+   [
+    "smbus_stretch_two",
+    [
+     "SMBus: t=108: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=15780: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=34888: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=50580: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=108: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=15780: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=34888: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=50580: tHD:STA 1.12 us (4.0)"
+    ]
+   ],
+   [
+    "smbus_bad_pec",
+    [
+     "SMBus: t=108: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=19072: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=38076: tHD:STA 1.12 us (4.0)"
+    ]
+   ],
+   [
+    "smbus_timeout",
+    [
+     "SMBus: t=108: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=762004: tHD:STA 1.12 us (4.0)"
+    ]
+   ],
+   [
+    "smbus_host_late",
+    [
+     "SMBus: t=108: tHD:STA 1.12 us (4.0)",
+     "SMBus: t=203188: tHD:STA 1.12 us (4.0)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "short",
+  "line": 162,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    []
+   ],
+   [
+    "smbus_stretch_two",
+    []
+   ],
+   [
+    "smbus_bad_pec",
+    []
+   ],
+   [
+    "smbus_timeout",
+    []
+   ],
+   [
+    "smbus_host_late",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "short",
+  "line": 164,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    []
+   ],
+   [
+    "smbus_stretch_two",
+    []
+   ],
+   [
+    "smbus_bad_pec",
+    []
+   ],
+   [
+    "smbus_timeout",
+    []
+   ],
+   [
+    "smbus_host_late",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "short",
+  "line": 213,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    [
+     "SMBus: t=443: tHIGH 3.72 us (4.0)",
+     "SMBus: t=573: SCL at 112 kHz (100 at most)",
+     "SMBus: t=667: tHIGH 3.76 us (4.0)",
+     "SMBus: t=797: SCL at 112 kHz (100 at most)",
+     "SMBus: t=891: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1021: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1115: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1245: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1339: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1469: SCL at 112 kHz (100 at most)"
+    ]
+   ],
+   [
+    "smbus_stretch_two",
+    [
+     "SMBus: t=443: tHIGH 3.72 us (4.0)",
+     "SMBus: t=573: SCL at 112 kHz (100 at most)",
+     "SMBus: t=667: tHIGH 3.76 us (4.0)",
+     "SMBus: t=797: SCL at 112 kHz (100 at most)",
+     "SMBus: t=891: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1021: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1115: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1245: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1339: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1469: SCL at 112 kHz (100 at most)",
+     "SMBus: t=443: tHIGH 3.72 us (4.0)",
+     "SMBus: t=573: SCL at 112 kHz (100 at most)",
+     "SMBus: t=667: tHIGH 3.76 us (4.0)",
+     "SMBus: t=797: SCL at 112 kHz (100 at most)",
+     "SMBus: t=891: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1021: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1115: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1245: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1339: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1469: SCL at 112 kHz (100 at most)"
+    ]
+   ],
+   [
+    "smbus_bad_pec",
+    [
+     "SMBus: t=443: tHIGH 3.72 us (4.0)",
+     "SMBus: t=573: SCL at 112 kHz (100 at most)",
+     "SMBus: t=667: tHIGH 3.76 us (4.0)",
+     "SMBus: t=797: SCL at 112 kHz (100 at most)",
+     "SMBus: t=891: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1021: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1115: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1245: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1339: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1469: SCL at 112 kHz (100 at most)"
+    ]
+   ],
+   [
+    "smbus_timeout",
+    [
+     "SMBus: t=443: tHIGH 3.72 us (4.0)",
+     "SMBus: t=573: SCL at 112 kHz (100 at most)",
+     "SMBus: t=667: tHIGH 3.76 us (4.0)",
+     "SMBus: t=797: SCL at 112 kHz (100 at most)",
+     "SMBus: t=891: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1021: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1115: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1245: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1339: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1469: SCL at 112 kHz (100 at most)"
+    ]
+   ],
+   [
+    "smbus_host_late",
+    [
+     "SMBus: t=443: tHIGH 3.72 us (4.0)",
+     "SMBus: t=573: SCL at 112 kHz (100 at most)",
+     "SMBus: t=667: tHIGH 3.76 us (4.0)",
+     "SMBus: t=797: SCL at 112 kHz (100 at most)",
+     "SMBus: t=891: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1021: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1115: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1245: SCL at 112 kHz (100 at most)",
+     "SMBus: t=1339: tHIGH 3.76 us (4.0)",
+     "SMBus: t=1469: SCL at 112 kHz (100 at most)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "short",
+  "line": 247,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    []
+   ],
+   [
+    "smbus_stretch_two",
+    []
+   ],
+   [
+    "smbus_bad_pec",
+    []
+   ],
+   [
+    "smbus_timeout",
+    []
+   ],
+   [
+    "smbus_host_late",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "short",
+  "line": 269,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    []
+   ],
+   [
+    "smbus_stretch_two",
+    []
+   ],
+   [
+    "smbus_bad_pec",
+    []
+   ],
+   [
+    "smbus_timeout",
+    []
+   ],
+   [
+    "smbus_host_late",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "short",
+  "line": 278,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    []
+   ],
+   [
+    "smbus_stretch_two",
+    []
+   ],
+   [
+    "smbus_bad_pec",
+    []
+   ],
+   [
+    "smbus_timeout",
+    [
+     "SMBus: t=761884: tBUF 4.40 us (4.7)"
+    ]
+   ],
+   [
+    "smbus_host_late",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "branch",
+  "line": 92,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    [
+     "results [{'call': 'quick', 'ack': True}, {'call': 'send', 'nack': 'address'}, {'call': 'receive', 'data': [0], 'pec_ok':",
+     "device 0x0B acted on [], want [(None, 66), (1, 153), (2, 4660), (16, b'\\t\\x08\\x07')]"
+    ]
+   ],
+   [
+    "smbus_stretch_two",
+    [
+     "results [{'call': 'write_word', 'nack': 'command'}, {'call': 'read_word', 'nack': 'address'}, {'call': 'read_byte', 'nac",
+     "device 0x0C acted on [], want [(2, 42405)]"
+    ]
+   ],
+   [
+    "smbus_bad_pec",
+    [
+     "results [{'call': 'read_word', 'nack': 'command'}, {'call': 'read_word', 'nack': 'address'}, {'call': 'write_byte', 'nac",
+     "device 0x0B acted on [], want [(48, 126)]"
+    ]
+   ],
+   [
+    "smbus_timeout",
+    [
+     "results [{'call': 'write_word', 'nack': 'command'}, {'call': 'read_byte', 'nack': 'address'}], want [{'call': 'aborted',"
+    ]
+   ],
+   [
+    "smbus_host_late",
+    [
+     "results [{'call': 'write_word', 'nack': 'command'}, {'call': 'read_byte', 'nack': 'address'}], want [{'call': 'aborted',"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "branch",
+  "line": 94,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    [
+     "results [{'call': 'quick', 'ack': True}, {'call': 'send', 'done': True}, {'call': 'receive', 'data': [255], 'pec_ok': Tr",
+     "device 0x0B acted on [], want [(None, 66), (1, 153), (2, 4660), (16, b'\\t\\x08\\x07')]"
+    ]
+   ],
+   [
+    "smbus_stretch_two",
+    [
+     "results [{'call': 'write_word', 'done': True}, {'call': 'read_word', 'data': [255, 255], 'pec_ok': True}, {'call': 'read",
+     "device 0x0C acted on [], want [(2, 42405)]"
+    ]
+   ],
+   [
+    "smbus_bad_pec",
+    [
+     "results [{'call': 'read_word', 'data': [255, 255], 'pec_ok': True}, {'call': 'read_word', 'data': [255, 255], 'pec_ok': ",
+     "device 0x0B acted on [], want [(48, 126)]"
+    ]
+   ],
+   [
+    "smbus_timeout",
+    [
+     "results [{'call': 'write_word', 'done': True}, {'call': 'read_byte', 'data': [255], 'pec_ok': True}], want [{'call': 'ab"
+    ]
+   ],
+   [
+    "smbus_host_late",
+    [
+     "results [{'call': 'aborted', 'word': 2048}, {'call': 'read_byte', 'data': [255], 'pec_ok': True}], want [{'call': 'abort"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "branch",
+  "line": 96,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    []
+   ],
+   [
+    "smbus_stretch_two",
+    []
+   ],
+   [
+    "smbus_bad_pec",
+    []
+   ],
+   [
+    "smbus_timeout",
+    []
+   ],
+   [
+    "smbus_host_late",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "branch",
+  "line": 118,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    [
+     "results [{'call': 'quick', 'ack': True}, {'call': 'send', 'done': True}, {'call': 'receive', 'data': [0], 'pec_ok': Fals"
+    ]
+   ],
+   [
+    "smbus_stretch_two",
+    [
+     "results [{'call': 'write_word', 'done': True}, {'call': 'read_word', 'data': [0, 0], 'pec_ok': False}, {'call': 'read_by"
+    ]
+   ],
+   [
+    "smbus_bad_pec",
+    [
+     "results [{'call': 'read_word', 'data': [0, 0], 'pec_ok': False}, {'call': 'read_word', 'data': [0, 0], 'pec_ok': False},"
+    ]
+   ],
+   [
+    "smbus_timeout",
+    [
+     "results [{'call': 'aborted', 'word': 1024}, {'call': 'read_byte', 'data': [0], 'pec_ok': False}], want [{'call': 'aborte"
+    ]
+   ],
+   [
+    "smbus_host_late",
+    [
+     "results [{'call': 'aborted', 'word': 2048}, {'call': 'read_byte', 'data': [0], 'pec_ok': False}], want [{'call': 'aborte"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "smbus_host.asm",
+  "op": "branch",
+  "line": 137,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "smbus_all",
+    [
+     "results [{'call': 'quick', 'ack': True}, {'call': 'send', 'done': True}, {'call': 'receive', 'data': [90], 'pec_ok': Fal"
+    ]
+   ],
+   [
+    "smbus_stretch_two",
+    [
+     "results [{'call': 'write_word', 'done': True}, {'call': 'read_word', 'data': [165, 165], 'pec_ok': False}, {'call': 'rea"
+    ]
+   ],
+   [
+    "smbus_bad_pec",
+    [
+     "results [{'call': 'read_word', 'data': [239, 190], 'pec_ok': True}, {'call': 'read_word', 'data': [239, 190], 'pec_ok': "
+    ]
+   ],
+   [
+    "smbus_timeout",
+    [
+     "results [{'call': 'aborted', 'word': 1024}, {'call': 'read_byte', 'data': [60], 'pec_ok': False}], want [{'call': 'abort"
+    ]
+   ],
+   [
+    "smbus_host_late",
+    [
+     "results [{'call': 'aborted', 'word': 2048}, {'call': 'read_byte', 'data': [60], 'pec_ok': False}], want [{'call': 'abort"
+    ]
+   ]
+  ]
+ }
+]

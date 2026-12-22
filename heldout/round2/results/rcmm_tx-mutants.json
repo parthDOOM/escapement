@@ -1,0 +1,132 @@
+[
+ {
+  "fw": "rcmm_tx.asm",
+  "op": "waitt",
+  "line": 56,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "rcmm_25mhz",
+    [
+     "messages [('0x26947c3', 26)], want [('0x9a5', 12), ('0x7c3', 12)]",
+     "RC-MM: t=125800: a carrier period of 1.129 periods in a mark (1, within 1%)",
+     "RC-MM: t=121546: a mark of 21 periods (6)",
+     "RC-MM: t=96: 26 bits (12 or 24)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "rcmm_tx.asm",
+  "op": "waitt",
+  "line": 103,
+  "ctx": 0,
+  "result": "NOT_PROVEN",
+  "detail": "ctx 0: NOT_PROVEN at pc 21: ORDER tmr - tail in [-98, 23]"
+ },
+ {
+  "fw": "rcmm_tx.asm",
+  "op": "addt",
+  "line": 63,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 22: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 163, 'pc': 22, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "rcmm_tx.asm",
+  "op": "addt",
+  "line": 78,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 32: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 9899, 'pc': 32, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "rcmm_tx.asm",
+  "op": "addt",
+  "line": 89,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "rcmm_25mhz",
+    [
+     "messages [('0x9a5', 12), ('0x10', 6)], want [('0x9a5', 12), ('0x7c3', 12)]",
+     "RC-MM: t=727214: a mark of 18 periods (6)",
+     "RC-MM: t=757750: a closing mark of 12 periods (6)",
+     "RC-MM: t=694596: 6 bits (12 or 24)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "rcmm_tx.asm",
+  "op": "short",
+  "line": 78,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "rcmm_25mhz",
+    [
+     "messages [('0x0', 0), ('0x0', 0)], want [('0x9a5', 12), ('0x7c3', 12)]",
+     "RC-MM: t=17754: a carrier period of 0.438 periods in a mark (1, within 1%)",
+     "RC-MM: t=18058: a carrier period of 0.438 periods in a mark (1, within 1%)",
+     "RC-MM: t=18362: a carrier period of 0.438 periods in a mark (1, within 1%)",
+     "RC-MM: t=18666: a carrier period of 0.438 periods in a mark (1, within 1%)",
+     "RC-MM: t=18970: a carrier period of 0.438 periods in a mark (1, within 1%)",
+     "RC-MM: t=34846: a carrier period of 0.438 periods in a mark (1, within 1%)",
+     "RC-MM: t=35150: a carrier period of 0.438 periods in a mark (1, within 1%)",
+     "RC-MM: t=35454: a carrier period of 0.438 periods in a mark (1, within 1%)",
+     "RC-MM: t=35758: a carrier period of 0.438 periods in a mark (1, within 1%)",
+     "RC-MM: t=36062: a carrier period of 0.438 periods in a mark (1, within 1%)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "rcmm_tx.asm",
+  "op": "short",
+  "line": 97,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "rcmm_25mhz",
+    [
+     "messages [('0x2a', 6), ('0x3c3', 10)], want [('0x9a5', 12), ('0x7c3', 12)]",
+     "RC-MM: t=36882: a symbol space of 4 periods (10, 16, 22, 28)",
+     "RC-MM: t=82686: a symbol space of 4 periods (10, 16, 22, 28)",
+     "RC-MM: t=89626: a symbol space of 4 periods (10, 16, 22, 28)",
+     "RC-MM: t=100: 6 bits (12 or 24)",
+     "RC-MM: t=711946: a symbol space of 4 periods (10, 16, 22, 28)",
+     "RC-MM: t=694596: 10 bits (12 or 24)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "rcmm_tx.asm",
+  "op": "branch",
+  "line": 88,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "rcmm_25mhz",
+    [
+     "messages [('0xdf5', 12), ('0x682', 12)], want [('0x9a5', 12), ('0x7c3', 12)]"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "rcmm_tx.asm",
+  "op": "branch",
+  "line": 96,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "rcmm_25mhz",
+    [
+     "messages [('0x8a0', 12), ('0x3d7', 12)], want [('0x9a5', 12), ('0x7c3', 12)]"
+    ]
+   ]
+  ]
+ }
+]

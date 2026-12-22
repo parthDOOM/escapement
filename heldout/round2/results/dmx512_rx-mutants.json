@@ -1,0 +1,204 @@
+[
+ {
+  "fw": "dmx512_rx.asm",
+  "op": "waitt",
+  "line": 97,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "dmx512_rx_universe",
+    []
+   ],
+   [
+    "dmx512_rx_timing",
+    []
+   ],
+   [
+    "dmx512_rx_errors",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "dmx512_rx.asm",
+  "op": "addt",
+  "line": 79,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 11: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 75, 'pc': 11, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "dmx512_rx.asm",
+  "op": "addt",
+  "line": 81,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 13: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 83, 'pc': 13, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "dmx512_rx.asm",
+  "op": "addt",
+  "line": 91,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 23: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 399, 'pc': 23, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "dmx512_rx.asm",
+  "op": "short",
+  "line": 71,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "dmx512_rx_universe",
+    []
+   ],
+   [
+    "dmx512_rx_timing",
+    []
+   ],
+   [
+    "dmx512_rx_errors",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "dmx512_rx.asm",
+  "op": "short",
+  "line": 83,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "dmx512_rx_universe",
+    [
+     "reports ['0x80000000', '0x80000000', '0x80000000'], want ['0x2010000', '0x80000', '0x20000']",
+     "tape words (got, want): {'0x0': ('0x0', '0xee00'), '0x1': ('0x0', '0x70605040'), '0x2': ('0x0', '0x49423b34'), '0x3': ('"
+    ]
+   ],
+   [
+    "dmx512_rx_timing",
+    [
+     "reports ['0x80000000', '0x80000000', '0x80000000', '0x80000000'], want ['0x80000', '0x80000', '0x290000', '0x20000']",
+     "tape words (got, want): {'0x0': ('0x0', '0x100'), '0x1': ('0x0', '0x6a696867'), '0x2': ('0x0', '0x6e6d6c6b'), '0x3': ('0"
+    ]
+   ],
+   [
+    "dmx512_rx_errors",
+    [
+     "reports ['0x80000000', '0x80000000', '0x80010098', '0x80000000', '0x80000000', '0x80000000'], want ['0x80000', '0x800900",
+     "tape words (got, want): {'0x0': ('0x0', '0x7700'), '0x1': ('0x0', '0x7060504'), '0x2': ('0x0', '0xb0a0908'), '0x3': ('0x"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "dmx512_rx.asm",
+  "op": "short",
+  "line": 91,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "dmx512_rx_universe",
+    [
+     "reports ['0x80000000', '0x80000000', '0x80000000'], want ['0x2010000', '0x80000', '0x20000']",
+     "tape words (got, want): {'0x0': ('0x0', '0xee00'), '0x1': ('0x0', '0x70605040'), '0x2': ('0x0', '0x49423b34'), '0x3': ('"
+    ]
+   ],
+   [
+    "dmx512_rx_timing",
+    [
+     "reports ['0x80000000', '0x80000000', '0x80000000', '0x80000000'], want ['0x80000', '0x80000', '0x290000', '0x20000']",
+     "tape words (got, want): {'0x0': ('0x0', '0x100'), '0x1': ('0x0', '0x6a696867'), '0x2': ('0x0', '0x6e6d6c6b'), '0x3': ('0"
+    ]
+   ],
+   [
+    "dmx512_rx_errors",
+    [
+     "reports ['0x80000000', '0x80000000', '0x8001008c', '0x80000000', '0x80000000', '0x80000000'], want ['0x80000', '0x800900",
+     "tape words (got, want): {'0x0': ('0x0', '0x7700'), '0x1': ('0x0', '0x7060504'), '0x2': ('0x0', '0xb0a0908'), '0x3': ('0x"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "dmx512_rx.asm",
+  "op": "short",
+  "line": 130,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "dmx512_rx_universe",
+    []
+   ],
+   [
+    "dmx512_rx_timing",
+    []
+   ],
+   [
+    "dmx512_rx_errors",
+    [
+     "reports ['0x80000', '0x80090000', '0x600cc', '0x40000', '0x0', '0x2010000', '0x20000'], want ['0x80000', '0x80090000', '"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "dmx512_rx.asm",
+  "op": "branch",
+  "line": 107,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "dmx512_rx_universe",
+    [
+     "reports ['0x0', '0x0', '0x0'], want ['0x2010000', '0x80000', '0x20000']",
+     "tape words (got, want): {'0x0': ('0x0', '0xee00'), '0x1': ('0x0', '0x70605040'), '0x2': ('0x0', '0x49423b34'), '0x3': ('"
+    ]
+   ],
+   [
+    "dmx512_rx_timing",
+    [
+     "reports ['0x0', '0x0', '0x0', '0x0'], want ['0x80000', '0x80000', '0x290000', '0x20000']",
+     "tape words (got, want): {'0x0': ('0x0', '0x100'), '0x1': ('0x0', '0x6a696867'), '0x2': ('0x0', '0x6e6d6c6b'), '0x3': ('0"
+    ]
+   ],
+   [
+    "dmx512_rx_errors",
+    [
+     "reports ['0x0', '0x80000000', '0x0', '0x80000000', '0x0', '0x0'], want ['0x80000', '0x80090000', '0x600cc', '0x80040000'",
+     "tape words (got, want): {'0x0': ('0x9090900', '0x7700'), '0x1': ('0x0', '0x7060504'), '0x2': ('0x0', '0xb0a0908'), '0x3'"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "dmx512_rx.asm",
+  "op": "branch",
+  "line": 181,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "dmx512_rx_universe",
+    [
+     "reports [], want ['0x2010000', '0x80000', '0x20000']",
+     "tape words (got, want): {'0x0': ('0x0', '0xee00'), '0x1': ('0x0', '0x70605040'), '0x2': ('0x0', '0x49423b34'), '0x3': ('"
+    ]
+   ],
+   [
+    "dmx512_rx_timing",
+    [
+     "reports [], want ['0x80000', '0x80000', '0x290000', '0x20000']",
+     "tape words (got, want): {'0x0': ('0x0', '0x100'), '0x1': ('0x0', '0x6a696867'), '0x2': ('0x0', '0x6e6d6c6b'), '0x3': ('0"
+    ]
+   ],
+   [
+    "dmx512_rx_errors",
+    [
+     "reports ['0x40000'], want ['0x80000', '0x80090000', '0x600cc', '0x80040000', '0x2010000', '0x20000']",
+     "tape words (got, want): {'0x0': ('0x9090900', '0x7700'), '0x1': ('0x0', '0x7060504'), '0x2': ('0x0', '0xb0a0908'), '0x3'"
+    ]
+   ]
+  ]
+ }
+]

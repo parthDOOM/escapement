@@ -1,0 +1,460 @@
+{
+ "name": "tm1637",
+ "program": "tm1637.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 4000,
+     "BIT_KHZ": 100
+    },
+    "ok": true,
+    "words": 45,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 4
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 4000,
+     "BIT_KHZ": 106
+    },
+    "ok": true,
+    "words": 45,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 4
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "BIT_KHZ": 100
+    },
+    "ok": true,
+    "words": 45,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 4
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "BIT_KHZ": 249
+    },
+    "ok": true,
+    "words": 45,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 4
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333,
+     "BIT_KHZ": 200,
+     "CTX": 3,
+     "PIN_CLK": 6,
+     "PIN_DIO": 7
+    },
+    "ok": true,
+    "words": 45,
+    "contexts": [
+     3
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 3,
+      "status": "CHECKED",
+      "min_lead": 4
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "BIT_KHZ": 249
+    },
+    "ok": true,
+    "words": 45,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 4
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "BIT_KHZ": 10
+    },
+    "ok": true,
+    "words": 45,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 4
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "tm1637_auto_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      22191,
+      22316
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [['0x40'], ['0xc0', '0x3f', '0x6', '0x5b', '0x4f', '0x66', '0x6d'], ['0xcf', '0x42', '0xff'], ['0x42', '0xff'], ['0x42', '0xf5'], ['0x88'], ['0x80']], want [['0x40'], ['0xc0', '0x3f', '0x6', '0x5b', '0x4f', '0x66', '0x6d'], ['0x8f'], ['0x42', '0xff'], ['0x42', '0xf5'], ['0x42', '0xe8'], ['0x88'], ['0x80']]",
+      "replies ['0x40', '0xc0', '0x3f', '0x6', '0x5b', '0x4f', '0x66', '0x6d', '0x18f', '0x42', '0xff', '0x42', '0xff', '0x42', '0xf5', '0x88', '0x80'], want ['0x40', '0xc0', '0x3f', '0x6', '0x5b', '0x4f', '0x66', '0x6d', '0x8f', '0x42', '0xff', '0x42', '0xf5', '0x42', '0xe8', '0x88', '0x80']",
+      "TM1637: t=22441: a CLK period of 20000 ns in a byte, asked for 10000 (never faster, 10% slower at most)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=1410: a CLK period of 20000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=1910: a CLK period of 20000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=2410: a CLK period of 20000 ns in a byte, asked for 10000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=352: a CLK period of 5000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=477: a CLK period of 5000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=602: a CLK period of 5000 ns in a byte, asked for 10000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "tm1637_fixed_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      3436,
+      3456
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [['0x44'], ['0xc3', '0x7'], ['0xc0', '0x6f'], ['0xc5', '0x6'], ['0xe1', '0xbf', '0xc6', '0xff'], ['0x8a'], ['0x42', '0xef']], want [['0x44'], ['0xc3', '0x7'], ['0xc0', '0x6f'], ['0xc5', '0x6'], ['0xc2', '0x7f'], ['0xc6', '0xff'], ['0x8a'], ['0x42', '0xef']]",
+      "display [111, 255, None, 7, None, 6], want [111, None, 127, 7, None, 6]",
+      "replies ['0x44', '0xc3', '0x7', '0xc0', '0x6f', '0xc5', '0x6', '0x1c2', '0x17e', '0xc6', '0xff', '0x8a', '0x42', '0xef'], want ['0x44', '0xc3', '0x7', '0xc0', '0x6f', '0xc5', '0x6', '0xc2', '0x7f', '0xc6', '0xff', '0x8a', '0x42', '0xef']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=360: a CLK period of 20000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=440: a CLK period of 20000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=520: a CLK period of 20000 ns in a byte, asked for 10000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=90: a CLK period of 5000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=110: a CLK period of 5000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=130: a CLK period of 5000 ns in a byte, asked for 10000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "tm1637_fast_slow_chip_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      17991,
+      18092
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [['0x40'], ['0xc0', '0x3f', '0x6', '0x5b', '0x4f', '0x66', '0x6d'], ['0xcf', '0x42', '0xff'], ['0x42', '0xff'], ['0x42', '0xf5'], ['0x88'], ['0x80']], want [['0x40'], ['0xc0', '0x3f', '0x6', '0x5b', '0x4f', '0x66', '0x6d'], ['0x8f'], ['0x42', '0xff'], ['0x42', '0xf5'], ['0x42', '0xe8'], ['0x88'], ['0x80']]",
+      "replies ['0x40', '0xc0', '0x3f', '0x6', '0x5b', '0x4f', '0x66', '0x6d', '0x18f', '0x42', '0xff', '0x42', '0xff', '0x42', '0xf5', '0x88', '0x80'], want ['0x40', '0xc0', '0x3f', '0x6', '0x5b', '0x4f', '0x66', '0x6d', '0x8f', '0x42', '0xff', '0x42', '0xf5', '0x42', '0xe8', '0x88', '0x80']",
+      "TM1637: t=18193: a CLK period of 8080 ns in a byte, asked for 4016 (never faster, 10% slower at most)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=1170: a CLK period of 8080 ns in a byte, asked for 4016 (never faster, 10% slower at most)",
+       "TM1637: t=1574: a CLK period of 8080 ns in a byte, asked for 4016 (never faster, 10% slower at most)",
+       "TM1637: t=1978: a CLK period of 8080 ns in a byte, asked for 4016 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=292: a CLK period of 2020 ns in a byte, asked for 4016 (never faster, 10% slower at most)",
+       "TM1637: t=393: a CLK period of 2020 ns in a byte, asked for 4016 (never faster, 10% slower at most)",
+       "TM1637: t=494: a CLK period of 2020 ns in a byte, asked for 4016 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "tm1637_fast_quick_chip_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      9591,
+      9692
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [['0x40'], ['0xc4', '0x5b', '0x4f', '0xc0', '0xc0', '0x8d'], ['0x42', '0xf0']], want [['0x40'], ['0xc4', '0x5b', '0x4f', '0x80', '0x80'], ['0x8d'], ['0x42', '0xf0']]",
+      "display control None, want 13",
+      "replies ['0x40', '0xc4', '0x5b', '0x4f', '0x180', '0x180', '0x8d', '0x42', '0xf0'], want ['0x40', '0xc4', '0x5b', '0x4f', '0x80', '0x80', '0x8d', '0x42', '0xf0']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=1170: a CLK period of 8080 ns in a byte, asked for 4016 (never faster, 10% slower at most)",
+       "TM1637: t=1574: a CLK period of 8080 ns in a byte, asked for 4016 (never faster, 10% slower at most)",
+       "TM1637: t=1978: a CLK period of 8080 ns in a byte, asked for 4016 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=292: a CLK period of 2020 ns in a byte, asked for 4016 (never faster, 10% slower at most)",
+       "TM1637: t=393: a CLK period of 2020 ns in a byte, asked for 4016 (never faster, 10% slower at most)",
+       "TM1637: t=494: a CLK period of 2020 ns in a byte, asked for 4016 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "tm1637_no_ack_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      9419,
+      9544
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [['0x40'], ['0xc0', '0x6', '0xbb'], ['0x89'], ['0x42', '0xf7']], want [['0x40'], ['0xc0', '0x6', '0x5b'], ['0x89'], ['0x42', '0xf7']]",
+      "display [6, 187, None, None, None, None], want [6, 91, None, None, None, None]",
+      "TM1637: t=9669: a CLK period of 20000 ns in a byte, asked for 10000 (never faster, 10% slower at most)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=1410: a CLK period of 20000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=1910: a CLK period of 20000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=2410: a CLK period of 20000 ns in a byte, asked for 10000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=352: a CLK period of 5000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=477: a CLK period of 5000 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+       "TM1637: t=602: a CLK period of 5000 ns in a byte, asked for 10000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "tm1637_106khz_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      2089,
+      2108
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [['0x40'], ['0xc4', '0x5b', '0x4f', '0xc0', '0xc0', '0x8d'], ['0x42', '0xf0']], want [['0x40'], ['0xc4', '0x5b', '0x4f', '0x80', '0x80'], ['0x8d'], ['0x42', '0xf0']]",
+      "display control None, want 13",
+      "replies ['0x40', '0xc4', '0x5b', '0x4f', '0x180', '0x180', '0x8d', '0x42', '0xf0'], want ['0x40', '0xc4', '0x5b', '0x4f', '0x80', '0x80', '0x8d', '0x42', '0xf0']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=350: a CLK period of 19000 ns in a byte, asked for 9434 (never faster, 10% slower at most)",
+       "TM1637: t=426: a CLK period of 19000 ns in a byte, asked for 9434 (never faster, 10% slower at most)",
+       "TM1637: t=502: a CLK period of 19000 ns in a byte, asked for 9434 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=87: a CLK period of 4750 ns in a byte, asked for 9434 (never faster, 10% slower at most)",
+       "TM1637: t=106: a CLK period of 4750 ns in a byte, asked for 9434 (never faster, 10% slower at most)",
+       "TM1637: t=125: a CLK period of 4750 ns in a byte, asked for 9434 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "tm1637_ctx3_33mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 6,
+     "ticks": [
+      6383,
+      6467
+     ],
+     "caught": true,
+     "errors": [
+      "transfers [['0x40'], ['0xc0', '0x6', '0xbb', '0x89'], ['0x42', '0xf7']], want [['0x40'], ['0xc0', '0x6', '0x5b'], ['0x89'], ['0x42', '0xf7']]",
+      "display [6, 187, 137, None, None, None], want [6, 91, None, None, None, None]",
+      "display control None, want 9"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=1006: a CLK period of 10080 ns in a byte, asked for 5000 (never faster, 10% slower at most)",
+       "TM1637: t=1342: a CLK period of 10080 ns in a byte, asked for 5000 (never faster, 10% slower at most)",
+       "TM1637: t=1678: a CLK period of 10080 ns in a byte, asked for 5000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "TM1637: t=251: a CLK period of 2520 ns in a byte, asked for 5000 (never faster, 10% slower at most)",
+       "TM1637: t=335: a CLK period of 2520 ns in a byte, asked for 5000 (never faster, 10% slower at most)",
+       "TM1637: t=419: a CLK period of 2520 ns in a byte, asked for 5000 (never faster, 10% slower at most)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 1,
+  "failed": 0,
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/tm1637-mutants.json",
+  "tail": [
+   "- CHECKED, protocol broken tm1637.asm:54 branch: tm1637_auto_25mhz: transfers [['0xff'], ['0xff', '0xff', '0xff', '0xff', '0xff', '0xff', '0xff'], ['0xff'], ['0xff', '0x0'], ['0xff', '0x0'; tm1637_no_ack_25mhz: transfers [['0xff'], ['0xff', '0xff', '0xff'], ['0xff'], ['0xff', '0x0']], want [['0x40'], ['0xc0', '0x6', '0x5b'], ['0x",
+   "- CHECKED, protocol broken tm1637.asm:67 branch: tm1637_auto_25mhz: transfers [['0x3f'], ['0x6'], ['0x5b'], ['0x4f'], ['0x66'], ['0x6d'], ['0xff'], ['0xff'], ['0xff']], want [['0x40'], ['0; tm1637_no_ack_25mhz: transfers [['0x6'], ['0x5b'], ['0xff']], want [['0x40'], ['0xc0', '0x6', '0x5b'], ['0x89'], ['0x42', '0xf7']]",
+   "- CHECKED, protocol broken tm1637.asm:84 branch: tm1637_auto_25mhz: transfers [['0x40'], ['0xc0'], ['0x8f'], ['0x42'], ['0x42'], ['0x42', '0xe8'], ['0x88']], want [['0x40'], ['0xc0', '0x3f; tm1637_no_ack_25mhz: transfers [['0x40'], ['0xc0'], ['0x89'], ['0x42']], want [['0x40'], ['0xc0', '0x6', '0x5b'], ['0x89'], ['0x42', '0xf7']]"
+  ]
+ },
+ "ok": true
+}

@@ -1,0 +1,485 @@
+{
+ "name": "iso7816_reader",
+ "program": "iso7816_reader.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "CP": 20
+    },
+    "ok": true,
+    "words": 184,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": 32
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "CP": 24,
+     "RST_CLKS": 400
+    },
+    "ok": true,
+    "words": 184,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": 32
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333,
+     "CP": 30
+    },
+    "ok": true,
+    "words": 184,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": 32
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 40000,
+     "CP": 20
+    },
+    "ok": true,
+    "words": 184,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": 32
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "CP": 20,
+     "CTX": 2,
+     "CTX_CLK": 3,
+     "PIN_IO": 5,
+     "PIN_CLK": 6,
+     "PIN_RST": 7
+    },
+    "ok": true,
+    "words": 184,
+    "contexts": [
+     2,
+     3
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 2,
+      "status": "CHECKED",
+      "min_lead": 12
+     },
+     {
+      "ctx": 3,
+      "status": "CHECKED",
+      "min_lead": 30
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "CP": 50
+    },
+    "ok": true,
+    "words": 184,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 12
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": 32
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": false,
+  "cases": [
+   {
+    "case": "iso7816_basic",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      2575381,
+      2575391
+     ],
+     "caught": true,
+     "errors": [
+      "7816: t=2575401: a CLK period of 1600 ns (1 to 5 MHz)",
+      "7816: t=2575401: CLK high 25% of its period (40 to 60%)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "7816: t=122: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=162: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=202: a CLK period of 1600 ns (1 to 5 MHz)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "iso7816_inverse",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      1950421,
+      1950431
+     ],
+     "caught": true,
+     "errors": [
+      "7816: t=1950441: a CLK period of 1600 ns (1 to 5 MHz)",
+      "7816: t=1950441: CLK high 25% of its period (40 to 60%)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "7816: t=122: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=162: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=202: a CLK period of 1600 ns (1 to 5 MHz)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "iso7816_card_parity",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      1065061,
+      1065071
+     ],
+     "caught": true,
+     "errors": [
+      "7816: t=1065081: a CLK period of 1600 ns (1 to 5 MHz)",
+      "7816: t=1065081: CLK high 25% of its period (40 to 60%)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "7816: t=122: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=162: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=202: a CLK period of 1600 ns (1 to 5 MHz)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "iso7816_card_refuses",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      1585861,
+      1585871
+     ],
+     "caught": true,
+     "errors": [
+      "7816: t=1585881: a CLK period of 1600 ns (1 to 5 MHz)",
+      "7816: t=1585881: CLK high 25% of its period (40 to 60%)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "7816: t=122: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=162: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=202: a CLK period of 1600 ns (1 to 5 MHz)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "iso7816_give_up",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      1549781,
+      1549791
+     ],
+     "caught": true,
+     "errors": [
+      "7816: t=1549801: a CLK period of 1600 ns (1 to 5 MHz)",
+      "7816: t=1549801: CLK high 25% of its period (40 to 60%)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "7816: t=122: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=162: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=202: a CLK period of 1600 ns (1 to 5 MHz)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "iso7816_procedure",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      2627461,
+      2627471
+     ],
+     "caught": true,
+     "errors": [
+      "7816: t=2627481: a CLK period of 1600 ns (1 to 5 MHz)",
+      "7816: t=2627481: CLK high 25% of its period (40 to 60%)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "7816: t=122: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=162: a CLK period of 1600 ns (1 to 5 MHz)",
+       "7816: t=202: a CLK period of 1600 ns (1 to 5 MHz)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "iso7816_50mhz_ctx2",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 6,
+     "ticks": [
+      1246741,
+      1246751
+     ],
+     "caught": true,
+     "errors": [
+      "7816: t=1246761: CLK high 25% of its period (40 to 60%)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     }
+    },
+    "controls_ok": false
+   },
+   {
+    "case": "iso7816_33mhz_cp30",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 1,
+     "ticks": [
+      1276106,
+      1276121
+     ],
+     "caught": true,
+     "errors": [
+      "7816: t=1276151: a CLK period of 1800 ns (1 to 5 MHz)",
+      "7816: t=1276151: CLK high 75% of its period (40 to 60%)"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "7816: t=142: a CLK period of 1800 ns (1 to 5 MHz)",
+       "7816: t=202: a CLK period of 1800 ns (1 to 5 MHz)",
+       "7816: t=262: a CLK period of 1800 ns (1 to 5 MHz)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": false,
+      "errors": [],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 8,
+  "failed": 0,
+  "cases": {
+   "iso7816_basic": "pass",
+   "iso7816_inverse": "pass",
+   "iso7816_card_parity": "pass",
+   "iso7816_card_refuses": "pass",
+   "iso7816_give_up": "pass",
+   "iso7816_procedure": "pass",
+   "iso7816_50mhz_ctx2": "pass",
+   "iso7816_33mhz_cp30": "pass"
+  },
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/iso7816_reader-mutants.json",
+  "tail": [
+   "- CHECKED, protocol broken iso7816_reader.asm:193 branch: iso7816_basic: responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]; iso7816_inverse: responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]; iso7816_card_parity: responses [], want [('a0a1a2a3', '9000')]; iso7816_card_refuses: responses [], want [('', '9000'), ('a15aa5', '9000')]; iso7816_give_up: answers to reset ['3b00'], want ['3b00', '3b00']; iso7816_procedure: responses [], want [('', '9000'), ('bebf', '9000')]",
+   "- CHECKED, protocol broken iso7816_reader.asm:212 branch: iso7816_basic: answers to reset ['3b9795801f428031a073be211537', '3b9795801f428031a073be211537', '3b9795801f428031a073be211537'], want ; iso7816_inverse: answers to reset ['3f00', '3f00', '3f00', '3f00'], want ['3f00']; iso7816_card_parity: answers to reset ['3b00', '3b00'], want ['3b00']; iso7816_card_refuses: answers to reset ['3b00', '3b00', '3b00'], want ['3b00']; iso7816_give_up: answers to reset ['3b00', '3b00', '3b00'], want ['3b00', '3b00']; iso7816_procedure: answers to reset ['3b00', '3b00', '3b00'], want ['3b00']",
+   "- CHECKED, protocol broken iso7816_reader.asm:243 branch: iso7816_card_refuses: answers to reset ['3b00', '3b00'], want ['3b00']; iso7816_give_up: answers to reset ['3b00', '3b00', '3b00'], want ['3b00', '3b00']"
+  ]
+ },
+ "ok": false
+}

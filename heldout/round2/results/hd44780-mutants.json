@@ -1,0 +1,182 @@
+[
+ {
+  "fw": "hd44780.asm",
+  "op": "waitt",
+  "line": 115,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hd44780_hello_25mhz",
+    [
+     "HD44780: t=131: initialization transfer 2 1.9 us after the last (4100 us)",
+     "HD44780: t=179: initialization transfer 3 1.9 us after the last (100 us)",
+     "HD44780: t=231: function set 0010 while busy (34.9 us left)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "hd44780.asm",
+  "op": "waitt",
+  "line": 128,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hd44780_hello_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "hd44780.asm",
+  "op": "waitt",
+  "line": 136,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hd44780_hello_25mhz",
+    [
+     "transfers [(0, 0, '0x20')], want [(0, 0, '0x20'), (0, 0, '0x28'), (0, 0, '0x8'), (0, 0, '0x1'), (0, 0, '0x6'), (0, 0, '0",
+     "DDRAM differs at ['0x0', '0x1', '0x2', '0x3', '0x4', '0x5', '0x6', '0x7']",
+     "replies [], want ['0x48', '0x45', '0x4c', '0x4c', '0x4f', '0x5', '0x52', '0x4c', '0x44']",
+     "HD44780: a 4-bit transfer left at its first half"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "hd44780.asm",
+  "op": "addt",
+  "line": 71,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hd44780_hello_25mhz",
+    [
+     "HD44780: t=112767: initialization transfer 3 3.2 us after the last (100 us)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "hd44780.asm",
+  "op": "short",
+  "line": 69,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hd44780_hello_25mhz",
+    [
+     "HD44780: t=28311: initialization transfer 2 1128.2 us after the last (4100 us)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "hd44780.asm",
+  "op": "short",
+  "line": 71,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hd44780_hello_25mhz",
+    [
+     "HD44780: t=113703: initialization transfer 3 40.6 us after the last (100 us)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "hd44780.asm",
+  "op": "short",
+  "line": 133,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hd44780_hello_25mhz",
+    [
+     "HD44780: t=119141: RS or R/W set 40 ns before E rose (tAS 60)",
+     "HD44780: t=120669: RS or R/W set 40 ns before E rose (tAS 60)",
+     "HD44780: t=122197: RS or R/W set 40 ns before E rose (tAS 60)",
+     "HD44780: t=123725: RS or R/W set 40 ns before E rose (tAS 60)",
+     "HD44780: t=162253: RS or R/W set 40 ns before E rose (tAS 60)",
+     "HD44780: t=163781: RS or R/W set 40 ns before E rose (tAS 60)",
+     "HD44780: t=165309: RS or R/W set 40 ns before E rose (tAS 60)",
+     "HD44780: t=166837: RS or R/W set 40 ns before E rose (tAS 60)",
+     "HD44780: t=168365: RS or R/W set 40 ns before E rose (tAS 60)",
+     "HD44780: t=169893: RS or R/W set 40 ns before E rose (tAS 60)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "hd44780.asm",
+  "op": "branch",
+  "line": 84,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hd44780_hello_25mhz",
+    [
+     "transfers [(0, 0, '0x20'), (0, 0, '0x28'), (0, 0, '0x8'), (0, 0, '0x1'), (0, 0, '0x6'), (0, 0, '0xc'), (1, 0, '0x48'), (",
+     "DDRAM differs at ['0x0', '0x1', '0x2', '0x3', '0x4', '0x40', '0x41', '0x42']",
+     "replies ['0x4f', '0x4f', '0x4f', '0x4f', '0x4f', '0x80', '0x20', '0x20', '0x20'], want ['0x48', '0x45', '0x4c', '0x4c', ",
+     "HD44780: t=119627: instruction 28H while busy (15.7 us left)",
+     "HD44780: t=120159: instruction 08H while busy (15.7 us left)",
+     "HD44780: t=120691: instruction 01H while busy (15.7 us left)",
+     "HD44780: t=121223: instruction 06H while busy (1498.7 us left)",
+     "HD44780: t=121755: instruction 0CH while busy (15.7 us left)",
+     "HD44780: t=122287: data write while busy (15.7 us left)",
+     "HD44780: t=122819: data write while busy (15.7 us left)",
+     "HD44780: t=123351: data write while busy (15.7 us left)",
+     "HD44780: t=123883: data write while busy (15.7 us left)",
+     "HD44780: t=124415: data write while busy (15.7 us left)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "hd44780.asm",
+  "op": "branch",
+  "line": 88,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hd44780_hello_25mhz",
+    [
+     "transfers [(0, 0, '0x20'), (1, 0, '0x28'), (1, 0, '0x8'), (1, 0, '0x1'), (1, 0, '0x6'), (1, 0, '0xc'), (0, 0, '0x48'), (",
+     "DDRAM differs at ['0x0', '0x1', '0x2', '0x3', '0x4', '0x5', '0x6', '0x7']",
+     "CGRAM [None, None, None, None, 128, None, 194, None, None, None, None, None, None, None, None, 192, None, None, None, No",
+     "replies ['0x5', '0x5', '0x5', '0x5', '0x5', '0x0', '0x7', '0x7', '0x7'], want ['0x48', '0x45', '0x4c', '0x4c', '0x4f', '",
+     "HD44780: t=149439: a data read of address 05H, never written"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "hd44780.asm",
+  "op": "branch",
+  "line": 92,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hd44780_hello_25mhz",
+    [
+     "transfers [(0, 0, '0x20'), (1, 1, '0x0'), (1, 1, '0x0'), (1, 1, '0x0'), (1, 1, '0x0'), (1, 1, '0x0'), (1, 1, '0x0'), (1,",
+     "DDRAM differs at ['0x0', '0x1', '0x2', '0x3', '0x4', '0x5', '0x6', '0x7']",
+     "replies ['0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x5', '0x0', '0x0', '0x0', '0x0', '0x0',",
+     "HD44780: t=123395: a data read of address 00H, never written",
+     "HD44780: t=124771: a data read of address 01H, never written",
+     "HD44780: t=126147: a data read of address 02H, never written",
+     "HD44780: t=127523: a data read of address 03H, never written",
+     "HD44780: t=128899: a data read of address 04H, never written",
+     "HD44780: t=130851: a data read of address 05H, never written",
+     "HD44780: t=132227: a data read of address 06H, never written",
+     "HD44780: t=133603: a data read of address 07H, never written",
+     "HD44780: t=134979: a data read of address 08H, never written",
+     "HD44780: t=136355: a data read of address 09H, never written"
+    ]
+   ]
+  ]
+ }
+]

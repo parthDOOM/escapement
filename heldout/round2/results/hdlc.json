@@ -1,0 +1,476 @@
+{
+ "name": "hdlc",
+ "program": "hdlc.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "BAUD": 64000
+    },
+    "ok": true,
+    "words": 180,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 33
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": null
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "BAUD": 320000,
+     "RX_BAUD": 125000
+    },
+    "ok": true,
+    "words": 180,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 6
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": null
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333,
+     "BAUD": 128000
+    },
+    "ok": true,
+    "words": 180,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 33
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": null
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "BAUD": 125000
+    },
+    "ok": true,
+    "words": 180,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 33
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": null
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "BAUD": 250000,
+     "RX_BAUD": 250000
+    },
+    "ok": true,
+    "words": 180,
+    "contexts": [
+     0,
+     1
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 33
+     },
+     {
+      "ctx": 1,
+      "status": "CHECKED",
+      "min_lead": null
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000,
+     "BAUD": 320000,
+     "CTX_TX": 2,
+     "CTX_RX": 3,
+     "PIN_TXC": 4,
+     "PIN_TXD": 5,
+     "PIN_RXC": 6,
+     "PIN_RXD": 7,
+     "RX_BAUD": 125000
+    },
+    "ok": true,
+    "words": 180,
+    "contexts": [
+     2,
+     3
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 2,
+      "status": "CHECKED",
+      "min_lead": 6
+     },
+     {
+      "ctx": 3,
+      "status": "CHECKED",
+      "min_lead": null
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "hdlc_tx",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      123521,
+      123717
+     ],
+     "caught": true,
+     "errors": [
+      "frames on the line ['ff03c0217e7d00', '1ff83e7cfe'], want ['ff03c0217e7d00', '1ff83e7cfe', '404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f']",
+      "HDLC: t=123913: a clock period of 784 ticks, the rate asks for 390.6",
+      "HDLC: t=123913: the clock high 196 ticks, low 588"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=1650: a clock period of 784 ticks, the rate asks for 390.6",
+       "HDLC: t=2434: a clock period of 784 ticks, the rate asks for 390.6",
+       "HDLC: t=3218: a clock period of 784 ticks, the rate asks for 390.6"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=412: a clock period of 196 ticks, the rate asks for 390.6",
+       "HDLC: t=608: a clock period of 196 ticks, the rate asks for 390.6",
+       "HDLC: t=804: a clock period of 196 ticks, the rate asks for 390.6"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "hdlc_tx_late_host",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      79813,
+      80009
+     ],
+     "caught": true,
+     "errors": [
+      "frames on the line [], want ['1ff83e7cfe']",
+      "HDLC: t=79814: the data changed while the clock was high (or in its edge)",
+      "HDLC: t=80401: a clock period of 784 ticks, the rate asks for 390.6"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=1650: a clock period of 784 ticks, the rate asks for 390.6",
+       "HDLC: t=2434: a clock period of 784 ticks, the rate asks for 390.6",
+       "HDLC: t=3218: a clock period of 784 ticks, the rate asks for 390.6"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=412: a clock period of 196 ticks, the rate asks for 390.6",
+       "HDLC: t=608: a clock period of 196 ticks, the rate asks for 390.6",
+       "HDLC: t=804: a clock period of 196 ticks, the rate asks for 390.6"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "hdlc_rx",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 2,
+     "ticks": [
+      97305,
+      97500
+     ],
+     "caught": true,
+     "errors": [
+      "frames to the host [(1, b'\\xff\\x03\\xc0!~}\\x00H\\x06'), (1, b'\\x1f\\xf8>|\\xfe\\x18R'), (4, None)], want [(1, b'\\xff\\x03\\xc0!~}\\x00H\\x06'), (1, b'\\x1f\\xf8>|\\xfe\\x18R'), (1, b'@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_D-')]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=3210: a clock period of 1564 ticks, the rate asks for 781.2",
+       "HDLC: t=4774: a clock period of 1564 ticks, the rate asks for 781.2",
+       "HDLC: t=6338: a clock period of 1564 ticks, the rate asks for 781.2"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=607: the data changed while the clock was high (or in its edge)",
+       "HDLC: t=802: a clock period of 391 ticks, the rate asks for 781.2",
+       "HDLC: t=1193: a clock period of 391 ticks, the rate asks for 781.2"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "hdlc_rx_errors",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 2,
+     "ticks": [
+      67470,
+      67665
+     ],
+     "caught": true,
+     "errors": [
+      "frames to the host [(2, b'\\x1f\\xf8>|\\xfe\\x19R'), (4, None), (4, None), (3, None), (1, b'\\x1f\\xf8>|\\xfe\\x18R')], want [(2, b'\\x1f\\xf8>|\\xfe\\x19R'), (4, None), (5, None), (3, None), (1, b'\\x1f\\xf8>|\\xfe\\x18R')]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=3210: a clock period of 1564 ticks, the rate asks for 781.2",
+       "HDLC: t=4774: a clock period of 1564 ticks, the rate asks for 781.2",
+       "HDLC: t=6338: a clock period of 1564 ticks, the rate asks for 781.2"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=607: the data changed while the clock was high (or in its edge)",
+       "HDLC: t=802: a clock period of 391 ticks, the rate asks for 781.2",
+       "HDLC: t=1193: a clock period of 391 ticks, the rate asks for 781.2"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "hdlc_rx_50mhz_fastest",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 2,
+     "ticks": [
+      34600,
+      34700
+     ],
+     "caught": true,
+     "errors": [
+      "frames to the host [(2, b'\\x1f\\xf8>|\\xfe\\x19R'), (4, None), (4, None), (3, None), (1, b'\\x1f\\xf8>|\\xfe\\x18R')], want [(2, b'\\x1f\\xf8>|\\xfe\\x19R'), (4, None), (5, None), (3, None), (1, b'\\x1f\\xf8>|\\xfe\\x18R')]"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "frames to the host [(2, b'\\x1f|\\x0f\\x9fwC\\xe5\\xfb\\x1f|\\x0f\\x9f7\\x18)\\xdf\\x17\\xb9\"'), (3, None), (2, b'\\x1f|\\x0f\\x9f7C\\xe5\\xfb')], want [(2, b'\\x1f\\xf8>|\\xfe\\x19R'), (4, None), (5, None), (3, None), (1, b'\\x1f\\xf8>|\\xfe\\x18R')]",
+       "HDLC: t=1682: a clock period of 800 ticks, the rate asks for 400.0",
+       "HDLC: t=2482: a clock period of 800 ticks, the rate asks for 400.0"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=420: a clock period of 200 ticks, the rate asks for 400.0",
+       "HDLC: t=620: a clock period of 200 ticks, the rate asks for 400.0",
+       "HDLC: t=820: a clock period of 200 ticks, the rate asks for 400.0"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "hdlc_loopback_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      126441,
+      126641
+     ],
+     "caught": true,
+     "errors": [
+      "frames on the line ['ff03c0217e7d00', '1ff83e7cfe']",
+      "frames received [(1, b'\\xff\\x03\\xc0!~}\\x00H\\x06'), (1, b'\\x1f\\xf8>|\\xfe\\x18R'), (4, None)], want [(1, b'\\xff\\x03\\xc0!~}\\x00H\\x06'), (1, b'\\x1f\\xf8>|\\xfe\\x18R'), (1, b'@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_D-')]",
+      "HDLC: t=126841: a clock period of 800 ticks, the rate asks for 400.0"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=1682: a clock period of 800 ticks, the rate asks for 400.0",
+       "HDLC: t=2482: a clock period of 800 ticks, the rate asks for 400.0",
+       "HDLC: t=3282: a clock period of 800 ticks, the rate asks for 400.0"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=420: a clock period of 200 ticks, the rate asks for 400.0",
+       "HDLC: t=620: a clock period of 200 ticks, the rate asks for 400.0",
+       "HDLC: t=820: a clock period of 200 ticks, the rate asks for 400.0"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "hdlc_tx_fastest_ctx2",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 4,
+     "ticks": [
+      25921,
+      25961
+     ],
+     "caught": true,
+     "errors": [
+      "frames on the line ['ff03c0217e7d00', '1ff83e7cfe'], want ['ff03c0217e7d00', '1ff83e7cfe', '404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f']",
+      "HDLC: t=25922: the data changed while the clock was high (or in its edge)",
+      "HDLC: t=26041: a clock period of 160 ticks, the rate asks for 78.1"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=402: a clock period of 160 ticks, the rate asks for 78.1",
+       "HDLC: t=562: a clock period of 160 ticks, the rate asks for 78.1",
+       "HDLC: t=722: a clock period of 160 ticks, the rate asks for 78.1"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "HDLC: t=100: a clock period of 40 ticks, the rate asks for 78.1",
+       "HDLC: t=140: a clock period of 40 ticks, the rate asks for 78.1",
+       "HDLC: t=180: a clock period of 40 ticks, the rate asks for 78.1"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 1,
+  "failed": 0,
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/hdlc-mutants.json",
+  "tail": [
+   "",
+   "Certified mutants with a bench: 8; the protocol still works in 8, the bench's bus models see it fail in 0.",
+   "Not proven either way: 0; of these, 0 fault on their bench built with its own parameters (its clock), another program than the one judged."
+  ]
+ },
+ "ok": true
+}

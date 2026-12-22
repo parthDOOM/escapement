@@ -1,0 +1,247 @@
+[
+ {
+  "fw": "profibus_master.asm",
+  "op": "waitt",
+  "line": 179,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "pb_startup_25mhz",
+    []
+   ],
+   [
+    "pb_retries_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "profibus_master.asm",
+  "op": "waitt",
+  "line": 194,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 116: ORDER tmr - tail in [-30, 3] {\"bench\": \"pb_startup_25mhz\", \"ctx\": 0, \"tick\": 6123, \"pc\": 116, \"subcode\": 4, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "profibus_master.asm",
+  "op": "addt",
+  "line": 184,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 91: PAST lead in [-19, -16] {\"bench\": \"pb_startup_25mhz\", \"ctx\": 0, \"tick\": 2935, \"pc\": 91, \"subcode\": 3, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "profibus_master.asm",
+  "op": "addt",
+  "line": 192,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "pb_startup_25mhz",
+    [
+     "PROFIBUS: t=6218: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=21740: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=49050: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=62620: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=74488: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=95848: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=118802: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=141856: the driver off 10.18 bits after the last stop bit (0 to 1)"
+    ]
+   ],
+   [
+    "pb_retries_25mhz",
+    [
+     "PROFIBUS: t=9900: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=27744: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=47568: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=65412: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=81066: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=96162: the driver off 10.18 bits after the last stop bit (0 to 1)",
+     "PROFIBUS: t=116144: the driver off 10.18 bits after the last stop bit (0 to 1)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "profibus_master.asm",
+  "op": "addt",
+  "line": 213,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 117: PAST lead in [-4, -4] {\"bench\": \"pb_startup_25mhz\", \"ctx\": 0, \"tick\": 7791, \"pc\": 117, \"subcode\": 3, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "profibus_master.asm",
+  "op": "addt",
+  "line": 215,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "pb_startup_25mhz",
+    []
+   ],
+   [
+    "pb_retries_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "profibus_master.asm",
+  "op": "short",
+  "line": 175,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "pb_startup_25mhz",
+    []
+   ],
+   [
+    "pb_retries_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "profibus_master.asm",
+  "op": "short",
+  "line": 186,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "pb_startup_25mhz",
+    [
+     "0 requests on the line, want 8: [] ...",
+     "reports ['0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x1400'], want ['0x1003', '0x2050000', '",
+     "PROFIBUS: t=3174: an edge 4.30 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=3346: an edge 7.74 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=3432: an edge 9.46 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=3475: an edge 10.32 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=3604: an edge 1.72 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=3905: an edge 7.74 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=3991: an edge 9.46 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=4034: an edge 10.32 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=3518: a character without start, stop or even parity",
+     "PROFIBUS: t=4292: an edge 4.70 bits into a character (a quarter bit at most off)"
+    ]
+   ],
+   [
+    "pb_retries_25mhz",
+    [
+     "0 requests on the line, want 7: [] ...",
+     "reports ['0x2200', '0x2200', '0x2200', '0x1000', '0x2200'], want ['0x2006', '0x205083c', '0xc35a0000', '0x2200', '0x2200",
+     "PROFIBUS: t=4063: an edge 3.44 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=4106: an edge 4.30 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=4278: an edge 7.74 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=4364: an edge 9.46 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=4407: an edge 10.32 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=4536: an edge 1.72 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=4837: an edge 7.74 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=4880: an edge 8.60 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=4923: an edge 9.46 bits into a character (a quarter bit at most off)",
+     "PROFIBUS: t=4966: an edge 10.32 bits into a character (a quarter bit at most off)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "profibus_master.asm",
+  "op": "short",
+  "line": 215,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "pb_startup_25mhz",
+    []
+   ],
+   [
+    "pb_retries_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "profibus_master.asm",
+  "op": "branch",
+  "line": 191,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "pb_startup_25mhz",
+    [
+     "0 requests on the line, want 8: [] ...",
+     "reports ['0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x1400'], want ['0x1003', '0x2050000', '",
+     "PROFIBUS: t=2959: FCS or ED wrong, or the length: ['0x10']",
+     "PROFIBUS: t=15343: FCS or ED wrong, or the length: ['0x10']",
+     "PROFIBUS: t=29463: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=41847: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=58067: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=70451: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=85171: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=97555: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=111675: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=124059: a telegram ['0x68'] with no known start"
+    ]
+   ],
+   [
+    "pb_retries_25mhz",
+    [
+     "0 requests on the line, want 7: [] ...",
+     "reports ['0x2200', '0x2200', '0x2200', '0x1000', '0x2200'], want ['0x2006', '0x205083c', '0xc35a0000', '0x2200', '0x2200",
+     "PROFIBUS: t=3891: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=16275: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=30395: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=42779: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=56051: FCS or ED wrong, or the length: ['0x10']",
+     "PROFIBUS: t=68435: FCS or ED wrong, or the length: ['0x10']",
+     "PROFIBUS: t=82955: a telegram ['0x68'] with no known start",
+     "PROFIBUS: t=95339: a telegram ['0x68'] with no known start"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "profibus_master.asm",
+  "op": "branch",
+  "line": 302,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "pb_startup_25mhz",
+    [
+     "13 requests on the line, want 8: [[5, 2, 73], [5, 2, 73], [133, 130, 109, 60, 62]] ...",
+     "reports ['0x2200', '0x2200', '0x1100', '0x1100', '0x2200', '0x2200', '0x2200', '0x1400'], want ['0x1003', '0x2050000', '"
+    ]
+   ],
+   [
+    "pb_retries_25mhz",
+    [
+     "8 requests on the line, want 7: [[5, 2, 93, 165, 15], [5, 2, 93, 165, 15], [5, 2, 93, 165, 15]] ...",
+     "reports ['0x2200', '0x2200', '0x2200', '0x1000', '0x2200'], want ['0x2006', '0x205083c', '0xc35a0000', '0x2200', '0x2200"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "profibus_master.asm",
+  "op": "branch",
+  "line": 327,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "pb_startup_25mhz",
+    [
+     "reports ['0x1003', '0x100b', '0x1100', '0x1100', '0x100b', '0x1006', '0x100b', '0x1400'], want ['0x1003', '0x2050000', '"
+    ]
+   ],
+   [
+    "pb_retries_25mhz",
+    [
+     "reports ['0x2006', '0x2200', '0x2200', '0x1000', '0x1006'], want ['0x2006', '0x205083c', '0xc35a0000', '0x2200', '0x2200"
+    ]
+   ]
+  ]
+ }
+]

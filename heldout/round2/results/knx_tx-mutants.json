@@ -1,0 +1,189 @@
+[
+ {
+  "fw": "knx_tx.asm",
+  "op": "waitt",
+  "line": 114,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "knx_ack_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "knx_tx.asm",
+  "op": "addt",
+  "line": 55,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 0: PAST lead in [-3, -3] witness {'seed': 0, 'tick': 3, 'pc': 0, 'subcode': 3, 'strategy': 'random'}"
+ },
+ {
+  "fw": "knx_tx.asm",
+  "op": "addt",
+  "line": 104,
+  "ctx": 0,
+  "result": "NOT_PROVEN",
+  "detail": "ctx 0: NOT_PROVEN at pc 71: ORDER tmr - tail in [-191, -149]"
+ },
+ {
+  "fw": "knx_tx.asm",
+  "op": "addt",
+  "line": 142,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "knx_ack_25mhz",
+    [
+     "attempts [('0A 42', True), ('04 F2', True), ('0A 42', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]",
+     "replies [], want ['0x1cc']",
+     "KNX: t=140739: a pulse 41.4 us off the bit boundary",
+     "KNX: t=141774: a pulse -21.4 us off the bit boundary",
+     "KNX: t=146949: a pulse -22.7 us off the bit boundary",
+     "KNX: t=153159: a pulse 17.4 us off the bit boundary",
+     "KNX: t=155229: a pulse -4.0 us off the bit boundary",
+     "KNX: t=156264: a pulse 37.4 us off the bit boundary",
+     "KNX: t=157299: a pulse -25.4 us off the bit boundary",
+     "KNX: t=159369: a pulse -46.7 us off the bit boundary",
+     "KNX: t=160404: a pulse -5.3 us off the bit boundary",
+     "KNX: t=161439: a pulse 36.1 us off the bit boundary"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "knx_tx.asm",
+  "op": "short",
+  "line": 104,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "knx_ack_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "knx_tx.asm",
+  "op": "short",
+  "line": 138,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "knx_ack_25mhz",
+    [
+     "attempts [('DC', True), ('C4', True), ('70', True), ('D8', True), ('FE', True), ('DC', True), ('C4', True)], want [('BC ",
+     "replies [], want ['0x1cc']",
+     "KNX: t=139704: a pulse of 22.20 us (35)",
+     "KNX: t=141988: a pulse -12.8 us off the bit boundary",
+     "KNX: t=141988: a pulse of 22.20 us (35)",
+     "KNX: t=144272: a pulse -25.6 us off the bit boundary",
+     "KNX: t=144272: a pulse of 22.20 us (35)",
+     "KNX: t=155692: a pulse 14.5 us off the bit boundary",
+     "KNX: t=155692: a pulse of 22.20 us (35)",
+     "KNX: t=169396: a pulse 41.8 us off the bit boundary",
+     "KNX: t=169396: a character 11 bit times after the last (13)",
+     "KNX: t=169396: a pulse of 22.20 us (35)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "knx_tx.asm",
+  "op": "short",
+  "line": 142,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "knx_ack_25mhz",
+    [
+     "attempts [('36', True), ('30', True), ('36', True), ('30', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]",
+     "replies [], want ['0x1cc']",
+     "KNX: t=141132: a pulse -47.0 us off the bit boundary",
+     "KNX: t=142560: a pulse 10.1 us off the bit boundary",
+     "KNX: t=149700: a pulse -16.8 us off the bit boundary",
+     "KNX: t=158268: a pulse 13.4 us off the bit boundary",
+     "KNX: t=161124: a pulse 23.5 us off the bit boundary",
+     "KNX: t=162552: a pulse -23.6 us off the bit boundary",
+     "KNX: t=163980: a pulse 33.5 us off the bit boundary",
+     "KNX: t=166836: a pulse 43.6 us off the bit boundary",
+     "KNX: t=168264: a pulse -3.4 us off the bit boundary",
+     "KNX: t=168264: a character 11 bit times after the last (13)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "knx_tx.asm",
+  "op": "short",
+  "line": 159,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "knx_ack_25mhz",
+    [
+     "replies [], want ['0x1cc']"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "knx_tx.asm",
+  "op": "short",
+  "line": 168,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "knx_ack_25mhz",
+    [
+     "replies [], want ['0x1cc']"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "knx_tx.asm",
+  "op": "branch",
+  "line": 106,
+  "ctx": 0,
+  "result": "NOT_PROVEN",
+  "detail": "ctx 0: NOT_PROVEN at pc 72: ORDER tmr - tail in [-199, 59]"
+ },
+ {
+  "fw": "knx_tx.asm",
+  "op": "branch",
+  "line": 151,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "knx_ack_25mhz",
+    [
+     "attempts [('FF', True), ('FF', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]",
+     "replies [], want ['0x1cc']",
+     "KNX: t=139704: a character with odd parity or no stop bit",
+     "KNX: t=139704: control field FFh, not 1 0 R 1 P P 0 0",
+     "KNX: t=139704: 1 characters, not the length field's L + 8",
+     "KNX: t=369948: a character with odd parity or no stop bit",
+     "KNX: t=369948: control field FFh, not 1 0 R 1 P P 0 0",
+     "KNX: t=369948: 1 characters, not the length field's L + 8"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "knx_tx.asm",
+  "op": "branch",
+  "line": 158,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "knx_ack_25mhz",
+    [
+     "attempts [('BC', True)], want [('BC 11 01 0A 03 E1 00 81 3A', True)]",
+     "KNX: t=139704: 1 characters, not the length field's L + 8"
+    ]
+   ]
+  ]
+ }
+]

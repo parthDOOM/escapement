@@ -1,0 +1,184 @@
+[
+ {
+  "fw": "iolink_device.asm",
+  "op": "waitt",
+  "line": 353,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 234: ORDER tmr - tail in [-2914, -2887] {\"bench\": \"iol_startup_25mhz\", \"ctx\": 0, \"tick\": 69543, \"pc\": 234, \"subcode\": 4, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "waitt",
+  "line": 369,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 57: ORDER tmr - tail in [-250, 304] {\"bench\": \"iol_startup_25mhz\", \"ctx\": 0, \"tick\": 85319, \"pc\": 57, \"subcode\": 3, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "addt",
+  "line": 110,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iol_startup_25mhz",
+    [
+     "24 answers differ, first: message 1 got None want [23, 27]",
+     "told [], want ['0x195', '0x29a', '0x399']"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "addt",
+  "line": 348,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 224: PAST lead in [-963, -936] {\"bench\": \"iol_startup_25mhz\", \"ctx\": 0, \"tick\": 69503, \"pc\": 224, \"subcode\": 3, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "addt",
+  "line": 350,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iol_startup_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "addt",
+  "line": 415,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iol_startup_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "short",
+  "line": 95,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iol_startup_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "short",
+  "line": 102,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iol_startup_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "short",
+  "line": 164,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iol_startup_25mhz",
+    [
+     "24 answers differ, first: message 1 got None want [23, 27]",
+     "told [], want ['0x195', '0x29a', '0x399']"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "short",
+  "line": 170,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iol_startup_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "short",
+  "line": 348,
+  "ctx": 0,
+  "faults_at": "iol_com3_50mhz",
+  "result": "NOT_PROVEN",
+  "detail": "ctx 0: NOT_PROVEN at pc 225: PAST lead in [-114, 37]"
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "short",
+  "line": 350,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iol_startup_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "short",
+  "line": 362,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iol_startup_25mhz",
+    [
+     "24 answers differ, first: message 1 got [245] want [23, 27]",
+     "IO-Link: t=73068: an edge 0.25 bit times into a frame (the eye: n - 0.22 to n + 0.35)",
+     "IO-Link: t=73883: an edge 1.50 bit times into a frame (the eye: n - 0.22 to n + 0.35)",
+     "IO-Link: t=74535: an edge 2.50 bit times into a frame (the eye: n - 0.22 to n + 0.35)",
+     "IO-Link: t=75234: an edge 3.58 bit times into a frame (the eye: n - 0.22 to n + 0.35)",
+     "IO-Link: t=72905: a frame without start, stop or even parity: [1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1]",
+     "IO-Link: t=124015: an edge 2.50 bit times into a frame (the eye: n - 0.22 to n + 0.35)",
+     "IO-Link: t=124714: an edge 3.58 bit times into a frame (the eye: n - 0.22 to n + 0.35)",
+     "IO-Link: t=125366: an edge 4.58 bit times into a frame (the eye: n - 0.22 to n + 0.35)",
+     "IO-Link: t=172028: an edge 0.25 bit times into a frame (the eye: n - 0.22 to n + 0.35)",
+     "IO-Link: t=172843: an edge 1.50 bit times into a frame (the eye: n - 0.22 to n + 0.35)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "branch",
+  "line": 172,
+  "ctx": 0,
+  "result": "NOT_PROVEN",
+  "detail": "ctx 0: NOT_PROVEN at pc 225: PAST lead in [-1044746, 4303]"
+ },
+ {
+  "fw": "iolink_device.asm",
+  "op": "branch",
+  "line": 222,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iol_startup_25mhz",
+    [
+     "24 answers differ, first: message 1 got None want [23, 27]",
+     "told [], want ['0x195', '0x29a', '0x399']"
+    ]
+   ]
+  ]
+ }
+]

@@ -1,0 +1,193 @@
+[
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "waitt",
+  "line": 365,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    [
+     "exchanges [('0!', None)], want [('0!', '0\\r\\n')]"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "waitt",
+  "line": 391,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 253: PAST lead in [-20716, -20710] {\"bench\": \"sdi12_defaults_25mhz\", \"ctx\": 0, \"tick\": 1275183, \"pc\": 253, \"subcode\": 3, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "waitt",
+  "line": 402,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 53: ORDER tmr - tail in [-10409, 10403] {\"bench\": \"sdi12_defaults_25mhz\", \"ctx\": 0, \"tick\": 1712739, \"pc\": 53, \"subcode\": 3, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "waitt",
+  "line": 410,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "addt",
+  "line": 115,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "addt",
+  "line": 169,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 55: ORDER tmr - tail in [0, 0] {\"bench\": \"sdi12_defaults_25mhz\", \"ctx\": 0, \"tick\": 508287, \"pc\": 55, \"subcode\": 4, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "short",
+  "line": 115,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "short",
+  "line": 121,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "short",
+  "line": 149,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "short",
+  "line": 223,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "short",
+  "line": 228,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "branch",
+  "line": 201,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "branch",
+  "line": 208,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    [
+     "exchanges [('0!', None)], want [('0!', '0\\r\\n')]",
+     "contention at t=716583 pins 0x01",
+     "contention at t=716584 pins 0x01",
+     "contention at t=716585 pins 0x01",
+     "contention at t=716586 pins 0x01",
+     "contention at t=716587 pins 0x01"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "branch",
+  "line": 283,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "branch",
+  "line": 370,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    [
+     "exchanges [('0!', None)], want [('0!', '0\\r\\n')]"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "sdi12_sensor.asm",
+  "op": "branch",
+  "line": 429,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "sdi12_defaults_25mhz",
+    []
+   ]
+  ]
+ }
+]

@@ -1,0 +1,7 @@
+{"program": "knx_tx.asm", "builds": [
+  {"CLK_KHZ": 4000},
+  {"CLK_KHZ": 25000},
+  {"CLK_KHZ": 33333, "CTX": 3, "PIN_TX": 6, "PIN_RX": 7},
+  {"CLK_KHZ": 50000},
+  {"CLK_KHZ": 50000, "TAPE": 227}
+]}

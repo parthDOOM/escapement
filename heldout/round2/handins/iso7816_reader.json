@@ -1,0 +1,8 @@
+{"program": "iso7816_reader.asm", "builds": [
+  {"CLK_KHZ": 25000, "CP": 20},
+  {"CLK_KHZ": 25000, "CP": 24, "RST_CLKS": 400},
+  {"CLK_KHZ": 33333, "CP": 30},
+  {"CLK_KHZ": 40000, "CP": 20},
+  {"CLK_KHZ": 50000, "CP": 20, "CTX": 2, "CTX_CLK": 3, "PIN_IO": 5, "PIN_CLK": 6, "PIN_RST": 7},
+  {"CLK_KHZ": 50000, "CP": 50}
+]}

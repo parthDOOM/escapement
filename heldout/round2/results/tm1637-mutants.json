@@ -1,0 +1,255 @@
+[
+ {
+  "fw": "tm1637.asm",
+  "op": "waitt",
+  "line": 62,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 17: ORDER tmr - tail in [-73, 3] witness {'seed': 0, 'tick': 5047, 'pc': 17, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "tm1637.asm",
+  "op": "addt",
+  "line": 48,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 0: PAST lead in [-3, -3] witness {'seed': 0, 'tick': 3, 'pc': 0, 'subcode': 3, 'strategy': 'random'}"
+ },
+ {
+  "fw": "tm1637.asm",
+  "op": "addt",
+  "line": 74,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 23: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 167, 'pc': 23, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "tm1637.asm",
+  "op": "addt",
+  "line": 76,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 25: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 175, 'pc': 25, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "tm1637.asm",
+  "op": "short",
+  "line": 69,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "tm1637_auto_25mhz",
+    []
+   ],
+   [
+    "tm1637_no_ack_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "tm1637.asm",
+  "op": "short",
+  "line": 71,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "tm1637_auto_25mhz",
+    []
+   ],
+   [
+    "tm1637_no_ack_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "tm1637.asm",
+  "op": "short",
+  "line": 76,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "tm1637_auto_25mhz",
+    [
+     "TM1637: t=611: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=814: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=1017: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=1220: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=1423: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=1626: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=1829: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=2032: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=3091: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=3294: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)"
+    ]
+   ],
+   [
+    "tm1637_no_ack_25mhz",
+    [
+     "TM1637: t=611: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=814: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=1017: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=1220: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=1423: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=1626: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=1829: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=2032: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=3091: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=3294: a CLK period of 8120 ns in a byte, asked for 10000 (never faster, 10% slower at most)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "tm1637.asm",
+  "op": "short",
+  "line": 85,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "tm1637_auto_25mhz",
+    []
+   ],
+   [
+    "tm1637_no_ack_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "tm1637.asm",
+  "op": "short",
+  "line": 87,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "tm1637_auto_25mhz",
+    []
+   ],
+   [
+    "tm1637_no_ack_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "tm1637.asm",
+  "op": "branch",
+  "line": 54,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "tm1637_auto_25mhz",
+    [
+     "transfers [['0xff'], ['0xff', '0xff', '0xff', '0xff', '0xff', '0xff', '0xff'], ['0xff'], ['0xff', '0x0'], ['0xff', '0x0'",
+     "display [None, None, None, None, None, None], want [63, 6, 91, 79, 102, 109]",
+     "display control None, want 0",
+     "replies ['0xff', '0xff', '0xff', '0xff', '0xff', '0xff', '0xff', '0xff', '0xff', '0xff', '0x0', '0xff', '0x0', '0xff', '",
+     "TM1637: t=2322: command FFH has B5 B4 set (they are 0)",
+     "TM1637: t=5226: command FFH has B5 B4 set (they are 0)",
+     "TM1637: t=22558: command FFH has B5 B4 set (they are 0)",
+     "TM1637: t=25462: command FFH has B5 B4 set (they are 0)",
+     "TM1637: t=30774: command FFH has B5 B4 set (they are 0)",
+     "TM1637: t=36086: command FFH has B5 B4 set (they are 0)",
+     "TM1637: t=41398: command FFH has B5 B4 set (they are 0)",
+     "TM1637: t=44302: command FFH has B5 B4 set (they are 0)"
+    ]
+   ],
+   [
+    "tm1637_no_ack_25mhz",
+    [
+     "transfers [['0xff'], ['0xff', '0xff', '0xff'], ['0xff'], ['0xff', '0x0']], want [['0x40'], ['0xc0', '0x6', '0x5b'], ['0x",
+     "display [None, None, None, None, None, None], want [6, 91, None, None, None, None]",
+     "display control None, want 9",
+     "replies ['0x1ff', '0x1ff', '0x1ff', '0x1ff', '0x1ff', '0x1ff', '0x100'], want ['0x140', '0x1c0', '0x106', '0x15b', '0x18",
+     "TM1637: t=2322: command FFH has B5 B4 set (they are 0)",
+     "TM1637: t=5226: command FFH has B5 B4 set (they are 0)",
+     "TM1637: t=12942: command FFH has B5 B4 set (they are 0)",
+     "TM1637: t=15846: command FFH has B5 B4 set (they are 0)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "tm1637.asm",
+  "op": "branch",
+  "line": 67,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "tm1637_auto_25mhz",
+    [
+     "transfers [['0x3f'], ['0x6'], ['0x5b'], ['0x4f'], ['0x66'], ['0x6d'], ['0xff'], ['0xff'], ['0xff']], want [['0x40'], ['0",
+     "display [None, None, None, None, None, None], want [63, 6, 91, 79, 102, 109]",
+     "display control None, want 0",
+     "replies ['0x140', '0x1c0', '0x3f', '0x6', '0x5b', '0x4f', '0x66', '0x6d', '0x18f', '0x142', '0xff', '0x142', '0xff', '0x",
+     "TM1637: t=205: CLK pulses outside a transfer (no START)",
+     "TM1637: t=7390: first byte 3FH is no command (B7 B6 00)",
+     "TM1637: t=7921: START inside a transfer (no STOP before it)",
+     "TM1637: t=10046: first byte 06H is no command (B7 B6 00)",
+     "TM1637: t=10577: START inside a transfer (no STOP before it)",
+     "TM1637: t=12702: command 5BH has B5 B4 set (they are 0)",
+     "TM1637: t=12702: data command 5BH: B1 B0 11 is not permitted",
+     "TM1637: t=12702: data command 5BH sets the test mode",
+     "TM1637: t=13233: START inside a transfer (no STOP before it)",
+     "TM1637: t=15358: data command 4FH: B1 B0 11 is not permitted"
+    ]
+   ],
+   [
+    "tm1637_no_ack_25mhz",
+    [
+     "transfers [['0x6'], ['0x5b'], ['0xff']], want [['0x40'], ['0xc0', '0x6', '0x5b'], ['0x89'], ['0x42', '0xf7']]",
+     "display [None, None, None, None, None, None], want [6, 91, None, None, None, None]",
+     "display control None, want 9",
+     "replies ['0x140', '0x1c0', '0x106', '0x15b', '0x189', '0x142', '0x1ff'], want ['0x140', '0x1c0', '0x106', '0x15b', '0x18",
+     "TM1637: t=205: CLK pulses outside a transfer (no START)",
+     "TM1637: t=7390: first byte 06H is no command (B7 B6 00)",
+     "TM1637: t=7921: START inside a transfer (no STOP before it)",
+     "TM1637: t=10046: command 5BH has B5 B4 set (they are 0)",
+     "TM1637: t=10046: data command 5BH: B1 B0 11 is not permitted",
+     "TM1637: t=10046: data command 5BH sets the test mode",
+     "TM1637: t=18010: command FFH has B5 B4 set (they are 0)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "tm1637.asm",
+  "op": "branch",
+  "line": 84,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "tm1637_auto_25mhz",
+    [
+     "transfers [['0x40'], ['0xc0'], ['0x8f'], ['0x42'], ['0x42'], ['0x42', '0xe8'], ['0x88']], want [['0x40'], ['0xc0', '0x3f",
+     "display [None, None, None, None, None, None], want [63, 6, 91, 79, 102, 109]",
+     "replies ['0x40', '0xc0', '0x13f', '0x106', '0x15b', '0x14f', '0x166', '0x16d', '0x8f', '0x42', '0x1ff', '0x42', '0x1ff',",
+     "TM1637: t=2861: START inside a transfer (no STOP before it)",
+     "TM1637: t=5765: CLK pulses outside a transfer (no START)",
+     "TM1637: t=24105: START inside a transfer (no STOP before it)",
+     "TM1637: t=26605: DIO low at key bit 0, which the TM1637 sends as 1",
+     "TM1637: t=31913: DIO low at key bit 0, which the TM1637 sends as 1",
+     "TM1637: t=37625: a CLK period of 16160 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=39904: a CLK period of 11160 ns in a byte, asked for 10000 (never faster, 10% slower at most)",
+     "TM1637: t=40029: START after 1 clocks of a byte",
+     "TM1637: t=42685: START inside a transfer (no STOP before it)",
+     "TM1637: a transfer not closed by STOP (1 bytes, 0 clocks of the next)"
+    ]
+   ],
+   [
+    "tm1637_no_ack_25mhz",
+    [
+     "transfers [['0x40'], ['0xc0'], ['0x89'], ['0x42']], want [['0x40'], ['0xc0', '0x6', '0x5b'], ['0x89'], ['0x42', '0xf7']]",
+     "display [None, None, None, None, None, None], want [6, 91, None, None, None, None]",
+     "replies ['0x140', '0x1c0', '0x106', '0x15b', '0x189', '0x142', '0x1ff'], want ['0x140', '0x1c0', '0x106', '0x15b', '0x18",
+     "TM1637: t=2861: START inside a transfer (no STOP before it)",
+     "TM1637: t=5765: CLK pulses outside a transfer (no START)",
+     "TM1637: t=13481: START inside a transfer (no STOP before it)",
+     "TM1637: t=15981: DIO low at key bit 0, which the TM1637 sends as 1"
+    ]
+   ]
+  ]
+ }
+]

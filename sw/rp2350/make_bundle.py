@@ -88,6 +88,9 @@ REPLAY_TICKS = 1_000_000    # a replay bundle's run on the bench (40 ms at 25 MH
 # each time), and the M-Bus slave every 4 bit times (41,668 ticks at 2400 baud, RDTIME each
 # time): the model's check ends at that wait's end, before the bench's link can stop the chip
 # (bench 2026-11-25: stopped at tick 91,598, the prediction good to tick 41,679).
+# Held-out round 2: the ISO 7816 reader looks at its card line and its mailbox in windows
+# of POLL ticks, RDTIME each time; the SSI master clocks its encoder every PERIOD_US, 12,500
+# ticks at its default 500 us and 25 MHz, past MAX_PERIOD.
 # None of these settles, so the Pico cannot judge them from a bundle it can hold. They are
 # bundled with kind "replay": the bench runs each for REPLAY_TICKS, stops it, and records
 # its digest, every context's state, PC and registers, the pins and the first fault in
@@ -98,7 +101,7 @@ NO_PREDICT = {"seven_seg.asm", "ws2812_gen.asm", "ws2801_tx.asm", "dmx512_tx.asm
               "sent_tx.asm", "cec.asm", "dali.asm", "vga_pong.asm", "eth_tx.asm", "udp_tx.asm",
               "sbus_rx.asm", "modbus_rtu.asm", "servo.asm", "lin_resp.asm", "onewire_dev.asm",
               "modbus_full.asm", "pwm_audio.asm", "spdif_tx.asm", "ps2_host.asm",
-              "mbus_slave.asm"}
+              "mbus_slave.asm", "iso7816_reader.asm", "ssi_master.asm"}
 # Variants: name -> (firmware, .equ overrides): the logic analyser streaming a
 # 64-word ring to the host during the run (escapement_demo.stream).
 VARIANTS = {"logic_analyzer_stream": ("logic_analyzer.asm",

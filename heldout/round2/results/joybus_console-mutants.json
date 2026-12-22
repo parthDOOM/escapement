@@ -1,0 +1,246 @@
+[
+ {
+  "fw": "joybus_console.asm",
+  "op": "waitt",
+  "line": 79,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "joy_n64_25mhz",
+    []
+   ],
+   [
+    "joy_short_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "joybus_console.asm",
+  "op": "waitt",
+  "line": 95,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "joy_n64_25mhz",
+    [
+     "reports ['0x3', '0xc1400000', '0x4', '0x80000000', '0x4', '0xc0001476', '0x4', '0x8c10c03f', '0x3', '0x82800100', '0x100"
+    ]
+   ],
+   [
+    "joy_short_25mhz",
+    [
+     "reports ['0x103', '0xc1400000', '0x4', '0x80000000', '0x3', '0xc1400000'], want ['0x103', '0x5000200', '0x4', '0x0', '0x"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "joybus_console.asm",
+  "op": "addt",
+  "line": 123,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "joy_n64_25mhz",
+    [
+     "commands [[0], [1]], want [[0], [1], [1], [1], [255], [85]]",
+     "reports ['0x100', '0x100', '0x100', '0x100', '0x100', '0x100'], want ['0x3', '0x5000200', '0x4', '0x0', '0x4', '0x800028",
+     "Joybus: t=1632: the console pulled the line during the answer",
+     "Joybus: t=1832: the console pulled the line during the answer",
+     "Joybus: t=1632: a pulse 7.20 us low (1 or 3)",
+     "Joybus: t=1632: 8.00 us from one falling edge to the next (4)",
+     "Joybus: t=1832: a pulse 9.20 us low (1 or 3)",
+     "Joybus: t=1632: 2 pulses: not whole bytes and a stop bit"
+    ]
+   ],
+   [
+    "joy_short_25mhz",
+    [
+     "commands [[0]], want [[0], [1], [0]]",
+     "reports ['0x100', '0x100', '0x100'], want ['0x103', '0x5000200', '0x4', '0x0', '0x3', '0x5000200']",
+     "Joybus: t=1632: the console pulled the line during the answer",
+     "Joybus: t=1832: the console pulled the line during the answer",
+     "Joybus: t=1632: a pulse 7.20 us low (1 or 3)",
+     "Joybus: t=1632: 8.00 us from one falling edge to the next (4)",
+     "Joybus: t=1832: a pulse 9.20 us low (1 or 3)",
+     "Joybus: t=1632: 2 pulses: not whole bytes and a stop bit"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "joybus_console.asm",
+  "op": "addt",
+  "line": 127,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "joy_n64_25mhz",
+    []
+   ],
+   [
+    "joy_short_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "joybus_console.asm",
+  "op": "addt",
+  "line": 132,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "joy_n64_25mhz",
+    [
+     "commands [[0], [1], [255]], want [[0], [1], [1], [1], [255], [85]]",
+     "reports ['0x100', '0x100', '0x100', '0x4', '0x0', '0x100', '0x100'], want ['0x3', '0x5000200', '0x4', '0x0', '0x4', '0x8",
+     "Joybus: t=3612: 8 pulses: not whole bytes and a stop bit"
+    ]
+   ],
+   [
+    "joy_short_25mhz",
+    [
+     "commands [[0]], want [[0], [1], [0]]",
+     "reports ['0x100', '0x100', '0x100'], want ['0x103', '0x5000200', '0x4', '0x0', '0x3', '0x5000200']",
+     "Joybus: t=3612: 8 pulses: not whole bytes and a stop bit"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "joybus_console.asm",
+  "op": "short",
+  "line": 87,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "joy_n64_25mhz",
+    [
+     "commands [[255]], want [[0], [1], [1], [1], [255], [85]]",
+     "reports ['0x100', '0x100', '0x100', '0x100', '0x3', '0x5000200', '0x100'], want ['0x3', '0x5000200', '0x4', '0x0', '0x4'",
+     "Joybus: t=112: a pulse 1.52 us low (1 or 3)",
+     "Joybus: t=112: 2.52 us from one falling edge to the next (4)",
+     "Joybus: t=175: a pulse 1.52 us low (1 or 3)",
+     "Joybus: t=175: 2.52 us from one falling edge to the next (4)",
+     "Joybus: t=238: a pulse 1.52 us low (1 or 3)",
+     "Joybus: t=238: 2.52 us from one falling edge to the next (4)",
+     "Joybus: t=301: a pulse 1.52 us low (1 or 3)",
+     "Joybus: t=301: 2.52 us from one falling edge to the next (4)",
+     "Joybus: t=364: a pulse 1.52 us low (1 or 3)",
+     "Joybus: t=364: 2.52 us from one falling edge to the next (4)"
+    ]
+   ],
+   [
+    "joy_short_25mhz",
+    [
+     "commands [], want [[0], [1], [0]]",
+     "reports ['0x100', '0x100', '0x100'], want ['0x103', '0x5000200', '0x4', '0x0', '0x3', '0x5000200']",
+     "Joybus: t=112: a pulse 1.52 us low (1 or 3)",
+     "Joybus: t=112: 2.52 us from one falling edge to the next (4)",
+     "Joybus: t=175: a pulse 1.52 us low (1 or 3)",
+     "Joybus: t=175: 2.52 us from one falling edge to the next (4)",
+     "Joybus: t=238: a pulse 1.52 us low (1 or 3)",
+     "Joybus: t=238: 2.52 us from one falling edge to the next (4)",
+     "Joybus: t=301: a pulse 1.52 us low (1 or 3)",
+     "Joybus: t=301: 2.52 us from one falling edge to the next (4)",
+     "Joybus: t=364: a pulse 1.52 us low (1 or 3)",
+     "Joybus: t=364: 2.52 us from one falling edge to the next (4)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "joybus_console.asm",
+  "op": "short",
+  "line": 89,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "joy_n64_25mhz",
+    [
+     "Joybus: t=112: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=194: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=276: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=358: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=440: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=522: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=604: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=686: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=3692: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=3774: 3.28 us from one falling edge to the next (4)"
+    ]
+   ],
+   [
+    "joy_short_25mhz",
+    [
+     "Joybus: t=112: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=194: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=276: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=358: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=440: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=522: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=604: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=686: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=3916: 3.28 us from one falling edge to the next (4)",
+     "Joybus: t=3998: 3.28 us from one falling edge to the next (4)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "joybus_console.asm",
+  "op": "short",
+  "line": 92,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "joy_n64_25mhz",
+    [
+     "Joybus: t=912: a pulse 0.28 us low (1 or 3)",
+     "Joybus: t=912: the Console Stop Bit is not low 1 us",
+     "Joybus: t=4636: a pulse 0.28 us low (1 or 3)",
+     "Joybus: t=4636: the Console Stop Bit is not low 1 us",
+     "Joybus: t=9180: a pulse 0.28 us low (1 or 3)",
+     "Joybus: t=9180: the Console Stop Bit is not low 1 us",
+     "Joybus: t=13724: a pulse 0.28 us low (1 or 3)",
+     "Joybus: t=13724: the Console Stop Bit is not low 1 us",
+     "Joybus: t=18268: a pulse 0.28 us low (1 or 3)",
+     "Joybus: t=18268: the Console Stop Bit is not low 1 us"
+    ]
+   ],
+   [
+    "joy_short_25mhz",
+    [
+     "Joybus: t=912: a pulse 0.28 us low (1 or 3)",
+     "Joybus: t=912: the Console Stop Bit is not low 1 us",
+     "Joybus: t=4860: a pulse 0.28 us low (1 or 3)",
+     "Joybus: t=4860: the Console Stop Bit is not low 1 us",
+     "Joybus: t=9404: a pulse 0.28 us low (1 or 3)",
+     "Joybus: t=9404: the Console Stop Bit is not low 1 us"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "joybus_console.asm",
+  "op": "branch",
+  "line": 188,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "joy_n64_25mhz",
+    [
+     "reports ['0x3', '0x4', '0x4', '0x4', '0x3', '0x100', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0', '0x0"
+    ]
+   ],
+   [
+    "joy_short_25mhz",
+    [
+     "reports ['0x103', '0x4', '0x3'], want ['0x103', '0x5000200', '0x4', '0x0', '0x3', '0x5000200']"
+    ]
+   ]
+  ]
+ }
+]

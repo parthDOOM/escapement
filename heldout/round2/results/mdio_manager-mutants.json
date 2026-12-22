@@ -1,0 +1,149 @@
+[
+ {
+  "fw": "mdio_manager.asm",
+  "op": "waitt",
+  "line": 89,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "mdio_basic_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "mdio_manager.asm",
+  "op": "waitt",
+  "line": 106,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "mdio_basic_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "mdio_manager.asm",
+  "op": "addt",
+  "line": 41,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 0: PAST lead in [-3, -3] witness {'seed': 0, 'tick': 3, 'pc': 0, 'subcode': 3, 'strategy': 'random'}"
+ },
+ {
+  "fw": "mdio_manager.asm",
+  "op": "addt",
+  "line": 101,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 49: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 1151, 'pc': 49, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "mdio_manager.asm",
+  "op": "short",
+  "line": 41,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "mdio_basic_25mhz",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "mdio_manager.asm",
+  "op": "short",
+  "line": 58,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 20: PAST lead in [-11, -11] witness {'seed': 0, 'tick': 791, 'pc': 49, 'subcode': 3, 'strategy': 'random'}"
+ },
+ {
+  "fw": "mdio_manager.asm",
+  "op": "short",
+  "line": 69,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 22: PAST lead in [-6, -4] witness {'seed': 0, 'tick': 11751, 'pc': 22, 'subcode': 3, 'strategy': 'random'}"
+ },
+ {
+  "fw": "mdio_manager.asm",
+  "op": "short",
+  "line": 74,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "mdio_basic_25mhz",
+    [
+     "MDIO: t=1531: an MDC period of 880 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=3627: an MDC period of 880 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=7823: an MDC period of 880 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=12019: an MDC period of 880 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=16215: an MDC period of 880 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=20411: an MDC period of 880 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=24607: an MDC period of 880 ns in a frame, asked for 1250 (never faster, 10% slower at most)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "mdio_manager.asm",
+  "op": "short",
+  "line": 78,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "mdio_basic_25mhz",
+    [
+     "MDIO: t=1561: an MDC period of 800 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=3657: an MDC period of 800 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=7853: an MDC period of 800 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=12049: an MDC period of 800 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=16245: an MDC period of 800 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=20441: an MDC period of 800 ns in a frame, asked for 1250 (never faster, 10% slower at most)",
+     "MDIO: t=24637: an MDC period of 800 ns in a frame, asked for 1250 (never faster, 10% slower at most)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "mdio_manager.asm",
+  "op": "short",
+  "line": 101,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 51: PAST lead in [-6, -4] witness {'seed': 0, 'tick': 1251, 'pc': 51, 'subcode': 3, 'strategy': 'random'}"
+ },
+ {
+  "fw": "mdio_manager.asm",
+  "op": "branch",
+  "line": 61,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "mdio_basic_25mhz",
+    [
+     "frames on the line ['0x60880000', '0x608c0000', '0x5083ffff', '0x60800000', '0x5093ffff', '0x60900000', '0x5093ffff', '0",
+     "replies ['0x3ffff', '0x3ffff', '0x3ffff', '0x3ffff', '0x3ffff'], want ['0x20022', '0x21561', '0x21140', '0x2aaaa', '0x25",
+     "PHY 1 written [], want [(0, 4416), (4, 43690), (4, 21845), (31, 65535), (31, 0)]",
+     "contention at t=1897 pins 0x02",
+     "contention at t=1898 pins 0x02",
+     "contention at t=1899 pins 0x02",
+     "contention at t=1900 pins 0x02",
+     "contention at t=1901 pins 0x02",
+     "MDIO: t=1541: the first TA bit of a read is driven low (the STA must let go)",
+     "MDIO: t=3641: the first TA bit of a read is driven low (the STA must let go)",
+     "MDIO: t=6285: a write's TA 11, not 10",
+     "MDIO: t=7849: the first TA bit of a read is driven low (the STA must let go)",
+     "MDIO: t=10493: a write's TA 11, not 10",
+     "MDIO: t=12057: the first TA bit of a read is driven low (the STA must let go)",
+     "MDIO: t=14701: a write's TA 11, not 10",
+     "MDIO: t=16265: the first TA bit of a read is driven low (the STA must let go)",
+     "MDIO: t=18909: a write's TA 11, not 10",
+     "MDIO: t=20473: the first TA bit of a read is driven low (the STA must let go)"
+    ]
+   ]
+  ]
+ }
+]

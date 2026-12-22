@@ -1,0 +1,6 @@
+{"program": "rcmm_tx.asm", "builds": [
+  {"CLK_KHZ": 4000},
+  {"CLK_KHZ": 25000},
+  {"CLK_KHZ": 33333, "CTX": 3, "PIN_IR": 7},
+  {"CLK_KHZ": 50000}
+]}

@@ -1,0 +1,9 @@
+{"program": "tm1637.asm", "builds": [
+  {"CLK_KHZ": 4000, "BIT_KHZ": 100},
+  {"CLK_KHZ": 4000, "BIT_KHZ": 106},
+  {"CLK_KHZ": 25000, "BIT_KHZ": 100},
+  {"CLK_KHZ": 25000, "BIT_KHZ": 249},
+  {"CLK_KHZ": 33333, "BIT_KHZ": 200, "CTX": 3, "PIN_CLK": 6, "PIN_DIO": 7},
+  {"CLK_KHZ": 50000, "BIT_KHZ": 249},
+  {"CLK_KHZ": 50000, "BIT_KHZ": 10}
+]}

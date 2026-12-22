@@ -1,0 +1,940 @@
+[
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "waitt",
+  "line": 129,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    []
+   ],
+   [
+    "iso7816_inverse",
+    []
+   ],
+   [
+    "iso7816_card_parity",
+    []
+   ],
+   [
+    "iso7816_card_refuses",
+    []
+   ],
+   [
+    "iso7816_give_up",
+    []
+   ],
+   [
+    "iso7816_procedure",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "waitt",
+  "line": 219,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    [
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: proc, 2 left",
+     "tape: 0 error signals, 3 sent again; want (0, 0)",
+     "7816: t=1289441: the reader's error signal began at 10.79 etu (10.5 +- 0.2)",
+     "7816: t=1289441: an error signal on '37', whose parity was right",
+     "7816: t=1304321: I/O low while the card sent a 1 (bit 1 of '37')",
+     "7816: t=1311761: I/O low while the card sent a 1 (bit 2 of '37')",
+     "7816: t=1319201: I/O low while the card sent a 1 (bit 3 of '37')",
+     "7816: t=1334081: I/O low while the card sent a 1 (bit 5 of '37')",
+     "7816: t=1341521: I/O low while the card sent a 1 (bit 6 of '37')",
+     "7816: t=1389881: the reader's error signal began at 10.3 etu (10.5 +- 0.2)",
+     "7816: t=1389881: an error signal on '37', whose parity was right",
+     "7816: t=1404761: I/O low while the card sent a 1 (bit 1 of '37')"
+    ]
+   ],
+   [
+    "iso7816_inverse",
+    [
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: proc, 2 left",
+     "7816: t=218081: the reader's error signal began at 10.82 etu (10.5 +- 0.2)",
+     "7816: t=218081: an error signal on '00', whose parity was right",
+     "7816: t=292481: I/O low while the card sent a 1 (bit 9 of '00')",
+     "7816: t=308368: the reader's character 11.64 etu after the last one (12 at least)",
+     "7816: t=370264: an edge 8.32 etu into the reader's character (n +- 0.2)",
+     "7816: t=377704: an edge 9.32 etu into the reader's character (n +- 0.2)",
+     "7816: t=379049: the reader sent '85' with its parity wrong",
+     "7816: t=538684: the reader's character 11.32 etu after the last one (12 at least)"
+    ]
+   ],
+   [
+    "iso7816_card_parity",
+    [
+     "answers to reset ['3b00', '3b00'], want ['3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words ['0x200'], want []",
+     "tape: 2 error signals, 5 sent again; want (2, 0)",
+     "7816: t=318521: the reader's error signal began at 10.79 etu (10.5 +- 0.2)",
+     "7816: t=318521: an error signal on '00', whose parity was right",
+     "7816: t=418961: the reader's error signal began at 10.3 etu (10.5 +- 0.2)",
+     "7816: t=418961: an error signal on '00', whose parity was right",
+     "7816: t=519401: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=519401: an error signal on '00', whose parity was right",
+     "7816: t=619841: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=619841: an error signal on '00', whose parity was right",
+     "7816: t=720281: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=720281: an error signal on '00', whose parity was right"
+    ]
+   ],
+   [
+    "iso7816_card_refuses",
+    [
+     "answers to reset ['3b00', '3b00', '3b00'], want ['3b00']",
+     "responses [], want [('', '9000'), ('a15aa5', '9000')]",
+     "host words ['0x200', '0x200'], want []",
+     "tape: 0 error signals, 10 sent again; want (0, 2)",
+     "7816: t=218081: the reader's error signal began at 10.79 etu (10.5 +- 0.2)",
+     "7816: t=218081: an error signal on '00', whose parity was right",
+     "7816: t=318521: the reader's error signal began at 10.3 etu (10.5 +- 0.2)",
+     "7816: t=318521: an error signal on '00', whose parity was right",
+     "7816: t=418961: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=418961: an error signal on '00', whose parity was right",
+     "7816: t=519401: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=519401: an error signal on '00', whose parity was right",
+     "7816: t=619841: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=619841: an error signal on '00', whose parity was right"
+    ]
+   ],
+   [
+    "iso7816_give_up",
+    [
+     "answers to reset ['3b00', '3b00', '3b00'], want ['3b00', '3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words ['0x200', '0x200'], want ['0x2b0']",
+     "tape: 0 error signals, 10 sent again; want (0, 5)",
+     "7816: t=218081: the reader's error signal began at 10.79 etu (10.5 +- 0.2)",
+     "7816: t=218081: an error signal on '00', whose parity was right",
+     "7816: t=318521: the reader's error signal began at 10.3 etu (10.5 +- 0.2)",
+     "7816: t=318521: an error signal on '00', whose parity was right",
+     "7816: t=418961: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=418961: an error signal on '00', whose parity was right",
+     "7816: t=519401: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=519401: an error signal on '00', whose parity was right",
+     "7816: t=619841: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=619841: an error signal on '00', whose parity was right"
+    ]
+   ],
+   [
+    "iso7816_procedure",
+    [
+     "answers to reset ['3b00', '3b00', '3b00'], want ['3b00']",
+     "responses [], want [('', '9000'), ('bebf', '9000')]",
+     "host words ['0x200', '0x200'], want []",
+     "7816: t=218081: the reader's error signal began at 10.79 etu (10.5 +- 0.2)",
+     "7816: t=218081: an error signal on '00', whose parity was right",
+     "7816: t=318521: the reader's error signal began at 10.3 etu (10.5 +- 0.2)",
+     "7816: t=318521: an error signal on '00', whose parity was right",
+     "7816: t=418961: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=418961: an error signal on '00', whose parity was right",
+     "7816: t=519401: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=519401: an error signal on '00', whose parity was right",
+     "7816: t=619841: the reader's error signal began at None etu (10.5 +- 0.2)",
+     "7816: t=619841: an error signal on '00', whose parity was right"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "addt",
+  "line": 177,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 87: ORDER tmr - tail in [0, 0] {\"bench\": \"iso7816_card_parity\", \"ctx\": 0, \"tick\": 192179, \"pc\": 87, \"subcode\": 4, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "addt",
+  "line": 230,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 133: ORDER tmr - tail in [0, 0] {\"bench\": \"iso7816_basic\", \"ctx\": 0, \"tick\": 1282055, \"pc\": 133, \"subcode\": 4, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "addt",
+  "line": 233,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: NOT_PROVEN at pc 137: ORDER tmr - tail in [0, 0] {\"bench\": \"iso7816_basic\", \"ctx\": 0, \"tick\": 1334123, \"pc\": 137, \"subcode\": 4, \"strategy\": \"bench\"}"
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "short",
+  "line": 126,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    [
+     "answers to reset [], want ['3b9795801f428031a073be211537']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "host words ['0x1fc', '0x1f8', '0x1fc', '0x13c', '0x13c', '0x13c', '0x100', '0x100', '0x1fc', '0x100', '0x1c0', '0x100', ",
+     "the host's script did not finish: atr, 3 left"
+    ]
+   ],
+   [
+    "iso7816_inverse",
+    [
+     "answers to reset [], want ['3f00']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "host words ['0x1fc', '0x100', '0x1f8', '0x1fc'], want []",
+     "the host's script did not finish: atr, 3 left"
+    ]
+   ],
+   [
+    "iso7816_card_parity",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words ['0x1fc', '0x1f8', '0x100', '0x100', '0x1f8'], want []",
+     "the host's script did not finish: atr, 1 left",
+     "tape: 0 error signals, 0 sent again; want (2, 0)",
+     "7816: t=203201: no error signal on '00', sent with its parity wrong"
+    ]
+   ],
+   [
+    "iso7816_card_refuses",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('a15aa5', '9000')]",
+     "host words ['0x1fc', '0x1f8', '0x100', '0x100', '0x180'], want []",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 0 error signals, 0 sent again; want (0, 2)"
+    ]
+   ],
+   [
+    "iso7816_give_up",
+    [
+     "answers to reset [], want ['3b00', '3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words ['0x1fc', '0x1f8', '0x100', '0x100', '0x180'], want ['0x2b0']",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 0 error signals, 0 sent again; want (0, 5)"
+    ]
+   ],
+   [
+    "iso7816_procedure",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('bebf', '9000')]",
+     "host words ['0x1fc', '0x1f8', '0x100', '0x100', '0x180'], want []",
+     "the host's script did not finish: atr, 2 left"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "short",
+  "line": 230,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    [
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: proc, 2 left",
+     "7816: t=1306224: an edge 3.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=1352725: the reader sent 'FC' with its parity wrong",
+     "7816: t=1371352: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at l",
+     "7816: t=1389952: an edge 2.50 etu into the reader's character (n +- 0.2)",
+     "7816: t=1391812: an edge 2.75 etu into the reader's character (n +- 0.2)",
+     "7816: t=1442032: the reader sent 'FC' with its parity wrong",
+     "7816: t=1460660: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at l",
+     "7816: t=1484840: an edge 3.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=1531340: the reader sent 'FC' with its parity wrong",
+     "7816: t=1549968: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at l"
+    ]
+   ],
+   [
+    "iso7816_inverse",
+    [
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: proc, 2 left",
+     "7816: t=309292: an edge 1.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=311152: an edge 1.50 etu into the reader's character (n +- 0.2)",
+     "7816: t=324172: an edge 3.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=370672: the reader sent '80' with its parity wrong",
+     "7816: t=389300: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at le",
+     "7816: t=584656: an edge 2.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=586516: an edge 2.50 etu into the reader's character (n +- 0.2)",
+     "7816: t=592096: an edge 3.25 etu into the reader's character (n +- 0.2)"
+    ]
+   ],
+   [
+    "iso7816_card_parity",
+    [
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "the host's script did not finish: proc, 0 left",
+     "tape: 1 error signals, 0 sent again; want (2, 0)",
+     "7816: t=335304: an edge 3.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=381804: the reader sent 'FC' with its parity wrong",
+     "7816: t=400432: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at le",
+     "7816: t=419032: an edge 2.50 etu into the reader's character (n +- 0.2)",
+     "7816: t=420892: an edge 2.75 etu into the reader's character (n +- 0.2)",
+     "7816: t=471112: the reader sent 'FC' with its parity wrong",
+     "7816: t=489740: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at le",
+     "7816: t=513920: an edge 3.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=560420: the reader sent 'FC' with its parity wrong",
+     "7816: t=579048: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at le"
+    ]
+   ],
+   [
+    "iso7816_card_refuses",
+    [
+     "responses [], want [('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: proc, 1 left",
+     "tape: 0 error signals, 0 sent again; want (0, 2)",
+     "7816: t=234864: an edge 3.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=281364: the reader sent 'FC' with its parity wrong",
+     "7816: t=299992: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at le",
+     "7816: t=309292: an edge 1.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=313012: an edge 1.75 etu into the reader's character (n +- 0.2)",
+     "7816: t=316732: an edge 2.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=318592: an edge 2.50 etu into the reader's character (n +- 0.2)",
+     "7816: t=370672: the reader sent 'FF' with its parity wrong",
+     "7816: t=389300: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at le",
+     "7816: t=413480: an edge 3.25 etu into the reader's character (n +- 0.2)"
+    ]
+   ],
+   [
+    "iso7816_give_up",
+    [
+     "answers to reset ['3b00'], want ['3b00', '3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words [], want ['0x2b0']",
+     "the host's script did not finish: proc, 1 left",
+     "tape: 0 error signals, 0 sent again; want (0, 5)",
+     "7816: t=234864: an edge 3.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=281364: the reader sent 'FC' with its parity wrong",
+     "7816: t=299992: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at le",
+     "7816: t=318592: an edge 2.50 etu into the reader's character (n +- 0.2)",
+     "7816: t=320452: an edge 2.75 etu into the reader's character (n +- 0.2)",
+     "7816: t=370672: the reader sent 'FC' with its parity wrong",
+     "7816: t=389300: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at le",
+     "7816: t=413480: an edge 3.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=459980: the reader sent 'FC' with its parity wrong",
+     "7816: t=478608: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at le"
+    ]
+   ],
+   [
+    "iso7816_procedure",
+    [
+     "responses [], want [('', '9000'), ('bebf', '9000')]",
+     "the host's script did not finish: proc, 1 left",
+     "7816: t=234864: an edge 3.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=281364: the reader sent 'FC' with its parity wrong",
+     "7816: t=299992: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at le",
+     "7816: t=309292: an edge 1.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=313012: an edge 1.75 etu into the reader's character (n +- 0.2)",
+     "7816: t=316732: an edge 2.25 etu into the reader's character (n +- 0.2)",
+     "7816: t=318592: an edge 2.50 etu into the reader's character (n +- 0.2)",
+     "7816: t=370672: the reader sent 'FF' with its parity wrong",
+     "7816: t=389300: a refused character sent again 12.00 etu after it began (2 etu after the refusal seen at 11, so 13 at le",
+     "7816: t=413480: an edge 3.25 etu into the reader's character (n +- 0.2)"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "branch",
+  "line": 101,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    [
+     "answers to reset [], want ['3b9795801f428031a073be211537']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 3 left"
+    ]
+   ],
+   [
+    "iso7816_inverse",
+    [
+     "answers to reset [], want ['3f00']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 3 left"
+    ]
+   ],
+   [
+    "iso7816_card_parity",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "the host's script did not finish: atr, 1 left",
+     "tape: 0 error signals, 0 sent again; want (2, 0)"
+    ]
+   ],
+   [
+    "iso7816_card_refuses",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 0 error signals, 0 sent again; want (0, 2)"
+    ]
+   ],
+   [
+    "iso7816_give_up",
+    [
+     "answers to reset [], want ['3b00', '3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words [], want ['0x2b0']",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 0 error signals, 0 sent again; want (0, 5)"
+    ]
+   ],
+   [
+    "iso7816_procedure",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('bebf', '9000')]",
+     "the host's script did not finish: atr, 2 left"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "branch",
+  "line": 103,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    [
+     "answers to reset [], want ['3b9795801f428031a073be211537']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 3 left"
+    ]
+   ],
+   [
+    "iso7816_inverse",
+    [
+     "answers to reset [], want ['3f00']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 3 left"
+    ]
+   ],
+   [
+    "iso7816_card_parity",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "the host's script did not finish: atr, 1 left",
+     "tape: 0 error signals, 0 sent again; want (2, 0)"
+    ]
+   ],
+   [
+    "iso7816_card_refuses",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 0 error signals, 0 sent again; want (0, 2)"
+    ]
+   ],
+   [
+    "iso7816_give_up",
+    [
+     "answers to reset [], want ['3b00', '3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words [], want ['0x2b0']",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 0 error signals, 0 sent again; want (0, 5)"
+    ]
+   ],
+   [
+    "iso7816_procedure",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('bebf', '9000')]",
+     "the host's script did not finish: atr, 2 left"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "branch",
+  "line": 139,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    [
+     "answers to reset [], want ['3b9795801f428031a073be211537']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 3 left"
+    ]
+   ],
+   [
+    "iso7816_inverse",
+    [
+     "answers to reset [], want ['3f00']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 3 left"
+    ]
+   ],
+   [
+    "iso7816_card_parity",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "the host's script did not finish: atr, 1 left",
+     "tape: 0 error signals, 0 sent again; want (2, 0)",
+     "7816: t=203201: no error signal on '00', sent with its parity wrong"
+    ]
+   ],
+   [
+    "iso7816_card_refuses",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 0 error signals, 0 sent again; want (0, 2)"
+    ]
+   ],
+   [
+    "iso7816_give_up",
+    [
+     "answers to reset [], want ['3b00', '3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words [], want ['0x2b0']",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 0 error signals, 0 sent again; want (0, 5)"
+    ]
+   ],
+   [
+    "iso7816_procedure",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('bebf', '9000')]",
+     "the host's script did not finish: atr, 2 left"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "branch",
+  "line": 164,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    [
+     "answers to reset [], want ['3b9795801f428031a073be211537']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 3 left",
+     "tape: 51 error signals, 0 sent again; want (0, 0)",
+     "7816: t=128801: an error signal on '3B', whose parity was right",
+     "7816: t=229241: an error signal on '3B', whose parity was right",
+     "7816: t=329681: an error signal on '3B', whose parity was right",
+     "7816: t=430121: an error signal on '3B', whose parity was right",
+     "7816: t=530561: an error signal on '3B', whose parity was right",
+     "7816: t=631001: an error signal on '3B', whose parity was right",
+     "7816: t=731441: an error signal on '3B', whose parity was right",
+     "7816: t=831881: an error signal on '3B', whose parity was right",
+     "7816: t=932321: an error signal on '3B', whose parity was right",
+     "7816: t=1032761: an error signal on '3B', whose parity was right"
+    ]
+   ],
+   [
+    "iso7816_inverse",
+    [
+     "answers to reset [], want ['3f00']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 3 left",
+     "tape: 38 error signals, 0 sent again; want (0, 0)",
+     "7816: t=128801: an error signal on '3F', whose parity was right",
+     "7816: t=229241: an error signal on '3F', whose parity was right",
+     "7816: t=329681: an error signal on '3F', whose parity was right",
+     "7816: t=430121: an error signal on '3F', whose parity was right",
+     "7816: t=530561: an error signal on '3F', whose parity was right",
+     "7816: t=631001: an error signal on '3F', whose parity was right",
+     "7816: t=731441: an error signal on '3F', whose parity was right",
+     "7816: t=831881: an error signal on '3F', whose parity was right",
+     "7816: t=932321: an error signal on '3F', whose parity was right",
+     "7816: t=1032761: an error signal on '3F', whose parity was right"
+    ]
+   ],
+   [
+    "iso7816_card_parity",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "the host's script did not finish: atr, 1 left",
+     "tape: 21 error signals, 0 sent again; want (2, 0)",
+     "7816: t=128801: an error signal on '3B', whose parity was right",
+     "7816: t=229241: an error signal on '3B', whose parity was right",
+     "7816: t=329681: an error signal on '3B', whose parity was right",
+     "7816: t=430121: an error signal on '3B', whose parity was right",
+     "7816: t=530561: an error signal on '3B', whose parity was right",
+     "7816: t=631001: an error signal on '3B', whose parity was right",
+     "7816: t=731441: an error signal on '3B', whose parity was right",
+     "7816: t=831881: an error signal on '3B', whose parity was right",
+     "7816: t=932321: an error signal on '3B', whose parity was right",
+     "7816: t=1032761: an error signal on '3B', whose parity was right"
+    ]
+   ],
+   [
+    "iso7816_card_refuses",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 31 error signals, 0 sent again; want (0, 2)",
+     "7816: t=128801: an error signal on '3B', whose parity was right",
+     "7816: t=229241: an error signal on '3B', whose parity was right",
+     "7816: t=329681: an error signal on '3B', whose parity was right",
+     "7816: t=430121: an error signal on '3B', whose parity was right",
+     "7816: t=530561: an error signal on '3B', whose parity was right",
+     "7816: t=631001: an error signal on '3B', whose parity was right",
+     "7816: t=731441: an error signal on '3B', whose parity was right",
+     "7816: t=831881: an error signal on '3B', whose parity was right",
+     "7816: t=932321: an error signal on '3B', whose parity was right",
+     "7816: t=1032761: an error signal on '3B', whose parity was right"
+    ]
+   ],
+   [
+    "iso7816_give_up",
+    [
+     "answers to reset [], want ['3b00', '3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words [], want ['0x2b0']",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 30 error signals, 0 sent again; want (0, 5)",
+     "7816: t=128801: an error signal on '3B', whose parity was right",
+     "7816: t=229241: an error signal on '3B', whose parity was right",
+     "7816: t=329681: an error signal on '3B', whose parity was right",
+     "7816: t=430121: an error signal on '3B', whose parity was right",
+     "7816: t=530561: an error signal on '3B', whose parity was right",
+     "7816: t=631001: an error signal on '3B', whose parity was right",
+     "7816: t=731441: an error signal on '3B', whose parity was right",
+     "7816: t=831881: an error signal on '3B', whose parity was right",
+     "7816: t=932321: an error signal on '3B', whose parity was right",
+     "7816: t=1032761: an error signal on '3B', whose parity was right"
+    ]
+   ],
+   [
+    "iso7816_procedure",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('bebf', '9000')]",
+     "the host's script did not finish: atr, 2 left",
+     "7816: t=128801: an error signal on '3B', whose parity was right",
+     "7816: t=229241: an error signal on '3B', whose parity was right",
+     "7816: t=329681: an error signal on '3B', whose parity was right",
+     "7816: t=430121: an error signal on '3B', whose parity was right",
+     "7816: t=530561: an error signal on '3B', whose parity was right",
+     "7816: t=631001: an error signal on '3B', whose parity was right",
+     "7816: t=731441: an error signal on '3B', whose parity was right",
+     "7816: t=831881: an error signal on '3B', whose parity was right",
+     "7816: t=932321: an error signal on '3B', whose parity was right",
+     "7816: t=1032761: an error signal on '3B', whose parity was right"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "branch",
+  "line": 166,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    [
+     "answers to reset ['231656fe07bdfe73fa'], want ['3b9795801f428031a073be211537']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: proc, 2 left",
+     "7816: t=846761: I/O low while the card sent a 1 (bit 1 of '73')",
+     "7816: t=854201: I/O low while the card sent a 1 (bit 2 of '73')",
+     "7816: t=876521: I/O low while the card sent a 1 (bit 5 of '73')",
+     "7816: t=883961: I/O low while the card sent a 1 (bit 6 of '73')",
+     "7816: t=891401: I/O low while the card sent a 1 (bit 7 of '73')",
+     "7816: t=906281: I/O low while the card sent a 1 (bit 9 of '73')",
+     "7816: t=943481: I/O low while the card sent a 1 (bit 2 of 'BE')",
+     "7816: t=950921: I/O low while the card sent a 1 (bit 3 of 'BE')",
+     "7816: t=958361: I/O low while the card sent a 1 (bit 4 of 'BE')",
+     "7816: t=1025321: I/O low while the card sent a 1 (bit 1 of '21')"
+    ]
+   ],
+   [
+    "iso7816_inverse",
+    [
+     "answers to reset [], want ['3f00']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 3 left"
+    ]
+   ],
+   [
+    "iso7816_card_parity",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "the host's script did not finish: atr, 1 left",
+     "tape: 1 error signals, 0 sent again; want (2, 0)"
+    ]
+   ],
+   [
+    "iso7816_card_refuses",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 0 error signals, 0 sent again; want (0, 2)"
+    ]
+   ],
+   [
+    "iso7816_give_up",
+    [
+     "answers to reset [], want ['3b00', '3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words [], want ['0x2b0']",
+     "the host's script did not finish: atr, 2 left",
+     "tape: 0 error signals, 0 sent again; want (0, 5)"
+    ]
+   ],
+   [
+    "iso7816_procedure",
+    [
+     "answers to reset [], want ['3b00']",
+     "responses [], want [('', '9000'), ('bebf', '9000')]",
+     "the host's script did not finish: atr, 2 left"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "branch",
+  "line": 193,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    [
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: proc, 2 left"
+    ]
+   ],
+   [
+    "iso7816_inverse",
+    [
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: proc, 2 left"
+    ]
+   ],
+   [
+    "iso7816_card_parity",
+    [
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "the host's script did not finish: proc, 0 left",
+     "tape: 1 error signals, 0 sent again; want (2, 0)"
+    ]
+   ],
+   [
+    "iso7816_card_refuses",
+    [
+     "responses [], want [('', '9000'), ('a15aa5', '9000')]",
+     "the host's script did not finish: proc, 1 left",
+     "tape: 0 error signals, 0 sent again; want (0, 2)"
+    ]
+   ],
+   [
+    "iso7816_give_up",
+    [
+     "answers to reset ['3b00'], want ['3b00', '3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words [], want ['0x2b0']",
+     "the host's script did not finish: proc, 1 left",
+     "tape: 0 error signals, 0 sent again; want (0, 5)"
+    ]
+   ],
+   [
+    "iso7816_procedure",
+    [
+     "responses [], want [('', '9000'), ('bebf', '9000')]",
+     "the host's script did not finish: proc, 1 left"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "branch",
+  "line": 212,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    [
+     "answers to reset ['3b9795801f428031a073be211537', '3b9795801f428031a073be211537', '3b9795801f428031a073be211537'], want ",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "host words ['0x200', '0x200'], want []",
+     "the host's script did not finish: proc, 0 left",
+     "tape: 0 error signals, 12 sent again; want (0, 0)",
+     "7816: t=1352725: the reader sent '00' with its parity wrong",
+     "7816: t=1449476: the reader sent '00' with its parity wrong",
+     "7816: t=1546228: the reader sent '00' with its parity wrong",
+     "7816: t=1642980: the reader sent '00' with its parity wrong",
+     "7816: t=1739732: the reader sent '00' with its parity wrong",
+     "7816: t=3185924: the reader sent '00' with its parity wrong",
+     "7816: t=3282676: the reader sent '00' with its parity wrong",
+     "7816: t=3379428: the reader sent '00' with its parity wrong",
+     "7816: t=3476180: the reader sent '00' with its parity wrong",
+     "7816: t=3572932: the reader sent '00' with its parity wrong"
+    ]
+   ],
+   [
+    "iso7816_inverse",
+    [
+     "answers to reset ['3f00', '3f00', '3f00', '3f00'], want ['3f00']",
+     "responses [], want [('a0a1a2a3', '9000'), ('', '9000'), ('a15aa5', '9000')]",
+     "host words ['0x2ff', '0x2ff', '0x2ff'], want []",
+     "tape: 0 error signals, 15 sent again; want (0, 0)",
+     "7816: t=281364: the reader sent '00' with its parity wrong",
+     "7816: t=378116: the reader sent '00' with its parity wrong",
+     "7816: t=474868: the reader sent '00' with its parity wrong",
+     "7816: t=571620: the reader sent '00' with its parity wrong",
+     "7816: t=668372: the reader sent '00' with its parity wrong",
+     "7816: t=1043204: the reader sent '00' with its parity wrong",
+     "7816: t=1139956: the reader sent '00' with its parity wrong",
+     "7816: t=1236708: the reader sent '00' with its parity wrong",
+     "7816: t=1333460: the reader sent '00' with its parity wrong",
+     "7816: t=1430212: the reader sent '00' with its parity wrong"
+    ]
+   ],
+   [
+    "iso7816_card_parity",
+    [
+     "answers to reset ['3b00', '3b00'], want ['3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words ['0x200'], want []",
+     "tape: 2 error signals, 5 sent again; want (2, 0)",
+     "7816: t=381804: the reader sent '00' with its parity wrong",
+     "7816: t=478556: the reader sent '00' with its parity wrong",
+     "7816: t=575308: the reader sent '00' with its parity wrong",
+     "7816: t=672061: the reader sent '00' with its parity wrong",
+     "7816: t=768812: the reader sent '00' with its parity wrong"
+    ]
+   ],
+   [
+    "iso7816_card_refuses",
+    [
+     "answers to reset ['3b00', '3b00', '3b00'], want ['3b00']",
+     "responses [], want [('', '9000'), ('a15aa5', '9000')]",
+     "host words ['0x200', '0x200'], want []",
+     "tape: 0 error signals, 10 sent again; want (0, 2)",
+     "7816: t=281364: the reader sent '00' with its parity wrong",
+     "7816: t=378116: the reader sent '00' with its parity wrong",
+     "7816: t=474868: the reader sent '00' with its parity wrong",
+     "7816: t=571620: the reader sent '00' with its parity wrong",
+     "7816: t=668372: the reader sent '00' with its parity wrong",
+     "7816: t=1043204: the reader sent '00' with its parity wrong",
+     "7816: t=1139956: the reader sent '00' with its parity wrong",
+     "7816: t=1236708: the reader sent '00' with its parity wrong",
+     "7816: t=1333460: the reader sent '00' with its parity wrong",
+     "7816: t=1430212: the reader sent '00' with its parity wrong"
+    ]
+   ],
+   [
+    "iso7816_give_up",
+    [
+     "answers to reset ['3b00', '3b00', '3b00'], want ['3b00', '3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words ['0x200', '0x200'], want ['0x2b0']",
+     "tape: 0 error signals, 10 sent again; want (0, 5)",
+     "7816: t=281364: the reader sent '00' with its parity wrong",
+     "7816: t=378116: the reader sent '00' with its parity wrong",
+     "7816: t=474868: the reader sent '00' with its parity wrong",
+     "7816: t=571620: the reader sent '00' with its parity wrong",
+     "7816: t=668372: the reader sent '00' with its parity wrong",
+     "7816: t=1043204: the reader sent '00' with its parity wrong",
+     "7816: t=1139956: the reader sent '00' with its parity wrong",
+     "7816: t=1236708: the reader sent '00' with its parity wrong",
+     "7816: t=1333460: the reader sent '00' with its parity wrong",
+     "7816: t=1430212: the reader sent '00' with its parity wrong"
+    ]
+   ],
+   [
+    "iso7816_procedure",
+    [
+     "answers to reset ['3b00', '3b00', '3b00'], want ['3b00']",
+     "responses [], want [('', '9000'), ('bebf', '9000')]",
+     "host words ['0x200', '0x200'], want []",
+     "7816: t=281364: the reader sent '00' with its parity wrong",
+     "7816: t=378116: the reader sent '00' with its parity wrong",
+     "7816: t=474868: the reader sent '00' with its parity wrong",
+     "7816: t=571620: the reader sent '00' with its parity wrong",
+     "7816: t=668372: the reader sent '00' with its parity wrong",
+     "7816: t=1043204: the reader sent '00' with its parity wrong",
+     "7816: t=1139956: the reader sent '00' with its parity wrong",
+     "7816: t=1236708: the reader sent '00' with its parity wrong",
+     "7816: t=1333460: the reader sent '00' with its parity wrong",
+     "7816: t=1430212: the reader sent '00' with its parity wrong"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "iso7816_reader.asm",
+  "op": "branch",
+  "line": 243,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "iso7816_basic",
+    []
+   ],
+   [
+    "iso7816_inverse",
+    []
+   ],
+   [
+    "iso7816_card_parity",
+    []
+   ],
+   [
+    "iso7816_card_refuses",
+    [
+     "answers to reset ['3b00', '3b00'], want ['3b00']",
+     "responses [('a1a2a3', '9000')], want [('', '9000'), ('a15aa5', '9000')]",
+     "host words ['0x2d6'], want []",
+     "tape: 0 error signals, 1 sent again; want (0, 2)"
+    ]
+   ],
+   [
+    "iso7816_give_up",
+    [
+     "answers to reset ['3b00', '3b00', '3b00'], want ['3b00', '3b00']",
+     "responses [], want [('a0a1a2a3', '9000')]",
+     "host words ['0x2b0', '0x2b0'], want ['0x2b0']",
+     "tape: 0 error signals, 2 sent again; want (0, 5)"
+    ]
+   ],
+   [
+    "iso7816_procedure",
+    []
+   ]
+  ]
+ }
+]

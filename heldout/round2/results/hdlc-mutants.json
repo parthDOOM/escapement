@@ -1,0 +1,162 @@
+[
+ {
+  "fw": "hdlc.asm",
+  "op": "addt",
+  "line": 88,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 5: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 23, 'pc': 5, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "hdlc.asm",
+  "op": "addt",
+  "line": 95,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 7: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 31, 'pc': 7, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "hdlc.asm",
+  "op": "addt",
+  "line": 97,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 9: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 39, 'pc': 9, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "hdlc.asm",
+  "op": "addt",
+  "line": 162,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 68: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 9255, 'pc': 68, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "hdlc.asm",
+  "op": "short",
+  "line": 88,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hdlc_tx",
+    []
+   ],
+   [
+    "hdlc_tx_late_host",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "hdlc.asm",
+  "op": "short",
+  "line": 287,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hdlc_tx",
+    []
+   ],
+   [
+    "hdlc_tx_late_host",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "hdlc.asm",
+  "op": "branch",
+  "line": 199,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hdlc_tx",
+    []
+   ],
+   [
+    "hdlc_tx_late_host",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "hdlc.asm",
+  "op": "branch",
+  "line": 210,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hdlc_tx",
+    []
+   ],
+   [
+    "hdlc_tx_late_host",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "hdlc.asm",
+  "op": "branch",
+  "line": 217,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hdlc_tx",
+    []
+   ],
+   [
+    "hdlc_tx_late_host",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "hdlc.asm",
+  "op": "branch",
+  "line": 243,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hdlc_tx",
+    []
+   ],
+   [
+    "hdlc_tx_late_host",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "hdlc.asm",
+  "op": "branch",
+  "line": 254,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hdlc_tx",
+    []
+   ],
+   [
+    "hdlc_tx_late_host",
+    []
+   ]
+  ]
+ },
+ {
+  "fw": "hdlc.asm",
+  "op": "branch",
+  "line": 275,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "hdlc_tx",
+    []
+   ],
+   [
+    "hdlc_tx_late_host",
+    []
+   ]
+  ]
+ }
+]

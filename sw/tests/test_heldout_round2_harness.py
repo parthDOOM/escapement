@@ -20,13 +20,19 @@ _spec = importlib.util.spec_from_file_location("round2_harness", REPO / "heldout
 H = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(H)
 
+import case_scope  # noqa: E402
 import fw_cases  # noqa: E402
 import run_parallel  # noqa: E402
 
 
-def test_no_round2_case_is_registered_before_the_round():
-    assert run_parallel.round2_cases() == []
-    assert not [n for n in fw_cases.FIRMWARE_CASES if fw_cases.FIRMWARE_CASES[n][2].__module__.startswith("heldout_round2")]
+def test_the_parallel_runner_finds_the_cases_fw_cases_registers():
+    """run_parallel reads the cases files without running them (it runs without sw/ on the
+    path), and must find the round-2 cases fw_cases registers, no more and no fewer. Before
+    the round this checked that none was registered; when the programs came in, it showed
+    that the runner, matching quoted keys line by line, also took the parameter names of a
+    case written over several lines for cases."""
+    assert run_parallel.round2_cases() == fw_cases.ROUND2_CASES
+    assert all(n in fw_cases.FIRMWARE_CASES for n in fw_cases.ROUND2_CASES)
 
 
 CASES_FILE = '''PROGRAM = "{prog}"
@@ -61,8 +67,71 @@ def test_a_cases_file_joins_once_its_program_exists(tmp_path):
         with pytest.raises(ValueError, match="already a case"):     # the control: no overwrite
             fw_cases._round2_cases(tmp_path)
     finally:
-        fw_cases.FIRMWARE_CASES.pop("r2_demo", None)
-        fw_cases.FW_EQU.pop("r2_demo", None)
+        _forget(["r2_demo"])
+    assert fw_cases.FIRMWARE_CASES == before
+
+
+def _forget(names):
+    for n in names:
+        fw_cases.FIRMWARE_CASES.pop(n, None)
+        fw_cases.FW_EQU.pop(n, None)
+        if n in fw_cases.ROUND2_CASES:
+            fw_cases.ROUND2_CASES.remove(n)
+    fw_cases.ROUND2_MODULES[:] = [m for m in fw_cases.ROUND2_MODULES
+                                  if not m.__name__ == "heldout_round2_demo"]
+
+
+THREE_CASES_FILE = '''PROGRAM = "demo.asm"
+
+
+def _factory():
+    import fw_cases
+    return fw_cases.case_dht22()
+
+
+CASES = {
+    "r2_a": ({"CLK_KHZ": 4000,
+              "MIN_MS": 6}, 90_000, _factory),
+    "r2_b": ({"CLK_KHZ": 4000, "MIN_MS": 6}, 90_000, _factory),
+    "r2_c": ({"CLK_KHZ": 4000, "MIN_MS": 6}, 90_000, _factory),
+}
+'''
+
+
+def test_cosim_cases_leaves_round2_out_or_shards_it(tmp_path, monkeypatch):
+    """CI's verification job runs COSIM_CASES=main: no round-2 case. Its round-2 job runs
+    COSIM_CASES=round2 with COSIM_SHARD=K/N: every N-th round-2 case from the K-th, the
+    parallel runner choosing the same ones, and the shards together every case once. A
+    parameter name on a line of its own is not a case."""
+    d = tmp_path / "heldout" / "round2" / "cases"
+    d.mkdir(parents=True)
+    (tmp_path / "firmware").mkdir()
+    (tmp_path / "firmware" / "demo.asm").write_text("; demo\n")
+    (d / "demo.py").write_text(THREE_CASES_FILE)
+    assert run_parallel.round2_cases(tmp_path) == ["r2_a", "r2_b", "r2_c"]
+    before = dict(fw_cases.FIRMWARE_CASES)
+    got = []
+    try:
+        monkeypatch.setenv("COSIM_CASES", "main")
+        fw_cases._round2_cases(tmp_path)
+        assert fw_cases.FIRMWARE_CASES == before
+        monkeypatch.setenv("COSIM_CASES", "round2")
+        for k in (1, 2):
+            monkeypatch.setenv("COSIM_SHARD", f"{k}/2")
+            n0 = len(fw_cases.ROUND2_CASES)
+            fw_cases._round2_cases(tmp_path)
+            mine = fw_cases.ROUND2_CASES[n0:]
+            assert mine == case_scope.shard(run_parallel.round2_cases(tmp_path))
+            got += mine
+            _forget(mine)
+        assert got == ["r2_a", "r2_c", "r2_b"]
+        for env, val in (("COSIM_CASES", "some"), ("COSIM_SHARD", "3/2")):    # the controls
+            monkeypatch.setenv("COSIM_CASES", "round2")
+            monkeypatch.setenv(env, val)
+            with pytest.raises(ValueError, match=env):
+                fw_cases._round2_cases(tmp_path)
+    finally:
+        _forget(["r2_a", "r2_b", "r2_c"])
     assert fw_cases.FIRMWARE_CASES == before
 
 
@@ -160,3 +229,61 @@ def test_the_stripped_copies(tmp_path):
     assert r.returncode == 0, r.stderr
     init = (tmp_path / "f" / "sw" / "escmodels" / "__init__.py").read_text()
     assert "Board" in init and "Dht22" not in init
+
+
+def _iss_host(case):
+    """The case on the ISS: its host after the run, and a fresh twin from the same factory."""
+    from esciss import Machine
+    from esciss.machine import no_board_b
+    fw, ticks, factory = fw_cases.FIRMWARE_CASES[case]
+    board, host, _check, *bb = factory()
+    m = Machine(fw_cases.fw_image(case, fw, REPO / "firmware"), board=board,
+                board_b=bb[0] if bb else no_board_b, half=getattr(board, "half", None))
+    host.machine = m
+    m.run(ticks, stop_when_idle=False)
+    return host, factory()[1]
+
+
+def test_a_host_that_derives_results_from_its_reads_gets_them_from_the_rtls_words():
+    """The RTL run records the words its host twin pops but never runs the twin's step, so a
+    host that builds its results in step (SMBus's driver, ISO 7816's reader) had none on the
+    RTL: every SMBus case failed its RTL check with the two runs equal word for word.
+    Replay.rebuild runs the twin's step over the words it popped; the results are then the
+    ISS's. The control: one word read differently gives different results."""
+    iss, twin = _iss_host("smbus_4mhz")
+    assert iss.results and twin.REBUILD
+    twin.received = {k: list(v) for k, v in iss.received.items()}
+    twin.rebuild()
+    assert twin.results == iss.results
+    assert twin.received == iss.received and twin.machine is None
+    _, other = _iss_host("smbus_4mhz")
+    words = {k: list(v) for k, v in iss.received.items()}
+    k = next(k for k, v in words.items() if v)
+    i = max(j for j, w in enumerate(words[k]) if w == 0x99)   # the byte read_byte read (the
+    words[k][i] ^= 0x01                                         # first 0x99 is write_byte's echo)
+    other.received = words
+    other.rebuild()
+    assert other.results != iss.results
+
+
+def test_a_twin_that_follows_records_the_pushes_it_replays():
+    """SSI's check counts the host's pushes (`log`), which the host records in its step: on
+    the RTL, where the step does not run, its twin saw '9 replies to 0 requests' with the two
+    runs equal. Replay.follow now makes the twin's record the schedule it replays, and SSI's
+    check passes on a twin given the ISS's reads. The control: the same twin with one reply
+    missing fails."""
+    from esciss import Machine
+    fw, ticks, factory = fw_cases.FIRMWARE_CASES["ssi_sync_4mhz"]
+    board, iss, check, *_ = factory()
+    m = Machine(fw_cases.fw_image("ssi_sync_4mhz", fw, REPO / "firmware"), board=board)
+    iss.machine = m
+    m.run(ticks, stop_when_idle=False)
+    assert check(board, iss) == []
+    twin = factory()[1]
+    twin.follow(iss)
+    assert twin.log == sorted(iss.log) and twin.log
+    twin.received = {k: list(v) for k, v in iss.received.items()}
+    assert check(board, twin) == []
+    k = next(k for k, v in twin.received.items() if v)
+    twin.received[k].pop()                                   # the control: a reply missing
+    assert check(board, twin) != []

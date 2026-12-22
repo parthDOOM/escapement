@@ -1,0 +1,367 @@
+{
+ "name": "profibus_master",
+ "program": "profibus_master.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 4000,
+     "BAUD": 9600,
+     "SLOT_BITS": 100
+    },
+    "ok": true,
+    "words": 270,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 17
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 24000
+    },
+    "ok": true,
+    "words": 270,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 3
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000
+    },
+    "ok": true,
+    "words": 270,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 4
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333,
+     "BAUD": 93750,
+     "SLOT_BITS": 100,
+     "CTX": 3,
+     "PIN_RX": 5,
+     "PIN_TX": 6,
+     "PIN_DE": 7
+    },
+    "ok": true,
+    "words": 270,
+    "contexts": [
+     3
+    ],
+    "paired": [],
+    "spans": [
+     3
+    ],
+    "certs": [
+     {
+      "ctx": 3,
+      "status": "CHECKED",
+      "min_lead": 17
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "BAUD": 187500,
+     "SLOT_BITS": 100,
+     "MAX_RETRY": 3
+    },
+    "ok": true,
+    "words": 270,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 17
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000
+    },
+    "ok": true,
+    "words": 270,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [
+     0
+    ],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 17
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "pb_startup_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      73929,
+      73979
+     ],
+     "caught": true,
+     "errors": [
+      "PROFIBUS: t=73429: a character without start, stop or even parity"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "0 requests on the line, want 8: [] ...",
+       "reports ['0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x1400'], want ['0x1003', '0x2050000', '0x100b', '0x8285083e', '0x3c080c00', '0x5802200', '0x1100', '0x1100', '0x100b', '0x8285083e', '0x3c080c00', '0x5802200', '0x1006', '0x205083c', '0xc35a0000', '0x100b', '0x20508f0', '0xefeeedec', '0xebeae900', '0x1400']",
+       "PROFIBUS: t=6117: a character without start, stop or even parity"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "0 requests on the line, want 8: [] ...",
+       "reports ['0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x2200', '0x1400'], want ['0x1003', '0x2050000', '0x100b', '0x8285083e', '0x3c080c00', '0x5802200', '0x1100', '0x1100', '0x100b', '0x8285083e', '0x3c080c00', '0x5802200', '0x1006', '0x205083c', '0xc35a0000', '0x100b', '0x20508f0', '0xefeeedec', '0xebeae900', '0x1400']",
+       "PROFIBUS: t=1805: an edge 2.50 bits into a character (a quarter bit at most off)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "pb_retries_25mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      59693,
+      59743
+     ],
+     "caught": true,
+     "errors": [
+      "7 requests on the line, want 7: [[5, 2, 93, 165, 15], [5, 2, 93, 165, 15], [5, 2, 93, 165, 15]] ...",
+      "reports ['0x2006', '0x205083c', '0xc35a0000', '0x2200', '0x2200', '0x1000', '0x2006', '0x205083c', '0xc35a0000'], want ['0x2006', '0x205083c', '0xc35a0000', '0x2200', '0x2200', '0x1000', '0x1006', '0x205083c', '0xc35a0000']",
+      "PROFIBUS: t=59443: a character without start, stop or even parity"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "0 requests on the line, want 7: [] ...",
+       "reports ['0x2200', '0x2200', '0x2200', '0x1000', '0x2200'], want ['0x2006', '0x205083c', '0xc35a0000', '0x2200', '0x2200', '0x1000', '0x1006', '0x205083c', '0xc35a0000']",
+       "PROFIBUS: t=6981: a character without start, stop or even parity"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "0 requests on the line, want 7: [] ...",
+       "reports ['0x2200', '0x2200', '0x2200', '0x1000', '0x2200'], want ['0x2006', '0x205083c', '0xc35a0000', '0x2200', '0x2200', '0x1000', '0x1006', '0x205083c', '0xc35a0000']",
+       "PROFIBUS: t=2471: an edge 2.50 bits into a character (a quarter bit at most off)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "pb_9600_4mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      222746,
+      224829
+     ],
+     "caught": true,
+     "errors": [
+      "4 requests on the line, want 3: [[5, 2, 73], [133, 130, 109, 60, 62], [133, 130, 109, 60, 62]] ...",
+      "reports ['0x1003', '0x2050000', '0x200b', '0x8285083e', '0x3c080c00', '0x5802200', '0x1006', '0x205083c', '0xc35a0000'], want ['0x1003', '0x2050000', '0x100b', '0x8285083e', '0x3c080c00', '0x5802200', '0x1006', '0x205083c', '0xc35a0000']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "0 requests on the line, want 3: [] ...",
+       "reports ['0x2200', '0x2200', '0x2200'], want ['0x1003', '0x2050000', '0x100b', '0x8285083e', '0x3c080c00', '0x5802200', '0x1006', '0x205083c', '0xc35a0000']",
+       "PROFIBUS: t=35479: 1.01 bit times between characters (back to back)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "0 requests on the line, want 3: [] ...",
+       "reports ['0x2200', '0x2200', '0x2200'], want ['0x1003', '0x2050000', '0x100b', '0x8285083e', '0x3c080c00', '0x5802200', '0x1006', '0x205083c', '0xc35a0000']",
+       "PROFIBUS: t=7919: a telegram after 19.0 idle bit times (TSYN 33)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "pb_187k_50mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      225607,
+      225874
+     ],
+     "caught": true,
+     "errors": [
+      "9 requests on the line, want 8: [[5, 2, 93, 165, 15], [5, 2, 93, 165, 15], [5, 2, 93, 165, 15]] ...",
+      "reports ['0x4006', '0x205083c', '0xc35a0000', '0x100b', '0x20508f0', '0xefeeedec', '0xebeae900', '0x4200'], want ['0x3006', '0x205083c', '0xc35a0000', '0x100b', '0x20508f0', '0xefeeedec', '0xebeae900', '0x4200']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "0 requests on the line, want 8: [] ...",
+       "reports ['0x4200', '0x4200', '0x4200'], want ['0x3006', '0x205083c', '0xc35a0000', '0x100b', '0x20508f0', '0xefeeedec', '0xebeae900', '0x4200']",
+       "PROFIBUS: t=21735: a character without start, stop or even parity"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "0 requests on the line, want 8: [] ...",
+       "reports ['0x4200', '0x4200', '0x4200'], want ['0x3006', '0x205083c', '0xc35a0000', '0x100b', '0x20508f0', '0xefeeedec', '0xebeae900', '0x4200']",
+       "PROFIBUS: t=6034: a telegram after 22.6 idle bit times (TSYN 33)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "pb_ctx3_33mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 5,
+     "ticks": [
+      149732,
+      150088
+     ],
+     "caught": true,
+     "errors": [
+      "4 requests on the line, want 3: [[5, 2, 73], [133, 130, 125, 62, 62, 33, 17], [133, 130, 125, 62, 62, 33, 17]] ...",
+      "reports ['0x1003', '0x2050000', '0x2100', '0x1006', '0x205083c', '0xc35a0000'], want ['0x1003', '0x2050000', '0x1100', '0x1006', '0x205083c', '0xc35a0000']"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "0 requests on the line, want 3: [] ...",
+       "reports ['0x2200', '0x2200', '0x2200'], want ['0x1003', '0x2050000', '0x1100', '0x1006', '0x205083c', '0xc35a0000']",
+       "PROFIBUS: t=30591: 1.02 bit times between characters (back to back)"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "0 requests on the line, want 3: [] ...",
+       "reports ['0x2200', '0x2200', '0x2200'], want ['0x1003', '0x2050000', '0x1100', '0x1006', '0x205083c', '0xc35a0000']",
+       "PROFIBUS: t=6880: a telegram after 19.4 idle bit times (TSYN 33)"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 1,
+  "failed": 0,
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/profibus_master-mutants.json",
+  "tail": [
+   "- CHECKED, protocol broken profibus_master.asm:191 branch: pb_startup_25mhz: 0 requests on the line, want 8: [] ...; pb_retries_25mhz: 0 requests on the line, want 7: [] ...",
+   "- CHECKED, protocol broken profibus_master.asm:302 branch: pb_startup_25mhz: 13 requests on the line, want 8: [[5, 2, 73], [5, 2, 73], [133, 130, 109, 60, 62]] ...; pb_retries_25mhz: 8 requests on the line, want 7: [[5, 2, 93, 165, 15], [5, 2, 93, 165, 15], [5, 2, 93, 165, 15]] ...",
+   "- CHECKED, protocol broken profibus_master.asm:327 branch: pb_startup_25mhz: reports ['0x1003', '0x100b', '0x1100', '0x1100', '0x100b', '0x1006', '0x100b', '0x1400'], want ['0x1003', '0x2050000', '; pb_retries_25mhz: reports ['0x2006', '0x2200', '0x2200', '0x1000', '0x1006'], want ['0x2006', '0x205083c', '0xc35a0000', '0x2200', '0x2200"
+  ]
+ },
+ "ok": true
+}

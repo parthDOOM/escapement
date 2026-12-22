@@ -1,0 +1,338 @@
+{
+ "name": "dmx512_rx",
+ "program": "dmx512_rx.asm",
+ "cert": {
+  "ok": true,
+  "builds": [
+   {
+    "equ": {
+     "CLK_KHZ": 20000
+    },
+    "ok": true,
+    "words": 107,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 16
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 25000
+    },
+    "ok": true,
+    "words": 107,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 26
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 33333
+    },
+    "ok": true,
+    "words": 107,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 43
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 40000
+    },
+    "ok": true,
+    "words": 107,
+    "contexts": [
+     0
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 0,
+      "status": "CHECKED",
+      "min_lead": 56
+     }
+    ]
+   },
+   {
+    "equ": {
+     "CLK_KHZ": 50000,
+     "CTX": 3,
+     "PIN_RX": 7,
+     "TAPE": 128
+    },
+    "ok": true,
+    "words": 107,
+    "contexts": [
+     3
+    ],
+    "paired": [],
+    "spans": [],
+    "certs": [
+     {
+      "ctx": 3,
+      "status": "CHECKED",
+      "min_lead": 76
+     }
+    ]
+   }
+  ]
+ },
+ "iss": {
+  "ok": true,
+  "cases": [
+   {
+    "case": "dmx512_rx_universe",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      290400,
+      290500
+     ],
+     "caught": true,
+     "errors": [
+      "reports ['0x81050000', '0x80000', '0x20000'], want ['0x2010000', '0x80000', '0x20000']",
+      "tape words (got, want): {'0x41': ('0x18', '0x2d261f18'), '0x42': ('0x0', '0x49423b34'), '0x43': ('0x0', '0x655e5750'), '0x44': ('0x0', '0x817a736c'), '0x45': ('0x0', '0x9d968f88'), '0x46': ('0x0', '0xb9b2aba4')}"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "reports [], want ['0x2010000', '0x80000', '0x20000']",
+       "tape words (got, want): {'0x0': ('0x0', '0xee00'), '0x1': ('0x0', '0x70605040'), '0x2': ('0x0', '0x49423b34'), '0x3': ('0x0', '0x655e5750'), '0x4': ('0x0', '0x817a736c'), '0x5': ('0x0', '0x9d968f88')}"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "reports ['0x80000000', '0x80000000', '0x80000000', '0x8001009e', '0x80000000', '0x80000000', '0x8001009e', '0x80000000', '0x80000000', '0x80000000'], want ['0x2010000', '0x80000', '0x20000']",
+       "tape words (got, want): {'0x0': ('0x0', '0xee00'), '0x1': ('0x0', '0x70605040'), '0x2': ('0x0', '0x49423b34'), '0x3': ('0x0', '0x655e5750'), '0x4': ('0x0', '0x817a736c'), '0x5': ('0x0', '0x9d968f88')}"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "dmx512_rx_timing",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      110450,
+      110688
+     ],
+     "caught": true,
+     "errors": [
+      "reports ['0x80000', '0x80000', '0x800c0000', '0x20000'], want ['0x80000', '0x80000', '0x290000', '0x20000']",
+      "tape words (got, want): {'0x3': ('0x0', '0x7271706f'), '0x4': ('0x0', '0x76757473'), '0x5': ('0x0', '0x7a797877'), '0x6': ('0x0', '0x7e7d7c7b'), '0x7': ('0x0', '0x8281807f'), '0x8': ('0x0', '0x86858483')}"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "reports [], want ['0x80000', '0x80000', '0x290000', '0x20000']",
+       "tape words (got, want): {'0x0': ('0x0', '0x100'), '0x1': ('0x0', '0x6a696867'), '0x2': ('0x0', '0x6e6d6c6b'), '0x3': ('0x0', '0x7271706f'), '0x4': ('0x0', '0x76757473'), '0x5': ('0x0', '0x7a797877')}"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "reports ['0x80000000', '0x80000000', '0x80000000', '0x80000000', '0x80000000'], want ['0x80000', '0x80000', '0x290000', '0x20000']",
+       "tape words (got, want): {'0x0': ('0x0', '0x100'), '0x1': ('0x0', '0x6a696867'), '0x2': ('0x0', '0x6e6d6c6b'), '0x3': ('0x0', '0x7271706f'), '0x4': ('0x0', '0x76757473'), '0x5': ('0x0', '0x7a797877')}"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "dmx512_rx_errors",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      504450,
+      504650
+     ],
+     "caught": true,
+     "errors": [
+      "tape words (got, want): {'0x44': ('0x4c484a49', '0x4c4b4a49')}"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "reports [], want ['0x80000', '0x80090000', '0x600cc', '0x80040000', '0x2010000', '0x20000']",
+       "tape words (got, want): {'0x0': ('0x0', '0x7700'), '0x1': ('0x0', '0x7060504'), '0x2': ('0x0', '0xb0a0908'), '0x3': ('0x0', '0xf0e0d0c'), '0x4': ('0x0', '0x13121110'), '0x5': ('0x0', '0x17161514')}"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "reports ['0x80000000', '0x80000000', '0x80000000', '0x800200e0', '0x80000000', '0x80000000', '0x0', '0x80000000', '0x8001009e', '0x80000000', '0x80000000', '0x8001009e', '0x80000000', '0x80000000', '0x8001009e', '0x80000000', '0x80000000', '0x80000000'], want ['0x80000', '0x80090000', '0x600cc', '0x80040000', '0x2010000', '0x20000']",
+       "tape words (got, want): {'0x0': ('0x0', '0x7700'), '0x1': ('0x0', '0x7060504'), '0x2': ('0x0', '0xb0a0908'), '0x3': ('0x0', '0xf0e0d0c'), '0x4': ('0x0', '0x13121110'), '0x5': ('0x0', '0x17161514')}"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "dmx512_rx_20mhz",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 0,
+     "ticks": [
+      31220,
+      31460
+     ],
+     "caught": true,
+     "errors": [
+      "reports ['0x80000', '0x70070'], want ['0x80000', '0x80000']",
+      "tape words (got, want): {'0x0': ('0x30201000', '0x50607000'), '0x1': ('0x70605040', '0x10203040')}"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "reports [], want ['0x80000', '0x80000']",
+       "tape words (got, want): {'0x0': ('0x0', '0x50607000'), '0x1': ('0x0', '0x10203040')}"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "reports ['0x80000000', '0x80000000'], want ['0x80000', '0x80000']",
+       "tape words (got, want): {'0x0': ('0x0', '0x50607000'), '0x1': ('0x0', '0x10203040')}"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   },
+   {
+    "case": "dmx512_rx_50mhz_ctx3",
+    "errors": [],
+    "fault": null,
+    "ok": true,
+    "flip": {
+     "pin": 7,
+     "ticks": [
+      580800,
+      581000
+     ],
+     "caught": true,
+     "errors": [
+      "reports ['0x81050000', '0x80000', '0x20000'], want ['0x2010000', '0x80000', '0x20000']",
+      "tape words (got, want): {'0xc1': ('0x18', '0x2d261f18'), '0xc2': ('0x0', '0x49423b34'), '0xc3': ('0x0', '0x655e5750'), '0xc4': ('0x0', '0x817a736c'), '0xc5': ('0x0', '0x9d968f88'), '0xc6': ('0x0', '0xb9b2aba4')}"
+     ],
+     "fault": null
+    },
+    "clock": {
+     "half_speed": {
+      "caught": true,
+      "errors": [
+       "reports [], want ['0x2010000', '0x80000', '0x20000']",
+       "tape words (got, want): {'0x80': ('0x0', '0xee00'), '0x81': ('0x0', '0x70605040'), '0x82': ('0x0', '0x49423b34'), '0x83': ('0x0', '0x655e5750'), '0x84': ('0x0', '0x817a736c'), '0x85': ('0x0', '0x9d968f88')}"
+      ],
+      "fault": null
+     },
+     "double_speed": {
+      "caught": true,
+      "errors": [
+       "reports ['0x80000000', '0x80000000', '0x80000000', '0x8001009e', '0x80000000', '0x80000000', '0x8001009e', '0x80000000', '0x80000000', '0x80000000'], want ['0x2010000', '0x80000', '0x20000']",
+       "tape words (got, want): {'0x80': ('0x0', '0xee00'), '0x81': ('0x0', '0x70605040'), '0x82': ('0x0', '0x49423b34'), '0x83': ('0x0', '0x655e5750'), '0x84': ('0x0', '0x817a736c'), '0x85': ('0x0', '0x9d968f88')}"
+      ],
+      "fault": null
+     }
+    },
+    "controls_ok": true
+   }
+  ]
+ },
+ "rtl": {
+  "ok": true,
+  "passed": 1,
+  "failed": 0,
+  "tail": ""
+ },
+ "mutants": {
+  "ok": true,
+  "json": "heldout/round2/results/dmx512_rx-mutants.json",
+  "tail": [
+   "- CHECKED, protocol broken dmx512_rx.asm:130 short: dmx512_rx_errors: reports ['0x80000', '0x80090000', '0x600cc', '0x40000', '0x0', '0x2010000', '0x20000'], want ['0x80000', '0x80090000', '",
+   "- CHECKED, protocol broken dmx512_rx.asm:107 branch: dmx512_rx_universe: reports ['0x0', '0x0', '0x0'], want ['0x2010000', '0x80000', '0x20000']; dmx512_rx_timing: reports ['0x0', '0x0', '0x0', '0x0'], want ['0x80000', '0x80000', '0x290000', '0x20000']; dmx512_rx_errors: reports ['0x0', '0x80000000', '0x0', '0x80000000', '0x0', '0x0'], want ['0x80000', '0x80090000', '0x600cc', '0x80040000'",
+   "- CHECKED, protocol broken dmx512_rx.asm:181 branch: dmx512_rx_universe: reports [], want ['0x2010000', '0x80000', '0x20000']; dmx512_rx_timing: reports [], want ['0x80000', '0x80000', '0x290000', '0x20000']; dmx512_rx_errors: reports ['0x40000'], want ['0x80000', '0x80090000', '0x600cc', '0x80040000', '0x2010000', '0x20000']"
+  ]
+ },
+ "judge": {
+  "ok": true,
+  "judges": [
+   {
+    "case": "dmx512_rx_universe",
+    "decoder": "uart",
+    "ok": true,
+    "control_caught": true,
+    "lines": [
+     "uart-1: 00",
+     "uart-1: Frame error",
+     "uart-1: 00",
+     "uart-1: 03",
+     "uart-1: 0A",
+     "uart-1: 11",
+     "uart-1: 18",
+     "uart-1: 1F"
+    ]
+   }
+  ]
+ },
+ "ok": true
+}

@@ -1,0 +1,124 @@
+[
+ {
+  "fw": "i2s_tx.asm",
+  "op": "addt",
+  "line": 72,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 18: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 203, 'pc': 18, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "i2s_tx.asm",
+  "op": "addt",
+  "line": 75,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 26: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 899, 'pc': 26, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "i2s_tx.asm",
+  "op": "addt",
+  "line": 77,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 28: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 903, 'pc': 28, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "i2s_tx.asm",
+  "op": "addt",
+  "line": 79,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 38: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 931, 'pc': 38, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "i2s_tx.asm",
+  "op": "addt",
+  "line": 96,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 39: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 971, 'pc': 39, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "i2s_tx.asm",
+  "op": "addt",
+  "line": 101,
+  "ctx": 0,
+  "result": "REFUTED",
+  "detail": "ctx 0: REFUTED at pc 49: ORDER tmr - tail in [0, 0] witness {'seed': 0, 'tick': 1671, 'pc': 49, 'subcode': 4, 'strategy': 'random'}"
+ },
+ {
+  "fw": "i2s_tx.asm",
+  "op": "short",
+  "line": 70,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "i2s_tx_16k_25mhz",
+    [
+     "I2S: t=148: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=148: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=179: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=179: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=210: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=210: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=241: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=241: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=272: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=272: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=148: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=148: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=179: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=179: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=210: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=210: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=241: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=241: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=272: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=272: SCK LOW tLC 7 ticks, under 0.35T = 10.8"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "i2s_tx.asm",
+  "op": "short",
+  "line": 101,
+  "result": "CHECKED",
+  "protocol": [
+   [
+    "i2s_tx_16k_25mhz",
+    [
+     "I2S: t=1636: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=1636: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=3155: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=3155: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=4674: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=4674: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=6193: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=6193: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=7712: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=7712: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=1636: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=1636: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=3155: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=3155: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=4674: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=4674: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=6193: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=6193: SCK LOW tLC 7 ticks, under 0.35T = 10.8",
+     "I2S: t=7712: SCK period 31 ticks, the clock's is 48",
+     "I2S: t=7712: SCK LOW tLC 7 ticks, under 0.35T = 10.8"
+    ]
+   ]
+  ]
+ },
+ {
+  "fw": "i2s_tx.asm",
+  "op": "branch",
+  "line": 81,
+  "ctx": 0,
+  "result": "NOT_PROVEN",
+  "detail": "ctx 0: NOT_PROVEN at pc 39: PAST lead in [-inf, 16]"
+ }
+]
