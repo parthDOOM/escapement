@@ -50,3 +50,5 @@ formal/esc_core_bmcsplit.sby
 build/outside-decoders/
 # the tutorial's working folder (docs/30-TUTORIAL.md)
 /mine/
+# make rerun's logs and summary (scripts/rerun.py)
+build/rerun/

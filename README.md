@@ -29,6 +29,16 @@ program, not a new chip.
   runs the real assembler, timing checker and simulator.
 - **On a machine with Python 3.10+, GNU Make and Icarus Verilog 13:** `make quickstart` assembles,
   certifies and simulates the UART example on the RTL in about a minute ([commands below](#quick-start)).
+- **In a container with the tools CI uses:** `make rerun` runs six slices of the checks and
+  prints each result beside the figure this README cites: the quickstart, the certificates
+  and the admission kernel on every program, the tools' own tests, the RTL in lockstep with
+  the simulator, the outside decoders with their controls, and planted timing bugs. All six
+  passed in 23 minutes on four cores of a laptop. A GitHub Codespace opens the same container.
+
+  ```sh
+  docker build -f .devcontainer/Dockerfile -t escapement-rerun .
+  docker run --rm -v "$PWD:/work" -w /work escapement-rerun make rerun
+  ```
 
 ## How it works
 
@@ -187,6 +197,7 @@ make proof-table                              # certified leads alongside simula
 make contracts                                # timed contracts, admission certificates, live package reload (~16 min)
 make test                                     # chip-level RTL tests
 make cosim                                    # ISS against RTL, in lockstep
+make rerun                                    # six slices of the checks beside the cited figures (~23 min; tools in .devcontainer)
 ```
 
 From `sw/`, run the assembler and certificate checker directly with

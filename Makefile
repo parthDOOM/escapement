@@ -5,10 +5,11 @@ PYTHON ?= python3
 # from data, so it is checked by the replay tests instead of by escert.
 FIRMWARE := $(filter-out firmware/replay.asm,$(wildcard firmware/*.asm))
 
-.PHONY: help quickstart env sw-test bench-test cert contracts contract-rtl proof-table fw-mutants pad-audit judges test gl-test pin-test gl-pin-test cosim cosim-parallel host-test bringup-test unit-test line-test mon-test lint formal formal-quick formal-bmc formal-props formal-pdr formal-v2 formal-teeth equiv gds-equiv microscope puzzle-files puzzle-proofs mutation harden precheck clean
+.PHONY: help quickstart rerun env sw-test bench-test cert contracts contract-rtl proof-table fw-mutants pad-audit judges test gl-test pin-test gl-pin-test cosim cosim-parallel host-test bringup-test unit-test line-test mon-test lint formal formal-quick formal-bmc formal-props formal-pdr formal-v2 formal-teeth equiv gds-equiv microscope puzzle-files puzzle-proofs mutation harden precheck clean
 
 help:
 	@echo "quickstart one program from its source to the RTL, about a minute (start here)"
+	@echo "rerun      six slices of the checks, each beside the figure the README cites (~23 min on 4 cores; JOBS cores)"
 	@echo "sw-test    assembler, ISS, certificate checker and bus-model tests (pytest)"
 	@echo "bench-test the FPGA bench's scripts against the simulated chip (pytest, fpga/tangprimer25k)"
 	@echo "cert       static timing certificate for every firmware (escert)"
@@ -55,6 +56,13 @@ env:
 quickstart:
 	$(PYTHON) scripts/quickstart.py
 	cd test && $(MAKE) -B COCOTB_TEST_FILTER='test_load_and_run_uart_tx\|test_digest_matches_iss'
+
+# quickstart, certificates and the admission kernel, the tools' tests, a lockstep slice, the
+# outside judges and planted bugs, each printed beside its published figure (scripts/rerun.py;
+# the container in .devcontainer has every tool it needs). JOBS given: that many cores, else
+# every core up to 8
+rerun:
+	$(PYTHON) scripts/rerun.py $(if $(filter command line environment,$(origin JOBS)),--jobs $(JOBS))
 
 # Uses every core when pytest-xdist is installed.
 sw-test:

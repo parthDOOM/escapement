@@ -1,0 +1,6 @@
+# .devcontainer/Dockerfile is built from the repository root and needs only these files
+*
+!test/requirements.txt
+!test/cosim/outside_decoders.sh
+!test/cosim/rcswitch_rx.cpp
+!test/cosim/wiringPi.h

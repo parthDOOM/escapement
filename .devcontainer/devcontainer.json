@@ -1,0 +1,11 @@
+{
+  "name": "Escapement rerun",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "hostRequirements": {
+    "cpus": 4
+  },
+  "postAttachCommand": "echo 'make rerun: six slices of the checks, about 23 minutes on four cores (scripts/rerun.py)'"
+}
