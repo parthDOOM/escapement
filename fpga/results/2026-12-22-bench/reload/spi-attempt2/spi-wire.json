@@ -1,0 +1,166 @@
+{
+ "rate": 12500000,
+ "captures": [
+  {
+   "mode": 0,
+   "addr": 41,
+   "pico": [
+    165,
+    165
+   ],
+   "wire": {
+    "error": "30 SCK rises, not 32"
+   },
+   "control": null,
+   "problems": [
+    "too few SCK rises",
+    "CONTROL: the capture with a MISO pulse inverted still reads the tape"
+   ]
+  },
+  {
+   "mode": 0,
+   "addr": 248,
+   "pico": [
+    165,
+    165
+   ],
+   "wire": {
+    "error": "30 SCK rises, not 32"
+   },
+   "control": null,
+   "problems": [
+    "too few SCK rises",
+    "CONTROL: the capture with a MISO pulse inverted still reads the tape"
+   ]
+  },
+  {
+   "mode": 0,
+   "addr": 133,
+   "pico": [
+    165,
+    165
+   ],
+   "wire": {
+    "error": "30 SCK rises, not 32"
+   },
+   "control": null,
+   "problems": [
+    "too few SCK rises",
+    "CONTROL: the capture with a MISO pulse inverted still reads the tape"
+   ]
+  },
+  {
+   "mode": 0,
+   "addr": 18,
+   "pico": [
+    165,
+    165
+   ],
+   "wire": {
+    "error": "30 SCK rises, not 32"
+   },
+   "control": null,
+   "problems": [
+    "too few SCK rises",
+    "CONTROL: the capture with a MISO pulse inverted still reads the tape"
+   ]
+  },
+  {
+   "mode": 3,
+   "addr": 0,
+   "pico": [
+    165,
+    165
+   ],
+   "wire": {
+    "error": "0 SCK rises, not 32"
+   },
+   "control": null,
+   "problems": [
+    "too few SCK rises",
+    "CONTROL: the capture with a MISO pulse inverted still reads the tape"
+   ]
+  },
+  {
+   "mode": 3,
+   "addr": 74,
+   "pico": [
+    165,
+    165
+   ],
+   "wire": {
+    "error": "30 SCK rises, not 32"
+   },
+   "control": null,
+   "problems": [
+    "too few SCK rises",
+    "CONTROL: the capture with a MISO pulse inverted still reads the tape"
+   ]
+  },
+  {
+   "mode": 3,
+   "addr": 240,
+   "pico": [
+    165,
+    165
+   ],
+   "wire": {
+    "error": "30 SCK rises, not 32"
+   },
+   "control": null,
+   "problems": [
+    "too few SCK rises",
+    "CONTROL: the capture with a MISO pulse inverted still reads the tape"
+   ]
+  },
+  {
+   "mode": 3,
+   "addr": 191,
+   "pico": [
+    165,
+    165
+   ],
+   "wire": {
+    "error": "30 SCK rises, not 32"
+   },
+   "control": null,
+   "problems": [
+    "too few SCK rises",
+    "CONTROL: the capture with a MISO pulse inverted still reads the tape"
+   ]
+  }
+ ],
+ "pass_": false,
+ "problems": [
+  "mode 0 READ 0x29: too few SCK rises",
+  "mode 0 READ 0x29: CONTROL: the capture with a MISO pulse inverted still reads the tape",
+  "mode 0 READ 0xf8: too few SCK rises",
+  "mode 0 READ 0xf8: CONTROL: the capture with a MISO pulse inverted still reads the tape",
+  "mode 0 READ 0x85: too few SCK rises",
+  "mode 0 READ 0x85: CONTROL: the capture with a MISO pulse inverted still reads the tape",
+  "mode 0 READ 0x12: too few SCK rises",
+  "mode 0 READ 0x12: CONTROL: the capture with a MISO pulse inverted still reads the tape",
+  "mode 3 READ 0x00: too few SCK rises",
+  "mode 3 READ 0x00: CONTROL: the capture with a MISO pulse inverted still reads the tape",
+  "mode 3 READ 0x4a: too few SCK rises",
+  "mode 3 READ 0x4a: CONTROL: the capture with a MISO pulse inverted still reads the tape",
+  "mode 3 READ 0xf0: too few SCK rises",
+  "mode 3 READ 0xf0: CONTROL: the capture with a MISO pulse inverted still reads the tape",
+  "mode 3 READ 0xbf: too few SCK rises",
+  "mode 3 READ 0xbf: CONTROL: the capture with a MISO pulse inverted still reads the tape"
+ ],
+ "log": [
+  "09:24:33 setup: [50000000, {\"fault\": false, \"ctx_state\": 0, \"version\": 11, \"rx_full\": 0, \"host_err\": false, \"irq\": false, \"tx_empty\": 15, \"running\": false, \"irq_pending\": 0}]",
+  "09:24:46 mode 0: loaded 768 words read back, tape equal; started",
+  "09:24:51 mode 0 READ 0x29: Pico [165, 165], wire {'error': '30 SCK rises, not 32'}, control reads None -- ['too few SCK rises', 'CONTROL: the capture with a MISO pulse inverted still reads the tape']",
+  "09:24:56 mode 0 READ 0xf8: Pico [165, 165], wire {'error': '30 SCK rises, not 32'}, control reads None -- ['too few SCK rises', 'CONTROL: the capture with a MISO pulse inverted still reads the tape']",
+  "09:25:01 mode 0 READ 0x85: Pico [165, 165], wire {'error': '30 SCK rises, not 32'}, control reads None -- ['too few SCK rises', 'CONTROL: the capture with a MISO pulse inverted still reads the tape']",
+  "09:25:06 mode 0 READ 0x12: Pico [165, 165], wire {'error': '30 SCK rises, not 32'}, control reads None -- ['too few SCK rises', 'CONTROL: the capture with a MISO pulse inverted still reads the tape']",
+  "09:25:19 mode 3: loaded 768 words read back, tape equal; started",
+  "09:25:22 mode 3 READ 0x00: Pico [165, 165], wire {'error': '0 SCK rises, not 32'}, control reads None -- ['too few SCK rises', 'CONTROL: the capture with a MISO pulse inverted still reads the tape']",
+  "09:25:27 mode 3 READ 0x4a: Pico [165, 165], wire {'error': '30 SCK rises, not 32'}, control reads None -- ['too few SCK rises', 'CONTROL: the capture with a MISO pulse inverted still reads the tape']",
+  "09:25:32 mode 3 READ 0xf0: Pico [165, 165], wire {'error': '30 SCK rises, not 32'}, control reads None -- ['too few SCK rises', 'CONTROL: the capture with a MISO pulse inverted still reads the tape']",
+  "09:25:37 mode 3 READ 0xbf: Pico [165, 165], wire {'error': '30 SCK rises, not 32'}, control reads None -- ['too few SCK rises', 'CONTROL: the capture with a MISO pulse inverted still reads the tape']",
+  "09:25:37 end: first fault 0x0, tripwires 0x0"
+ ]
+}

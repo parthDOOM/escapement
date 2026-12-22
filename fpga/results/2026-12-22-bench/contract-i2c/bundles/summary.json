@@ -1,0 +1,90 @@
+{
+ "contract": "contracts\\i2c-measured-50mhz.yaml",
+ "contract_sha256": "5fb59d052c2bc14a61a7fba79061e8944c2279fe77fedbf7a2cfc3fe909d14e4",
+ "generated_source_sha256": "65ae0160aad912b40dbf63ab5d80e7b37995cf3298421bde5c10eaa77cc95acd",
+ "params": {
+  "D": 12,
+  "L": 93,
+  "S": 13,
+  "H": 21,
+  "RA": 9,
+  "TO": 5000,
+  "LEAD": 13,
+  "HDSTA": 30,
+  "SUSTA": 19,
+  "SUSTO": 19,
+  "TBUF": 65,
+  "REC": 14
+ },
+ "cases": {
+  "late-data": {
+   "iss_outcome": {
+    "reply": 165,
+    "target": [
+     16474,
+     1
+    ],
+    "irq": 0
+   },
+   "cert": [
+    [
+     0,
+     "CHECKED",
+     1
+    ],
+    [
+     1,
+     "CHECKED",
+     2
+    ]
+   ],
+   "words": 233,
+   "sha256": "09f1d466227a89c32b80698443d4639c5e8ac371efd59edf662ab1baa7c08288"
+  },
+  "stretch": {
+   "iss_outcome": {
+    "reply": 165,
+    "target": [
+     16474,
+     1
+    ],
+    "irq": 0
+   },
+   "cert": [
+    [
+     0,
+     "CHECKED",
+     1
+    ],
+    [
+     1,
+     "CHECKED",
+     2
+    ]
+   ],
+   "words": 233,
+   "sha256": "1fb16e1ba85de7434a0dfbde097974e99a1c0fbc54c966ad8ba7a13b8af7ffaa"
+  },
+  "timeout": {
+   "iss_outcome": {
+    "reply": null,
+    "target": [],
+    "irq": 494
+   },
+   "cert": [
+    [
+     0,
+     "CHECKED",
+     1
+    ],
+    [
+     1,
+     "CHECKED",
+     2
+    ]
+   ],
+   "words": 233,
+   "sha256": "7cea8a002c3bd8c92cabac240a35f319018328435cb6d24bf717f9e014818e3a"
+  }
+ }
+}

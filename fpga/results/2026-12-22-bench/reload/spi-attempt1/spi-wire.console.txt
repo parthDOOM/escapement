@@ -1,0 +1,10 @@
+09:23:32 setup: [50000000, {"fault": false, "ctx_state": 0, "version": 11, "rx_full": 0, "host_err": false, "irq": false, "tx_empty": 15, "running": false, "irq_pending": 0}]
+09:23:47 mode 0: loaded 768 words read back, tape equal; started
+Traceback (most recent call last):
+  File "<bench>\reload\spi_wire.py", line 140, in <module>
+    sys.exit(main())
+  File "<bench>\reload\spi_wire.py", line 118, in main
+    cw, cprob = judge(control(cap), mode, want)
+  File "<bench>\reload\spi_wire.py", line 75, in control
+    a, b = rises[19], rises[21]
+IndexError: list index out of range

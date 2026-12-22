@@ -1,0 +1,10 @@
+start 09:11:19
+rc=1 09:11:28
+--- attempt 2 (binary image) start 09:11:53
+rc=1 09:12:45
+--- attempt 3 (target restarted before each command) start 09:13:10
+rc=1 09:14:02
+--- attempt 4a control, no reload 09:15:02
+rc=0 09:15:48
+--- attempt 4b with reloads 09:15:48
+rc=0 09:16:39

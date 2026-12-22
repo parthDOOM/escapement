@@ -1,0 +1,13 @@
+13:18:21 setup eth_tx eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_tx running, link pulses every 16 ms; burst delay 0
+eth_tx
+  eth_tx frame 1: status [1073761171, 'eth_tx']; TD+ 983 edges over 57.9 us, TD- 983 edges; runs TD+ {'L50': 405, 'L100': 85, 'H50': 404, 'H100': 86}
+  eth_tx frame 2: status [1073786739, 'eth_tx']; TD+ 626 edges over 94.0 us, TD- 618 edges; runs TD+ {'L70': 164, 'L80': 63, 'L270': 19, 'L280': 4, 'L330': 4, 'L370': 10, 'L380': 2, 'L470': 5, 'L570': 3, 'L670': 4, 'L680': 3, 'L770': 5, 'L870': 2, 'L1170': 4, 'L1270': 2, 'H10': 4, 'H20': 75, 'H30': 234}
+  eth_tx frame 3: status [1073747916, 'eth_tx']; TD+ 266 edges over 74.8 us, TD- 246 edges; runs TD+ {'L70': 3, 'L80': 61, 'L370': 16, 'L470': 7, 'L570': 5, 'L670': 3, 'L770': 4, 'L870': 4, 'L970': 4, 'L1170': 3, 'L1370': 2, 'L1470': 2, 'L1570': 2, 'H20': 68, 'H30': 65}
+  eth_tx: laptop counted 3 broadcast, 0 errors; tripwires 0
+13:18:50 setup eth_trx eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx running, link pulses every 16 ms; burst delay 0
+eth_trx
+  eth_trx frame 1: status [33554464, 'eth_trx']; TD+ 466 edges over 119.9 us, TD- 340 edges; runs TD+ {'L70': 78, 'L80': 65, 'L90': 3, 'L220': 2, 'L270': 13, 'L330': 2, 'L370': 11, 'L380': 3, 'L420': 2, 'L470': 4, 'L570': 5, 'L670': 7, 'L770': 3, 'L870': 4, 'L1370': 2, 'L1670': 2, 'L2370': 2, 'H10': 5, 'H20': 78, 'H30': 150}
+  eth_trx frame 2: status [33554464, 'eth_trx']; TD+ 1434 edges over 119.9 us, TD- 1188 edges; runs TD+ {'L70': 595, 'L80': 34, 'L90': 48, 'L190': 3, 'L270': 2, 'L380': 4, 'L390': 2, 'L430': 2, 'L470': 2, 'L580': 2, 'L1180': 2, 'L1270': 2, 'H10': 61, 'H20': 43, 'H30': 613}
+  eth_trx frame 3: status [33554464, 'eth_trx']; TD+ 688 edges over 94.0 us, TD- 620 edges; runs TD+ {'L70': 3, 'L80': 258, 'L120': 2, 'L270': 20, 'L330': 6, 'L370': 8, 'L470': 9, 'L570': 3, 'L670': 5, 'L770': 4, 'L870': 6, 'L1170': 2, 'L1470': 2, 'H20': 269, 'H30': 71, 'H40': 4}
+  eth_trx link pulse (TD+ trigger): {'TDP': {'edges': 2, 'first_ns': 5000.0, 'last_ns': 5100.0, 'span_us': 0.1, 'runs': {}}, 'TDN': {'edges': 0, 'first_ns': None, 'last_ns': None, 'span_us': 0, 'runs': {}}, 'both_high_samples': 0}
+  eth_trx: laptop counted 3 broadcast, 0 errors; tripwires 0

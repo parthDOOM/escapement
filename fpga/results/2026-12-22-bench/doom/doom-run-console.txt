@@ -1,0 +1,4 @@
+DOOM serial on COM13
+DOOM telemetry received
+Final: (181418, 0, 48, 175, 817, 832, 0, 0)
+DOOM CONSOLE BENCH PASS (32 status lines)
