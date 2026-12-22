@@ -1,0 +1,2 @@
+ddfc045e11584c7bf5a5ee081f853c45ad7d3f488e35469fb891051b26bc20b2  :swdbench.py
+2b0cddcccaa4b2335437aea3e015f8297da2b541dbbf785f58510b8b5971c85d  :bundles/swd_idcode.json

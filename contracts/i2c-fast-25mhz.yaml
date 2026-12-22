@@ -1,0 +1,47 @@
+# The same I2C register transaction against the Fast-mode limits at 25 MHz. The
+# bounds come from the specification, not from a measured part.
+contract: i2c-register-read
+title: I2C register write, then repeated-START read (UM10204 Fast-mode)
+clock_hz: 25000000
+context: 0
+pins: {SCL: 2, SDA: 3}
+command:
+  address: [30, 24]
+  register: [23, 16]
+  data: [15, 8]
+  write_data_bit: 0
+  read_bit: 1
+reply: "[15:8] target ACK bits, oldest highest (1 = NACK); [7:0] the byte read"
+
+reference:
+  source: firmware/i2c_ctrl.asm
+  defines: {CLK_KHZ: 25000, I2C_KHZ: 400}
+
+controller:
+  t_low:     {min: 1300 ns, source: "UM10204 rev. 7, Table 11, Fast-mode tLOW"}
+  t_high:    {min: 600 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode tHIGH"}
+  t_period:  {min: 2500 ns, source: "UM10204 rev. 7, Table 11, Fast-mode fSCL <= 400 kHz"}
+  t_hd_dat:  {min: 0 ns,    source: "UM10204 rev. 7, Table 11, Fast-mode tHD;DAT (I2C-bus devices)"}
+  t_su_dat:  {min: 100 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode tSU;DAT"}
+  t_hd_sta:  {min: 600 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode tHD;STA"}
+  t_su_sta:  {min: 600 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode tSU;STA"}
+  t_su_sto:  {min: 600 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode tSU;STO"}
+  t_buf:     {min: 1300 ns, source: "UM10204 rev. 7, Table 11, Fast-mode tBUF"}
+  reply:     {max: 2 us,    source: "this contract: the mailbox reply at most this long after STOP"}
+
+peer:
+  hold:       {max: 99.88 us, source: "this contract: any SCL hold up to this long is served",
+               assumption: "measured from the controller's SCL release; one choice per clock"}
+  data_valid: {max: 900 ns,   source: "UM10204 rev. 7, Table 11, Fast-mode tVD;DAT and tVD;ACK",
+               assumption: "before this the target may drive anything on SDA in its own bits"}
+  release:    {max: 900 ns,   source: "UM10204 rev. 7, Table 11, Fast-mode tVD;DAT: the target's SDA has changed by then"}
+
+timeout:
+  after:          {max: 100.04 us, source: "firmware/i2c_ctrl.asm: 100 us stuck-clock timeout"}
+  irq: 0xEE
+  irq_within:     {max: 1 us, source: "this contract"}
+  release_within: {max: 2 us, source: "this contract"}
+
+analog:
+  rise_time: {max: 300 ns, source: "UM10204 rev. 7, Table 11, Fast-mode tr",
+              assumption: "pull-ups and bus capacitance of the fixture; connector timing is measured separately"}

@@ -1,0 +1,13 @@
+1c8679c4df6a0ec05ddfc6850ba62e21cd7676939da26cad921ccc872ad3f198 *bench-2026-12-22/usbfs/hid-report-nak-resume.asm
+d6b939387fc0cec3e3eea871eb91231ca45e544917283e4092d343190d78195e *bench-2026-12-22/usbfs/hid-report-nak-resume.json
+fdef381e09aa9d99cf6e2199c79c2eb8683264552ac1826685e0f4d78a7aa663 *bench-2026-12-22/usbfs/report-window.ps1
+3cd5a027d62bf5b2df61311703460ff22f31c10c30c285b63f0ef7bdfde959dc *bench-2026-12-22/usbfs/run-resume.py
+6b2d9a9970ff278f826418d016db263ec3636c427ce90277242c0169926779d5 *bench-2026-12-22/usbfs/stage/barepico.py
+08a8373a6269f481338784c11d53053106e5c0d285513b8f1a950d53dac6598c *bench-2026-12-22/usbfs/stage/bringup.py
+07034fdb349a05c00a3439da6a549d13e8e2b75bc31673f471bbf4f1cff0c72f *bench-2026-12-22/usbfs/stage/hid-report-cfg.json
+1061844d0fb392dcec1168e30af2b508733adc5d418420f86d692a189ffc35c4 *bench-2026-12-22/usbfs/stage/hid-report-tape.bin
+d907031ca377d62e99a0dda504e1f956ce8da9511eb88e80f35d3fdb938bdaf8 *bench-2026-12-22/usbfs/stage/hid-report-words.bin
+d6b939387fc0cec3e3eea871eb91231ca45e544917283e4092d343190d78195e *bench-2026-12-22/usbfs/stage/hid-report.json
+2eaaa51a27f751845ffd69bce39da5169fc43c98485cf225a7b3e384294b0534 *bench-2026-12-22/usbfs/stage/protocol.py
+dc4bfafbfacb10dc11f7f535a76d5030dc17d825efa53f852091894017446342 *bench-2026-12-22/usbfs/stage/usbfs_capture.py
+d095c6b5f9d849f3df55ff1d0d8409761d485a41e8ff62204de84e2f617cec19 *bench-2026-12-22/usbfs/stage/usbfsrefined.py

@@ -1,0 +1,849 @@
+{
+ "firmware": 92,
+ "accepted": 21,
+ "accepted_without_escert_checked": 0,
+ "rows": [
+  {
+   "firmware": "avr_isp.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 167,
+   "seconds": 0.039
+  },
+  {
+   "firmware": "biss_c.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 4: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.001
+  },
+  {
+   "firmware": "can_rx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 2: LINE is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "can_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 120: EMITR may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.001
+  },
+  {
+   "firmware": "can_tx_lu.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 2: LINE is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "cec.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 81: SAMPLE may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.006
+  },
+  {
+   "firmware": "combo_two_banks.asm",
+   "escert": [
+    "CHECKED",
+    "CHECKED",
+    "CHECKED",
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 92: EMIT deadline is not provably ahead of the commit (lead (-19, 96))",
+   "states": 0,
+   "seconds": 0.012
+  },
+  {
+   "firmware": "combo_uart_i2c.asm",
+   "escert": [
+    "CHECKED",
+    "CHECKED",
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 209,
+   "seconds": 0.022
+  },
+  {
+   "firmware": "dali.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 138: EMITX deadline is not provably ahead of the commit (lead None)",
+   "states": 0,
+   "seconds": 0.007
+  },
+  {
+   "firmware": "dcc_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 78: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.001
+  },
+  {
+   "firmware": "dcf77_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 55: RXREADY is outside the supported subset",
+   "states": 0,
+   "seconds": 0.001
+  },
+  {
+   "firmware": "dht22.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 138,
+   "seconds": 0.023
+  },
+  {
+   "firmware": "dmx512_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 18: EMITX deadline is not provably ahead of the commit (lead (-2260, 3172))",
+   "states": 0,
+   "seconds": 0.001
+  },
+  {
+   "firmware": "dshot_tx.asm",
+   "escert": [
+    "CHECKED",
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 10: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.033
+  },
+  {
+   "firmware": "em4100_tag.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 18: RXREADY is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "eth_rx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 2: LINE is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "eth_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 2: LINE is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "ev1527_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 22: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.001
+  },
+  {
+   "firmware": "flexray_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 140: EMITX deadline is not provably ahead of the commit (lead (-3, 38))",
+   "states": 0,
+   "seconds": 0.062
+  },
+  {
+   "firmware": "freq_meter.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 2: CAPT is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "i2c_burst.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 176,
+   "seconds": 0.027
+  },
+  {
+   "firmware": "i2c_ctrl.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 149,
+   "seconds": 0.013
+  },
+  {
+   "firmware": "i2c_eeprom.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: context 0: paired or spanning contexts are outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "i2c_timing.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 4: MON is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "j1850_vpw.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 46: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.015
+  },
+  {
+   "firmware": "jtag_idcode.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 27: EMIT deadline is not provably ahead of the commit (lead (-19, 96))",
+   "states": 0,
+   "seconds": 0.01
+  },
+  {
+   "firmware": "jvc_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 36: EMIT deadline is not provably ahead of the commit (lead (-3, 1316))",
+   "states": 0,
+   "seconds": 0.009
+  },
+  {
+   "firmware": "lin_resp.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 19: RXREADY is outside the supported subset",
+   "states": 0,
+   "seconds": 0.009
+  },
+  {
+   "firmware": "lin_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 104: EMITX deadline is not provably ahead of the commit (lead (-14229, 23367))",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "logic_analyzer.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 2: CAPT is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "max7219.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 143: EMITX may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.002
+  },
+  {
+   "firmware": "mbus_slave.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: context 0: paired or spanning contexts are outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "microwire_93c46.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 108: EMITX may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.001
+  },
+  {
+   "firmware": "midi_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 8: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.007
+  },
+  {
+   "firmware": "mil1553_rt.asm",
+   "escert": [
+    "CHECKED",
+    "CHECKED"
+   ],
+   "kernel": "refused: context 0: paired or spanning contexts are outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "modbus_full.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: context 0: paired or spanning contexts are outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "modbus_rtu.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 10: RXREADY is outside the supported subset",
+   "states": 0,
+   "seconds": 0.007
+  },
+  {
+   "firmware": "morse.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 91: RXREADY is outside the supported subset",
+   "states": 0,
+   "seconds": 0.014
+  },
+  {
+   "firmware": "nec_rx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 103,
+   "seconds": 0.01
+  },
+  {
+   "firmware": "nec_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 67: EMIT deadline is not provably ahead of the commit (lead (-3, 1316))",
+   "states": 0,
+   "seconds": 0.01
+  },
+  {
+   "firmware": "nec_tx_gen.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 36: EMIT deadline is not provably ahead of the commit (lead (-3, 1316))",
+   "states": 0,
+   "seconds": 0.01
+  },
+  {
+   "firmware": "nrf24_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 183,
+   "seconds": 0.052
+  },
+  {
+   "firmware": "oled_disp.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 189,
+   "seconds": 0.021
+  },
+  {
+   "firmware": "oled_menu.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 120,
+   "seconds": 0.021
+  },
+  {
+   "firmware": "oled_pong.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 247,
+   "seconds": 0.018
+  },
+  {
+   "firmware": "oled_text.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 123,
+   "seconds": 0.011
+  },
+  {
+   "firmware": "onewire.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 43,
+   "seconds": 0.019
+  },
+  {
+   "firmware": "onewire_dev.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 9: RXREADY is outside the supported subset",
+   "states": 0,
+   "seconds": 0.014
+  },
+  {
+   "firmware": "oregon_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 83: EMIT deadline is not provably ahead of the commit (lead (-8, 61035))",
+   "states": 0,
+   "seconds": 0.029
+  },
+  {
+   "firmware": "panasonic_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 100: EMIT deadline is not provably ahead of the commit (lead (-396, 16384))",
+   "states": 0,
+   "seconds": 0.009
+  },
+  {
+   "firmware": "ps2_device.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 65,
+   "seconds": 0.003
+  },
+  {
+   "firmware": "ps2_host.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 76: TXREADY is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "puzzle_chip.asm",
+   "escert": [
+    "CHECKED",
+    "CHECKED"
+   ],
+   "kernel": "refused: context 0: paired or spanning contexts are outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "pwm_audio.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 68: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.002
+  },
+  {
+   "firmware": "qi_rx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 108: TXREADY is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "quadrature.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 3: CAPT is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "rc5_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 32: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "rc6_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 70: EMIT deadline is not provably ahead of the commit (lead (-3, 1388))",
+   "states": 0,
+   "seconds": 0.009
+  },
+  {
+   "firmware": "replay.asm",
+   "escert": [
+    "POSSIBLE"
+   ],
+   "kernel": "refused: PC 14: EMITR deadline is not provably ahead of the commit (lead None)",
+   "states": 0,
+   "seconds": 0.001
+  },
+  {
+   "firmware": "samsung_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 36: EMIT deadline is not provably ahead of the commit (lead (-3, 1316))",
+   "states": 0,
+   "seconds": 0.01
+  },
+  {
+   "firmware": "sbus_rx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 93: TXREADY is outside the supported subset",
+   "states": 0,
+   "seconds": 0.012
+  },
+  {
+   "firmware": "sd_spi.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 230: EMITX may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.014
+  },
+  {
+   "firmware": "sent_tx.asm",
+   "escert": [
+    "CHECKED",
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 30: EMIT deadline is not provably ahead of the commit (lead None)",
+   "states": 0,
+   "seconds": 0.006
+  },
+  {
+   "firmware": "servo.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 7: EMITR may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.001
+  },
+  {
+   "firmware": "seven_seg.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 12,
+   "seconds": 0.002
+  },
+  {
+   "firmware": "sharp_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 61,
+   "seconds": 0.008
+  },
+  {
+   "firmware": "sirc_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 29: EMIT deadline is not provably ahead of the commit (lead (-364, 32768))",
+   "states": 0,
+   "seconds": 0.009
+  },
+  {
+   "firmware": "snes_pad.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 15: EMIT deadline is not provably ahead of the commit (lead (-269, 592))",
+   "states": 0,
+   "seconds": 0.001
+  },
+  {
+   "firmware": "spdif_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: context 0: paired or spanning contexts are outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "spi_ctrl.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 51: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.032
+  },
+  {
+   "firmware": "spi_flash.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 156,
+   "seconds": 0.04
+  },
+  {
+   "firmware": "spi_sniff.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 2: LINE is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "spi_target.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 211,
+   "seconds": 0.053
+  },
+  {
+   "firmware": "spi_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 4: LINE is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "stepper.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 178,
+   "seconds": 0.024
+  },
+  {
+   "firmware": "swd_idcode.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 173: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.011
+  },
+  {
+   "firmware": "swim_host.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 196: EMIT deadline is not provably ahead of the commit (lead (-8, 274))",
+   "states": 0,
+   "seconds": 0.013
+  },
+  {
+   "firmware": "uart_rx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 40,
+   "seconds": 0.007
+  },
+  {
+   "firmware": "uart_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 20,
+   "seconds": 0.002
+  },
+  {
+   "firmware": "uart_tx_gen.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 8: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.006
+  },
+  {
+   "firmware": "udp_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 2: LINE is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "usb_hid.asm",
+   "escert": [
+    "CHECKED",
+    "CHECKED"
+   ],
+   "kernel": "refused: context 0: paired or spanning contexts are outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "usbpd_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 145: EMITR may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.003
+  },
+  {
+   "firmware": "vga_pong.asm",
+   "escert": [
+    "CHECKED",
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 226: EMITX deadline is not provably ahead of the commit (lead None)",
+   "states": 0,
+   "seconds": 0.002
+  },
+  {
+   "firmware": "westminster.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 64: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.002
+  },
+  {
+   "firmware": "wiegand_rx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "accepted",
+   "states": 68,
+   "seconds": 0.037
+  },
+  {
+   "firmware": "wiegand_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 18: EMIT may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.002
+  },
+  {
+   "firmware": "ws2801_tx.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 16: EMITX deadline is not provably ahead of the commit (lead (-4, 63))",
+   "states": 0,
+   "seconds": 0.002
+  },
+  {
+   "firmware": "ws2812.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 12: EMIT deadline is not provably ahead of the commit (lead (-15, 45))",
+   "states": 0,
+   "seconds": 0.002
+  },
+  {
+   "firmware": "ws2812_gen.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 16: EMIT deadline is not provably ahead of the commit (lead (-11, 45))",
+   "states": 0,
+   "seconds": 0.002
+  },
+  {
+   "firmware": "ws2812_lu.asm",
+   "escert": [
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 2: LINE is outside the supported subset",
+   "states": 0,
+   "seconds": 0.0
+  },
+  {
+   "firmware": "xy2_100.asm",
+   "escert": [
+    "CHECKED",
+    "CHECKED",
+    "CHECKED",
+    "CHECKED"
+   ],
+   "kernel": "refused: PC 73: EMITX may not be later than the newest pending entry",
+   "states": 0,
+   "seconds": 0.002
+  }
+ ]
+}

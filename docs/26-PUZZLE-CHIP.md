@@ -189,8 +189,11 @@ rated clock is the simulation's to check, as above. The unpaired program of 4 De
 the same results on the same bitstream, and there the bring-up's stage 5 also ran it with
 its inputs idle: its digest was the model's. On version 3.4.1, on 13 December, stage 5 ran
 the paired program the same way, digest equal to the model's and both leads 1, their bound
-([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md)); the puzzle bench itself
-was not rerun.
+([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md)). On 22 December the
+puzzle bench itself ran on the version 3.4.1 release bitstream: 113 of 113 sequences as the
+model says on each image, the control 42 of 42 on each, leads 1 and 1, and 226 of 226 runs
+equal to the model in the laptop's judge, with the clock's shortest period 409 µs
+([the run](../fpga/results/2026-12-22-bench/RUNLOG.md), item 7).
 
 ## Rerunning it
 

@@ -1,0 +1,12 @@
+('uio0', 'down') 0 of 2000 high
+('uio0', 'none') 0 of 2000 high
+('uio0', 'up') 2000 of 2000 high
+('uio1', 'down') 0 of 2000 high
+('uio1', 'none') 0 of 2000 high
+('uio1', 'up') 2000 of 2000 high
+('uio2', 'down') 0 of 2000 high
+('uio2', 'none') 689 of 2000 high
+('uio2', 'up') 2000 of 2000 high
+('uio3', 'down') 0 of 2000 high
+('uio3', 'none') 0 of 2000 high
+('uio3', 'up') 2000 of 2000 high

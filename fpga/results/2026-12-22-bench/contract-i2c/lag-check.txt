@@ -1,0 +1,2 @@
+hand-written: target SDA drive changes after an SCL fall: max 44 ticks (880 ns), min 15 ticks, over 14 changes
+generated: target SDA drive changes after an SCL fall: max 45 ticks (900 ns), min 16 ticks, over 14 changes

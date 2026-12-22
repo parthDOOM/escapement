@@ -587,15 +587,19 @@ class Analyser:
         settings(tcs, plan["names"], plan["rate"], plan["pre"], plan["post"], plan["trig"])
         cap = subprocess.Popen([self.tc, "capture", self.port, str(tcs), str(csv)],
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        time.sleep(self.arm_s)
-        if cap.poll() is not None:
-            raise RuntimeError(f"the analyser exited before the run: {cap.stdout.read()[:300]}")
-        res = action()
         try:
-            cap.wait(timeout=30)
-        except subprocess.TimeoutExpired:
-            cap.kill()
-            raise RuntimeError("the analyser never triggered") from None
+            time.sleep(self.arm_s)
+            if cap.poll() is not None:
+                raise RuntimeError(f"the analyser exited before the run: {cap.stdout.read()[:300]}")
+            res = action()
+            try:
+                cap.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                raise RuntimeError("the analyser never triggered") from None
+        finally:
+            if cap.poll() is None:
+                cap.kill()
+                cap.wait()
         if not csv.exists():
             raise RuntimeError(f"no capture: {cap.stdout.read()[:300]}")
         return read_csv(csv), res

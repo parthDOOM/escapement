@@ -1,0 +1,90 @@
+{
+ "contract": "contracts/i2c-fmplus-50mhz.yaml",
+ "edits": {
+  "controller.t_period_max": "1300 ns"
+ },
+ "verdict": "PASS",
+ "reason": "escert CHECKED",
+ "params": {
+  "D": 12,
+  "L": 25,
+  "S": 13,
+  "H": 21,
+  "RA": 9,
+  "TO": 5000,
+  "LEAD": 13,
+  "HDSTA": 13,
+  "SUSTA": 13,
+  "SUSTO": 13,
+  "TBUF": 25,
+  "REC": 14
+ },
+ "resources": {
+  "words": 144,
+  "page_words": 256,
+  "registers": "r0-r3",
+  "min_lead": 1,
+  "event_sites": 243,
+  "period_ticks": 57
+ },
+ "candidates_tried": 1,
+ "compile_seconds": 0.11,
+ "image_sha256": "affdd6a6cf3b62c582630fbc11faec562c2a286027c70282dfe36f679d633f79",
+ "certificate": "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+ "validation": {
+  "contract": "contracts/i2c-fmplus-50mhz.yaml",
+  "clock_hz": 50000000,
+  "certificate": [
+   "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)"
+  ],
+  "structure": {
+   "waits": [
+    67,
+    108,
+    128
+   ],
+   "timeout_ticks": 5000,
+   "recovery_pc": 138,
+   "irq": 238,
+   "recovery_release_offset": 14,
+   "states": 289
+  },
+  "suites": {
+   "shapes": 16,
+   "bytes": 256,
+   "served": 132,
+   "stuck": 132,
+   "first": 132,
+   "random": 40
+  },
+  "bounds_from_host_write_ticks": [
+   {
+    "command": 1111513603,
+    "reply": 238109,
+    "stop": 238106,
+    "runs": 8
+   },
+   {
+    "command": 1111513602,
+    "reply": 192525,
+    "stop": 192522,
+    "runs": 8
+   },
+   {
+    "command": 1111513601,
+    "reply": 141889,
+    "stop": 141886,
+    "runs": 8
+   },
+   {
+    "command": 1111513600,
+    "reply": 96305,
+    "stop": 96302,
+    "runs": 8
+   }
+  ],
+  "verdict": "PASS",
+  "runs": 740,
+  "seconds": 197.6
+ }
+}

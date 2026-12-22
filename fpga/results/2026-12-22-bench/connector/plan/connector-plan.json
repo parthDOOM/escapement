@@ -1,0 +1,259 @@
+{
+  "witness_sha256": "4bfd3bdfabffda60d1880a85f8f8af035a93798b21f3c63ac10ec2e1220dbe5c",
+  "clock_hz": 50000000,
+  "sample_rate_hz": 100000000,
+  "analyser_channels": {
+    "GP2": "SDA",
+    "GP3": "SCL"
+  },
+  "expected_frame": [
+    [
+      132,
+      0
+    ],
+    [
+      64,
+      0
+    ],
+    [
+      90,
+      0
+    ],
+    [
+      133,
+      0
+    ],
+    [
+      165,
+      1
+    ]
+  ],
+  "cases": [
+    {
+      "name": "unstretched",
+      "file": "measured-boundary-unstretched.json",
+      "sha256": "b9dffc1d0944f3504170da42aa66c858a4b3089f1a8a00f1ec8b0c4a759824d0",
+      "target_release_delay_ticks": 0,
+      "ideal_added_hold_ticks": 0,
+      "required_bench_verdict": "complete",
+      "digital": {
+        "verdict": "complete",
+        "second_clock_low_ns": 1760,
+        "low_width_uncertainty_ns": 10,
+        "wire": {
+          "bytes_and_ack_bits": [
+            [
+              132,
+              0
+            ],
+            [
+              64,
+              0
+            ],
+            [
+              90,
+              0
+            ],
+            [
+              133,
+              0
+            ],
+            [
+              165,
+              1
+            ]
+          ],
+          "min_phase_ns": {
+            "high": 920,
+            "low": 1760,
+            "period": 2680
+          },
+          "max_target_lag_ns": 880,
+          "min_target_setup_ns": 880,
+          "sample_ns": 10.0
+        },
+        "controller_scl_release_tick": 570,
+        "resolved_scl_rise_tick": 570,
+        "terminal_observed_at_tick": 7100
+      }
+    },
+    {
+      "name": "below-guard",
+      "file": "measured-boundary-below-guard.json",
+      "sha256": "7ecfc5f3064ce35de6a2f29880620930d411e7a5423d730b2cabad2bfa50623f",
+      "target_release_delay_ticks": 5001,
+      "ideal_added_hold_ticks": 4920,
+      "required_bench_verdict": "complete",
+      "digital": {
+        "verdict": "complete",
+        "second_clock_low_ns": 100160,
+        "low_width_uncertainty_ns": 10,
+        "wire": {
+          "bytes_and_ack_bits": [
+            [
+              132,
+              0
+            ],
+            [
+              64,
+              0
+            ],
+            [
+              90,
+              0
+            ],
+            [
+              133,
+              0
+            ],
+            [
+              165,
+              1
+            ]
+          ],
+          "min_phase_ns": {
+            "high": 880,
+            "low": 1760,
+            "period": 2640
+          },
+          "max_target_lag_ns": 840,
+          "min_target_setup_ns": 920,
+          "sample_ns": 10.0
+        },
+        "controller_scl_release_tick": 570,
+        "resolved_scl_rise_tick": 5490,
+        "terminal_observed_at_tick": 12016
+      }
+    },
+    {
+      "name": "envelope-edge",
+      "file": "measured-boundary-envelope-edge.json",
+      "sha256": "a3d96c66442085bcedec828174e382d237c9e293f01b14d088cb5b2382feea14",
+      "target_release_delay_ticks": 5078,
+      "ideal_added_hold_ticks": 4997,
+      "required_bench_verdict": null,
+      "digital": {
+        "verdict": "complete",
+        "second_clock_low_ns": 101700,
+        "low_width_uncertainty_ns": 10,
+        "wire": {
+          "bytes_and_ack_bits": [
+            [
+              132,
+              0
+            ],
+            [
+              64,
+              0
+            ],
+            [
+              90,
+              0
+            ],
+            [
+              133,
+              0
+            ],
+            [
+              165,
+              1
+            ]
+          ],
+          "min_phase_ns": {
+            "high": 860,
+            "low": 1760,
+            "period": 2620
+          },
+          "max_target_lag_ns": 840,
+          "min_target_setup_ns": 920,
+          "sample_ns": 10.0
+        },
+        "controller_scl_release_tick": 570,
+        "resolved_scl_rise_tick": 5567,
+        "terminal_observed_at_tick": 12092
+      }
+    },
+    {
+      "name": "last-match",
+      "file": "measured-boundary-last-match.json",
+      "sha256": "a0c3e94fba189824db7c05f27527a9058fb4d3bc947f61bef1aa5b4fa9f99ecc",
+      "target_release_delay_ticks": 5080,
+      "ideal_added_hold_ticks": 4999,
+      "required_bench_verdict": null,
+      "digital": {
+        "verdict": "complete",
+        "second_clock_low_ns": 101740,
+        "low_width_uncertainty_ns": 10,
+        "wire": {
+          "bytes_and_ack_bits": [
+            [
+              132,
+              0
+            ],
+            [
+              64,
+              0
+            ],
+            [
+              90,
+              0
+            ],
+            [
+              133,
+              0
+            ],
+            [
+              165,
+              1
+            ]
+          ],
+          "min_phase_ns": {
+            "high": 820,
+            "low": 1760,
+            "period": 2580
+          },
+          "max_target_lag_ns": 840,
+          "min_target_setup_ns": 920,
+          "sample_ns": 10.0
+        },
+        "controller_scl_release_tick": 570,
+        "resolved_scl_rise_tick": 5569,
+        "terminal_observed_at_tick": 12092
+      }
+    },
+    {
+      "name": "first-timeout",
+      "file": "measured-boundary-first-timeout.json",
+      "sha256": "681c6a8df8371cc48c0fa964d44063a93f7d2490ff5aaae3515efc80b81d2b8e",
+      "target_release_delay_ticks": 5081,
+      "ideal_added_hold_ticks": 5000,
+      "required_bench_verdict": null,
+      "digital": {
+        "verdict": "timeout",
+        "second_clock_low_ns": 101760,
+        "low_width_uncertainty_ns": 10,
+        "wire": null,
+        "controller_scl_release_tick": 570,
+        "resolved_scl_rise_tick": 5570,
+        "terminal_observed_at_tick": 5580
+      }
+    },
+    {
+      "name": "above-guard",
+      "file": "measured-boundary-above-guard.json",
+      "sha256": "8f1437f65ab64e02073e6617ff4e516168c7879a850039803f61e094ba5f9b27",
+      "target_release_delay_ticks": 5161,
+      "ideal_added_hold_ticks": 5080,
+      "required_bench_verdict": "timeout",
+      "digital": {
+        "verdict": "timeout",
+        "second_clock_low_ns": 103360,
+        "low_width_uncertainty_ns": 10,
+        "wire": null,
+        "controller_scl_release_tick": 570,
+        "resolved_scl_rise_tick": 5650,
+        "terminal_observed_at_tick": 5580
+      }
+    }
+  ]
+}

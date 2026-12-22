@@ -191,7 +191,7 @@ mailbox while the Pico drew the next ([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)).
 The last bench runs closed two gaps between what the simulator had shown and what the pins
 had. The refusal, the idea the chip started from, had only ever been seen in simulation;
 on 24 November two programs that ask for a late edge and an unowned pin were refused on the
-FPGA build, and on 27 and 29 November and 3 December on versions 3.2's, 3.3's and 3.4's, where the certificate checker had said they would be. And learning, until then
+FPGA build, and on 27 and 29 November, 3 December and 18 and 22 December on versions 3.2's, 3.3's, 3.4's and 3.4.1's, where the certificate checker had said they would be. And learning, until then
 checked against recordings in software, ran on the chip's own capture: a Pico played a 433 MHz remote's recorded frames into a
 pin, the chip captured them, and the transmitter and receiver generated from what it learned
 ran on the same chip.
@@ -286,11 +286,18 @@ SE0 or SE1 for a tick; the receiver now reads both pins a tick late and passes o
 crossover (D-84). Two directed co-simulations of the whole chip answer an IN token and
 complete a SETUP/ACK exchange within USB's turnaround limit. On the FPGA bench, firmware
 written for the run took the release build through a real Windows enumeration as a
-full-speed keyboard, and its key presses arrived. Measurements at the connector are still to
-do. A review of the
+full-speed keyboard, and its key presses arrived; two days later it typed whole lines.
+Measurements at the connector are still to do. A review of the
 version found two corner cases of the line unit that no program reaches, a context stop on
 the edge where its configuration completed invalid, and a transmit abort past bit 511, and
 both were fixed in it (D-83, D-85).
+
+On 22 December every bench ran again on the release bitstream, one after another in one
+session: the programs, the refusal, learning, the puzzle chip, the held-out round, Pong, DOOM,
+SWD, USB at both speeds and Ethernet, and for the first time on real pins the timed contracts,
+admission by certificate and a live reload. Each passed. What failed first was the bench
+itself: an analyser that pulled its nets down, a resistor on the wrong side, a reversed pair,
+lines left floating, and harness bugs, each found and fixed without touching the chip.
 
 ## What stayed the same
 

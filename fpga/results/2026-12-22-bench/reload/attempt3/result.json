@@ -1,0 +1,572 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "mode": 0,
+   "reply": 165,
+   "target": [
+    16474,
+    1
+   ],
+   "irq": 0,
+   "wire_bytes": [
+    [
+     132,
+     0
+    ],
+    [
+     64,
+     0
+    ],
+    [
+     90,
+     0
+    ],
+    [
+     133,
+     0
+    ],
+    [
+     165,
+     1
+    ]
+   ],
+   "edges": [
+    94,
+    40
+   ],
+   "same_as_first": true,
+   "spi_reads": [
+    {
+     "addr": 71,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    },
+    {
+     "addr": 124,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    },
+    {
+     "addr": 254,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    }
+   ],
+   "cross_mode_read": {
+    "mode": 3,
+    "got": [
+     255,
+     255
+    ],
+    "want": [
+     165,
+     165
+    ]
+   },
+   "before_reload": {
+    "pc": 5,
+    "state": 1,
+    "fifo": 0,
+    "quiescent": true
+   },
+   "reload": {
+    "to_mode": 3,
+    "us": 699022,
+    "words": 79,
+    "status": {
+     "fault": false,
+     "ctx_state": 25,
+     "version": 11,
+     "rx_full": 0,
+     "host_err": false,
+     "irq": false,
+     "tx_empty": 15,
+     "running": true,
+     "irq_pending": 0
+    }
+   }
+  },
+  {
+   "round": 1,
+   "mode": 3,
+   "reply": 165,
+   "target": [
+    16474,
+    1
+   ],
+   "irq": 0,
+   "wire_bytes": [
+    [
+     132,
+     0
+    ],
+    [
+     64,
+     0
+    ],
+    [
+     90,
+     0
+    ],
+    [
+     133,
+     0
+    ],
+    [
+     165,
+     1
+    ]
+   ],
+   "edges": [
+    94,
+    40
+   ],
+   "same_as_first": false,
+   "spi_reads": [
+    {
+     "addr": 12,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    },
+    {
+     "addr": 228,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    },
+    {
+     "addr": 254,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    }
+   ],
+   "cross_mode_read": {
+    "mode": 0,
+    "got": [
+     165,
+     165
+    ],
+    "want": [
+     165,
+     165
+    ]
+   },
+   "before_reload": {
+    "pc": 5,
+    "state": 1,
+    "fifo": 0,
+    "quiescent": true
+   },
+   "reload": {
+    "to_mode": 0,
+    "us": 698525,
+    "words": 79,
+    "status": {
+     "fault": false,
+     "ctx_state": 25,
+     "version": 11,
+     "rx_full": 0,
+     "host_err": false,
+     "irq": false,
+     "tx_empty": 15,
+     "running": true,
+     "irq_pending": 0
+    }
+   }
+  },
+  {
+   "round": 2,
+   "mode": 0,
+   "reply": 165,
+   "target": [
+    16474,
+    1
+   ],
+   "irq": 0,
+   "wire_bytes": [
+    [
+     132,
+     0
+    ],
+    [
+     64,
+     0
+    ],
+    [
+     90,
+     0
+    ],
+    [
+     133,
+     0
+    ],
+    [
+     165,
+     1
+    ]
+   ],
+   "edges": [
+    94,
+    40
+   ],
+   "same_as_first": false,
+   "spi_reads": [
+    {
+     "addr": 94,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    },
+    {
+     "addr": 61,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    },
+    {
+     "addr": 254,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    }
+   ],
+   "cross_mode_read": {
+    "mode": 3,
+    "got": [
+     255,
+     255
+    ],
+    "want": [
+     165,
+     165
+    ]
+   },
+   "before_reload": {
+    "pc": 5,
+    "state": 1,
+    "fifo": 0,
+    "quiescent": true
+   },
+   "reload": {
+    "to_mode": 3,
+    "us": 698853,
+    "words": 79,
+    "status": {
+     "fault": false,
+     "ctx_state": 25,
+     "version": 11,
+     "rx_full": 0,
+     "host_err": false,
+     "irq": false,
+     "tx_empty": 15,
+     "running": true,
+     "irq_pending": 0
+    }
+   }
+  },
+  {
+   "round": 3,
+   "mode": 3,
+   "reply": 165,
+   "target": [
+    16474,
+    1
+   ],
+   "irq": 0,
+   "wire_bytes": [
+    [
+     132,
+     0
+    ],
+    [
+     64,
+     0
+    ],
+    [
+     90,
+     0
+    ],
+    [
+     133,
+     0
+    ],
+    [
+     165,
+     1
+    ]
+   ],
+   "edges": [
+    94,
+    40
+   ],
+   "same_as_first": false,
+   "spi_reads": [
+    {
+     "addr": 176,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    },
+    {
+     "addr": 40,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    },
+    {
+     "addr": 254,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    }
+   ],
+   "cross_mode_read": {
+    "mode": 0,
+    "got": [
+     165,
+     165
+    ],
+    "want": [
+     165,
+     165
+    ]
+   },
+   "before_reload": {
+    "pc": 4,
+    "state": 1,
+    "fifo": 0,
+    "quiescent": true
+   },
+   "reload": {
+    "to_mode": 0,
+    "us": 698604,
+    "words": 79,
+    "status": {
+     "fault": false,
+     "ctx_state": 25,
+     "version": 11,
+     "rx_full": 0,
+     "host_err": false,
+     "irq": false,
+     "tx_empty": 15,
+     "running": true,
+     "irq_pending": 0
+    }
+   }
+  },
+  {
+   "round": 4,
+   "mode": 0,
+   "reply": 165,
+   "target": [
+    16474,
+    1
+   ],
+   "irq": 0,
+   "wire_bytes": [
+    [
+     132,
+     0
+    ],
+    [
+     64,
+     0
+    ],
+    [
+     90,
+     0
+    ],
+    [
+     133,
+     0
+    ],
+    [
+     165,
+     1
+    ]
+   ],
+   "edges": [
+    94,
+    40
+   ],
+   "same_as_first": false,
+   "spi_reads": [
+    {
+     "addr": 118,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    },
+    {
+     "addr": 137,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    },
+    {
+     "addr": 254,
+     "got": [
+      165,
+      165
+     ],
+     "want": [
+      165,
+      165
+     ]
+    }
+   ],
+   "cross_mode_read": {
+    "mode": 3,
+    "got": [
+     255,
+     255
+    ],
+    "want": [
+     165,
+     165
+    ]
+   }
+  }
+ ],
+ "plan_sha256": "d80063d70f2d4bd88f57ce21bc79ed88fc4bc3877bd073295e4f3c9c2e895a1f",
+ "final": {
+  "first_fault": 0,
+  "tripwires": 0,
+  "status": {
+   "fault": false,
+   "ctx_state": 25,
+   "version": 11,
+   "rx_full": 0,
+   "host_err": false,
+   "irq": false,
+   "tx_empty": 15,
+   "running": true,
+   "irq_pending": 0
+  },
+  "contexts": [
+   [
+    3,
+    1,
+    0
+   ],
+   [
+    46,
+    2,
+    0
+   ],
+   [
+    5,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ "pass": false,
+ "problems": [
+  "round 1: I2C edges differ from round 0",
+  "round 2: I2C edges differ from round 0",
+  "round 3: I2C edges differ from round 0",
+  "round 4: I2C edges differ from round 0"
+ ],
+ "log": [
+  "09:13:12 reloadhost.py and deploy-mode0.bin verified on the Pico by SHA-256",
+  "09:13:15 setup: [50000000, {\"fault\": false, \"ctx_state\": 0, \"version\": 11, \"rx_full\": 0, \"host_err\": false, \"irq\": false, \"tx_empty\": 15, \"running\": false, \"irq_pending\": 0}]",
+  "09:13:28 loaded mode 0 deployment: 768 words read back; tape read back equal",
+  "09:13:33 round 0 (SPI mode 0): I2C reply 0xa5, target ['0x405a', '0x1'], IRQ 0; wire [[132, 0], [64, 0], [90, 0], [133, 0], [165, 1]]; 94 SCL and 40 SDA edges from START, the same as round 0 to within a sample",
+  "09:13:34 round 0: SPI READs in mode 0: 3 of 3 equal the tape; a READ in mode 3 (for the record) gave [255, 255], the tape [165, 165]",
+  "09:13:35 round 0: SPI context at its idle wait (PC 5, FIFO 0); reloaded to mode 3: 79 words in 699022 us over the host link; status {'fault': False, 'ctx_state': 25, 'version': 11, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}",
+  "09:13:40 round 1 (SPI mode 3): I2C reply 0xa5, target ['0x405a', '0x1'], IRQ 0; wire [[132, 0], [64, 0], [90, 0], [133, 0], [165, 1]]; 94 SCL and 40 SDA edges from START, DIFFERENT from round 0",
+  "09:13:41 round 1: SPI READs in mode 3: 3 of 3 equal the tape; a READ in mode 0 (for the record) gave [165, 165], the tape [165, 165]",
+  "09:13:42 round 1: SPI context at its idle wait (PC 5, FIFO 0); reloaded to mode 0: 79 words in 698525 us over the host link; status {'fault': False, 'ctx_state': 25, 'version': 11, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}",
+  "09:13:47 round 2 (SPI mode 0): I2C reply 0xa5, target ['0x405a', '0x1'], IRQ 0; wire [[132, 0], [64, 0], [90, 0], [133, 0], [165, 1]]; 94 SCL and 40 SDA edges from START, DIFFERENT from round 0",
+  "09:13:48 round 2: SPI READs in mode 0: 3 of 3 equal the tape; a READ in mode 3 (for the record) gave [255, 255], the tape [165, 165]",
+  "09:13:49 round 2: SPI context at its idle wait (PC 5, FIFO 0); reloaded to mode 3: 79 words in 698853 us over the host link; status {'fault': False, 'ctx_state': 25, 'version': 11, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}",
+  "09:13:54 round 3 (SPI mode 3): I2C reply 0xa5, target ['0x405a', '0x1'], IRQ 0; wire [[132, 0], [64, 0], [90, 0], [133, 0], [165, 1]]; 94 SCL and 40 SDA edges from START, DIFFERENT from round 0",
+  "09:13:55 round 3: SPI READs in mode 3: 3 of 3 equal the tape; a READ in mode 0 (for the record) gave [165, 165], the tape [165, 165]",
+  "09:13:56 round 3: SPI context at its idle wait (PC 4, FIFO 0); reloaded to mode 0: 79 words in 698604 us over the host link; status {'fault': False, 'ctx_state': 25, 'version': 11, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}",
+  "09:14:01 round 4 (SPI mode 0): I2C reply 0xa5, target ['0x405a', '0x1'], IRQ 0; wire [[132, 0], [64, 0], [90, 0], [133, 0], [165, 1]]; 94 SCL and 40 SDA edges from START, DIFFERENT from round 0",
+  "09:14:02 round 4: SPI READs in mode 0: 3 of 3 equal the tape; a READ in mode 3 (for the record) gave [255, 255], the tape [165, 165]",
+  "09:14:02 end: first fault 0x0, tripwires 0x0, status {'fault': False, 'ctx_state': 25, 'version': 11, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}, contexts (PC, state, FIFO) [[3, 1, 0], [46, 2, 0], [5, 1, 0], [0, 0, 0]]"
+ ]
+}

@@ -1,0 +1,8 @@
+sha256sum :/esc_puzzle1222/puzzlebench.py
+	618dba8e3f12a4f48bbc6a89dd713fb1239efd79f5149b29715ed5cffd841dcb
+sha256sum :/esc_puzzle1222/puzzle/puzzle_chip.json
+	26364c18859ef30e77dd27528f6292b398af2647a6d7c328e0ae804005d26ca7
+sha256sum :/esc_puzzle1222/puzzle/puzzle_chip_float1.json
+	e172e7e6926f40a3196c17d201d237f614951505e17db897c6b9d0350f9f0c65
+sha256sum :/esc_puzzle1222/puzzle/seqs.jsonl
+	4587a7ec82d0a42de8f57e56641ddb335abb296735acf7939c88a7c174c7366c

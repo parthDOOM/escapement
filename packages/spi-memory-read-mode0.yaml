@@ -1,0 +1,6 @@
+# The 25xx-style READ target, mode 0, on bank B; replaceable at its idle wait.
+package: spi-memory-read
+contract: contracts/spi-read-mode0-50mhz.yaml
+context: 1
+page: 1
+reload: {quiescent: idle}

@@ -1,0 +1,1250 @@
+[
+ {
+  "deployment": {
+   "mode0": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 858 states)"
+    ],
+    "admission": {
+     "image_sha256": "81774627e71611d2e1d8b6698a29b245c0adaccaea1d8b69b7a237d7815dca7a",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 105
+     }
+    }
+   },
+   "mode3": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 969 states)"
+    ],
+    "admission": {
+     "image_sha256": "0095a60082c9e5abd034f879debf4580dbf941b072ef1ff695c57984de5177b9",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 115
+     }
+    }
+   }
+  },
+  "reloads": [
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 16338,
+    "started_at": 16339,
+    "tick": 16339,
+    "asked_at": 16338,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 35547,
+    "started_at": 35548,
+    "tick": 35548,
+    "asked_at": 35547,
+    "to": "mode 0"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 56200,
+    "started_at": 56201,
+    "tick": 56201,
+    "asked_at": 56200,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 74450,
+    "started_at": 74451,
+    "tick": 74451,
+    "asked_at": 74450,
+    "to": "mode 0"
+   }
+  ],
+  "i2c": {
+   "transactions": 12,
+   "replies": 12,
+   "pin_transitions_compared": 1478,
+   "identical_with_and_without_reloads": true,
+   "oracle_with_reloads": [],
+   "oracle_without": []
+  },
+  "spi_segments_with_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "spi_segments_without_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 22064,
+      "bit": 1,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 22223,
+      "bit": 2,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 22349,
+      "bit": 3,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 62827,
+      "bit": 3,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 62953,
+      "bit": 4,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 63205,
+      "bit": 6,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "refusals": {
+   "update_covers_context_0_page": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload writes page 0, which context 0 fetches from (words [255]); give each context its own page, or load() it while stopped",
+    "tick": 2000
+   },
+   "update_changes_pin_configuration": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload changes the configuration (pin_owned_mask); load() it while stopped",
+    "tick": 2000
+   },
+   "update_during_a_frame": {
+    "outcome": "refused",
+    "reason": "context 1 is not at its quiescent point (PC 17, 0 events queued)",
+    "tick": 961,
+    "asked_at": 961,
+    "to": "mode 3"
+   },
+   "stop_after_a_frame_began": {
+    "outcome": "stopped",
+    "reason": "context 1 stopped at PC 19, outside its quiescent point; it stays stopped and the running image is unchanged",
+    "tick": 461,
+    "asked_at": 370,
+    "to": "mode 3"
+   },
+   "i2c_after_the_race": []
+  },
+  "seed": 0
+ },
+ {
+  "deployment": {
+   "mode0": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 858 states)"
+    ],
+    "admission": {
+     "image_sha256": "81774627e71611d2e1d8b6698a29b245c0adaccaea1d8b69b7a237d7815dca7a",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 105
+     }
+    }
+   },
+   "mode3": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 969 states)"
+    ],
+    "admission": {
+     "image_sha256": "0095a60082c9e5abd034f879debf4580dbf941b072ef1ff695c57984de5177b9",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 115
+     }
+    }
+   }
+  },
+  "reloads": [
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 16521,
+    "started_at": 16522,
+    "tick": 16522,
+    "asked_at": 16521,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 37519,
+    "started_at": 37520,
+    "tick": 37520,
+    "asked_at": 37519,
+    "to": "mode 0"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 58240,
+    "started_at": 58241,
+    "tick": 58241,
+    "asked_at": 58240,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 78408,
+    "started_at": 78409,
+    "tick": 78409,
+    "asked_at": 78408,
+    "to": "mode 0"
+   }
+  ],
+  "i2c": {
+   "transactions": 12,
+   "replies": 12,
+   "pin_transitions_compared": 1378,
+   "identical_with_and_without_reloads": true,
+   "oracle_with_reloads": [],
+   "oracle_without": []
+  },
+  "spi_segments_with_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "spi_segments_without_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 22705,
+      "bit": 0,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 23163,
+      "bit": 3,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 23289,
+      "bit": 4,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 63922,
+      "bit": 0,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 64131,
+      "bit": 1,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 64383,
+      "bit": 3,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "refusals": {
+   "update_covers_context_0_page": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload writes page 0, which context 0 fetches from (words [255]); give each context its own page, or load() it while stopped",
+    "tick": 2000
+   },
+   "update_changes_pin_configuration": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload changes the configuration (pin_owned_mask); load() it while stopped",
+    "tick": 2000
+   },
+   "update_during_a_frame": {
+    "outcome": "refused",
+    "reason": "context 1 is not at its quiescent point (PC 17, 0 events queued)",
+    "tick": 961,
+    "asked_at": 961,
+    "to": "mode 3"
+   },
+   "stop_after_a_frame_began": {
+    "outcome": "stopped",
+    "reason": "context 1 stopped at PC 19, outside its quiescent point; it stays stopped and the running image is unchanged",
+    "tick": 461,
+    "asked_at": 370,
+    "to": "mode 3"
+   },
+   "i2c_after_the_race": []
+  },
+  "seed": 1
+ },
+ {
+  "deployment": {
+   "mode0": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 858 states)"
+    ],
+    "admission": {
+     "image_sha256": "81774627e71611d2e1d8b6698a29b245c0adaccaea1d8b69b7a237d7815dca7a",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 105
+     }
+    }
+   },
+   "mode3": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 969 states)"
+    ],
+    "admission": {
+     "image_sha256": "0095a60082c9e5abd034f879debf4580dbf941b072ef1ff695c57984de5177b9",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 115
+     }
+    }
+   }
+  },
+  "reloads": [
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 17017,
+    "started_at": 17018,
+    "tick": 17018,
+    "asked_at": 17017,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 37938,
+    "started_at": 37939,
+    "tick": 37939,
+    "asked_at": 37938,
+    "to": "mode 0"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 58127,
+    "started_at": 58128,
+    "tick": 58128,
+    "asked_at": 58127,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 77319,
+    "started_at": 77320,
+    "tick": 77320,
+    "asked_at": 77319,
+    "to": "mode 0"
+   }
+  ],
+  "i2c": {
+   "transactions": 12,
+   "replies": 12,
+   "pin_transitions_compared": 1683,
+   "identical_with_and_without_reloads": true,
+   "oracle_with_reloads": [],
+   "oracle_without": []
+  },
+  "spi_segments_with_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "spi_segments_without_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 23099,
+      "bit": 0,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 23485,
+      "bit": 2,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 23697,
+      "bit": 3,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 64354,
+      "bit": 0,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 64796,
+      "bit": 2,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 65194,
+      "bit": 4,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "refusals": {
+   "update_covers_context_0_page": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload writes page 0, which context 0 fetches from (words [255]); give each context its own page, or load() it while stopped",
+    "tick": 2000
+   },
+   "update_changes_pin_configuration": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload changes the configuration (pin_owned_mask); load() it while stopped",
+    "tick": 2000
+   },
+   "update_during_a_frame": {
+    "outcome": "refused",
+    "reason": "context 1 is not at its quiescent point (PC 17, 0 events queued)",
+    "tick": 961,
+    "asked_at": 961,
+    "to": "mode 3"
+   },
+   "stop_after_a_frame_began": {
+    "outcome": "stopped",
+    "reason": "context 1 stopped at PC 19, outside its quiescent point; it stays stopped and the running image is unchanged",
+    "tick": 461,
+    "asked_at": 370,
+    "to": "mode 3"
+   },
+   "i2c_after_the_race": []
+  },
+  "seed": 2
+ },
+ {
+  "deployment": {
+   "mode0": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 858 states)"
+    ],
+    "admission": {
+     "image_sha256": "81774627e71611d2e1d8b6698a29b245c0adaccaea1d8b69b7a237d7815dca7a",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 105
+     }
+    }
+   },
+   "mode3": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 969 states)"
+    ],
+    "admission": {
+     "image_sha256": "0095a60082c9e5abd034f879debf4580dbf941b072ef1ff695c57984de5177b9",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 115
+     }
+    }
+   }
+  },
+  "reloads": [
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 19401,
+    "started_at": 19402,
+    "tick": 19402,
+    "asked_at": 19401,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 39303,
+    "started_at": 39304,
+    "tick": 39304,
+    "asked_at": 39303,
+    "to": "mode 0"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 55415,
+    "started_at": 55416,
+    "tick": 55416,
+    "asked_at": 55415,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 75315,
+    "started_at": 75316,
+    "tick": 75316,
+    "asked_at": 75315,
+    "to": "mode 0"
+   }
+  ],
+  "i2c": {
+   "transactions": 12,
+   "replies": 12,
+   "pin_transitions_compared": 1408,
+   "identical_with_and_without_reloads": true,
+   "oracle_with_reloads": [],
+   "oracle_without": []
+  },
+  "spi_segments_with_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "spi_segments_without_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 25247,
+      "bit": 0,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 25700,
+      "bit": 3,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 30001,
+      "bit": 0,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 61300,
+      "bit": 0,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 61670,
+      "bit": 2,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 62181,
+      "bit": 4,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "refusals": {
+   "update_covers_context_0_page": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload writes page 0, which context 0 fetches from (words [255]); give each context its own page, or load() it while stopped",
+    "tick": 2000
+   },
+   "update_changes_pin_configuration": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload changes the configuration (pin_owned_mask); load() it while stopped",
+    "tick": 2000
+   },
+   "update_during_a_frame": {
+    "outcome": "refused",
+    "reason": "context 1 is not at its quiescent point (PC 17, 0 events queued)",
+    "tick": 961,
+    "asked_at": 961,
+    "to": "mode 3"
+   },
+   "stop_after_a_frame_began": {
+    "outcome": "stopped",
+    "reason": "context 1 stopped at PC 19, outside its quiescent point; it stays stopped and the running image is unchanged",
+    "tick": 461,
+    "asked_at": 370,
+    "to": "mode 3"
+   },
+   "i2c_after_the_race": []
+  },
+  "seed": 3
+ },
+ {
+  "deployment": {
+   "mode0": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 858 states)"
+    ],
+    "admission": {
+     "image_sha256": "81774627e71611d2e1d8b6698a29b245c0adaccaea1d8b69b7a237d7815dca7a",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 105
+     }
+    }
+   },
+   "mode3": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 969 states)"
+    ],
+    "admission": {
+     "image_sha256": "0095a60082c9e5abd034f879debf4580dbf941b072ef1ff695c57984de5177b9",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 115
+     }
+    }
+   }
+  },
+  "reloads": [
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 18803,
+    "started_at": 18804,
+    "tick": 18804,
+    "asked_at": 18803,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 37118,
+    "started_at": 37119,
+    "tick": 37119,
+    "asked_at": 37118,
+    "to": "mode 0"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 56845,
+    "started_at": 56846,
+    "tick": 56846,
+    "asked_at": 56845,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 77179,
+    "started_at": 77180,
+    "tick": 77180,
+    "asked_at": 77179,
+    "to": "mode 0"
+   }
+  ],
+  "i2c": {
+   "transactions": 12,
+   "replies": 12,
+   "pin_transitions_compared": 1614,
+   "identical_with_and_without_reloads": true,
+   "oracle_with_reloads": [],
+   "oracle_without": []
+  },
+  "spi_segments_with_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "spi_segments_without_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 24203,
+      "bit": 0,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 24901,
+      "bit": 4,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 25513,
+      "bit": 7,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 62342,
+      "bit": 1,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 62683,
+      "bit": 2,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 63232,
+      "bit": 5,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "refusals": {
+   "update_covers_context_0_page": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload writes page 0, which context 0 fetches from (words [255]); give each context its own page, or load() it while stopped",
+    "tick": 2000
+   },
+   "update_changes_pin_configuration": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload changes the configuration (pin_owned_mask); load() it while stopped",
+    "tick": 2000
+   },
+   "update_during_a_frame": {
+    "outcome": "refused",
+    "reason": "context 1 is not at its quiescent point (PC 17, 0 events queued)",
+    "tick": 961,
+    "asked_at": 961,
+    "to": "mode 3"
+   },
+   "stop_after_a_frame_began": {
+    "outcome": "stopped",
+    "reason": "context 1 stopped at PC 19, outside its quiescent point; it stays stopped and the running image is unchanged",
+    "tick": 461,
+    "asked_at": 370,
+    "to": "mode 3"
+   },
+   "i2c_after_the_race": []
+  },
+  "seed": 4
+ },
+ {
+  "deployment": {
+   "mode0": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 858 states)"
+    ],
+    "admission": {
+     "image_sha256": "81774627e71611d2e1d8b6698a29b245c0adaccaea1d8b69b7a237d7815dca7a",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 105
+     }
+    }
+   },
+   "mode3": {
+    "escert": [
+     "ctx 0: CHECKED, min_lead >= 1 (243 event sites, 1292 states)",
+     "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 969 states)"
+    ],
+    "admission": {
+     "image_sha256": "0095a60082c9e5abd034f879debf4580dbf941b072ef1ff695c57984de5177b9",
+     "clock_hz": 50000000,
+     "states_checked": {
+      "0": 144,
+      "1": 115
+     }
+    }
+   }
+  },
+  "reloads": [
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 17731,
+    "started_at": 17732,
+    "tick": 17732,
+    "asked_at": 17731,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 34393,
+    "started_at": 34394,
+    "tick": 34394,
+    "asked_at": 34393,
+    "to": "mode 0"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 53576,
+    "started_at": 53577,
+    "tick": 53577,
+    "asked_at": 53576,
+    "to": "mode 3"
+   },
+   {
+    "outcome": "reloaded",
+    "words": 79,
+    "runs": 21,
+    "stopped_at": 74986,
+    "started_at": 74987,
+    "tick": 74987,
+    "asked_at": 74986,
+    "to": "mode 0"
+   }
+  ],
+  "i2c": {
+   "transactions": 12,
+   "replies": 12,
+   "pin_transitions_compared": 1575,
+   "identical_with_and_without_reloads": true,
+   "oracle_with_reloads": [],
+   "oracle_without": []
+  },
+  "spi_segments_with_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "spi_segments_without_reloads": [
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 23358,
+      "bit": 1,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 23610,
+      "bit": 3,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 24028,
+      "bit": 5,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   },
+   {
+    "mode": 3,
+    "frames": 3,
+    "violations": [
+     {
+      "rule": "data",
+      "tick": 59386,
+      "bit": 0,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 59638,
+      "bit": 2,
+      "expected": 0,
+      "observed": 1
+     },
+     {
+      "rule": "data",
+      "tick": 59764,
+      "bit": 3,
+      "expected": 0,
+      "observed": 1
+     }
+    ]
+   },
+   {
+    "mode": 0,
+    "frames": 3,
+    "violations": []
+   }
+  ],
+  "refusals": {
+   "update_covers_context_0_page": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload writes page 0, which context 0 fetches from (words [255]); give each context its own page, or load() it while stopped",
+    "tick": 2000
+   },
+   "update_changes_pin_configuration": {
+    "outcome": "refused",
+    "reason": "plan_reload: reload changes the configuration (pin_owned_mask); load() it while stopped",
+    "tick": 2000
+   },
+   "update_during_a_frame": {
+    "outcome": "refused",
+    "reason": "context 1 is not at its quiescent point (PC 17, 0 events queued)",
+    "tick": 961,
+    "asked_at": 961,
+    "to": "mode 3"
+   },
+   "stop_after_a_frame_began": {
+    "outcome": "stopped",
+    "reason": "context 1 stopped at PC 19, outside its quiescent point; it stays stopped and the running image is unchanged",
+    "tick": 461,
+    "asked_at": 370,
+    "to": "mode 3"
+   },
+   "i2c_after_the_race": []
+  },
+  "seed": 5
+ }
+]

@@ -97,7 +97,7 @@ export default function App() {
                 <div><b>4</b><span>programs running at once</span></div>
                 <div><b>13</b><span>protocol lines on 18 package pins</span></div>
                 <div><b>91</b><span>firmware programs</span></div>
-                <div><b>2.15 mW</b><span>UART at 25 MHz · v3.4</span></div>
+                <div><b>2.22 mW</b><span>UART at 25 MHz · v3.4.1</span></div>
                 <div><b>0</b><span>late edges, for any program, for all time</span></div>
               </div>
             </div>
@@ -311,6 +311,19 @@ export default function App() {
                 <a href={`${REPO}/actions/runs/50657446554`}>GDS sign-off</a>{" · "}
                 <a href={`${REPO}/actions/runs/50657446628`}>RTL mutation</a>{" · "}
                 <a href={`${REPO}/actions/runs/50657446561`}>Firmware mutation</a></p>
+              <p>In simulation, a timed I²C contract compiled to a second controller that passed 740 runs against a
+                peer making worst-case choices on every clock, as did the hand-written controller. A 1 MHz Fast-mode
+                Plus requirement was refused with its 1.3 µs bound. A 299-line kernel checked admission
+                certificates for 26 of the 92 programs in <code>firmware/</code>, none that <code>escert</code> does not certify. One
+                package was replaced live 24 times while the other's pins stayed identical tick for tick. The
+                generated images matched the simulator on the RTL in all 1,614 runs of the oracle's suites and passed through the chip's pins on the release
+                netlist, with SDF timing at 50 MHz at all three corners. On the FPGA bench on 22 December, the compiled
+                controller gave the model's outcome in all three measured cases, its clock inside the contract's minima on
+                the wire; admission by certificate over the real host link admitted one image and refused four without
+                sending a frame; and the I²C package served every command while its SPI neighbour was replaced live four
+                times, the SPI target reading the right tape bytes at every address before and after.{" "}
+                <a href={`${REPO}/blob/master/docs/28-CONTRACTS.md`}>Timed contracts</a>{" · "}
+                <a href={`${REPO}/blob/master/fpga/results/2026-12-22-bench/RUNLOG.md`}>Bench record</a></p>
               <CiResults />
             </div>
             <div className="cols" style={{ marginTop: "3rem" }}>

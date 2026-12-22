@@ -1,0 +1,4 @@
+start 07:44:40
+rc=1 07:44:46
+--- retry without mount 07:44:55
+rc=0 07:44:58

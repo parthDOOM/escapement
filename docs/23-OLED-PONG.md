@@ -122,4 +122,7 @@ again on version 3.4 on 3 December 2026
 13 December 2026, a scripted check replaced the hand play: all 1,024 program words and 256
 tape words verified, the countdown started a game on a button press, an up press moved the
 left paddle, and Esc returned to the title, with no NACK from the display, no fault and no
-tripwire ([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md#oled-pong)).
+tripwire ([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md#oled-pong)). The
+same check passed again on the release bitstream on 22 December, the image identical to the
+13 December one: the paddle moved from 40 to 24, 381 steps of play, Esc back to the title
+([the run](../fpga/results/2026-12-22-bench/RUNLOG.md), item 11).

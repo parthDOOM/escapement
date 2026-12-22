@@ -1,0 +1,71 @@
+{
+ "contract": "contracts/spi-read-mode0-50mhz.yaml",
+ "edits": {},
+ "verdict": "PASS",
+ "reason": "escert CHECKED",
+ "params": {
+  "S": 13,
+  "Q": 13,
+  "POLL": 96
+ },
+ "resources": {
+  "words": 105,
+  "page_words": 256,
+  "registers": "r0-r3",
+  "min_lead": 1
+ },
+ "candidates_tried": 0,
+ "compile_seconds": 0.03,
+ "image_sha256": "0a8df07843e33204150390e40d89721ebaa5f30bec40cf08b252009516673c6d",
+ "certificate": "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 858 states)",
+ "validation": {
+  "contract": "contracts/spi-read-mode0-50mhz.yaml",
+  "clock_hz": 50000000,
+  "certificate": [
+   "ctx 1: CHECKED, min_lead >= 1 (34 event sites, 858 states)"
+  ],
+  "verdict": "PASS",
+  "suites": {
+   "frames": 11,
+   "addresses": 16,
+   "random": 40
+  },
+  "runs": 67,
+  "start_addresses": 256,
+  "seconds": 29.8
+ },
+ "reference": {
+  "source": {
+   "source": "firmware/spi_target.asm",
+   "defines": {
+    "CTX": 2
+   },
+   "context": 2,
+   "bank": "A",
+   "pins": {
+    "SCK": 4,
+    "MOSI": 5,
+    "MISO": 6,
+    "CS": 7
+   }
+  },
+  "image_sha256": "50815ee2310beecb67ba84843db7370a1307641d4558286c1dbc009434ee9486",
+  "words": 211,
+  "validation": {
+   "contract": "contracts/spi-read-mode0-50mhz.yaml",
+   "clock_hz": 50000000,
+   "certificate": [
+    "ctx 2: CHECKED, min_lead >= 1 (46 event sites, 8194 states)"
+   ],
+   "verdict": "PASS",
+   "suites": {
+    "frames": 11,
+    "addresses": 16,
+    "random": 40
+   },
+   "runs": 67,
+   "start_addresses": 256,
+   "seconds": 31.3
+  }
+ }
+}

@@ -5,13 +5,17 @@ PYTHON ?= python3
 # from data, so it is checked by the replay tests instead of by escert.
 FIRMWARE := $(filter-out firmware/replay.asm,$(wildcard firmware/*.asm))
 
-.PHONY: help quickstart env sw-test bench-test cert proof-table fw-mutants pad-audit judges test gl-test pin-test gl-pin-test cosim cosim-parallel host-test bringup-test unit-test line-test mon-test lint formal formal-quick formal-bmc formal-props formal-pdr formal-v2 formal-teeth equiv gds-equiv microscope puzzle-files puzzle-proofs mutation harden precheck clean
+.PHONY: help quickstart rerun env sw-test bench-test cert contracts contract-rtl proof-table fw-mutants pad-audit judges test gl-test pin-test gl-pin-test cosim cosim-parallel host-test bringup-test unit-test line-test mon-test lint formal formal-quick formal-bmc formal-props formal-pdr formal-v2 formal-teeth equiv gds-equiv microscope puzzle-files puzzle-proofs mutation harden precheck clean
 
 help:
 	@echo "quickstart one program from its source to the RTL, about a minute (start here)"
+	@echo "rerun      six slices of the checks, each beside the figure the README cites (~23 min on 4 cores; JOBS cores)"
 	@echo "sw-test    assembler, ISS, certificate checker and bus-model tests (pytest)"
 	@echo "bench-test the FPGA bench's scripts against the simulated chip (pytest, fpga/tangprimer25k)"
 	@echo "cert       static timing certificate for every firmware (escert)"
+	@echo "contracts  timed contracts: compile each, validate it and its hand-written reference with the oracle,"
+	@echo "           check admission certificates over firmware/, and replace a package live (CONTRACTS_OUT=dir; ~16 min)"
+	@echo "contract-rtl  the generated contract images on the RTL against the ISS, then through the chip pins (~5 min)"
 	@echo "proof-table  every certified lead beside the lead the ISS measures (RTL=file adds the RTL's)"
 	@echo "fw-mutants timing bugs planted in the firmware: escert must reject every one that can fault"
 	@echo "pad-audit  every co-simulation case with its pins delayed 0 to 3 ticks each way (pads and board)"
@@ -53,9 +57,39 @@ quickstart:
 	$(PYTHON) scripts/quickstart.py
 	cd test && $(MAKE) -B COCOTB_TEST_FILTER='test_load_and_run_uart_tx\|test_digest_matches_iss'
 
+# quickstart, certificates and the admission kernel, the tools' tests, a lockstep slice, the
+# outside judges and planted bugs, each printed beside its published figure (scripts/rerun.py;
+# the container in .devcontainer has every tool it needs). JOBS given: that many cores, else
+# every core up to 8
+rerun:
+	$(PYTHON) scripts/rerun.py $(if $(filter command line environment,$(origin JOBS)),--jobs $(JOBS))
+
 # Uses every core when pytest-xdist is installed.
 sw-test:
 	cd sw && $(PYTHON) -m pytest -q $$($(PYTHON) -c "import xdist" 2>/dev/null && echo "-n auto") $(PYTEST_ARGS) tests
+
+# The full contract run; the CI smoke tests are sw/tests/test_esccontract.py, test_escproof.py
+# and test_packages.py, which sw-test runs.
+CONTRACTS_OUT ?= contracts/results
+CONTRACT_FILES = i2c-measured-50mhz i2c-fast-25mhz i2c-fmplus-50mhz spi-read-mode0-50mhz spi-read-mode3-50mhz
+contracts:
+	mkdir -p $(CONTRACTS_OUT)
+	set -e; for c in $(CONTRACT_FILES); do \
+	  PYTHONPATH=sw $(PYTHON) -m esccontract compile contracts/$$c.yaml --out $(CONTRACTS_OUT)/$$c --compare || \
+	    test "$$c" = i2c-fmplus-50mhz; done
+	PYTHONPATH=sw $(PYTHON) -m esccontract compile contracts/i2c-fmplus-50mhz.yaml --out $(CONTRACTS_OUT)/i2c-fmplus-1300ns \
+	  --edit "controller.t_period_max=1300 ns"
+	PYTHONPATH=sw $(PYTHON) -m esccontract compile contracts/i2c-fmplus-50mhz.yaml --out $(CONTRACTS_OUT)/fast-part \
+	  --edit "controller.t_period_max=3 us" --edit "peer.data_valid=900 ns" --edit "peer.release=900 ns"
+	PYTHONPATH=sw $(PYTHON) -m esccontract compile contracts/i2c-fmplus-50mhz.yaml --out $(CONTRACTS_OUT)/fast-part-ignore-peer \
+	  --edit "controller.t_period_max=3 us" --edit "peer.data_valid=900 ns" --edit "peer.release=900 ns" --ignore-peer || true
+	set -e; for m in 0 3; do \
+	  PYTHONPATH=sw $(PYTHON) -m esccontract compile contracts/spi-read-mode$$m-50mhz.yaml --out $(CONTRACTS_OUT)/spi-mode$$m-1200ns \
+	    --trials 80 --edit "peer.t_sck_high=1.2 us" --edit "peer.t_sck_low=1.2 us"; \
+	  PYTHONPATH=sw $(PYTHON) -m esccontract compile contracts/spi-read-mode$$m-50mhz.yaml --out $(CONTRACTS_OUT)/spi-mode$$m-1180ns \
+	    --edit "peer.t_sck_high=1.18 us" --edit "peer.t_sck_low=1.18 us" || true; done
+	PYTHONPATH=sw $(PYTHON) -m escproof corpus --out $(CONTRACTS_OUT)/admission-corpus.json
+	PYTHONPATH=sw $(PYTHON) -m eschost.reload_experiment --seeds 6 --out $(CONTRACTS_OUT)/reload.json
 
 # the FPGA bench's own scripts under CPython, against the simulated chip of
 # sw/tests/demoboard_mock.py (fpga/tangprimer25k/test_*.py; their conftest.py sets the paths)
@@ -86,6 +120,12 @@ pin-test:
 
 gl-pin-test:
 	cd test && $(MAKE) -B GATES=yes COCOTB_TEST_MODULES=test_firmware_pins COCOTB_RESULTS_FILE=results_pins.xml
+
+# Generated contract images (docs/28-CONTRACTS.md) on the RTL: against the ISS at the core, then
+# through the chip's pins; GATES=yes GL_NETLIST=... PDK_ROOT=... runs the pin test on a netlist.
+contract-rtl:
+	cd test/cosim && $(MAKE) -B COCOTB_TEST_MODULES=test_contract_rtl COCOTB_RESULTS_FILE=contract_rtl_results.xml
+	cd test && CLK_NS=20 $(MAKE) -B COCOTB_TEST_MODULES=test_contract_pins COCOTB_RESULTS_FILE=results_contract_pins.xml
 
 # SDF=<a harden's final/sdf/<corner>/*.sdf> (with CLK_NS): with timing, then test/sdf_audit.py, since
 # Icarus reports an SDF error without failing the run and one may mean part of the file went unread

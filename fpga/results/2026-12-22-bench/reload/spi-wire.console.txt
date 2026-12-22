@@ -1,0 +1,14 @@
+Up to date: deploy-mode3.bin
+09:26:57 setup: [50000000, {"fault": false, "ctx_state": 0, "version": 11, "rx_full": 0, "host_err": false, "irq": false, "tx_empty": 15, "running": false, "irq_pending": 0}]
+09:27:10 mode 0: loaded 768 words read back, tape equal; started
+09:27:15 mode 0 READ 0x29: Pico [160, 238], wire {'bytes': [160, 238], 'want': [160, 238], 'rises': 32, 'miso_changes_in_frame': 7, 'min_hold_ns': 97840.0, 'min_setup_ns': 175440.0}, control reads [184, 238]
+09:27:20 mode 0 READ 0xf8: Pico [123, 166], wire {'bytes': [123, 166], 'want': [123, 166], 'rises': 32, 'miso_changes_in_frame': 9, 'min_hold_ns': 97840.0, 'min_setup_ns': 172800.0}, control reads [99, 166]
+09:27:25 mode 0 READ 0x85: Pico [31, 97], wire {'bytes': [31, 97], 'want': [31, 97], 'rises': 32, 'miso_changes_in_frame': 6, 'min_hold_ns': 97360.0, 'min_setup_ns': 173440.0}, control reads [7, 97]
+09:27:30 mode 0 READ 0x12: Pico [63, 114], wire {'bytes': [63, 114], 'want': [63, 114], 'rises': 32, 'miso_changes_in_frame': 7, 'min_hold_ns': 95360.0, 'min_setup_ns': 173840.0}, control reads [39, 114]
+09:27:43 mode 3: loaded 768 words read back, tape equal; started
+09:27:48 mode 3 READ 0x00: Pico [165, 77], wire {'bytes': [165, 77], 'want': [165, 77], 'rises': 32, 'miso_changes_in_frame': 12, 'min_hold_ns': 96400.0, 'min_setup_ns': 174320.0}, control reads [189, 77]
+09:27:53 mode 3 READ 0x4a: Pico [33, 31], wire {'bytes': [33, 31], 'want': [33, 31], 'rises': 32, 'miso_changes_in_frame': 6, 'min_hold_ns': 99760.0, 'min_setup_ns': 171520.0}, control reads [57, 31]
+09:27:58 mode 3 READ 0xf0: Pico [71, 222], wire {'bytes': [71, 222], 'want': [71, 222], 'rises': 32, 'miso_changes_in_frame': 7, 'min_hold_ns': 99280.0, 'min_setup_ns': 177040.0}, control reads [95, 222]
+09:28:03 mode 3 READ 0xbf: Pico [14, 14], wire {'bytes': [14, 14], 'want': [14, 14], 'rises': 32, 'miso_changes_in_frame': 5, 'min_hold_ns': 94880.0, 'min_setup_ns': 176960.0}, control reads [22, 14]
+09:28:04 end: first fault 0x0, tripwires 0x0
+09:28:04 spi wire: PASS

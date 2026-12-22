@@ -1,0 +1,100 @@
+{
+ "clock_ns": 20.0,
+ "scope": "whole chip: SPI host link, open-drain I2C peer on uio, SPI controller on bank B",
+ "i2c": [
+  {
+   "case": "edge 0x42405a03 nacks 0x0",
+   "transitions": 133,
+   "spi_replies": [
+    90
+   ],
+   "irq_word": 0,
+   "irq_pin_after_start": null,
+   "iss_irq_after_start": null,
+   "matched_iss": true
+  },
+  {
+   "case": "edge 0x42405a02 nacks 0xf",
+   "transitions": 106,
+   "spi_replies": [
+    1882
+   ],
+   "irq_word": 0,
+   "irq_pin_after_start": null,
+   "iss_irq_after_start": null,
+   "matched_iss": true
+  },
+  {
+   "case": "edge 0x42405a00 nacks 0x0",
+   "transitions": 53,
+   "spi_replies": [
+    0
+   ],
+   "irq_word": 0,
+   "irq_pin_after_start": null,
+   "iss_irq_after_start": null,
+   "matched_iss": true
+  },
+  {
+   "case": "served hold on clock 5",
+   "transitions": 134,
+   "spi_replies": [
+    2755
+   ],
+   "irq_word": 0,
+   "irq_pin_after_start": null,
+   "iss_irq_after_start": null,
+   "matched_iss": true
+  },
+  {
+   "case": "first timed-out hold on clock 3",
+   "transitions": 14,
+   "spi_replies": [],
+   "irq_word": 494,
+   "irq_pin_after_start": 5567,
+   "iss_irq_after_start": 5567,
+   "matched_iss": true
+  },
+  {
+   "case": "stuck clock on clock 10",
+   "transitions": 32,
+   "spi_replies": [],
+   "irq_word": 494,
+   "irq_pin_after_start": 6571,
+   "iss_irq_after_start": 6571,
+   "matched_iss": true
+  }
+ ],
+ "spi": [
+  {
+   "case": "spi mode 0: frame kinds, edge",
+   "miso_changes": 33,
+   "frames": 5,
+   "verdict": "pass",
+   "verified_words": 105
+  },
+  {
+   "case": "spi mode 0: frame kinds, hostile",
+   "miso_changes": 33,
+   "frames": 5,
+   "verdict": "pass",
+   "verified_words": 105
+  },
+  {
+   "case": "spi mode 3: frame kinds, edge",
+   "miso_changes": 27,
+   "frames": 5,
+   "verdict": "pass",
+   "verified_words": 115
+  },
+  {
+   "case": "spi mode 3: frame kinds, hostile",
+   "miso_changes": 27,
+   "frames": 5,
+   "verdict": "pass",
+   "verified_words": 115
+  }
+ ],
+ "i2c_verified_words": 144,
+ "netlist_sha256": null
+}

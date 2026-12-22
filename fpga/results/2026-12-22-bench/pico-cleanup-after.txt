@@ -1,0 +1,24 @@
+2026-12-22 13:56:55
+ls :
+        7810 barepico.py
+       57251 bringup.py
+           0 bundles/
+       27356 ethbench.py
+       18969 protocol.py
+        1205 rxadc.py
+        1033 rxadc2.py
+        1307 rxwatch.py
+ls :bundles
+         527 eth_edges.json
+         530 eth_greencap.json
+         386 eth_h8drive.json
+        1255 eth_h8fast.json
+         555 eth_level.json
+         896 eth_rx.json
+        1023 eth_rx_bench.json
+        1027 eth_rx_bench_one.json
+        2340 eth_trx.json
+        1281 eth_tx.json
+        1635 eth_txloop.json
+['barepico.py', 'bringup.py', 'bundles', 'ethbench.py', 'protocol.py', 'rxadc.py', 'rxadc2.py', 'rxwatch.py']
+free blocks 165

@@ -1,0 +1,31 @@
+# An SPI target that serves the 25xx READ frame: 0x03, an address byte, then the memory
+# bytes from that address on (wrapping from 255 to 0) until CS rises. The memory is the
+# tape, one byte per word in bits 7:0. Other commands are ignored until CS rises.
+contract: spi-memory-read
+title: SPI target, 25xx-style READ, mode 0 (CPOL 0, CPHA 0), bank B
+clock_hz: 50000000
+context: 1
+bank: B                 # split pins: MISO is driven high when idle, never high-impedance
+mode: 0
+pins: {SCK: 0, MOSI: 1, MISO: 2, CS: 3}
+command: {read: 0x03}
+
+reference:              # the hand-written serial memory, on its own pins (bank A, context 2)
+  source: firmware/spi_target.asm
+  defines: {CTX: 2}
+  context: 2
+  bank: A
+  pins: {SCK: 4, MOSI: 5, MISO: 6, CS: 7}
+
+peer:                   # the SPI controller
+  t_sck_high: {min: 1.25 us, source: "this contract: SCK at most 400 kHz",
+               assumption: "MOSI changes only at a falling SCK edge or at CS falling, and is stable through each rising edge"}
+  t_sck_low:  {min: 1.25 us, source: "this contract: SCK at most 400 kHz"}
+  t_lead:     {min: 1 us,    source: "firmware/spi_target.asm: CS low to the first SCK edge >= 1 us"}
+  t_lag:      {min: 1 us,    source: "this contract: the last SCK edge to CS rising"}
+  t_idle:     {min: 4 us,    source: "firmware/spi_target.asm: CS high >= 4 us between frames"}
+
+controller:             # the chip, as the target
+  t_setup:   {min: 100 ns, source: "this contract: MISO settled this long before each rising edge it carries a bit for"}
+  t_hold:    {min: 200 ns, source: "this contract: MISO unchanged this long after each rising edge"}
+  t_release: {max: 4 us,   source: "firmware/spi_target.asm: MISO released at most 4 us after CS rises"}

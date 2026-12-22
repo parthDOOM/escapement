@@ -1,0 +1,5 @@
+(name='micropython', version=(1, 24, 1, ''), _machine='Raspberry Pi Pico W with RP2040', _mpy=4870) (sysname='rp2', nodename='rp2', release='1.24.1', version='v1.24.1 on 2024-11-29 (GNU 13.2.0 MinSizeRel)', machine='Raspberry Pi Pico W with RP2040')
+['barepico.py', 'bringup.py', 'bundles', 'ethbench.py', 'protocol.py', 'rxadc.py', 'rxadc2.py', 'rxwatch.py']
+165
+['barepico.py', 'bringup.py', 'bundles', 'ethbench.py', 'protocol.py', 'rxadc.py', 'rxadc2.py', 'rxwatch.py']
+165

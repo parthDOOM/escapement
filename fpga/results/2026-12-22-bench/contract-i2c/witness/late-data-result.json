@@ -1,0 +1,71 @@
+{
+  "reply": {
+    "case": "late-data",
+    "target": [
+      16474,
+      1
+    ],
+    "uio": 255,
+    "fault": 0,
+    "reply": 165,
+    "timing": {
+      "RA": 9,
+      "LEAD": 13,
+      "TBUF": 65,
+      "SUSTO": 19,
+      "D": 12,
+      "S": 13,
+      "TO": 5000,
+      "REC": 14,
+      "L": 93,
+      "HDSTA": 30,
+      "SUSTA": 19,
+      "generated_from": "contracts\\i2c-measured-50mhz.yaml",
+      "H": 21
+    },
+    "source": "esccontract-generated controller + i2c_limit_target",
+    "leads": [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        2
+      ]
+    ],
+    "irq": 0
+  },
+  "wire": {
+    "bytes_and_ack_bits": [
+      [
+        132,
+        0
+      ],
+      [
+        64,
+        0
+      ],
+      [
+        90,
+        0
+      ],
+      [
+        133,
+        0
+      ],
+      [
+        165,
+        1
+      ]
+    ],
+    "min_phase_ns": {
+      "high": 640,
+      "low": 2040,
+      "period": 2700
+    },
+    "max_target_lag_ns": 900,
+    "min_target_setup_ns": 1140,
+    "sample_ns": 20.0
+  }
+}

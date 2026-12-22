@@ -1,0 +1,8 @@
+uio0 drives, uio1 reads: pull-up driver 0,1,0,1 -> reader highs of 500: [500, 500, 500, 500]
+uio0 drives, uio1 reads: pull-down driver 0,1,0,1 -> reader highs of 500: [0, 0, 0, 0]
+uio1 drives, uio0 reads: pull-up driver 0,1,0,1 -> reader highs of 500: [500, 500, 500, 500]
+uio1 drives, uio0 reads: pull-down driver 0,1,0,1 -> reader highs of 500: [0, 0, 0, 0]
+uio0 drives, uio2 reads: pull-up driver 0,1,0,1 -> reader highs of 500: [500, 500, 500, 500]
+uio0 drives, uio2 reads: pull-down driver 0,1,0,1 -> reader highs of 500: [0, 0, 0, 0]
+uio2 drives, uio3 reads: pull-up driver 0,1,0,1 -> reader highs of 500: [500, 500, 500, 500]
+uio2 drives, uio3 reads: pull-down driver 0,1,0,1 -> reader highs of 500: [0, 0, 0, 0]

@@ -1,4 +1,4 @@
-/** public/data/fpga.json, written by tools/fpga_bench.py from fpga/tangprimer25k/results/<date>/. */
+/** public/data/fpga.json, written by tools/fpga_bench.py from fpga/results/2026-12-22-bench/. */
 export type Wire = {
   sig: string; gpio: number | null; pico: number; dock: "J3" | "J4" | "J5" | "J6";
   row: "top" | "bottom" | "inner" | "outer"; col: number; pin: number; ball: string;
@@ -34,7 +34,9 @@ export type Fpga = {
   date: string; files: string; pnr_date: string;
   pinid: { pass: boolean; map: [number, string][]; date: string };
   stages: Stage[]; verdict: string | null; firmware: Firmware[];
-  chip: Manifest; bundles: Manifest;
+  chip: Manifest;
+  /** the bundle set the run used, by its SHA-256 list */
+  bundles: { text: string; date: string; files: number; list: string };
   pnr: { util: Record<string, [number, number]>; fmax_mhz: number | null; hold_flags: number };
   hierarchy: { blocks: Block[]; total: Record<string, number>; edges_top: Edge[]; edges_core: Edge[] };
   wires: Wire[]; pico: string[]; j3: string[]; pmod: Record<string, Record<string, string>>;

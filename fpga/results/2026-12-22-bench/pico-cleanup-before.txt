@@ -1,0 +1,64 @@
+2026-12-22 13:56:51
+ls :
+        7810 barepico.py
+       57251 bringup.py
+           0 bundles/
+        3108 deploy-mode0.bin
+        3108 deploy-mode3.bin
+           0 esc_heldout1222/
+        9316 escapement_demo.py
+       27356 ethbench.py
+       13433 measuredprobe.py
+       13433 probebench.py
+        3504 probesearch.py
+        5303 probetarget.py
+           0 probe/
+       18969 protocol.py
+        5195 reloadhost.py
+        1205 rxadc.py
+        1033 rxadc2.py
+        1307 rxwatch.py
+        7896 swdbench.py
+        1751 tdshot.py
+        1847 trx_broadcast.py
+        5757 usbbench.py
+ls :bundles
+         527 eth_edges.json
+         530 eth_greencap.json
+         386 eth_h8drive.json
+        1255 eth_h8fast.json
+         555 eth_level.json
+         896 eth_rx.json
+        1023 eth_rx_bench.json
+        1027 eth_rx_bench_one.json
+        2340 eth_trx.json
+        1281 eth_tx.json
+        1635 eth_txloop.json
+        2865 swd_idcode.json
+        4434 usb_hid.json
+ls :esc_heldout1222
+           0 bundles/
+        8404 heldoutbench.py
+ls :esc_heldout1222/bundles
+        1882 biss_c.json
+        1880 dht22.json
+        3638 mbus_slave.json
+        1833 microwire_93c46.json
+        1981 ps2_host.json
+         672 snes_pad.json
+        3182 spdif_tx.json
+ls :probe
+        2683 emu-high-10.json
+        2683 emu-high-20.json
+        2918 emu-hold-none.json
+        2806 emu-low-none.json
+        2917 emu-setup-12.json
+        2914 emu-setup-2.json
+        1061 high.json
+        1292 hold.json
+        1180 low.json
+        3133 measured-late-data.json
+        3135 measured-stretch.json
+        3130 measured-timeout.json
+        1294 setup.json
+free blocks 103

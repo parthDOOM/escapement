@@ -192,9 +192,10 @@ differential crossover is not taken as a bit
 Two directed co-simulations of the whole chip exercise it: a preloaded reply to an IN token,
 26 ticks after the token's end of packet in every slot phase, within USB's 6.5 bit times,
 and a SETUP/ACK exchange; a wrong address, PID or CRC gets no reply. On the FPGA bench,
-the release build at 48 MHz enumerated on a Windows laptop as a full-speed HID keyboard, and
-its key reports arrived in six consecutive runs
-([the run](../fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)). The firmware was written
+the release build at 48 MHz enumerated on a Windows laptop as a full-speed HID keyboard
+([20 December](../fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)) and typed whole lines
+into a window, 6 of 6 exactly, the longest 165 characters and Enter in 332 reports
+([22 December](../fpga/results/2026-12-22-bench/RUNLOG.md)). The firmware was written
 for that bench, and each image was CHECKED and passed the USB host model before it ran. A
 full-speed keyboard in the firmware library and measurements at the connector are still to do.
 
@@ -300,7 +301,9 @@ this way.
 
 The archived v3.4 record contains 146 passing proof, cover and bounded-check tasks,
 including R2's separate retry. Its 169 planted controls exercise the proofs' ability
-to fail. The later `m13-tick` check brings the documented total to 170.
+to fail. The later `m13-tick` check brings the documented total to 170. The release's
+formal run plants 194: version 3.4.1 added controls for its full-speed USB receive and its
+review's fixes ([release formal CI](https://github.com/parthDOOM/escapement/actions/runs/50208602959)).
 
 ## 6. Checking the checks
 
@@ -410,37 +413,37 @@ characterised, and every protocol still works.
 
 ## 7. The layout
 
-Version 3.4 occupies 8 × 4 Tiny Tapeout tiles, 1724.16 × 710.64 µm, with 39,699 standard
-cells, a 1,024 × 32 program store and a 256 × 32 tape, at 64.8% utilisation. It is limited
+Version 3.4.1 occupies 8 × 4 Tiny Tapeout tiles, 1724.16 × 710.64 µm, with 42,113 standard
+cells, a 1,024 × 32 program store and a 256 × 32 tape, at 67.3% utilisation. It is limited
 by wiring, not cell area: four metal layers carry signals, only one of them horizontally,
 and each SRAM blocks three of them over its footprint, so the floorplan puts both memories
 in one column on the east side and leaves the logic a single rectangle.
 
 The layout is signed off at 20 ns at all three corners, so the chip is rated for clocks up
-to 50 MHz. The slow corner passes setup down to 17.4 ns, and the worst hold slack, at the
-fast corner, is +0.128 ns. Slew and capacitance checks pass at every corner, with 17
-accepted fanout flags. LVS, DRC and antenna checks are clean and shuttle precheck passed.
-For versions 3.3 and 3.4 the CI and local builds produced identical netlists (v3.4's CI
-run 47016971906 used `2267b0e`). Version 3.4.1's layout, hardened locally with the pinned
-shuttle flow, has 42,113 standard cells at 67.3% utilisation, passes setup at every corner
+to 50 MHz. It was hardened locally with the pinned shuttle flow, passes setup at every corner
 at 20 ns with +0.134 ns of fast-corner hold slack, and is clean for slew, capacitance, DRC,
 LVS and antenna; it needed a placement density of 61.9% and a shorter repair wire limit
 ([the v3.4.1 layout record](03-PHYSICAL-DESIGN.md#v341-layout)). The from-scratch CI harden
-reproduced the layout geometry and byte-identical netlist, and passed shuttle precheck
-and both netlist equivalence checks. In gate-level simulation of the local layout it uses
+at `7c9ee21` reproduced the layout geometry and byte-identical netlist, and passed shuttle
+precheck and both netlist equivalence checks. Version 3.4, with 39,699 cells at 64.8%,
+passed setup at the slow corner down to 17.4 ns with +0.128 ns of hold slack; for versions
+3.3 and 3.4 the CI and local builds also produced identical netlists (v3.4's CI run
+47016971906 used `2267b0e`). In gate-level simulation of the local layout it uses
 2.22 mW sending a UART and 1.42 mW stopped at 25 MHz ([power](15-POWER.md)).
 
 Power follows one rule: pay only for work. A register that is not being written does not
 see the clock, most of the large banks are latches, 44% smaller in area than flip-flops,
 each memory is selected only in the cycles that read it, and a context waiting on a `WAIT`
 reissues its held instruction instead of reading the program store again. The first
-netlist spent 93% of its busy power doing nothing. In gate-level simulation of its signed-off
-layout, with the wiring extracted from its routes, version 3.4 uses 2.15 mW sending a UART
-and 1.38 mW stopped, at 25 MHz and the typical corner, and 4.27 and 2.75 mW at the rated
+netlist spent 93% of its busy power doing nothing. In gate-level simulation of its routed
+layout, with the wiring extracted from its routes, version 3.4.1 uses 2.22 mW sending a UART
+and 1.42 mW stopped, at 25 MHz and the typical corner, and 4.41 and 2.84 mW at the rated
 50 MHz; sending a 10BASE-T frame through the line unit, at the 40 MHz it needs, takes
-4.47 mW. Measured the way every earlier
+4.59 mW. The first v1.1 release, measured the same way, used 3.25 and 2.33 mW. Measured the way every earlier
 version was, after clock-tree synthesis with the wiring estimated from placement, version 3.2,
-whose clock gating 3.3 and 3.4 keep, uses 1.85 and 1.27 mW against 4.42 and 3.36 mW for version 3.1; what a stopped chip still spends goes to the registers that must keep running,
+whose clock gating versions 3.3 to 3.4.1 keep, uses 1.85 and 1.27 mW against 4.42 and 3.36 mW for version 3.1. Those estimates leave out the
+routed wires' load, so they are compared only with each other, never with the routed figures
+above. What a stopped chip still spends goes to the registers that must keep running,
 such as the pin synchronisers and the host link, and to the clock tree and its gates
 ([power](15-POWER.md)).
 
@@ -455,13 +458,20 @@ prediction and the certificate.
 
 ![The bench: a Raspberry Pi Pico W wired to a Sipeed Tang Primer 25K Dock](img/bench-setup.jpg)
 
-On 18 December 2026 the v3.4.1 FPGA build at `ce3139c` ran all 91 library programs
-at 25 MHz. Each matched the reference model and stayed within its certified timing bound
-([the run](../fpga/results/2026-12-18-v341-regression/RUNLOG.md);
-[the bench](https://parthdoom.github.io/escapement/fpga/)), as version 3.4's did on 4 and
+On 22 December 2026 every bench in this section ran on the version 3.4.1 release bitstream
+(RTL of `ce3139c`), one after another in one session, and each passed
+([the record](../fpga/results/2026-12-22-bench/RUNLOG.md);
+[the bench](https://parthdoom.github.io/escapement/fpga/)). Several first failed on the
+breadboard or in the bench's harness; the record gives each failure, how it was found and the
+fix, and no fix touched the chip or its programs. All 91 library programs ran at 25 MHz, and
+each matched the reference model and stayed within its certified timing bound, as on the
+release day, 18 December ([that run](../fpga/results/2026-12-18-v341-regression/RUNLOG.md)),
+as version 3.4's did on 4 and
 10 December ([4 December](../fpga/tangprimer25k/README.md#earlier-result-2026-12-04-version-34-firmware-91))
 and the 90 before the puzzle chip did in two runs on 3 December. 70 match by the digest the
-board predicts and checks, `westminster`, a 16-second chime, among them. The other 21
+board predicts and checks, `westminster`, a 16-second chime, among them. (The run's 96 bundles
+add five bench fixtures: four match by digest too, 74 in all, and `eth_trx` is checked by its
+first fault and its leads.) The other 21
 neither halt nor settle into a pattern the board can hold: the board runs each for 40 ms,
 stops it and records its digest, state, registers, pins and first fault, and the laptop
 replays the model to the point where its digest is the chip's and finds the whole record
@@ -474,26 +484,49 @@ puzzle chip, firmware 91, is also played by the Pico as the puzzle's own tester 
 second rising edge. All matched the reference model
 ([the puzzle bench](../fpga/tangprimer25k/README.md#the-puzzle-chip)).
 
-Versions 3 and 3.1 talk 10BASE-T Ethernet with a laptop through resistors, capacitors and
-a patch cable cut open at one end: on version 3.1 `eth_tx` sent 20 of 20 frames intact;
-`eth_rx` received 20 of 20 of the laptop's own frames with a good check sequence on version
-3, and on version 3.1 25 of 25 with the receive threshold's bias at 1.12 V (fewer at a lower
-bias: 41 of 47 at 1.04 V, 13 of 38 at 0.93 V); and `eth_trx` answered its pings, with the Pico as the IP stack
+The chip talks 10BASE-T Ethernet with a laptop through resistors, capacitors and a patch
+cable cut open at one end. On version 3.4.1, on 22 December, `eth_tx` sent 20 of 20 frames in
+three runs, counted by the laptop with no error; `eth_rx_bench` received 32 of 32 of the
+laptop's frames with a good check sequence; and `eth_trx`, with the Pico as the IP stack,
+answered 9 of 10 of the laptop's pings and echoed 19 of 20 UDP datagrams intact. Ping needed
+one addition to the circuit: a pull-down on each transmit line (1 kΩ and 10 kΩ), which holds
+the lines while the chip has released them; without it `eth_trx`'s frames did not reach the
+laptop, though `eth_tx`'s did. On versions 3 and 3.1 `eth_tx` sent 20 of 20, `eth_rx`
+received 20 of 20 and then 25 of 25 with the receive threshold's bias at 1.12 V (fewer at a
+lower bias: 41 of 47 at 1.04 V, 13 of 38 at 0.93 V), and `eth_trx` answered 7 of 10 pings
 ([the Ethernet bench](../fpga/tangprimer25k/README.md#ethernet-10base-t-2026-11-16)).
 
-The chip also debugged a real RP2040 over Serial Wire Debug, with sigrok's `swd` decoder
-seeing every access in a third-party analyser's recording exactly as the chip reported it
+The chip also debugged a real RP2040 over Serial Wire Debug, both of its cores, with
+sigrok's `swd` decoder seeing every access in a third-party analyser's recording exactly as
+the chip reported it
 ([the SWD bench](../fpga/tangprimer25k/README.md#swd-the-chip-debugs-an-rp2040-2026-11-17)),
 and, through two resistors, `usb_hid` enumerated on a laptop's USB port and typed the
-number it was given, six runs out of six, on version 3.1
-([the USB bench](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22)). The keyboard was
-rerun on version 3.3 with the same result, unlogged; its log is from the version 3.1 run. The
-DOOM console below ran on version 3.1 and again, logged, on version 3.4.
+line it was given, six runs out of six, the longest 151 characters
+([the USB bench](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22)). Clocked at
+48 MHz, the chip typed lines as a full-speed (12 Mb/s) keyboard too, six of six, the longest
+165 characters and Enter. The full-speed firmware was written for the bench, and every image was
+CHECKED; a full-speed keyboard in the library and measurements at the connector are still to
+do. All of these ran on version 3.4.1 on 22 December; SWD and low-speed USB had first run on
+versions 3 and 3.1 in November, and full-speed USB first sent a key on 20 December
+([the full-speed run](../fpga/results/2026-12-20-usb-full-speed/RUNLOG.md)). The DOOM console
+below ran on versions 3.1, 3.4 and 3.4.1.
+
+The bench also ran the timed contracts and the admission kernel of
+[28-CONTRACTS](28-CONTRACTS.md), which until then had run only in simulation. The I²C controller
+compiled from a timed contract gave the hand-written controller's outcomes on the chip, late
+data, a stretched clock and a timeout, with its clock inside the contract's minima on an
+outside recording. `load_checked` ran unchanged on the laptop with every frame going over the
+real host link: it admitted one image, and refused four (no certificate, a certificate with a
+state removed, another image's certificate, a different clock) without sending the chip a
+frame. And with the I²C pair running, the SPI target beside it was replaced live four times,
+switching SPI mode each time, while every I²C command was served inside the contract's
+minima and every SPI READ returned the tape at its address
+([the record](../fpga/results/2026-12-22-bench/RUNLOG.md)).
 
 The refusal has run on real pins too: two programs that `escert` refutes, one with an edge
 due before it can be queued and one driving a pin it does not own, were refused at the
-instruction and tick the model named, and neither edge reached a pin
-([the refusal bench](../fpga/tangprimer25k/README.md#the-chip-refuses)).
+instruction and tick the model named, and neither edge reached a pin, last on version 3.4.1
+on 22 December ([the refusal bench](../fpga/tangprimer25k/README.md#the-chip-refuses)).
 
 ## 9. What it does
 
@@ -505,8 +538,8 @@ receiver, which reads frames that were never recorded, and a recording that fits
 is refused with the reason ([20-LEARN](20-LEARN.md)). On the bench the chip learned a 433 MHz
 socket remote this way from its own capture of the remote's recorded frames, which the
 Pico played into a pin, then sent an address the remote never had, which rc-switch, a decoder
-written by other people, read back from the pin on version 3.4
-([the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
+written by other people, read back from the pin, since version 3.4 and last on version 3.4.1
+on 22 December ([the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
 
 **Pong, on two screens.** Two contexts generate VGA at 640 × 480 and 59.5 Hz at 25 MHz: one makes
 the syncs, the other draws a framebuffer from the tape and runs the game in the vertical
@@ -523,9 +556,10 @@ shareware DOOM and hands every frame and sound to the chip over the host link. O
 streams the frames to the OLED over I2C, a second plays the sound as pulse-width modulation,
 a third checks the I2C bus and a fourth can record the sound pin. In a three-minute run on
 version 3.4, the logs report 557,287 sound words and 2,488 frames with zero lost or
-dropped (523,797 and 2,342 on version 3.1). The scripted v3.4.1 regression recorded
-765 frames and 170,458 sound words in 65 seconds, with zero I2C errors, lost frames
-or dropped words in its telemetry ([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)).
+dropped (523,797 and 2,342 on version 3.1). On version 3.4.1 a scripted 65-second run
+recorded 817 frames and 181,418 sound words on 22 December (765 and 170,458 on 13 December),
+with zero I2C errors, lost frames or dropped words in its telemetry
+([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)).
 
 ![DOOM on the OLED, the chip's RTL on the FPGA bench driving it](img/doom-console.jpg)
 
@@ -554,7 +588,8 @@ reader and an M-Bus slave. Each was tested against a bus model of the device on 
 end, written by a separate session instructed to use the specification and supplied
 interface. All 25 planted variants were caught. All eight programs were certified and
 co-simulated. Six had outside decoders for the simulated pins. Seven passed FPGA capture
-checks, and the 1553B terminal stayed idle during bring-up.
+checks, on version 3.1 and again on the version 3.4.1 release bitstream on 22 December, and
+the 1553B terminal stayed idle during bring-up.
 
 All eight fit within their tested scope using the existing ISA. Registers and program
 words constrained the designs. Two programs span two pages, and where a bit is
@@ -634,28 +669,40 @@ capacitors of section 8. 10BASE-T also allows each station's bit rate only 100 p
 error, and Tiny Tapeout measured their demo board's clock at +92 ppm, so for Ethernet the
 clock pin is best driven by a dedicated 40 MHz oscillator.
 
+A context issues one instruction every 4 ticks, or every 2 when it pairs with a neighbour, so
+where a bit takes a few instructions the protocol sets a floor on the clock or a ceiling on
+its rate: the 1553B terminal needs 40 MHz, and the BiSS C master clocks at most at the chip's
+clock / 72 (section 10). A PIO state machine issues one instruction per cycle and reaches
+higher bit rates. `escert` and the admission kernel are tested, not proved: the kernel is 299
+lines and accepts 26 of the 92 programs in `firmware/`, none that `escert` does not certify,
+and `escert` is held to its claims by the planted timing bugs of section 6 and by the
+simulator's attacks on every one of them it certifies. Timed contracts and live reload ran
+in simulation, the contract images also on the v3.4.1 netlist with SDF timing, and on the
+FPGA bench; there each reload landed between I²C transactions, so a reload in the middle of
+one is covered by simulation only ([contracts](28-CONTRACTS.md)).
+
 ## 12. Check it yourself
 
 `make quickstart` takes `uart_tx` from its source to the chip's RTL in about a minute:
 assembled, certified, simulated, read by sigrok's UART decoder, refused a schedule it cannot
 keep, then loaded over the SPI host port with the chip's digest compared with the
-simulator's. Each headline claim above rests on a check that runs in continuous integration
-and can be rerun:
+simulator's. Each headline claim above rests on a check that can be rerun; all but the last
+two, the held-out round and the bench, run in continuous integration:
 
 | Claim | Checked by | Rerun |
 | --- | --- | --- |
 | No queued head is past its deadline | the unbounded core proof, one PDR task per assertion group (`formal/esc_core.sby`) | `make formal` |
 | Every instruction does what the specification says | the instruction checker, proved at every commit (`formal/esc_isa_check.v`, `esc_core.sby` isa) | `make formal-props` |
-| The proofs can fail | 169 planted controls in the v3.4 record and one added in review. Each prevents its proof from passing. | `make formal-teeth` |
+| The proofs can fail | 194 planted controls in the release's formal run (170 in the v3.4 record; version 3.4.1 added controls for its full-speed USB receive and its review's fixes). Each prevents its proof from passing. | `make formal-teeth` |
 | The signed-off netlist is the design | sequential equivalence of the sign-off netlist and the RTL (`formal/equiv.sh`) | `make equiv` |
 | A program can be swapped beside a running one | the non-interference proof (`formal/esc_ni_ind.sby`) | `make formal-v2` |
 | The RTL is the machine the specification defines | lockstep co-simulation against the instruction-set simulator | `make cosim-parallel` |
 | Every program is certified, and the chip measures the bound | `escert`, and each bound beside the lead the RTL measures | `make cert proof-table` |
-| The certificate checker refuses what can fault | 840 planted firmware timing bugs | `make fw-mutants` |
+| The certificate checker refuses what can fault | 837 planted firmware timing bugs in the release's campaign | `make fw-mutants` |
 | The tests notice a broken design | 1,028 planted RTL faults in v3.4.1 | `make mutation` |
 | The programs speak the protocol, not our model of it | decoders written by other people, each with a control that must fail | `make judges` |
 | The protocols survive pad and board delays | every case with its pins up to three ticks slower each way | `make pad-audit` |
-| The layout meets 20 ns and every electrical rule at every corner | the CI harden's sign-off reports, summarised in [physical design](03-PHYSICAL-DESIGN.md#sign-off-results) | `make harden` |
+| The layout meets 20 ns, slew and capacitance at every corner, with the library's 12 fanout flags accepted | the CI harden's sign-off reports, summarised in [physical design](03-PHYSICAL-DESIGN.md#v341-layout) | `make harden` |
 | It takes protocols it was not designed for | eight drawn at random from a public pool by a sealed draw, each from its specification through the bench | [the held-out round](../heldout/RESULTS.md) |
 | It runs on real pins | the FPGA bench: six bring-up stages, every program, Ethernet, SWD and USB with real equipment, the DOOM console, the refusal, and a protocol learned on the chip | [the bench](../fpga/tangprimer25k/README.md) |
 
@@ -668,4 +715,5 @@ shows the latest run of each on master.
 The first version already had the central idea, and each later one added a capability
 while keeping it intact. [07-STORY](07-STORY.md) tells that history with the reasons behind
 each step, and [06-DECISIONS](06-DECISIONS.md) records every decision with the alternatives
-that were rejected.
+that were rejected. [29-AI-USE](29-AI-USE.md) describes how AI assistants were used, who worked
+with them, and how their work was checked.

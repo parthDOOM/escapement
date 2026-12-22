@@ -36,6 +36,7 @@ harden-*.log
 formal/esc_v11p.sby
 test/cosim/results_*.xml
 test/cosim/cells_results_*.xml
+test/cosim/contract_rtl_results.xml
 test/results_*.xml
 # CI summaries for the results page (scripts/ci_summary.py)
 /results/
@@ -47,3 +48,7 @@ formal/.fcache.json
 formal/esc_core_bmcsplit.sby
 # the outside judges' decoders, fetched by test/cosim/outside_decoders.sh
 build/outside-decoders/
+# the tutorial's working folder (docs/30-TUTORIAL.md)
+/mine/
+# make rerun's logs and summary (scripts/rerun.py)
+build/rerun/

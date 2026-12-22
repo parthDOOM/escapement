@@ -8,10 +8,12 @@
 .default DELAY, 36
 .default RELEASE, 0   ; zero: no stretch. Otherwise SDA is set up before release.
 .default RISE_ADVANCE, 0    ; lead an open-drain release to allow for the board's rise time
+.default ADDRESS_RELEASE, 0 ; optional release deadline from the second address fall observation
 .equ END, RELEASE + (RELEASE == 0) * (DELAY + 2)
 .assert (RISE_ADVANCE >= 0) & (DELAY - RISE_ADVANCE >= 15), leave time to schedule SDA
 .assert END >= 21, leave time to schedule SCL release
 .assert (RELEASE == 0) | (RELEASE - DELAY >= 20), allow Fast-mode rise and data setup before releasing SCL
+.assert (ADDRESS_RELEASE == 0) | ((ADDRESS_RELEASE >= 22) & (RELEASE == 0)), address hold uses a separate clock
 .equ FAR, 0x7FFFFF
 .equ SCL, 1 << 2
 .equ SDA, 1 << 3
@@ -35,7 +37,11 @@ main:
     ADDT  FAR
     WAITP BUS, SCL                 ; START
     JNZ   finish
+.if ADDRESS_RELEASE
+    CALL  receive_with_address_hold
+.else
     CALL  receive
+.endif
     CMPI  r3, ADDR
     JNZ   finish
     MOVI  r0, 0
@@ -87,6 +93,7 @@ receive:
 receive_bit:
     WAITP SCL, 0
     JNZ   finish
+receive_rise:
     WAITP SCL, SCL
     JNZ   finish
     GETP  r1
@@ -114,7 +121,9 @@ drive:
     RDTIME r1
     ADDI  r1, 8
     SETT  r1
+.if ADDRESS_RELEASE == 0
     EMIT  STRETCH, CLOCK, STRETCH
+.endif
     TSTI  r0, DATA
     JZ    pull_sda_low
     ADDT  DELAY - RISE_ADVANCE - 8
@@ -132,3 +141,28 @@ release_clock:
     WAITP SCL, SCL
     JNZ   finish
     RET
+
+.if ADDRESS_RELEASE
+; The normal receive loop handles clocks 2–8. Hold only clock 2, with SDA
+; still owned by the controller. Re-arm the target wait after scheduling SCL.
+receive_with_address_hold:
+    WAITP SCL, 0
+    JNZ   finish
+    WAITP SCL, SCL
+    JNZ   finish
+    GETP  r3
+    SHL   r3, 28                  ; keep just the first SDA bit
+    SHR   r3, 31
+    LDLC  7
+    WAITP SCL, 0
+    JNZ   finish
+    RDTIME r1
+    ADDI  r1, 8
+    SETT  r1
+    EMIT  STRETCH, 0, STRETCH
+    ADDT  ADDRESS_RELEASE - 8
+    EMIT  STRETCH, STRETCH, STRETCH
+    WAITT
+    ADDT  FAR
+    JMP   receive_rise
+.endif
