@@ -2739,6 +2739,7 @@ v3.4.1 release netlist, in a zero-delay gate simulation and with the release's S
 | Newer firmware (SWD, SPI target, NEC, NEC rebuilt for 33 and for 50 MHz, both pin banks at once, VGA Pong) and a protocol learned from the chip's own capture, through the chip pins (`make pin-test`, `make gl-pin-test`) | 9 | Pass on the RTL and on the final netlist |
 | Bring-up script on the chip RTL (`make bringup-test`) | 3 | Pass |
 | FPGA bench scripts against the simulated chip (`make bench-test`): bring-up through barepico, pin identification, and the Ethernet, USB, SWD, refusal, learning, held-out, puzzle chip and probe benches | 74 | Pass ([release test CI](https://github.com/parthDOOM/escapement/actions/runs/50208602692), on `ce3139c`) |
+| The full-speed keyboard probe of the 22 December bench (`test_usbfs_line.py`, in `make bench-test` since): the 20 December model cases, whole lines through the mailbox against the USB host model, and its certificate | 226 | Pass (locally; 7 min 45 s on six workers) |
 | Outside judges: decoders written by others on the co-simulation cases (`make judges`), each with its control; 20 more are in the software tests | 62 | Pass; every control fails |
 | Pads and board: every co-simulation case with its pins delayed 0 to 3 ticks each way (`make pad-audit`) | 84 × 4 | Pass |
 | Lint (`make lint`, Verilator `-Wall`) | — | Clean |

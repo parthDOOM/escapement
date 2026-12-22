@@ -394,6 +394,7 @@ input. `chip-pnr.log` is the place-and-route log of that bitstream.
 | `eth_link.asm`, `eth_rx_bench.asm` | the receive bench: `eth_rx` in context 0, link pulses from timed pin events in context 1 |
 | `eth_edges.asm` | the receive line check: the capture unit on RXP, with the same link pulses |
 | `eth_bundles.py` | their bundles (`build.sh bundles` runs it) |
+| `usb_fs_line.asm`, `test_usbfs_line.py` | the full-speed keyboard probe that typed lines on 22 December (USB keyboard, below), and its 96 model cases, 128 line cases and certificate as tests |
 | `udpecho.py` | UDP echo from the laptop while `ethbench.ping()` runs: numbered datagrams of bytes drawn for the run, each checked on its return |
 | `ethdemo.ps1` | the transmit demo, end to end: the laptop's counters and a pktmon capture, PASS or FAIL |
 | `test_pinid.py`, `test_barepico.py` | software tests: pinid.v simulated through pinid.py; bring-up through barepico's wiring on the simulated chip |
@@ -982,6 +983,14 @@ polling: the last key repeated and Enter never came. Before every run the probe 
 ACK, an LED request and a slow pusher, and `escert` CHECKED it. A run passes only if Windows
 lists the keyboard as OK, the window receives exactly the line and Enter, every report is
 acknowledged with no fault, and no modifier key is left held. The circuit is the one above.
+
+The probe is a bench program here, `usb_fs_line.asm`, not a library program: it stops after a
+set number of reports and was built up for this bench, so a full-speed keyboard in the
+library is still to do. It assembles to the image that ran on the bench, word for word.
+`test_usbfs_line.py` runs the gates above as tests (`make bench-test`): the 96 model cases,
+the 128 line cases and the certificate. The runners of 22 December, for the Pico
+(`usbfsline.py`) and the laptop (`run-line.py`, `line-window.ps1`), are in the
+[record's `usbfs/` folder](../results/2026-12-22-bench/usbfs/).
 
 ![The full-speed USB bench on 22 December: the cut USB cable into the breadboard, the Pico W and the Dock](../../docs/img/usb-fs-bench.jpg)
 
