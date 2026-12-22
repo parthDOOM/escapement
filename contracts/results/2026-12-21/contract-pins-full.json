@@ -1,0 +1,305 @@
+{
+ "scope": "every run of the oracle's suites (esccontract.validate suite_cases, bound_cases, spi_cases) through the chip's pins on the v3.4.1 release netlist: image loaded and read back over the SPI host link, commands through the SPI mailbox, the oracle's boards on the I/O pins; I2C runs equal to the ISS from the first START, SPI runs judged by the oracle",
+ "netlist_sha256": "3901bdcd8a079659da48796885581e135e8e1055791e95496cbebcb2a0c1902b",
+ "sdf_audit": "test/sdf_audit.py on every SDF run: 3 known harmless kinds allowed, 0 rejected",
+ "phases": {
+  "zero": {
+   "timing": "zero delay",
+   "contracts": {
+    "i2c-fast-25mhz": {
+     "clock_ns": 40.0,
+     "runs": 740,
+     "shards": 4,
+     "suites": {
+      "shapes": 16,
+      "bytes": 256,
+      "served": 132,
+      "stuck": 132,
+      "first": 132,
+      "random": 40,
+      "bounds": 32
+     },
+     "failed": 0,
+     "transitions": 78541,
+     "spi_frames": 0,
+     "miso_changes": 0,
+     "shard_seconds_max": 4587
+    },
+    "i2c-measured-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 740,
+     "shards": 6,
+     "suites": {
+      "shapes": 16,
+      "bytes": 256,
+      "served": 132,
+      "stuck": 132,
+      "first": 132,
+      "random": 40,
+      "bounds": 32
+     },
+     "failed": 0,
+     "transitions": 76135,
+     "spi_frames": 0,
+     "miso_changes": 0,
+     "shard_seconds_max": 4925
+    },
+    "spi-read-mode0-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 67,
+     "shards": 2,
+     "suites": {
+      "frames": 11,
+      "addresses": 16,
+      "random": 40
+     },
+     "failed": 0,
+     "transitions": 0,
+     "spi_frames": 431,
+     "miso_changes": 2041,
+     "shard_seconds_max": 2994
+    },
+    "spi-read-mode3-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 67,
+     "shards": 2,
+     "suites": {
+      "frames": 11,
+      "addresses": 16,
+      "random": 40
+     },
+     "failed": 0,
+     "transitions": 0,
+     "spi_frames": 431,
+     "miso_changes": 1841,
+     "shard_seconds_max": 3103
+    }
+   },
+   "runs": 1614
+  },
+  "nom_slow_1p08V_125C": {
+   "timing": "SDF nom_slow_1p08V_125C",
+   "contracts": {
+    "i2c-fast-25mhz": {
+     "clock_ns": 40.0,
+     "runs": 740,
+     "shards": 10,
+     "suites": {
+      "shapes": 16,
+      "bytes": 256,
+      "served": 132,
+      "stuck": 132,
+      "first": 132,
+      "random": 40,
+      "bounds": 32
+     },
+     "failed": 0,
+     "transitions": 78541,
+     "spi_frames": 0,
+     "miso_changes": 0,
+     "shard_seconds_max": 11492
+    },
+    "i2c-measured-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 740,
+     "shards": 16,
+     "suites": {
+      "shapes": 16,
+      "bytes": 256,
+      "served": 132,
+      "stuck": 132,
+      "first": 132,
+      "random": 40,
+      "bounds": 32
+     },
+     "failed": 0,
+     "transitions": 76135,
+     "spi_frames": 0,
+     "miso_changes": 0,
+     "shard_seconds_max": 10925
+    },
+    "spi-read-mode0-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 67,
+     "shards": 3,
+     "suites": {
+      "frames": 11,
+      "addresses": 16,
+      "random": 40
+     },
+     "failed": 0,
+     "transitions": 0,
+     "spi_frames": 431,
+     "miso_changes": 2041,
+     "shard_seconds_max": 10231
+    },
+    "spi-read-mode3-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 67,
+     "shards": 3,
+     "suites": {
+      "frames": 11,
+      "addresses": 16,
+      "random": 40
+     },
+     "failed": 0,
+     "transitions": 0,
+     "spi_frames": 431,
+     "miso_changes": 1841,
+     "shard_seconds_max": 10635
+    }
+   },
+   "runs": 1614
+  },
+  "nom_typ_1p20V_25C": {
+   "timing": "SDF nom_typ_1p20V_25C",
+   "contracts": {
+    "i2c-fast-25mhz": {
+     "clock_ns": 40.0,
+     "runs": 740,
+     "shards": 10,
+     "suites": {
+      "shapes": 16,
+      "bytes": 256,
+      "served": 132,
+      "stuck": 132,
+      "first": 132,
+      "random": 40,
+      "bounds": 32
+     },
+     "failed": 0,
+     "transitions": 78541,
+     "spi_frames": 0,
+     "miso_changes": 0,
+     "shard_seconds_max": 11315
+    },
+    "i2c-measured-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 740,
+     "shards": 16,
+     "suites": {
+      "shapes": 16,
+      "bytes": 256,
+      "served": 132,
+      "stuck": 132,
+      "first": 132,
+      "random": 40,
+      "bounds": 32
+     },
+     "failed": 0,
+     "transitions": 76135,
+     "spi_frames": 0,
+     "miso_changes": 0,
+     "shard_seconds_max": 11140
+    },
+    "spi-read-mode0-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 67,
+     "shards": 3,
+     "suites": {
+      "frames": 11,
+      "addresses": 16,
+      "random": 40
+     },
+     "failed": 0,
+     "transitions": 0,
+     "spi_frames": 431,
+     "miso_changes": 2041,
+     "shard_seconds_max": 10564
+    },
+    "spi-read-mode3-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 67,
+     "shards": 3,
+     "suites": {
+      "frames": 11,
+      "addresses": 16,
+      "random": 40
+     },
+     "failed": 0,
+     "transitions": 0,
+     "spi_frames": 431,
+     "miso_changes": 1841,
+     "shard_seconds_max": 10228
+    }
+   },
+   "runs": 1614
+  },
+  "nom_fast_1p32V_m40C": {
+   "timing": "SDF nom_fast_1p32V_m40C",
+   "contracts": {
+    "i2c-fast-25mhz": {
+     "clock_ns": 40.0,
+     "runs": 740,
+     "shards": 10,
+     "suites": {
+      "shapes": 16,
+      "bytes": 256,
+      "served": 132,
+      "stuck": 132,
+      "first": 132,
+      "random": 40,
+      "bounds": 32
+     },
+     "failed": 0,
+     "transitions": 78541,
+     "spi_frames": 0,
+     "miso_changes": 0,
+     "shard_seconds_max": 10243
+    },
+    "i2c-measured-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 740,
+     "shards": 16,
+     "suites": {
+      "shapes": 16,
+      "bytes": 256,
+      "served": 132,
+      "stuck": 132,
+      "first": 132,
+      "random": 40,
+      "bounds": 32
+     },
+     "failed": 0,
+     "transitions": 76135,
+     "spi_frames": 0,
+     "miso_changes": 0,
+     "shard_seconds_max": 10941
+    },
+    "spi-read-mode0-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 67,
+     "shards": 3,
+     "suites": {
+      "frames": 11,
+      "addresses": 16,
+      "random": 40
+     },
+     "failed": 0,
+     "transitions": 0,
+     "spi_frames": 431,
+     "miso_changes": 2041,
+     "shard_seconds_max": 8312
+    },
+    "spi-read-mode3-50mhz": {
+     "clock_ns": 20.0,
+     "runs": 67,
+     "shards": 3,
+     "suites": {
+      "frames": 11,
+      "addresses": 16,
+      "random": 40
+     },
+     "failed": 0,
+     "transitions": 0,
+     "spi_frames": 431,
+     "miso_changes": 1841,
+     "shard_seconds_max": 5255
+    }
+   },
+   "runs": 1614
+  }
+ },
+ "runs": 6456,
+ "failed": 0
+}
