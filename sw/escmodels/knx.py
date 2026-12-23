@@ -134,6 +134,11 @@ class KnxBus(Device):
         m = 1 << self.rx
         return (m, 0) if old else (0, m)
 
+    def at_end(self, t, bus):
+        if self._p0 is not None and (t - self._p0) * self.tick > 36000 + self.tick:
+            return [f"KNX: t={t}: a pulse of {(t - self._p0) * self.tick / 1000:.1f} us and still on (35)"]
+        return []
+
     # ---- the chip's transmissions
     def _pulse(self, e: int):
         self._p0 = e
@@ -196,6 +201,9 @@ class KnxBus(Device):
         self._char_done(a)
         bs = a["bytes"]
         if self._lost(a):
+            # it began too soon all the same (its priority bits may be cut off: 50 or 150 at least)
+            if a["quiet"] < self._need - 0.05:
+                self._bad(f"t={a['start']}: a telegram after {a['quiet']:.1f} bit times of bus idle ({self._need})")
             self._need = 50
             self.attempts.append((bs, False))
             return

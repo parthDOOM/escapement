@@ -16,12 +16,15 @@ It decodes what the console sends by each pulse's low time and checks it: a 1 lo
 1.5 us, a 0 low 2.5 to 3.5 us, a bit 3.5 to 4.5 us from one falling edge to the next (the
 sources give 1, 3 and 4 us with no tolerance; these windows are the model's, half a
 microsecond each way); after whole bytes, the Console Stop Bit, low like a 1, then the line
-left high. A command ends when the line has been high for 5 us. The console must not pull the
-line from then until the answer's stop bit has ended.
+left high. A command in `replies` ends at its Console Stop Bit, as a device that knows its
+commands' lengths reads it (when no longer command in `replies` starts with the same bytes);
+any other when the line has been high for 5 us. The console must not pull the line from then
+until the answer's stop bit has ended, under the device's own low too: a line that is low when
+the device is not pulling is the console's.
 
 It answers a command found in `replies` (a dict from the command's bytes to the answer's, or
 to a list of answers given in turn, the last one kept) after
-`delay_us` from the end of the Console Stop Bit, its own bits `scale` times their nominal
+`delay_us` from the end of the Console Stop Bit (0 or more), its own bits `scale` times their nominal
 length (a controller's clock is its own), then its Stop Bit; a command not in it gets no
 answer. `commands` lists what the console sent, `answered` the answers given, `errors()` every
 violation.
@@ -78,17 +81,41 @@ class JoybusDevice(Device):
             self._pull = self._plan.pop(0)[1]
         if prev is not None:
             p0 = prev >> self.data & 1
-            if p0 and not lvl and not mine:
-                self._console_fall(e)
+            if not lvl and not mine and self._fall is None:
+                self._console_fall(e)                  # (its own edge, or left low when we let go)
             elif not p0 and lvl and self._fall is not None:
                 self._pulses.append((self._fall, e - self._fall))
                 self._fall = None
                 self._last_rise = e
+                if self._whole():
+                    self._command(e)
         if (self._pulses and self._fall is None and self._last_rise is not None
                 and e - self._last_rise >= 5 * self.us):
             self._command(e)
         m = 1 << self.data
         return (m, 0) if self._pull else (0, 0)
+
+    def at_end(self, t, bus):
+        if self._fall is not None and t - self._fall > 3.5 * self.us + 1:
+            return [f"Joybus: t={t}: the console has held the line low {(t - self._fall) / self.us:.1f} us (3)"]
+        return []
+
+    def _bit(self, low: int):
+        """1, 0 or None (neither) from a pulse's low ticks."""
+        return 1 if 0.5 * self.us <= low <= 1.5 * self.us else \
+            0 if 2.5 * self.us <= low <= 3.5 * self.us else None
+
+    def _whole(self) -> bool:
+        """The pulses so far are a command in `replies` and its Stop Bit, and cannot be the
+        start of a longer one there."""
+        n = len(self._pulses)
+        if n < 9 or n % 8 != 1:
+            return False
+        bits = [self._bit(low) for _, low in self._pulses]
+        if None in bits or bits[-1] != 1:
+            return False
+        cmd = tuple(sum(b << (7 - j) for j, b in enumerate(bits[i:i + 8])) for i in range(0, n - 1, 8))
+        return cmd in self.replies and not any(len(k) > len(cmd) and k[:len(cmd)] == cmd for k in self.replies)
 
     def _console_fall(self, e: int):
         if e <= self._busy_until:
@@ -100,13 +127,9 @@ class JoybusDevice(Device):
         us = self.us
         bits = []
         for i, (f, low) in enumerate(pulses):
-            if 0.5 * us <= low <= 1.5 * us:
-                bits.append(1)
-            elif 2.5 * us <= low <= 3.5 * us:
-                bits.append(0)
-            else:
+            bits.append(self._bit(low))
+            if bits[-1] is None:
                 self._bad(f"t={f}: a pulse {low / us:.2f} us low (1 or 3)")
-                bits.append(None)
             if i + 1 < len(pulses):
                 p = (pulses[i + 1][0] - f) / us
                 if not 3.5 <= p <= 4.5:

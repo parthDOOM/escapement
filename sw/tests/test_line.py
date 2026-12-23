@@ -367,10 +367,12 @@ LATE = " JNZ late\n HALT\nlate:\n MOVI r3, 7\n HALT"
 
 
 @pytest.mark.parametrize("lead,late", [(28, False), (27, True), (0, True), (-1000, True),
-                                       ((1 << 31) + 26, False), ((1 << 31) + 27, True)])
+                                       ((1 << 31) + 18, False), ((1 << 31) + 23, True), ((1 << 31) + 27, True)])
 def test_a_late_send_is_dropped_with_z_clear(lead, late):
     # tmr = 20 + lead at 35; SEND commits at 47. Not ahead (d <= c, or d >= c + 2^31): the
-    # reply would be late, so it is not sent, and it is not a fault.
+    # reply would be late, so it is not sent, and it is not a fault. The commit at 43
+    # looks at tmr too (7.3): a d that reads as passed there, 2^31 ticks or more ahead,
+    # stays passed, though at 47 it would be ahead again.
     code = li(2, lead & 0xFFFFFFFF) + " ADDTR r2\n" + li(0, 0xD2 << 16) + " SEND r0\n" + LATE
     m = run(program(code), ticks=1000)
     send = [c for c in m.commits if c["insn"] >> 24 == 0x2D][0]
@@ -909,3 +911,25 @@ def test_crc_job_wire_order_gives_the_data_crc16_field(n):
     m = run(program(li(0, cmd) + " LINE r0\n ADDT 0xFFFFFF\n GETL r1\n HALT", cfg=cfg,
                     tape=bytes_to_words(data)))
     assert m.lu.status() & 0xFFFF == usb.crc16_usb(data)
+
+
+@pytest.mark.parametrize("idle", [1000, (1 << 31) - 8000, (1 << 31) + 8000, 3 << 30, (1 << 32) - 8000])
+@pytest.mark.parametrize("pop", ["before GETL", "after GETL"])
+def test_a_late_reply_is_dropped_however_late(idle, pop):
+    """A receive has ended and the program is held up by its host; the SEND counted from the
+    receive's end is late and is dropped. Until version 3.4.1 a pause of 2^31 to 2^32 ticks, 43 to
+    86 s at 50 MHz, had the old end tick count as ahead: the reply was queued, to leave up to 2^31
+    ticks later (7.3: a GETL's tick has passed)."""
+    a, b = (" POP r3\n", "") if pop == "before GETL" else ("", " POP r3\n")
+    src = program(li(0, 1 << 28 | 1 << 8 | 0x40) + " LINE r0\n" + a + " ADDT 0xFFFFFF\n GETL r1\n" + b + " ADDT 60\n"
+                  + li(2, 8 << 8 | DATA_AT) + " SEND r2\n JNZ late\n PUSH r2\nlate: HALT\n", cfg=NRZ, tape={DATA_AT: 0x55})
+    m = Machine(assemble(src), board=lambda t, o, oe: 0xFE if 100 <= t < 116 else 0xFF)
+    m.run(900, stop_when_idle=False)
+    for step in (idle // 8 & ~3,) * 8:                    # (the POP looks at its timer as time passes)
+        m.now += step
+        for f in m.ctx[0].inflight:
+            f.commit_tick += step
+        m.run(8, stop_when_idle=False)
+    m.host_rx_push(0, 7)
+    m.run(400, stop_when_idle=False)
+    assert m.ctx[0].state == 2 and not m.ff.valid and not m.ctx[0].tx and m.ctx[0].r[1] >> 28 == 1

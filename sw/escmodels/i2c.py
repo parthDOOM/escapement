@@ -38,6 +38,7 @@ class I2cTarget(Device):
     def __init__(self, scl: int, sda: int, addr7: int, regs: dict[int, int] | None = None,
                  mode: str = "fast", tick_ns: float = 40.0, stretch_ticks: int = 0,
                  check_timing: bool = True):
+        self.rests(tick_ns, scl=(scl, 1, 5000), sda=(sda, 1, 5000))
         self.scl, self.sda, self.addr7 = scl, sda, addr7
         self.regs = dict(regs or {})
         self.lim = {k: v / tick_ns for k, v in LIMITS_NS[mode].items()}

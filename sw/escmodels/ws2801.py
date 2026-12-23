@@ -16,6 +16,7 @@ from .board import Device
 
 class Ws2801Chain(Device):
     def __init__(self, ci: int, di: int, n: int, tick_ns: float):
+        self.rests(tick_ns, ci=(ci, 0, 1000))          # (low for 500 us shows the colours)
         self.ci, self.di, self.n, self.tick = ci, di, n, tick_ns
         self.latches: list[list[int]] = []
         self.violations: list[str] = []

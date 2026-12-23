@@ -59,6 +59,7 @@ RTS_CLK_US = 100.0       # a request to send: CLK low this long first ([KB]: > 6
 class Ps2Host(Device):
     def __init__(self, clk: int, data: int, tick_ns: float = 40.0, inhibits: bool = False,
                  hold: tuple[float, float] | None = None, terminate=(), rts=()):
+        self.rests(tick_ns, clk=(clk, 1, 2000), data=(data, 1, 2000))
         self.clk, self.data, self.inhibit_ok, self.hold = clk, data, inhibits, hold
         self.terminate = list(terminate)
         self.rts = sorted(rts)

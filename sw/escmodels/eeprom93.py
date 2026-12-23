@@ -146,6 +146,7 @@ def _limits(grade: str, vcc: float, orgpin: bool) -> dict:
 class Eeprom93(Device):
     def __init__(self, cs=0, clk=1, di=2, do=3, tick_ns=40.0, org16=True, grade="LC", vcc=5.0,
                  twc_us=None, init=None, tec_us=None, twl_us=None, orgpin=False):
+        self.rests(tick_ns, cs=(cs, 0, 20000))         # (high through a write's 6 ms at most)
         grade = str(grade).upper()
         if grade not in _RANGES:
             raise ValueError(f"grade {grade!r}: use 'AA', 'LC' or 'C'")

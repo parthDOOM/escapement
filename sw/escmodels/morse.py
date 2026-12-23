@@ -23,6 +23,7 @@ TOL = 0.01
 
 class MorseListener(Device):
     def __init__(self, pin, tick_ns, dot_ms):
+        self.rests(tick_ns, key=(pin, 0, 4000 * dot_ms))            # (a dash is 3 dots)
         self.pin, self.tick, self.dot = pin, tick_ns, dot_ms * 1000.0
         self.edges: list[tuple[float, int]] = []
         self.violations: list[str] = []

@@ -31,6 +31,7 @@ def crc8_j1850(data: bytes) -> int:
 
 class VpwReceiver(Device):
     def __init__(self, pin: int, tick_ns: float):
+        self.rests(tick_ns, bus=(pin, 0, 1000))        # (the longest active symbol, a break, is under 1 ms)
         self.pin, self.tick = pin, tick_ns
         self.frames: list[tuple[bytes, bool, int]] = []
         self.violations: list[str] = []

@@ -47,6 +47,7 @@ from .board import Device
 class MdioPhy(Device):
     def __init__(self, mdc: int, mdio: int, tick_ns: float, addr: int = 1, regs=None,
                  delay_ns: float = 150.0, mdc_khz: float | None = None):
+        self.rests(tick_ns, mdio=(mdio, 1, 5000))      # (nobody drives MDIO between frames)
         self.mdc, self.mdio, self.tick, self.addr = mdc, mdio, tick_ns, addr
         self.regs = dict(regs or {})
         self.mdc_ns = None if mdc_khz is None else 1e6 / mdc_khz

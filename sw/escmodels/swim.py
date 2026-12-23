@@ -21,7 +21,8 @@ SWIM_CSR (0x7F80, section 3.10.1).
 The model drives the pin itself when it answers. It records every host packet it decoded
 (`host_packets`), the memory it was asked to read (`reads`) and written (`mem`), and
 checks host pulse widths, spacing within a frame and the quiet time after synchronization
-(`violations`). The bit timing rules use the nominal 8 MHz digital waveform of 3.3.2.
+(`violations`), and that the host does not leave the line low (over 1 ms: the entry
+sequence's longest low is 0.6 ms with the window here). The bit timing rules use the nominal 8 MHz digital waveform of 3.3.2.
 """
 
 from __future__ import annotations
@@ -83,6 +84,11 @@ class SwimTarget(Device):
     # ---- the pin
     def errors(self) -> list[str]:          # (Board.errors() collects them)
         return [f"SWIM: {v}" for v in self.violations[:10]]
+
+    def at_end(self, t, bus):
+        if (bus >> self.pin) & 1 or self._fall is None or self._fall_ours or self.us(t - self._fall) <= 1000:
+            return []
+        return [f"SWIM: t={t}: the host has held the line low {self.us(t - self._fall):.0f} us"]
 
     def step(self, t, bus):
         if t < 0:

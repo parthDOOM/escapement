@@ -22,6 +22,7 @@ CODE_B = "0123456789-EHLP "
 
 class Max7219Chain(Device):
     def __init__(self, clk, din, load, tick_ns, n=1):
+        self.rests(tick_ns, load=(load, 1, 5000))      # (a word is taken when LOAD rises)
         self.clk, self.din, self.load, self.tick, self.n = clk, din, load, tick_ns, n
         self.regs = [dict(digits=[0] * 8, decode=0, intensity=0, scan=0, shutdown=0, test=0)
                      for _ in range(n)]

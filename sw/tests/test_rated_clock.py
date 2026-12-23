@@ -13,7 +13,7 @@ import pytest
 
 import escgen
 from escasm import assemble
-from escmodels import (Board, CecDevice, DmxRx, HostScript, NecReceiver,
+from escmodels import (Board, CecDevice, Device, DmxRx, HostScript, NecReceiver,
                        Tsop, UartRx, Ws2812Decoder, encode_frame, nec_raw)
 from esciss import Machine
 
@@ -523,13 +523,13 @@ def _rated_lin_resp(khz):
     pushes = [(200 + k * khz * 5 // 4, 0, w) for k, w in enumerate(words)]
     start = 200 + 6 * khz * 5 // 4
     cmd = LinCommander(0, 1e6 / khz, [lin_pid(0x10), lin_pid(0x11)], start=start, slot_bits=90)
-    rx = LinReceiver(0, tick_ns=1e6 / khz, response_tol=0.015)    # a responder: FTOL_RES_SLAVE
+    rx = LinReceiver(0, tick_ns=1e6 / khz, response_tol=0.015,    # a responder: FTOL_RES_SLAVE
+                     unanswered=[0x11])
 
     def check(board, h):
         rx.finish()
         got = [(f["id"], f["data"]) for f in rx.frames]
-        unanswered = [v for v in rx.violations if "frame [85, " not in v]
-        ok = (got == [(0x10, [0x12, 0x34])] and not unanswered and len(rx.violations) == 1
+        ok = (got == [(0x10, [0x12, 0x34])] and rx.headers == [0x11]
               and h.received[0] == [lin_pid(0x10) | 0x100, lin_pid(0x11)])
         return ([] if ok else [f"lin_resp {got} {rx.violations[:2]} {h.received}"])
     return Board(cmd, rx), pushes, check
@@ -748,7 +748,7 @@ def _rated_sbus(khz):
             lambda board, h: [] if h.received[0] == [1, 2 | 0x08 << 16] else [f"sbus {h.received}"])
 
 
-class _Levels:
+class _Levels(Device):
     """Bank A levels every tick."""
 
     def __init__(self):

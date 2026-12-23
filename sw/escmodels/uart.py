@@ -21,8 +21,9 @@ class UartRx(Device):
     With `table` ("basic", the default, or "extended"; None for none) it also holds the
     sender to V.14: the rate from each character's edges (the element length from its last
     edge up to the stop element, so the edges' quantisation is allowed for) inside the
-    table's range, every edge at a whole number of elements, and the stop element at least
-    one element long before the next start. `quantum` is how finely the sender's edges are
+    table's range, every edge at a whole number of elements, the stop element at least
+    one element long before the next start, and no low shorter than half an element between
+    characters. `quantum` is how finely the sender's edges are
     known, in ticks: 1 for a sender on the same clock, a capture's sample period for a
     recording replayed at a finer tick; an edge may be half a quantum more than that off."""
 
@@ -87,7 +88,10 @@ class UartRx(Device):
             centre = self._start + (idx + 0.5) * self.tpb
             if centre <= t < centre + 1:
                 if idx == 0 and lvl != 0:
-                    self._start = None          # glitch, not a start bit
+                    if self.range is not None:
+                        self.violations.append(f"t={self._start}: a low of under half an element between "
+                                               "characters (V.14 4: a start element or stop polarity)")
+                    self._start = None          # a glitch, not a start bit
                 elif 1 <= idx <= 8:
                     self._acc = (getattr(self, "_acc", 0) >> 1) | (lvl << 7)
                 elif idx == 9:

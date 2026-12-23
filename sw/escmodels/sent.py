@@ -32,6 +32,7 @@ class SentReceiver(Device):
 
     def __init__(self, pin: int, tick_ns: float = 40.0, ut_us: float = 3.0, max_err: float = 0.1,
                  pause: bool = False):
+        self.rests(tick_ns, line=(pin, 1, 50 * ut_us))            # (a low is 5 unit times)
         self.pin, self.tick, self.pause = pin, tick_ns, pause
         self.ut_nom = ut_us * 1000 / tick_ns
         self.max_err = max_err

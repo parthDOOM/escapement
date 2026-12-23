@@ -40,6 +40,7 @@ def to_bits(value: int, n: int) -> list[int]:
 
 class FlexRayReceiver(Device):
     def __init__(self, pin: int, tick_ns: float, bit_ns: float, channel: str = "A"):
+        self.rests(tick_ns, line=(pin, 1, bit_ns / 10))            # 100 bits
         self.pin, self.tick, self.bit = pin, tick_ns, bit_ns / tick_ns     # bit in ticks
         self.init = 0xFEDCBA if channel == "A" else 0xABCDEF
         self.frames: list[dict] = []

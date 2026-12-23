@@ -27,7 +27,8 @@ It checks the Device's side:
   * tA 1 to 10 bit times; t2 3 bit times at most;
   * the CKS checksum right;
   * the driver off from 0,22 bit times before the answer's last stop bit ends (its level
-    must hold that long) to a bit time after it.
+    must hold that long) to a bit time after it, after an answer of one octet too, and never
+    on outside an answer window, without a frame or for good after the last one.
 `answers` holds, for each message, the octets of the Device's answer (None: no answer);
 `errors()` lists every violation. Which answer each message should get is the cases' to say.
 """
@@ -141,7 +142,9 @@ class IolMaster(Device):
             if en and not en0:
                 self._en_on = e
                 i, sending = self._msg_at(e)
-                if sending:
+                if i is None:
+                    self._bad(f"t={e}: the driver on outside an answer window")
+                elif sending:
                     self._bad(f"t={e}: the driver on while the Master sends")
             if en0 and not en:
                 self._driver_off(e)
@@ -207,15 +210,32 @@ class IolMaster(Device):
         i, _ = self._msg_at(self._en_on if self._en_on is not None else e)
         if i is None:
             return
-        fr = self.msgs[i]["frames"]
-        if not fr:
+        last_end = self._last_end(i)
+        if last_end is None:
+            if self._en_on is not None:
+                self._bad(f"t={e}: the driver on from t={self._en_on} with nothing sent")
             return
-        last_end = fr[-1][0] + 11 * self.td
-        if self._f is not None:                        # the last frame still being read
-            last_end = self._f["s"] + 11 * self.td
         if not last_end - 0.22 * self.td <= e <= last_end + self.td:
             self._bad(f"t={e}: the driver off {(e - last_end) / self.td:.2f} bit times after the "
                       f"last stop bit's end (-0.22, the eye's s, to 1)")
+
+    def _last_end(self, i: int):
+        """Where the last stop bit of answer `i` ends, so far (None: no frame yet)."""
+        if self._f is not None:                        # the last frame still being read
+            return self._f["s"] + 11 * self.td
+        fr = self.msgs[i]["frames"]
+        return fr[-1][0] + 11 * self.td if fr else None
+
+    def at_end(self, t, bus):
+        if not bus >> self.en & 1 or self._en_on is None:
+            return []
+        i, _ = self._msg_at(self._en_on)
+        end = None if i is None else self._last_end(i)
+        # the next frame of an answer may start 3 bit times after the last one's end
+        if end is not None and t - end <= 4 * self.td or end is None and t - self._en_on <= 12 * self.td:
+            return []
+        return [f"IO-Link: t={t}: the driver still on, {(t - (end or self._en_on)) / self.td:.1f} bit times "
+                f"after {'the last stop bit' if end is not None else 'it went on, with nothing sent'}"]
 
     def finish(self):
         """Check the answers' checksums (call after the run)."""

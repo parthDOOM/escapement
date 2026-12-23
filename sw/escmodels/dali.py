@@ -20,6 +20,9 @@ receiver Tables 18 and 19). With Microchip's TB3200 for the frame format.
   timing violation; from an edge inside one, 1200 to 1400 us; a stop condition from 2400
   us (1400 to 2400 grey). The controller here sends a frame's halves at `scale` times Te,
   or at the lengths `halves_us` gives, so that tests can drive the gear at these corners.
+- The gear pulls the bus low in its backward frame only: a low during the controller's own
+  frame, or outside the window an answer is listened for (20 ms from the last edge), is
+  reported, once each time.
 """
 
 from __future__ import annotations
@@ -58,6 +61,8 @@ class DaliController(Device):
         self._tx = None                # (half boundaries in ticks, half levels)
         self._listen = None            # (the forward frame's last edge, edges seen)
         self._prev = 1
+        self._mine = [False, False]    # the controller's own low, one and two ticks ago
+        self._stray = False            # the gear's low already reported
 
     def _bounds(self, t0, n):
         if self.halves_us is None:
@@ -70,6 +75,13 @@ class DaliController(Device):
     def step(self, t, bus):
         lvl = (bus >> self.pin) & 1
         low = 0
+        if lvl or any(self._mine):
+            self._stray = False if lvl else self._stray
+        elif self._listen is None and not self._stray:
+            self._stray = True
+            self.violations.append(f"t={t}: the gear pulls the bus low "
+                                   + ("during the forward frame" if self._tx is not None
+                                      else "outside a backward frame"))
         if self._tx is None and self._listen is None and self._k < len(self.frames) \
                 and self.frames[self._k][0] <= t:
             f = self.frames[self._k][1]
@@ -94,6 +106,7 @@ class DaliController(Device):
                 self._decode(end, edges)
                 self._listen = None
         self._prev = lvl
+        self._mine = [bool(low), self._mine[0]]
         return (int(low) << self.pin), 0
 
     def _us(self, ticks):

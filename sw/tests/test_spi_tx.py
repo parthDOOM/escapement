@@ -18,8 +18,7 @@ FW = Path(__file__).resolve().parents[2] / "firmware"
 
 
 def run(mode: int, transfers: list[bytes], cell: int = 2, khz: int = 40000):
-    src = (f".equ spi_tx.MODE, {mode}\n.equ spi_tx.CELL, {cell}\n"
-           f'.equ spi_tx.CLK_KHZ, {khz}\n.include "spi_tx.asm"\n')
+    src = f'.equ spi_tx.MODE, {mode}\n.equ spi_tx.CELL, {cell}\n.include "spi_tx.asm"\n'
     tgt = SpiTarget(4, 5, 6, 7, mode, tick_ns=1e6 / khz, part="W25Q80DV")
     m = Machine(assemble(src, base_dir=FW), board=Board(tgt))
     done = []

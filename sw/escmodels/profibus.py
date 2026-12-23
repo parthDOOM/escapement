@@ -23,10 +23,11 @@ the master's side:
     next character within a bit of the last one's stop bit (the model's reading: a telegram's
     characters back to back);
   * every telegram whole: a known start delimiter, LE equal to LEr, the FCS and ED;
-  * the line idle 33 bit times before each telegram; after a request that got no response, the
-    slot time before the next;
-  * the driver off from a bit after the telegram's last stop bit, and never on while the
-    station answers (the line would carry both).
+  * the line idle 33 bit times before each telegram; after a request that got no response
+    (from this station, or to an address where there is none), the slot time before the next;
+  * the driver off from a bit after the telegram's last stop bit, whoever the telegram was for,
+    never on without a telegram, and never on while the station answers (the line would carry
+    both).
 
 `respond(octets)` gives a request's answer: a list of octets (DA SA FC ...; the station frames
 it), "SC", or None; `faults` lists, per request to this station that would be answered, what
@@ -82,10 +83,20 @@ class DpStation(Device):
         self._silent_end: int | None = None            # a request's end that got no answer
         self._served = 0
         self._de_on: int | None = None
+        self._sent_end: int | None = None              # the last character's end, this time the driver is on
         self._level = 1                                # the station's drive: 1 let go
 
     def errors(self) -> list[str]:
         return [f"PROFIBUS: {v}" for v in self.violations[:10]]
+
+    def at_end(self, t, bus):
+        if not bus >> self.de & 1 or self._de_on is None or self._ch is not None:
+            return []
+        since = self._sent_end if self._sent_end is not None else self._de_on
+        if t - since <= (2 if self._sent_end is not None else 35) * self.tb:
+            return []
+        return [f"PROFIBUS: t={t}: the driver still on, {(t - since) / self.tb:.1f} bits after "
+                f"{'the last stop bit' if self._sent_end is not None else 'it went on, with nothing sent'}"]
 
     def _bad(self, m: str):
         if len(self.violations) < 100:
@@ -100,10 +111,14 @@ class DpStation(Device):
         if prev is not None:
             de0 = prev >> self.de & 1
             if de and not de0:
-                self._de_on = e
-            if de0 and not de and self._chars:
-                last_end = self._chars[-1][1]
-                if not last_end - 1 <= e <= last_end + self.tb:
+                self._de_on, self._sent_end = e, None
+            if de0 and not de and self._de_on is not None:
+                last_end = self._sent_end
+                if self._ch is not None:
+                    self._bad(f"t={e}: the driver off inside a character")
+                elif last_end is None:
+                    self._bad(f"t={e}: the driver on from t={self._de_on} with nothing sent")
+                elif not last_end - 1 <= e <= last_end + self.tb:
                     self._bad(f"t={e}: the driver off {(e - last_end) / self.tb:.2f} bits after the "
                               f"last stop bit (0 to 1)")
         while self._out and self._out[0][0] <= t:
@@ -172,6 +187,7 @@ class DpStation(Device):
             self._bad(f"t={s}: a character without start, stop or even parity")
         octet = sum(bits[1 + i] << i for i in range(8))
         self._chars.append((s, round(s + 11 * self.tb), octet))
+        self._sent_end = self._chars[-1][1]
 
     def _telegram(self):
         chars, self._chars = self._chars, []
@@ -191,7 +207,10 @@ class DpStation(Device):
             self._bad(f"t={chars[0][0]}: FCS or ED wrong, or the length: {[hex(x) for x in os]}")
             return
         self.requests.append(body)
-        if (body[0] & 0x7F) != self.addr or not expects_reply(body):
+        if not expects_reply(body):
+            return
+        if (body[0] & 0x7F) != self.addr:
+            self._silent_end = end                     # nobody there: the slot time, as for a silent one
             return
         ans = self.respond(body)
         fault = self.faults[self._served] if self._served < len(self.faults) else None

@@ -10,7 +10,8 @@ a pulse-position code needs a mark there, and this receiver wants a symbol mark 
 The pin is the LED drive, high for light.
 
 It checks:
-  * the carrier: each pulse 0.20 to 0.34 of a period (1:3 or 1:4 read either way), periods
+  * the carrier: each pulse 0.20 to 0.34 of a period (1:3 or 1:4 read either way; one that
+    never ends is reported when it passes that), periods
     within 1% of 1/36 kHz inside a mark, and a tick for the chip's rounding (the model's
     window: the page gives no tolerance);
   * marks of whole periods: 15 for the header, 6 for a symbol and the closing mark;
@@ -59,10 +60,12 @@ class RcmmReceiver(Device):
             p0 = prev >> self.pin & 1
             if lvl and not p0:
                 self._pulse_start(e)
-            elif p0 and not lvl and self._rise is not None:
+            elif p0 and self._rise is not None:
                 w = (e - self._rise) / self.p
-                if not 0.20 <= w <= 0.34:
-                    self._bad(f"t={self._rise}: a carrier pulse {w:.2f} of a period (1:3 or 1:4)")
+                if w > 1 if lvl else not 0.20 <= w <= 0.34:   # (still on after a whole period)
+                    self._bad(f"t={self._rise}: a carrier pulse {w:.2f} of a period"
+                              f"{' and still on' if lvl else ''} (1:3 or 1:4)")
+                    self._rise = None                  # said once
         if self._mark and e - self._mark[-1] > 1.5 * self.p:
             self._end_mark()
         if self._marks and not self._mark and e - self._marks[-1][0] > (self._marks[-1][1] + 30) * self.p:

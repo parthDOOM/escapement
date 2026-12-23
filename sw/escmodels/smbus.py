@@ -39,6 +39,10 @@ NS = dict(tLOW=4700, tHIGH=4000, tHIGH_MAX=50000, tSU_DAT=250, tHD_STA=4000, tSU
           tSU_STO=4000, tBUF=4700, period=10000, CEXT=10_000_000, TIMEOUT=25_000_000)
 
 
+EPS = 1e-6                                # both edges of a time are seen a tick late alike: the
+                                          # tick counts are exact, and get no allowance
+
+
 def pec8(data, crc=0):
     for b in data:
         crc ^= b
@@ -49,13 +53,14 @@ def pec8(data, crc=0):
 
 class SmbusDevice(Device):
     def __init__(self, scl, sda, addr7, tick_ns, cmds=None, regs=None, status=0x5A,
-                 stretch_us=0.0, hold_ms=0.0, hold_at=None, bad_pec=False):
+                 stretch_us=0.0, hold_ms=0.0, hold_at=None, bad_pec=False, quick_read=False):
         self.scl, self.sda, self.addr7, self.tick = scl, sda, addr7, tick_ns
         self.cmds, self.regs, self.status = dict(cmds or {}), dict(regs or {}), status
         self.lim = {k: v / tick_ns for k, v in NS.items()}
         self.stretch = round(stretch_us * 1000 / tick_ns)
         self.hold = round(hold_ms * 1e6 / tick_ns)
         self.hold_at, self.bad_pec = hold_at, bad_pec
+        self.quick_read = quick_read          # the read bit is a Quick Command: no data follows
         self.log: list[tuple] = []
         self.writes: list[tuple[int, int]] = []
         self.violations: list[str] = []
@@ -85,6 +90,20 @@ class SmbusDevice(Device):
         if self._need_stop:
             out.append("SMBus: no STOP after the clock-low timeout")
         return out
+
+    def at_end(self, t, bus):
+        scl, sda = (bus >> self.scl) & 1, (bus >> self.sda) & 1
+        if not scl and self._scl_low_until is None and self._fall is not None:
+            low = t - self._fall - self._stretched
+            if low > self.lim["CEXT"]:
+                return [f"SMBus: t={t}: the controller has held SCL low {self._us(low) / 1000:.2f} ms (10)"]
+        elif scl and self._msg is not None:
+            high = t - max(self._start, self._rise or 0)
+            if high > self.lim["tHIGH_MAX"] + 1:
+                return [f"SMBus: t={t}: a message left open, SCL high {self._us(high):.0f} us (50 at most)"]
+        elif scl and not sda and self._msg is None and not self._drive_low:
+            return [f"SMBus: t={t}: SDA low with no message"]
+        return []
 
     def _bad(self, t, m):
         if len(self.violations) < 100:
@@ -135,13 +154,13 @@ class SmbusDevice(Device):
         if self._timed_out:
             self._timed_out = False           # the controller took the bus up again
         if self._msg is None:
-            if self._stop is not None and e - self._stop < self.lim["tBUF"] - 1:
+            if self._stop is not None and e - self._stop < self.lim["tBUF"] - EPS:
                 self._bad(e, f"tBUF {self._us(e - self._stop):.2f} us (4.7)")
             self._msg = {"bytes": [], "reads": []}
             self._cext = 0
         else:                                 # a repeated START: its address comes next
             self._msg.setdefault("rs", len(self._msg["bytes"]))
-            if self._rise is not None and e - self._rise < self.lim["tSU_STA"] - 1:
+            if self._rise is not None and e - self._rise < self.lim["tSU_STA"] - EPS:
                 self._bad(e, f"tSU:STA {self._us(e - self._rise):.2f} us (4.7)")
         self._start, self._bit, self._shift = e, 0, 0
         self._out, self._acks, self._drive_low, self._read = None, False, False, None
@@ -149,7 +168,7 @@ class SmbusDevice(Device):
         self._addr_next = True
 
     def _on_stop(self, e):
-        if self._rise is not None and e - self._rise < self.lim["tSU_STO"] - 1:
+        if self._rise is not None and e - self._rise < self.lim["tSU_STO"] - EPS:
             self._bad(e, f"tSU:STO {self._us(e - self._rise):.2f} us (4.0)")
         if self._msg is not None:
             if self._cext > self.lim["CEXT"]:
@@ -162,17 +181,17 @@ class SmbusDevice(Device):
     def _on_rise(self, e, sda):
         if self._fall is not None:
             low = e - self._fall
-            if low < self.lim["tLOW"] - 1:
+            if low < self.lim["tLOW"] - EPS:
                 self._bad(e, f"tLOW {self._us(low):.2f} us (4.7)")
             if self._msg is not None:
                 self._cext += max(0, low - self._stretched)
             self._stretched = 0
         if self._msg is not None and self._last_rise_in_msg is not None:
-            if e - self._last_rise_in_msg < self.lim["period"] - 1:
+            if e - self._last_rise_in_msg < self.lim["period"] - EPS:
                 self._bad(e, f"SCL at {1e6 / ((e - self._last_rise_in_msg) * self.tick):.0f} kHz (100 at most)")
         self._last_rise_in_msg = e
         controller_bit = not (self._out is not None and self._bit < 8) and not (self._acks and self._bit == 8)
-        if controller_bit and self._sda_ch is not None and e - self._sda_ch < self.lim["tSU_DAT"]:
+        if controller_bit and self._sda_ch is not None and e - self._sda_ch < self.lim["tSU_DAT"] - EPS:
             self._bad(e, f"tSU:DAT {(e - self._sda_ch) * self.tick:.0f} ns (250)")
         self._rise = e
         if self._msg is None:
@@ -189,12 +208,12 @@ class SmbusDevice(Device):
     def _on_fall(self, e):
         if self._rise is not None and self._msg is not None and self._rise > self._start:
             high = e - self._rise                 # (the first fall after a START: tHD:STA)
-            if high < self.lim["tHIGH"] - 1:
+            if high < self.lim["tHIGH"] - EPS:
                 self._bad(e, f"tHIGH {self._us(high):.2f} us (4.0)")
             if high > self.lim["tHIGH_MAX"]:
                 self._bad(e, f"tHIGH {self._us(high):.2f} us (50 at most)")
         if self._start is not None and (self._fall is None or self._fall < self._start):
-            if e - self._start < self.lim["tHD_STA"] - 1:
+            if e - self._start < self.lim["tHD_STA"] - EPS:
                 self._bad(e, f"tHD:STA {self._us(e - self._start):.2f} us (4.0)")
         self._fall = e
         if self._msg is None or self._timed_out:
@@ -224,7 +243,7 @@ class SmbusDevice(Device):
                 self._msg = None              # another device's: not ours
                 return
             self._acks, self._drive_low = True, True
-            if b & 1:
+            if b & 1 and not (self.quick_read and len(msg["bytes"]) == 1):
                 self._plan_read()
             return
         msg["bytes"].append(b)

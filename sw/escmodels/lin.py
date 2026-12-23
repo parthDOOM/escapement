@@ -53,7 +53,10 @@ def checksum(data, pid_byte=None) -> int:
 
 class LinReceiver(Device):
     def __init__(self, pin: int, tick_ns: float, baud: int = 19200,
-                 response_tol: float = FTOL_RES_MASTER):
+                 response_tol: float = FTOL_RES_MASTER, unanswered=()):
+        self.unanswered = set(unanswered)      # frame IDs no node publishes: a header alone is right
+        self.headers: list[int] = []           # the ones seen so
+        self.rests(tick_ns, bus=(pin, 1, 50e6 / baud)) # (a break is some 13 bits)
         self.pin, self.bit = pin, 1e9 / baud / tick_ns          # ticks per bit
         self.response_tol = response_tol
         self.levels: list[int] = []
@@ -118,6 +121,9 @@ class LinReceiver(Device):
                 starts.append(t)
                 got.append(sum(at(k + 1.5) << k for k in range(8)))
                 t = round(t + 9.5 * b)
+            if len(got) == 2 and got[0] == 0x55 and pid(got[1] & 0x3F) == got[1] and got[1] & 0x3F in self.unanswered:
+                self.headers.append(got[1] & 0x3F)
+                continue
             if len(got) < 3 or got[0] != 0x55:
                 self.violations.append(f"t={s}: frame {got}")
                 continue

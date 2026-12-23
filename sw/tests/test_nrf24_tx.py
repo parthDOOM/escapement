@@ -86,7 +86,7 @@ def test_send_right_after_setup():
     assert not radio.violations, radio.violations
 
 
-def test_certificate_matches_telemetry():
+def test_certificate():
     from escert import certify
     im = assemble(f'.equ nrf24_tx.CLK_KHZ, {KHZ}\n.include "nrf24_tx.asm"\n', base_dir=FW)
     assert [(c.status, c.min_lead) for c in certify(im)] == [("CHECKED", 28)]

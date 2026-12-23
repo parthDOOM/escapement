@@ -12,7 +12,8 @@ on 1.4b. Neither was read.)
   1.05). A follower acknowledging holds the line low until 1.5 ms (1.3 to 1.7).
 - 6: a block is 8 data bits MSB first, EOM and ACK. The initiator sends ACK as a 1; a
   follower that accepts a frame addressed to it pulls the line low (a 0); for broadcast
-  (destination 15) a follower that rejects it pulls low.
+  (destination 15) a follower that rejects it pulls low. The low of a frame's last ACK is
+  measured like any other bit's, after the frame has ended.
 - 7.1: a frame not acknowledged, a broadcast refused, or a low seen by the initiator while
   it sends a 1 outside the ACK bit is retransmitted, up to 5 times. The model reports an
   initiator that sends the same frame more than 5 times after a failure.
@@ -71,6 +72,7 @@ class CecDevice(Device):
         self.byte = 0
         self.ack_until = -1       # this device drives the line low until then
         self.err_from = None      # an error notification: the low began here
+        self.tail = None          # the frame's last ACK, sampled low: its low began here
         self.last = None          # the previous frame: initiator, first byte, ok, final fall
         self.repeats = 0          # retransmissions of the same frame so far
         # transmitter
@@ -220,6 +222,16 @@ class CecDevice(Device):
                 self.last["final"] = t       # the free time counts from the line's release
             self.err_from = None
             return
+        if self.tail is not None:                          # the frame's last ACK ends
+            low = (t - self.tail) * self.tick / 1000
+            if 3360 <= low <= 3840:                        # a notification
+                self.notifications.append(self.tail)
+                if self.last is not None:
+                    self.last["final"] = t
+            elif not 1300 <= low <= 1700:
+                self.violations.append(f"t={t}: the last ACK low {low:.0f} us (5.2.2: 1300 to 1700)")
+            self.tail = None
+            return
         if self.fall is None or self.rx is None:
             return
         low = (t - self.fall) * self.tick / 1000
@@ -253,6 +265,7 @@ class CecDevice(Device):
         if self.bit == 10:
             self.bit, self.byte = 0, 0
             if self.rx["eoms"][-1]:
+                self.tail = self.fall if lvl == 0 else None
                 self._end_rx()
 
     def _free_time(self, t):
@@ -290,6 +303,13 @@ class CecDevice(Device):
             self.own_ok = ok and (f["hdr"] >> 4) == self.la
         self.rx = None
         self.fall = None
+
+    def at_end(self, t, bus):
+        since = next((x for x in (self.err_from, self.tail, self.fall) if x is not None), None)
+        if (bus >> self.pin) & 1 or since is None or (t - since) * self.tick / 1000 <= 3900:
+            return []
+        return [f"cec la {self.la}: t={t}: the line held low {(t - since) * self.tick / 1000:.0f} us "
+                "(3900 at most, a start bit)"]
 
     def errors(self):
         return [f"cec la {self.la}: {v}" for v in self.violations[:5]]

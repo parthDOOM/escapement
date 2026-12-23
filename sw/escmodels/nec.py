@@ -18,7 +18,9 @@ The format documents give nominal values only, so two kinds of check are made:
 * transmitter accuracy: every mark, and every burst-to-burst distance, must be within
   `tx_tol` (default 1%) of nominal, the carrier frequency within `carrier_tol` of
   38 kHz and its duty between 1/4 and 1/3 (with `duty_slack`), and leader starts at
-  least one 108 ms slot apart, less `tx_tol` (so 106.92 ms by default).
+  least one 108 ms slot apart, less `tx_tol` (so 106.92 ms by default). A pulse that has
+  lasted more than a carrier period, or an envelope more than 1.5 leaders, is reported
+  while it lasts (an LED left on), and a frame cut off when the run ends 10 ms later.
 """
 
 from __future__ import annotations
@@ -96,6 +98,8 @@ class NecReceiver(Device):
         self._env_start = None
         self._state = "idle"
         self._last_leader = None
+        self._on = None                       # the light's last rise, until reported or off
+        self._on_max = (1e9 / CARRIER_HZ if modulated else 1.5e3 * LEADER_US) / tick_ns
 
     def us(self, ticks):
         return ticks * self.tick / 1000.0
@@ -103,9 +107,27 @@ class NecReceiver(Device):
     def _v(self, t, msg):
         self.violations.append(f"t={t}: {msg}")
 
+    _lit = None                               # None: not seen dark yet (a pin before its first write)
+
+    def at_end(self, t, bus):
+        if self._state == "idle" or self.us(t - self._prev_mark[1]) <= 10_000 or self._on is not None:
+            return []
+        return [f"NEC: t={t}: a frame cut off "
+                f"{'after its leader' if self._state == 'header' else f'after {self._n} bits'}"]
+
     # ------------------------------------------------------------ physical layer
     def step(self, t, bus):
         lvl = (bus >> self.pin) & 1
+        if (lvl if self.modulated else lvl ^ self.active_low):
+            if self._lit is False:
+                self._on = t
+            elif self._on is not None and t - self._on > self._on_max:
+                self._v(self._on, f"on for {self.us(t - self._on):.0f} us and still on "
+                                  f"({'a carrier pulse' if self.modulated else 'a burst'})")
+                self._on = None               # said once
+            self._lit = True
+        else:
+            self._lit, self._on = False, None
         if self.modulated:
             mark = self._demod.step(t, lvl)
             if mark is not None:

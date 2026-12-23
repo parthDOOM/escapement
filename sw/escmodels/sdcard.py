@@ -5,7 +5,8 @@ edge and releases MISO with CS_n high. CMD0 enters SPI mode after the startup cl
 CMD8 always checks CRC7. The other SPI commands follow the CRC setting from CMD59.
 CMD55 + ACMD41 polls a high-capacity card after CMD8 and with HCS set on the first
 attempt. CMD58 returns the OCR. CMD17 returns R1, Nac fill bytes, 0xFE, a 512-byte
-block and its big-endian CRC-16. Deselecting ends the command or single-block transfer.
+block and its big-endian CRC-16. Deselecting ends the command or single-block transfer;
+inside a command's six bytes, or inside a byte, that is a violation.
 
 The model counts the 74 startup clocks with CS_n and MOSI high (6.4.1). With tick_ns
 set, it checks the 400 kHz ceiling during identification through the last bit of the
@@ -154,6 +155,10 @@ class SdCardSpi(Device):
             self._t_sck_rise = t
         if cs:
             if not self._cs:
+                if self._nbit:
+                    self.violations.append(f"t={t}: CS_n rose after {self._nbit} bits of a byte")
+                elif self._cmd:
+                    self.violations.append(f"t={t}: CS_n rose after {len(self._cmd)} of a command's 6 bytes")
                 self._nbit, self._rx, self._txbits = 0, 0, 0
                 self._miso = 1
                 self._cmd.clear()

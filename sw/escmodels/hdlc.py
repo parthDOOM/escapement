@@ -71,6 +71,7 @@ def frame_bits(payload: bytes, fcs_wrong: bool = False, cut: int | None = None, 
 
 class HdlcTap(Device):
     def __init__(self, clk: int, data: int, tick_ns: float, baud: float):
+        self.rests(tick_ns, data=(data, 1, 20e6 / baud))      # (a zero run is 5 bits at most)
         self.clk, self.data, self.tick = clk, data, tick_ns
         self.period = 1e9 / baud / tick_ns          # ticks, the sheet's rate
         self.frames: list[bytes] = []

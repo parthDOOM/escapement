@@ -192,6 +192,7 @@ class BissSlave(Device):
                  line_delay_ns=0.0, busy_ns=0.0, busy_clocks=0, timeout="static",
                  tto_us=20.0, cds=0, faults=None, tma_min_ns=100.0, master_lag_ns=80.0,
                  ma_delay_share=0.5, cycle_min_us=None, reduced_ok=False, adaptive_slack_ticks=0):
+        self.rests(tick_ns, ma=(ma, 1, 1000))
         if not 1 <= dlen <= 64:
             raise ValueError("dlen must be 1..64 (D2 Data Channels)")
         if crc_bits and crc_bits not in CRC_POLYS:

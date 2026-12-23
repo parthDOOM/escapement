@@ -128,6 +128,7 @@ class CanBus(Device):
     def __init__(self, tx: int, rx: int, bit_ticks: float, sample: float | None = None,
                  ack: bool = True, timing: tuple[int, int, int, int] = (1, 4, 4, 4),
                  rate_tol: float | None = None):
+        self.rest = {tx: (1, 20 * bit_ticks)}          # (an error flag is 12 dominant bits at most)
         prop, ps1, ps2, sjw = timing
         assert 1 <= sjw <= min(4, ps1, ps2), "SJW is 1 to min(4, PHASE_SEG1) (part B 10)"
         assert 8 <= 1 + prop + ps1 + ps2 <= 25, "a bit is 8 to 25 time quanta (part B 10)"

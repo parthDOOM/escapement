@@ -30,6 +30,7 @@ class Ws2812Decoder(Device):
 
     def __init__(self, pin: int, tick_ns: float = 40.0, reset_us: float | None = None,
                  table: str = "V5"):
+        self.rests(tick_ns, din=(pin, 0, 50))          # (a low of the reset time latches the colours)
         self.pin, self.tick, self.table = pin, tick_ns, table
         self.lim = TABLES[table]
         res = max(self.lim["RES"], (reset_us or 0) * 1000)

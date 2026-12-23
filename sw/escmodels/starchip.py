@@ -18,6 +18,8 @@ Behaviour, edge by edge (every rising clk edge with rst_n high):
 
 from __future__ import annotations
 
+from .board import Device
+
 N = 11
 CELLS = N * N
 
@@ -172,7 +174,7 @@ class StarChipDriver:
                 for k in range(1, len(self.seq))]
 
 
-class LevelProbe:
+class LevelProbe(Device):
     """A bank A device that drives nothing and records the level it sees at each tick
     (the level of the tick before)."""
 

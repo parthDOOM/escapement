@@ -67,6 +67,7 @@ def key_code(k: int | None, sg: int = 1) -> int:
 class Tm1637(Device):
     def __init__(self, clk: int, dio: int, tick_ns: float, bit_khz: float | None = None,
                  pull_ns: float = 50.0, release_ns: float = 150.0, keys=(), ack: bool = True):
+        self.rests(tick_ns, clk=(clk, 1, 5000), dio=(dio, 1, 5000))
         self.clk, self.dio, self.tick = clk, dio, tick_ns
         self.period_ns = None if bit_khz is None else 1e6 / bit_khz
         self.pd = max(1, round(pull_ns / tick_ns))

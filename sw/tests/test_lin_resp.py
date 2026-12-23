@@ -28,14 +28,15 @@ def publish(slot, ident, data):
     return words + [3 << 30 | slot << 12]
 
 
-def session(khz, config, headers, scale=1.0, baud=19200, slot_bits=200):
+def session(khz, config, headers, scale=1.0, baud=19200, slot_bits=200, unanswered=()):
     """Configure through the mailbox (one word every 1.25 ms: the program looks at the host
     once a millisecond while the bus is idle), then let the commander send `headers`."""
     tick = 1e6 / khz
     pushes = [(2000 + k * khz * 5 // 4, 0, w) for k, w in enumerate(config)]
     start = 2000 + (len(config) + 2) * khz * 5 // 4
     cmd = LinCommander(0, tick, headers, baud=baud, start=start, scale=scale, slot_bits=slot_bits)
-    rx = LinReceiver(0, tick, baud=baud, response_tol=0.015)    # a responder: FTOL_RES_SLAVE
+    rx = LinReceiver(0, tick, baud=baud, response_tol=0.015,    # a responder: FTOL_RES_SLAVE
+                     unanswered=unanswered)
     host = HostScript(pushes, drain=[0], poll=khz // 2)
     board = Board(cmd, rx, host)
     m = Machine(image(khz), board=board)
@@ -66,13 +67,12 @@ def test_answers_published_ids_only(khz):
     heads = [lin_pid(0x10), lin_pid(0x11), lin_pid(0x21)]
     if khz == 25000:
         cfg, heads = publish(0, 0x10, [0x12, 0x34]), [lin_pid(0x10)]
-    m, rx, host, _, board = session(khz, cfg, heads)
+    m, rx, host, _, board = session(khz, cfg, heads, unanswered=[0x11])
     want = [(0x10, [0x12, 0x34], False)] + ([(0x21, [0xA5, 0x00, 0xFF, 0x5A, 1, 2, 3, 4], False)]
                                            if khz == 4000 else [])
     assert answered(rx) == want, (answered(rx), rx.violations)
-    # the unpublished header is a header with no response: the only receiver complaint
-    assert all("frame [85, " in v for v in rx.violations), rx.violations
-    assert len(rx.violations) == len(heads) - len(want)
+    # the unpublished header is a header with no response, and the receiver has no complaint
+    assert rx.headers == ([0x11] if khz == 4000 else []) and rx.violations == []
     reports = host.received[0]
     assert [r & 0xFF for r in reports] == heads
     assert [r >> 8 for r in reports] == [1 if (h & 0x3F) in (0x10, 0x21) else 0 for h in heads]

@@ -32,6 +32,7 @@ _READ_AC = {**_AC, "SCK_period": 20, "tHI": 6, "tLO": 6}
 class SpiFlashW25(Device):
     def __init__(self, sck, mosi, miso, cs, tick_ns, t_pp_ms=0.8, t_se_ms=45.0, *,
                  mode=0, check_timing=True):
+        self.rests(tick_ns, cs=(cs, 1, 5000))
         if mode not in (0, 3):
             raise ValueError("W25Q80DV standard SPI supports modes 0 and 3")
         self.sck, self.mosi, self.miso, self.cs = sck, mosi, miso, cs

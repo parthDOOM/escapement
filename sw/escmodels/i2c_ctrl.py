@@ -14,6 +14,8 @@ Timing (ticks at 40 ns, scaled with `tick_ns` so the bus runs in real time):
   standard (99.6 kHz): tLOW 118 (4.72 us, the minimum 4.7), tHIGH 133 (10.04 us period)
   fast     (390 kHz):  tLOW  33 (1.32 us, the minimum 1.3), tHIGH  31 (2.56 us period)
 
+After each STOP both lines must be high within tBUF: a target that holds one leaves no bus.
+
 Script operations (results appended to .results, one dict per operation):
   ("write", addr7, word, [bytes])  S A|W word data... P
   ("read",  addr7, word, n)        S A|W word Sr A|R n bytes (ACK all but the last) P
@@ -175,6 +177,9 @@ class I2cController(Device):
         yield from self._hold(self.p["tSU_STO"])
         self._sda_lo = False
         yield from self._hold(self.p["tBUF"])
+        if not (self._lvl(self.sda) and self._lvl(self.scl)):   # a STOP needs both let go
+            low = "SCL" if self._lvl(self.sda) else "SDA"
+            self.violations.append(f"t={self.t}: the target still holds {low} low tBUF after the STOP")
 
     # ------------------------------------------------------------ script
     def _run(self):

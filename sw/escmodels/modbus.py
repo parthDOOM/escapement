@@ -13,7 +13,9 @@ silence between two characters makes it incomplete. Both "must be strictly respe
 19200 baud and below; above it the fixed values 750 us (t1.5) and 1.75 ms (t3.5) "should
 be used". The reply is checked against both: it starts at least t3.5 after the request's
 last stop bit (Figure 14: the server emits only from the idle state, reached when t3.5
-has expired), and no two of its characters are more than t1.5 apart. The client's own
+has expired), and no two of its characters are more than t1.5 apart. On a two-wire bus one
+driver is on at a time (sec. 3.1): the server's goes on only when the request has ended,
+and off before t3.5 after its reply, from when the client may send again. The client's own
 requests wait `silence` after the last frame (by default 4 characters, and 2 ms above
 19200 baud: t3.5 rounded up); `tick_ns` gives the tick for the microsecond values.
 """
@@ -133,6 +135,8 @@ class ModbusClient(Device):
         # replies
         if de and not self._de:
             self._cur = {"de_rise": t, "bytes": [], "starts": [], "errors": [], "req": self.k}
+            if self.req_end is not None and self.ei:
+                self.violations.append(f"t={t}: the server's driver on during the client's request")
             self._deadline = None
         if self._cur is not None and de:
             if self._ch is None and self._di and not di:
@@ -146,6 +150,9 @@ class ModbusClient(Device):
         if self._de and not de and self._cur is not None:
             if self._ch is not None:
                 self._cur["errors"].append("DE fell inside a character")
+            elif "end" in self._cur and t - self._cur["end"] >= self.t35 + 1:
+                self._cur["errors"].append(f"DE fell {t - self._cur['end']} ticks after the reply, "
+                                           f"past t3.5 ({self.t35:.0f})")
             self._cur["de_fall"] = t
             self.replies.append(self._cur)
             self._cur, self._ch, self._ch_bits = None, None, []
@@ -184,6 +191,16 @@ class ModbusClient(Device):
         self._cur["end"] = round(self._ch + 11 * self.tpb)
         self.last_end = self._cur["end"]
         self._ch, self._ch_bits = None, []
+
+    def at_end(self, t, bus):
+        c = self._cur
+        if c is None or self._ch is not None:
+            return []
+        since = c.get("end", c["de_rise"])
+        if t - since <= self.t35 + 1:
+            return []
+        return [f"t={t}: the server's driver still on, {t - since} ticks after "
+                f"{'the reply' if 'end' in c else 'it went on, with nothing sent'} (t3.5: {self.t35:.0f})"]
 
     def errors(self):
         out = list(self.violations)

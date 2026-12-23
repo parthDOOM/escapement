@@ -52,6 +52,7 @@ class SsiEncoder(Device):
     def __init__(self, clk: int, data: int, tick_ns: float, bits: int, value=lambda ns: 0,
                  err_bits: int = 0, err: int = 0, gray_code: bool = False, tv_ns: float = 100.0,
                  tm_ns: float = 20000.0, mode: str = "async", baud_khz: float | None = None):
+        self.rests(tick_ns, clk=(clk, 1, 1000))
         self.clk, self.data, self.tick, self.bits = clk, data, tick_ns, bits
         self.value, self.err_bits, self.err, self.gray = value, err_bits, err, gray_code
         self.tv = max(1, round(tv_ns / tick_ns))

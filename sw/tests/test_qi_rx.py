@@ -91,7 +91,7 @@ def test_identification_from_the_host():
     assert seq(qtx)[1] == ("ID", [0x12, 0x01, 0x23, 0x04, 0x56, 0x78, 0x9A])
 
 
-def test_certificate_matches_telemetry():
+def test_certificate():
     from escert import certify
     im = assemble('.equ qi_rx.CLK_KHZ, 25000\n.include "qi_rx.asm"\n', base_dir=FW)
     assert [(c.status, c.min_lead) for c in certify(im)] == [("CHECKED", 13)]

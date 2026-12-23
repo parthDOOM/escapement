@@ -4,7 +4,11 @@ commands (Table 20) and timing (Table 22), 9.1 register map).
 
 Written from the specification, not from any firmware. SPI: mode 0, a command starts on CSN
 falling; the first byte is the command word, and STATUS is shifted out on MISO while it is
-shifted in; data bytes LSByte first, each MSBit first. Commands: R_REGISTER 000AAAAA,
+shifted in; data bytes LSByte first, each MSBit first. Its clock is held to the timing table:
+SCK 10 MHz at most (Fsck), high and low 40 ns at least (Tch, Tcl), MOSI set 2 ns before SCK
+rises and held 2 ns after (Tdc, Tdh: at the chip's ticks, no change in the edge's own tick),
+CSN low 2 ns before the first rise and high 2 ns after the last fall (Tcc, Tcch), SCK low at
+both. Commands: R_REGISTER 000AAAAA,
 W_REGISTER 001AAAAA (only in power down or standby: not while transmitting), W_TX_PAYLOAD
 1010 0000 (1-32 bytes into a 3-deep TX FIFO), FLUSH_TX 1110 0001, NOP 1111 1111.
 CONFIG (00h) PWR_UP starts the crystal: standby Tpd2stby (1.5 ms) later. A CE pulse of more
@@ -21,6 +25,8 @@ from __future__ import annotations
 from .board import Device
 
 RATES = {0b00: 1e6, 0b01: 2e6, 0b10: 250e3}         # [RF_DR_LOW, RF_DR_HIGH] -> bit/s
+TCH = TCL = 40.0                                    # ns: SCK high, SCK low
+TSCK = 100.0                                        # ns: 10 MHz
 RESET = {0x00: 0x08, 0x01: 0x3F, 0x02: 0x03, 0x03: 0x03, 0x04: 0x03, 0x05: 0x02, 0x06: 0x0E,
          0x07: 0x0E, 0x11: 0x00, 0x17: 0x11}
 
@@ -51,6 +57,28 @@ class Nrf24Ptx(Device):
         self._ob = 0
         self._obit = 0
         self._miso = 1
+        self._t_sck = {0: None, 1: None}                       # the last SCK fall / rise of this command
+        self._t_low = None                                     # CSN's fall
+
+    def _clock(self, t, lv):
+        """SCK, MOSI and CSN against the SPI timing table (tick counts are exact)."""
+        p = self._lv
+        if lv["csn"] != p["csn"]:
+            if lv["sck"] or p["sck"]:
+                self.violations.append(f"t={t}: SCK high as CSN {'rose' if lv['csn'] else 'fell'} (mode 0, Tcc, Tcch)")
+            self._t_sck, self._t_low = {0: None, 1: None}, None if lv["csn"] else t
+            return
+        if lv["csn"] or self._t_low is None or lv["sck"] == p["sck"]:
+            return
+        other, same = self._t_sck[1 - lv["sck"]], self._t_sck[lv["sck"]]
+        if other is not None and (t - other) * self.tick < TCH - 1e-6:
+            self.violations.append(f"t={t}: SCK {'high' if p['sck'] else 'low'} {(t - other) * self.tick:.0f} ns "
+                                   f"({'Tch' if p['sck'] else 'Tcl'} {TCH:.0f})")
+        if same is not None and (t - same) * self.tick < TSCK - 1e-6:
+            self.violations.append(f"t={t}: SCK period {(t - same) * self.tick:.0f} ns (Fsck 10 MHz)")
+        if lv["sck"] and lv["mosi"] != p["mosi"]:
+            self.violations.append(f"t={t}: MOSI changed as SCK rose (Tdc, Tdh 2 ns)")
+        self._t_sck[lv["sck"]] = t
 
     def _us(self, t):
         return t * self.tick / 1000.0
@@ -64,6 +92,7 @@ class Nrf24Ptx(Device):
         if self._first:
             self._first = False
             self._lv = lv
+        self._clock(t, lv)
         while self._events and self._events[0][0] <= us:
             self._event(*self._events.pop(0))
         if lv["csn"] != self._lv["csn"]:
@@ -106,6 +135,12 @@ class Nrf24Ptx(Device):
         irq = (self.reg[0x07] & 0x70 & ~self.reg[0x00]) != 0
         low = (0 if self._miso else 1 << self.p["miso"]) | ((1 << self.p["irq"]) if irq else 0)
         return low, 0
+
+    def at_end(self, t, bus):
+        if self._t_low is None or self._bits == 0:
+            return []
+        last = max(x for x in (*self._t_sck.values(), self._t_low) if x is not None)
+        return [f"t={t}: a command left after {self._bits} bits of a byte"] if self._us(t - last) > 100 else []
 
     def _more(self):
         c = self._rx[0]

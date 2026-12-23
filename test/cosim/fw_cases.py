@@ -27,7 +27,8 @@ def case_uart_rx():
     host = HostScript([], drain=[1], poll=1400)
 
     def check(board, h):
-        return [] if h.received[1] == list(b"Esc\x00\xff") else [f"uart_rx got {h.received[1]}"]
+        ok = h.received[1] == list(b"Esc\x00\xff")
+        return ([] if ok else [f"uart_rx got {h.received[1]}"]) + board.errors()
     return Board(tx, host), host, check
 
 
@@ -318,7 +319,7 @@ def case_ws2812_gen():
     def check(board, h):
         dec.finish()
         ok = dec.frames[:1] == [WS_COLOURS]
-        return ([] if ok and not dec.violations else [f"ws2812 {dec.frames} {dec.violations}"])
+        return ([] if ok else [f"ws2812 {dec.frames}"]) + board.errors()
     return Board(dec), None, check
 
 
@@ -938,13 +939,13 @@ def case_lin_resp():
     host_pushes = [(200 + k * khz * 5 // 4, 0, w) for k, w in enumerate(words)]
     start = 200 + 6 * khz * 5 // 4
     cmd = LinCommander(0, 1e6 / khz, [lin_pid(0x10), lin_pid(0x11)], start=start, slot_bits=90)
-    rx = LinReceiver(0, tick_ns=1e6 / khz, response_tol=0.015)    # a responder: FTOL_RES_SLAVE
+    rx = LinReceiver(0, tick_ns=1e6 / khz, response_tol=0.015,    # a responder: FTOL_RES_SLAVE
+                     unanswered=[0x11])
 
     def check(board, h):
         rx.finish()
         got = [(f["id"], f["data"]) for f in rx.frames]
-        unanswered = [v for v in rx.violations if "frame [85, " not in v]
-        ok = (got == [(0x10, [0x12, 0x34])] and not unanswered and len(rx.violations) == 1
+        ok = (got == [(0x10, [0x12, 0x34])] and rx.headers == [0x11]
               and h.received[0] == [lin_pid(0x10) | 0x100, lin_pid(0x11)])
         return ([] if ok else [f"lin_resp {got} {rx.violations[:2]} {h.received}"]) + board.errors()
     host = HostScript(host_pushes, drain=[0], poll=500)

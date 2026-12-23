@@ -32,16 +32,20 @@ class SpiTarget(Device):
     the same numbers): SCK's period, high and low inside a frame; CS_n's setup, hold and
     high time; SCK edges while CS_n is high kept tCLD from its rise and tCLE from its next
     fall; MOSI set up tSU before each sampling edge (and at least one tick, so the sample
-    is unambiguous) and held tHD after it. And SCK at the idle level (CPOL) at each CS_n
-    edge, as the mode requires.
+    is unambiguous) and held tHD after it. SCK at the idle level (CPOL) at each CS_n
+    edge, as the mode requires. And whole bytes: CS_n rising inside one is reported, and a
+    frame left open (CS_n low, no SCK edge for `open_us`) when the run ends. `partial`: the
+    program under test sends frames that are not whole bytes.
     """
 
     def __init__(self, sck: int, mosi: int, miso: int, cs: int, mode: int,
-                 reply: bytes = b"\xA5", tick_ns: float = 40.0, part: str = "25xx020A"):
+                 reply: bytes = b"\xA5", tick_ns: float = 40.0, part: str = "25xx020A",
+                 partial: bool = False, open_us: float = 100.0):
         self.sck, self.mosi, self.miso, self.cs = sck, mosi, miso, cs
         self.cpol, self.cpha = (mode >> 1) & 1, mode & 1
         self.reply = reply
         self.tick_ns, self.part = tick_ns, part
+        self.partial, self.open = partial, open_us * 1000 / tick_ns
         self.lim = PARTS[part]
         self.frames: list[list[int]] = []
         self.violations: list[str] = []
@@ -102,6 +106,8 @@ class SpiTarget(Device):
                 self.violations.append(f"t={t}: SCK={sck} at CS rise, CPOL={self.cpol}")
             if self._t_edge is not None:
                 self._min("tCSH", t - self._t_edge, t, "last SCK edge to CS_n rise")
+            if self._bits and not self.partial:
+                self.violations.append(f"t={t}: CS_n rose after {self._bits} bits of a byte")
             self._t_rise, self._t_sample = t, None
         elif cs == 1 and pcs == 1 and sck != psck:     # an SCK edge between frames
             self._idle_edges.append(t)
@@ -145,6 +151,14 @@ class SpiTarget(Device):
         if cs == 0:
             return (0, m) if self._miso else (m, 0)
         return 0, 0
+
+    def at_end(self, t, bus):
+        if self._t_fall is None or (bus >> self.cs) & 1:
+            return []
+        last = self._t_edge if self._t_edge is not None else self._t_fall
+        if t - last <= self.open:
+            return []
+        return [f"SPI: t={t}: CS_n still low, {(t - last) * self.tick_ns / 1000:.0f} us after the last SCK edge"]
 
     def errors(self):
         return [f"SPI: {v}" for v in self.violations[:10]]

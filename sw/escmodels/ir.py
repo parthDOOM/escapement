@@ -7,6 +7,11 @@ sirc.php and rc5.php), not from any firmware: the pin's carrier pulses are group
 bursts (a gap longer than three carrier periods ends a burst), the carrier period of
 each burst is measured, and frames are decoded from the burst and space durations in
 microseconds with a +/-25% tolerance.
+
+`frames()` returns what decodes. What does not is an error of the run (`Board.errors()`): a
+pulse of light longer than any carrier's period (an LED left on), and a burst that belongs to
+no decoded frame, unless the run stopped within 10 ms of it (a frame may be under way: no
+format here has a longer space inside a frame).
 """
 
 from __future__ import annotations
@@ -14,8 +19,13 @@ from __future__ import annotations
 from .board import Device
 
 
+LIT_MAX_US = 30.0                 # longer than the period of the slowest carrier here (36 kHz: 27.8)
+FRAME_OVER_US = 10_000.0          # quiet for this long: no frame is under way
+
+
 class _Bursts(Device):
-    """Collects (start, end, carrier period) of the carrier bursts on `pin`, in ticks."""
+    """Collects (start, end, carrier period) of the carrier bursts on `pin`, in ticks. A
+    decoder's frames() adds to `_used` the index of every burst its frames are made of."""
 
     def __init__(self, pin: int, tick_ns: float):
         self.pin, self.tick = pin, tick_ns
@@ -23,9 +33,19 @@ class _Bursts(Device):
         self._prev = 0
         self._rises: list[int] = []
         self._last_fall = None
+        self.violations: list[str] = []
+        self._used: set[int] = set()
+        self._lit = None                  # this pulse's rise, until reported
 
     def step(self, t, bus):
         lv = (bus >> self.pin) & 1
+        if not lv:
+            self._lit = None
+        elif not self._prev:
+            self._lit = t
+        elif self._lit is not None and self.us(t - self._lit) > LIT_MAX_US:
+            self.violations.append(f"t={self._lit}: the LED on for {self.us(t - self._lit):.0f} us and still on")
+            self._lit = None
         if lv and not self._prev:
             if self._rises and t - self._rises[-1] > 3 * self._period():
                 self._close()
@@ -49,6 +69,24 @@ class _Bursts(Device):
 
     def finish(self):
         self._close()
+
+    def frames(self) -> list:
+        raise NotImplementedError
+
+    def at_end(self, t, bus):
+        kept, rises = self.bursts, self._rises
+        self.bursts, self._rises = list(kept), list(rises)   # (a copy: the last burst closed in it)
+        try:
+            self._close()
+            b, n, end = self.bursts, len(self.bursts), t
+            while n and self.us(end - b[n - 1][1]) < FRAME_OVER_US:
+                n, end = n - 1, b[n - 1][0]                  # a frame may be under way
+            self._used = set()
+            self.frames()
+            stray = [b[i] for i in range(n) if i not in self._used]
+        finally:
+            self.bursts, self._rises = kept, rises
+        return [f"t={s}: a burst of {self.us(e - s):.0f} us in no frame ({len(stray)} such)" for s, e, _ in stray[:1]]
 
     def us(self, ticks):
         return ticks * self.tick / 1000.0
@@ -83,6 +121,7 @@ class SircReceiver(_Bursts):
                 v = sum(bit << k for k, bit in enumerate(bits))
                 out.append({"command": v & 0x7F, "address": v >> 7,
                             "carrier_khz": 1e6 / (per * self.tick) if per else 0})
+                self._used.update(range(i, j))
             i = j
         return out
 
@@ -97,7 +136,7 @@ class Rc5Receiver(_Bursts):
         # the line as half-bit levels: burst (1) or space (0), from the first burst
         if not self.bursts:
             return out
-        groups, cur = [], [self.bursts[0]]
+        groups, cur, first = [], [self.bursts[0]], 0
         for bu in self.bursts[1:]:
             if self.us(bu[0] - cur[-1][1]) > 4 * half:
                 groups.append(cur)
@@ -107,6 +146,7 @@ class Rc5Receiver(_Bursts):
         groups.append(cur)
         for g in groups:
             levels = []
+            first, mine = first + len(g), range(first, first + len(g))   # the group's bursts
             t = g[0][0]
             for k, (s, e, per) in enumerate(g):
                 if k:
@@ -128,6 +168,8 @@ class Rc5Receiver(_Bursts):
                 v = int("".join(map(str, bits[:14])), 2)
                 out.append({"start": v >> 12, "toggle": (v >> 11) & 1,
                             "address": (v >> 6) & 0x1F, "command": v & 0x3F})
+                if len(bits) == 14:
+                    self._used.update(mine)
         return out
 
 
@@ -151,7 +193,9 @@ class Rc6Receiver(_Bursts):
             cur.append(bu)
         if cur:
             groups.append(cur)
+        first = 0
         for g in groups:
+            first, mine = first + len(g), range(first, first + len(g))   # the group's bursts
             s0, e0, per = g[0]
             if len(g) < 2 or not _near(self.us(e0 - s0), 6 * t) or not _near(self.us(g[1][0] - e0), 2 * t):
                 continue
@@ -194,6 +238,7 @@ class Rc6Receiver(_Bursts):
             out.append({"mode": mode[0] << 2 | mode[1] << 1 | mode[2], "toggle": toggle,
                         "address": v >> 8, "command": v & 0xFF,
                         "carrier_khz": 1e6 / (per * self.tick) if per else 0})
+            self._used.update(mine)
         return out
 
 
@@ -220,6 +265,7 @@ class JvcReceiver(_Bursts):
                 v = sum(bit << k for k, bit in enumerate(bits))
                 out.append({"address": v & 0xFF, "command": v >> 8,
                             "carrier_khz": 1e6 / (per * self.tick) if per else 0})
+                self._used.update(range(i, i + 18))
                 i += 18
             else:
                 i += 1
@@ -251,6 +297,7 @@ class SamsungReceiver(_Bursts):
                 out.append({"raw": v, "custom": v & 0xFFFF, "data": v >> 16 & 0xFF,
                             "complement_ok": (v >> 24) == (~v >> 16 & 0xFF),
                             "carrier_khz": 1e6 / (per * self.tick) if per else 0})
+                self._used.update(range(i, i + 34))
                 i += 34
             else:
                 i += 1
@@ -292,6 +339,7 @@ class KaseikyoReceiver(_Bursts):
                             "address": v >> 20 & 0xFFF, "command": v >> 32 & 0xFF,
                             "parity_ok": by[5] == by[2] ^ by[3] ^ by[4],
                             "carrier_khz": 1e6 / (per * self.tick) if per else 0})
+                self._used.update(range(i, i + 50))
                 i += 50
             else:
                 i += 1
@@ -323,6 +371,7 @@ class SharpReceiver(_Bursts):
                             "expansion": v >> 13 & 1, "check": v >> 14 & 1, "start": b[i][0],
                             "end": last[1],
                             "carrier_khz": 1e6 / (b[i][2] * self.tick) if b[i][2] else 0})
+                self._used.update(range(i, i + 16))
                 i += 16
             else:
                 i += 1
@@ -347,7 +396,8 @@ class SharpReceiver(_Bursts):
 
 class Ev1527Receiver(Device):
     """EV1527 / rc-switch protocol 1 on an OOK data pin: a sync (1 high, 31 low) gives T,
-    then 24 bits MSB first, 0 = 1T high + 3T low, 1 = 3T high + 1T low (+/-30%)."""
+    then 24 bits MSB first, 0 = 1T high + 3T low, 1 = 3T high + 1T low (+/-30%). The pin
+    still high for over 4 of the shortest high when the run ends is reported (a carrier left on)."""
 
     def __init__(self, pin: int, tick_ns: float):
         self.pin, self.tick = pin, tick_ns
@@ -360,6 +410,12 @@ class Ev1527Receiver(Device):
             self.levels.append((self._prev, t - self._since))
             self._prev, self._since = lv, t
         return 0, 0
+
+    def at_end(self, t, bus):
+        highs = [d for lv, d in self.levels if lv]
+        if self._prev and highs and t - self._since > 4 * min(highs):
+            return [f"t={t}: the data pin still high, {(t - self._since) * self.tick / 1000:.0f} us"]
+        return []
 
     def codes(self):
         out, L = [], self.levels
@@ -384,7 +440,8 @@ class DccDecoder(Device):
     """NMRA DCC from a track (or booster input) signal: half-periods of 52-64 us are a 1,
     95-9900 us a 0 (S-9.1); both halves of a bit must be the same kind. Packets (S-9.2): a
     preamble of at least 10 ones, a 0, then bytes each followed by a 0 or by the end bit 1;
-    the last byte is the XOR of the others."""
+    the last byte is the XOR of the others. A track signal that stops (no edge for 9900 us when
+    the run ends) is reported."""
 
     def __init__(self, pin: int, tick_ns: float):
         self.pin, self.tick = pin, tick_ns
@@ -403,6 +460,11 @@ class DccDecoder(Device):
                 self.halves.append(k)
             self._prev, self._since = lv, t
         return 0, 0
+
+    def at_end(self, t, bus):
+        if self._since is None or (t - self._since) * self.tick / 1000 <= 9900:
+            return []
+        return [f"t={t}: no edge for {(t - self._since) * self.tick / 1000:.0f} us (9900 at most)"]
 
     def packets(self):
         bits, h = [], self.halves

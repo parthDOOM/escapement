@@ -154,7 +154,7 @@ def test_search_read_rom_and_scratchpad_at_any_legal_timing(khz, timing):
     assert not board.errors() and not m.ff.valid
 
 
-def test_certificate_matches_telemetry():
+def test_certificate():
     from escert import certify
     im = assemble(f'.equ onewire_dev.CLK_KHZ, {KHZ}\n.include "onewire_dev.asm"\n', base_dir=FW)
     certs = certify(im)

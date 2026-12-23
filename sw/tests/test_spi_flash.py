@@ -172,7 +172,7 @@ def test_cross_part_flash_replay_still_checks_deselect_spacing():
     assert flash.violations == ["t=39: /CS high 40 ns (tSHSL 50)"]
 
 
-def test_certificate_matches_telemetry():
+def test_certificate():
     from escert import certify
     im = assemble(f'.equ spi_flash.CLK_KHZ, {KHZ}\n.include "spi_flash.asm"\n', base_dir=FW)
     assert [(c.status, c.min_lead) for c in certify(im)] == [("CHECKED", 28)]

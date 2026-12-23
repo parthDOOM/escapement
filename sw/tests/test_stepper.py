@@ -101,7 +101,7 @@ def test_one_step_and_the_pmin_clamp():
     assert [round(x, 3) for x in intervals(drv)[1:]] == [50.0] * 19
 
 
-def test_certificate_matches_telemetry():
+def test_certificate():
     from escert import certify
     im = assemble('.equ stepper.CLK_KHZ, 25000\n.include "stepper.asm"\n', base_dir=FW)
     assert [(c.status, c.min_lead) for c in certify(im)] == [("CHECKED", 40)]

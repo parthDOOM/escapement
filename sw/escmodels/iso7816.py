@@ -36,7 +36,9 @@ It checks the reader's side:
     no sooner than 2 etu after the reader could see the refusal at 11 etu;
   * its error signal on a character of the card's: low from (10.5 +- 0.2) etu for 1 to 2 etu,
     on a character whose parity was wrong, and on every one of those;
-  * the reader never pulls I/O low while the card sends a 1.
+  * the reader never pulls I/O low while the card sends a 1, however briefly, nor in the
+    guard time (a low gone again by 11 etu is no error signal), and lets it go by the end of
+    its own character's parity bit.
 
 `atrs` lists each answer to reset as the card sent it; `got` the reader's characters as the
 card accepted them (bytes, after each reset); `apdus` each command as (header, data in, data
@@ -256,7 +258,7 @@ class Card(Device):
             levels[9] ^= 1                         # the parity wrong, this once
             self._bad_sent.add(self._ncard)
         self._tx = {"start": float(self._cyc), "levels": levels, "byte": b, "wrong": wrong,
-                    "err_from": None, "err_to": None, "checked": set()}
+                    "err_from": None, "err_to": None, "pulled": False}
         self._last_start = float(self._cyc)
         self._drive = 0
 
@@ -265,11 +267,10 @@ class Card(Device):
         k = (now - tx["start"]) / ETU              # etu into the character
         if k < 10:
             n = int(k)
+            if self._drive == 1 and io1 == 0 and not tx["pulled"]:   # (_drive: what bus shows)
+                tx["pulled"] = True                    # said once a character
+                self._bad(f"t={e}: I/O low while the card sent a 1 ({k:.2f} etu into '{tx['byte']:02X}')")
             self._drive = tx["levels"][n]
-            if k >= n + 0.5 and n not in tx["checked"]:
-                tx["checked"].add(n)
-                if tx["levels"][n] == 1 and io1 == 0:
-                    self._bad(f"t={e}: I/O low while the card sent a 1 (bit {n} of '{tx['byte']:02X}')")
             return
         self._drive = None                         # the guard time: let go
         if io0 == 1 and io1 == 0 and tx["err_from"] is None:
@@ -284,6 +285,9 @@ class Card(Device):
         if not signalled:
             if tx["wrong"]:
                 self._bad(f"t={e}: no error signal on '{tx['byte']:02X}', sent with its parity wrong")
+            if tx["err_from"] is not None:
+                self._bad(f"t={e}: I/O low from {tx['err_from']:.2f} etu in the guard time, and high again "
+                          f"by 11: no error signal")
             self._tx = None
             self._ncard += 1
             self._next()
@@ -349,6 +353,9 @@ class Card(Device):
             self._rx = None
             return
         if k < 10.5:
+            if k > 10.2 and not io1 and "held" not in rx:
+                rx["held"] = True
+                self._bad(f"t={e}: the reader still holds I/O low {k:.2f} etu into its character (10)")
             return
         self._rx = None
         self.got[-1].append(rx["byte"])

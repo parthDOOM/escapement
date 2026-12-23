@@ -12,7 +12,9 @@ master makes is a write-1 or read start (tLOW1 1-15 us), a write 0 (tLOW0 60-120
 reset (tRSTL >= 480 us); consecutive slots start 61 us apart or more (tSLOT >= 60 us
 and tREC >= 1 us) with the line high 1 us or more between them (tREC); and after a reset
 the master waits tRSTH >= 480 us before its next slot. One tick of slack each way: the
-model sees the bus a cycle late.
+model sees the bus a cycle late. A run that ends with the master holding the line low past
+960 us is reported too (the datasheet's tRSTL has no maximum, but over 960 us may reset a
+parasite powered device).
 """
 
 from __future__ import annotations
@@ -104,6 +106,12 @@ class OneWireDevice(Device):
             return 1 << self.pin, 0
         return 0, 0
 
+    def at_end(self, t, bus):
+        if self._t_fall is None or (bus >> self.pin) & 1 or t < self._drive_until \
+                or (t - self._t_fall) / self.us <= 960:
+            return []
+        return [f"1-Wire: t={t}: the line held low {(t - self._t_fall) / self.us:.0f} us (a reset is 480 to 960)"]
+
     def errors(self):
         return [f"1-Wire: {v}" for v in self.violations[:10]]
 
@@ -192,6 +200,10 @@ class OneWireMaster(Device):
         if low is None or not 60 - slack <= low <= 240 + slack:
             what = "longer than the reset's wait" if low is None else f"{low:.1f} us"
             self.violations.append(f"t={fall}: presence pulse {what} (tPDLOW 60-240 us)")
+        again = None if end is None else next((t for t, lv in edges if lv == 0 and t > end), None)
+        if again is not None:
+            self.violations.append(f"t={again}: the line low again {(again - end) / self.us:.1f} us after "
+                                   "the presence pulse (one a reset)")
 
     def errors(self):
         return [f"1-Wire master: {v}" for v in self.violations[:10]]

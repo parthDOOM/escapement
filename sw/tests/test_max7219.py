@@ -79,7 +79,7 @@ def test_a_chain_of_four():
     assert not ch.violations, ch.violations
 
 
-def test_certificate_matches_telemetry():
+def test_certificate():
     from escert import certify
     im = assemble(f'.equ max7219.CLK_KHZ, {KHZ}\n.include "max7219.asm"\n', base_dir=FW)
     assert [(c.status, c.min_lead) for c in certify(im)] == [("CHECKED", 28)]

@@ -20,7 +20,8 @@ class DshotEsc(Device):
     """One ESC on `pin`. A frame is a burst of 16 active pulses; a gap of more than
     `gap_us` of idle line ends it. Windows: high time within `tol_ns` of 625 or 1250 ns,
     pulse to pulse within `tol_ns` of the bit period. `frames` holds (value, telemetry,
-    crc_ok, start tick); `bit_starts` the start tick of every pulse of every frame."""
+    crc_ok, start tick); `bit_starts` the start tick of every pulse of every frame. A pulse
+    longer than two bits when the run ends is reported."""
 
     def __init__(self, pin: int, rate_kbit: int = 600, tick_ns: float = 40.0, bidir: bool = False,
                  tol_ns: float = 100.0, gap_us: float = 5.0):
@@ -78,6 +79,11 @@ class DshotEsc(Device):
         v12, crc = word >> 4, word & 0xF
         self.frames.append((v12 >> 1, v12 & 1, crc == dshot_crc(v12, self.bidir), starts[0]))
         self.bit_starts.append(starts)
+
+    def at_end(self, t, bus):
+        if self._rise is None or (t - self._rise) * self.tick <= 2 * self.bit_ns:
+            return []
+        return [f"dshot pin {self.pin}: t={t}: a pulse of {(t - self._rise) * self.tick:.0f} ns and still on"]
 
     def flush(self):
         """End a frame still open at the end of a run."""

@@ -11,8 +11,8 @@ in a read). DB0 to DB3 are not wired.
 
 Timing it checks (write and read operation tables, Figures 25 and 26):
   * E: high 450 ns at least (PWEH), 1000 ns at least from one rise to the next (tcycE);
-  * RS and R/W set 60 ns before E rises (tAS), held 20 ns after it falls (tAH), and not
-    changed while E is high;
+  * RS and R/W set 60 ns before E rises (tAS), held 20 ns after it falls (tAH: a change in
+    the falling edge's own tick is no hold at all), and not changed while E is high;
   * a write's DB4 to DB7 set 195 ns before E falls (tDSW) and held 10 ns after it (tH; at the
     chip's ticks, no change in the falling edge's own tick);
   * nothing but the busy flag read while busy (Table 6's times, scaled by the oscillator:
@@ -111,7 +111,9 @@ class Hd44780(Device):
                 self._ctl_chg = e
                 if e1 and e0:
                     self._bad(f"t={e}: RS or R/W changed while E is high")
-                elif self._fall is not None and self._ns(e - self._fall) < 20 and not (e0 and not e1):
+                elif e0 and self._rise is not None:
+                    self._bad(f"t={e}: RS or R/W changed as E fell (tAH 20)")
+                elif self._fall is not None and self._ns(e - self._fall) < 20:
                     self._bad(f"t={e}: RS or R/W changed {self._ns(e - self._fall):.0f} ns after E "
                               f"fell (tAH 20)")
             if (prev ^ bus) & self.dmask and self._out is None and not self._driving(e):
@@ -288,14 +290,14 @@ def selftest() -> list[str]:
     entry mode, a string written to both lines, a character generator byte, and reads of the
     busy flag (1 just after the clear) and of the data back, all clean; then an E pulse of
     400 ns, a write while busy, one within tADD of the busy flag turning off, RS changed while E
-    is high, initialization too soon after power on and 3 ms between its first two transfers,
+    is high or as it falls, initialization too soon after power on and 3 ms between its first two transfers,
     and the MPU driving DB in a read, are caught."""
     from .board import Board
 
     RS, RW, E, D4 = 0, 1, 2, 4
 
     class Mpu(Device):
-        def __init__(self, ops, eh=13, rs_flip=False):
+        def __init__(self, ops, eh=13, rs_flip=False, rs_fall=False):
             self.plan, self.samples = [], []          # plan: per tick (rs, rw, e, nibble or None)
             cur = (0, 0, 0, 0)
             self.plan += [cur] * 10
@@ -319,7 +321,7 @@ def selftest() -> list[str]:
                     self.plan += hi
                     if kind == "r":
                         self.samples.append(len(self.plan) - 2)
-                    self.plan += [(rs, rw, 0, d)] * 15
+                    self.plan += [((1 - rs) if rs_fall else rs, rw, 0, d)] * 15
             self.got: list[int] = []
             self._s = set(self.samples)
 
@@ -364,6 +366,7 @@ def selftest() -> list[str]:
             ("a write while busy", init[:-1] + w(0, 0x28), {}),
             ("a write within tADD", init + w(0, 0x28) + w(0, 0x80) + w(1, 0x41, 37e3 + 1e3) + w(1, 0x42), {}),
             ("RS changed while E is high", short, {"rs_flip": True}),
+            ("RS changed as E falls", short, {"rs_fall": True}),
             ("3 ms between the first initialization transfers", [("n", 3), ("wait", 3e6)] + init[2:], {}),
             ("the MPU driving DB in a read", init + [("r", 0, 0xF)], {})):
         if not run(ops, **kw)[2].errors():

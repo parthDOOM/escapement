@@ -4,7 +4,8 @@ Written from the limits of SIA AC-01-1996.10 as vendors quote them (the standard
 freely available): DATA0 and DATA1 idle high; each bit is a low pulse on DATA0 (0) or
 DATA1 (1) of 20 to 100 us, pulse starts 200 us to 20 ms apart; a quiet line ends the frame.
 The 26-bit format: an even parity bit over bits 2..13, the facility code (8 bits) and card
-number (16 bits), an odd parity bit over bits 14..25, MSB first.
+number (16 bits), an odd parity bit over bits 14..25, MSB first. A line still low when the
+run ends is held to the same 100 us.
 """
 
 from __future__ import annotations
@@ -47,6 +48,11 @@ class WiegandReceiver(Device):
                     self.violations.append(f"t={t}: pulse width {w:.1f} us")
             self._prev = lv
         return 0, 0
+
+    def at_end(self, t, bus):
+        if self._prev == 3 or self._fall is None or self._us(t - self._fall) <= 100:
+            return []
+        return [f"t={t}: DATA{0 if self._prev == 2 else 1} still low, {self._us(t - self._fall):.0f} us"]
 
     def finish(self):
         if self._bits:
