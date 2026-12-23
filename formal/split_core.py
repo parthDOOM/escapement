@@ -85,22 +85,26 @@ def sections(text):
 
 
 def task_names(sec):
-    """The tasks esc_core.sby declares (its [tasks] section)."""
-    return {s.strip() for s in sec["tasks"] if s.strip() and not s.strip().startswith("#")}
+    """The tasks esc_core.sby declares (its [tasks] section), each with the names a prefix may
+    call it by: its own, and the tags after it (`isa_flow isa_part`)."""
+    rows = [s.split() for s in sec["tasks"] if s.strip() and not s.strip().startswith("#")]
+    return {r[0]: set(r) for r in rows}
 
 
 def task_lines(lines, task, tasks):
     """The lines of a section that apply to `task`, prefixes removed. A prefix is any task
-    the file declares (`t:` and `~t:`), so a task added to esc_core.sby later is handled
-    without changing this script (v2's `tw` once leaked through a fixed list)."""
+    or tag the file declares (`t:` and `~t:`; `tasks` is task_names()), so a task added to
+    esc_core.sby later is handled without changing this script (v2's `tw` once leaked through a
+    fixed list)."""
     res = []
+    known = set().union(*tasks.values())
     for line in lines:
         s = line.strip()
         if not s or s.startswith("#"):
             continue
         m = re.match(r"(~?)(\w+):\s*(.*)", s)
-        if m and m.group(2) in tasks:
-            if (m.group(1) == "") == (m.group(2) == task):
+        if m and m.group(2) in known:
+            if (m.group(1) == "") == (m.group(2) in tasks[task]):
                 res.append(m.group(3))
         elif m:
             sys.exit(f"esc_core.sby: '{s}' is prefixed by a task the file does not declare")

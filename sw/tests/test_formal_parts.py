@@ -3,6 +3,7 @@ of the checker (formal/esc_isa_check.v) that the isa task proves must be in exac
 nothing proves it: a pattern of a first split missed two of the four registers."""
 
 import re
+import sys
 from fnmatch import fnmatchcase
 from pathlib import Path
 
@@ -32,3 +33,23 @@ def test_each_assertion_is_in_one_part():
     for p, pats in keeps.items():
         for x in pats:
             assert any(fnmatchcase(n, x) for n in names), (p, x)
+
+
+def test_the_splitters_read_the_proof_file():
+    """split_core.py and split_bmc.py take the pdr and bmc tasks' lines from esc_core.sby, which
+    tags tasks: a tagged task has its tag's lines, and no other task has them."""
+    sys.path.insert(0, str(FORMAL))
+    try:
+        from split_core import SBY, sections, task_lines, task_names
+    finally:
+        sys.path.remove(str(FORMAL))
+    sec = sections(SBY.read_text(encoding="utf-8"))
+    names = task_names(sec)
+    assert {"bmc", "pdr", "isa_flow"} <= set(names) and "isa_part" not in names
+    for part in ("options", "engines", "script"):
+        of = {t: task_lines(sec[part], t, names) for t in names}
+        assert all(of.values()), part
+        if part == "script":
+            isa = "read -define ESC_ISA_CHECK"
+            assert isa in of["isa_flow"] and isa not in of["bmc"] + of["pdr"]
+            assert all(any(x.startswith("prep") for x in v) for v in of.values())
