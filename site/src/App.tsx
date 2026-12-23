@@ -10,9 +10,10 @@ import CiResults from "./components/CiResults";
 import { Power } from "./components/Power";
 import Film, { type FilmInfo, filmTime } from "./components/Film";
 import { asset, scrollToSection, useJson, useVisible } from "./lib/util";
+import TableBox from "./components/TableBox";
 
 const REPO = "https://github.com/parthDOOM/escapement";
-const AUDIT = `${REPO}/blob/9edd93d2bbbd13b9e66a1d9e55b7cbd57ced8057/docs/04-VERIFICATION.md`;
+const AUDIT = `${REPO}/blob/master/docs/04-VERIFICATION.md`;
 const PAPER = `${REPO}/blob/master/paper/escapement.pdf`;
 
 // the heavy parts load when they come near the screen
@@ -80,11 +81,11 @@ export default function App() {
                 <span className="nobr">Protocol emulator ASIC ·</span> <span className="nobr">IHP SG13CMOS5L 130 nm ·</span>{" "}
                 <span className="nobr">Tiny Tapeout 8×4</span>
               </p>
-              <h1>Escape<em>ment</em></h1>
+              <h1>Escapement</h1>
               <p className="claim">Scheduled pin writes retire on their deadline ticks.
-                <a href="#proof">Proved in RTL for arbitrary firmware. Equivalence checked on the v3.4 layout.</a></p>
-              <p className="lede">A programmable chip for UART, SPI, I²C, CAN, JTAG, SWD, low-speed USB and
-                10BASE-T Ethernet. Hardware checks each event before queuing it. The timing guarantee applies
+                <a href="#proof">Proved in RTL for arbitrary firmware. Equivalence checked on the v3.4.1 layout.</a></p>
+              <p className="lede">A programmable chip for UART, SPI, I²C, CAN, JTAG, SWD, low- and full-speed
+                USB and <span className="nobr">10BASE-T</span> Ethernet. Hardware checks each event before queuing it. The timing guarantee applies
                 at the output registers.</p>
               <div className="hero-cta">
                 <a className="run-btn" href="#play">Run the firmware</a>
@@ -96,9 +97,9 @@ export default function App() {
                 <div><b>40 ns</b><span>one tick at 25 MHz, rated to 50</span></div>
                 <div><b>4</b><span>programs running at once</span></div>
                 <div><b>13</b><span>protocol lines on 18 package pins</span></div>
-                <div><b>91</b><span>firmware programs</span></div>
+                <div><b>107</b><span>firmware programs</span></div>
                 <div><b>2.22 mW</b><span>UART at 25 MHz · v3.4.1</span></div>
-                <div><b>0</b><span>late edges, for any program, for all time</span></div>
+                <div><b>0</b><span>scheduled pin writes past their deadline at the output registers, proved for any program</span></div>
               </div>
             </div>
             <Later h={420}><Die3D /></Later>
@@ -112,7 +113,6 @@ export default function App() {
         <section id="time">
           <div className="wrap">
             <div className="sec-head">
-              <p className="eyebrow">The one promise</p>
               <h2>On time or refused</h2>
             </div>
             <div className="cols">
@@ -161,7 +161,6 @@ export default function App() {
         <section id="inside" className="band">
           <div className="wrap">
             <div className="sec-head">
-              <p className="eyebrow">Architecture</p>
               <h2>One timebase, four programs</h2>
               <p className="lede">Select a block to see what it does.</p>
             </div>
@@ -204,7 +203,6 @@ export default function App() {
         <section id="play">
           <div className="wrap">
             <div className="sec-head">
-              <p className="eyebrow">Firmware, not hardware</p>
               <h2>Protocols are programs</h2>
               <p className="lede">Run library firmware on the chip’s instruction-set simulator against models of the
                 devices on the bus. Edit the source or change what the device sends and see the result. The browser
@@ -215,7 +213,6 @@ export default function App() {
             <Later h={900}><Playground /></Later>
 
             <div className="sub-head learn-intro" id="learn">
-              <p className="eyebrow">Record it, speak it</p>
               <h3>A protocol from a recording</h3>
               <p>Point the chip at a transmitter it has never seen. It records the waveform, the
                 host works out the protocol's timing table, and generates firmware that escert certifies. The chip
@@ -227,7 +224,6 @@ export default function App() {
             <Later h={700}><Learn /></Later>
 
             <div className="sub-head learn-intro" id="late">
-              <p className="eyebrow">Make it late</p>
               <h3>A dare: make one edge late</h3>
               <p>Can you make a pin change later than its deadline? The page assembles and simulates the program
                 and shows what escert concluded. The audit reconstructs the output from queued DRIVE events and
@@ -237,7 +233,6 @@ export default function App() {
             <Later h={700}><Late /></Later>
 
             <div className="sub-head learn-intro" id="heldout">
-              <p className="eyebrow">Held-out round</p>
               <h3>Protocols it was not designed for</h3>
               <p>Eight protocols were drawn at random from a chosen pool of 24, based on public specifications or
                 published interface references. The project committed the hash of the drawn list before writing the
@@ -252,13 +247,16 @@ export default function App() {
                 limit</a>, and <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/README.md">the
                 seal, to check yourself</a>.</p>
               <p>A second round then wrote the pool's other sixteen on v3.4.1, without the first round's separation
-                of writer and judge. Every build handed in is certified, all 96 cases pass on the simulator and in
-                lockstep with the RTL, and escert refuses every planted timing bug that can fault. Four cases miss a
-                control the round requires, each explained in{" "}
+                of writer and judge. Every build handed in is certified, and all 96 cases pass on the simulator and in
+                lockstep with the RTL. Of 186 planted timing bugs, escert refused 48 and certified 138; none of
+                those faulted in the searches, and the bus models caught 85 of them as broken protocol. Four cases
+                miss a control the round requires, which marks two of the programs FAIL, and none of the sixteen
+                has run on the FPGA bench. A review afterwards corrected faults in the programs that those cases
+                had not shown. Both are in{" "}
                 <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/round2/RESULTS.md">the
                 round's results</a>.</p>
             </div>
-            <div className="table-box panel">
+            <TableBox label="The first held-out round, protocol by protocol">
               <table>
                 <thead><tr><th>Protocol</th><th className="num">Current words</th><th>Round clock checks</th><th>Round judge</th><th>Round bench</th></tr></thead>
                 <tbody>
@@ -272,7 +270,7 @@ export default function App() {
                   <tr><td>M-Bus slave</td><td className="num">313, spans</td><td>4 to 50 MHz</td><td>sigrok uart</td><td>live, the Pico W as bus master</td></tr>
                 </tbody>
               </table>
-            </div>
+            </TableBox>
           </div>
         </section>
 
@@ -281,7 +279,6 @@ export default function App() {
         <section id="proof">
           <div className="wrap">
             <div className="sec-head">
-              <p className="eyebrow">Verification</p>
               <h2>What the proofs and tests cover</h2>
             </div>
             <Proof />
@@ -301,6 +298,7 @@ export default function App() {
                 <a href={`${REPO}/blob/master/docs/04-VERIFICATION.md#timing-certificates`}>Timing certificates and clock bands</a></p>
             </div>
             <div id="results">
+              <div className="prose">
               <p>At <code>ce3139c</code>, v3.4.1 CI passed <strong>2,737 software tests</strong> with seven skipped,
                 108 lockstep cases on each of two builds, and 151 formal proof, cover and bounded-check tasks.
                 All 194 formal controls produced the expected failures.{" "}
@@ -319,20 +317,30 @@ export default function App() {
                 <a href={`${REPO}/actions/runs/50657446554`}>GDS sign-off</a>{" · "}
                 <a href={`${REPO}/actions/runs/50657446628`}>RTL mutation</a>{" · "}
                 <a href={`${REPO}/actions/runs/50657446561`}>Firmware mutation</a></p>
-              <p>In simulation, a timed I²C contract compiled to a second controller that passed 740 runs against a
-                peer making worst-case choices on every clock, as did the hand-written controller. A 1 MHz Fast-mode
-                Plus requirement was refused with its 1.3 µs bound. A 299-line kernel checked admission
-                certificates for 33 of the 108 programs in <code>firmware/</code>, none that <code>escert</code> does not certify. One
-                package was replaced live 24 times while the other's pins stayed identical tick for tick. The
-                generated images matched the simulator on the RTL in all 1,614 runs of the oracle's suites and passed through the chip's pins on the release
-                netlist, with SDF timing at 50 MHz at all three corners. On the FPGA bench on 22 December, the compiled
-                controller gave the model's outcome in all three measured cases, its clock inside the contract's minima on
-                the wire; admission by certificate over the real host link admitted one image and refused four without
-                sending a frame; and the I²C package served every command while its SPI neighbour was replaced live four
-                times, the SPI target reading the right tape bytes at every address before and after.{" "}
-                <a href={`${REPO}/blob/master/docs/28-CONTRACTS.md`}>Timed contracts</a>{" · "}
+              </div>
+              <div className="sub-head" id="contracts">
+                <h3>Timed contracts</h3>
+                <p>A contract states a controller's timing requirements and what its peer may do. The compiler turns
+                  it into a certified program or gives the bound it cannot meet.{" "}
+                  <a href={`${REPO}/blob/master/docs/28-CONTRACTS.md`}>How contracts work</a></p>
+              </div>
+              <div className="facts" style={{ marginBlock: "0 2rem" }}>
+                <div><b>740</b><span>runs passed by the compiled I²C controller against a peer making worst-case choices on every clock</span></div>
+                <div><b>1.3 µs</b><span>the bound given when a 1 MHz Fast-mode Plus requirement was refused</span></div>
+                <div><b>39 of 108</b><span>programs in <code>firmware/</code> admitted by a 333-line kernel, none without escert's certificate</span></div>
+                <div><b>24</b><span>live replacements of one package while the other's pins stayed the same, tick for tick</span></div>
+              </div>
+              <div className="prose">
+              <p>In simulation the hand-written controller passed the same 740 runs. The generated images matched the
+                simulator on the RTL in all 1,614 runs of the oracle's suites. All 1,614 also pass through the pins of the release netlist, without delays and with SDF timing at 50 MHz at three corners: 6,456 runs in all.</p>
+              <p>On the FPGA bench on 22 December, the compiled controller gave the model's outcome in all three
+                measured cases, its clock inside the contract's minima on the wire. Admission by certificate over the
+                real host link admitted one image and refused four without sending a frame. The I²C package served
+                every command while its SPI neighbour was replaced live four times, and the SPI target read the right
+                tape bytes at every address before and after.{" "}
                 <a href={`${REPO}/blob/master/fpga/results/2026-12-22-bench/RUNLOG.md`}>Bench record</a></p>
-              <CiResults />
+              </div>
+              <div style={{ marginTop: "1.2rem" }}><CiResults /></div>
             </div>
             <div className="cols" style={{ marginTop: "3rem" }}>
               <div className="prose">
@@ -372,7 +380,6 @@ export default function App() {
         <section id="silicon" className="band">
           <div className="wrap">
             <div className="sec-head">
-              <p className="eyebrow">Physical design</p>
               <h2>The die</h2>
               <p className="lede">Eight by four Tiny Tapeout tiles, laid out with LibreLane and OpenROAD on IHP's open
                 130 nm process. Zoom in to inspect the routing in the GDS.</p>
@@ -413,7 +420,6 @@ export default function App() {
         <section id="use">
           <div className="wrap">
             <div className="sec-head">
-              <p className="eyebrow">Using the chip</p>
               <h2>Bring it up</h2>
             </div>
             <div className="cols">

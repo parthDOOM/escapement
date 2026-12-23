@@ -14,6 +14,7 @@ import MeasuredI2c from "./MeasuredI2c";
 import { BlockDiagram, FpgaVsAsic } from "./Blocks";
 import type { CheckedRun, Firmware, Fpga } from "./types";
 import { REPO } from "./types";
+import TableBox from "../components/TableBox";
 
 const SECTIONS = [
   ["bench", "Bench"],
@@ -91,7 +92,7 @@ function Page({ d }: { d: Fpga }) {
       <section className="hero fpga-hero">
         <div className="wrap hero-grid">
           <div>
-            <p className="eyebrow">Every bench · v3.4.1 release bitstream · {d.date}</p>
+            <p className="eyebrow">Bench results · v3.4.1 release bitstream · {d.date}</p>
             <h1>On the <em>bench</em></h1>
             <p className="claim">The chip's RTL on an FPGA, driven pin for pin by the bring-up script it was written
               for. {d.verdict === "PASSED" ? "Every stage passes, and so does every bench below, all in one session on the release bitstream." : unc.length && ok + unc.length === d.firmware.length
@@ -128,7 +129,6 @@ function Page({ d }: { d: Fpga }) {
       <section id="bench">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">The bench</p>
             <h2>Two boards, 32 wires</h2>
           </div>
           <div className="prose bench-facts">
@@ -141,7 +141,6 @@ function Page({ d }: { d: Fpga }) {
             <PinSchematic d={d} />
           </figure>
           <div className="sub-head" id="pins" style={{ marginTop: "3.5rem" }}>
-            <p className="eyebrow">The chip's pins</p>
             <h3>Host, status and protocol pins</h3>
           </div>
           <Pinout />
@@ -153,7 +152,6 @@ function Page({ d }: { d: Fpga }) {
       <section id="design">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Synthesis</p>
             <h2>The design on the FPGA</h2>
             <p className="lede">The same blocks as the silicon floorplan, synthesised for the GW5A with their boundaries
               kept. Each label gives the bit count in the direction of its arrow.</p>
@@ -191,18 +189,17 @@ function Page({ d }: { d: Fpga }) {
       <section id="results" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">The run, {d.date}</p>
             <h2>Bring-up {d.verdict === "PASSED" ? "passed" : "result"}</h2>
             <p className="lede">The bring-up script's six stages, in order, each with what it proves and what it
               measured on this run.</p>
           </div>
-          <div className="table-box panel">
+          <TableBox label="The bring-up stages and their results" stack>
             <table>
               <thead><tr><th>Stage</th><th>Proves</th><th>Result on the board</th></tr></thead>
               <tbody>
                 {d.stages.map((s) => (
                   <tr key={s.n}>
-                    <td style={{ whiteSpace: "nowrap" }}><b>{s.n}</b> {s.name}</td>
+                    <td className="nobr"><b>{s.n}</b> {s.name}</td>
                     <td>{PROVES[s.n]}</td>
                     <td><span className={"pill " + (s.pass ? "ok" : "bad")}>{s.pass ? "pass" : "fail"}</span>{" "}
                       <span className="mono" style={{ color: "var(--fg-2)" }}>{s.detail}</span></td>
@@ -210,7 +207,7 @@ function Page({ d }: { d: Fpga }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableBox>
           <div className="sub-head">
             <h3 id="bench-cases">Bench cases and their checks</h3>
             <p>{digestMatches} cases matched the model's 32-bit execution digest, either directly on the board or by replay.
@@ -227,12 +224,12 @@ function Page({ d }: { d: Fpga }) {
       <section id="trace">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Traceability</p>
             <h2>Exactly what ran</h2>
           </div>
           <div className="cols">
             <dl className="trace">
-              <dt>Commit</dt><dd><a href={`${REPO}/commit/${commit}`}>{commit}</a> ({d.chip.branch}{/clean/.test(d.chip.branch ?? "") ? "" : d.chip.dirty ? ", modified" : ", clean"})</dd>
+              <dt>Commit</dt><dd><a href={`${REPO}/commit/${commit}`}>{commit}</a>{[d.chip.branch, d.chip.dirty ? "modified" : ""].filter(Boolean).length > 0 &&
+                ` (${[d.chip.branch, d.chip.dirty ? "modified" : ""].filter(Boolean).join(", ")})`}</dd>
               <dt>Bitstream</dt><dd>sha256 {d.chip.bitstream_sha256}</dd>
               {d.chip.built && <><dt>Built</dt><dd>{d.chip.built}</dd></>}
               <dt>Tools</dt><dd>{d.chip.tools}</dd>
@@ -261,11 +258,11 @@ function Page({ d }: { d: Fpga }) {
       <section id="ethernet" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Ethernet · versions 3 and 3.1, 16 to 22 November 2026 · version 3.4.1, 22 December 2026</p>
             <h2>10BASE-T with a laptop</h2>
             <p className="lede">At 40 MHz, the Dock connects to a laptop's Ethernet port through resistors, capacitors
               and a patch cable cut open at one end. The bench verified each direction on its own, then combined
-              them to answer the laptop's ping and echo its UDP datagrams.</p>
+              them to answer the laptop's ping and echo its UDP datagrams.
+              <span className="run-dates">Last run on version 3.4.1, 22 December 2026; first on version 3, 16 November.</span></p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
             <div><b>20 of 20</b><span>test frames from <code>eth_tx</code> counted by the laptop, in three runs on v3.4.1, as on v3.1</span></div>
@@ -336,20 +333,20 @@ function Page({ d }: { d: Fpga }) {
               50 and 100 ns runs, as many low as high. The fifth was judged by the receive count, which resolves a
               skew finer than the check's one tick.</p>
           </div>
-          <div className="table-box panel">
+          <TableBox label="The receive circuit, version by version" stack>
             <table>
               <thead><tr><th>Circuit</th><th>Why</th><th>What the pin showed</th></tr></thead>
               <tbody>
                 {ETH_STEPS.map(([c, why, got, ok], i) => (
                   <tr key={i}>
-                    <td className="mono" style={{ whiteSpace: "nowrap" }}>{c}</td>
+                    <td className="mono nobr">{c}</td>
                     <td>{why}</td>
                     <td><span className={"pill " + (ok ? "ok" : "bad")}>{ok ? "clean" : "no"}</span> {got}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableBox>
           <p className="note" style={{ marginTop: "1.5rem" }}>
             <a href={`${REPO}/tree/master/fpga/tangprimer25k#ethernet-10base-t-2026-11-16`}>Circuits, captures and commands</a> ·{" "}
             <a href={`${REPO}/blob/master/fpga/results/2026-12-22-bench/RUNLOG.md`}>22 December run</a></p>
@@ -361,11 +358,11 @@ function Page({ d }: { d: Fpga }) {
       <section id="swd">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">SWD · version 3, 2026-11-17 · version 3.4.1, 2026-12-22</p>
             <h2>The chip debugs an RP2040</h2>
             <p className="lede">The firmware <code>swd_idcode</code> is an Arm Serial Wire Debug host. Here it debugs a
               second Raspberry Pi Pico through that Pico's 3-pin debug header, as a debug probe would, while a logic
-              analyser that is not ours records the two wires and sigrok's decoder reads them.</p>
+              analyser that is not ours records the two wires and sigrok's decoder reads them.
+              <span className="run-dates">Last run on version 3.4.1, 22 December 2026; first on version 3, 17 November.</span></p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
             <div><b>0x0BC12477</b><span>the RP2040's debug port ID, read by the chip</span></div>
@@ -415,7 +412,7 @@ function Page({ d }: { d: Fpga }) {
             <p>Each row is one host command, recorded on its own. The chip column is what the firmware reported to the
               host; the decoder column is what sigrok read from the analyser's recording of the wires.</p>
           </div>
-          <div className="table-box panel">
+          <TableBox label="The SWD session, step by step">
             <table>
               <thead><tr><th>Step</th><th>Access</th><th>The chip reported</th><th>sigrok read off the wire</th></tr></thead>
               <tbody>
@@ -429,7 +426,7 @@ function Page({ d }: { d: Fpga }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableBox>
           <p className="note" style={{ marginTop: "1.5rem" }}>The boot ROM word, 0x0301754D, is the ROM's
             magic <code>Mu</code>, 0x01 and its version, 3: an RP2040-B2. Selecting core 1 instead reads the same values
             with instance 1 in DLPIDR. sigrok names debug-port address 0x4 by its bank-0 register, CTRL/STAT, also
@@ -447,12 +444,12 @@ function Page({ d }: { d: Fpga }) {
       <section id="usb" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">USB · low speed on version 3.1, 2026-11-22 · low and full speed on version 3.4.1, 2026-12-22</p>
             <h2>A keyboard on a laptop's USB port</h2>
             <p className="lede">The firmware <code>usb_hid</code> makes the chip a low-speed USB keyboard. It uses
               the shared line unit, with two general-purpose pins wired to the laptop through resistors. Windows enumerates
               it, and it types a line into a window: at low speed (1.5 Mb/s) with the library's <code>usb_hid</code>, and
-              at full speed (12 Mb/s) with a probe written for the bench.</p>
+              at full speed (12 Mb/s) with a probe written for the bench.
+              <span className="run-dates">Last run on version 3.4.1, 22 December 2026, at low and full speed; first on version 3.1, 22 November, at low speed.</span></p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
             <div><b>6 of 6</b><span>low-speed runs typed exactly the line the chip was given, on v3.1 and again on v3.4.1</span></div>
@@ -553,12 +550,12 @@ function Page({ d }: { d: Fpga }) {
       <section id="doom">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">DOOM · version 3.4.1, 2026-12-22 · version 3.4, 2026-12-03 · first on version 3.1, 2026-11-23</p>
             <h2>DOOM, with the chip as its input/output processor</h2>
             <p className="lede">A Pico W runs the shareware DOOM and sends every frame and every sound to the chip as words
               on the host link. One context streams the frames to an OLED over I2C, a second plays the sound as PWM into a
               laptop's headset jack, a third checks the I2C bus against Fast-mode limits, and a fourth can record the
-              sound pin.</p>
+              sound pin.
+              <span className="run-dates">Last run on version 3.4.1, 22 December 2026; first on version 3.1, 23 November.</span></p>
             <p className="lede"><em>I have long been a DOOM fan, and have watched it run on nearly anything that can
               compute, from MS-DOS PCs to lab-grown neurons. Once the bench worked, the chip had to have its turn.</em></p>
           </div>
@@ -611,11 +608,11 @@ function Page({ d }: { d: Fpga }) {
       <section id="refuse" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Refusal · version 3.1, 2026-11-24 · 3.2, 2026-11-27 · 3.3, 2026-11-29 · 3.4, 2026-12-03 · 3.4.1, 2026-12-18 and 2026-12-22</p>
             <h2>Asked for the impossible, the chip refuses where it was foretold</h2>
             <p className="lede">Two programs exercise the chip's refusal checks. A UART with a five-tick bit period
               misses the deadline for queueing its second edge. Another program tries to drive an unowned pin.
-              The certificate checker refutes both, and the FPGA records each fault where the model predicts it.</p>
+              The certificate checker refutes both, and the FPGA records each fault where the model predicts it.
+              <span className="run-dates">Last run on version 3.4.1, 22 December 2026; run on every version since 3.1, 24 November.</span></p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
             <div><b>2 of 2</b><span>refused at the instruction and tick the model predicts, with its digest</span></div>
@@ -645,12 +642,12 @@ function Page({ d }: { d: Fpga }) {
       <section id="learn">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Learning · version 3.1, 2026-11-24 · 3.2, 2026-11-27 · 3.3, 2026-11-29 · 3.4, 2026-12-03 · 3.4.1, 2026-12-22</p>
             <h2>A remote it was never programmed for, learned from its own capture</h2>
             <p className="lede">The Pico plays the frames of a PT2262 433 MHz socket remote, from a sigrok recording,
               onto one of the chip's pins. The chip never sees the file, only the pin: its capture unit records the
               frames, <code>esclearn</code> learns the code from that capture, and <code>escgen</code> generates a
-              receiver and a transmitter, both certified, which then run on the same chip.</p>
+              receiver and a transmitter, both certified, which then run on the same chip.
+              <span className="run-dates">Last run on version 3.4.1, 22 December 2026; run on every version since 3.1, 24 November.</span></p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
             <div><b>200</b><span>edges of four frames recorded by the chip, with the line's level at START</span></div>
@@ -684,11 +681,11 @@ function Page({ d }: { d: Fpga }) {
       <section id="heldout" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Held-out round · version 3.1, 2026-11-25 · version 3.4.1, 2026-12-22</p>
             <h2>Eight protocols drawn at random, on the same chip</h2>
             <p className="lede">The held-out round wrote eight protocols drawn at random from a public pool by a sealed draw, on
               version 3.1 as tagged. A second Pico recorded the FPGA's digital pins. The host Pico W also
-              acted as the M-Bus master at logic level.</p>
+              acted as the M-Bus master at logic level.
+              <span className="run-dates">Last run on version 3.4.1, 22 December 2026; first on version 3.1, 25 November.</span></p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
             <div><b>94 of 94</b><span>bring-up bundles within their certificates. Of the eight held-out bundles, five matched by digest and three by first fault. On v3.4 all eight matched the model, three by replay.</span></div>
@@ -723,13 +720,13 @@ function Page({ d }: { d: Fpga }) {
       <section id="puzzle">
         <div className="wrap">
           <div className="sec-head">
-            <p className="eyebrow">Puzzle chip · version 3.4, 2026-12-06 · version 3.4.1, 2026-12-22</p>
             <h2>The chip of Jane Street's 2026 puzzle, played as its tester would</h2>
             <p className="lede">Jane Street's 2026 reverse-engineering puzzle published the layout of a small chip and
               nothing else. Recovered from that layout, it judges 11 × 11 Star Battle boards sent one cell per clock and
               answers with a 16-byte message. Firmware 91, <code>puzzle_chip</code>, makes the chip behave as that one,
               pin for pin. Here the Pico plays the puzzle's tester: it drives the clock, reset, enable and data bit on
-              bank B, and reads the byte on <code>uio[7:0]</code> and the success flag just before every rising edge.</p>
+              bank B, and reads the byte on <code>uio[7:0]</code> and the success flag just before every rising edge.
+              <span className="run-dates">Last run on version 3.4.1, 22 December 2026; first on version 3.4, 6 December.</span></p>
           </div>
           <div className="facts" style={{ marginBottom: "2rem" }}>
             <div><b>113 of 113</b><span>sequences matched on each image. Of 18,960 stimulus periods, the judge compared 18,847 readings, starting at each sequence's second rising edge.</span></div>
@@ -879,7 +876,7 @@ function FirmwareTable({ fw }: { fw: Firmware[] }) {
       </div>
       <Pagination page={current} pageSize={BENCH_PAGE_SIZE} total={shown.length}
         label="Bench case" items={["case", "cases"]} controls="bench-case-table" onPageChange={setPage} />
-      <div className="table-box panel">
+      <TableBox label="Every bench case and its checks">
         <table id="bench-case-table" aria-labelledby="bench-cases">
           <thead>
             <tr><th>Firmware</th><th>Check</th><th>On the chip</th><th>Model</th><th className="num">Tick</th>
@@ -900,7 +897,7 @@ function FirmwareTable({ fw }: { fw: Firmware[] }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableBox>
     </>
   );
 }

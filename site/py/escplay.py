@@ -12,7 +12,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import escasm.asm as _asm
 from escasm import AsmError, assemble, load_isa
 from escasm.disasm import disassemble
 from escert import certify
@@ -778,31 +777,10 @@ class PlayMachine(Machine):
 
 def _assemble(source: str, name: str):
     """Assemble, and map each program word back to the line of `name` it came from."""
-    seen = []
-    real = _asm._expand
-
-    def recording(*a, **k):
-        for item in real(*a, **k):
-            seen.append(item)
-            yield item
-    _asm._expand = recording
-    try:
-        image = assemble(source, base_dir=FW, name=name)
-    finally:
-        _asm._expand = real
-    where = []
-    for ns, w, raw, text in seen:
-        while True:
-            m = _asm._LABEL.match(text)
-            if not m:
-                break
-            text = text[m.end():].strip()
-        if text and not text.startswith("."):
-            where.append(w)
+    image = assemble(source, base_dir=FW, name=name)
     lines = {}
-    for entry, w in zip(image.listing, where):
-        pc = int(entry.split()[0])
-        file, _, n = w.rpartition(":")
+    for pc, where in image.lines.items():
+        file, _, n = where.rpartition(":")
         lines[pc] = [file, int(n)]
     return image, lines
 

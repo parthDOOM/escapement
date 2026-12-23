@@ -21,7 +21,7 @@ Both commands first run `npm run data`, which needs Python 3 with PyYAML:
   sample results for "record it, speak it" and "make it late". It publishes stock
   playground runs only if each enabled context has a checked certificate. Edited
   playground programs can still be simulated to inspect what they do.
-- `tools/fpga_bench.py` builds the bring-up baseline from `fpga/tangprimer25k/results/`,
+- `tools/fpga_bench.py` builds the bring-up baseline from `fpga/results/2026-12-22-bench/`,
   the matching manifests and the pin constraints. It reads the audit and v3.4.1 regression
   counts and the measured I²C results from `fpga/results/`.
 

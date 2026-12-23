@@ -104,7 +104,8 @@ export default function Film({ info }: { info: FilmInfo }) {
     <section id="film" className="film-sec" aria-label="The film">
       <div className="wrap">
         <div className="film" style={{ aspectRatio: `${info.width} / ${info.height}` }}>
-          <video ref={video} poster={asset(info.dir + info.poster)} preload="none" playsInline />
+          <video ref={video} poster={asset(info.dir + info.poster)} preload="none" playsInline
+            aria-label={`The film, ${time}`} />
           {state !== "playing" && (
             <div className="film-cover">
               {state === "error" ? (

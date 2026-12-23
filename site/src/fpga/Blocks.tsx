@@ -1,5 +1,6 @@
 import type { Block, Edge, Fpga } from "./types";
 import { useJson } from "../lib/util";
+import TableBox from "../components/TableBox";
 
 // The chip as the FPGA synthesis sees it with its hierarchy kept at the silicon floorplan's blocks
 // (fpga/tangprimer25k/hierarchy.sh): each block's size and the buses between blocks, with their
@@ -117,7 +118,7 @@ export function FpgaVsAsic({ d }: { d: Fpga }) {
   const sum = (ids: string[], k: keyof Block) => ids.reduce((s, i) => s + ((b(i)?.[k] as number) ?? 0), 0);
   const n = (v: number) => v.toLocaleString("en");
   return (
-    <div className="table-box panel">
+    <TableBox label="The design's blocks on the FPGA and in silicon">
       <table>
         <thead>
           <tr><th>Block</th><th className="num">LUT4</th><th className="num">Flip-flops</th><th className="num">Block RAM</th>
@@ -142,6 +143,6 @@ export function FpgaVsAsic({ d }: { d: Fpga }) {
           })}
         </tbody>
       </table>
-    </div>
+    </TableBox>
   );
 }

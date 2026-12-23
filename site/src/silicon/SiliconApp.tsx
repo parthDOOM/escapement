@@ -67,7 +67,7 @@ export default function SiliconApp() {
               <div className="prose">
                 <h3>Area and power</h3>
                 <p>In v1.4, replacing most register flip-flops with latches that were 44% smaller made room for the
-                  line unit. The v3.4.1 layout has 5,625 sequential cells and 128 clock gates. A gated register
+                  line unit. The v3.4.1 layout has 5,497 flip-flops and latches and 128 clock gates. A gated register
                   bank receives the clock only when written.</p>
                 <p>A waiting context reissues its held instruction and saves a program-store read. The SRAMs are
                   selected only for an access.</p>
@@ -79,7 +79,6 @@ export default function SiliconApp() {
         <section id="history" className="band">
           <div className="wrap">
             <div className="sec-head">
-              <p className="eyebrow">History</p>
               <h2>Layouts through v3.4.1</h2>
             </div>
             <History />

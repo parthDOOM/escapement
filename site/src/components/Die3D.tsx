@@ -30,6 +30,8 @@ export default function Die3D() {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(DPR());
     el.prepend(renderer.domElement);
+    renderer.domElement.setAttribute("role", "img");
+    renderer.domElement.setAttribute("aria-label", "The die in three dimensions, layer by layer, drawn from the routed layout");
     const scene = new THREE.Scene();
     const cam = new THREE.PerspectiveCamera(32, 1.6, 0.1, 200);
     cam.up.set(0, 0, 1);

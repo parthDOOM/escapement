@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import Pagination from "./Pagination";
+import TableBox from "./TableBox";
 
 const P: [string, string, string, string, string][] = [
   ["P2", "Never late", "No event queue head is ever past its deadline, in any reachable state, including the 32-bit counter wrap.", "unbounded, assume-guarantee", "time"],
@@ -78,17 +79,20 @@ export default function Proof() {
 }
 
 const CHECKS = [
-  ["Formal proof, cover and bounded-check tasks", "151", "Passed. All 194 planted controls produced the expected failures."],
+  ["Formal proof, cover and bounded-check tasks", "151", "Passed. All 194 planted bugs made their proof fail: 117 with a counterexample, 77 in the induction step."],
   ["Instructions against the specification, at every commit and in every reachable state", "55", "Proved under the documented RTL assumptions."],
   ["Lockstep cases against the model, behavioural and standard-cell builds", "108 each", "0 mismatches in either build"],
-  ["Shipped firmware with timing certificates", "91", "91 CHECKED"],
+  ["Programs in the firmware library with timing certificates", "107", "107 CHECKED"],
   ["Planted RTL faults (mutants) across every module, standard-cell models", "1,028", "935 caught, 34 proved equivalent, 59 excluded with written reasons"],
-  ["Timing certificates against measured leads (84 cases, 84 contexts with a bound; version 3.3)", "84", "64 exact, 0 below"],
+  ["Timing certificates against the leads measured on the RTL, 85 firmware cases", "86 bounds", "69 exact, 0 below"],
+  ["The same for held-out round 2, 96 cases", "104 bounds", "98 exact, 0 below"],
   ["Planted firmware timing bugs", "837", "187 refuted, 34 unproved, 616 certified. No certified mutant faulted in the checks."],
   ["Software tests: assembler, simulator, certificates, models, bring-up and firmware", "2,738", "Passed, with 7 skipped"],
   ["Outside judges: decoders by others (sigrok, IRMP, Wireshark, rtl_433, rc-switch)", "79 of 91 programs in v3.4", "82 checks agree and reject their corrupted recordings."],
   ["The puzzle chip (firmware 91): its reference model proved equal to the netlist recovered from the puzzle's layout, and the emulation judged by that netlist and by the puzzle's own waveform", "4 proofs, 5 controls", "equivalent; every control fails, on the laptop and in CI"],
-  ["Firmware cases with every pin up to three ticks slower each way (pads and board; version 3.3)", "84", "pass"],
+  ["Firmware cases with every pin up to three ticks slower each way (pads and board)", "85", "Passed"],
+  ["Generated contract images through the pins of the release netlist, without delays and with SDF at three corners", "6,456 runs", "Passed"],
+  ["Bus models and receivers against recordings of real devices made by others (sigrok-dumps)", "21 sets", "Agree"],
   ["Chip tests on the final gate-level netlist", "12", "pass"],
   ["Firmware through the pins and SDF chip tests at three corners", "9 · 12 × 3", "Passed with two output interconnect annotations omitted at each corner."],
   ["Netlist against RTL, sequential equivalence", "337 bits", "Proved with shared SRAM read data."],
@@ -103,7 +107,7 @@ export function ProofTable() {
       <h3>v3.4.1 verification results</h3>
       <Pagination page={page} pageSize={CHECKS_PER_PAGE} total={CHECKS.length} label="Verification check"
         items={["check", "checks"]} controls="proof-check-table" onPageChange={setPage} />
-      <div className="table-box panel">
+      <TableBox label="What each proof covers">
         <table id="proof-check-table" aria-label="Verification checks">
           <thead><tr><th>Check</th><th className="num">Size</th><th>Result</th></tr></thead>
           <tbody>
@@ -112,7 +116,7 @@ export function ProofTable() {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableBox>
     </div>
   );
 }

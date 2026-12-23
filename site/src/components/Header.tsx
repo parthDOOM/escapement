@@ -83,6 +83,12 @@ export default function Header({ sections = SECTIONS, page = "chip" }: { section
   const dark = isDark();
   return (
     <header className="bar">
+      <a className="skip" href="#top" onClick={(e) => {
+        e.preventDefault();
+        const m = document.getElementById("top");
+        m?.setAttribute("tabindex", "-1");
+        m?.focus();
+      }}>Skip to content</a>
       <div className="wrap">
         <a className="mark" href={page === "chip" ? "#top" : asset("")}>
           Escapement

@@ -87,7 +87,16 @@ export default function Barrel() {
   return (
     <figure className="panel">
       <div className="barrel">
-        <canvas ref={ref} aria-label="Commits per context over the first 160 ticks"
+        <canvas ref={ref} tabIndex={0} role="slider" aria-valuemin={0} aria-valuemax={N - 1} aria-valuenow={t}
+          aria-valuetext={run ? readout : undefined}
+          aria-label="Commits per context over the first 160 ticks. Arrow keys move one tick."
+          onKeyDown={(e) => {
+            const to = { ArrowRight: t + 1, ArrowLeft: t - 1, Home: 0, End: N - 1 }[e.key];
+            if (to === undefined || playing) return;
+            e.preventDefault();
+            const tt = Math.min(N - 1, Math.max(0, to));
+            if (at != null) setAt(tt); else setHover(tt);
+          }}
           onPointerMove={(e) => {
             if (playing) return;
             const r = e.currentTarget.getBoundingClientRect();

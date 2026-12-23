@@ -8,6 +8,7 @@ import WaveView, { View } from "./WaveView";
 import type { Commit, Ev, Run, RunError, Scenario } from "./types";
 import { EVENT_KIND, runTickNs } from "./types";
 import SmoothHeight from "../lib/SmoothHeight";
+import TableBox from "../components/TableBox";
 
 export const FAULTS: Record<string, string> = {
   ILLEGAL: "The word at this address is not an instruction, or has reserved bits set.",
@@ -17,6 +18,7 @@ export const FAULTS: Record<string, string> = {
   "ADMIT PAST": "The deadline is not after the commit tick: the program fell behind its own schedule. The chip refuses the edge rather than make it late.",
   "ADMIT ORDER": "The deadline is not after the event already at the tail of the queue.",
   "ADMIT OVERLAP": "This EXPECT window starts before the previous one has ended.",
+  "ADMIT CONFIG": "The configuration a LINE instruction loaded from the tape is not one the line unit has: a field out of range, or two that exclude each other. The unit is left unconfigured.",
   LATE_HEAD: "A queue head passed its deadline. This is proved impossible.",
 };
 
@@ -338,7 +340,7 @@ export default function Playground() {
                   <p>{FAULTS[faultKey] || ""} Its pins are released; the other contexts run on.</p>
                 </div>
               )}
-              <div className="table-box"><table className="ctx-table">
+              <TableBox label="The contexts at the end of the run" panel={false}><table className="ctx-table">
                 <thead>
                   <tr><th>ctx</th><th>state</th><th className="num" title="instructions completed / waited / faulted">C · W · F</th>
                     <th className="num" title="smallest lead observed in simulation, in ticks">lead</th>
@@ -360,7 +362,7 @@ export default function Playground() {
                     );
                   })}
                 </tbody>
-              </table></div>
+              </table></TableBox>
               {run.certs.filter((c) => c.status !== "CHECKED").map((c) => (
                 <ul className="findings" key={c.ctx}>
                   {(c.findings || []).map(([pc, kind, note], i) => (
