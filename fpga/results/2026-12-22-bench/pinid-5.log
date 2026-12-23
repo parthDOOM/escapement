@@ -1,0 +1,35 @@
+GPIO  signal
+GP0   clk
+GP1   ui_in[0]
+GP2   ui_in[1]
+GP3   ui_in[2]
+GP4   ui_in[3]
+GP5   ui_in[4]
+GP6   ui_in[5]
+GP7   ui_in[6]
+GP8   ui_in[7]
+GP9   (garbled)
+GP10  uo_out[0]
+GP11  uo_out[1]
+GP12  uo_out[2]
+GP13  uo_out[3]
+GP14  uo_out[4]
+GP15  uo_out[5]
+GP16  uo_out[6]
+GP17  uo_out[7]
+GP18  (garbled)
+GP19  (garbled)
+GP20  (garbled)
+GP21  uio[4]
+GP22  uio[5]
+GP26  (garbled)
+GP27  (garbled)
+GP28  rst_n
+WIRING: 6 PROBLEM(S)
+  - uio[0] (expected on GP9) not found; GP9 toggles but decodes to nothing: bridged to another wire
+  - uio[1] (expected on GP18) not found; GP18 toggles but decodes to nothing: bridged to another wire
+  - uio[2] (expected on GP19) not found; GP19 toggles but decodes to nothing: bridged to another wire
+  - uio[3] (expected on GP20) not found; GP20 toggles but decodes to nothing: bridged to another wire
+  - uio[6] (expected on GP26) not found; GP26 toggles but decodes to nothing: bridged to another wire
+  - uio[7] (expected on GP27) not found; GP27 toggles but decodes to nothing: bridged to another wire
+Local directory stage is mounted at /remote

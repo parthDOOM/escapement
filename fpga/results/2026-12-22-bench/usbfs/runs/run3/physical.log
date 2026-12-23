@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/remote/usbfsline.py", line 39, in run
+NotImplementedError: only slices with step=1 (aka None) are supported
+Local directory <bench>\usbfs\stage is mounted at /remote

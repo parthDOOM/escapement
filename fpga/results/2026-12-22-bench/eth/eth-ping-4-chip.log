@@ -1,0 +1,92 @@
+start 2026-12-22T13:50:23.5663462+05:30 (pull-downs in)
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx running, link pulses every 16 ms; burst delay 0
+eth: answering ARP, ping and UDP echo for 169.254.0.42 as 02:00:00:00:00:01
+rx 1: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 2: 66 bytes, FCS BAD
+rx 3: LAPTOP-MAC -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 4: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 0.0.0.0
+rx 5: LAPTOP-MAC -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 57121 -> 1900
+rx 6: LAPTOP-MAC -> 33:33:00:01:00:03  type 0x86dd  IPv6 next header 17
+rx 7: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 0.0.0.0
+rx 8: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 9: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 10: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 11: LAPTOP-MAC -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 12: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 169.254.172.139
+rx 13: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 14: LAPTOP-MAC -> 33:33:00:01:00:03  type 0x86dd  IPv6 next header 17
+rx 15: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 16: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 17: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 18: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 19: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 20: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 169.254.172.139
+rx 21: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 22: LAPTOP-MAC -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 57121 -> 1900
+rx 23: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 24: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 25: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 26: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 27: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 28: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 29: LAPTOP-MAC -> 33:33:00:00:00:16  type 0x86dd  IPv6 next header 0
+rx 30: LAPTOP-MAC -> 01:00:5e:00:00:16  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.22 proto 2
+rx 31: LAPTOP-MAC -> 33:33:00:01:00:03  type 0x86dd  IPv6 next header 17
+rx 32: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 33: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 34: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 35: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 36: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 37: LAPTOP-MAC -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 38: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 39: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 40: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 41: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 42: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 43: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 44: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 45: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 46: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 57621 -> 57621
+rx 47: LAPTOP-MAC -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 54005 -> 1900
+rx 48: LAPTOP-MAC -> 01:00:5e:00:00:16  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.22 proto 2
+rx 49: LAPTOP-MAC -> 33:33:00:01:00:03  type 0x86dd  IPv6 next header 17
+rx 50: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 51: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 52: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 53: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 54: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 55: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 56: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 57: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 58: LAPTOP-MAC -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 59: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 60: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 61: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 62: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 63: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 64: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 65: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 66: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 67: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 68: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 69: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 70: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 71: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 51439 -> 7  -> UDP echo
+rx 72: LAPTOP-MAC -> 02:00:00:00:00:01  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 73: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 57621 -> 57621
+rx 74: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 75: LAPTOP-MAC -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 76: LAPTOP-MAC -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 57121 -> 1900
+rx 77: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 78: LAPTOP-MAC -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 57121 -> 1900
+rx 79: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 80: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 57621 -> 57621
+rx 81: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 82: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 57621 -> 57621
+rx 83: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 84: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 85: LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 86: LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 57621 -> 57621
+rx 87: LAPTOP-MAC -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 54005 -> 1900
+eth: received 87, bad FCS 1, ARP replies 2, echo replies 9, UDP echoes 19, sent 30; tripwires clear
+end 2026-12-22T13:52:59.1246763+05:30

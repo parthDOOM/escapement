@@ -1,0 +1,23 @@
+start 2026-12-22T13:50:55.2785352+05:30
+udp 1: 32 bytes back in 154 ms
+udp 2: 32 bytes back in 149 ms
+udp 3: 32 bytes back in 150 ms
+udp 4: 32 bytes back in 154 ms
+udp 5: 32 bytes back in 179 ms
+udp 6: 32 bytes back in 153 ms
+udp 7: 32 bytes back in 180 ms
+udp 8: no echo in 2.0 s
+udp 9: 32 bytes back in 154 ms
+udp 10: 32 bytes back in 179 ms
+udp 11: 32 bytes back in 179 ms
+udp 12: 32 bytes back in 152 ms
+udp 13: 32 bytes back in 161 ms
+udp 14: 32 bytes back in 150 ms
+udp 15: 32 bytes back in 179 ms
+udp 16: 32 bytes back in 149 ms
+udp 17: 32 bytes back in 179 ms
+udp 18: 32 bytes back in 152 ms
+udp 19: 32 bytes back in 162 ms
+udp 20: 32 bytes back in 153 ms
+udp: 19 of 20 datagrams echoed intact (run 837530b3)
+end 2026-12-22T13:51:10.4776152+05:30

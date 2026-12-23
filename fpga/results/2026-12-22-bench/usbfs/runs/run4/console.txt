@@ -1,0 +1,15 @@
+ATTACHED
+CAPTURE refined-configured-24 24000000 81920
+CAPTURE refined-control-ready-24 24000000 81920
+CONTROL READY 1 0x3020680 0x4b
+READY_FOR_REPORT
+STOPPED by the window before report 3
+PUSHLOG [[17, 524288, 0, 0, 0, 0], [23, 0, 0, 0, 0, 1], [32, 0, 0, 0, 0, 1], [39, 0, 0, 0, 0, 2], [50, 1441792, 0, 0, 0, 2], [57, 0, 0, 0, 0, 2]]
+CAPTURE refined-report-trigger-24 24000000 81920
+CAPTURE refined-report-active-24 24000000 81920
+CAPTURE refined-report-active-48 48000000 81920
+RESULT {"tape": [37, 5776685, 5776745, 5776865, 270030939, 1, 0, 1, 1, 15246697, 270032501, 4964365, 3, 1441792, 0, 50464384, 5776685, 0, 12828685, 0, 33980611, 4278454531, 14391040, 0, 9162661, 4278454531, 14391040, 0, 210, 0, 0, 0, 75, 0,
+Local directory <bench>\usbfs\stage is mounted at /remote
+
+
+USB FS line: FAIL: window exit [1]; the window lost focus and stopped the line; reports acknowledged 3 of 50; the window did not receive exactly the line and Enter; Windows did not list the OK HID keyboard  ('escapement fs hid 040930', 50 reports)

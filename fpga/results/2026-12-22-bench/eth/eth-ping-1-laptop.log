@@ -1,0 +1,17 @@
+start 2026-12-22T12:19:17.5192797+05:30
+
+Pinging 169.254.0.42 with 32 bytes of data:
+Reply from 169.254.172.139: Destination host unreachable.
+Reply from 169.254.172.139: Destination host unreachable.
+Reply from 169.254.172.139: Destination host unreachable.
+Reply from 169.254.172.139: Destination host unreachable.
+Reply from 169.254.172.139: Destination host unreachable.
+Reply from 169.254.172.139: Destination host unreachable.
+Reply from 169.254.172.139: Destination host unreachable.
+Reply from 169.254.172.139: Destination host unreachable.
+Reply from 169.254.172.139: Destination host unreachable.
+Reply from 169.254.172.139: Destination host unreachable.
+
+Ping statistics for 169.254.0.42:
+    Packets: Sent = 10, Received = 10, Lost = 0 (0% loss),
+end 2026-12-22T12:19:47.1867509+05:30

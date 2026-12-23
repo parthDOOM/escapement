@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<python>\lib\site-packages\serial\serialwin32.py", line 33, in __init__
+    super(Serial, self).__init__(*args, **kwargs)
+  File "<python>\lib\site-packages\serial\serialutil.py", line 244, in __init__
+    self.open()
+  File "<python>\lib\site-packages\serial\serialwin32.py", line 80, in open
+    self._reconfigure_port()
+  File "<python>\lib\site-packages\serial\serialwin32.py", line 222, in _reconfigure_port
+    raise SerialException(
+serial.serialutil.SerialException: Cannot configure port, something went wrong. Original message: PermissionError(13, 'A device attached to the system is not functioning.', None, 31)
+Copied the original 2 MiB flash image to the Pico W
+Restored Pico flash matches its pre-DOOM SHA-256
+PWM 25000000 Hz (RP 125000000 Hz), uo = 11111000 in and after reset, uio released
+FPGA stopped, ready for jumpers

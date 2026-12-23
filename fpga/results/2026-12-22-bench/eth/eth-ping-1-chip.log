@@ -1,0 +1,5 @@
+start 2026-12-22T12:19:03.9292872+05:30
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx running, link pulses every 16 ms; burst delay 0
+eth: answering ARP, ping and UDP echo for 169.254.0.42 as 02:00:00:00:00:01
+eth: received 0, bad FCS 0, ARP replies 0, echo replies 0, UDP echoes 0, sent 0; tripwires clear
+end 2026-12-22T12:21:40.1781810+05:30

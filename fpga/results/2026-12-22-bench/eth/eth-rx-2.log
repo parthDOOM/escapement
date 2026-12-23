@@ -1,0 +1,35 @@
+start 2026-12-22T12:48:50.0051492+05:30 laptop sent bc=351 mc=1678 uc=0
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_rx_bench running, link pulses every 16 ms; burst delay 0
+rx 1: 335 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x87f7
+rx 2: 61 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe3f
+rx 3: 121 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x27f2
+rx 4: 178 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 5: 53 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfefe
+rx 6: 111 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 7: 160 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 8: 121 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x27f2
+rx 9: 103 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x84e8
+rx 10: 86 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x27f2
+rx 11: 103 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xc4e7
+rx 12: 95 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 13: 111 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 14: 111 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 15: 103 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x04e7
+rx 16: 335 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x47f7
+rx 17: 103 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x44e6
+rx 18: 95 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 19: 121 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x27f2
+rx 20: 178 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 21: 81 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 22: 95 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 23: 178 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 24: 335 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x07f7
+rx 25: 121 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x27f2
+rx 26: 95 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 27: 79 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x84e5
+rx 28: 335 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xc7f6
+rx 29: 121 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x27f2
+rx 30: 95 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0xfe5f
+rx 31: 79 bytes + FCS, FCS BAD  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x44e5
+eth: 31 frame(s) received, 0 with a good FCS, tripwires clear
+end 2026-12-22T12:49:55.8938419+05:30 laptop sent delta 137

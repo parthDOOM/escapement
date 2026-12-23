@@ -1,0 +1,5 @@
+swdjudge: analyser COM12 at 25 MS/s, bench COM8, TARGETSEL 0x01002927; decoder: sigrok swd (swd=read:write:ack:data:parity)
+step  0 wake, TARGETSEL 0x01002927         chip: ACK 0 0x00000000 | decoder: (not judged: the decoder has no dormant state or TARGETSEL) | SWCLK high >= 640 ns, low >= 40 ns | FAIL
+swdjudge: FAIL  the analyser exited before the step: Capture started, press Ctrl+C to stop.
+Capture completed.
+

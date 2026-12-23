@@ -1,0 +1,30 @@
+bootloader 08:27:28
+Traceback (most recent call last):
+  File "<python>\lib\runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "<python>\lib\runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "<python>\Scripts\mpremote.exe\__main__.py", line 5, in <module>
+  File "<python>\lib\site-packages\mpremote\main.py", line 622, in main
+    handler_func(state, args)
+  File "<python>\lib\site-packages\mpremote\commands.py", line 500, in do_exec
+    _do_execbuffer(state, args.expr[0], args.follow)
+  File "<python>\lib\site-packages\mpremote\commands.py", line 487, in _do_execbuffer
+    state.transport.exec_raw_no_follow(buf)
+  File "<python>\lib\site-packages\mpremote\transport_serial.py", line 289, in exec_raw_no_follow
+    return self.raw_paste_write(command_bytes)
+  File "<python>\lib\site-packages\mpremote\transport_serial.py", line 265, in raw_paste_write
+    data = self.read_until(1, b"\x04")
+  File "<python>\lib\site-packages\mpremote\transport_serial.py", line 158, in read_until
+    if self.is_pty or self.serial.inWaiting() > 0:
+  File "<python>\lib\site-packages\serial\serialutil.py", line 594, in inWaiting
+    return self.in_waiting
+  File "<python>\lib\site-packages\serial\serialwin32.py", line 259, in in_waiting
+    raise SerialException("ClearCommError failed ({!r})".format(ctypes.WinError()))
+serial.serialutil.SerialException: ClearCommError failed (PermissionError(13, 'The device does not recognize the command.', None, 22))
+UF2 Bootloader v3.0
+Model: Raspberry Pi RP2
+Board-ID: RPI-RP2
+copied DOOM UF2 to F:\
+run 08:28:04
+rc=0 08:29:10

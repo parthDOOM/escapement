@@ -1,0 +1,19 @@
+09:11:56 reloadhost.py and deploy-mode0.bin verified on the Pico by SHA-256
+09:11:58 setup: [50000000, {"fault": false, "ctx_state": 0, "version": 11, "rx_full": 0, "host_err": false, "irq": false, "tx_empty": 15, "running": false, "irq_pending": 0}]
+09:12:10 loaded mode 0 deployment: 768 words read back; tape read back equal
+09:12:16 round 0 (SPI mode 0): I2C reply 0xfff, target [], IRQ 0; wire [[132, 1], [64, 1], [90, 1], [133, 1], [255, 1]]; 94 SCL and 26 SDA edges from START, the same as round 0 to within a sample
+09:12:16 round 0: SPI READs in mode 0: 3 of 3 equal the tape; a READ in mode 3 (for the record) gave [255, 255], the tape [165, 165]
+09:12:18 round 0: SPI context at its idle wait (PC 5, FIFO 0); reloaded to mode 3: 79 words in 660558 us over the host link; status {'fault': False, 'ctx_state': 25, 'version': 11, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}
+09:12:22 round 1 (SPI mode 3): I2C reply 0xfff, target [], IRQ 0; wire [[132, 1], [64, 1], [90, 1], [133, 1], [255, 1]]; 94 SCL and 26 SDA edges from START, DIFFERENT from round 0
+09:12:23 round 1: SPI READs in mode 3: 3 of 3 equal the tape; a READ in mode 0 (for the record) gave [165, 165], the tape [165, 165]
+09:12:24 round 1: SPI context at its idle wait (PC 5, FIFO 0); reloaded to mode 0: 79 words in 660277 us over the host link; status {'fault': False, 'ctx_state': 25, 'version': 11, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}
+09:12:29 round 2 (SPI mode 0): I2C reply 0xfff, target [], IRQ 0; wire [[132, 1], [64, 1], [90, 1], [133, 1], [255, 1]]; 94 SCL and 26 SDA edges from START, DIFFERENT from round 0
+09:12:30 round 2: SPI READs in mode 0: 3 of 3 equal the tape; a READ in mode 3 (for the record) gave [255, 255], the tape [165, 165]
+09:12:31 round 2: SPI context at its idle wait (PC 5, FIFO 0); reloaded to mode 3: 79 words in 660247 us over the host link; status {'fault': False, 'ctx_state': 25, 'version': 11, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}
+09:12:36 round 3 (SPI mode 3): I2C reply 0xfff, target [], IRQ 0; wire [[132, 1], [64, 1], [90, 1], [133, 1], [255, 1]]; 94 SCL and 26 SDA edges from START, DIFFERENT from round 0
+09:12:37 round 3: SPI READs in mode 3: 3 of 3 equal the tape; a READ in mode 0 (for the record) gave [165, 165], the tape [165, 165]
+09:12:38 round 3: SPI context at its idle wait (PC 5, FIFO 0); reloaded to mode 0: 79 words in 660296 us over the host link; status {'fault': False, 'ctx_state': 25, 'version': 11, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}
+09:12:43 round 4 (SPI mode 0): I2C reply 0xfff, target [], IRQ 0; wire [[132, 1], [64, 1], [90, 1], [133, 1], [255, 1]]; 94 SCL and 26 SDA edges from START, DIFFERENT from round 0
+09:12:44 round 4: SPI READs in mode 0: 3 of 3 equal the tape; a READ in mode 3 (for the record) gave [255, 255], the tape [165, 165]
+09:12:45 end: first fault 0x0, tripwires 0x0, status {'fault': False, 'ctx_state': 25, 'version': 11, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}, contexts (PC, state, FIFO) [[3, 1, 0], [46, 2, 0], [5, 1, 0], [0, 0, 0]]
+09:12:45 reload bench: FAIL: round 0: I2C outcome 4095, [], 0; round 1: I2C outcome 4095, [], 0; round 1: I2C edges differ from round 0; round 2: I2C outcome 4095, [], 0; round 2: I2C edges differ from round 0; round 3: I2C outcome 4095, [], 0; round 3: I2C edges differ from round 0; round 4: I2C outcome 4095, [], 0; round 4: I2C edges differ from round 0

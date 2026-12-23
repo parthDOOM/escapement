@@ -1,0 +1,6 @@
+start 2026-12-22T12:44:33.3450162+05:30
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_edges running, link pulses every 16 ms; burst delay 0
+eth: RXP high runs (ticks:count) 1:83 3:43, mean 42 ns
+eth: RXP low runs  (ticks:count) 3:82 5:44, mean 92 ns
+eth: 0 run(s) over 5 ticks; decodable, no missed edge; the highs read 50 ns short, within a tick at each edge, finer than this check resolves: if listen() finds bad FCSs, the bias is below the pin's switching point: raise it
+end 2026-12-22T12:44:40.6873614+05:30

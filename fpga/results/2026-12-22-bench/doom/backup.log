@@ -1,0 +1,9 @@
+read 0 KiB
+read 256 KiB
+read 512 KiB
+read 768 KiB
+read 1024 KiB
+read 1280 KiB
+read 1536 KiB
+read 1792 KiB
+flash SHA-256 a88756900810ee4beb5940a54a9d6db9a91125d9a2231f215f62b3a45382d82b (laptop copy = Pico's); doom/pico-flash-before.bin; doom/pico-restore.uf2

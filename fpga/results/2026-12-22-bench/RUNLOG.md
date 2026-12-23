@@ -1,13 +1,16 @@
-# Every bench, version 3.4.1, 22 December 2026
+# The benches on version 3.4.1, 22 December 2026
 
-One bench session ran every hardware bench of the Tang Primer 25K Dock and the Pico W, one
-after another, on the version 3.4.1 release bitstream: wiring, bring-up, all 91 library
-programs, the refusal controls, learning, the puzzle chip, `load_checked` over the real host
-link, held-out round 1, OLED Pong, the DOOM console, probing, measured I²C, the controller
-compiled from the I²C contract, the connector replay, SWD, live reload of one package while
-another runs, SPI targets on the wire, USB at low and full speed, and Ethernet. Every item
-passed. Several passed only after a fault in the bench's own circuit or harness was found and
-fixed; each is described where it happened, and every attempt's files are kept.
+One bench session ran the hardware benches of the Tang Primer 25K Dock and the Pico W, one after
+another, on the version 3.4.1 release bitstream. The logic-analyser bridge (SUMP, for PulseView)
+was not among them: it last ran on version 3.2, on [28
+November](../../tangprimer25k/results/2026-11-28-sump/README.md). The session covered wiring,
+bring-up, all 91 library programs, the refusal controls, learning, the puzzle chip,
+`load_checked` over the real host link, held-out round 1, OLED Pong, the DOOM console, probing,
+measured I²C, the controller compiled from the I²C contract, the connector replay, SWD, live
+reload of one package while another runs, SPI targets on the wire, USB at low and full speed,
+and Ethernet. Every item passed. Several passed only after a fault in the bench's own circuit or
+harness was found and fixed; each is described where it happened, and every attempt's files are
+kept.
 
 The repository was at `c40f133` (branch `i2c-contract`). Times are IST. Every file named
 below is in this folder; `SHA256SUMS` lists them all. Local directory names in the logs are
@@ -16,7 +19,8 @@ replaced by placeholders (`<bench>`, `<repo>`, `<local>`, `<python>`, `<home>`,
 bad checksum by `xx:xx:xx:xx:xx:xx`, line endings are LF, and the few notes typed into the
 logs by hand during the run (lines starting `---`) no longer name who made a wiring change;
 nothing else in the files changed. Raw captures, binary traces and flash images are not in
-the repository; `NOT-INCLUDED.sha256` gives the SHA-256 of each. Three files describe the
+the repository; `NOT-INCLUDED.sha256` gives the SHA-256 of each, and of two consoles with their
+original CRLF line endings (the checksum lists in `reload/` name those). Three files describe the
 bitstream rather than the run: `chip-pnr.log` and `clkskew.txt` are the release build's own
 place-and-route log and clock-skew check, and `hierarchy.json` is
 `fpga/tangprimer25k/hierarchy.sh` run on 22 December at `c40f133`, whose RTL inputs equal the

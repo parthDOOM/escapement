@@ -1,0 +1,33 @@
+start 2026-12-22T13:31:27.0325043+05:30 (analyser leads unplugged; A-B 11 ohm)
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_rx_bench running, link pulses every 16 ms; burst delay 0
+rx 1: 342 bytes + FCS, FCS good  LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 2: 62 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:16  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.22 proto 2
+rx 3: 122 bytes + FCS, FCS good  LAPTOP-MAC -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 4: 90 bytes + FCS, FCS good  LAPTOP-MAC -> 33:33:00:00:00:16  type 0x86dd  IPv6 next header 0
+rx 5: 179 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 54110 -> 1900
+rx 6: 60 bytes + FCS, FCS good  LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 0.0.0.0
+rx 7: 112 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 8: 112 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 9: 161 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 10: 60 bytes + FCS, FCS good  LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 169.254.172.139
+rx 11: 87 bytes + FCS, FCS good  LAPTOP-MAC -> 33:33:00:01:00:03  type 0x86dd  IPv6 next header 17
+rx 12: 179 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 54110 -> 1900
+rx 13: 112 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 14: 112 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 15: 161 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 16: 60 bytes + FCS, FCS good  LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 169.254.172.139
+rx 17: 110 bytes + FCS, FCS good  LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 18: 161 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 19: 96 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 20: 179 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 54110 -> 1900
+rx 21: 82 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 22: 82 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 23: 179 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 54110 -> 1900
+rx 24: 82 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 25: 342 bytes + FCS, FCS good  LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 26: 122 bytes + FCS, FCS good  LAPTOP-MAC -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 27: 86 bytes + FCS, FCS good  LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 57621 -> 57621
+rx 28: 342 bytes + FCS, FCS good  LAPTOP-MAC -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 29: 96 bytes + FCS, FCS good  LAPTOP-MAC -> 01:00:5e:00:00:fb  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+eth: 29 frame(s) received, 29 with a good FCS, tripwires clear
+end 2026-12-22T13:32:12.6767061+05:30 laptop sent delta 134

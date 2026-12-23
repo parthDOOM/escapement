@@ -22,6 +22,14 @@ test/results.xml
 test/gate_level_netlist.v
 cosim_failures/
 *.fst.hier
+# recorded bench runs are evidence and stay in the repository, logs included
+# (scripts/check_records.py fails when a file a record lists is missing)
+!fpga/results/**/*.log
+!fpga/results/**/*.vcd
+!fpga/results/**/runs/
+!fpga/tangprimer25k/results/**/*.log
+!fpga/tangprimer25k/results/**/*.vcd
+!fpga/tangprimer25k/results/**/runs/
 # SymbiYosys work directories and logs
 formal/esc_*/
 formal/*.out

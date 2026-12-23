@@ -1,0 +1,33 @@
+start 2026-12-22T12:56:55.5084157+05:30 bc=97 uc=0 err=0
+Traceback (most recent call last):
+  File "<stdin>", line 12, in <module>
+  File "ethbench.py", line 156, in setup
+  File "ethbench.py", line 132, in calibrate
+MemoryError: memory allocation failed, allocating 8000 bytes
+laptop: broadcast +0, unicast +0, errors +0, discarded +0
+end 2026-12-22T12:56:59.5840809+05:30
+start 2026-12-22T12:57:26.2465292+05:30 (attempt 2: imported after bench.ps1's import sequence; attempt 1 via mpremote run: MemoryError in setup)
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx running, link pulses every 16 ms; burst delay 0
+trx: link pulses only for 8000 ms
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "trx_broadcast.py", line 15, in <module>
+AttributeError: 'DemoBoardIO' object has no attribute 'ticks_ms'
+laptop: broadcast +0, unicast +0, errors +0, discarded +0
+end 2026-12-22T12:57:33.9307335+05:30
+start 2026-12-22T12:57:49.5293854+05:30 (attempt 3: ticks_us)
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx running, link pulses every 16 ms; burst delay 0
+trx: link pulses only for 8000 ms
+trx frame 1: status 0x02000020 (SEND, OK)
+trx frame 2: status 0x02000020 (SEND, OK)
+trx frame 3: status 0x02000020 (SEND, OK)
+trx frame 4: status 0x02000020 (SEND, OK)
+trx frame 5: status 0x02000020 (SEND, OK)
+trx frame 6: status 0x02000020 (SEND, OK)
+trx frame 7: status 0x02000020 (SEND, OK)
+trx frame 8: status 0x02000020 (SEND, OK)
+trx frame 9: status 0x02000020 (SEND, OK)
+trx frame 10: status 0x02000020 (SEND, OK)
+trx: 10 of 10 reported sent; 8 received frames released; tripwires 0x000
+laptop: broadcast +0, unicast +0, errors +0, discarded +0
+end 2026-12-22T12:58:15.7392926+05:30

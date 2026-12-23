@@ -1,0 +1,8 @@
+start 2026-12-22T10:22:17.7428466+05:30
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usb: typed 151 characters in 302 key reports, no fault: 'escapement usb_hid 935187 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through usb_hid on the fpga bench, 22 dec 2026\n'; detached
+windows: keyboard enumerated after 8.2 s: USB Input Device (USB\VID_1209&PID_0001\5&274D72C6&0&6), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 935187 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through usb_hid on the fpga bench, 22 dec 2026', the line the chip was given
+end 2026-12-22T10:22:37.7296795+05:30

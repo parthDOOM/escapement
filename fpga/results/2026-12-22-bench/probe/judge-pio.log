@@ -1,0 +1,4 @@
+judge: low at 0x0c: 90 trials, threshold 29 ticks (1160 ns), sharp
+judge: low at 0x0c: 90 trials, threshold 14 ticks (560 ns), sharp
+judge: ground truth: thresholds 29 and 14 ticks, 15 apart, set 15 apart
+judge: PASS

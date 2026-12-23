@@ -1,0 +1,11 @@
+1d004ab3d8f48038d9c83f039437f7dde7359bb446638f64425882e21ce0e21f  <repo>/fpga/tangprimer25k/build/chip/chip.fs
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <repo>/fpga/tangprimer25k/build/chip/chip.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [======================                            ] 43.00%
+Load SRAM: [============================================      ] 86.00%
+Load SRAM: [==================================================] 100.00%
+Done
+DONE

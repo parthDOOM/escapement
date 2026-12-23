@@ -1,0 +1,20 @@
+PASS: the 20 December model cases, 96 of 96, on the new image (limit 2)
+PASS: 'escapement fs hid 123456\n': 50 reports typed exactly, 32 line cases so far
+PASS: 'the quick brown fox jumps over the lazy dog 0123456789.\n': 112 reports typed exactly, 64 line cases so far
+ctx 0: CHECKED, min_lead >= 1 (540 event sites, 31897 states)
+  SEND pc 40: deadline = ge + [-inf, inf], lead >= -inf: MAY DROP on a quiet line; may be dropped if the line was busy unwaited
+  SEND pc 146: deadline = ge + [-inf, inf], lead >= -inf: MAY DROP on a quiet line; may be dropped if the line was busy unwaited
+  SEND pc 225: deadline = ge + [-inf, inf], lead >= -inf: MAY DROP on a quiet line; may be dropped if the line was busy unwaited
+  SEND pc 281: deadline = ge + [-inf, inf], lead >= -inf: MAY DROP on a quiet line; may be dropped if the line was busy unwaited
+  SEND pc 350: deadline = ge + [-inf, inf], lead >= -inf: MAY DROP on a quiet line; may be dropped if the line was busy unwaited
+  GETL pc 15: waits within 4 ticks of the arm or its last timeout
+  GETL pc 36: waits within 283 ticks of the arm or its last timeout
+  GETL pc 139: waits within 266 ticks of the arm or its last timeout
+  GETL pc 157: waits within 4 ticks of the arm or its last timeout
+  GETL pc 201: waits within 34 ticks of the arm or its last timeout
+  GETL pc 218: waits within 34 ticks of the arm or its last timeout
+  GETL pc 255: waits within 64 ticks of the arm or its last timeout
+  GETL pc 273: waits within 36 ticks of the arm or its last timeout
+  GETL pc 343: waits within inf ticks of the arm or its last timeout
+  GETL pc 361: waits within 4 ticks of the arm or its last timeout
+wrote hid-line.asm, hid-line.json and the stage images

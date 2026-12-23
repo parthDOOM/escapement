@@ -1,0 +1,7 @@
+10:53:19.145 start
+10:53:20.253 keyboard listed HID\VID_1209&PID_0001\6&24250892&0&0000
+10:53:20.436 showing
+10:53:20.560 armed: box focused, report-go written
+10:53:20.613 form lost focus
+10:53:45.483 cutoff
+10:53:45.499 closed

@@ -1,0 +1,68 @@
+start 07:40:39
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+  File "/remote/learnbench.py", line 218, in capture
+  File "/remote/learnbench.py", line 133, in capture
+  File "/remote/protocol.py", line 295, in run
+  File "/remote/protocol.py", line 100, in <lambda>
+  File "/remote/protocol.py", line 100, in <listcomp>
+MemoryError: memory allocation failed, allocating 1024 bytes
+Local directory stage is mounted at /remote
+capture rc=1
+sha256sum :/esc_learn1222/learnbench.py
+	9702af13dbe474a6324bbad85aa107e76595000894f3cf4e4e1940f8c911cddb
+sha256sum :/esc_learn1222/learn/source.json
+	d2716086d5f19b7598440c0fd45b755235f23b6df3bc58557f4bab5050598742
+sha256sum :/esc_learn1222/bundles/logic_analyzer.json
+	cd55d80d0463f3b419928da54050902f5ca382a6fd82e50065514041bd727f8b
+--- capture (no mount, 07:42:05)
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+ImportError: no module named 'bringup'
+capture rc=1
+--- capture (no mount, '/' on sys.path, 07:42:09)
+/esc_learn1222/learnbench.py //bringup.py
+learn: the chip recorded 4 frames on uio[2]: 201 records -> learn/capture.json
+capture rc=0
+sha256sum :/esc_learn1222/learn/capture.json
+	02cd892da238f577b5cf80bc6795a839d65c2c0edfa53643913ecad06e56e4e4
+--- learn on the laptop (07:42:22)
+pulse width, 25 bits per frame, idle low
+zero: mark 290.0 us space 970.0 us; one: mark 920.0 us space 340.0 us
+gap 9817.0 us
+frame 0x02a8888
+frame 0x02a2888
+frame 0x022a888
+frame 0x028a888
+the chip's capture decodes to 4 frame(s); the recording's 4 words all among them
+tx: learned_on_chip.asm, 23 words, pin uio[3], escert ctx 0 CHECKED (lead >= 9)
+rx: learned_on_chip_rx.asm, 67 words, pin uio[2], escert ctx 0 CHECKED
+learn rc=0
+sha256sum :/esc_learn1222/learn/learned_tx.json
+	8b0759bd68271462de0917e87687bfdd7b2903138ed666fa8068088493cab3b5
+sha256sum :/esc_learn1222/learn/learned_rx.json
+	675769ea623e4bf8b336189a446a3c521c1606b5394d43d2d21fc63273b5fb3f
+--- receive() (07:42:30)
+learn: played 0x2a8888, the chip's receiver PUSHed 0x2a8888
+learn: played 0x2a2888, the chip's receiver PUSHed 0x2a2888
+learn: played 0x22a888, the chip's receiver PUSHed 0x22a888
+learn: played 0x28a888, the chip's receiver PUSHed 0x28a888
+learn: played 0x2a8888, the chip's receiver PUSHed 0x2a8888
+learn: played 0x2a2888, the chip's receiver PUSHed 0x2a2888
+learn: played 0x22a888, the chip's receiver PUSHed 0x22a888
+learn: played 0x28a888, the chip's receiver PUSHed 0x28a888
+learn: PASS: the learned receiver read every frame as the recording's word
+receive() rc=0
+--- transmit(0x0a8888) (07:42:37)
+learn: the chip sent 0xa8888 2 times on uio[3]: 43 marks timed -> learn/sent.json
+transmit(0x0a8888) rc=0
+sha256sum :/esc_learn1222/learn/sent.json
+	f6ac29eafb978afd34d73873cc448122d047803f7293b88267c7ec70003088bd
+--- judge (07:42:49)
+judge: the learned model reads 0xa8888: the word sent, 0xa8888
+judge: rc-switch is not built here (test/cosim/outside_decoders.sh): the learned model alone judges
+judge rc=0
+--- judge in escapement-rerun container, rc-switch from /opt/outside-decoders (07:42:55)
+judge: the learned model reads 0xa8888: the word sent, 0xa8888
+judge: rc-switch (outside decoder) reads: 0x111150 (24 bits): the word sent, bits in rc-switch's order
+judge rc=0

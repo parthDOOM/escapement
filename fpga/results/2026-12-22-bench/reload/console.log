@@ -1,0 +1,15 @@
+09:11:23 reloadhost.py, oled_pong_host.py (sw/rp2350) and deploy-mode0.json verified on the Pico by SHA-256
+09:11:25 setup: [50000000, {"fault": false, "ctx_state": 0, "version": 11, "rx_full": 0, "host_err": false, "irq": false, "tx_empty": 15, "running": false, "irq_pending": 0}]
+Traceback (most recent call last):
+  File "<bench>\reload\reload_bench.py", line 231, in <module>
+    sys.exit(run(a))
+  File "<bench>\reload\reload_bench.py", line 147, in run
+    n, ok = bench.result(f"print(json.dumps(r.load('deploy-mode0.json', {TAPE})))")
+  File "<repo>\fpga\tangprimer25k\heldoutjudge.py", line 568, in result
+    return json.loads(self.run(code).strip().splitlines()[-1])
+  File "<repo>\fpga\tangprimer25k\heldoutjudge.py", line 563, in run
+    raise RuntimeError(f"mpremote: {(r.stderr + r.stdout).strip()[-600:]}")
+RuntimeError: mpremote: Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "reloadhost.py", line 49, in load
+MemoryError: memory allocation failed, allocating 14938 bytes

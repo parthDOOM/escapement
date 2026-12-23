@@ -1,0 +1,11 @@
+ATTACHED
+CAPTURE refined-configured-24 24000000 81920
+CAPTURE refined-control-ready-24 24000000 81920
+CONTROL READY 1 0x3020680 0x4b
+READY_FOR_REPORT
+PUSHLOG [[5, 0, 0, 0, 0], [11, 0, 0, 0, 0], [17, 0, 0, 0, 1], [23, 0, 0, 0, 1], [30, 0, 0, 0, 2], [36, 0, 0, 0, 3], [43, 0, 0, 0, 3], [49, 0, 0, 0, 3], [55, 0, 0, 0, 4], [61, 0, 0, 0, 5], [67, 0, 0, 0, 5], [74, 0, 0, 0, 5], [80, 0, 0, 0, 6], [86, 0, 0, 0, 7], [92, 0, 0, 0, 7], [98, 0, 0, 0, 7]]
+CAPTURE refined-report-trigger-24 24000000 81920
+CAPTURE refined-report-active-24 24000000 81920
+CAPTURE refined-report-active-48 48000000 81920
+RESULT {"tape": [36, 10495021, 10495081, 10495201, 270030867, 1, 0, 1, 1, 1090665, 270032445, 12828685, 8, 0, 0, 50464384, 10495021, 0, 4964365, 0, 33980611, 4278454531, 14391040, 0, 3589285, 4278454531, 14391040, 0, 210, 0, 0, 0, 75, 0, 0, 0], "limit": 50, "tripwires": 0, "status": {"fault": false, "ctx_state": 1, "version": 11, "rx_full": 0, "host_err": false, "irq": false, "tx_empty": 15, "running": true, "irq_pending": 0}, "transaction": 2417504077}
+Local directory <bench>\usbfs\stage is mounted at /remote

@@ -1,0 +1,68 @@
+start 07:26:55
+Verified 48 Pico files by SHA-256
+[0] board and project ...
+[0] PASS  RP2040, SDK bare-pico, shuttle fpga
+[1] clock and reset ...
+[1] PASS  PWM 25000000 Hz (RP 125000000 Hz), uo = 11111000 in and after reset, uio released
+[2] host link ...
+[2] PASS  STATUS 0b 00 0f 00 x 201; one pin write 36054 ns; SCK half period about 68146 ns (fast) and 325026 ns (slow)
+[5] firmware digests ...
+[5] PASS  38 of 48 firmware match the model and their certificates; 9 more within their certificates, recorded for replay_check.py (/esc_bench1222_1797904616_0/proof.json); 1 with no prediction, without a fault and within their certificates
+bring-up PASSED
+Verified 1 Pico files by SHA-256
+Verified 50 Pico files by SHA-256
+[0] board and project ...
+[0] PASS  RP2040, SDK bare-pico, shuttle fpga
+[1] clock and reset ...
+[1] PASS  PWM 25000000 Hz (RP 125000000 Hz), uo = 11111000 in and after reset, uio released
+[2] host link ...
+[2] PASS  STATUS 0b 00 0f 00 x 201; one pin write 36064 ns; SCK half period about 68158 ns (fast) and 324491 ns (slow)
+[5] firmware digests ...
+[5] PASS  36 of 48 firmware match the model and their certificates; 12 more within their certificates, recorded for replay_check.py (/esc_bench1222_1797904616_1/proof.json)
+bring-up PASSED
+Verified 1 Pico files by SHA-256
+Pico listing and available flash blocks unchanged
+firmware exit=0 07:38:10
+late: chip at 25.000 MHz
+late: refuse_owner.json
+late:   escert, before the run: context 0 REFUTED, OWNER at pc 3 (drives pins 0x02 not owned by ctx 0)
+late:   the chip: ADMIT OWNER, context 0, pc 3, tick 15, the context FAULTED
+late:   the model: ADMIT OWNER, context 0, pc 3, tick 15
+late:   digest 0xc7b0c24e = model
+late:   uio pins 0x03 with pull-downs during the run: none driven
+late:   proof tripwires 0x000: never late, no unowned pin driven, no faulted context driving
+late: PASS  refuse_owner.json
+late: uart_tx_late.json
+late:   escert, before the run: context 0 REFUTED, PAST at pc 8 (lead in [-14, -14])
+late:   the chip: ADMIT PAST, context 0, pc 8, tick 35, the context FAULTED
+late:   the model: ADMIT PAST, context 0, pc 8, tick 35
+late:   digest 0x56b72a7a = model
+late:   uio pins 0x01 with pull-downs during the run: none driven
+late:   proof tripwires 0x000: never late, no unowned pin driven, no faulted context driving
+late: PASS  uart_tx_late.json
+late: PASS: every program was refused where escert and the model said, and no late or unowned edge reached a pin
+Local directory <bench>\stage is mounted at /remote
+refusal exit=0 07:38:51
+lin_resp.asm PASS digest 0xbf39a798 = model at tick 1060560
+dali.asm PASS digest 0xd6d3e8ee = model at tick 1058416
+cec.asm PASS digest 0xa47af3e1 = model at tick 1060260
+mbus_slave.asm PASS digest 0x5b5d0dca = model at tick 1059616
+modbus_full.asm PASS digest 0x9648f518 = model at tick 1058512
+eth_tx.asm PASS digest 0x9521b2bf = model at tick 1054772
+dmx512_tx.asm PASS digest 0xe769ed00 = model at tick 1055876
+dshot_tx.asm PASS digest 0x557e6576 = model at tick 1074513
+modbus_rtu.asm PASS digest 0x299a7399 = model at tick 1059164
+sbus_rx.asm PASS digest 0xd9f4a235 = model at tick 1055944
+ps2_host.asm PASS digest 0xb94ac0b3 = model at tick 1065232
+ws2812_gen.asm PASS digest 0x5923d9b0 = model at tick 1071499
+servo.asm PASS digest 0x37f775a8 = model at tick 1055460
+pwm_audio.asm PASS digest 0x1116c921 = model at tick 1058261
+seven_seg.asm PASS digest 0xb134fbf7 = model at tick 1057760
+spdif_tx.asm PASS digest 0x35753f6b = model at tick 1059068
+onewire_dev.asm PASS digest 0x5359264a = model at tick 1058448
+ws2801_tx.asm PASS digest 0x8ba0af57 = model at tick 1069477
+udp_tx.asm PASS digest 0x44f45a85 = model at tick 1054776
+sent_tx.asm PASS digest 0x6b0972bd = model at tick 1061221
+vga_pong.asm PASS digest 0x07c2007f = model at tick 1057097
+{('library', 'steady'): 66, ('library', 'replay'): 21, ('fixture', 'steady'): 3, ('library', 'halt'): 4, ('fixture', 'halt'): 1, ('fixture', 'none'): 1}
+judge exit=0 07:40:14

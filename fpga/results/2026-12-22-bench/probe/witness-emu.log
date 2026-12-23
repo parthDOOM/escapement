@@ -1,0 +1,9 @@
+witness: rule 10 v 21: chip ACK; wire {'byte': 122, 'ack': True, 'highs': [240.0, 220.0, 220.0, 220.0, 220.0, 240.0, 220.0, 240.0], 'lag_ns': 1140.0}
+witness: rule 10 v 20: chip ACK; wire {'byte': 122, 'ack': True, 'highs': [220.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0], 'lag_ns': 1100.0}
+witness: rule 10: high on the wire 220 ns at the threshold, 200 ns one below; acknowledgement 1140.0 ns after the eighth fall
+witness: rule 10: one tick (20 ns) is under two samples at 50 MS/s: the difference is not judged
+witness: rule 20 v 31: chip ACK; wire {'byte': 122, 'ack': True, 'highs': [440.0, 420.0, 420.0, 420.0, 420.0, 420.0, 420.0, 440.0], 'lag_ns': 980.0}
+witness: rule 20 v 30: chip ACK; wire {'byte': 122, 'ack': True, 'highs': [400.0, 400.0, 420.0, 420.0, 420.0, 440.0, 420.0, 440.0], 'lag_ns': 920.0}
+witness: rule 20: high on the wire 420 ns at the threshold, 420 ns one below; acknowledgement 980.0 ns after the eighth fall
+witness: rule 20: one tick (20 ns) is under two samples at 50 MS/s: the difference is not judged
+witness: PASS

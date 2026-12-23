@@ -11,6 +11,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Every relative link leads to a file in the repository, and every file a bench record lists is
+  # here with its hash (scripts/check_records.py). It runs on every push, documentation included.
+  records:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Links and bench records
+        run: python3 scripts/check_records.py
+
   docs:
     runs-on: ubuntu-24.04
     steps:

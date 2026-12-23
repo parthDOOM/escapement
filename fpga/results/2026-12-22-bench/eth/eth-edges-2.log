@@ -1,0 +1,6 @@
+start 2026-12-22T12:32:41.5823592+05:30
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_edges running, link pulses every 16 ms; burst delay 0
+eth: RXP high runs (ticks:count) -, mean 0 ns
+eth: RXP low runs  (ticks:count) -, mean 0 ns
+eth: 0 run(s) over 5 ticks; no frame seen: RXP never changed (nothing reaches the pin, or the swing never crosses its switching point)
+end 2026-12-22T12:33:48.1234376+05:30

@@ -1,0 +1,136 @@
+11:33:44.601 start
+11:33:45.327 keyboard listed HID\VID_1209&PID_0001\6&24250892&0&0000
+11:33:45.551 showing
+11:33:45.691 armed: box focused, report-go written; foreground powershell 30956
+11:33:45.780 text e
+11:33:45.781 text es
+11:33:45.827 text esc
+11:33:45.849 text esca
+11:33:45.890 text escap
+11:33:45.923 text escape
+11:33:45.958 text escapem
+11:33:45.990 text escapeme
+11:33:46.026 text escapemen
+11:33:46.067 text escapement
+11:33:46.103 text escapement 
+11:33:46.152 text escapement f
+11:33:46.195 text escapement fs
+11:33:46.243 text escapement fs 
+11:33:46.263 text escapement fs h
+11:33:46.295 text escapement fs hi
+11:33:46.326 text escapement fs hid
+11:33:46.372 text escapement fs hid 
+11:33:46.388 text escapement fs hid 8
+11:33:46.433 text escapement fs hid 85
+11:33:46.468 text escapement fs hid 850
+11:33:46.501 text escapement fs hid 8500
+11:33:46.521 text escapement fs hid 85006
+11:33:46.551 text escapement fs hid 850064
+11:33:46.583 text escapement fs hid 850064 
+11:33:46.627 text escapement fs hid 850064 t
+11:33:46.648 text escapement fs hid 850064 th
+11:33:46.685 text escapement fs hid 850064 the
+11:33:46.727 text escapement fs hid 850064 the 
+11:33:46.759 text escapement fs hid 850064 the q
+11:33:46.793 text escapement fs hid 850064 the qu
+11:33:46.828 text escapement fs hid 850064 the qui
+11:33:46.856 text escapement fs hid 850064 the quic
+11:33:46.888 text escapement fs hid 850064 the quick
+11:33:46.941 text escapement fs hid 850064 the quick 
+11:33:46.967 text escapement fs hid 850064 the quick b
+11:33:46.999 text escapement fs hid 850064 the quick br
+11:33:47.041 text escapement fs hid 850064 the quick bro
+11:33:47.066 text escapement fs hid 850064 the quick brow
+11:33:47.098 text escapement fs hid 850064 the quick brown
+11:33:47.129 text escapement fs hid 850064 the quick brown 
+11:33:47.161 text escapement fs hid 850064 the quick brown f
+11:33:47.202 text escapement fs hid 850064 the quick brown fo
+11:33:47.242 text escapement fs hid 850064 the quick brown fox
+11:33:47.282 text escapement fs hid 850064 the quick brown fox 
+11:33:47.313 text escapement fs hid 850064 the quick brown fox j
+11:33:47.363 text escapement fs hid 850064 the quick brown fox ju
+11:33:47.378 text escapement fs hid 850064 the quick brown fox jum
+11:33:47.410 text escapement fs hid 850064 the quick brown fox jump
+11:33:47.445 text escapement fs hid 850064 the quick brown fox jumps
+11:33:47.474 text escapement fs hid 850064 the quick brown fox jumps 
+11:33:47.508 text escapement fs hid 850064 the quick brown fox jumps o
+11:33:47.542 text escapement fs hid 850064 the quick brown fox jumps ov
+11:33:47.587 text escapement fs hid 850064 the quick brown fox jumps ove
+11:33:47.619 text escapement fs hid 850064 the quick brown fox jumps over
+11:33:47.652 text escapement fs hid 850064 the quick brown fox jumps over 
+11:33:47.670 text escapement fs hid 850064 the quick brown fox jumps over t
+11:33:47.701 text escapement fs hid 850064 the quick brown fox jumps over th
+11:33:47.742 text escapement fs hid 850064 the quick brown fox jumps over the
+11:33:47.786 text escapement fs hid 850064 the quick brown fox jumps over the 
+11:33:47.842 text escapement fs hid 850064 the quick brown fox jumps over the l
+11:33:47.862 text escapement fs hid 850064 the quick brown fox jumps over the la
+11:33:47.893 text escapement fs hid 850064 the quick brown fox jumps over the laz
+11:33:47.939 text escapement fs hid 850064 the quick brown fox jumps over the lazy
+11:33:47.961 text escapement fs hid 850064 the quick brown fox jumps over the lazy 
+11:33:47.992 text escapement fs hid 850064 the quick brown fox jumps over the lazy d
+11:33:48.024 text escapement fs hid 850064 the quick brown fox jumps over the lazy do
+11:33:48.067 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog
+11:33:48.103 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 
+11:33:48.143 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0
+11:33:48.167 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 01
+11:33:48.211 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 012
+11:33:48.243 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123
+11:33:48.267 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 01234
+11:33:48.312 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 012345
+11:33:48.355 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456
+11:33:48.411 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 01234567
+11:33:48.427 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 012345678
+11:33:48.459 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789
+11:33:48.500 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789.
+11:33:48.555 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. 
+11:33:48.587 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. e
+11:33:48.619 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. es
+11:33:48.643 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. esc
+11:33:48.674 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. esca
+11:33:48.701 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escap
+11:33:48.744 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escape
+11:33:48.764 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapem
+11:33:48.798 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapeme
+11:33:48.849 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapemen
+11:33:48.886 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement
+11:33:48.909 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement 
+11:33:48.945 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement t
+11:33:48.975 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement ty
+11:33:49.007 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement typ
+11:33:49.049 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement type
+11:33:49.082 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types
+11:33:49.121 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types 
+11:33:49.153 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types t
+11:33:49.186 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types th
+11:33:49.226 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types thi
+11:33:49.258 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this
+11:33:49.290 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this 
+11:33:49.321 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this t
+11:33:49.372 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this th
+11:33:49.396 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this thr
+11:33:49.444 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this thro
+11:33:49.475 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this throu
+11:33:49.508 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this throug
+11:33:49.526 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through
+11:33:49.557 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through 
+11:33:49.588 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through t
+11:33:49.632 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through th
+11:33:49.666 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the
+11:33:49.693 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the 
+11:33:49.725 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the f
+11:33:49.756 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the fu
+11:33:49.803 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the ful
+11:33:49.850 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the full
+11:33:49.868 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the full-
+11:33:49.900 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the full-s
+11:33:49.947 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the full-sp
+11:33:49.966 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the full-spe
+11:33:49.998 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the full-spee
+11:33:50.029 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the full-speed
+11:33:50.061 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the full-speed 
+11:33:50.095 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the full-speed k
+11:33:50.139 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the full-speed ke
+11:33:50.158 text escapement fs hid 850064 the quick brown fox jumps over the lazy dog 0123456789. escapement types this through the full-speed key
+11:34:10.542 cutoff
+11:34:10.563 form lost focus: report-stop written; foreground now Code 3532
+11:34:10.567 closed

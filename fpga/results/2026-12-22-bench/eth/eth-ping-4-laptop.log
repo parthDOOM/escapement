@@ -1,0 +1,20 @@
+start 2026-12-22T13:50:36.8799974+05:30
+
+Pinging 169.254.0.42 with 32 bytes of data:
+Reply from 169.254.0.42: bytes=32 time=310ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=162ms TTL=64
+Request timed out.
+Reply from 169.254.0.42: bytes=32 time=150ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=150ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=161ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=150ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=150ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=162ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=150ms TTL=64
+
+Ping statistics for 169.254.0.42:
+    Packets: Sent = 10, Received = 9, Lost = 1 (10% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 150ms, Maximum = 310ms, Average = 171ms
+laptop unicast received +10, errors +0
+end 2026-12-22T13:50:49.8936733+05:30

@@ -1,0 +1,3 @@
+puzzle_chip.json           FLOAT 0, 148 words, 201 tape words, escert [[0, 'CHECKED', 1], [1, 'CHECKED', 1]]
+puzzle_chip_float1.json    FLOAT 1, 148 words, 201 tape words, escert [[0, 'CHECKED', 1], [1, 'CHECKED', 1]]
+seqs.jsonl: 113 sequences, 18960 clock periods; 42 differ with net_589 = 1; rated clock {'period': 142, 'high': 10, 'low': 37} ticks
