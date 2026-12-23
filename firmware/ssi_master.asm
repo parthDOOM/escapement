@@ -50,6 +50,7 @@
 .entry CTX, clock
 .own   PIN_CLK, CTX
 .entry CTX_HOST, serve
+.tape  TAPE, 0                           ; no frame yet (the ready bit 0)
 
 clock:
     MOVI  r0, 0

@@ -50,7 +50,7 @@
 .tape CT + 1, 0, 8, 55, 41, 58, 17, 59
 .tape AT + 1, 0, 0x1AA, 0, 0x40000000, 0, 0, 1
 .tape FC + 1, 1, 2, 3, 3, 4, 5, 3
-.assert H >= 18, "the bit loop needs a half period of 18 ticks: escert finds a possible late edge at 17"
+.assert H >= 18, "the bit loop runs at half periods of 18 ticks and up (escert certifies 17 too, with a lead of 7, and not 16)"
 .assert CLK_KHZ <= 800 * H, "SCK exceeds 400 kHz during initialization"
 .assert TB + 154 <= 256, "the tape area does not fit"
 

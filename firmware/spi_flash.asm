@@ -7,7 +7,7 @@
 ;   1: Read JEDEC ID (9Fh); reply: [23:0] manufacturer, memory type, capacity (W25Q80DV:
 ;      0xEF4014)
 ;   2: Read Data (03h) from address [23:0]; the next word: N; reply: N words, each 4 bytes
-;      in address order from [31:24]
+;      in address order from [31:24]; none for N = 0
 ;   3: Page Program (02h) at address [23:0]: Write Enable (06h), then the next word N (1 to
 ;      64) and N words of data (4 bytes each, from [31:24]); /CS high after the last byte,
 ;      then Read Status Register-1 (05h) until BUSY (bit 0) clears; reply: status (0 done;
@@ -81,6 +81,8 @@ jedec:
 ; ---- 2: Read Data
 read:
     POP   r3                 ; N
+    CMPI  r3, 0
+    JZ    cmd
     CALL  csl
     MOV   r2, r1
     MOVI  r0, 0

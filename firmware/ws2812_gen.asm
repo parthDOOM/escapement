@@ -23,16 +23,16 @@ main:
     ADDT  16                          ; first deadline after the first commit
     EMIT  P_D, 0, P_D                 ; idle levels
     ADDT  1
+    WAITT
 packet:
-    WAITT                             ; the last packet's final phase has ended
-    RDTIME r3
-    ADDI  r3, 64
-    SETT  r3
     MOVI  r2, 0                       ; tape address
     LDT   r3, r2, 0                   ; words in this packet
     ADDI  r2, 1
     CMPI  r3, 0
     JZ    packet                      ; an empty packet: look again
+    RDTIME r0
+    ADDI  r0, 64
+    SETT  r0
 next_word:
     LDT   r0, r2, 0
     SHL   r0, 8                       ; the field's first bit to bit 31
@@ -51,4 +51,5 @@ bit1:
     SUB   r3, r0                      ; Z after the last word
     JNZ   next_word
     ADDT  TLATCH                      ; latch: no change, no event
+    WAITT                             ; the packet's final phase has ended
     JMP   packet

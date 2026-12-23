@@ -70,7 +70,11 @@ frame:
     STT   r1, r3, FLG
     MOV   r2, r0
     SHL   r2, 28
-    SHR   r2, 25                   ; dlc * 8
+    SHR   r2, 25                   ; dlc * 8, and a DLC of 9 to 15 is 8 bytes (it goes out
+    CMPI  r2, 65                   ; as given)
+    JC    bytes8
+    MOVI  r2, 64
+bytes8:
     STT   r2, r3, NDAT
     ; ---- 19 header bits: SOF 0, ID[10:0], RTR 0, IDE 0, r0 0, DLC[3:0]
     MOV   r1, r0

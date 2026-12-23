@@ -31,8 +31,9 @@ def expect(script):
         _, data, *rest = item
         bad = set((rest[0] if rest else {}).get("bad", ()))
         for i, b in enumerate(data):
-            if i in bad:
-                out.append(0x02000000 | b)
+            if i in bad:                        # (after the round, 23 December 2026: which byte
+                out.append(0x02000000 | b)      # comes next is unknown, so its message and the
+                running, msg, sysex = None, None, False     # running status go with it)
                 continue
             if b >= 0xF8:                       # Real-Time: as it comes, nothing else changes
                 out.append(b << 16)

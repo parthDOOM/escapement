@@ -67,7 +67,7 @@ def test_dot_length():
     assert min(downs) == 5000.0 and max(downs) == 15000.0
 
 
-def test_certificate_matches_telemetry():
+def test_certificate():
     # 692 since escert's widening has landmarks past 2^16 (2026-11-20; 148 before); the
     # simulator measures 908 (docs/04, certificates against measurements)
     from escert import certify

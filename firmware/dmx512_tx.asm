@@ -23,8 +23,8 @@ main:
     ADDT  16                          ; first deadline after the first commit
     EMIT  P_TX, P_TX, P_TX            ; idle levels
     ADDT  1
+    WAITT
 packet:
-    WAITT                             ; the last packet's final phase has ended
     RDTIME r3
     ADDI  r3, 64
     SETT  r3
@@ -85,4 +85,5 @@ bit4:
     ADDI  r2, 1
     CMPI  r2, TAPE_END                ; Z after the last word
     JNZ   next_word
+    WAITT                             ; the packet's final phase has ended
     JMP   packet

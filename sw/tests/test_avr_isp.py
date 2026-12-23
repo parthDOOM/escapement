@@ -158,7 +158,7 @@ def test_firmware_clock_limit_tracks_the_target_clock():
              '.include "avr_isp.asm"\n', base_dir=FW)
 
 
-def test_certificate_matches_telemetry():
+def test_certificate():
     from escert import certify
     im = assemble(f'.equ avr_isp.CLK_KHZ, {KHZ}\n.include "avr_isp.asm"\n', base_dir=FW)
     certs = certify(im)

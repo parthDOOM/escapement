@@ -310,12 +310,14 @@ class _Gen:
             else:
                 raise TableError(f"frame item {item!r}: a symbol name or a field")
 
-    def anchor(self, note):
-        """Wait for the last deadline, then restart the schedule a lead ahead of now."""
-        self.emit("WAITT", note)
-        self.emit("RDTIME r3")
-        self.emit(f"ADDI  r3, {ANCHOR}")
-        self.emit("SETT  r3")
+    def anchor(self, note="", reg="r3"):
+        """Restart the schedule a lead ahead of now. The last deadline must have passed: every
+        packet ends with a WAITT, before anything that waits for the host. (A WAITT after a POP
+        or a PUSH sees an old timer: once 2^31 ticks have gone by, 86 s at 25 MHz, that deadline
+        counts as ahead again and the wait lasts until the counter comes round to it.)"""
+        self.emit(f"RDTIME {reg}", note)
+        self.emit(f"ADDI  {reg}, {ANCHOR}")
+        self.emit(f"SETT  {reg}")
 
 
 def generate(t: dict) -> str:
@@ -385,30 +387,37 @@ def generate(t: dict) -> str:
     def after():
         for s in pk.get("after", []):
             g.symbol(s)
+        g.emit("WAITT", "the packet's final phase has ended")
         if pk.get("ack"):
             g.emit("MOVI  r3, 1")
             g.emit("PUSH  r3", "packet sent")
 
     if kind == "mailbox":
+        g.emit("WAITT")
         g.label("packet")
         g.emit(f"POP   {wreg}", "one word per packet (waits for the host)")
-        g.anchor("the last packet's final phase has ended")
+        g.anchor()
         for s in pk.get("before", []):
             g.symbol(s)
         g.word()
         after()
         g.emit("JMP   packet")
     elif kind == "tape":
+        g.emit("WAITT")
         g.label("packet")
-        g.anchor("the last packet's final phase has ended")
-        for s in pk.get("before", []):
-            g.symbol(s)
-        g.emit(f"MOVI  r2, {base}", "tape address")
-        if count == "tape":
+        if count == "tape":                     # (before anything is sent: an empty packet is none)
+            g.emit(f"MOVI  r2, {base}", "tape address")
             g.emit("LDT   r3, r2, 0", "words in this packet")
             g.emit("ADDI  r2, 1")
             g.emit("CMPI  r3, 0")
             g.emit("JZ    packet", "an empty packet: look again")
+            g.anchor(reg="r0")                  # (r3 holds the count)
+        else:
+            g.anchor()
+        for s in pk.get("before", []):
+            g.symbol(s)
+        if count != "tape":
+            g.emit(f"MOVI  r2, {base}", "tape address")
         g.label("next_word")
         g.emit(f"LDT   {wreg}, r2, 0")
         g.word()
@@ -423,6 +432,7 @@ def generate(t: dict) -> str:
         g.emit("JMP   packet")
     elif kind == "constant":
         words = [int(w) for w in src["words"]]
+        g.emit("WAITT")
         g.anchor("start the schedule")
         for s in pk.get("before", []):
             g.symbol(s)

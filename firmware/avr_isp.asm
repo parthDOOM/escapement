@@ -15,7 +15,7 @@
 ;   3: program the flash page at word address [15:0]: PAGEW more words follow, each one
 ;      program word in [15:0]; load low then high byte for each, Write Program Memory Page,
 ;      then Poll RDY/BSY until ready; reply: status (0 good, 2 still busy after 2000 polls)
-;   4: read [23:16] program words from word address [15:0]; reply: one word each
+;   4: read [23:16] program words from word address [15:0]; reply: one word each (none for 0)
 ;   5: leave programming mode (RESET high)
 
 .default CTX, 0
@@ -185,6 +185,7 @@ read:
     MOV   r3, r1
     SHL   r3, 8
     SHR   r3, 24             ; the count, [23:16]
+    JZ    cmd
     SHL   r1, 16
     SHR   r1, 16             ; the address
 rw:

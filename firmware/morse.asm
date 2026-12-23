@@ -23,7 +23,7 @@
 .equ DOT, TB + 64                           ; from bit 7 (1: a dash)
 .equ W, TB + 65
 .assert TB + 66 <= 256, "the tape area does not fit"
-.assert CLK_KHZ >= 1279, "escert certifies morse from 1279 kHz"
+.assert CLK_KHZ >= 671, "escert certifies morse from 671 kHz"
 
 .tape DOT, 60
 .tape TABLE + 0, 0x000, 0x000, 0x648, 0x000, 0x000, 0x000, 0x000, 0x678

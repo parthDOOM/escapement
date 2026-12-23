@@ -12,7 +12,8 @@
 ; sends flags until the host gives a byte, then the frame and its FCS, then flags again. The
 ; FCS is taken a byte at a time (the crc8 routine, a nibble at a time from a table in the tape) before the byte's bits go out. If the host
 ; has no byte ready when the frame needs its next one, the sender aborts the frame (eight 1s,
-; then flags) and says so.
+; then flags), says so, and drops the rest of that frame's bytes: to the one marked last, or to
+; one marked first, if the host has given the frame up.
 ;
 ; The receiver (context CTX_RX) follows RXC from the far end and reads RXD after each rising
 ; edge (the far end changes it while RXC is low). It counts 1s: a 0 after five is dropped, a 0
@@ -21,7 +22,7 @@
 ; an abort it waits for a flag.
 ;
 ; Host, the sender's mailbox: to it, one word a byte, [7:0] the byte, [8] set on the frame's
-; last. The sender counts its frames in the tape (TAPE + 1 sent, TAPE + 2 aborted because the
+; last, [9] set on its first (needed only after a frame the host did not finish). The sender counts its frames in the tape (TAPE + 1 sent, TAPE + 2 aborted because the
 ; host was late), which the host reads over its link: it never waits on the host to report.
 ; Host, the receiver's mailbox: from it, [7:0] each byte in turn, then a status word, the
 ; frame's byte count (FCS included) in [15:0] and in [31:24]: 1 good, 2 FCS wrong, 3 aborted,
@@ -100,10 +101,13 @@ tfl:
     DJNZ  tfl
     RXREADY
     JZ    txflag                         ; no frame: flags
+    TSTI  r2, 0x100
+    JNZ   tdrop                          ; the rest of an aborted frame
     MOVI  r1, 0xFFFF
     MOVI  r2, 0
 tnext:
     POP   r0
+tbyte:
     MOV   r3, r0
     SHL   r3, 24
     SHR   r3, 24
@@ -130,7 +134,20 @@ tab:
     LDT   r0, r3, TAPE + 2               ; frames aborted
     ADDI  r0, 1
     STT   r0, r3, TAPE + 2
+    MOVI  r2, 0x100                      ; drop bytes until the frame's last (r2 is otherwise
+    JMP   txflag                         ; under 6 here)
+tdrop:                                   ; one byte a flag
+    POP   r0
+    TSTI  r0, 0x200
+    JNZ   tfirst                         ; another frame's first
+    TSTI  r0, 0x100
+    JZ    txflag
+    MOVI  r2, 0
     JMP   txflag
+tfirst:
+    MOVI  r1, 0xFFFF
+    MOVI  r2, 0
+    JMP   tbyte
 tfcs:
     MOVI  r0, 0xFFFF
     XOR   r0, r1                         ; the FCS, complemented, its low octet first
@@ -245,8 +262,10 @@ rflag:
     LDT   r3, r3, TAPE
     CMPI  r3, 0
     JZ    rnew                           ; no byte since the last flag: nothing
-    TSTI  r0, 0x0200                     ; six bits since the last byte, the flag's own
-    JNZ   rlen
+    SHL   r0, 23                         ; the marker bit is at bit 9 after six bits since the
+    JNZ   rodd                           ; last byte, the flag's own: it goes to C, and
+    JC    rlen                           ; nothing is below it
+rodd:
     MOVHI r3, 0x0400                     ; not whole octets
     JMP   rsay
 rlen:

@@ -34,7 +34,8 @@
 ; to CMD_MAX characters with its "!", goes to the host, and its answer's body (what follows
 ; the address, before <CR><LF>) is sent; if the host gives none in time, nothing is sent and
 ; the recorder retries (7.2). A character with a parity, start or stop error ends the command
-; unanswered; the sensor stays awake for the retry.
+; unanswered; the sensor stays awake for the retry. "?" is the address query's address alone:
+; any other command to it ("?M!") is for no sensor, and none answers.
 ;
 ; Host (mailbox, context CTX), words with the kind in [31:24]:
 ;   in:   1: set the address to the character in [7:0] (0-9, A-Z, a-z; others ignored)
@@ -43,9 +44,15 @@
 ;         3: send a service request, a<CR><LF>, now (4.4.6); the sensor then stays awake
 ;   out:  1: a command: [7:0] = n characters (address and "!" included), then ceil(n / 4)
 ;            words, four characters each, the first in [31:24]
-;         2: the address was changed by aAb!: [7:0] = the new address
+;         2: the address was changed by aAb!: [7:0] = the new address; not said if the host's
+;            mailbox is full
 ; The host is served while the sensor waits (asleep or awake); its answer to a command
-; must arrive by RESP_US - 1 ms after the command.
+; must arrive by RESP_US - 1 ms after the command. Answers the host sends before it has the
+; command are to an earlier one: they are dropped. The bus is shared, so the line is never
+; held for a host that has stopped: a command it does not take before the response is due, or an
+; answer whose words stop coming, is given up and the line let go. A word whose top byte is 1
+; or 2 always starts something new, either way (the characters are 21h and up), so after a
+; command cut short the host finds its place again.
 
 .default CTX, 0
 .default PIN, 0
@@ -84,6 +91,7 @@
 .equ PLANW, 0xF2                           ; the tick the response is due to start
 .equ AWAKEW, 0xF3                          ; 1 awake, 0 in standby
 .equ RNW, 0xF4                             ; the response's length
+.equ TMPW, 0xF5                            ; a word on its way to the host
 .assert CMD + CMD_MAX <= RSPE - RSP_MAX - 3, the command and the response buffers apart
 
 .entry CTX, main
@@ -249,11 +257,11 @@ cmd_end:                               ; r2 characters, the last "!"
     MOVI  r2, 0                        ; "a!" or "?!": no body
     JMP   rsp_head
 c_long:
-    CMPI  r2, 4
-    JNZ   c_host
     LDT   r0, r3, CMD
     CMPI  r0, 0x3F
     JZ    release                      ; "?" is only for "?!": no answer
+    CMPI  r2, 4
+    JNZ   c_host
     LDT   r0, r3, CMD + 1
     CMPI  r0, 0x41                     ; "A": change address
     JNZ   c_host
@@ -264,15 +272,33 @@ c_long:
     MOVI  r1, 2 << 8
     SHL   r1, 16
     OR    r1, r0
+    TXREADY
+    JZ    c_told                       ; no room: the recorder's answer does not wait for it
     PUSH  r1                           ; tell the host
+c_told:
     MOV   r1, r0                       ; the response is the new address
     MOVI  r2, 0
     JMP   rsp_head
-c_host:                                ; pass the command up and wait for the answer
+c_host:                                ; first what the host sent before this command
+    RXREADY
+    JZ    c_pass
+    POP   r0
+    MOV   r1, r0
+    SHR   r1, 24
+    CMPI  r1, 1
+    JNZ   c_host                       ; an answer (to an earlier command) or its characters
+    SHL   r0, 24
+    SHR   r0, 24
+    CALL  valid
+    JNZ   c_host
+    MOVI  r3, 0
+    STT   r0, r3, ADDRW
+    JMP   c_host
+c_pass:                                ; pass the command up and wait for the answer
     MOVI  r0, 1 << 8
     SHL   r0, 16
     OR    r0, r2
-    PUSH  r0
+    CALL  put
     MOVI  r1, 0                        ; character index
 c_word:
     MOVI  r0, 0
@@ -286,7 +312,7 @@ c_pack:
 c_pad:
     ADDI  r1, 1
     DJNZ  c_pack
-    PUSH  r0
+    CALL  put
     CMP   r1, r2
     JC    c_word
     LDLC  WAITN
@@ -308,7 +334,7 @@ c_got:
     LDT   r1, r3, ADDRW
     CMPI  r2, RSP_MAX + 1
     JC    rsp_head
-    JMP   drop_n                       ; too long: drop its words, send nothing
+    JMP   release                      ; too long: send nothing (its words are dropped as they come)
 c_other:                               ; a host word of another kind while waiting
     CMPI  r1, 1
     JNZ   c_wait_on                    ; (a service request now is dropped)
@@ -320,6 +346,23 @@ c_other:                               ; a host word of another kind while waiti
     STT   r0, r3, ADDRW
 c_wait_on:
     JMP   c_wait                       ; (lc, the polls left, is kept)
+
+put:                                   ; r0 to the host; if its mailbox stays full until the
+    TXREADY                            ; response is due, the command is given up. Uses r3
+    JNZ   p_push
+    MOVI  r3, 0
+    STT   r0, r3, TMPW
+    LDT   r0, r3, PLANW
+    RDTIME r3
+    SUB   r3, r0
+    SHR   r3, 31
+    JZ    release                      ; PLANW has come
+    MOVI  r3, 0
+    LDT   r0, r3, TMPW
+    JMP   put
+p_push:
+    PUSH  r0
+    RET
 
 ; ------------------------------------------------------------ build and send a response
 ; r1 the address character, r2 the body's length; the body comes from the host's words
@@ -336,6 +379,21 @@ rsp_head:
 rb_word:
     CMPI  r2, 0
     JZ    rsp_tail
+rb_get:                                ; the answer's next word, by the end of the window
+    RXREADY
+    JNZ   rb_got
+    MOVI  r1, 0
+    LDT   r1, r1, PLANW
+    ADDI  r1, LATE_T & 0xFFFF
+    MOVI  r0, 0
+    MOVHI r0, LATE_T >> 16
+    ADD   r1, r0
+    RDTIME r0
+    SUB   r0, r1
+    SHR   r0, 31
+    JNZ   rb_get
+    JMP   release
+rb_got:
     POP   r0
     LDLC  4
 rb_byte:
@@ -410,18 +468,6 @@ release:                               ; no answer: let the line go
     WAITT
     JMP   listen
 
-drop_n:                                ; r0 = n: drop the answer's ceil(n / 4) words
-    ADDI  r0, 3
-    SHR   r0, 2
-    JZ    release
-    MOV   r2, r0
-    MOVI  r1, 1
-d_word:
-    POP   r0
-    SUB   r2, r1
-    JNZ   d_word
-    JMP   release
-
 valid:                                 ; Z = 1 if r0 is 0-9, A-Z or a-z (4.3); uses r1
     CMPI  r0, 0x30
     JC    v_no
@@ -451,20 +497,7 @@ host:                                  ; a word is waiting; r3 (the polls left) 
     JZ    h_addr
     CMPI  r1, 3
     JZ    h_sr
-    CMPI  r1, 2
-    JNZ   h_back
-    SHL   r0, 24                       ; an answer that came too late: drop its words
-    SHR   r0, 24
-    ADDI  r0, 3
-    SHR   r0, 2
-    JZ    h_back
-    MOV   r2, r0
-    MOVI  r1, 1
-h_drop:
-    POP   r0
-    SUB   r2, r1
-    JNZ   h_drop
-    JMP   h_back
+    JMP   h_back                       ; an answer that came too late, or its characters
 h_addr:
     SHL   r0, 24
     SHR   r0, 24

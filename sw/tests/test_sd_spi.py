@@ -105,7 +105,7 @@ def test_certificate_matches_telemetry():
     im = assemble(f'.equ sd_spi.CLK_KHZ, {KHZ}\n.include "sd_spi.asm"\n', base_dir=FW)
     certs = certify(im)
     assert [(c.status, c.min_lead) for c in certs] == [("CHECKED", 21)]
-    with pytest.raises(Exception, match="18 ticks"):
+    with pytest.raises(Exception, match="18 ticks and up"):
         assemble('.equ sd_spi.CLK_KHZ, 12000\n.include "sd_spi.asm"\n', base_dir=FW)
     m, *_ = run(blocks=[1])
     assert m.ctx[0].min_lead >= certs[0].min_lead

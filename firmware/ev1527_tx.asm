@@ -18,9 +18,9 @@ main:
     ADDT  16                          ; first deadline after the first commit
     EMIT  P_TX, 0, P_TX               ; idle levels
     ADDT  1
+    WAITT
 packet:
     POP   r1                          ; one word per packet (waits for the host)
-    WAITT                             ; the last packet's final phase has ended
     RDTIME r3
     ADDI  r3, 64
     SETT  r3
@@ -52,6 +52,7 @@ next3:
     ADDT  T
     EMIT  P_TX, 0, P_TX
     ADDT  31 * T
+    WAITT                             ; the packet's final phase has ended
     MOVI  r3, 1
     PUSH  r3                          ; packet sent
     JMP   packet

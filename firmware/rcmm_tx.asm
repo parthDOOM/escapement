@@ -36,8 +36,8 @@
 main:
     ADDT  40
     EMIT  IR, 0, IR                      ; the LED off
-    RDTIME r3                            ; the first message may start at once
-word:
+    WAITT
+word:                                    ; (the next message may start from now on)
     POP   r0
     MOV   r1, r0
     SHR   r1, 24
@@ -52,9 +52,7 @@ twelve:
     SHL   r1, 16
     OR    r0, r1                         ; the closing 1 at bit 19
 aligned:
-    SETT  r3                             ; the earliest start: wait for it (at once if it
-    WAITT                                ; has passed), then take the timeline up from now
-    RDTIME r2
+    RDTIME r2                            ; take the timeline up from now
     ADDI  r2, LEAD
     SETT  r2
     LDLC  15                             ; the header mark: 15 periods
@@ -100,5 +98,7 @@ s00:
     ADDT  10 * P                         ; 00
     JMP   symbol
 done:
-    WAITT                                ; the closing mark out before the next message
-    JMP   word
+    WAITT                                ; the closing mark out
+    SETT  r3                             ; the next message's earliest start: waited for here,
+    WAITT                                ; not after the POP (a host that is silent for 2^31
+    JMP   word                           ; ticks would make r3 look like a tick to come)

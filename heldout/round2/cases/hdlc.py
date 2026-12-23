@@ -129,6 +129,10 @@ def _loop(clk_khz, baud, frames):
     return factory
 
 
+def first(frame):
+    return [frame[0] | 0x200] + frame[1:]
+
+
 class LateFeed(HostFeed):
     """A feed that gets `later` words at tick `at`: a host that falls behind mid-frame."""
 
@@ -161,9 +165,16 @@ CASES = {
     # the defaults: the sender at 64 kbit/s, 25 MHz, three frames that stuff
     "hdlc_tx": ({}, ticks(25000, 64000, bits_of(F1, F2, F3)), _tx(25000, 64000, [F1, F2, F3])),
     # the host gives a frame's first two bytes, then nothing for a while: the sender aborts
-    # it (eight 1s), sends flags, and the next frame goes out whole
+    # it (eight 1s), sends flags, and the next frame goes out whole. (After the round, 23
+    # December 2026: the host marks that frame's first byte, [9], since it never finished the
+    # one before; and the case below, a host that does go on with it.)
     "hdlc_tx_late_host": ({}, ticks(25000, 64000, 400), _tx(
-        25000, 64000, [], host=lambda: LateFeed([0x11, 0x22], words(F2), 60_000),
+        25000, 64000, [], host=lambda: LateFeed([0x11, 0x22], first(words(F2)), 60_000),
+        want=[F2], aborts=1, sent=1)),
+    # the same stall, and then the rest of that frame and another: the rest is dropped (it went
+    # out as a frame of its own, with a good FCS, until the review of 23 December 2026)
+    "hdlc_tx_late_rest": ({}, ticks(25000, 64000, 500), _tx(
+        25000, 64000, [], host=lambda: LateFeed(words(F1)[:2], words(F1)[2:] + words(F2), 60_000),
         want=[F2], aborts=1, sent=1)),
     # the receiver at 64 kbit/s: frames between flags, and mark idle (16 1s) between two;
     # the sender sends a frame meanwhile, at half the rate (so the bit control lands on the

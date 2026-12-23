@@ -19,11 +19,13 @@
 ;   [23:16] 0xF8 to 0xFF: a Real-Time byte, as it comes
 ;   0x01000000 | byte: a SysEx data byte (the 0xF0 before it and the 0xF7 after it come as
 ;           messages; any other status ends the SysEx too)
-;   0x02000000 | byte: a byte whose stop bit was low (a framing error): not taken
+;   0x02000000 | byte: a byte whose stop bit was low (a framing error): not taken. The message
+;           it was in is dropped, and the running status with it: which data byte the next one
+;           is cannot be known, so data bytes are dropped until a status byte comes
 ; A data byte with no status to belong to (no running status) is dropped and counted in tape
 ; word TAPE.
 ;
-; Registers: r0 the byte; r1 the running status (0: none); r2 the message being put together
+; Registers: r0 the byte; r1 the running status << 16 (0: none); r2 the message being put together
 ; ([23:16] status, [15:8] first data byte; 0: none); r3 [0] the first data byte is in, [1] in a
 ; SysEx, [2] the message takes one data byte.
 
@@ -83,20 +85,15 @@ next:
     SAMPLE PIN_IN, LSB                   ; data bit 7
     ADDT  C9 - C8
     SAMPLE PIN_IN, LSB                   ; the stop bit
-    WAITT
-    GETI  r0                             ; ish[31:22]: start, 8 data, stop
-    SHR   r0, 22
-    TSTI  r0, 1
-    JNZ   next                           ; the start bit was not low: a glitch
-    SHR   r0, 1                          ; [7:0] the byte, [8] the stop bit
-    TSTI  r0, 0x100
-    JZ    ferr
+    GETI  r0                             ; ish[31:22]: start, 8 data, stop (it waits for the last)
+    SHR   r0, 23                         ; [7:0] the byte, [8] the stop bit, C the start bit
+    JC    next                           ; the start bit was not low: a glitch
+    CMPI  r0, 0x180
+    JC    low                            ; a data byte, or the stop bit low
     SHL   r0, 24
     SHR   r0, 24
     CMPI  r0, 0xF8
     JNC   realtime
-    CMPI  r0, 0x80
-    JC    data
     MOV   r2, r0                         ; a status: a new message
     SHL   r2, 16
     CMPI  r0, 0xF0
@@ -122,7 +119,7 @@ sysex:
     MOVI  r3, 2
     JMP   next
 channel:
-    MOV   r1, r0                         ; the running status
+    MOV   r1, r2                         ; the running status
     MOVI  r3, 0
     SHR   r0, 5
     CMPI  r0, 6                          ; 0xCn and 0xDn: one data byte
@@ -133,16 +130,15 @@ realtime:
     SHL   r0, 16
     PUSH  r0
     JMP   next
-data:
+low:
+    CMPI  r0, 0x100
+    JC    ferr
+    SHL   r0, 24                         ; a data byte
+    SHR   r0, 24
     TSTI  r3, 2
     JNZ   sysdata
     CMPI  r2, 0
-    JNZ   have
-    CMPI  r1, 0
     JZ    stray                          ; no status to belong to
-    MOV   r2, r1                         ; running status
-    SHL   r2, 16
-have:
     TSTI  r3, 1
     JNZ   second
     SHL   r0, 8                          ; the first data byte
@@ -158,8 +154,6 @@ whole:
     MOVI  r0, 6
     AND   r3, r0                         ; the next data byte is a first one
     MOV   r2, r1                         ; running status: the next message's status, or none
-    SHL   r2, 16
-    CMPI  r1, 0
     JNZ   next
     MOVI  r3, 0                          ; a System Common message: nothing runs on
     JMP   next
@@ -174,9 +168,10 @@ stray:
     STT   r2, r0, TAPE
     MOVI  r2, 0
     JMP   next
-ferr:
-    SHL   r0, 24
-    SHR   r0, 24
+ferr:                                    ; (r0 is under 0x100: the byte alone)
     MOVHI r0, 0x0200
     PUSH  r0
+    MOVI  r1, 0
+    MOVI  r2, 0
+    MOVI  r3, 0
     JMP   next

@@ -40,7 +40,7 @@
 .default CLK_KHZ, 25000
 .default BAUD, 500000                    ; 9600 to 500000 bit/s
 .default SLOT_BITS, 200                  ; the slot time (TSL), bit times
-.default MAX_RETRY, 1                    ; retries after no valid response, 1 to 15
+.default MAX_RETRY, 1                    ; retries after no valid response, 1 to 14
 .default PIN_RX, 0
 .default PIN_TX, 1
 .default PIN_DE, 2
@@ -67,7 +67,7 @@
 .assert TBIT * BAUD * 200 <= CLK_KHZ * 1000 * 201, "the bit time within 0.5 percent of the rate"
 .assert TBIT * BAUD * 200 >= CLK_KHZ * 1000 * 199, "the bit time within 0.5 percent of the rate"
 .assert TBIT >= 48, "a start bit caught right after the last stop bit: 48 ticks a bit at least"
-.assert 1 <= MAX_RETRY <= 15, "MAX_RETRY 1 to 15"
+.assert 1 <= MAX_RETRY <= 14, "MAX_RETRY 1 to 14 (the status word counts 15 transmissions at most)"
 
 .entry CTX, main
 .span  CTX                               ; over 256 words: the page of context CTX XOR 2 as well

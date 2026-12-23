@@ -19,7 +19,8 @@
 ; the context: a visible error instead of a silently corrupted LED colour.
 ;
 ; Host protocol: POP start colour (GRB in [23:0]), POP per-LED colour step,
-; POP LED count; drives the chain, holds the line low >= 300 us (latch), PUSHes 1.
+; POP LED count; drives the chain, holds the line low >= 300 us (latch), PUSHes 1. A count
+; of 0 drives no LED: the latch and the reply alone.
 
 .default CTX, 3              ; module parameters
 .default PIN, 0
@@ -46,6 +47,8 @@ frame:
     RDTIME r0
     ADDI  r0, 40
     SETT  r0
+    CMPI  r3, 0
+    JZ    latch
 led:
     MOV   r0, r1
     SHL   r0, 8              ; GRB to bits 31:8, MSB (G7) first
@@ -63,6 +66,7 @@ bit:
     MOVI  r0, 1
     SUB   r3, r0
     JNZ   led
+latch:
     ADDT  LATCH              ; >= 300 us low: latch
     WAITT
     MOVI  r0, 1

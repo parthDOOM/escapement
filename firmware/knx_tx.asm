@@ -17,20 +17,22 @@
 ; Host (mailbox, context CTX): the telegram a character a word, control field first, without
 ; the check field: [7:0] the character, [8] 1 on the last. Up to 22 characters (the program
 ; adds the 23rd). Each telegram is answered by one word: [7:0] the last acknowledgement (CCh,
-; 0Ch, C0h; 00h when none came or it was malformed), [15:8] the transmissions begun, those
+; 0Ch, C0h; 00h when none came, it was malformed, or the bus carried no pulse), [15:8] the transmissions begun, those
 ; cut short by a lost arbitration included. 1000h: more than 22 characters, nothing sent.
 ;
 ; Each bit is BIT ticks (1/9600 s, rounded), its timeline kept LEAD ticks ahead so each
 ; character's setup starts from the same point: TX goes high at its start for a 0 (the character
 ; is shifted out inverted, so the pulse needs no branch) and low 35 us later, and RX is read
 ; 17 us in. A bit that the bus did not carry as sent ends the transmission: a 1 heard as a 0 is
-; a lost arbitration, a 0 heard as a 1 a bus that did not take it; either way the telegram goes
-; again, unchanged, once the bus is free. Free: RX high for the bit times wanted, counted again
+; a lost arbitration, and the telegram goes again, unchanged, once the bus is free; a 0 heard
+; as a 1 is a bus that did not carry the pulse (none is connected, or the transceiver is off),
+; and after three more transmissions that fail so the program gives up. Free: RX high for the bit times wanted, counted again
 ; from any pulse. The acknowledgement is watched for from the end of the check field to 30 bit
 ; times after its stop bit, and read 15 us into each of its bits from its start bit's pulse.
 ;
 ; Tape (from TAPE): 0 to 22 the telegram, 24 its length, 25 and 26 the repetitions made after
-; INACK or none and after BUSY, 27 the transmissions begun, 28 the last acknowledgement.
+; INACK or none and after BUSY, 27 the transmissions begun, 28 the last acknowledgement, 29
+; the transmissions whose pulse the bus did not carry.
 ; Registers: r0 a character or 0 (the tape base); r1 the character index; r2 and r3 scratch.
 
 .default CTX, 0
@@ -45,7 +47,7 @@
 .equ TX, 1 << PIN_TX
 .equ RX, 1 << PIN_RX
 .equ LEAD, 160
-.assert TAPE <= 227, "the tape region TAPE to TAPE + 28"
+.assert TAPE <= 226, "the tape region TAPE to TAPE + 29"
 .assert BIT + ASMP < 1 << 16, the clock too fast for the acknowledgement's read
 .assert BIT >= 280, "a bit of 280 ticks or more (2.684 MHz): below it escert cannot rule out a late edge"
 
@@ -85,6 +87,7 @@ whole:
     STT   r0, r0, TAPE + 26
     STT   r0, r0, TAPE + 27
     STT   r0, r0, TAPE + 28
+    STT   r0, r0, TAPE + 29
     MOVI  r3, 50                         ; t3
 access:                                  ; r3: bit times of bus idle wanted; r0 = 0
     LDT   r2, r0, TAPE                   ; the control field
@@ -149,7 +152,7 @@ bit:                                     ; tmr: S - LEAD
     JMP   next
 sent0:
     SHL   r2, 1                          ; sent 0: the bus must carry it
-    JC    lost
+    JC    dead
     DJNZ  bit
 next:
     ADDI  r1, 1
@@ -211,6 +214,13 @@ repeat:                                  ; a repetition: R 0, and the check fiel
     STT   r2, r1, (TAPE + 255) & 255
     MOVI  r0, 0
     JMP   access
+dead:                                    ; the bus did not carry our pulse
+    MOVI  r0, 0
+    LDT   r3, r0, TAPE + 29
+    CMPI  r3, 3
+    JZ    reply
+    ADDI  r3, 1
+    STT   r3, r0, TAPE + 29
 lost:                                    ; again, unchanged, once the bus is free
     MOVI  r0, 0
     MOVI  r3, 50

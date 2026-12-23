@@ -26,13 +26,16 @@
 ; Reading: each bit is timed from its own falling edge F, so the controller's clock does not
 ; matter: the line high again by F + 2 us is a 1 (low 1 us), still low a 0 (low 3 us). A
 ; WAITP for the high level decides it, and decides it right as long as it starts before F +
-; 3 us, so the bookkeeping (the bit count, the last byte to the tape, the last bit) is done in
-; the bit's low phase, and after the decision only four instructions remain before the next
-; falling edge, which a 0 leaves 1 us after it.
+; 3 us, so the bookkeeping is done in the bit's low phase. A 0 takes 18 instructions from its
+; edge to the next, 72 ticks: at 20 MHz a controller 5% fast sends one every 76. To fit, one
+; register counts and points: r3 = (bits read) - 8 * (bytes asked) - 1. The byte so far goes to
+; the tape at every bit, at r3 / 8 (rounded down) from the end of the region, so a byte's last
+; store, as the next one begins, has all of it; and r3 comes to 0 at the edge after the last
+; bit, the Controller Stop Bit's.
 ;
-; Tape (from TAPE): TAPE + 1 to TAPE + 33 the bytes read (TAPE itself takes a first, empty
-; store), TAPE + 34 the count asked. Registers: r0 the host's word, then the bits read; r1 the
-; bits; r2 a time, then an index; r3 the bits to read.
+; Tape (from TAPE): the N bytes read in TAPE + 34 - N to TAPE + 33 (the word before them takes a
+; first, empty store), TAPE + 34 the count asked, N. Registers: r0 the host's word, then the
+; status; r1 the bits; r2 a time, then an index; r3 as above, then the bytes given.
 
 .default CTX, 0
 .default CLK_KHZ, 25000
@@ -93,96 +96,78 @@ bit:
     EMIT  DATA, DATA, DATA               ; then let go
     ADDT  2 * US1
     WAITT                                ; the stop bit out before listening
-    MOVI  r3, 0
-    LDT   r3, r3, WANT
-    SHL   r3, 3                          ; the bits to read
-    MOVI  r0, 0                          ; bits read
     MOVI  r1, 0
-    CMPI  r3, 0
-    JZ    stop
+    LDT   r1, r1, WANT
+    MOVI  r3, 0
     RDTIME r2
-    ADDI  r2, US100
-    SETT  r2                             ; the answer's first edge within 100 us
+    ADDI  r2, US8                        ; no byte asked: a stop bit within 8 us
+    CMPI  r1, 0
+    JZ    first
+    ADDI  r2, US100 - US8                ; else the answer's first edge within 100 us
+first:
+    SETT  r2
+    SHL   r1, 3
+    ADDI  r1, 1
+    SUB   r3, r1                         ; -8N - 1
+    MOVI  r1, 0
 rbit:
     WAITP DATA, 0                        ; the bit's falling edge F
-    JNZ   short
+    JNZ   quiet
     RDTIME r2
     ADDI  r2, US2
     SETT  r2                             ; F + 2 us
-    TSTI  r0, 7
-    JNZ   mid
-    MOV   r2, r0                         ; a new byte: the last one to the tape
+    MOV   r2, r3                         ; the byte so far to the tape
     SHR   r2, 3
-    STT   r1, r2, TAPE
-mid:
-    ADDI  r0, 1
-    CMP   r0, r3
-    JZ    last
+    STT   r1, r2, WANT
+    ADDI  r3, 1
+    JZ    stopbit                        ; every bit is in: this is the stop bit
+    SHL   r1, 1
     WAITP DATA, DATA                     ; high by F + 2 us: a 1
     JZ    one
     ADDT  US2
     WAITP DATA, DATA                     ; a 0 ends by F + 4 us
-    JNZ   held
-    SHL   r1, 1
     ADDT  US6                            ; the next edge by F + 10 us
-    JMP   rbit
+    JZ    rbit
+    JMP   cut                            ; held low: not a bit
 one:
-    SHL   r1, 1
     ADDI  r1, 1
     ADDT  US8                            ; the next edge by F + 10 us
     JMP   rbit
-last:                                    ; the last bit, then the Controller Stop Bit
-    WAITP DATA, DATA
-    JZ    lone
-    ADDT  US2
-    WAITP DATA, DATA
-    JNZ   held
-    SHL   r1, 1
-    JMP   done
-lone:
-    SHL   r1, 1
-    ADDI  r1, 1
-done:
-    MOV   r2, r0
-    SHR   r2, 3
-    STT   r1, r2, TAPE                   ; the last byte
-stop:
-    RDTIME r2
-    ADDI  r2, US8
-    SETT  r2
-    WAITP DATA, 0                        ; the stop bit's edge within 8 us,
-    JNZ   nostop
-    RDTIME r2
-    ADDI  r2, US6
-    SETT  r2
-    WAITP DATA, DATA                     ; and the line let go after it
-    JNZ   nostop
-    MOV   r0, r3
-    SHR   r0, 3                          ; all read, and the stop bit
-    JMP   report
-nostop:
-    MOV   r0, r3
-    SHR   r0, 3
+stopbit:
+    MOVI  r0, 0
+    LDT   r0, r0, WANT                   ; all read
+    ADDT  US6
+    WAITP DATA, DATA                     ; and the line let go after the stop bit
+    JZ    report
+    JMP   nostop
+quiet:                                   ; no edge in time
+    MOV   r2, r3                         ; (the last byte may not be stored yet; one cut short
+    SHR   r2, 3                          ; lands past the bytes given)
+    STT   r1, r2, WANT
+    ADDI  r3, 1
+    JNZ   cut
+    MOVI  r0, 0
+    LDT   r0, r0, WANT
+nostop:                                  ; all read, no stop bit
     ADDI  r0, 0x200
     JMP   report
-held:                                    ; a bit held low: not a bit
-    MOVI  r2, 1
-    SUB   r0, r2
-short:                                   ; the bytes completed: the last one may not be stored yet
-    MOV   r2, r0
-    SHR   r2, 3
-    TSTI  r0, 7
-    JNZ   cut
-    STT   r1, r2, TAPE
-cut:
-    MOV   r0, r2
+cut:                                     ; r3 = (bits read) - 8N
+    MOVI  r0, 0
+    LDT   r0, r0, WANT
+    SHL   r0, 3
+    ADD   r0, r3
+    SHR   r0, 3                          ; the bytes completed
     ADDI  r0, 0x100
 report:
     PUSH  r0                             ; the status
-    SHL   r0, 24
-    SHR   r0, 24
-    MOV   r3, r0                         ; the bytes read
-    MOVI  r2, 0                          ; then the bytes, four to a word
+    MOV   r3, r0
+    SHL   r3, 24
+    SHR   r3, 24                         ; the bytes read
+    MOVI  r0, 0
+    LDT   r0, r0, WANT
+    MOVI  r2, 33
+    SUB   r2, r0                         ; the first one's place - (TAPE + 1)
+    ADD   r3, r2                         ; then the bytes, four to a word
 pack:
     CMP   r2, r3
     JZ    word

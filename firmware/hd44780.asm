@@ -13,7 +13,8 @@
 ; Host (mailbox, context CTX), one word a transfer: [7:0] the byte, [8] RS (0 instruction,
 ; 1 data), [9] R/W (1 read: [7:0] ignored). A read is answered by one word: the byte read
 ; (RS 0: the busy flag, which is 0, and the address counter; RS 1: the data). Writes are not
-; answered. The host's first instruction is the function set with DL = 0 (N and F its own).
+; answered. If the busy flag stays 1 for BUSY_MS, longer than any instruction (or no LCD is
+; there and DB7 floats high), the program drops the host's word, read or write, and says 0x100. The host's first instruction is the function set with DL = 0 (N and F its own).
 ;
 ; Each nibble is a transfer: RS, R/W and DB4 to DB7 set at S (DB let go in a read), E rises at
 ; S + T_AS (100 ns), the LCD's DB read at S + T_AS + T_DDR (360 ns, and 3 ticks for the input
@@ -31,6 +32,7 @@
 .default PIN_RW, 1
 .default PIN_E, 2
 .default PIN_D4, 4                       ; DB4 to DB7 on PIN_D4 to PIN_D4 + 3
+.default BUSY_MS, 20                     ; the busy flag 1 for longer: no answer (at most 2.2 ms)
 .default POWER_MS, 0                     ; the wait before initialization
 .equ T_AS, (100 * CLK_KHZ + 999999) // 1000000       ; tAS 60 ns
 .equ T_DDR, (360 * CLK_KHZ + 999999) // 1000000 + 3  ; tDDR 360 ns, and the synchroniser
@@ -47,6 +49,8 @@
 .equ E, 1 << PIN_E
 .equ DB, 0xF << PIN_D4
 .equ LEAD, 24
+.equ BUSY_N, BUSY_MS * CLK_KHZ // (2 * (LEAD + T_AS + T_EH + T_EL)) + 1   ; reads of BF in that time
+.assert BUSY_N <= 0xFFFF, BUSY_MS too long to count
 .assert PIN_D4 <= 4, "DB4 to DB7 are four pins in a row: PIN_D4 at most 4"
 .assert (RS | RW | E) & DB == 0, RS and R/W and E must be apart from DB4 to DB7
 .assert T_POWER < 1 << 24, POWER_MS too long for one wait
@@ -75,13 +79,19 @@ main:
     CALL  wnib
 word:
     POP   r0
+    LDLC  BUSY_N
 busy:
     MOVI  r2, 0                          ; read BF and the address counter
     MOVI  r1, RW
     CALL  rnib
     CALL  rnib
     TSTI  r2, 0x80
-    JNZ   busy                           ; BF 1: read it again
+    JZ    ready
+    DJNZ  busy                           ; BF 1: read it again
+    MOVI  r1, 0x100                      ; for BUSY_MS: give the host's word up
+    PUSH  r1
+    JMP   word
+ready:
     ADDT  T_ADD                          ; tADD: the address counter is updated
     MOVI  r2, 0
     TSTI  r0, 0x100

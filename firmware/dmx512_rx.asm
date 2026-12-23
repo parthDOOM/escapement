@@ -15,8 +15,9 @@
 ; packet is discarded. Table 7's minimums are 88 and 8 us: the program takes a little less, so
 ; that a BREAK or MAB at the minimum is taken whatever the few ticks it takes to see an edge
 ; (found by the cases: a BREAK of 88.5 us and a MAB of 8.5 us together were refused when the
-; MAB was timed from a rise seen late). Slots are taken only after a good BREAK and MAB; the
-; last packet is reported while the MAB runs.
+; MAB was timed from a rise seen late). Slots are taken only after a good BREAK and MAB. The
+; slots of a last part word go to the tape while the BREAK is still being timed, and the last
+; packet is reported while the MAB runs.
 ;
 ; Slots may follow each other with no mark between them, so a slot's work, from the first stop
 ; bit's centre to the next wait for a start bit, fits the 1.5 bits (6 us) before the next start
@@ -31,6 +32,8 @@
 ; Host (mailbox, context CTX): from the program, one word a packet, once the next BREAK ends
 ; it: [7:0] the START Code, [25:16] the slots taken (the START Code among them, 513 at most),
 ; [31] set if a framing error cut the packet short (the slots after it were discarded).
+; If the host's mailbox is still full then, the program waits for it, and the packet that
+; begins meanwhile is not taken: its middle would be read as a packet's start.
 ;
 ; Registers: r0 the slot, scratch; r1 four slots, each new one in at the top; r2 the START Code
 ; [7:0], [8] taking slots, [9] cut short; r3 the slots taken.
@@ -126,7 +129,22 @@ count:
     STT   r1, r0, WBEFORE                ; word TAPE + count / 4 - 1
     JMP   next
 
-low:                                     ; the stop bit low: a BREAK, or a framing error
+low:                                     ; the stop bit low: a BREAK, or a framing error. Either
+    CMPI  r2, 0x100                      ; way the packet ends: slots of a word not yet stored?
+    JNZ   timed                          ; (only while taking slots, with the NULL START Code)
+    MOV   r0, r3
+    SHL   r0, 30
+    SHR   r0, 30
+    JZ    timed
+fill:
+    SHR   r1, 8                          ; down to the low bytes
+    ADDI  r0, 1
+    CMPI  r0, 4
+    JNZ   fill
+    MOV   r0, r3
+    SHR   r0, 2
+    STT   r1, r0, TAPE                   ; word TAPE + count / 4
+timed:
     ADDT  BRK - C9                       ; 87 us from the edge
     WAITP RX, RX                         ; high again before then?
     JNZ   brk
@@ -145,21 +163,6 @@ bend:
     ADDT  MAB - LAG                      ; the MAB's end, from the rise
     TSTI  r2, 0x100
     JZ    fresh                          ; no packet to report
-    TSTI  r2, 0xFF
-    JNZ   report                         ; another START Code: nothing stored
-    MOV   r0, r3                         ; slots of a word not yet stored
-    SHL   r0, 30
-    SHR   r0, 30
-    JZ    report
-fill:
-    SHR   r1, 8                          ; down to the low bytes
-    ADDI  r0, 1
-    CMPI  r0, 4
-    JNZ   fill
-    MOV   r0, r3
-    SHR   r0, 2
-    STT   r1, r0, TAPE                   ; word TAPE + count / 4
-report:
     MOV   r0, r3                         ; [25:16] the count
     SHL   r0, 16
     MOV   r1, r2                         ; [7:0] the START Code
@@ -172,6 +175,8 @@ report:
     MOVHI r1, 0x8000
     OR    r0, r1
 say:
+    TXREADY
+    JZ    slow                           ; the host's mailbox is full
     PUSH  r0
 fresh:
     MOVI  r2, 0                          ; a new packet, if the MAB is long enough
@@ -180,4 +185,10 @@ fresh:
     WAITP RX, 0                          ; a start bit before the MAB's end?
     JZ    next                           ; yes: no packet
     MOVI  r2, 0x100                      ; taking slots
+    JMP   next
+slow:
+    PUSH  r0                             ; this waits, perhaps into the next packet:
+    MOVI  r2, 0                          ; no slots until another BREAK
+    MOVI  r3, 0
+    MOVI  r1, 0
     JMP   next

@@ -4,8 +4,8 @@
 ;
 ; A pulse's width is 500 us plus an 11-bit value in microseconds, built from constant
 ; delays: one ADDT of 2^i us for each set bit i of the value. Every delay is a constant, so
-; escert certifies the program for any value the host sends, at any CLK_KHZ from 1346
-; (below that it cannot bound one lead, and the .assert stops the assembly).
+; escert certifies the program for any value the host sends, at any CLK_KHZ from 1314
+; (at 1313 it cannot bound one lead, and the .assert stops the assembly).
 ;
 ; Host (POP, any time): {channel << 16 | value}, value 0..2047 = 500..2547 us; it takes
 ; effect from the next frame, one update a frame (so the next frame is never late).
@@ -17,7 +17,7 @@
 .default CLK_KHZ, 25000
 .default TB, 0xF0                           ; tape: the channels' values (NCH words)
 .assert (NCH >= 1) & (NCH <= 8), one to eight channels on bank A
-.assert CLK_KHZ >= 1346, escert certifies servo from 1346 kHz
+.assert CLK_KHZ >= 1314, escert certifies servo from 1314 kHz
 .equ FRAME, CLK_KHZ * 22                    ; 22 ms: eight pulses of 2547 us fit
 .equ BASE, CLK_KHZ // 2                     ; 500 us
 .equ ALL, (1 << NCH) - 1

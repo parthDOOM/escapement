@@ -23,8 +23,10 @@
 ; period, so that no frame still reads the old buffer when it is next rebuilt.
 ;
 ; Host (FEED context): POP words; [11:0] = v (value << 1 | telemetry), [13:12] = motor,
-; [14] = 1: all four motors. Every word waiting is taken before the next build, so a
-; burst of four values reaches the motors in the same frame. Latency: under 0.2 ms.
+; [14] = 1: all four motors, which change in the same frame. Every word waiting is taken
+; before the next build, but one that comes later waits for the build after: values sent
+; one by one over the host link (12.8 us a word and more) reach the motors up to two
+; frames (0.25 ms) apart. Latency: under 0.2 ms.
 
 .default OUT, 0                             ; context driving the pins
 .default FEED, 1                            ; context taking host values

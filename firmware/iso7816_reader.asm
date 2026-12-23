@@ -214,6 +214,11 @@ level:
     OR    r0, r1                         ; the parity's level high
 ready:
     MOVI  r2, 0                          ; attempts, times 256 (so r2 is a tape base too)
+    RDTIME r1
+    SUB   r1, r3                         ; since the last leading edge (modulo 2^32: after a
+    SHR   r1, 16                         ; long pause r3 itself would look like a tick to come)
+    CMPI  r1, (12 * ETU >> 16) + 1
+    JNC   again
     SETT  r3
     ADDT  12 * ETU                       ; 12 etu after the last leading edge
     WAITT

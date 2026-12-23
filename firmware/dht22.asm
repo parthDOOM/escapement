@@ -55,11 +55,11 @@ loop:
     LDT   r1, r3, LAST
     MOVI  r2, MINT & 0xFFFF
     MOVHI r2, MINT >> 16
+    RDTIME r3
+    SUB   r3, r1               ; ticks since the last start signal (modulo 2^32: a tick from
+    CMP   r3, r2               ; 2^31 ago or earlier would itself look like one to come)
+    JNC   go                   ; long enough ago
     ADD   r1, r2               ; the earliest start
-    RDTIME r2
-    SUB   r2, r1
-    SHR   r2, 31
-    JZ    go                   ; already past it
     SETT  r1
     WAITT
 go:

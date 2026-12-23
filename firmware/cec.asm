@@ -36,11 +36,14 @@
 ; so far if it is loaded within 1 ms; a start bit is low 3.5 ms, so none came unseen.
 ;
 ; Host to chip (POP): [31] = 1: set the logical address to [3:0]. Otherwise [4:0] = n,
-; then n words, one byte each: a frame of n bytes (header first) to send.
+; then n words, one byte each: a frame of n bytes (header first) to send, 1 to 16 (6: at most
+; 16 blocks). n = 0 is ignored; the words of a longer one are taken and dropped.
 ; Chip to host (PUSH): each block received, [10] first block of a frame, [9:2] the byte,
 ; [1] EOM, [0] the ACK bit as sampled (0: acknowledged, for a frame to one device). Each
 ; frame sent: 0x40000000 acknowledged (a broadcast: not refused); after RETRIES
 ; retransmissions, 0x40000001 not acknowledged or disturbed, 0x40000002 arbitration lost.
+; A block that finds the host's mailbox full is dropped with the rest of its frame: waiting
+; for the host would lose them too, and the bus with them.
 
 .default CTX, 0
 .default PIN, 0
@@ -48,7 +51,7 @@
 .default RETRIES, 4
 .default CLK_KHZ, 25000
 .assert CLK_KHZ >= 152, a clock of 152 kHz or more for a CHECKED certificate
-.default TB, 0xB0                           ; tape: 21 words
+.default TB, 0xB0                           ; tape: 35 words
 .equ C, 1 << PIN
 .equ MS, CLK_KHZ                            ; ticks per millisecond
 .equ T_SL, 37 * MS // 10                    ; start bit: low 3.7 ms
@@ -69,8 +72,8 @@
 .equ LAW, TB                                ; logical address
 .equ CNT, TB + 1                            ; bytes of the frame to send (0: none)
 .equ TRY, TB + 2                            ; retries made
-.equ BUF, TB + 3                            ; the frame to send, one byte per word (17)
-.equ HT, TB + 20                            ; when the host word was taken
+.equ BUF, TB + 3                            ; the frame to send, one byte per word (31: what
+.equ HT, TB + 34                            ;   [4:0] can ask for); when the host word was taken
 .equ T_ERR, 36 * MS // 10                   ; error notification: low 3.6 ms (7.4)
 
 .entry CTX, main
@@ -118,8 +121,7 @@ high:                        ; wait until our events are done and the line is re
 ; ---- a host word: a new logical address, or a frame to send
 host:
     RDTIME r1                ; the bus has been free for the signal free time until now
-    MOVI  r3, 0
-    STT   r1, r3, HT
+    STT   r1, r3, HT         ; (r3 = 0)
     POP   r0
     MOV   r2, r0
     SHL   r2, 1              ; C = [31]
@@ -131,7 +133,7 @@ host:
 load:
     MOVI  r2, 31
     AND   r0, r2             ; n bytes
-    STT   r0, r3, CNT
+    JZ    wfree
     STT   r3, r3, TRY        ; retries made: none
     MOVI  r2, 0
 lbyte:
@@ -140,8 +142,11 @@ lbyte:
     ADDI  r2, 1
     CMP   r2, r0
     JNZ   lbyte
+    CMPI  r0, 17
+    JNC   free5              ; over 16 bytes: dropped
+    STT   r0, r3, CNT
     RDTIME r1                ; loaded within 1 ms: the bus cannot have carried a frame
-    MOVI  r3, 0              ;   unseen (a start bit is low 3.5 ms), so the free time
+                             ;   unseen (a start bit is low 3.5 ms), so the free time
     LDT   r2, r3, HT         ;   counted before still holds (Table 4: the next frame
     SUB   r1, r2             ;   within 7-10 or 5-7 bit periods, not 5 more)
     CMPI  r1, MS
@@ -230,6 +235,8 @@ rack:
     MOVI  r2, 1              ; the first block is over
     AND   r3, r2
 rpush:
+    TXREADY
+    JZ    free5              ; no room: the rest of the frame goes with it
     PUSH  r0
     TSTI  r0, 2
     JNZ   free5              ; EOM: the frame is over

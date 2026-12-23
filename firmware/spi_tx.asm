@@ -10,6 +10,9 @@
 ;
 ; Host (POP): a transfer's length in bytes (1..1016), then the bytes MSB first, four per
 ; word (byte 0 in [31:24]). Host (PUSH): 1 when the transfer is done (CS_n high again).
+; The buffer is the tape from word FB; a transfer of over 992 bytes (with the defaults) runs
+; over the configuration block at TB, which this run no longer needs but a new START does:
+; write the tape again before one.
 
 .default CTX, 0
 .default SCK, 4

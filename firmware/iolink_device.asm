@@ -28,7 +28,9 @@
 ; bit, until no start bit follows within 1.5 bit times of a stop bit (t1 is at most 1): 2
 ; frames for a read, 3 for a write. A frame that is not a start bit, 8 data bits, even parity
 ; and a stop bit, a message of the wrong length, checksum or M-sequence type gets no answer;
-; the program then waits for 12 quiet bit times. The answer starts TA bit times after the last
+; the program then waits for 12 quiet bit times. A good message of the wrong M-sequence type in
+; PREOPERATE or OPERATE is a Master that has started again: the Device goes back to STARTUP
+; (7.3.2.5, Table 45: T11 and T12) and answers the Master's next one. The answer starts TA bit times after the last
 ; stop bit, its frames LEAD ticks apart (t2), the driver enabled half a bit before it and off
 ; at its last stop bit's end. SIO again: TDSIO 150 ms after a wake-up request without a valid
 ; message, or 450 ms after Fallback (3 MasterCycleTimes are 398,4 ms at most; TFBD is 500 ms),
@@ -87,7 +89,9 @@
 .tape TLO, 0x00, 0x11, 0x21, 0x30, 0x12, 0x03, 0x33, 0x22, 0x22, 0x33, 0x03, 0x12, 0x30, 0x21, 0x11, 0x00
 
 .entry CTX, main
-.span  CTX                               ; 293 words: the page of context CTX XOR 2 as well
+.span  CTX                               ; over 256 words: the page of context CTX XOR 2 too
+.tape  PD, 0
+.tape  PDV, 0                            ; no Process Data from the host yet
 .own   PIN_TX, CTX
 .own   PIN_EN, CTX
 
@@ -140,10 +144,11 @@ look:
     LDT   r1, r0, DLON
     TSTI  r1, 3
     JZ    listen
-    RDTIME r1                            ; the SIO deadline passed?
-    LDT   r2, r0, DL
+    RDTIME r1                            ; the SIO deadline passed? (the sign of the
+    LDT   r2, r0, DL                     ; difference: right across the counter's wrap)
     SUB   r1, r2
-    JNC   sio
+    SHR   r1, 31
+    JZ    sio
 listen:
     RDTIME r1
     ADDI  r1, 0xFFFF
@@ -245,11 +250,15 @@ count:
     CMPI  r1, 3
     JZ    operate
     CMPI  r2, 0
-    JNZ   drop                           ; STARTUP and PREOPERATE: TYPE_0
+    JNZ   restart                        ; STARTUP and PREOPERATE: TYPE_0
     JMP   typed
 operate:
     CMPI  r2, 2
-    JNZ   drop                           ; OPERATE: TYPE_2_1
+    JZ    typed                          ; OPERATE: TYPE_2_1
+restart:                                 ; an unexpected type: STARTUP, whatever the state was
+    MOVI  r1, 1
+    STT   r1, r0, ST
+    JMP   drop
 typed:
     LDT   r1, r0, DLON
     CMPI  r1, 1

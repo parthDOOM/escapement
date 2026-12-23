@@ -19,7 +19,9 @@
 ;   0x400  a target held SCL low past 25 ms: the message is ended (a STOP once SCL is let
 ;          go), in place of the reply of the operation it happened in (or after a STOP)
 ;   0x800  inside a message no operation came within LATE_MS: the program ended the message
-;          with a STOP, so its own clock extension stays under tLOW:CEXT
+;          with a STOP, so its own clock extension stays under tLOW:CEXT. (In the middle of a
+;          read the target may be sending a 0, which holds SDA down through that STOP: the
+;          program then clocks it on until it lets SDA go, and sends a START and a STOP.)
 ;   0x1000 | byte  an operation other than START outside a message: ignored (0x1000
 ;          alone for an operation number that does not exist)
 ; With operations 1 to 7 the host composes every SMBus protocol with or without PEC; after a
@@ -80,6 +82,26 @@ poll:
     JNZ   take
     DJNZ  poll
     CALL  stop                           ; the host is late: end the message
+    GETP  r3
+    TSTI  r3, SDA
+    JNZ   ended
+    LDLC  9                              ; SDA still low: the target sends a 0. A byte it sends
+free:                                    ; ends within 9 clocks, and nobody ACKs it
+    RDTIME r3
+    ADDI  r3, LEAD
+    SETT  r3
+    EMIT  SCL, 0, SCL
+    ADDT  T_LOW
+    EMIT  SCL, SCL, SCL
+    ADDT  T_SU_STA
+    WAITT
+    GETP  r3
+    TSTI  r3, SDA
+    JNZ   freed
+    DJNZ  free
+freed:
+    CALL  startstop                      ; every device starts again
+ended:
     MOVI  r2, 0
     MOVI  r0, 0x800
     PUSH  r0
@@ -261,7 +283,8 @@ stop:                                    ; SCL low: SDA low, SCL up, then SDA up
     RET
 
 tmo:                                     ; SCL held low past 25 ms: say so, and end the
-    MOVI  r0, 0x400                      ; message once SCL is let go
+    GETI  r0                             ; message once SCL is let go (the bits sampled so far
+    MOVI  r0, 0x400                      ; belong to no byte)
     PUSH  r0
 twait:
     RDTIME r3
@@ -269,13 +292,17 @@ twait:
     ADDT  TIMEOUT
     WAITP SCL, SCL
     JNZ   twait
+    CALL  startstop                      ; every device starts again
+    MOVI  r2, 0
+    JMP   next
+
+startstop:                               ; SCL high, SDA let go: a START and a STOP; tBUF
     RDTIME r3
     SETT  r3
     ADDT  T_SU_STA
-    EMIT  SDA, 0, SDA                    ; a START and a STOP: every device starts again
+    EMIT  SDA, 0, SDA
     ADDT  T_SU_STO
     EMIT  SDA, SDA, SDA
     ADDT  T_BUF
     WAITT
-    MOVI  r2, 0
-    JMP   next
+    RET
