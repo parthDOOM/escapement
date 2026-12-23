@@ -26,17 +26,24 @@ they run every shipped program.
 
 `check` runs, and writes `results/NAME.json`:
 
-1. the certificate: every build assembles and every context is CHECKED;
+1. the certificate: every build assembles and every context is CHECKED, and so is the image
+   of every case (a case may run the program at values the hand-in's builds do not name); a
+   value set for a parameter the program does not have is an error, not a default build;
 2. every case on the instruction-set simulator, which must end with no error from the case's
    check and no fault, and two controls on each, which the case's check must catch:
-   - one bit wrong: the busiest bank A line inverted from the middle of its edges to the
-     next edge, on the wire, so the chip and the models both see it;
+   - one bit wrong: a pulse of the busiest line inverted, on the wire, so the chip and the
+     models both see it: the one nearest the middle of its edges that is no longer than its
+     median pulse, so a bit and not the idle between two messages;
    - the clock off by two: the models stepped twice for each chip tick (the chip at half
      speed, as the device sees it) and once for every two (twice as fast); at least one of
      the two must be caught;
 3. with --rtl, lockstep co-simulation of every case on the RTL (test/cosim, Icarus);
 4. with --mutants, the planted timing bugs (test/mutation/fw_mutants.py) in the program;
-5. with --judge, each sigrok judge of the cases file, with its control.
+5. with --judge, each sigrok judge of the cases file, with its control, which must be read
+   and found wrong: a decoder that fails on it shows nothing.
+
+A hand-in with no build, no case or no judge (when asked for) fails: there is nothing it
+passed. An exception in a check is that check's error, and the rest still run.
 
 The FPGA bench (bring-up stage 5 and the analyser) and a real part are run with the owner
 at the bench, on the programs in `firmware/`, and recorded in RESULTS.md.
@@ -52,6 +59,8 @@ import hashlib
 import importlib.util
 import io
 import json
+import re
+import statistics
 import subprocess
 import sys
 import tarfile
@@ -62,6 +71,8 @@ REPO = HERE.parents[1]
 FW = REPO / "firmware"
 COSIM = REPO / "test" / "cosim"
 sys.path[:0] = [str(REPO / "sw"), str(COSIM)]
+# The round's base commit, which every session's copy comes from (README.md)
+BASE = "1a7eeff219eb03546207da5a65f087c7c4149ccb"
 
 # ------------------------------------------------------------------------- stripped copies
 # What each session's copy holds; everything else in the base commit is left out.
@@ -82,7 +93,7 @@ def kept(role: str, path: str) -> bool:
 
 
 def copy(role: str, name: str, out: Path, base: str = "HEAD", record: bool = True) -> list[str]:
-    """Extract the base commit's files that `role` may see into `out` (no .git, so no
+    """Extract the commit `base`'s files (the command's default is the round's base commit) that `role` may see into `out` (no .git, so no
     history), with the protocol's sheet for the firmware session, and write the list of
     files and their SHA-256 to out/COPY-MANIFEST.txt and to copies/NAME-ROLE.txt."""
     if role not in KEEP:
@@ -166,10 +177,29 @@ SELF_JUDGES = ("i2c_ctrl", "ps2_device", "uart_rx")
 
 
 # ---------------------------------------------------------------------------- the checks
+def known(program, equ: dict, src: str | None = None):
+    """Raise if `equ` names a parameter the program does not have (a paged image's is not
+    checked: its files share names)."""
+    if isinstance(program, dict):
+        return
+    text = src if src is not None else (FW / program).read_text(encoding="utf-8")
+    unknown = [k for k in equ if not re.search(rf"^\s*\.default\s+{re.escape(k)}\b", text, re.M)]
+    if unknown:
+        raise ValueError(f"{program} has no parameter {', '.join(unknown)}")
+
+
+def content(image) -> tuple:
+    """What an image loads: two builds with the same are one program."""
+    return tuple(repr(getattr(image, k)) for k in (
+        "words", "entry_pcs", "ctx_enable", "pin_owned", "pin_owner", "pin_od", "tape", "ctx_bank",
+        "ctx_pair", "ctx_page", "ctx_span"))
+
+
 def build(program: str, equ: dict, src: str | None = None):
     """The program with `equ` set, as fw_cases.fw_image sets a case's parameters; `src` is a
     source to build in the program's place (the self-test's broken hand-in)."""
     from escasm import assemble
+    known(program, equ, src)
     if src is not None:
         return assemble("".join(f".equ {k}, {v}\n" for k, v in equ.items()) + src,
                         base_dir=FW, name=program)
@@ -178,20 +208,31 @@ def build(program: str, equ: dict, src: str | None = None):
     return assemble(head + f'.include "{program}"\n', base_dir=FW, name=program)
 
 
-def check_cert(program: str, builds: list[dict], src: str | None = None) -> dict:
+def check_cert(program: str, builds: list[dict], src: str | None = None, cases=()) -> dict:
+    """Every build CHECKED, then the image of every case in `cases` that is none of them."""
     from escert import certify
-    rows, ok = [], True
-    for equ in builds:
+    import fw_cases
+    rows, ok, seen = [], bool(builds), []
+    jobs = [({"equ": equ}, lambda equ=equ: build(program, equ, src)) for equ in builds]
+
+    def case_image(c):
+        known(fw_cases.FIRMWARE_CASES[c][0], fw_cases.FW_EQU.get(c, {}))
+        return fw_cases.fw_image(c, fw_cases.FIRMWARE_CASES[c][0], FW)
+    jobs += [({"equ": fw_cases.FW_EQU.get(c, {}), "case": c}, lambda c=c: case_image(c)) for c in cases]
+    for row, make in jobs:
         try:
-            image = build(program, equ, src)
+            image = make()
         except Exception as e:             # an .assert of the program, or a syntax error
-            rows.append({"equ": equ, "error": f"{type(e).__name__}: {e}"})
+            rows.append({**row, "error": f"{type(e).__name__}: {e}"})
             ok = False
             continue
+        if "case" in row and content(image) in seen:
+            continue                       # one of the builds, certified above
+        seen.append(content(image))
         certs = certify(image, witness_trials=30)
         good = bool(certs) and all(c.status == "CHECKED" for c in certs)
         ok &= good
-        rows.append({"equ": equ, "ok": good, "words": image.used_words,
+        rows.append({**row, "ok": good, "words": image.used_words,
                      "contexts": [k for k, e in enumerate(image.ctx_enable) if e],
                      "paired": [k for k, p in enumerate(image.ctx_pair) if p],
                      "spans": [k for k, s in enumerate(image.ctx_span) if s],
@@ -220,6 +261,11 @@ class Flip:
 
     def __init__(self, inner, pin: int, a: int, b: int):
         self.inner, self.mask, self.a, self.b = inner, 1 << pin, a, b
+        self.half = self._half if getattr(inner, "half", None) else None
+
+    def _half(self, t, before, during):    # the falling-edge view: the same line, the same fault
+        v = self.inner.half(t, before, during)
+        return (v & ~self.mask | during & self.mask) if self.a <= t < self.b else v
 
     def __call__(self, t, *a):
         v = self.inner(t, *a)
@@ -237,6 +283,7 @@ class Scaled:
 
     def __init__(self, inner, num: int, den: int):
         self.inner, self.num, self.den = inner, num, den
+        self.half = None                   # (no view between ticks at another speed)
         self.acc, self.tm = 0, 0
         self.v = getattr(inner, "pullups", 0xFF)
 
@@ -252,8 +299,8 @@ class Scaled:
 
 
 def run_case(case: str, image=None, wrap=None, ticks_scale: float = 1.0) -> dict:
-    """One case on the ISS. `wrap(board) -> callable` stands between the chip and the
-    board (bank B too). The result: the check's errors, the chip's first fault, the levels."""
+    """One case on the ISS. `wrap(bank, board) -> callable` stands between the chip and each
+    bank's board. The result: the check's errors, the chip's first fault, the levels by bank."""
     from esciss import Machine
     from esciss.machine import no_board_b
     import fw_cases
@@ -261,9 +308,10 @@ def run_case(case: str, image=None, wrap=None, ticks_scale: float = 1.0) -> dict
     if image is None:
         image = fw_cases.fw_image(case, fw, FW)
     board, host, check, *bb = factory()
-    a = Rec(wrap(board) if wrap else board)
-    b = (wrap(bb[0]) if wrap else bb[0]) if bb else no_board_b
-    m = Machine(image, board=a, board_b=b, half=getattr(board, "half", None), record=False)
+    wrap = wrap or (lambda bank, bd: bd)
+    wa = wrap("A", board)
+    a, b = Rec(wa), Rec(wrap("B", bb[0])) if bb else None
+    m = Machine(image, board=a, board_b=b or no_board_b, half=getattr(wa, "half", None), record=False)
     if host is not None:
         host.machine = m
     m.run(int(ticks * ticks_scale), stop_when_idle=False)
@@ -272,44 +320,66 @@ def run_case(case: str, image=None, wrap=None, ticks_scale: float = 1.0) -> dict
     except Exception as e:                 # a check that cannot read what it got: an error too
         errors = [f"the check raised {type(e).__name__}: {e}"]
     fault = str(m.ff) if getattr(m.ff, "valid", False) else None
-    return {"errors": errors, "fault": fault, "levels": a.levels}
+    return {"errors": errors, "fault": fault, "levels": {"A": a.levels, "B": b.levels if b else []}}
 
 
-def busiest(levels: list[int]) -> tuple[int, int, int] | None:
-    """The bank A pin with the most edges, and the pulse in the middle of them."""
+def busiest(levels: dict) -> tuple[str, int, int, int] | None:
+    """(bank, pin, start, end): on the line with the most edges, the pulse nearest the middle
+    of them that is no longer than the line's median pulse."""
     best = None
-    for p in range(8):
-        e = [t for t in range(1, len(levels)) if (levels[t] ^ levels[t - 1]) >> p & 1]
-        if len(e) >= 3 and (best is None or len(e) > len(best[1])):
-            best = (p, e)
+    for bank, pins in (("A", 8), ("B", 5)):
+        lv = levels.get(bank, [])
+        change = [(t, lv[t] ^ lv[t - 1]) for t in range(1, len(lv)) if lv[t] != lv[t - 1]]
+        for p in range(pins):
+            e = [t for t, x in change if x >> p & 1]
+            if len(e) >= 3 and (best is None or len(e) > len(best[2])):
+                best = (bank, p, e)
     if best is None:
         return None
-    p, e = best
-    i = min(len(e) // 2, len(e) - 2)
-    return p, e[i], e[i + 1]
+    bank, p, e = best
+    width = [z - a for a, z in zip(e, e[1:])]
+    med, mid = statistics.median_low(width), (len(width) - 1) / 2
+    i = min((k for k, w in enumerate(width) if w <= med), key=lambda k: abs(k - mid))
+    return bank, p, e[i], e[i + 1]
+
+
+def safe_case(case: str, *args, **kw) -> dict:
+    """run_case, with an exception (a source that does not assemble, a host or a board that
+    raises) as the case's error."""
+    try:
+        return run_case(case, *args, **kw)
+    except Exception as e:
+        return {"errors": [f"{type(e).__name__}: {e}"], "fault": None, "levels": {}, "raised": True}
 
 
 def check_iss(cases: list[str], image_for=None) -> dict:
-    rows, ok = [], True
+    rows, ok = [], bool(cases)
     for case in cases:
-        image = image_for(case) if image_for else None
-        clean = run_case(case, image)
+        try:
+            image = image_for(case) if image_for else None
+        except Exception as e:
+            rows.append({"case": case, "ok": False, "controls_ok": False, "fault": None,
+                         "errors": [f"{type(e).__name__}: {e}"], "flip": {"caught": False},
+                         "clock": {"half_speed": {"caught": False}, "double_speed": {"caught": False}}})
+            ok = False
+            continue
+        clean = safe_case(case, image)
         row = {"case": case, "errors": clean["errors"][:5], "fault": clean["fault"]}
         row["ok"] = not clean["errors"] and clean["fault"] is None
+
+        def control(r):                    # (a run that raised is no catch: the check never judged it)
+            return {"caught": bool(r["errors"]) and not r.get("raised"), "errors": r["errors"][:3],
+                    "fault": r["fault"]}
         pulse = busiest(clean["levels"])
         if pulse is None:
-            row["flip"] = {"caught": False, "note": "no bank A line with three edges"}
+            row["flip"] = {"caught": False, "note": "no line with three edges"}
         else:
-            p, a, b = pulse
-            r = run_case(case, image, wrap=lambda bd: Flip(bd, p, a, b))
-            row["flip"] = {"pin": p, "ticks": [a, b], "caught": bool(r["errors"]),
-                           "errors": r["errors"][:3], "fault": r["fault"]}
-        slow = run_case(case, image, wrap=lambda bd: Scaled(bd, 2, 1))
-        fast = run_case(case, image, wrap=lambda bd: Scaled(bd, 1, 2), ticks_scale=2)
-        row["clock"] = {"half_speed": {"caught": bool(slow["errors"]), "errors": slow["errors"][:3],
-                                       "fault": slow["fault"]},
-                        "double_speed": {"caught": bool(fast["errors"]), "errors": fast["errors"][:3],
-                                         "fault": fast["fault"]}}
+            bank, p, a, b = pulse
+            r = safe_case(case, image, wrap=lambda bk, bd: Flip(bd, p, a, b) if bk == bank else bd)
+            row["flip"] = {"bank": bank, "pin": p, "ticks": [a, b], **control(r)}
+        slow = safe_case(case, image, wrap=lambda bk, bd: Scaled(bd, 2, 1))
+        fast = safe_case(case, image, wrap=lambda bk, bd: Scaled(bd, 1, 2), ticks_scale=2)
+        row["clock"] = {"half_speed": control(slow), "double_speed": control(fast)}
         row["controls_ok"] = row["flip"]["caught"] and (row["clock"]["half_speed"]["caught"]
                                                        or row["clock"]["double_speed"]["caught"])
         ok &= row["ok"] and row["controls_ok"]
@@ -335,7 +405,7 @@ def check_rtl(cases: list[str]) -> dict:
     passed = sum(r[1] for r in res)
     fails = sum(r[2] for r in res)
     tail = "\n".join(f"{c}: {r[3][-1200:]}" for c, r in zip(cases, res) if r[2])
-    return {"ok": passed == len(cases) and fails == 0, "passed": passed, "failed": fails,
+    return {"ok": bool(cases) and passed == len(cases) and fails == 0, "passed": passed, "failed": fails,
             "cases": {c: ("pass" if r[1] and not r[2] else "FAIL") for c, r in zip(cases, res)},
             "tail": tail[-3000:]}
 
@@ -352,20 +422,13 @@ def check_mutants(program: str, jobs: int = 4) -> dict:
 def check_judges(judges: list) -> dict:
     import judges as J
     rows, ok = [], bool(judges)
+    if judges and J.SIGROK is None:
+        return {"ok": False, "error": "sigrok-cli is not on the PATH", "judges": []}
     for j in judges:
-        pins, tick_ns = J.run_case(j.case, j.equ, j.ticks)
-        chans = {n: pins[p] for n, p in j.channels.items()}
-
-        def run(ch, j=j, tick_ns=tick_ns):
-            if j.tool:
-                return j.tool(ch, tick_ns)
-            parts = j.pieces(ch) if j.pieces else [ch]
-            return [x for p in parts for x in J.decode(J.vcd(p, tick_ns), j)]
-        lines = run(chans)
-        good = not any(x.startswith("ERROR") for x in lines) and j.want(lines)
-        ctl = dict(chans)
-        ctl[j.flip] = J.flipped(chans[j.flip], j.flip_at)
-        caught = not j.want(run(ctl))
+        try:                               # exactly what judges.py does with it
+            _, lines, good, caught = J.judge_one(j)
+        except Exception as e:
+            lines, good, caught = [f"ERROR {type(e).__name__}: {e}"], False, False
         ok &= good and caught
         rows.append({"case": j.case, "decoder": j.by or j.stack[-1].split(":")[0], "ok": good,
                      "control_caught": caught, "lines": lines[:8]})
@@ -374,7 +437,7 @@ def check_judges(judges: list) -> dict:
 
 def check(name: str, p: dict, rtl=False, mutants=False, judge=False, jobs=4, write=True) -> dict:
     res = {"name": name, "program": p["program"]}
-    res["cert"] = check_cert(p["program"], p["builds"])
+    res["cert"] = check_cert(p["program"], p["builds"], cases=p["cases"])
     res["iss"] = check_iss(p["cases"])
     if rtl:
         res["rtl"] = check_rtl(p["cases"])
@@ -394,11 +457,14 @@ def summary(res: dict) -> list[str]:
     out = [f"{res['name']}: {'PASS' if res['ok'] else 'FAIL'}"]
     c = res["cert"]
     for b in c["builds"]:
+        what = f"case {b['case']} {b['equ']}" if "case" in b else f"{b['equ']}"
         if "error" in b:
-            out.append(f"  cert {b['equ']}: {b['error']}")
+            out.append(f"  cert {what}: {b['error']}")
         else:
             leads = ", ".join(f"ctx {x['ctx']} {x['status']} lead {x['min_lead']}" for x in b["certs"])
-            out.append(f"  cert {b['equ']}: {b['words']} words; {leads}")
+            out.append(f"  cert {what}: {b['words']} words; {leads}")
+    if not c["builds"] or not res["iss"]["cases"]:
+        out.append("  a hand-in with no build or no case: nothing was checked")
     for r in res["iss"]["cases"]:
         cl = r["clock"]
         got = "clean" if r["ok"] else f"errors {r['errors'][:2]} fault {r['fault']}"
@@ -469,7 +535,7 @@ def main() -> int:
     c.add_argument("role", choices=sorted(KEEP))
     c.add_argument("name")
     c.add_argument("out", type=Path)
-    c.add_argument("--base", default="HEAD")
+    c.add_argument("--base", default=BASE, help="default: the round's base commit")
     k = sub.add_parser("check")
     k.add_argument("name")
     for s in (k, sub.add_parser("selftest")):

@@ -19,8 +19,9 @@ pins that read back, the tape, the capture unit, the line unit and the monitor.
 `live_reload()` replaces one package while the rest run, as a host does it:
 
   1. `plan_reload(running, new, ctx)`: refused before anything is touched;
-  2. the package must be at its quiescent point: its PC in the idle block that starts at
-     the declared label and its FIFO empty (READ_DBG selects 7 and 10); else refused;
+  2. the package that runs must be at its quiescent point: its PC in the idle block that starts
+     at the label it declares and its FIFO empty (READ_DBG selects 7 and 10); else refused. One
+     that an earlier attempt left stopped (step 3) can be replaced at once;
   3. CTX_STOP; read the PC again (a stop that landed outside the idle block, because the
      peer began a transaction in between, leaves the context stopped and is reported);
   4. the program words that differ (WRITE_IMEM), then CTX_START.
@@ -38,6 +39,8 @@ import yaml
 
 from escasm import paged
 from escert import certify as escert_certify
+
+from esciss.machine import RUNNING
 
 from .live import plan_reload
 
@@ -79,9 +82,15 @@ def compose(packages: list[Package], clock_hz: int):
     for attr in ("page", "context"):
         seen = {}
         for p in packages:
-            other = seen.setdefault(getattr(p, attr), p.name)
-            if other is not p.name:
-                raise ValueError(f"{attr} {getattr(p, attr)} is taken by two packages ({other} and {p.name})")
+            other = seen.setdefault(getattr(p, attr), p)
+            if other is not p:                             # (one package given twice included)
+                raise ValueError(f"{attr} {getattr(p, attr)} is taken by two packages ({other.name} and {p.name})")
+    if len({id(p) for p in packages}) != len(packages):
+        raise ValueError("a package is given twice")
+    for p in packages:
+        if p.contract is not None and p.contract.clock_hz != clock_hz:
+            raise ValueError(f"{p.name} is compiled for {p.contract.clock_hz} Hz, the deployment runs at {clock_hz} Hz: "
+                             "every interval of its contract would change")
     image = paged({p.page: p.image for p in packages})
     certs = escert_certify(image)
     if not certs or any(c.status != "CHECKED" for c in certs):
@@ -90,11 +99,12 @@ def compose(packages: list[Package], clock_hz: int):
     summary = admit(image, admission, clock_hz)
     for p in packages:
         if p.quiescent:
-            plan_reload(image, image, p.context)           # refused if p could disturb another
+            # refused if a program in p's page, or p's restart, could disturb another package
+            plan_reload(image, image, p.context, any_program=True)
     return image, {"escert": [str(c).splitlines()[0] for c in certs], "admission": summary}
 
 
-def idle_pcs(image, pkg: Package):
+def idle_pcs(pkg: Package):
     base = next(v for k, v in pkg.image.symbols.items() if k.split(".")[-1] == pkg.quiescent)
     return set(range(base, base + IDLE_BLOCK))
 
@@ -112,17 +122,27 @@ class IssDebug:
         return len(self.m.ctx[k].fifo)
 
 
-def live_reload(machine, running, new, pkg: Package, on_stop=None):
-    """Replace pkg in a running ISS machine. Returns a report; refusals change nothing."""
+def live_reload(machine, running, new, pkg: Package, was: Package | None = None, on_stop=None):
+    """Replace the package `was` (default: another build of pkg) by pkg, `new` being the whole
+    image with it, in a running ISS machine. Returns a report; refusals change nothing. A context
+    that no longer runs (stopped by an earlier attempt, halted or faulted) needs no idle check."""
     dbg = IssDebug(machine)
+    was = was or pkg
     k = pkg.context
+    if was.context != k:
+        return {"outcome": "refused", "reason": f"{was.name} runs in context {was.context}, {pkg.name} in {k}",
+                "tick": machine.now}
+    if was.quiescent is None:
+        return {"outcome": "refused", "reason": f"{was.name} has no reload entry: it is never replaced live",
+                "tick": machine.now}
     try:
         runs = plan_reload(running, new, k)
     except ValueError as error:
         return {"outcome": "refused", "reason": f"plan_reload: {error}", "tick": machine.now}
-    idle = idle_pcs(running, pkg)
+    idle = idle_pcs(was)                           # where the program now running waits
     pc, state = dbg.pc_state(k)
-    if pc not in idle or dbg.fifo_count(k):
+    was_running = state == RUNNING
+    if was_running and (pc not in idle or dbg.fifo_count(k)):
         return {"outcome": "refused", "reason": f"context {k} is not at its quiescent point (PC {pc}, "
                 f"{dbg.fifo_count(k)} events queued)", "tick": machine.now}
     started = machine.now
@@ -131,7 +151,7 @@ def live_reload(machine, running, new, pkg: Package, on_stop=None):
     machine.host_ctx_stop(1 << k)
     machine.run(1, stop_when_idle=False)
     pc, state = dbg.pc_state(k)
-    if pc not in idle:
+    if was_running and pc not in idle:
         return {"outcome": "stopped", "reason": f"context {k} stopped at PC {pc}, outside its quiescent point; "
                 "it stays stopped and the running image is unchanged", "tick": machine.now}
     words = 0

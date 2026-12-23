@@ -26,7 +26,9 @@ control address CONTROL7, which nothing on the bus answers.
             measured at (f_chip=50_000_000).
 
 Every trial is printed as a "probe-obs" line (mode, value, both acknowledgements), and
-each search's result too; probe_bundles.py judge checks them again on the laptop.
+each search's result too; probe_bundles.py judge checks them again on the laptop. A search
+that found no threshold fails the run: nothing answered at that address (no display on the
+bus), or it answered whatever it was sent.
 Wiring: the bring-up's; SCL uio[2] (GP19), SDA uio[3] (GP20), with the SSD1306 module on
 them (its pull-ups give the bus its rise time; the Pico's alone are slow).
 """
@@ -112,7 +114,10 @@ class ProbeBench:
             ok = self.ack(a, v)
             out(OBS + json.dumps({"mode": mode, "addr": a, "v": v, "ack": ok}))
             return ok
-        trial = search.AddressedTrial(logged, addr7, CONTROL7)
+        try:
+            trial = search.AddressedTrial(logged, addr7, CONTROL7, mode)
+        except ValueError as x:
+            raise Fail(str(x))
         res = search.threshold(trial, 0, (1 << bd["bits"]) - 1, repeats)
         th = res["threshold"]
         ticks = None if th is None else th + bd["offset"]
@@ -275,7 +280,10 @@ def run(device="pio", modes=None, repeats=5, low_ns=(1200, 600), d="probe", io=N
             fails += emu_checks(results, out)
         else:
             for mode in modes or ("low", "high", "setup", "hold"):
-                results.append(s.probe(mode, ADDR[device], repeats))
+                r = s.probe(mode, ADDR[device], repeats)
+                results.append(r)
+                if r["ticks"] is None:
+                    fails.append("%s: no threshold (%s)" % (mode, r["reason"]))
         for r in results:
             if r.get("control_acks"):
                 fails.append("%s: the control address was acknowledged at v %r" % (r["mode"], r["control_acks"][:5]))

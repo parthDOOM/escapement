@@ -40,7 +40,7 @@ def check_pair(image, st):
     """A paired image needs a chip that pairs (protocol version 9); an older chip
     ignores the bits, would run it unpaired, and its timing certificate would not hold."""
     if getattr(image, "ctx_pair_mask", 0) and st["version"] < PAIR_VERSION:
-        raise IOError("image uses pair mode, chip reports protocol version %d (needs %d)"
+        raise OSError("image uses pair mode, chip reports protocol version %d (needs %d)"
                       % (st["version"], PAIR_VERSION))
 
 
@@ -53,7 +53,7 @@ def check_pages(image, st):
     """A paged image needs a chip with pages (protocol version 10); an older chip has
     one page and would run every context from it."""
     if is_paged(image) and st["version"] < PAGES_VERSION:
-        raise IOError("image uses program pages, chip reports protocol version %d (needs %d)"
+        raise OSError("image uses program pages, chip reports protocol version %d (needs %d)"
                       % (st["version"], PAGES_VERSION))
 
 
@@ -61,7 +61,7 @@ def check_span(image, st):
     """A spanning image needs a chip that spans (protocol version 11, machine 3.1); an
     older chip ignores byte 15, and its context would fault at the end of its own page."""
     if getattr(image, "ctx_span_mask", 0) and st["version"] < SPAN_VERSION:
-        raise IOError("image uses span, chip reports protocol version %d (needs %d)"
+        raise OSError("image uses span, chip reports protocol version %d (needs %d)"
                       % (st["version"], SPAN_VERSION))
 
 
@@ -259,7 +259,11 @@ def page_loads(image):
 
 def reload_writes(paged, runs):
     """[(page or None, address in the page, words)] for reload's runs (store addresses
-    from eschost.live.plan_reload, where a run never crosses a page)."""
+    from eschost.live.plan_reload, where a run never crosses a page). An address past the
+    first page needs `paged`: cut to eight bits it would name a word of page 0, which may be
+    another running context's program."""
+    if not paged and any(a > 0xFF for a, _ in runs):
+        raise ValueError("a run past word 255 needs paged=True (the image has pages)")
     return [((a >> 8) if paged else None, a & 0xFF, w) for a, w in runs]
 
 
@@ -309,15 +313,17 @@ class Host:
                 got = self.read_imem(0, len(words))
                 bad = [base + i for i in range(len(words)) if got[i] != words[i]]
                 if bad:
-                    raise IOError("IMEM verify failed at words %s" % bad[:8])
+                    raise OSError("IMEM verify failed at words %s" % bad[:8])
             n += len(words)
         if is_paged(image):
             self.imem_page(0)
+        if getattr(image, "reloaded_over", None):      # eschost.live's note ends with a full load
+            image.reloaded_over = ()
         t0, tn = tape_extent(image)
         if tn:
             self.write_tape(t0, image.tape[t0:t0 + tn])
             if verify and self.read_tape(t0, tn) != image.tape[t0:t0 + tn]:
-                raise IOError("tape verify failed")
+                raise OSError("tape verify failed")
         self.write_cfg(image.ctx_enable_mask, image.entry_pcs_packed, image.pin_owned_mask,
                        image.pin_owner_packed, image.pin_od_mask,
                        getattr(image, "ctx_bank_mask", 0), getattr(image, "ctx_pair_mask", 0),
@@ -337,29 +343,29 @@ class Host:
         before clearing it."""
         st = self.status()
         if not st["running"]:
-            raise IOError("reload needs a running chip (load() while stopped)")
+            raise OSError("reload needs a running chip (load() while stopped)")
         if st["host_err"]:
-            raise IOError("reload needs a clear host error flag")
+            raise OSError("reload needs a clear host error flag")
         self.ctx_stop(1 << ctx)
         if self.clear_err()["host_err"]:
-            raise IOError("reload of context %d: stop was refused" % ctx)
+            raise OSError("reload of context %d: stop was refused" % ctx)
         if not paged and st["version"] >= PAGES_VERSION:
             self.imem_page(0)
             if self.clear_err()["host_err"]:
-                raise IOError("reload of context %d: page select was refused" % ctx)
+                raise OSError("reload of context %d: page select was refused" % ctx)
         for page, addr, words in reload_writes(paged, runs):
             if page is not None:
                 self.imem_page(page)
                 if self.clear_err()["host_err"]:
-                    raise IOError("reload of context %d: page select was refused" % ctx)
+                    raise OSError("reload of context %d: page select was refused" % ctx)
             self.write_imem(addr, words)
         if paged:
             self.imem_page(0)
         if self.clear_err()["host_err"]:
-            raise IOError("reload of context %d: program load failed" % ctx)
+            raise OSError("reload of context %d: program load failed" % ctx)
         self.ctx_start(1 << ctx)
         if self.clear_err()["host_err"]:
-            raise IOError("reload of context %d: the chip reported a host error" % ctx)
+            raise OSError("reload of context %d: the chip reported a host error" % ctx)
 
     def stream_poll(self, base, lim, rptr, retries=3):
         """One round of streaming capture: read the capture status, every record
@@ -375,7 +381,7 @@ class Host:
             if not self.clear_err()["host_err"]:
                 break
         else:
-            raise IOError("tape reads kept failing: the tape port is never free")
+            raise OSError("tape reads kept failing: the tape port is never free")
         if runs:
             self.tape_ack(ptr)
         return words, ptr, st
@@ -411,7 +417,7 @@ class AsyncHost:
                 got = await self.read_imem(0, len(words))
                 bad = [base + i for i in range(len(words)) if got[i] != words[i]]
                 if bad:
-                    raise IOError("IMEM verify failed at words %s" % bad[:8])
+                    raise OSError("IMEM verify failed at words %s" % bad[:8])
             n += len(words)
         if is_paged(image):
             await self.imem_page(0)
@@ -419,7 +425,7 @@ class AsyncHost:
         if tn:
             await self.write_tape(t0, image.tape[t0:t0 + tn])
             if verify and await self.read_tape(t0, tn) != image.tape[t0:t0 + tn]:
-                raise IOError("tape verify failed")
+                raise OSError("tape verify failed")
         await self.write_cfg(image.ctx_enable_mask, image.entry_pcs_packed,
                              image.pin_owned_mask, image.pin_owner_packed, image.pin_od_mask,
                              getattr(image, "ctx_bank_mask", 0),
@@ -434,29 +440,29 @@ class AsyncHost:
         """As Host.reload."""
         st = await self.status()
         if not st["running"]:
-            raise IOError("reload needs a running chip (load() while stopped)")
+            raise OSError("reload needs a running chip (load() while stopped)")
         if st["host_err"]:
-            raise IOError("reload needs a clear host error flag")
+            raise OSError("reload needs a clear host error flag")
         await self.ctx_stop(1 << ctx)
         if (await self.clear_err())["host_err"]:
-            raise IOError("reload of context %d: stop was refused" % ctx)
+            raise OSError("reload of context %d: stop was refused" % ctx)
         if not paged and st["version"] >= PAGES_VERSION:
             await self.imem_page(0)
             if (await self.clear_err())["host_err"]:
-                raise IOError("reload of context %d: page select was refused" % ctx)
+                raise OSError("reload of context %d: page select was refused" % ctx)
         for page, addr, words in reload_writes(paged, runs):
             if page is not None:
                 await self.imem_page(page)
                 if (await self.clear_err())["host_err"]:
-                    raise IOError("reload of context %d: page select was refused" % ctx)
+                    raise OSError("reload of context %d: page select was refused" % ctx)
             await self.write_imem(addr, words)
         if paged:
             await self.imem_page(0)
         if (await self.clear_err())["host_err"]:
-            raise IOError("reload of context %d: program load failed" % ctx)
+            raise OSError("reload of context %d: program load failed" % ctx)
         await self.ctx_start(1 << ctx)
         if (await self.clear_err())["host_err"]:
-            raise IOError("reload of context %d: the chip reported a host error" % ctx)
+            raise OSError("reload of context %d: the chip reported a host error" % ctx)
 
     async def stream_poll(self, base, lim, rptr, retries=3):
         """As Host.stream_poll."""
@@ -469,7 +475,7 @@ class AsyncHost:
             if not (await self.clear_err())["host_err"]:
                 break
         else:
-            raise IOError("tape reads kept failing: the tape port is never free")
+            raise OSError("tape reads kept failing: the tape port is never free")
         if runs:
             await self.tape_ack(ptr)
         return words, ptr, st

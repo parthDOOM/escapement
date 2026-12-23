@@ -3,6 +3,7 @@
 # Installs into $EDA_ROOT (default ~/eda), on the Linux filesystem:
 #   - OSS CAD Suite, pinned release (yosys, iverilog, verilator, sby, ...)
 #   - Python 3.11 venv (matches CI) with the test requirements (cocotb)
+#   - Icarus Verilog 13.0, built from its release tag as CI builds it
 # Idempotent: re-running skips what is already present. Versions are recorded in
 # scripts/versions.txt. Usage:  bash scripts/setup-wsl.sh  then  source ~/eda/env.sh
 set -euo pipefail
@@ -10,6 +11,7 @@ set -euo pipefail
 OSS_CAD_RELEASE=2026-10-04
 OSS_CAD_ASSET=oss-cad-suite-linux-x64-20261004.tgz
 PYTHON_VERSION=3.11
+IVERILOG_TAG=v13_0
 EDA_ROOT=${EDA_ROOT:-$HOME/eda}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 
@@ -37,18 +39,24 @@ fi
 "$UV" pip install -q -p "$EDA_ROOT/venv/bin/python" -r "$REPO/test/requirements.txt"
 
 # OSS CAD Suite's iverilog/vvp wrappers force PYTHONHOME to its bundled Python
-# and cocotb build, which breaks the venv's pinned cocotb. Use the distro
-# iverilog for cocotb simulation, as CI does (apt iverilog + pip cocotb).
-if [ ! -x /usr/bin/iverilog ]; then
-  echo "== distro iverilog (for cocotb)"
-  sudo apt-get update -qq && sudo apt-get install -y -qq iverilog
+# and cocotb build, which breaks the venv's pinned cocotb. So cocotb runs on an
+# iverilog of its own, 13.0 built from its tag as CI does (.github/actions/iverilog):
+# the distribution's 12.0 gives X on the PDK's standard-cell models (docs/05-TOOLCHAIN.md).
+if [ "$(cat "$EDA_ROOT/iverilog/.tag" 2>/dev/null)" != "$IVERILOG_TAG" ]; then
+  echo "== Icarus Verilog $IVERILOG_TAG (for cocotb)"
+  sudo apt-get update -qq && sudo apt-get install -y -qq git build-essential autoconf gperf flex bison
+  SRC=$(mktemp -d)
+  git clone -q --depth 1 -b "$IVERILOG_TAG" https://github.com/steveicarus/iverilog "$SRC"
+  (cd "$SRC" && sh autoconf.sh && ./configure -q --prefix="$EDA_ROOT/iverilog" && make -s -j"$(nproc)" && make -s install)
+  rm -rf "$SRC"
+  echo "$IVERILOG_TAG" > "$EDA_ROOT/iverilog/.tag"
 fi
 mkdir -p "$EDA_ROOT/bin"
-ln -sf /usr/bin/iverilog "$EDA_ROOT/bin/iverilog"
-ln -sf /usr/bin/vvp "$EDA_ROOT/bin/vvp"
+ln -sf "$EDA_ROOT/iverilog/bin/iverilog" "$EDA_ROOT/bin/iverilog"
+ln -sf "$EDA_ROOT/iverilog/bin/vvp" "$EDA_ROOT/bin/vvp"
 
 cat > "$EDA_ROOT/env.sh" <<EOF
-# source this file: venv, distro iverilog shims, then OSS CAD Suite (yosys, sby, verilator)
+# source this file: venv, the iverilog above, then OSS CAD Suite (yosys, sby, verilator)
 export PATH="$EDA_ROOT/venv/bin:$EDA_ROOT/bin:$EDA_ROOT/oss-cad-suite/bin:\$PATH"
 EOF
 

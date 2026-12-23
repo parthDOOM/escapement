@@ -158,7 +158,59 @@ def test_the_wrappers():
     f = H.Flip(inner, 3, 5, 7)
     assert [f(t, 0, 0) for t in range(8)] == [0xFF] * 5 + [0xF7] * 2 + [0xFF]
     assert inner.history[5:7] == [0xF7, 0xF7]
-    assert H.busiest([0, 1, 0, 1, 0, 1, 0]) == (0, 4, 5)   # edges at 1..6: the middle pulse
+    assert H.busiest({"A": [0, 1, 0, 1, 0, 1, 0]}) == ("A", 0, 3, 4)   # edges at 1..6: the middle pulse
+    burst = [0, 1] * 4
+    lv = burst + [0] * 500 + burst + [0]                 # the middle is the idle between two messages
+    bank, pin, a, b = H.busiest({"A": lv, "B": [0, 1, 0]})
+    assert (bank, pin, b - a) == ("A", 0, 1)              # a bit is flipped, not the idle
+    assert H.busiest({"A": [1] * 9, "B": [0, 8] * 4})[:2] == ("B", 3)
+    assert H.busiest({"A": [0, 1, 0], "B": []}) is None
+
+
+def test_a_flip_reaches_the_half_tick_view():
+    class Inner:
+        bus, history = 0xFF, []
+
+        def __call__(self, t, *a):
+            return 0xFF
+
+        def half(self, t, before, during):
+            return before
+    f = H.Flip(Inner(), 0, 2, 3)
+    got = [(f(t, 0, 0), f.half(t, 0xFF, f(t, 0, 0))) for t in range(4)]
+    assert got == [(0xFF, 0xFF), (0xFF, 0xFF), (0xFE, 0xFE), (0xFF, 0xFF)]
+    assert H.Scaled(Inner(), 2, 1).half is None
+
+
+def test_a_misspelt_parameter_is_not_the_default_build():
+    r = H.check_cert("dht22.asm", [{"CLK_KHZ": 25000, "CLOK": 1}])
+    assert not r["ok"] and "no parameter CLOK" in r["builds"][0]["error"]
+
+
+def test_a_case_run_on_another_image_is_certified_too(monkeypatch):
+    p = H.ROUND1["dht22"]
+    monkeypatch.setitem(fw_cases.FW_EQU, "dht22", {"CLK_KHZ": 25000})
+    builds = [{"CLK_KHZ": 25000}, {"CLK_KHZ": 50000}]
+    assert [b.get("case") for b in H.check_cert(p["program"], builds, cases=["dht22"])["builds"]] == [None, None]
+    r = H.check_cert(p["program"], builds[1:], cases=["dht22"])
+    assert [b.get("case") for b in r["builds"]] == [None, "dht22"] and r["ok"]
+    monkeypatch.setitem(fw_cases.FW_EQU, "dht22", {"CLOK": 1})
+    assert not H.check_cert(p["program"], builds[1:], cases=["dht22"])["ok"]
+
+
+def test_nothing_to_check_is_no_pass():
+    assert not H.check_cert("dht22.asm", [])["ok"]
+    assert not H.check_iss([])["ok"] and not H.check_judges([])["ok"]
+
+
+def test_an_exception_is_the_cases_error(monkeypatch):
+    def broken():
+        raise RuntimeError("no board")
+    monkeypatch.setitem(fw_cases.FIRMWARE_CASES, "dht22", ("dht22.asm", 100, broken))
+    r = H.check_iss(["dht22"])
+    row = r["cases"][0]
+    assert not r["ok"] and "no board" in row["errors"][0]
+    assert not row["flip"]["caught"] and not row["clock"]["half_speed"]["caught"]   # not a catch
 
 
 def test_a_round1_program_passes_and_its_controls_are_caught():
@@ -168,7 +220,7 @@ def test_a_round1_program_passes_and_its_controls_are_caught():
     row = res["iss"]["cases"][0]
     assert row["flip"]["caught"] and row["clock"]["half_speed"]["caught"] and row["clock"]["double_speed"]["caught"]
     want = [H.build(p["program"], equ).used_words for equ in p["builds"]]
-    assert [b["words"] for b in res["cert"]["builds"]] == want and min(want) > 0
+    assert [b["words"] for b in res["cert"]["builds"] if "case" not in b] == want and min(want) > 0
 
 
 def test_a_broken_hand_in_fails():

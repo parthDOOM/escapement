@@ -985,7 +985,8 @@ class Bringup:
             dg_ok = True
             result = "no digest prediction; faults and leads only"
         diffs = self.compare_sig(sig, e)
-        leads, cert_bad = self.check_cert(b, sig)
+        # (a halt's or a steady state's prediction is of a run the chip has gone at least as far as)
+        leads, cert_bad = self.check_cert(b, sig, e.get("min_lead") if e["kind"] in ("halt", "steady") else None)
         self.proof[b["name"]] = {"kind": e["kind"], "digest_ok": dg_ok, "tele": sig["tele"]}
         if e["kind"] == "replay":
             self.proof[b["name"]]["replay"] = replay
@@ -1018,14 +1019,18 @@ class Bringup:
         return {"ctx": ctx, "first_fault": h.read_dbg(0, 14), "fault_tick": h.read_dbg(0, 15),
                 "uio": self.io.read_uio(), "tele": [h.read_dbg(k, 9) for k in range(4)]}
 
-    def check_cert(self, b, sig):
+    def check_cert(self, b, sig, model=None):
         """The chip's min_lead (sel 9 [31:16]) against each context's certificate: a
-        summary for the result line and the violations."""
+        summary for the result line and the violations. 0xFFFF is "no event queued", which
+        is no measurement: with `model`, the leads of the model's run up to where stage 5 may
+        stop the chip, it passes only where the model queued none either."""
         leads, bad = [], []
         for k, status, lb in b.get("cert", []):
             ml = sig["tele"][k] >> 16
             if status != "CHECKED":
                 bad.append("ctx %d certificate %s" % (k, status))
+            elif ml == 0xFFFF and model and model[k] != 0xFFFF:
+                bad.append("ctx %d queued no event, the model's lead is %d" % (k, model[k]))
             elif lb is not None and ml != 0xFFFF and ml < lb:
                 bad.append("ctx %d min_lead %d below the certified %d" % (k, ml, lb))
             if lb is not None:

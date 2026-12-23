@@ -29,6 +29,7 @@ import argparse
 import json
 import sys
 import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,18 +39,28 @@ BTNS = L_UP | L_DN | R_UP | R_DN
 
 class Keys:
     def __init__(self):
-        self.down: set[str] = set()
+        self._down: dict = {}                        # the key pressed -> what it was then
         self.two = False
 
-    def press(self, key: str) -> None:
+    @property
+    def down(self) -> set:
+        return set(self._down.values())
+
+    def press(self, key: str, code=None) -> None:
+        """`code`: the physical key. Its name can change while it is held (2 with Shift is `at`,
+        and `2` again when Shift is let go first), so a release goes by the code."""
         if key == "2":
             self.two = True
         elif key == "1":
             self.two = False
-        self.down.add(key)
+        self._down[key if code is None else code] = key
 
-    def release(self, key: str) -> None:
-        self.down.discard(key)
+    def release(self, key: str, code=None) -> None:
+        self._down.pop(key if code is None else code, None)
+
+    def clear(self) -> None:
+        """The window lost the focus: it will not see these keys being let go."""
+        self._down.clear()
 
     def buttons(self) -> int:
         b = 0
@@ -150,8 +161,11 @@ def window(keys: Keys, title: str, on_buttons=None, sim: Sim | None = None, stat
             if on_buttons:
                 on_buttons(b)
 
-    root.bind("<KeyPress>", lambda e: (keys.press(e.keysym if len(e.keysym) > 1 else e.keysym.lower()), changed()))
-    root.bind("<KeyRelease>", lambda e: (keys.release(e.keysym if len(e.keysym) > 1 else e.keysym.lower()), changed()))
+    def name(e):
+        return e.keysym if len(e.keysym) > 1 else e.keysym.lower()
+    root.bind("<KeyPress>", lambda e: (keys.press(name(e), e.keycode), changed()))
+    root.bind("<KeyRelease>", lambda e: (keys.release(name(e), e.keycode), changed()))
+    root.bind("<FocusOut>", lambda e: (keys.clear(), changed()))
 
     def draw(ram):
         rows = []
@@ -163,10 +177,16 @@ def window(keys: Keys, title: str, on_buttons=None, sim: Sim | None = None, stat
         label.configure(image=big)
         label.image = big
 
+    began, done = time.monotonic(), [0]
+
     def tick():
-        if sim:
-            sim.step(keys.buttons())
-            draw(sim.screen.ram)
+        if sim:                                      # 60 steps a second whatever a redraw takes
+            due = int((time.monotonic() - began) * 60) - done[0]
+            for _ in range(min(due, 6)):             # (after a pause, go on; do not catch up)
+                sim.step(keys.buttons())
+            done[0] += due
+            if due:
+                draw(sim.screen.ram)
         mode = "2 players" if keys.two else "1 player"
         text.set(f"{mode}; buttons {keys.buttons():05b} (ui_in[7:3])" + (f"   {status()}" if status else ""))
         root.after(16, tick)

@@ -35,7 +35,7 @@ M32 = 0xFFFFFFFF
 C_STATUS, C_WI, C_RI, C_WC, C_WT, C_RT, C_TA = 0x00, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15
 C_START, C_STOP, C_DBG, C_PUSH, C_POP, C_IRQC, C_CLR, C_IGNORE = (
     0x20, 0x21, 0x30, 0x40, 0x41, 0x50, 0x51, 0xFF)
-C_PAGE = 0x24                            # v2 (S-A) IMEM_PAGE, on chips reporting version 10+
+C_PAGE = 0x24                            # v2 IMEM_PAGE, on chips reporting version 10+
 KNOWN = {C_STATUS, C_WI, C_RI, C_WC, C_DBG, C_PUSH, C_POP, C_IRQC, C_WT, C_RT, C_TA}
 
 
@@ -92,6 +92,10 @@ class FaultyMachine(Machine):
         if self.exec_fault == "r0bit31" and cm.k == 0 and x.r[0] != before:
             x.r[0] |= 1 << 31
 
+    def dbg_read(self, k, sel):
+        v = super().dbg_read(k, sel)              # "lead": a min_lead counter stuck at 0xFFFF
+        return v | 0xFFFF0000 if self.exec_fault == "lead" and sel == 9 else v
+
     def _digest_edge(self, out, oe, ob, commit):
         super()._digest_edge(out, oe, ob, commit)
         if self.exec_fault == "digest" and commit is not None and commit.k == 0 \
@@ -117,9 +121,9 @@ class SimChip:
         self.uio_out_dead, self.uio_in_stuck, self.uio_ext_low = uio_out_dead, uio_in_stuck, uio_ext_low
         self.ob_stuck, self.ib_stuck = ob_stuck, ib_stuck      # (bank B bit, level)
         self.exec_fault = exec_fault
-        self.tripwire = tripwire           # v2 (S-C): select 27 reads these bits (a chip that broke one)
+        self.tripwire = tripwire           # v2: select 27 reads these bits (a chip that broke one)
         rng = random.Random(seed)
-        # powers up undefined; v2 (S-A): the program store is four pages of 256 words
+        # powers up undefined; v2: the program store is four pages of 256 words
         self.pages = version >= 10
         self.pair = version >= 9               # 1.7: WRITE_CFG byte 10 bits 7:4
         self.span = version >= 11              # 3.1: WRITE_CFG byte 15
@@ -168,7 +172,7 @@ class SimChip:
         self.host_err = 0
         self.cfg = [0, 0, 0, 0, 0, 0]
         self.mem_addr = self.mem_space = 0
-        self.mem_page = self.ctx_page = 0     # v2 (S-A)
+        self.mem_page = self.ctx_page = 0     # v2
         self.ctx_span = 0                     # 3.1
         self.ctx_pair = 0                     # 1.7
         self.dbg_ctx = self.dbg_sel = 0
@@ -273,7 +277,7 @@ class SimChip:
 
     # ------------------------------------------------------------- memories
     def _phys(self, space: int, a: int, page=None) -> int:
-        """The word an access reaches. v2 (S-A): a program address is {page, a}, the page
+        """The word an access reaches. v2: a program address is {page, a}, the page
         being the host's (IMEM_PAGE) unless given; `page_stuck` (bit, level) is a fault on
         the page select."""
         f = self.mem_faults.get(space, {})
@@ -428,7 +432,7 @@ class SimChip:
                     self.word = self.mem_read(self.mem_space, self.mem_addr)
                     self.mem_addr = (self.mem_addr + 1) & 0xFF
         elif cmd == C_WC:
-            if not self.running and idx == 14 and self.pages:      # v2 (S-A) byte 14
+            if not self.running and idx == 14 and self.pages:      # v2 byte 14
                 self.ctx_page = rx
             elif not self.running and idx == 15 and self.span:     # 3.1 byte 15
                 self.ctx_span = rx & 0xF
@@ -474,7 +478,7 @@ class SimChip:
                     self.host_err = 1
                 else:
                     self.m.host_rx_push(self.mbx_ctx, self.word)
-        elif cmd == C_PAGE and idx == 1:            # v2 (S-A)
+        elif cmd == C_PAGE and idx == 1:            # v2
             self.mem_page = rx & 3
         elif cmd == C_IRQC and idx == 1:
             self.m.host_irq_clear(rx & 0xF)

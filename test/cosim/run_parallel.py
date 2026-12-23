@@ -9,9 +9,12 @@ SIM=verilator) and every job runs from that build. The result is the same set of
 comparisons as `make cosim` with COSIM_SEEDS=S, in roughly 1/N of the time.
 --corner-seeds C (or COSIM_CORNER_SEEDS; default 100, 0 turns them off) also runs C
 corner-biased programs (progen.corner_case, corner coverage, 3.4) from --corner-seed0, split
-over the N jobs. COSIM_CASES and COSIM_SHARD choose the firmware cases (case_scope.py);
-COSIM_CASES=round2, held-out round 2's cases alone, runs no directed or random tests. About 1 in 7 of them ends a receive within the write latency of a completed
-word, the case the v3.4 line unit fix (D-80) corrects: on the v3.3 line unit they fail.
+over the N jobs. About 1 in 7 of the corner programs ends a receive within the write latency of
+a completed word, the case the v3.4 line unit fix (D-80) corrects: on the v3.3 line unit they
+fail. COSIM_CASES and COSIM_SHARD choose the firmware cases (case_scope.py): the default is all,
+held-out round 2's long ones among them, which take hours and some 450 bytes of memory a tick
+in each simulator, so on a laptop run COSIM_CASES=main. COSIM_CASES=round2, those alone, runs no
+directed or random tests. A run that selects nothing fails.
 """
 
 from __future__ import annotations
@@ -38,7 +41,7 @@ CORNER = "test_k_corner_programs"
 
 def cocotb_tests() -> list[str]:
     """Every @cocotb.test() in test_cosim.py, in file order (read from the source, as
-    firmware_cases does). Until 11-10 this was a hand-kept list, and three v1.7 tests
+    firmware_cases does). Until 2026-11-10 this was a hand-kept list, and three v1.7 tests
     (test_pair_random, test_v17_live_reload, test_v17_line_unit_bank_b) were never added:
     `make cosim-parallel`, which CI runs, skipped them while `make cosim` ran them."""
     src = (HERE / "test_cosim.py").read_text()
@@ -50,7 +53,7 @@ def cocotb_tests() -> list[str]:
 
 
 FIXED = [t for t in cocotb_tests() if t not in (BUS, RANDOM, CORNER)]
-# The firmware whose bus-model runs take longest (Icarus, an 11-26 local run: 165 s to 384 s
+# The firmware whose bus-model runs take longest (Icarus, a local run of 2026-11-26: 165 s to 384 s
 # each, against under 115 s for every other job). They are started first, so no worker is
 # left with one of them at the end: on 4 workers this finishes within 1% of the total time
 # divided by 4, where the file order takes 15% longer. The order changes nothing else.
@@ -176,6 +179,10 @@ def main() -> int:
             work.append((f"corner{k}", CORNER, s, count))
             s += count
 
+    if not work:
+        print(f"run_parallel: nothing to run (COSIM_CASES={scope()}, "
+              f"COSIM_SHARD={os.environ.get('COSIM_SHARD') or 'all'}): FAIL")
+        return 1
     err = build()
     if err:
         print(f"testbench build failed ({SIM}):\n{err}")

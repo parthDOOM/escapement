@@ -469,6 +469,15 @@ def test_serial_formats(nd, par, stops, idle, gap, data, found):
     assert c.ok and c.decoded, c.failures
 
 
+def test_serial_with_every_top_bit_set_says_what_it_assumed():
+    """8N1 bytes that are all 0x80 or above are the same waveform as 7N2: the model says 7N2
+    and says so. Mixed bytes settle it, and there is no note."""
+    m = learn(uart_records(bytes.fromhex("c3a9e282ac9f") * 3, 9600, 8, "N", 1, 1, 0))
+    assert m.fmt() == "7N2" and any("8N1 too" in n for n in m.notes), m.describe()
+    m = learn(uart_records(bytes.fromhex("41c37f8099") * 4, 9600, 8, "N", 1, 1, 0))
+    assert m.fmt() == "8N1" and not m.notes, m.describe()
+
+
 def test_uart_from_firmware():
     msg = list(b"Escapement")
     frame = int(11 * 25e6 / 115200)

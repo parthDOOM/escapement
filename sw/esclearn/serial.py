@@ -332,6 +332,7 @@ def learn_serial(rec: Recording, name, source) -> Serial:
             break
     else:
         raise LearnError("no character format decodes the recording")
+    as8 = False
     if (nd, par) == (8, "N"):               # 8N1 also reads 7E1, 7O1 and 7N1 (idle between)
         vals = [v for _, r in got[1] for v, _, _ in r[0]]
         top = {v >> 7 for v in vals}
@@ -339,7 +340,7 @@ def learn_serial(rec: Recording, name, source) -> Serial:
             if top == {0, 1} and all(v >> 7 == _parity(v & 0x7F, p7) for v in vals):
                 nd, par = 7, p7
         if top == {1} and (alt := _attempt(env, bit, 7, "N", slack)):
-            nd, par, got = 7, "N", alt
+            nd, par, got, as8 = 7, "N", alt, True
         if nd == 7 and par != "N":
             got = _attempt(env, bit, nd, par, slack) or got
     msgs, good, thr, by_break = got
@@ -355,7 +356,12 @@ def learn_serial(rec: Recording, name, source) -> Serial:
     gaps = [d for k, (m, d, _) in enumerate(env)
             if not m and thr is not None and d != math.inf and d >= thr and 0 < k < len(env) - 1]
     gap = round(sorted(gaps)[len(gaps) // 2]) if gaps else round(GAP_RATIO * 12 * bit)
-    return Serial(name=name, idle=rec.idle, bit=bit, baud=baud, nd=nd, parity=par,
+    notes = []
+    if as8:                                # a top bit always 1 is a stop bit, or data
+        notes.append(f"reads as 8N1 too, every byte with its top bit set: the waveform is the same, and "
+                     f"7N{stops} is assumed. If the sender is 8N1, add 0x80 to each value here, and send "
+                     f"no value below 0x80 with this table")
+    return Serial(name=name, idle=rec.idle, bit=bit, baud=baud, nd=nd, parity=par, notes=notes,
                   stops=stops, brk=round(sorted(brks)[len(brks) // 2]) if brks else None,
                   mab=mab, gap_thr=thr, gap=gap,
                   frames=[[v for v, _, _ in r[0]] for _, r in good],

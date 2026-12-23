@@ -10,8 +10,8 @@ certificate, sends them again or new ones. Nothing is guessed
 silently: a recording that fits no model raises LearnError (with each model's reason),
 and raw replay (esctape.build_replay) is the way to re-send it unchanged.
 
-check() closes the loop: it builds the table with escgen, runs it on the ISS once per
-recorded frame, compares the output's timing with the recording, and reads it back with
+check() closes the loop: it builds the table with escgen, runs it on the ISS for the first
+recorded frames (three unless told otherwise; the report says how many), compares the output's timing with the recording, and reads it back with
 the model's own decoder.
 
 Durations are ticks of the 25 MHz chip clock (40 ns), as in esctape's records. A mark
@@ -176,12 +176,13 @@ def regenerate(model, words, length, clk_khz=25000, gap=True):
 
 
 def check(model, records, pin=0, clk_khz=25000, max_frames=3) -> Check:
-    """Run the table on the ISS once per recorded frame (model.replay: that frame's words
+    """Run the table on the ISS once for each of the first `max_frames` recorded frames
+    (model.replay: that frame's words
     as constants or on the tape; at clk_khz, rescaled to 25 MHz ticks) and compare the
     first frame it sends (on pin 0, wherever the recording's pin was) with the recording.
     The firmware sends each symbol's typical length and a real transmitter varies, so a
     generated duration passes if it lies within the lengths the recording shows for that
-    symbol (serial: the bit time within the recorded bit times), give or take two ticks
+    symbol (serial: only the mean bit time, within the recorded ones), give or take two ticks
     of the run clock or two samples of the recording."""
     recorded = [(w, fr) for fr in model.frame_list(records, pin)
                 if (w := model.words(fr)) is not None]

@@ -89,6 +89,16 @@ def test_a_target_answering_any_address_fails_the_run(bundles):
     assert "control address was acknowledged" in log and "probe: FAIL" in log, log
 
 
+def test_no_display_on_the_bus_fails_both_judges(bundles, capsys):
+    """Nothing answers at 0x3C: every search "rejects hi", no threshold is found, and that is
+    no pass, on the Pico or on the laptop."""
+    res, said, log = bench(bundles, "ssd1306")
+    assert [r["ticks"] for r in res] == [None] * 4
+    assert "probe: FAIL" in said and "low: no threshold" in said, said
+    assert probe_bundles.judge(log) == 1
+    assert "no threshold" in capsys.readouterr().out
+
+
 def test_the_judge_catches_a_changed_trial(bundles, tmp_path, capsys):
     _, _, console = bench(bundles, "pio")
     lines = console.read_text().splitlines()

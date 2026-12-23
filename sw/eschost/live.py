@@ -6,7 +6,7 @@ other context or break ctx's own timing:
 
 - the configuration is unchanged (enables, entry PCs, pins, banks, pairing): a reload keeps
   the context's pins and slots, so the new program must be built for the same ones;
-- no changed word is in a page another enabled context fetches from: its own page (v2, S-A)
+- no changed word is in a page another enabled context fetches from: its own page (v2)
   and, for a spanning context (3.1), its partner's. This is the assumption of the
   non-interference proof (formal/esc_ni_env.v: a live write never lands in a page j fetches
   from), and with it the proof covers the reload. A program store of one page (256 words)
@@ -26,6 +26,16 @@ other context or break ctx's own timing:
 - no other enabled context reads pins (GETP, WAITP, SAMPLE, EXPECT, a line-unit reception,
   the monitor) that can include a bank A pin ctx owns: a bank A pin reads back what drives
   it, and the proof gives both copies the same pins;
+- no program that ran since the last full load can have left a word of the tape changed that
+  ctx's new program depends on. A plan for `new` notes on it (`new.reloaded_over`) the images that ran before it
+  since then, so in a chain of reloads A, B, C what A may have written counts for C; Host.load
+  clears the note;
+- with `before_342`, the default, for a chip up to version 3.4.1 (the version a chip answers does
+  not tell it from a later one): there a restarted context keeps the line unit and the monitor,
+  and a capture it armed runs on. So a program that reads the monitor (GETM 0 to 2) without a
+  MON of its own may not follow one that can reach MON; a program that uses the tape or reads
+  the capture may not follow one that can arm it; and no program may take the line unit or the
+  monitor if another context's program since the last full load could have taken it;
 - the reload changes no word the images set with .tape: the host writes the tape only while
   the chip is stopped (WRITE_TAPE), so the chip keeps the running image's;
 - every tape word escert takes as constant for ctx in `new` (a line unit's configuration
@@ -41,8 +51,11 @@ other context or break ctx's own timing:
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from escasm import page_view, spans
-from escert import _decode, _reach, _uses_line, analyse, const_tape, const_tape_before_stores
+from escert import (_decode, _mon_sites, _reach, _uses_line, analyse, const_tape, const_tape_before_stores,
+                    tape_values)
 
 # The capture unit's instructions. Its drain waits for a free tape port, and every context's
 # LDT and STT makes the port busy (11-SEMANTICS §6.5), so a context that uses it sees the
@@ -85,7 +98,22 @@ CONFIG = ("ctx_enable_mask", "entry_pcs_packed", "pin_owned_mask", "pin_owner_pa
           "pin_od_mask", "ctx_bank_mask", "ctx_pair_mask", "ctx_page_packed", "ctx_span_mask")
 
 
-def plan_reload(running, new, ctx: int) -> list:
+def _may_have_changed(images) -> frozenset:
+    """The tape words that any of `images`, run one after another in any order, may have written.
+    Each may start from what the others left, so an address it loads from such a word is any."""
+    unsure: frozenset = frozenset()
+    while True:
+        more = unsure.union(*(tape_values(replace(im, tape_unsure=unsure))[1] for im in images))
+        if more == unsure:
+            return unsure
+        unsure = more
+
+
+def plan_reload(running, new, ctx: int, any_program: bool = False, before_342: bool = True) -> list:
+    """The runs to write, or ValueError. With `any_program` the question is whether some program
+    may replace ctx's in its page, before there is one (packages.compose): the page is taken as
+    written whatever the two images' words are. `before_342=False`: the chip is version 3.4.2 or
+    later, so what its restart does not leave behind is not looked for."""
     for f in CONFIG:
         if getattr(running, f, 0) != getattr(new, f, 0):
             raise ValueError(f"reload changes the configuration ({f}); load() it while stopped")
@@ -98,10 +126,13 @@ def plan_reload(running, new, ctx: int) -> list:
     if tape:
         raise ValueError(f"reload changes tape words set by .tape ({tape[:8]}), which the host "
                          f"writes only while stopped; load() it while stopped")
+    # (nothing changed is still a reload: the context stops and starts again)
     changed = [a for a in range(len(new.words)) if running.words[a] != new.words[a]]
-    if not changed:
-        return []
     paged = len(new.words) > 256
+    own = {running.ctx_page[ctx] if paged else 0}
+    if paged and spans(running, ctx):
+        own.add(running.ctx_page[ctx ^ 2])
+    writes_pages = {a // 256 for a in changed} | (own if any_program else set())
     writes = sorted((_ops(running, ctx) | _ops(new, ctx)) & TAPE_WRITE_OPS)
     all_ops = {m: _ops(running, m) if running.ctx_enable[m] else set() for m in range(4)}
     new_ops = _ops(new, ctx)
@@ -112,9 +143,10 @@ def plan_reload(running, new, ctx: int) -> list:
             pages = {running.ctx_page[k] if paged else 0}
             if paged and spans(running, k):
                 pages.add(running.ctx_page[k ^ 2])
-            hit = sorted(a for a in changed if a // 256 in pages)
-            if hit:
-                raise ValueError(f"reload writes page {hit[0] // 256}, which context {k} fetches "
+            shared = sorted(pages & writes_pages)
+            if shared:
+                hit = sorted(a for a in changed if a // 256 in pages)
+                raise ValueError(f"reload writes page {shared[0]}, which context {k} fetches "
                                  f"from (words {hit[:8]}); give each context its own page, or "
                                  f"load() it while stopped")
             ops = _ops(running, k)
@@ -141,12 +173,34 @@ def plan_reload(running, new, ctx: int) -> list:
                                  f"{ctx} drives bank A pins {drives_a}, which read back on the "
                                  f"chip, so the reload could change what {k} reads; load() it "
                                  f"while stopped")
+    if before_342 and "MON" in _ops(running, ctx) and "MON" not in new_ops and _mon_sites(new, ctx)[1]:
+        raise ValueError(f"context {ctx}'s running program sets the bus timing monitor and its new "
+                         f"one reads it (GETM) without a MON; a chip up to version 3.4.1 keeps the "
+                         f"old counts across the restart; load() it while stopped")
+    before = getattr(running, "reloaded_over", ())
+    if not any(im.words == running.words for im in before):
+        before += (running,)
+    new.reloaded_over = before
+    if before_342:
+        if (any("CAPT" in _ops(im, ctx) for im in before)
+                and new_ops & (TAPE_READ_OPS | TAPE_WRITE_OPS | CAPTURE_OPS)):
+            raise ValueError(f"a program that ran in context {ctx} arms a capture and its new one uses the "
+                             f"tape or the capture unit; on a chip up to version 3.4.1 the old capture runs "
+                             f"on, into the tape; load() it while stopped")
+        for unit, (_, claim) in UNITS.items():
+            holders = [m for m in range(4) if m != ctx and claim in new_ops
+                       and any(im.ctx_enable[m] and claim in _ops(im, m) for im in before)]
+            if holders:
+                raise ValueError(f"context {ctx}'s new program takes the {unit}, and a program that ran in "
+                                 f"context {holders[0]} could have taken it; a chip up to version 3.4.1 "
+                                 f"keeps it for that context until the next START; load() it while stopped")
     if _uses_line(new, ctx):
+        unsure = _may_have_changed(before)
         # the words analyse(new, ctx) takes as constant (const_tape, and the words still
         # holding their image value before its first store with a register address)
         need = dict(const_tape(new))
         need.update(const_tape_before_stores(new, ctx)[0])
-        have = const_tape(running)
+        have = const_tape(replace(running, tape_unsure=unsure))
         moved = sorted(a for a, v in need.items() if have.get(a) != v)
         if moved:
             raise ValueError(f"context {ctx}'s new program reads tape words {moved[:8]} (its line "

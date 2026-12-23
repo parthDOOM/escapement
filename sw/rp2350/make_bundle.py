@@ -11,7 +11,7 @@ The bundle (JSON) carries the image, the configuration, the tape contents and wh
 model predicts the chip will show (`expect`):
 
   halt    every context halts or faults: the final digest (READ_DBG sel 16), context
-          states, registers, first fault and pin levels.
+          states, registers, first fault, pin levels and leads.
   steady  the program settles into a repeating pattern, typically waiting for a host
           mailbox word or an input edge. Waiting commits keep folding into the digest,
           so the bundle carries the digest at a reference tick t0 and the values folded
@@ -132,7 +132,8 @@ class Recorder(Machine):
 
 
 def snapshot(m: Machine) -> dict:
-    """What the host can read back: per context [state, pc, r0..r3], first fault, pins."""
+    """What the host can read back: per context [state, pc, r0..r3], first fault, pins, and
+    each context's min_lead (0xFFFF: it queued no event)."""
     out, oe = m.outputs()
     return {
         "ctx": [[x.state, x.pc] + list(x.r) for x in m.ctx],
@@ -140,6 +141,7 @@ def snapshot(m: Machine) -> dict:
         "fault_tick": m.dbg_read(0, 15),
         "uio": default_board(m.now, out, oe),
         "uio_out": out, "uio_oe": oe,
+        "min_lead": [m.dbg_read(k, 9) >> 16 for k in range(4)],
     }
 
 

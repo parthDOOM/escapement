@@ -8,7 +8,8 @@ target still accepts without reloading the chip:
 
     low     SCL low phase before each rise of a bit whose SDA level does not change:
             2 + v ticks, so neither data setup nor hold enters it; a bit whose level
-            changes gets a long low phase with the change HOLD0 after the fall
+            changes gets a long low phase with the change HOLD0 after the fall. An address
+            with no such bit (0x55 alone) is refused (search.low_is_probed)
     high    SCL high phase: 1 + v ticks; low phases are long, SDA changes HOLD0 after the fall
     setup   SDA changes 1 + v ticks before SCL rises; low and high phases are long
     hold    SDA changes 1 + v ticks after SCL falls; low and high phases are long

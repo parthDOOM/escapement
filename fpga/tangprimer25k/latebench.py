@@ -78,6 +78,8 @@ class LateBench:
         bad = []
         say("late: %s" % bd["name"])
         # 1. the verdict before the run
+        if not bd.get("escert"):
+            bad.append("the bundle holds no escert verdict")
         for c in bd.get("escert", []):
             f = c["findings"][0] if c["findings"] else None
             say("late:   escert, before the run: context %d %s%s" % (

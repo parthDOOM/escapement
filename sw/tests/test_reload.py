@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import asyncio
 
+import dataclasses
+
 import pytest
 
 from escasm import assemble
@@ -331,6 +333,121 @@ def test_plan_reload_checks_the_tape_words_a_line_unit_reads():
     store = ("next:\n", "next:\n    STT   r1, r1, 0\n")
     with pytest.raises(ValueError, match="can change during the run"):
         plan_reload(_can_tx_lu(1000, *store), _can_tx_lu(1000), 0)
+
+
+def test_a_chain_of_reloads_keeps_what_the_first_program_may_have_done():
+    """A may store anywhere; B does nothing; C reads its line unit configuration from the tape.
+    A to C is refused, and A to B to C must be too: the words A changed are still there. A full
+    load in between writes the tape again."""
+    from eschost.live import plan_reload
+    a = _can_tx_lu(1000, "next:\n", "next:\n    STT   r1, r1, 0\n")
+    c = _can_tx_lu(1000)
+    b = dataclasses.replace(c, words=list(c.words))
+    idle = assemble(".entry 0, main\nmain: JMP main\n")
+    b.words[c.entry_pcs[0]] = idle.words[0] | c.entry_pcs[0]            # JMP to itself
+    assert plan_reload(a, b, 0)
+    with pytest.raises(ValueError, match="can change during the run"):
+        plan_reload(b, c, 0)
+    b.reloaded_over = ()                                                # as Host.load leaves it
+    assert plan_reload(b, c, 0)
+
+
+def test_a_program_with_a_monitor_is_not_replaced_by_one_that_reads_it():
+    """Chips up to version 3.4.1 keep a restarted owner's counts, and escert takes GETM as 0 in
+    a program with no MON (from this version on the restart resets the monitor, and it is)."""
+    from eschost.live import plan_reload
+    head = ".entry 0, main\n.own 0, 0\nmain:\n"
+    rule = "    MOVI r0, 5\n    MOVHI r0, 0x830A\n    MOVI r1, 20\n    MON r0, r1\n"
+    old = assemble(head + rule + "loop: JMP loop\n")
+    reads = assemble(head + "    GETM r2, 0\nloop: JMP loop\n")
+    both = assemble(head + rule + "    GETM r2, 0\nloop: JMP loop\n")
+    with pytest.raises(ValueError, match="without a MON"):
+        plan_reload(old, reads, 0)
+    assert plan_reload(old, both, 0) and plan_reload(both, old, 0)
+
+
+CAPTURES = """.entry 0, main
+.own 0, 0
+main: MOVI r0, 0
+   MOVHI r0, 0x8102                    ; pin 1's edges into the whole tape, for ever
+   CAPT r0
+   HALT
+"""
+FILLS = """.entry 0, main
+.own 0, 0
+main: MOVI r0, 0
+   MOVI r1, 0x1234
+   LDLC 256
+fill: STT r1, r0, 0
+   ADDI r0, 1
+   DJNZ fill
+   LDLC 2000
+wait: DJNZ wait
+   LDT r2, r0, 0x20
+   PUSH r2
+   GETC r3
+   PUSH r3
+   HALT
+"""
+
+
+def reload_as_the_host_does(m, runs, k):
+    m.host_ctx_stop(1 << k)
+    m.run(8, stop_when_idle=False)
+    for at, words in runs:
+        for i, w in enumerate(words):
+            m.imem_write(at + i, w, at + i >> 8)
+    m.host_ctx_start(1 << k)
+
+
+def test_a_capture_does_not_outlive_its_context_s_restart():
+    """Until version 3.4.1 the old program's capture ran on and wrote its records over the new
+    program's tape, with both certified and the reload accepted. The chip ends it now; for an
+    older chip, which the host cannot tell apart, the plan refuses unless told."""
+    from eschost.live import plan_reload
+    old, new = assemble(CAPTURES), assemble(FILLS)
+    with pytest.raises(ValueError, match="old capture runs on"):
+        plan_reload(old, new, 0)
+    m = Machine(old, board=lambda t, o, oe: (t // 10 & 1) << 1)
+    m.run(200, stop_when_idle=False)
+    assert m.cap.en
+    reload_as_the_host_does(m, plan_reload(old, new, 0, before_342=False), 0)
+    m.run(14000, stop_when_idle=False)
+    assert m.ctx[0].state == 2 and m.ctx[0].tx == [0x1234, 0]
+
+
+def test_the_line_unit_passes_on_after_its_owner_restarts():
+    """Context 0 used the line unit and was reloaded with a program that does not; context 1 is
+    reloaded with one that does. Until version 3.4.1 the unit stayed context 0's and context 1
+    faulted ADMIT/OWNER, with every program certified and both reloads accepted."""
+    from eschost.live import plan_reload
+    from escasm import paged
+
+    def image(a, b):
+        def ctx(k, uses):
+            tape = "".join(f".tape {0xF0 + 8 * j}, 0x{0x140800 | 9 * j:x}, 0x00800010, 0\n" for j in (0, 1))
+            body = (f" MOVI r0, {0xF0 + 8 * k}\n MOVHI r0, 0x3000\n LINE r0\n ADDT 0xFFFFFF\n GETL r1\n"
+                    if uses else " NOP\n")
+            return assemble(f".entry {k}, m\n.own {k}, {k}\n{tape}m:\n{body} HALT\n")
+        return paged({0: ctx(0, a), 1: ctx(1, b)})
+    images = [image(1, 0), image(0, 0), image(0, 1)]
+    m = Machine(images[0], board=lambda t, o, oe: 0xFF)
+    m.run(400, stop_when_idle=False)
+    for k in (0, 1):
+        if k:
+            with pytest.raises(ValueError, match="keeps it for that context until the next START"):
+                plan_reload(images[k], images[k + 1], k)
+        reload_as_the_host_does(m, plan_reload(images[k], images[k + 1], k, before_342=False), k)
+        m.run(400, stop_when_idle=False)
+    assert not m.ff.valid and [x.state for x in m.ctx[:2]] == [2, 2] and m.lu.owner == 1
+
+
+def test_reload_refuses_an_address_past_the_page_without_paged():
+    """Word 261 of a paged image was written to word 5 of page 0, another context's program."""
+    from eschost.protocol import reload_writes
+    assert reload_writes(True, [(261, [7])]) == [(1, 5, [7])]
+    with pytest.raises(ValueError, match="paged=True"):
+        reload_writes(False, [(261, [7])])
 
 
 class _Live:

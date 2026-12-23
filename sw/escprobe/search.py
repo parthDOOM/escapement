@@ -17,14 +17,33 @@ threshold is lo or below. MicroPython has no dataclasses, so the result is a dic
 """
 
 
+def low_is_probed(addr7):
+    """Whether the "low" program (i2c.py) shortens any SCL low phase of a write to `addr7`: it
+    does so only before a bit whose SDA level is the last bit's (low after the START). At 0x55,
+    1010101 and a write's 0, every bit changes, so every trial would be the same, long one and
+    the search would report that the device accepts the shortest."""
+    last, byte = 0, (addr7 & 0x7F) << 1
+    for i in range(7, -1, -1):
+        bit = byte >> i & 1
+        if bit == last:
+            return True
+        last = bit
+    return False
+
+
 class AddressedTrial:
     """A trial with its control: at value v, send `wrong` (an address no device on the bus
     has) and then `addr`; accepted only if `addr` is acknowledged and `wrong` is not. A
     device that acknowledges the wrong address (or a bus whose SDA stays low) would make
     every value look accepted, so each such value is recorded in `control_acks` and the
-    trial counts as not accepted. `ack(addr7, v)` runs one transaction."""
+    trial counts as not accepted. `ack(addr7, v)` runs one transaction. `mode` is the probed
+    quantity: "low" is refused at an address it cannot measure (low_is_probed)."""
 
-    def __init__(self, ack, addr, wrong):
+    def __init__(self, ack, addr, wrong, mode=None):
+        if mode == "low" and not low_is_probed(addr):
+            raise ValueError("the SCL low probe cannot measure address 0x%02x: SDA changes before "
+                             "each of its bits, and only a bit that repeats the last gets the "
+                             "probed low phase" % addr)
         self.ack, self.addr, self.wrong = ack, addr, wrong
         self.control_acks = []
 

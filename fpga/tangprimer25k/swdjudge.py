@@ -185,7 +185,10 @@ def main() -> int:
             if cmd == swdbench.DP_RD[0x0]:
                 dpidr_pins, dpidr_v = pins, v
         bench.run("s.host.stop()")
-        if dpidr_pins is not None:
+        if dpidr_pins is None:
+            say("control: FAIL  no DPIDR read was captured, so no control was made")
+            bad += 1
+        else:
             ctl = dict(dpidr_pins, swdio=flipped(dpidr_pins["swdio"]))
             ann = sigrok(vcd(ctl, NS), work)
             # a decoder that failed on the control has refused nothing: that fails the run too

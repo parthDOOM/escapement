@@ -180,7 +180,7 @@ FAULTS = [
     ("bank B output 1 stuck high", {"ob_stuck": (1, 1)}, {}, 4,
      "Outputs B1 (uo[4]) never read 0"),
     ("bank B input 3 stuck high", {"ib_stuck": (3, 1)}, {}, 4, "Input B3 stuck at 1"),
-    ("tripwire 8 set (v2, S-C)", {"tripwire": 1 << 8}, {}, 2,
+    ("tripwire 8 set (v2)", {"tripwire": 1 << 8}, {}, 2,
      "tripwires set after stage 2 (0x100): bit 8: S3 a commit on a restart edge"),
 ]
 
@@ -321,6 +321,14 @@ def test_chip_telemetry_is_checked_against_the_certificates(bundles, tmp_path):
     assert "min lead 0:9 (cert 9)" in log, log     # uart_tx: the bound is met exactly
     tele = json.loads(proof.read_text())["uart_tx.asm"]
     assert tele["digest_ok"] and tele["tele"][0] >> 16 == 9, tele
+
+
+def test_a_lead_counter_stuck_at_none_fails(bundles, tmp_path):
+    """0xFFFF is "no event queued": a chip that shows it for a program that queued events in
+    the model has a dead counter, not a certificate met."""
+    small = subset(bundles, tmp_path, ["uart_tx.json"])
+    ok, results, log = run_on(SimChip(exec_fault="lead"), small, stages=(5,))
+    assert not ok and "ctx 0 queued no event, the model's lead is 9" in log, log
 
 
 def test_a_lead_below_the_certificate_fails(bundles, tmp_path):

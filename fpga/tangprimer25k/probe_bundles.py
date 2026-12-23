@@ -143,6 +143,10 @@ def judge(console: Path) -> int:
             if t["addr"] == r["addr"]:
                 acc.setdefault(t["v"], []).append(t["ack"])
         th, below = r["threshold_v"], r["rejected_below_v"]
+        if not acc:
+            bad.append(f"{r['mode']} at 0x{r['addr']:02x}: a result with no trial of the device")
+        if th is None and "rule" not in r:       # (the emulator's searches: emu_checks, below)
+            bad.append(f"{r['mode']} at 0x{r['addr']:02x}: no threshold ({r['reason']})")
         if th is not None:
             wrong = [v for v, a in acc.items() if v >= th and not all(a)]
             if wrong:

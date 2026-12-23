@@ -139,9 +139,14 @@ def steps(targetsel=RP2040_CORE0):
             ("DP RDBUFF: ROM word at 0x10", DP_RD[0xC], None, 1, "rom10")]
 
 
+PASSED = False                     # the last run()'s verdict (bench.ps1 reads it)
+
+
 def run(bundles="bundles", io=None, out=print, targetsel=RP2040_CORE0):
     """O1: the chip debugs a real RP2040. Prints each access and a verdict; returns the
-    values read, or None on a failure."""
+    values read, or None if an access failed; PASSED says whether every check passed."""
+    global PASSED
+    PASSED = False
     if io is None:
         io = barepico.open_io(sys_hz=SYS_HZ)
     s = SwdBench(io, bundles, out)
@@ -163,6 +168,8 @@ def run(bundles="bundles", io=None, out=print, targetsel=RP2040_CORE0):
                "0x%08x (ROM version %d)" % (r["rom10"], r["rom10"] >> 24))]
     for name, ok, got in checks:
         out("swd: %s  %-40s %s" % ("PASS" if ok else "FAIL", name, got))
+    good = all(ok for _, ok, _ in checks)
     out("swd: %s" % ("PASS: the chip read the RP2040's debug port, its AHB-AP and its boot ROM"
-                     if all(ok for _, ok, _ in checks) else "FAIL"))
+                     if good else "FAIL"))
+    PASSED = good
     return r

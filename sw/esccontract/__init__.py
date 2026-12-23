@@ -30,6 +30,19 @@ ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = ROOT / "contracts"
 UNITS = {"s": Fraction(1), "ms": Fraction(1, 10**3), "us": Fraction(1, 10**6), "ns": Fraction(1, 10**9)}
 SECTIONS = ("controller", "peer", "timeout", "analog")
+# The rules each protocol's oracle and compiler read (oracle.py and i2c.py; spi_oracle.py and
+# spi.py), by the clock pin's name. A rule of another name would be carried and never checked,
+# so from_dict refuses it. The analog section's are free: no digital check reads them.
+RULES = {
+    "SCL": {"controller": {"reply", "t_buf", "t_hd_dat", "t_hd_sta", "t_high", "t_low", "t_period",
+                           "t_period_max", "t_su_dat", "t_su_sta", "t_su_sto"},
+            "peer": {"data_valid", "hold", "release"},
+            "timeout": {"after", "irq_within", "release_within"}},
+    "SCK": {"controller": {"t_hold", "t_release", "t_setup"},
+            "peer": {"t_idle", "t_lag", "t_lead", "t_sck_high", "t_sck_low"}, "timeout": set()},
+}
+KEYS = {"contract", "title", "clock_hz", "context", "pins", "command", "reply", "reference", "bank",
+        "mode", "memory", *SECTIONS}
 
 
 class ContractError(ValueError):
@@ -105,6 +118,11 @@ def from_dict(data: dict, path: str = "") -> Contract:
     for key in ("contract", "title", "clock_hz", "pins", "controller", "peer"):
         if key not in data:
             raise ContractError(f"contract needs {key!r}")
+    if unknown := set(data) - KEYS:
+        raise ContractError(f"unknown sections {sorted(unknown)}")
+    known = next((RULES[p] for p in RULES if p in data["pins"]), None)
+    if known is None:
+        raise ContractError(f"pins name neither {' nor '.join(RULES)}: no protocol to check")
     clock = int(data["clock_hz"])
     if clock <= 0:
         raise ContractError("clock_hz must be positive")
@@ -115,6 +133,9 @@ def from_dict(data: dict, path: str = "") -> Contract:
             if section == "timeout" and name == "irq":
                 irq = int(spec)
                 continue
+            if section != "analog" and name not in known[section]:
+                raise ContractError(f"{section}.{name}: no check reads a rule of this name "
+                                    f"({', '.join(sorted(known[section])) or 'none here'})")
             rule = _rule(section, name, spec, clock)
             rules[f"{section}.{name}"] = rule
     if "timeout" in data and (irq is None or not 0 <= irq <= 0xFF):

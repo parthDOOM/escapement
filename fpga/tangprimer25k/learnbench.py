@@ -227,9 +227,9 @@ def receive(io=None, out=print, player=None, rounds=2, bundles="bundles", learn=
         res = s.receive(rounds)
     finally:
         _close(s)
-    ok = all(got == want for want, got in res)
+    ok = bool(res) and all(got == want for want, got in res)
     out("learn: %s" % ("PASS: the learned receiver read every frame as the recording's word"
-                       if ok else "FAIL: %d of %d frames read wrong" % (
+                       if ok else "FAIL: the source has no frame to play" if not res else "FAIL: %d of %d frames read wrong" % (
                            sum(got != want for want, got in res), len(res))))
     return ok
 

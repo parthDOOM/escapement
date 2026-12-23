@@ -32,7 +32,7 @@ def test_trial_programs_are_certified(mode):
 def probe(mode, window, **target_kw):
     tg = WindowTarget(2, 3, ADDR, **{KW[mode]: window}, **target_kw)
     p = SimProbe(mode, tg)
-    trial = search.AddressedTrial(p.ack, ADDR, WRONG)
+    trial = search.AddressedTrial(p.ack, ADDR, WRONG, mode)
     res = search.threshold(trial, 0, (1 << i2c.BITS) - 1, repeats=1)
     assert not p.errors(), p.errors()
     return res, trial
@@ -47,6 +47,22 @@ def test_the_window_set_is_the_window_found(mode, windows):
         assert res["sharp"] and not trial.control_acks, res
         found.append(i2c.phase_ticks(mode, res["threshold"]))
     assert found == list(windows)            # moved by exactly as much as the window was
+
+
+def test_the_low_probe_refuses_the_one_address_it_cannot_measure():
+    """At 0x55 every bit changes SDA, so no low phase is shortened: a target that needs 30
+    ticks looked as if it accepted the shortest. Every other address has a bit to probe."""
+    refused = []
+    for addr in range(128):
+        try:
+            search.AddressedTrial(None, addr, WRONG, "low")
+        except ValueError:
+            refused.append(addr)
+    assert refused == [0x55]
+    for mode in ("high", "setup", "hold"):
+        search.AddressedTrial(None, 0x55, WRONG, mode)
+    p = SimProbe("low", WindowTarget(2, 3, 0x55, min_low=30))     # what the refusal prevents
+    assert search.threshold(search.AddressedTrial(p.ack, 0x55, 0x2A), 0, 127, 1)["reason"] == "accepts lo"
 
 
 def test_the_low_phase_is_not_confounded_with_setup_or_hold():

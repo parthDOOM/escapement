@@ -76,6 +76,7 @@ def test_swd_reads_the_rp2040_through_the_bare_pico(tmp_path):
                         "its boot ROM"), log
     assert r == {"dpidr": swdbench.RP2040_DPIDR, "dlpidr": 0x00000001, "ctrlstat": 0xF0000000,
                  "ap_idr": swdbench.AHB_AP_IDR, "rom10": 0x0301754D}, log
+    assert swdbench.PASSED
     assert [t.selected for t in targets] == [True, False, False]
     assert not chip.swd.errors(), chip.swd.errors()
 
@@ -85,6 +86,7 @@ def test_swd_core1_and_a_missing_target(tmp_path):
     checks that name core 0's values fail); a TARGETSEL that names no DP gets no answer."""
     r, log, targets, _ = run(tmp_path, targetsel=0x11002927)
     assert r is not None and r["dlpidr"] == 0x10000001 and r["ap_idr"] == 0x05770031, log
+    assert not swdbench.PASSED
     assert [t.selected for t in targets] == [False, True, False]
     r, log, _, _ = run(tmp_path, targetsel=0x21002927)
     assert r is None and "DP DPIDR: ACK 7, want 1" in log, log

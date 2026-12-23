@@ -4,12 +4,15 @@ The full validation (`python -m esccontract compile CONTRACT --out DIR --compare
 hundreds of oracle runs per contract; these tests keep the parts that catch regressions.
 """
 
+import copy
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
+import yaml
 
 from escasm import assemble
-from esccontract import CONTRACTS, ContractError, edited, from_dict, load, reference_image
+from esccontract import CONTRACTS, RULES, ContractError, edited, from_dict, load, reference_image
 from esccontract import structure
 from esccontract.i2c import compile_contract
 from esccontract.oracle import Transaction, judge, observe, peer_choices
@@ -122,6 +125,46 @@ def test_ignoring_the_peer_is_refuted_by_a_hostile_target():
     assert "transcript" in outcome(unsafe.image, contract)[0]
     safe = compile_contract(contract)
     assert safe.params["L"] > unsafe.params["L"] and outcome(safe.image, contract)[0] == []
+
+
+def test_a_rule_no_check_reads_is_refused():
+    """A misspelt rule would be carried, shown as checked, and never read: with t_period_max
+    misspelt this contract went from BOUND to PASS."""
+    data = yaml.safe_load(Path(FMPLUS).read_text(encoding="utf-8"))
+    from_dict(copy.deepcopy(data))
+    for edit in (lambda d: d["controller"].update(t_perod_max=d["controller"].pop("t_period_max")),
+                 lambda d: d.update(contoller=d.pop("controller"), controller={}),
+                 lambda d: d["peer"].update(t_low=d["controller"]["t_low"]),
+                 lambda d: d.update(pins={"A": 0, "B": 1})):
+        bad = copy.deepcopy(data)
+        edit(bad)
+        with pytest.raises(ContractError):
+            from_dict(bad)
+
+
+def test_every_rule_name_is_one_a_checker_reads():
+    code = "".join((Path(structure.__file__).parent / f).read_text(encoding="utf-8")
+                   for f in ("oracle.py", "i2c.py", "spi_oracle.py", "spi.py"))
+    for sections in RULES.values():
+        for section, names in sections.items():
+            assert [n for n in names if f'"{section}.{n}"' not in code] == []
+
+
+def test_structure_follows_the_flag_through_every_instruction_that_sets_it(measured):
+    """TSTI on the command, then an instruction that sets Z from the ACK the bus gave, then a
+    branch: the path depends on the target. The same with a MOVI (a constant) does not."""
+    contract, result = measured
+    ack = "    SHL   r2, 1\n    OR    r2, r1\n"
+    i = result.source.index(ack) + len(ack)
+    for ins, ok in (("ADDI  r1, 0", False), ("MOV   r0, r1", False), ("SHR   r1, 1", False),
+                    ("GETP  r0", False), ("TSTI  r1, 1", False), ("MOVI  r0, 1", True)):
+        extra = f"    TSTI  r3, 1\n    {ins}\n    JZ    here\nhere:\n"
+        image = assemble(result.source[:i] + extra + result.source[i:], name="z.asm")
+        if ok:
+            structure.check(image, 0, 2, 3)
+        else:
+            with pytest.raises(structure.StructureError, match="flag that may come from the bus"):
+                structure.check(image, 0, 2, 3)
 
 
 def test_structure_rejects_a_jump_into_a_wait(measured):

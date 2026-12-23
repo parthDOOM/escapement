@@ -21,6 +21,8 @@ on:
       - 'isa/**'
       - 'test/mutation/fw_mutants.py'
       - 'test/cosim/fw_cases.py'
+      - 'test/cosim/case_scope.py'
+      - 'heldout/round2/cases/**'
       - '.github/workflows/fw-mutants.yaml'
   workflow_dispatch:
 

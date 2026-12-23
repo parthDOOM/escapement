@@ -69,6 +69,15 @@ def test_a_bundle_whose_model_disagrees_fails(refused, tmp_path):
     assert len(fails) == 1 and fails[0].startswith("uart_tx_late.json: chip and model differ"), log
 
 
+def test_a_bundle_without_a_verdict_fails(refused, tmp_path):
+    f = sorted(refused.glob("*.json"))[0]
+    b = json.loads(f.read_text())
+    b["escert"] = []
+    (tmp_path / f.name).write_text(json.dumps(b))
+    fails, log = run(tmp_path)
+    assert any("no escert verdict" in x for x in fails), log
+
+
 def test_a_certified_program_is_not_a_refusal(refused, tmp_path):
     """The bench insists that escert foretold the refusal."""
     for f in refused.glob("*.json"):

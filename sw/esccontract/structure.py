@@ -14,8 +14,9 @@ The checks, over every path from the entry with the ISA's single link register:
             recovery block, which raises the IRQ and releases both lines
   anchors   after a WAITP match or a POP, the timer is set from a register read by RDTIME
             (then only ADDI) before ADDT, WAITT, WAITP or any event uses it
-  branches  JZ/JNZ test only the Z of a WAITP or of TSTI on the command register, which
-            nothing but POP writes; DJNZ counts come from LDLC; no indirect jumps
+  branches  JZ/JNZ test only the Z of a WAITP, or one computed from the command register
+            alone, which nothing but POP writes. Every instruction that writes Z (semantics 7)
+            changes where the flag comes from. DJNZ counts come from LDLC; no indirect jumps
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from esciss.decode import decode
 TIMER_USERS = {"ADDT", "WAITT", "WAITP", "EMIT", "EMITR", "EMITX", "SAMPLE", "EXPECT", "SEND"}
 FALLTHROUGH = {"ADDI", "ADDT", "EMIT", "EMITR", "EMITX", "GETI", "GETP", "IRQ", "LDLC", "LDSH", "MOV",
                "MOVI", "OR", "POP", "PUSH", "RDTIME", "SAMPLE", "SETT", "SHL", "SHR", "TSTI", "WAITT", "WAITP"}
+WRITES_Z = {"ADDI", "GETI", "GETP", "MOV", "MOVI", "OR", "SHL", "SHR", "TSTI"}   # of FALLTHROUGH; WAITP too
 WRITES_RD = {"ADDI", "GETI", "GETP", "MOV", "MOVI", "OR", "POP", "RDTIME", "SHL", "SHR"}
 
 
@@ -105,10 +107,10 @@ def check(image, ctx, scl_pin, sda_pin, command_reg=3):
         elif name == "POP":
             nxt_timer, nxt_fresh = False, set()
             need(f["rd"] == command_reg, f"PC {pc}: POP must load the command register")
-        elif name == "TSTI":
-            nxt_z = "command" if f["rd"] == command_reg else "data"
-        elif name == "GETI" or name == "GETP":
-            nxt_z = "data" if name == "GETI" else zsrc
+        elif name in WRITES_Z:
+            read = {"MOVI": set(), "MOV": {f.get("rs")}, "OR": {f.get("rd"), f.get("rs")},
+                    "GETI": {None}, "GETP": {None}}.get(name, {f.get("rd")})   # (None: the pins)
+            nxt_z = "command" if read <= {command_reg} else "data"
         if name == "RDTIME":
             nxt_fresh.add(f["rd"])
         elif name == "ADDI":

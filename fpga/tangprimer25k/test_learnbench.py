@@ -97,6 +97,15 @@ def test_capture_learn_receive_transmit(bench):
     assert learnhost.judge(learn / "capture.json", learn / "sent.json", NEW_WORD)
 
 
+def test_a_source_with_no_frame_is_no_pass(monkeypatch):
+    said = []
+    monkeypatch.setattr(learnbench, "_close", lambda s: None)
+    for frames, ok in (([], False), ([([5], [5])], True), ([([5], [5]), ([6], [7])], False)):
+        monkeypatch.setattr(learnbench, "_bench", lambda *a, f=frames: type("S", (), {"receive": lambda s, n: f})())
+        assert learnbench.receive(out=said.append) is ok
+    assert "no frame to play" in said[0] and "PASS" in said[1] and "1 of 2" in said[2]
+
+
 def test_rc_switch_decides_the_verdict_where_it_is_built(tmp_path, monkeypatch):
     """The outside decoder is a judge, not a printout: where rc-switch is built, a reading that
     is not the word sent fails the run even when the learned model reads it."""

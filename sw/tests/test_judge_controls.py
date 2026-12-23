@@ -395,7 +395,7 @@ def test_morse_listener_reports_a_key_down_that_is_neither_dot_nor_dash():
     ([(0, 8), (20, 0), (40, 3)], "MOSI changed on the sampling edge"),
 ])
 def test_spi_target_checks_chip_select_polarity_and_mosi_setup(edges, message):
-    target = SpiTarget(0, 1, 2, 3, mode=0)
+    target = SpiTarget(0, 1, 2, 3, mode=0, partial=True)      # (these frames are a bit long)
     drive_edges(target, edges)
     assert len(target.violations) == 1 and message in target.violations[0]
 
@@ -600,6 +600,8 @@ def test_i2c_controller_reports_data_changing_during_the_ack_high_phase():
         previous_clock = clock
         if tick == change_at:
             data = 0
+        elif change_at and not clock:      # let go in the next low: this is the one fault
+            data = 1
         low, _ = controller.step(tick, clock | (data << 1))
         clock = int(not (low & 1))
     assert controller.violations == [f"t={change_at}: target changed SDA while SCL high"]

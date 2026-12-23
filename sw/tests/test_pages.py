@@ -1,4 +1,4 @@
-"""v2 (S-A) program pages: a 1,024-word program store of four 256-word pages, each context
+"""v2 program pages: a 1,024-word program store of four 256-word pages, each context
 fetching from its own (docs/11-SEMANTICS.md §3). The assembler's paged() and page_view(),
 the ISS's paged fetch, escert per page, live reload per page, and the host's frames."""
 

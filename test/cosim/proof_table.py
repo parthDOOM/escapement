@@ -11,7 +11,8 @@ the implementation that measured it.
 
 Table 1, every shipped firmware, run on the ISS in the demo board's
 environment (nothing on the Pmods, pull-ups on uio; the environment of the bring-up
-bundles), for --ticks ticks. A context that queued no event reads 0xFFFF, shown as "-".
+bundles), for --ticks ticks. A context that queued no event reads 0xFFFF, shown as "-": no
+measurement, so a chip or an RTL run that shows it must do so where the ISS does.
 With --board (the proof.json bringup.py stage 5 writes on the demo board), the chip's
 own lead and its digest verdict are added.
 
@@ -91,6 +92,8 @@ def shipped_table(ticks: int, board: dict) -> tuple[list[str], list[str]]:
                                "matches model" if chip["digest_ok"] else "DIFFERS")
                     row += f" {lead(cl)} | {verdict} |"
                     problems.append(judge(c, cl))
+                    if verdict == "matches model" and (cl == NONE) != (got == NONE):
+                        problems.append(f"ctx {c.ctx} chip lead {lead(cl)}, model {lead(got)}")
                     if verdict == "DIFFERS":
                         problems.append("chip digest differs from the model")
             rows.append(row)
@@ -149,7 +152,13 @@ def main() -> int:
             if line.strip():
                 rec = json.loads(line)
                 rtl[rec["name"]] = rec
+        if not rtl:                      # an empty file: every RTL comparison would be skipped
+            print(f"proof_table: no record in {args.rtl}")
+            return 2
     board = json.loads(Path(args.board).read_text()) if args.board else {}
+    if args.board and not board:
+        print(f"proof_table: no record in {args.board}")
+        return 2
     from case_scope import scope
     if scope() == "round2":
         # CI's round-2 job: its share of the cases only. The verification job's table runs

@@ -73,7 +73,7 @@ def run(image, contracts, i2c_txs, i2c_queue, i2c_choices, spi_rows, tape, reloa
         if pending and m.now >= pending[0]["at"]:
             r = pending.pop(0)
             hook = (stop_hooks or {}).get(r["at"])
-            reports.append({**live_reload(m, r["running"], r["new"], r["package"], on_stop=hook), "asked_at": r["at"],
+            reports.append({**live_reload(m, r["running"], r["new"], r["package"], r["was"], on_stop=hook), "asked_at": r["at"],
                             "to": r["label"]})
             continue
         m.run(1, stop_when_idle=False)
@@ -89,18 +89,20 @@ def run(image, contracts, i2c_txs, i2c_queue, i2c_choices, spi_rows, tape, reloa
 
 def judge_spi(judged, miso, tape, end):
     """Judge every frame together (MISO must be idle outside all data windows), then give
-    each segment the violations that fall inside it."""
+    each segment the violations that fall inside it. Any other (in a gap, where the reloads
+    happen, or after the last frame) is reported in an entry of its own."""
     frames = [f for seg in judged for f in seg["frames"]]
     found = spi_oracle.judge(judged[0]["contract"], tape, {"miso": miso, "frames": frames, "fault": False, "end": end})
     release = judged[0]["contract"].ticks("controller.t_release")
-    out = []
+    out, inside = [], []
     for seg in judged:
         lo, hi = seg["frames"][0]["cs_fall"], seg["frames"][-1]["cs_rise"] + release
-        out.append({"mode": seg["mode"], "frames": len(seg["frames"]),
-                    "violations": [v for v in found if lo <= v["tick"] <= hi][:3]})
-    if any(not any(o["frames"] and s["frames"][0]["cs_fall"] <= v["tick"] for s in judged) for v in found
-           for o in out):
-        out.append({"outside_frames": found[:3]})
+        mine = [v for v in found if lo <= v["tick"] <= hi]
+        inside += mine
+        out.append({"mode": seg["mode"], "frames": len(seg["frames"]), "violations": mine[:3]})
+    between = [v for v in found if v not in inside]
+    if between:
+        out.append({"between_segments": True, "frames": 0, "violations": between[:3]})
     return out
 
 
@@ -125,6 +127,7 @@ def experiment(seed=0):
     until = max(spi_end, i2c_queue[-1]) + 20_000
     images = [d0, d3]
     reloads = [{"at": g + phase, "running": images[i % 2], "new": images[(i + 1) % 2], "package": [spi0, spi3][(i + 1) % 2],
+                "was": [spi0, spi3][i % 2],
                 "label": f"mode {[0, 3][(i + 1) % 2]}"} for i, (g, phase) in enumerate(zip(gaps, (0, 1, 2, 3)))]
     contracts = (i2c_contract, c0, c3)
     _, with_reload, miso, reports = run(d0, contracts, i2c_txs, i2c_queue, i2c_choices, spi_rows, tape, reloads,
@@ -152,17 +155,17 @@ def experiment(seed=0):
     shared = paged({0: replace(i2c_pkg.image, words=words), 1: spi3.image})
     m = Machine(d0, record=False)
     m.run(2_000, stop_when_idle=False)
-    refusals["update_covers_context_0_page"] = live_reload(m, d0, shared, spi3)
+    refusals["update_covers_context_0_page"] = live_reload(m, d0, shared, spi3, spi0)
     moved = replace(d3, pin_owned=list(d3.pin_owned))
     moved.pin_owned[4] = True
     moved.pin_owner = list(d3.pin_owner)
     moved.pin_owner[4] = 1
-    refusals["update_changes_pin_configuration"] = live_reload(m, d0, moved, spi3)
+    refusals["update_changes_pin_configuration"] = live_reload(m, d0, moved, spi3, spi0)
     # During a frame: ask while CS is low and the target is past its idle wait.
     busy_rows, busy_judged, _, busy_end = spi_schedule(c0, c3, random.Random(5), 1)
     mid = busy_judged[0]["frames"][0]["rises"][4]
     _, obs, _, reports_busy = run(d0, contracts, i2c_txs[:2], [300, 301], i2c_oracle.random_choices(i2c_contract, i2c_txs[:2], rng, 0.0),
-                                  busy_rows, tape, [{"at": mid, "running": d0, "new": d3, "package": spi3, "label": "mode 3"}],
+                                  busy_rows, tape, [{"at": mid, "running": d0, "new": d3, "package": spi3, "was": spi0, "label": "mode 3"}],
                                   until=busy_end + 20_000)
     refusals["update_during_a_frame"] = reports_busy[0]
     # The race: checked at idle, and the frame begins before the stop lands.
@@ -172,7 +175,7 @@ def experiment(seed=0):
         machine.run(cs_fall + 60 - machine.now, stop_when_idle=False)
 
     _, race_obs, _, race = run(d0, contracts, i2c_txs[:2], [300, 301], obs["choices"], busy_rows, tape,
-                               [{"at": cs_fall - 30, "running": d0, "new": d3, "package": spi3, "label": "mode 3"}],
+                               [{"at": cs_fall - 30, "running": d0, "new": d3, "package": spi3, "was": spi0, "label": "mode 3"}],
                                stop_hooks={cs_fall - 30: let_frame_start}, until=busy_end + 20_000)
     refusals["stop_after_a_frame_began"] = race[0]
     refusals["i2c_after_the_race"] = [v["rule"] for v in i2c_oracle.judge(i2c_contract, i2c_txs[:2], race_obs)]

@@ -38,6 +38,7 @@ sys.path[:0] = [str(REPO / "sw"), str(HERE)]
 
 from esciss import Machine  # noqa: E402
 from esciss.machine import no_board_b  # noqa: E402
+from case_scope import scope  # noqa: E402
 from fw_cases import FIRMWARE_CASES, FW_EQU, PWM_SAMPLES, fw_image  # noqa: E402
 
 SIGROK = shutil.which("sigrok-cli")
@@ -180,7 +181,11 @@ def flipped(levels: list[int], at: float = 0.5) -> list[int]:
 
 def judge(i: int, show: bool = False):
     """all_judges()[i] (by index: a judge's lambdas do not cross to a worker process)."""
-    j = all_judges()[i]
+    return judge_one(all_judges()[i], show)
+
+
+def judge_one(j: Judge, show: bool = False):
+    """(case, the decoded lines, the judge's verdict, its control caught)."""
     pins, tick_ns = run_case(j.case, j.equ, j.ticks)
     chans = {n: pins[p] for n, p in j.channels.items()}
     for n, f in j.transform.items():
@@ -947,6 +952,9 @@ def all_judges() -> list[Judge]:
     global _ALL
     if _ALL is None:
         import fw_cases
+        gone = sorted({j.case for j in JUDGES} - set(fw_cases.FIRMWARE_CASES)) if scope() != "round2" else []
+        if gone:                         # a renamed case would drop its judge without a word
+            raise SystemExit(f"judges: no such case: {', '.join(gone)}")
         js = JUDGES + [j for m in fw_cases.ROUND2_MODULES for j in getattr(m, "JUDGES", [])]
         _ALL = [j for j in js if j.case in FIRMWARE_CASES]
     return _ALL
@@ -960,6 +968,13 @@ def main() -> int:
     args = ap.parse_args()
     if SIGROK is None:
         print("judges: sigrok-cli is not on the PATH")
+        return 2
+    none = sorted(set(args.cases) - {j.case for j in all_judges()})
+    if not all_judges() and os.environ.get("COSIM_SHARD"):
+        print("judges: this shard's cases have no judge (another shard's have)")
+        return 0
+    if none or not all_judges():
+        print("judges: no judge for " + (", ".join(none) or "this run's cases"))
         return 2
     idx = [i for i, j in enumerate(all_judges()) if not args.cases or j.case in args.cases]
     js = [all_judges()[i] for i in idx]

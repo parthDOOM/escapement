@@ -65,6 +65,12 @@ function Find-Pico {
 
 function Invoke-Mp { param([string[]]$A) & $Mp connect (Find-Pico) @A; if ($LASTEXITCODE) { throw "mpremote $A failed ($LASTEXITCODE)" } }
 
+# Run a bench script's run() on the Pico and fail when it says so: mpremote's exit code tells
+# only of an exception, so `$ok, a Python condition on the result r, raises one.
+function Invoke-Bench([string]$imports, [string]$call, [string]$ok) {
+    Invoke-Mp @("exec", "$imports; r = $call; assert $ok, 'the bench said FAIL'")
+}
+
 function Deploy-Files {
     $files = @(
         @{ src = "$Repo\sw\rp2350\bringup.py"; dst = "bringup.py" },
@@ -126,22 +132,22 @@ switch ($Cmd) {
         if ($LASTEXITCODE) { throw "bundle build failed" }
     }
     "deploy" { Deploy-Files }
-    "pinid" { Invoke-Mp @("exec", "import pinid; pinid.run()") }
+    "pinid" { Invoke-Bench "import pinid" "pinid.run()" "r" }
     "bringup" {
         # the RP's default 125 MHz, which the PWM divides exactly to 25 MHz: an earlier eth
         # run leaves the system clock at 160 MHz until the Pico resets
         $o = "io=barepico.open_io(sys_hz=125000000)"; if ($Opts) { $o += ", " + $Opts }
-        Invoke-Mp @("exec", "import barepico, bringup; bringup.run($o)")
+        Invoke-Bench "import barepico, bringup" "bringup.run($o)" "r"
     }
     # bringup.py is compiled on the Pico; imported first, with a collection after it and after
     # ethbench, the heap keeps a block large enough for ethbench's GPIO tables (22 Nov: an
     # 8,000-byte table failed with a plain "import ethbench", 15 KB largest block against 44 KB)
-    "eth" { Invoke-Mp @("exec", "$EthImport; ethbench.run($Opts)") }
-    "ethrx" { Invoke-Mp @("exec", "$EthImport; ethbench.listen($Opts)") }
-    "ethedges" { Invoke-Mp @("exec", "$EthImport; ethbench.edges($Opts)") }
-    "ethping" { Invoke-Mp @("exec", "$EthImport; ethbench.ping($Opts)") }
-    "swd" { Invoke-Mp @("exec", "import swdbench; swdbench.run($Opts)") }
-    "late" { Invoke-Mp @("exec", "import latebench; latebench.run($Opts)") }
+    "eth" { Invoke-Bench $EthImport "ethbench.run($Opts)" "r is not None" }
+    "ethrx" { Invoke-Bench $EthImport "ethbench.listen($Opts)" "r is not None" }
+    "ethedges" { Invoke-Bench $EthImport "ethbench.edges($Opts)" "r is not None" }
+    "ethping" { Invoke-Bench $EthImport "ethbench.ping($Opts)" "r is not None" }
+    "swd" { Invoke-Bench "import swdbench" "swdbench.run($Opts)" "swdbench.PASSED" }
+    "late" { Invoke-Bench "import latebench" "latebench.run($Opts)" "r == []" }
     "learn" {
         # README.md, "Learned on the bench": a real transmitter's recording (default: the
         # PT2262 socket remote from sigrok-dumps) played onto uio[2]; the chip's capture of
@@ -163,7 +169,7 @@ switch ($Cmd) {
         foreach ($f in "learned_tx.json", "learned_rx.json") {
             & $Mp connect $port fs --no-verbose cp "$L\$f" ":learn/$f"
         }
-        Invoke-Mp @("exec", "import gc; import bringup; gc.collect(); import learnbench; learnbench.receive()")
+        Invoke-Bench "import gc; import bringup; gc.collect(); import learnbench" "learnbench.receive()" "r"
         Invoke-Mp @("exec", "import gc; import bringup; gc.collect(); import learnbench; learnbench.transmit(0x$word)")
         & $Mp connect $port fs --no-verbose cp ":learn/sent.json" "$L\sent.json"
         & $py "$Here\learnhost.py" judge "$L\capture.json" "$L\sent.json" $word
@@ -193,7 +199,7 @@ switch ($Cmd) {
             if ($seen) { "windows: keyboard enumerated $seen" } else { "windows: no USB\VID_1209&PID_0001 device appeared in 40 s" }
         }
         $o = "'" + $line + "\n'"; if ($Opts) { $o += ", " + $Opts }
-        try { Invoke-Mp @("exec", "import gc; import bringup; gc.collect(); import usbbench; gc.collect(); usbbench.run($o)") }
+        try { Invoke-Bench "import gc; import bringup; gc.collect(); import usbbench; gc.collect()" "usbbench.run($o)" "r is not None" }
         finally {
             Write-Output (Receive-Job $watch -Wait -AutoRemoveJob)
             for ($i = 0; $i -lt 20 -and -not (Test-Path $typed); $i++) { Start-Sleep -Milliseconds 250 }
@@ -201,7 +207,7 @@ switch ($Cmd) {
         }
         $got = if (Test-Path $typed) { (Get-Content $typed -Raw).Trim() } else { $null }
         if ($got -eq $line) { Write-Output "USB: PASS  the window received '$got', the line the chip was given" }
-        else { Write-Output "USB: FAIL  expected '$line', the window received '$got'" }
+        else { throw "USB: FAIL  expected '$line', the window received '$got'" }
     }
     "puzzle" {
         # puzzle_bundles.py's images and sequences into the Pico's puzzle/ (about 110 KB: the
