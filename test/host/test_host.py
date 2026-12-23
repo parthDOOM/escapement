@@ -515,7 +515,7 @@ async def test_tape_reads_use_one_cycle_per_word(dut):
     assert len(grants) == 10                    # addresses 0-9: one word held, one fetched ahead
 
 
-# ---------------------------------------------------------------- v2 (S-A): program pages
+# ---------------------------------------------------------------- v2: program pages
 
 
 @cocotb.test()

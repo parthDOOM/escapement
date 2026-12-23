@@ -8,7 +8,7 @@
 #           B8-B9; v1.7: B0, the slot registers; 3.1: B7S; v3.2: BE, the held X select
 #           (D-74), and S2a-S2c, the gated pipeline banks (D-76)), which every other task
 #           assumes; the other assertions are removed
-#   tw    : v2 (S-C) UNBOUNDED, by k-induction: the twelve tripwire properties (each proved
+#   tw    : v2 UNBOUNDED, by k-induction: the twelve tripwire properties (each proved
 #           by the tasks above) imply that the tripwire bank stays 0 (tw_zero); the other
 #           assertions are removed
 #   park  : v3.2 UNBOUNDED, by k-induction: a parked fetch (a waiting context's) takes the
@@ -20,8 +20,17 @@
 #           the p-guard tooth (teeth.sh) is scored here
 #   isa   : UNBOUNDED, by k-induction at depth 4: each committed instruction's effect is the
 #           one docs/11-SEMANTICS.md section 7 gives (formal/esc_isa_check.v, its isa_*
-#           assertions but the retry grid's); every other assertion of the design, each
-#           proved by its own task, is assumed
+#           assertions but the retry grid's and the hand-offs'); every other assertion of the
+#           design, each proved by its own task, is assumed
+#   isa_flow, isa_regs, isa_vals, isa_time, isa_head, isa_tail, isa_tel, isa_flag, isa_unit :
+#           the isa task's assertions in nine parts, each under the isa task's assumptions; these
+#           are what formal-props runs (at most 5 minutes each, side by side on a laptop; the isa
+#           task in one piece had not ended after 2 hours on version 3.4.2). The isa task is what
+#           the planted bugs run on (teeth.sh), where a counterexample ends it in seconds.
+#           sw/tests/test_formal_parts.py checks that every assertion is in exactly one part
+#   isa_hand : UNBOUNDED, by k-induction at depth 4: what a commit hands the line unit and the
+#           monitor (isa_hand_*), under the isa task's assumptions. Alone it takes seconds; with
+#           the isa task's assertions that proof had not ended after 100 minutes
 #   isa_cover : reachability of the ISA checker's cases (isa_cv_*), under the same assumptions
 #   isa_bmc : the isa assertions bounded from reset (depth 20), kept as the fallback had the
 #           induction not closed; not in formal-props (a step past 10 takes over 44 minutes)
@@ -66,6 +75,16 @@ park
 park_cover
 park_bmc
 isa
+isa_flow isa_part
+isa_regs isa_part
+isa_vals isa_part
+isa_time isa_part
+isa_head isa_part
+isa_tail isa_part
+isa_tel isa_part
+isa_flag isa_part
+isa_unit isa_part
+isa_hand
 isa_cover
 isa_bmc
 isa_ff_tick_bmc
@@ -101,6 +120,10 @@ park_bmc: mode bmc
 park_bmc: depth 24
 isa: mode prove
 isa: depth 4
+isa_part: mode prove
+isa_part: depth 4
+isa_hand: mode prove
+isa_hand: depth 4
 isa_cover: mode cover
 isa_cover: depth 40
 isa_bmc: mode bmc
@@ -141,6 +164,8 @@ park: smtbmc yices
 park_cover: smtbmc yices
 park_bmc: smtbmc yices
 isa: smtbmc yices
+isa_part: smtbmc yices
+isa_hand: smtbmc yices
 isa_cover: smtbmc yices
 isa_bmc: smtbmc yices
 isa_ff_tick_bmc: smtbmc yices
@@ -163,6 +188,8 @@ park: read -define ESC_PARK_CHECK
 park_cover: read -define ESC_PARK_CHECK
 park_bmc: read -define ESC_PARK_CHECK
 isa: read -define ESC_ISA_CHECK
+isa_part: read -define ESC_ISA_CHECK
+isa_hand: read -define ESC_ISA_CHECK
 isa_cover: read -define ESC_ISA_CHECK
 isa_bmc: read -define ESC_ISA_CHECK
 isa_ff_tick_bmc: read -define ESC_ISA_CHECK
@@ -174,6 +201,8 @@ tape: read -define ESC_TAPE_CHECK
 tape_bmc: read -define ESC_TAPE_CHECK
 tape_cover: read -define ESC_TAPE_CHECK
 isa: read -formal esc_isa_check.v
+isa_part: read -formal esc_isa_check.v
+isa_hand: read -formal esc_isa_check.v
 isa_cover: read -formal esc_isa_check.v
 isa_bmc: read -formal esc_isa_check.v
 isa_ff_tick_bmc: read -formal esc_isa_check.v
@@ -201,7 +230,21 @@ park_bmc: chformal -assert -remove c:* c:park_* %d
 # ahead, the module proofs), are assumed rather than removed, so the induction starts
 # only from states those proofs allow
 isa: chformal -assert2assume c:* c:isa_* %d
-isa: chformal -assert -remove c:isa_retry_*
+isa: chformal -assert -remove c:isa_retry_* c:isa_hand_*
+# (a pattern knows * and ?, not a range: isa_r[0-3] matches isa_r0 and isa_r3 alone)
+isa_part: chformal -assert2assume c:* c:isa_* %d
+isa_flow: chformal -assert -remove c:isa_* c:isa_if_* %d c:isa_out %d c:isa_state %d c:isa_pc %d c:isa_lr %d
+isa_regs: chformal -assert -remove c:isa_* c:isa_r? %d
+isa_vals: chformal -assert -remove c:isa_* c:isa_sh %d c:isa_lc %d c:isa_tmr %d c:isa_ish %d
+isa_time: chformal -assert -remove c:isa_* c:isa_tpast %d c:isa_eseen %d c:isa_lee %d
+isa_head: chformal -assert -remove c:isa_* c:isa_q_cnt %d c:isa_q0 %d c:isa_q1 %d
+isa_tail: chformal -assert -remove c:isa_* c:isa_q2 %d c:isa_q3 %d
+isa_tel: chformal -assert -remove c:isa_* c:isa_tel_* %d c:isa_irq_* %d
+isa_flag: chformal -assert -remove c:isa_* c:isa_z %d c:isa_c %d
+isa_unit: chformal -assert -remove c:isa_* c:isa_ff_* %d c:isa_capt_* %d c:isa_lu_* %d c:isa_mbx_* %d c:isa_mon_* %d c:isa_tape_* %d
+# isa_hand: the hand-offs (isa_hand_*) alone; the checker's other assertions are removed
+isa_hand: chformal -assert2assume c:* c:isa_* %d
+isa_hand: chformal -assert -remove c:isa_* c:isa_hand_* %d
 # isa_grid: the retry grid (isa_retry_*) alone, by a deeper induction: a retry spans four
 # ticks, so it assumes everything else, the checker's other isa_* assertions included (the isa
 # task proves those without the grid, so nothing is assumed in a circle)

@@ -200,7 +200,7 @@ module esc_host_check (
   // are lower bounds, so the host may still hold a phase four cycles or more, and X1's
   // window still opens (task cover, H_HALF 1, reaches it at step 21); every property,
   // X1 included, still holds, since both sides sample the pins through the same flops
-  // (kind with -DH_HALF=1 passes, checked 12-02).
+  // (kind with -DH_HALF=1 passes, checked 2026-12-02).
 `ifndef H_HALF
 `define H_HALF 4
 `endif

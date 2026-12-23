@@ -479,7 +479,7 @@ async def test_live_writes_never_take_a_fetch(dut):
 
 @cocotb.test()
 async def test_pages_over_spi(dut):
-    """v2 (S-A) program pages through SPI, the host interface, project.v and the four
+    """v2 program pages through SPI, the host interface, project.v and the four
     macros: two UART transmitters, both at address 0, context 0 at 115200 baud on pin 0 from
     page 3 and context 1 at 57600 on pin 1 from page 1 (impossible on one 256-word store:
     both programs start at 0). host.load sends IMEM_PAGE and WRITE_CFG byte 14, and reads

@@ -50,7 +50,7 @@ SKIP_LINE = re.compile(r"^\s*(module|endmodule|input|output|inout|parameter|loca
                        r"\$display|\$finish|"
                        # a generate condition (an if naming its block): it chooses what is built
                        # from parameters, so a mutant swaps one equivalent build for another or
-                       # trips a build guard (escapement_pstore.v g_half, g_bad: 11-13)
+                       # trips a build guard (escapement_pstore.v g_half, g_bad: 2026-11-13)
                        r"^\s*if\s*\(.*\)\s*begin\s*:")
 
 
@@ -213,7 +213,7 @@ def sites(line: str):
     # reset, which the equivalence check cannot judge (it starts every register at 0); the
     # const mutants cover those values instead.
     # Only a `<=` outside every parenthesis assigns: `if (idx <= 5'd5) word <= ...` has one
-    # register, word (11-27: the old pattern took idx for one and wrote `if (idx <= idx;`).
+    # register, word (2026-11-27: the old pattern took idx for one and wrote `if (idx <= idx;`).
     taken = 0                                   # the end of the last statement taken
     for m in re.finditer(r"(?<![\w\]])(\w+(?:\[[^\]]*\])?)\s*<=\s*", code):
         semi = code.find(";", m.end())

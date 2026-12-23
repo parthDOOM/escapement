@@ -4,7 +4,7 @@
  * v1.2: bank B pins ib_in / ob_out and the ctx_bank configuration.
  * v1.3: a host tape reader (hrd_*) that gets the port in every cycle the core leaves
  * free, as in project.v, and TAPE_ACK.
- * v2 (S-A): the program store of four pages (escapement_pstore), a 10-bit load address
+ * v2: the program store of four pages (escapement_pstore), a 10-bit load address
  * ({page, word}; the tape uses its low 8 bits) and ctx_page.
  * Written from the port list in docs/11-SEMANTICS.md §10 only.
  * SPDX-License-Identifier: Apache-2.0
@@ -29,7 +29,7 @@ module esc_tb (
     input  wire [7:0]   pin_od,
     input  wire [3:0]   ctx_bank,
     input  wire [3:0]   ctx_pair,      // v1.7
-    input  wire [7:0]   ctx_page,      // v2 (S-A)
+    input  wire [7:0]   ctx_page,      // v2
     input  wire [3:0]   ctx_span,      // 3.1
     // program load (only while not running)
     input  wire         load_we,

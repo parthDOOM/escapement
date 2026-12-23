@@ -35,7 +35,7 @@ module tb_host (
     output wire [7:0] pin_od,
     output wire [3:0] ctx_bank,
     output wire [3:0] ctx_pair,
-    output wire [7:0] ctx_page,      // v2 (S-A)
+    output wire [7:0] ctx_page,      // v2
     output wire [3:0] ctx_span,      // 3.1
     output wire [1:0] mem_page,
     output wire [3:0] irq_clear,

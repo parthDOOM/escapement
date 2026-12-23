@@ -124,9 +124,13 @@ def run_tasks(sby, tasks, jobs, cwd=HERE):
     Each process gets its work directory by -d (the name sby would give it, FILE_TASK):
     without -d, every task of a file shares FILE/status.sqlite, and each `sby -f` deletes
     that database at its start while the others are still writing it (libexec/sby,
-    remove_db), which crashed tasks running side by side."""
+    remove_db), which crashed tasks running side by side.
+    A work directory left by an earlier run is removed first: if sby then does not start, there
+    is no status file for the caller to read, and no old verdict to take for this one's."""
     from concurrent.futures import ThreadPoolExecutor
     stem = Path(sby).name[:-4]
+    for t in tasks:
+        shutil.rmtree(Path(cwd) / f"{stem}_{t}", ignore_errors=True)
     def one(t):
         subprocess.run(["sby", "-f", "-d", f"{stem}_{t}", str(sby), t], cwd=cwd,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

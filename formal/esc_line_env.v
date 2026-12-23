@@ -13,12 +13,15 @@
  *     now[0] != ctx[0], which covers both); every op but a CONFIG is the owner's, and a
  *     CONFIG is the owner's or takes an unowned unit (sec. 7.7 admission);
  *   - SEND, RECV, CRC and CONFIG commit only while the unit is not engaged; RECV and CRC
- *     only when configured, SEND only with claimed pins (the admission rules);
+ *     only when configured, SEND only with claimed pins and never while a cancelled SEND's
+ *     entry is queued (cxl; the admission rules);
+ *   - a LINE entry retires only if a SEND queued one that has not retired or been flushed
+ *     since (E4 in esc_ctx.v);
  *   - stop at an edge kills the unit (the core ORs it into kill), and so does a CONFIG
  *     completing invalid, which faults its owner at that edge;
  *   - the first cycle is in reset.
- * Everything else (operands, tape data, the owner's inputs and pins, LINE retirements,
- * HALT completions, faults) is unconstrained.
+ * Everything else (operands, tape data, the owner's inputs and pins, when a LINE entry
+ * retires, HALT completions, faults) is unconstrained.
  * SPDX-License-Identifier: Apache-2.0
  */
 `default_nettype none
@@ -52,7 +55,7 @@ module esc_line_env (
     end
   end
 
-  wire        owned, conf, engaged, busy, flt_owner, flt_config, send_rd;
+  wire        owned, conf, engaged, cxl, busy, flt_owner, flt_config, send_rd;
   wire        port, port_we, drv_oe;
   wire [1:0]  owner;
   wire [2:0]  mode;
@@ -69,7 +72,7 @@ module esc_line_env (
       .op_cfg(op_cfg), .op_ctx(op_ctx), .op_v(op_v), .line_ret(line_ret),
       .halt_done(halt_done), .kill(kill), .rdata(rdata),
       .owned(owned), .owner(owner), .conf(conf), .claimed(claimed), .engaged(engaged),
-      .busy(busy), .status(status), .e_ld(e_ld), .aux_sel(2'd0), .aux_in(32'd0), .mode(mode), .flt_owner(flt_owner),
+      .cxl(cxl), .busy(busy), .status(status), .e_ld(e_ld), .aux_sel(2'd0), .aux_in(32'd0), .mode(mode), .flt_owner(flt_owner),
       .flt_config(flt_config), .send_rd(send_rd), .port(port), .port_we(port_we),
       .port_addr(port_addr), .port_wdata(port_wdata), .rel_m(rel_m), .drv_m(drv_m),
       .drv_val(drv_val), .drv_oe(drv_oe));
@@ -89,9 +92,26 @@ module esc_line_env (
     end
     if (op_send | op_recv | op_crc | op_cfg) assume (!engaged);
     if (op_recv | op_crc) assume (conf);
-    if (op_send) assume (claimed != 8'd0);
+    if (op_send) assume (claimed != 8'd0 && !cxl);
   end
-  // v2 (11-12): the owner's pins do not change while a CONFIG runs (esc_core proves it:
+  // L4 (23 December 2026): a packet starts at its own deadline. f_ln counts the LINE entries
+  // in the owner's FIFO: one for each SEND, less those retired, none after a start, a stop or
+  // the owner's fault. A SEND is admitted only with none queued, and one is queued exactly
+  // while the unit is in PEND or cxl is set, so the entry that retires in PEND and starts the
+  // transmission is the one that SEND appended. (Without cxl, an OFF in PEND left an entry
+  // that started the next packet at the cancelled one's deadline.)
+  reg [1:0] f_ln;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n)             f_ln <= 2'd0;
+    else if (start | kill)  f_ln <= 2'd0;
+    else                    f_ln <= f_ln + {1'b0, op_send} - {1'b0, line_ret};
+  always @(*) if (line_ret) assume (f_ln != 2'd0);
+  always @(*) if (rst_n) begin
+    l4_one:  assert (f_ln == {1'b0, (mode == 3'd2) | cxl});
+    l4_excl: assert (!((mode == 3'd2) && cxl));
+    if (op_send) l4_send: assert (f_ln == 2'd0);
+  end
+  // v2 (2026-11-12): the owner's pins do not change while a CONFIG runs (esc_core proves it:
   // owns_cfg); the unit registers its CONFIG fault terms a cycle early on that basis
   always @(posedge clk)
     if (f_past_valid && $past(rst_n) && rst_n && mode == 3'd1 && $past(mode) == 3'd1)

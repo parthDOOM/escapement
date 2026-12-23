@@ -11,7 +11,7 @@ the others; every assumption stays in every task (reset at step 0, the static co
 the ESC_AHEAD lemmas). A bounded check never uses an assertion as a lemma, so removing the
 others cannot hide a failure of the kept ones: the union of the tasks checks exactly what the
 single `bmc` task checks, to the same depth (esc_core.sby's, unless --depth). What the split
-changes is the time. Measured on v1.7 (11-10): the single task on yices was still on step 19
+changes is the time. Measured on v1.7 (2026-11-10): the single task on yices was still on step 19
 after 16.8 h; split, 39 of 40 tasks passed depth 20 on yices in at most 3 h 17 m, and the two
 slowest (P2 never late, esc_core; H1, esc_ctx) took 22 and 52 min on boolector, so boolector
 is the default engine. A failure prints the assertion and the step.
@@ -62,7 +62,8 @@ def main():
         opts = task_lines(sec["options"], "bmc", tasks_declared)
         a.depth = int(next(o.split()[1] for o in opts if o.startswith("depth")))
     groups = assertion_groups(script, files, "esc_core_bmcsplit.list")
-    src = {f: (HERE.parent / "src" / f).read_text().splitlines() for f, _ in groups}
+    raw = {f: (HERE.parent / "src" / f).read_bytes() for f, _ in groups}
+    src = {f: b.decode().splitlines() for f, b in raw.items()}
 
     tasks = {}
     for f, ln in groups:
@@ -132,6 +133,9 @@ def main():
             continue
         d = HERE / f"esc_core_bmcsplit_{n}"
         status = (d / "status").read_text().split()[0] if (d / "status").exists() else "ERROR"
+        if any((d / "src" / g).read_bytes() != raw[g] for g in {g for g, _ in tasks[n]}
+               if (d / "src" / g).exists()):
+            status = "STALE"             # the source was edited meanwhile (split_core.py)
         log = (d / "logfile.txt").read_text() if (d / "logfile.txt").exists() else ""
         m = re.search(r"Elapsed clock time \[H:MM:SS \(secs\)\]: \S+ \((\d+)\)", log)
         secs = int(m.group(1)) if m else None

@@ -8,7 +8,7 @@
  * the core's run flag is modelled exactly as esc_core drives it (set the cycle after
  * `start`, cleared after `stop`, start winning). A PASS discharges the core proofs'
  * only environment assumption besides reset. v1.3 adds T1/T2 on the tape port, v1.4 M1.
- * v2 adds ctx_page (S-A) and ctx_pair, which the core has assumed stable since v1.7, and
+ * v2 adds ctx_page and ctx_pair, which the core has assumed stable since v1.7, and
  * P1/P2 on a live write (a program word written during a run): until the top grants it a
  * cycle, the word stays pending and its page, address and data hold still. The grant is
  * modelled exactly as project.v forms it, `imem_wpend & (core_imem_free | ~running)`,
@@ -92,7 +92,7 @@ module esc_host_env (
       assert ($stable(ctx_page));
       assert ($stable(ctx_span));
     end
-  // P1 (v2, S-A) and P2 (C6): a live word that waited a cycle without a grant is still
+  // P1 (v2) and P2 (C6): a live word that waited a cycle without a grant is still
   // waiting, aimed at the same page and address, with the same data. In the grant cycle the
   // store takes {mem_page, mem_addr} and mem_wdata as they are then; any of them may move at
   // that edge (the next word, IMEM_PAGE), after the write.

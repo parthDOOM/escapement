@@ -248,6 +248,7 @@ class LineUnit:
     cause: int = 0
     count: int = 0
     e: int = 0
+    cancelled: bool = False      # an OFF cancelled a SEND whose LINE entry is still queued
     req: Optional[Request] = None
     # CONFIG
     cfg_c: int = 0
@@ -369,6 +370,7 @@ class LineUnit:
 
     def _abort(self) -> None:
         """End any job and any armed receiver at once; no pending access happens."""
+        self.cancelled = False                   # (OFF sets it again: only it keeps the FIFO)
         self.mode = IDLE
         self.req = None
         self.req2 = None
@@ -457,11 +459,13 @@ class LineUnit:
             cover.hit("LU10a_op_cancels_arm")
         if line_retired and self.mode != PEND:
             cover.hit("LU11_line_entry_not_pend")
+        if line_retired:
+            self.cancelled = False               # (at an OFF's own edge: _op, below)
 
         if op is not None:
             if op[0] == "LINE" and op[1] >> 28 == OP_RECV and self.cfg.fast_rx:
                 self.rx_prev_view = self.rx_old_view = sync
-            return self._op(t, tape, op)
+            return self._op(t, tape, op, line_retired)
 
         pins: list[PinWrite] = []
         if self.mode == CFG:
@@ -479,7 +483,7 @@ class LineUnit:
             return (pins,) + self._rx_edge(t, sync, sync if sync_h is None else sync_h)
         return pins, None, False
 
-    def _op(self, t: int, tape: list[int], op: tuple[str, int, int]):
+    def _op(self, t: int, tape: list[int], op: tuple[str, int, int], line_retired: bool = False):
         kind, v, k = op
         if kind == "SEND":                       # §6.6 SEND admission at E_c
             self.mode = PEND
@@ -495,7 +499,12 @@ class LineUnit:
                 cover.hit(f"LU16c_off_mode{self.mode}")
                 if tw is not None:
                     cover.hit("LU16d_off_scheduled_write")
+            # the entry of a queued SEND stays in the FIFO, and the next SEND waits for it
+            cancelled = (self.cancelled or self.mode == PEND) and not line_retired
             self._abort()
+            self.cancelled = cancelled
+            if cancelled:
+                cover.hit("LU16e_off_cancels_send")
             pins = [PinWrite(self.claimed, None, 0)] if self.claimed else []
             self._unconfigure()
             return pins, tw, tw is not None

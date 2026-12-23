@@ -119,8 +119,8 @@ jobs:
             formal/*/status
 
   # the teeth: each planted bug must make its proof fail (formal/teeth.sh). On v3.3 they ran in
-  # formal-v2 and with its proofs took 4 h 12 min of the 5-hour limit, so v3.4's 169 run in two
-  # jobs of their own, every other tooth each (TEETH_SHARD)
+  # formal-v2 and with its proofs took 4 h 12 min of the 5-hour limit, so they run in two
+  # jobs of their own since v3.4 (194 in v3.4.1), every other tooth each (TEETH_SHARD)
   formal-teeth:
     runs-on: ubuntu-24.04
     timeout-minutes: 300

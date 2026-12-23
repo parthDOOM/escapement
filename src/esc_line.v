@@ -40,7 +40,7 @@
 module esc_line (
     input  wire        clk,
     input  wire        rst_n,
-    input  wire        start,          // start at this edge: reset (section 9)
+    input  wire        start,          // start, or a restart of the owner: reset (section 9)
     input  wire [1:0]  now,            // the slot (now[1:0]); the end tick e is kept in the core
     input  wire [7:0]  view,           // the owner's logical inputs (sync) during this cycle
     input  wire [7:0]  view_h,         // the same inputs sampled half a tick earlier
@@ -66,6 +66,8 @@ module esc_line (
     output reg         conf,
     output wire [7:0]  claimed,        // logical pins of the owner the unit claims
     output wire        engaged,
+    output reg         cxl,            // the LINE entry of a SEND that an OFF cancelled is still
+                                       //   queued: a SEND waits, or it would start that packet
     output wire        busy,
     output wire [31:0] status,
     input  wire [1:0]  aux_sel,        // GETM's read chain: 0x aux_in (the monitor's word),
@@ -391,7 +393,7 @@ module esc_line (
   wire        e1     = c_both & (xh != xp);                    // an edge in the first half
   wire        e2     = c_both ? (x != xh) : (x != xp);         // ... in the second, or the only
   // (13 bits: el can be 4,095, from S at t0, or 4,094 with both, and el + 1 or + 2 must
-  // not wrap; 11-29, found by the receive proof T3)
+  // not wrap; 2026-11-29, found by the receive proof T3)
   wire [12:0] t_edge = {1'b0, el} + ((e1 | ~c_both) ? 13'd1 : 13'd2);  // since the last mid-bit edge
   wire        c_acc  = cel_rx & (e1 | e2) & (t_edge >= {1'b0, c_S});
   wire        lvl    = e1 ? xh : x;                            // the level after the edge
@@ -574,6 +576,16 @@ module esc_line (
   esc_icg icg_lu (.clk(clk), .en(lu_en), .gclk(lclk));
   wire lu_hold = 1'b0;
 `endif
+  // A cancelled SEND leaves its LINE entry in the owner's FIFO (section 6.6, OFF). Nothing in
+  // the entry says which packet it was for, so the next SEND waits until it has retired. There
+  // is at most one (a SEND waits while the unit is engaged, and while cxl). A fault or a stop
+  // of the owner flushes the FIFO. The entry can retire while the unit idles, so this flop is
+  // outside the unit's clock gate.
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n)                        cxl <= 1'b0;
+    else if (start | kill | line_ret)  cxl <= 1'b0;
+    else if (op_off & (mode == PEND))  cxl <= 1'b1;
+
   // The next stream word loads outside the start/kill/op priority below, from
   // flip-flops only (mode, ld, ldn): a start never finds the unit in PEND or TX (a stop
   // kills it first), and a word loaded at a kill or OFF is never read, since the next
@@ -695,7 +707,7 @@ module esc_line (
                 crc <= crc_nx(tx_start ? crc_start : crc, pbit, c_poly);
                 if (!c_ext && pos[4:0] == 5'd31 && !s_last) req <= 1'b1;
                 // ext: the next word is fetched mid-word, and used from bit 0 on
-                // (14 bits: for nb of 8,176 or more, pos + 17 reaches 8,192; 11-29, T2)
+                // (14 bits: for nb of 8,176 or more, pos + 17 reaches 8,192; 2026-11-29, T2)
                 if (c_ext && pos[4:0] == 5'd15 && {1'b0, pos} + 14'd17 < {1'b0, nb}) begin
                   req <= 1'b1; reqn <= 1'b1;
                 end
@@ -818,7 +830,7 @@ module esc_line (
     assert (es0_q == es0);
     if (es0_q != 3'd2) assert (pbx_q == pb0);
   end
-  // T1 (11-29): every timed transmit boundary falls on the tick section 6.6 gives it, and on
+  // T1 (2026-11-29): every timed transmit boundary falls on the tick section 6.6 gives it, and on
   // no other. A reference model that knows only the specification: the job's first boundary
   // is the edge its LINE entry retires at (tx_start, tick d) with alpha = 0, and a boundary B
   // with alpha is followed by B + P_int + carry, carry = (alpha + P_frac >= 256), with alpha
@@ -853,7 +865,7 @@ module esc_line (
                           - (ext ? {20'd0, c_P} + 32'd1 : {20'd0, el}));
   end
 
-  // T2 (11-29): what a packet puts on the pins, against a reference model written from
+  // T2 (2026-11-29): what a packet puts on the pins, against a reference model written from
   // section 6.6 alone. The model reads the configuration fields straight from W0 to W4 as
   // the specification's table lists them, numbers the packet bits (the prefix prep + 1
   // times, the header, the nb stream bits, the CRC) and works out bit p from p, keeps its
@@ -1050,7 +1062,7 @@ module esc_line (
     // ext: a prefetch is requested as stream bit 15 of a word goes out and served before the
     // next symbol (which lasts 4 ticks or more), so a request or its data in flight belongs
     // to position 16, and from there on, while words remain, the next word is on its way
-    // (These found, 11-29, that a 13-bit pos + 17 < nb requested a word past a stream of 8,176
+    // (These found, 2026-11-29, that a 13-bit pos + 17 < nb requested a word past a stream of 8,176
     // bits or more, a read section 6.6 does not make; the test is 14 bits now.)
     if (req && reqn) assert (mode == TX && g_ext && es_c == 3'd2 && pos[4:0] == 5'd16);
     if (g_rdq && ldn) assert (mode == TX && es_c == 3'd2 && (pos[4:0] == 5'd16 || pos[4:0] == 5'd17));
@@ -1082,7 +1094,7 @@ module esc_line (
     end
   end
 
-  // T3 (11-29): when a receive starts, when it samples and what bit it decodes, against a
+  // T3 (2026-11-29): when a receive starts, when it samples and what bit it decodes, against a
   // reference model of section 6.6's receive rules. Start: in ARM, at the first tick t0
   // with x = 0 after K = max(1, idle_min * P_int) idle cycles, all after the RECV; with
   // rxs = 2 at once. Bit timer (rxs 0, 3): t0 is a boundary with alpha 0; a tick is a
@@ -1118,7 +1130,7 @@ module esc_line (
   reg  [31:0] h_B, h_nb;              // bit timer: the last boundary's tick, the next timed one
   reg  [7:0]  h_al;
   reg  [11:0] h_el;                   // strobe timer
-  // (T3 found, 11-29, that the strobe test el + 1 or + 2 >= S was computed in 12 bits and
+  // (T3 found, 2026-11-29, that the strobe test el + 1 or + 2 >= S was computed in 12 bits and
   // wrapped when the timer had passed 4,093, from S at t0 or with both; it is 13 bits now.)
   // the start
   wire        h_idle = h_x & ~h_se0;
@@ -1203,7 +1215,7 @@ module esc_line (
     end
   end
 
-  // T4, T5, T6 (11-29): what the receiver does with a decoded bit, against a reference model
+  // T4, T5, T6 (2026-11-29): what the receiver does with a decoded bit, against a reference model
   // written from section 6.6 alone (formal/esc_line_rx_ref.v, written before this file was
   // read). The model starts where T3's stops: it takes T3's sample strobe and decoded bit
   // (h_smp, h_b), the early-edge flag and the spec's se0, the configuration from the field
@@ -1288,7 +1300,7 @@ module esc_line (
     if (mode == ARM || j_rx) assert (j_ra == cmd[7:0] && j_rlim == cmd[12:8]);
   end
 
-  // T7, T8, T9 (11-30): the CONFIG and CRC jobs, against a reference model written from
+  // T7, T8, T9 (2026-11-30): the CONFIG and CRC jobs, against a reference model written from
   // section 6.6 (formal/esc_line_job_ref.v; the rules it uses are listed in its header). It
   // takes the job commits, the tape data the unit (or the core, in the commit cycle) read in
   // the previous cycle, and the owner's pins, and says: T7 the owner, mode CFG and the CONFIG's

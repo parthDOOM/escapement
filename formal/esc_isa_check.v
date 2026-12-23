@@ -64,6 +64,8 @@ module esc_isa_check (
     input wire  [2:0]  pre_lu_mode,  //   3 TX, 4 ARM, 5 RX, 6 CRC
     input wire         pre_lu_conf,  //   configured (dbg_sel 26 bit 20)
     input wire  [7:0]  pre_lu_claimed, // the line unit's tx_pins as its owner's logical pins
+    input wire  [3:0]  tm_past,      // each context's timer-passed flag (7.3)
+    input wire         pre_lu_cxl,   // the LINE entry of a SEND that an OFF cancelled is queued
                                      // (0 when unconfigured or without tx_pins; section 6.6)
     // the run's configuration (section 10, "Core ports"; static during a run): pin p owned
     // and its owner at [2p+1:2p], and each context's bank (section 5, logical pins)
@@ -190,7 +192,16 @@ module esc_isa_check (
     // words {record [63:32], counts [31:0]} (GETM 1 and 0) and the record's tick (GETM 2)
     input wire  [3:0]  mon_owner,
     input wire  [63:0] mon_words,
-    input wire  [31:0] mon_tick
+    input wire  [31:0] mon_tick,
+    // what the commit hands the line unit and the monitor during cycle c: the unit's operation
+    // strobes {CONFIG, CRC, RECV, OFF, SEND}, the context and the operand with them, and the
+    // monitor's write strobe and its two operands
+    input wire  [4:0]  hand_lu,
+    input wire  [1:0]  hand_lu_ctx,
+    input wire  [29:0] hand_lu_v,
+    input wire         hand_mon,
+    input wire  [31:0] hand_mon_a,
+    input wire  [31:0] hand_mon_b
 );
 `include "esc_isa_enc.vh"
 
@@ -423,10 +434,17 @@ module esc_isa_check (
   // 7.3: ADDT tmr = tmr + zext(imm), ADDTR tmr = tmr + R[rs] (mod 2^32)
   wire [32:0] d_addt33  = {1'b0, pre_tmr} + {1'b0, d_imm24};
   wire [32:0] d_addtr33 = {1'b0, pre_tmr} + {1'b0, d_rsv};
-  // WAITT: COMPLETE if reached(c, tmr), that is (c - tmr) mod 2^32 < 2^31 (notation, top)
+  // WAITT: COMPLETE if the timer has passed: its flag, or reached(c, tmr), that is
+  // (c - tmr) mod 2^32 < 2^31 (notation, top). The flag after E_c: 0 if the instruction writes
+  // tmr, else whether it has passed (7.3)
   wire [31:0] d_tdiff   = cm_now - pre_tmr;
-  wire        d_reached = ~d_tdiff[31];
+  wire        d_tpast   = tm_past[cm_ctx];
+  wire        d_reached = ~d_tdiff[31] | d_tpast;
   wire        d_twait   = d_waitt & ~d_reached;   // WAITT waits
+  // 7.3, the writes that leave the flag 1: a GETL's (e has passed), and an addition of less than
+  // 2^30 to a timer that has passed, more than 2^30 ticks ago
+  wire        d_far     = d_reached & (d_tdiff > 32'h40000000);
+  wire        d_tkeep   = d_getl | (d_far & (d_addt | (d_addtr & (d_rsv < 32'h40000000))));
 
   // ---- 6.2 admission, in its order, for EMIT, EMITR, EMITX, EXPECT, SAMPLE, SEND
   // ahead(a, b): 1 <= (a - b) mod 2^32 < 2^31 (notation, top)
@@ -476,8 +494,8 @@ module esc_isa_check (
   wire d_s_unconf = d_send & d_lu_mine & ~pre_lu_conf;
   wire d_s_notx   = d_send & d_lu_mine & pre_lu_conf & (pre_lu_claimed == 8'd0);
   wire d_a_owner  = d_a_unown | d_a_claim | d_s_notown | d_s_unconf | d_s_notx;
-  wire d_s_eng    = d_send & lu_engaged(pre_lu_mode);                       // SEND: WAIT
-  wire d_a_past   = ~ahead(d_dl, cm_now);                                   // step 4
+  wire d_s_eng    = d_send & (lu_engaged(pre_lu_mode) | pre_lu_cxl);        // SEND: WAIT
+  wire d_a_past   = ~ahead(d_dl, cm_now) | d_tpast;                         // step 4
   wire d_a_order  = (d_qn != 3'd0) & ~ahead(d_dl, d_tail);                  // step 5
   wire d_a_ovl    = d_expect & pre_eseen & ~ahead(d_dl, pre_lee);           // step 6
   wire d_ev       = d_t3 & ~d_illegal;
@@ -693,6 +711,7 @@ module esc_isa_check (
   reg [15:0] s_minl, s_wf;
   reg [31:0] s_lee;
   reg        s_eseen;
+  reg        s_tpast;
   always @(*) begin
     // nothing changes unless listed
     s_r0 = pre_r0; s_r1 = pre_r1; s_r2 = pre_r2; s_r3 = pre_r3;
@@ -707,7 +726,9 @@ module esc_isa_check (
     // telemetry and last_expect_end change only as 7.4 and 6.2 say
     s_qcnt = d_qn; s_q = d_qq;
     s_minl = pre_min_lead; s_maxo = pre_max_occ; s_wf = pre_wait_full;
-    s_lee = pre_lee; s_eseen = pre_eseen;
+    // 6.2 step 6: the window's end is forgotten in the eighth of the range that starts 2 eighths on
+    s_lee = pre_lee; s_eseen = pre_eseen & ((cm_now[31:29] - pre_lee[31:29]) != 3'd2);
+    s_tpast = d_reached;
     if (d_fault) begin
       s_qcnt = 3'd0;
       // 8: the context is FAULTED at E_c; no effect of the instruction, PC stays at it
@@ -720,7 +741,7 @@ module esc_isa_check (
       s_state = ST_RUNNING;
     end else if (d_ev_wait) begin
       // 6.2 step 1 (full; 7.4: wait_full, 16 bits, saturating) or a SEND while the line
-      // unit is engaged: WAIT, nothing else
+      // unit is engaged or a cancelled SEND's entry is queued: WAIT, nothing else
       s_out = OUT_WAIT;
       s_state = ST_RUNNING;
       if (d_full) s_wf = (pre_wait_full == 16'hFFFF) ? 16'hFFFF : pre_wait_full + 16'd1;
@@ -734,6 +755,7 @@ module esc_isa_check (
       s_state = ST_RUNNING;
       s_pc = d_next;
       if (d_sett)  s_tmr = d_rsv;
+      if (d_sett | d_addt | d_addtr | (d_getl & ~lu_busy)) s_tpast = d_tkeep;   // tmr is written
       // 7.4 EMITX on COMPLETE: sh = dir ? sh<<1 : sh>>1, C = b; SEND: Z = admitted
       if (d_emitx) begin
         s_sh = d_pl[15] ? {pre_sh[30:0], 1'b0} : {1'b0, pre_sh[31:1]};
@@ -803,12 +825,12 @@ module esc_isa_check (
   reg [23:0] q_used;
   reg        q_tk, q_lc0, q_n0, q_lo_nz, q_clr, q_unl, q_rsv, q_b8, q_pcr;
   reg        q_span, q_tgt8, q_data;
-  reg        e_halt, q_lu_eng, q_twrap;
+  reg        e_halt, q_lu_eng, q_lu_cxl, q_twrap;
   reg [2:0]  e_qcnt, e_maxo, e_sub;
   reg [231:0] e_q;
   reg [15:0] e_minl, e_wf;
   reg [31:0] e_lee;
-  reg        e_eseen;
+  reg        e_eseen, e_tpast;
   // for the tier-3 covers
   reg        q_full, q_retire, q_drop, q_admit, q_seng, q_xdir, q_xb, q_bank, q_leadbig, q_ev;
   reg        q_unown, q_claim, q_notown, q_unconf, q_notx, q_wfmax;
@@ -824,6 +846,7 @@ module esc_isa_check (
     e_wr    <= d_wr & d_ok & ~d_t4wait;
     e_r0 <= s_r0; e_r1 <= s_r1; e_r2 <= s_r2; e_r3 <= s_r3;
     e_sh <= s_sh; e_lc <= s_lc; e_tmr <= s_tmr;
+    e_tpast <= s_tpast;
     e_z <= s_z; e_c <= s_c;
     e_pc <= s_pc; e_lr <= s_lr;
     e_irq_p <= s_irq_p; e_irq_code <= s_irq_code;
@@ -867,6 +890,7 @@ module esc_isa_check (
     q_tgt8  <= d_pl[8];
     // tier 2
     e_halt  <= d_halt & ~d_fault;
+    q_lu_cxl <= pre_lu_cxl;
     q_lu_eng <= pre_lu_owned & (pre_lu_owner == cm_ctx) & lu_engaged(pre_lu_mode);
     q_ff_cause <= pre_ff_cause; q_ff_sub <= pre_ff_sub; q_ff_ctx <= pre_ff_ctx;
     q_ff_pc    <= pre_ff_pc;    q_ff_tick <= pre_ff_tick;
@@ -975,6 +999,7 @@ module esc_isa_check (
     isa_sh:       assert (post_sh == e_sh);
     isa_lc:       assert (post_lc == e_lc);
     isa_tmr:      assert (post_tmr == e_tmr);
+    isa_tpast:    assert (tm_past[q_ctx] == e_tpast);
 
     // the FIFO after E_c (6.2, 6.3, 8), entry by entry in order; a LINE entry's command is
     // not on the ports, so only its kind and deadline are compared
@@ -1073,6 +1098,20 @@ module esc_isa_check (
     isa_tape_ld:   assert (!(d_ldt && d_t4c) || (tape_re && tape_addr == d_ta && !tape_we));
     isa_tape_st:   assert (!(d_stt && d_t4c) || (tape_we && tape_addr == d_ta && tape_wdata == d_rdv));
     isa_tape_none: assert (!(d_stt && d_fault && !lu_port) || !tape_we);
+  end
+
+  // ---- the hand-off to the line unit and the monitor during cycle c (7.7, 7.8). An admitted
+  // SEND and a completing LINE start one operation in the unit, the one R[rs][31:28] names
+  // (LINE), with v = R[rs] and for this context; a completing MON writes rule R[rd] with R[rs].
+  // No other commit hands either unit anything: a refused, dropped or waiting one included.
+  // What a unit does with the operand is its own proof's (esc_line.sby, esc_mon.sby).
+  wire [4:0] d_h_lu = (d_send & d_admit & ~d_fault) ? 5'b00001
+                    : (d_line & d_t4c)              ? 5'b00010 << d_lop[1:0] : 5'd0;
+  always @(`ISA_AT) if (f_past && rst_n && cm_valid && d_chk) begin
+    isa_hand_lu:   assert (hand_lu == d_h_lu);
+    isa_hand_luv:  assert (d_h_lu == 5'd0 || (hand_lu_v == d_rsv[29:0] && hand_lu_ctx == cm_ctx));
+    isa_hand_mon:  assert (hand_mon == (d_mon & d_t4c));
+    isa_hand_monv: assert (!(d_mon & d_t4c) || (hand_mon_a == d_rdv && hand_mon_b == d_rsv));
   end
 
   // ---- the retry grid (3, "Each commit has one outcome"; 7.3 note). After a WAIT at E_c,
@@ -1403,6 +1442,7 @@ module esc_isa_check (
     isa_cv_send_unconf:      cover (q_chk && o_fault && q_op == ENC_OP_SEND && q_unconf);
     isa_cv_send_notx:        cover (q_chk && o_fault && q_op == ENC_OP_SEND && q_notx);
     isa_cv_send_eng:         cover (q_chk && q_op == ENC_OP_SEND && q_seng && !q_full && dbg_commit_outcome == OUT_WAIT);
+    isa_cv_send_cxl:         cover (q_chk && q_op == ENC_OP_SEND && q_seng && q_lu_cxl && !q_full && dbg_commit_outcome == OUT_WAIT);
     isa_cv_send_drop:        cover (q_chk && o_ok && q_op == ENC_OP_SEND && q_drop);
     isa_cv_full_room:        cover (q_chk && o_ok && q_admit && q_pcnt == 3'd4 && q_retire);
     isa_cv_emitx_d0_b0:      cover (q_chk && o_ok && q_admit && q_op == ENC_OP_EMITX && q_xdir == 1'b0 && q_xb == 1'b0);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exclusion audit (3.4, 12-02): a dead-value check for a mutant that only changes what one
+"""Exclusion audit (3.4, 2026-12-02): a dead-value check for a mutant that only changes what one
 register is loaded with at one site.
 
 A copy of the unit gets a shadow register REG_s that is written wherever REG is written,

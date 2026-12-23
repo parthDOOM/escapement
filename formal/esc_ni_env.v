@@ -8,7 +8,7 @@
  * and CTX_START (so their live reloads), their mailboxes and IRQ clears, and the program
  * words only they fetch. Then j's commits, its architectural state and the pins it owns are
  * equal in both copies, every cycle.
- * v2 (S-A): the store has four pages and both copies have the same ctx_page. The fetch
+ * v2: the store has four pages and both copies have the same ctx_page. The fetch
  * address is {page, PC}, so "the words j fetches" are in j's page (ni_page): if no other
  * context shares j's page, no write outside it changes anything j does. 3.1: a spanning j
  * also fetches from its partner's page (ctx_page[j ^ 2]); the partner is off, and the words
@@ -58,7 +58,7 @@ module esc_ni_env (
   (* anyconst *) reg [12:0] pin_owned;
   (* anyconst *) reg [25:0] pin_owner;
   (* anyconst *) reg [7:0]  pin_od;
-  (* anyconst *) reg [7:0]  ctx_page;                 // v2 (S-A)
+  (* anyconst *) reg [7:0]  ctx_page;                 // v2
   (* anyconst *) reg [3:0]  ctx_span;                 // 3.1
 `ifdef ESC_NI_UNITS
   // 3.4: j may use the line unit (u_line) and/or the monitor (u_mon) that no other context
@@ -113,7 +113,7 @@ module esc_ni_env (
       .tape_host_we(tape_host_we), .tape_ack(tape_ack), .tape_ack_v(tape_ack_v), \
       .f_ctx_obs(O), .f_pins(P), .f_fq(FQ), .f_ctx_all(CA), .f_core(FC), .f_lu(LU), .f_park(PK));
   wire [3471:0] caa, cab;
-  wire [344:0]  fca, fcb;
+  wire [349:0]  fca, fcb;
   wire [32:0]   lua, lub;
   wire [144:0]  pka, pkb;
   `NI_CORE(u_a, rd_a, cstop_a, cstart_a, irqc_a, push_a, pdata_a, pop_a, ia, rea, oa, pa, fqa, cva, cca, cpa, cia, coa, caa, fca, lua, wr_a, wp_a, pka)
@@ -140,7 +140,14 @@ module esc_ni_env (
   // the other contexts' timing decides. GETM stays in: j owns neither unit, so every GETM
   // must read 0 (0-2 the monitor, 3/4 the line unit) whatever the owners do. (3.4,
   // ESC_NI_UNITS: with u_line or u_mon, j may use that unit, which no other context claims;
-  // ni_ok_insn below.)
+  // ni_ok_insn.)
+  // j's words: never CAPT (36) or GETC (37); SEND (2D), LINE (3C), GETL (3D) only with
+  // u_line; MON (3E) only with u_mon (3.4)
+  function ni_ok_insn(input [31:0] w);
+    ni_ok_insn = w[31:24] != 8'h36 && w[31:24] != 8'h37
+              && (u_line || (w[31:24] != 8'h2D && w[31:24] != 8'h3C && w[31:24] != 8'h3D))
+              && (u_mon || w[31:24] != 8'h3E);
+  endfunction
   always @(*) if (fj_a) assume (ni_ok_insn(rd_a));
 
   reg init = 1'b1;
@@ -163,7 +170,7 @@ module esc_ni_env (
     ni_pins:  assert (((pa ^ pb) & {own_j, own_j}) == 26'd0);
     ni_commit: assert ((cva && cca == j) == (cvb && ccb == j));
     if (cva && cca == j) ni_record: assert ({cpa, cia, coa} == {cpb, cib, cob});
-    // v2 (S-A): every word j fetches is in j's page, in both copies
+    // v2: every word j fetches is in j's page, in both copies
     if (fj_a) ni_page: assert (fa_a[9:8] == ctx_page[2*j +: 2]
                                || (span_j && fa_a[9:8] == ctx_page[2*(j ^ 2'd2) +: 2]));
     if (fj_b) ni_page_b: assert (fa_b[9:8] == ctx_page[2*j +: 2]
@@ -213,7 +220,9 @@ module esc_ni_env (
   wire [1:0] a_sq;
   wire [31:0] a_now;
   wire a_run;
-  assign {a_mon_sel, a_lu_owner, a_lu_owned, a_q_ld, a_rs_pend, a_q_ldk, a_ld_rd, a_ld_ctx, a_ld_v,
+  wire [3:0] a_tm_past, b_tm_past;
+  wire a_far_tmr, b_far_tmr;
+  assign {a_far_tmr, a_tm_past, a_mon_sel, a_lu_owner, a_lu_owned, a_q_ld, a_rs_pend, a_q_ldk, a_ld_rd, a_ld_ctx, a_ld_v,
       a_lead16, a_ahd_lee, a_ahd_tail, a_rch_tmr, a_ahd_now, a_opb, a_opa, a_illegal, a_d_op,
       a_p3ok, a_p3_insn, a_p3v, a_p2_insn, a_p2_spc, a_p2v, a_p1_spc, a_p1v, a_s2, a_s1, a_fq,
       a_nq, a_cq, a_sq, a_now, a_run} = fca;
@@ -251,7 +260,7 @@ module esc_ni_env (
   wire [1:0] b_sq;
   wire [31:0] b_now;
   wire b_run;
-  assign {b_mon_sel, b_lu_owner, b_lu_owned, b_q_ld, b_rs_pend, b_q_ldk, b_ld_rd, b_ld_ctx, b_ld_v,
+  assign {b_far_tmr, b_tm_past, b_mon_sel, b_lu_owner, b_lu_owned, b_q_ld, b_rs_pend, b_q_ldk, b_ld_rd, b_ld_ctx, b_ld_v,
       b_lead16, b_ahd_lee, b_ahd_tail, b_rch_tmr, b_ahd_now, b_opb, b_opa, b_illegal, b_d_op,
       b_p3ok, b_p3_insn, b_p3v, b_p2_insn, b_p2_spc, b_p2v, b_p1_spc, b_p1v, b_s2, b_s1, b_fq,
       b_nq, b_cq, b_sq, b_now, b_run} = fcb;
@@ -265,13 +274,6 @@ module esc_ni_env (
   // commits, and is read only when the FIFO holds an entry: compared only then
   wire [867:0] ctx_ja = caa[868*j +: 868], ctx_jb = cab[868*j +: 868];
   wire [867:0] ctx_m  = (ctx_ja[829:827] == 3'd0) ? ~({26{1'b1}} << 702) : {868{1'b1}};
-  // j's words: never CAPT (36) or GETC (37); SEND (2D), LINE (3C), GETL (3D) only with
-  // u_line; MON (3E) only with u_mon (3.4)
-  function ni_ok_insn(input [31:0] w);
-    ni_ok_insn = w[31:24] != 8'h36 && w[31:24] != 8'h37
-              && (u_line || (w[31:24] != 8'h2D && w[31:24] != 8'h3C && w[31:24] != 8'h3D))
-              && (u_mon || w[31:24] != 8'h3E);
-  endfunction
   // v3.2 park fields (esc_core.v f_park)
   wire [1:0] a_nq_e = pka[144:143], b_nq_e = pkb[144:143];
   wire [1:0] a_p1_fq = pka[142:141], b_p1_fq = pkb[142:141];
@@ -321,11 +323,12 @@ module esc_ni_env (
     if (j_p3 && a_p3v) inv_op3: assert (ni_ok_insn(a_p3_insn));
     if (j_p2) inv_p2: assert (a_p2v == b_p2v && (!a_p2v || {a_p2_spc, a_p2_insn} == {b_p2_spc, b_p2_insn}));
     if (j_p3) inv_p3: assert (a_p3v == b_p3v && (!a_p3v ||
-        {a_p3_insn, a_p3ok, a_d_op, a_illegal, a_opa, a_opb, a_ahd_now, a_rch_tmr, a_ahd_tail, a_ahd_lee, a_lead16}
-        == {b_p3_insn, b_p3ok, b_d_op, b_illegal, b_opa, b_opb, b_ahd_now, b_rch_tmr, b_ahd_tail, b_ahd_lee, b_lead16}));
+        {a_p3_insn, a_p3ok, a_d_op, a_illegal, a_opa, a_opb, a_ahd_now, a_rch_tmr, a_ahd_tail, a_ahd_lee, a_far_tmr, a_lead16}
+        == {b_p3_insn, b_p3ok, b_d_op, b_illegal, b_opa, b_opb, b_ahd_now, b_rch_tmr, b_ahd_tail, b_ahd_lee, b_far_tmr, b_lead16}));
     if (a_ld_ctx == j) inv_ld: assert (a_ld_v == b_ld_v && (!a_ld_v || a_ld_rd == b_ld_rd));
     inv_ldk:   assert (a_q_ldk[j] == b_q_ldk[j] && (!a_q_ldk[j] || a_q_ld == b_q_ld));
     inv_rs:    assert (a_rs_pend[j] == b_rs_pend[j]);
+    inv_tpast: assert (a_tm_past[j] == b_tm_past[j]);
     if (!u_line) inv_lu: assert (!(a_lu_owned && a_lu_owner == j) && !(b_lu_owned && b_lu_owner == j));
     if (!u_mon)  inv_mon: assert (!a_mon_sel[j] && !b_mon_sel[j]);
 `ifdef ESC_NI_UNITS

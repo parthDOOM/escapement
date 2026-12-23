@@ -14,7 +14,7 @@ module tb_core ();
   reg  [7:0]  pin_od = 8'd0;
   reg  [3:0]  ctx_bank = 4'd0;
   reg  [3:0]  ctx_pair = 4'd0;
-  reg  [7:0]  ctx_page = 8'd0;     // v2 (S-A): page 0 here; pages are in the cosim
+  reg  [7:0]  ctx_page = 8'd0;     // v2: page 0 here; pages are in the cosim
   reg  [3:0]  ctx_span = 4'd0;     // 3.1: span is in the cosim
   reg  [4:0]  ib_in = 5'd0;
   reg  [12:0] pin_h = 13'd0;           // v3: the falling-edge sample (project.v), driven here

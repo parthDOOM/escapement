@@ -6,7 +6,8 @@ pins 0..4. Bus models keep the 8-bit `board(t, uio_out, uio_oe) -> uio_in` inter
 bank A; bank B has its own `board_b(t, ob) -> ib` (5 bits, default 0). Streaming capture
 (§6.5): CAPT bit 26, the host's read pointer `rptr` set by TAPE_ACK (`host_tape_ack`), and
 a drain that is held rather than overwrite an unacknowledged record. Host tape reads never
-affect the machine; `tape_log` records every tape write so a host read at any cycle can be
+affect the machine; `tape_log` records every tape write (unless record=False, for long runs,
+or log_tape=False) so a host read at any cycle can be
 checked. The line unit (§6.6, `line.py`) with SEND, LINE and GETL (§6.2, §7.7) and its
 extended configuration (symbol coding, clock pattern, CRC up to 32 bits, prefix, long
 streams), the bus timing monitor (§6.7, `monitor.py`), pair mode, live reload and pages.
@@ -164,6 +165,7 @@ class Context:
     sh: int = 0
     lc: int = 0
     tmr: int = 0
+    passed: bool = False         # §7.3: tmr has been reached since it was last written
     pc: int = 0
     lr: int = 0
     z: int = 0
@@ -183,7 +185,7 @@ class Context:
     tx: list[int] = field(default_factory=list)
     # EXPECT admission history (§6.2 step 6)
     expect_admitted: bool = False
-    last_expect_end: int = 0
+    last_expect_end: int = 0     # the run's tick, not modulo 2^32: once past, it stays past
     inflight: list[InFlight] = field(default_factory=list)   # two when paired
 
 
@@ -206,6 +208,7 @@ class Capture:
     wrapped: bool = False
     ovf_tick: int = 0
     stage: list[int] = field(default_factory=list)
+    by: Optional[int] = None    # the context whose CAPT armed it; its restart resets the unit
 
     def status(self) -> int:
         """§7.6 GETC / §10 sel 17."""
@@ -273,6 +276,7 @@ class Commit:
     sh: int = 0
     lc: int = 0
     tmr: int = 0
+    passed: bool = False                # the timer-passed flag after E_c (§7.3)
     z: int = 0
     c: int = 0
     lr: int = 0
@@ -309,7 +313,9 @@ class _Done(Exception):
 class Machine:
     def __init__(self, image: Image, board: Optional[Board] = None,
                  board_b: Optional[BoardB] = None, half: Optional[Half] = None,
-                 record: bool = True):
+                 record: bool = True, log_tape: Optional[bool] = None):
+        # log_tape (default: as record): keep every tape write in tape_log, for tape_at.
+        self.log_tape = record if log_tape is None else log_tape
         # record=False keeps no per-cycle pin record and no commit record (write_trace then
         # writes only the final state). A run of 20 M ticks otherwise holds several GB.
         self.record = record
@@ -361,7 +367,7 @@ class Machine:
         # their first slot to restart; the contexts restarted at the edge being simulated
         self._ctx_stop = 0
         self._ctx_start = 0
-        self._restarted = 0
+        self._restarted = self._stopped = 0
         self._reset()
         self._start_cycle()
 
@@ -468,21 +474,27 @@ class Machine:
 
     def host_rx_push(self, ctx: int, value: int) -> None:
         """Host pushes into ctx's RX mailbox at the next edge (§7.5, §10 mbx_rx_push).
-        Ignored if RX is full during that cycle. One push per context per edge."""
+        Ignored if RX is full during that cycle. One push per context per edge. While stopped
+        the edges are not simulated, so it takes effect at once (as host_tape_ack)."""
         if self._host_rx_push[ctx] is not None:
             raise RuntimeError("one host RX push per context per edge")
         self._host_rx_push[ctx] = value & M32
+        if not self.run_flag:
+            self._apply_mailboxes(None)
 
     def host_tx_pop(self, ctx: int) -> Optional[int]:
         """Host pops ctx's TX mailbox at the next edge; returns the current TX head
-        (mbx_tx_data) or None if TX is empty. One pop per context per edge."""
+        (mbx_tx_data) or None if TX is empty. One pop per context per edge; while stopped, at
+        once."""
         if self._host_tx_pop[ctx]:
             raise RuntimeError("one host TX pop per context per edge")
         tx = self.ctx[ctx].tx
         if not tx:
             return None
-        self._host_tx_pop[ctx] = True
-        return tx[0]
+        self._host_tx_pop[ctx], head = True, tx[0]
+        if not self.run_flag:
+            self._apply_mailboxes(None)
+        return head
 
     def host_tape_ack(self, rptr: int) -> None:
         """§6.5 TAPE_ACK: rptr <= rptr at the next edge. While stopped the edges are
@@ -496,6 +508,8 @@ class Machine:
 
     def tape_at(self, t: int, addr: int) -> int:
         """The tape word at addr during cycle t of this run (for host reads)."""
+        if not self.log_tape:
+            raise RuntimeError("no tape log: Machine(record=False) needs log_tape=True for tape_at")
         v = self.image_tape[addr]
         for te, a, w in self.tape_log:
             if te >= t:
@@ -503,6 +517,10 @@ class Machine:
             if a == addr:
                 v = w
         return v
+
+    def _log_tape(self, a: int, w: int) -> None:
+        if self.log_tape:
+            self.tape_log.append((self.now, a, w))
 
     def outputs(self) -> tuple[int, int]:
         """(uio_out, uio_oe) during the current cycle (§5)."""
@@ -513,8 +531,10 @@ class Machine:
         return self._ob()
 
     def host_irq_clear(self, mask: int) -> None:
-        """§10 irq_clear[3:0], asserted for the next edge."""
+        """§10 irq_clear[3:0], asserted for the next edge (while stopped, at once)."""
         self._host_irq_clear |= mask & 0xF
+        if not self.run_flag:
+            self._apply_irq_clear(None)
 
     @property
     def irq_pending(self) -> int:
@@ -618,7 +638,8 @@ class Machine:
 
     def _is_idle(self) -> bool:
         return (all(x.state != RUNNING and not x.fifo and not x.chk.active for x in self.ctx)
-                and not self.cap.en and not self.cap.stage and self.lu.mode == LU_IDLE)
+                and not self.cap.en and not self.cap.stage and self.lu.mode == LU_IDLE
+                and not self._ctx_start)           # (a restart that waits for its slot)
 
     def _cycle(self) -> bool:
         """Run cycle t = self.now, ending with edge E_t. Returns True if the state during
@@ -636,7 +657,7 @@ class Machine:
         cov = cover.pre(self, t) if cover.ON else None         # (corner counting only)
 
         commit = None
-        self._restarted = 0
+        self._restarted = self._stopped = 0                    # (for the corner counts)
         if self._stop_pending:                                 # §9 Stop at E_t
             self._edge_stop()
             self._ctx_stop = self._ctx_start = 0
@@ -649,11 +670,19 @@ class Machine:
             cs, raw_stop = self._ctx_stop & ~rs, self._ctx_stop
             self._ctx_start &= ~rs & ~raw_stop
             self._ctx_stop = 0
-            self._restarted = rs
+            self._restarted, self._stopped = rs, cs
             commit = self._edge(t, tm, psync, cs, raw_stop, rs)
-            self._capture_edge(tm, psync, commit)              # §6.5
+            if self.cap.by is not None and rs >> self.cap.by & 1:
+                self.cap = Capture()                           # its context restarts: as at a start
+                self._host_tape_ack = None
+            else:
+                self._capture_edge(tm, psync, commit)          # §6.5
             mon_c = commit.mon if (commit is not None and commit.outcome == "C") else None
-            self.mon.edge(tm, psync, True, mon_c)              # bus timing monitor
+            if self.mon.owner is not None and rs >> self.mon.owner & 1:
+                self.mon.start()                               # its owner restarts: as at a start
+                self.mon.prev = psync & 0x1FFF
+            else:
+                self.mon.edge(tm, psync, True, mon_c)          # bus timing monitor
             if mon_c is not None and self.mon.owner is None:
                 self.mon.owner = commit.k                      # the first MON takes it
             self._digest_edge(out, oe, ob, commit)             # §10.1
@@ -829,6 +858,16 @@ class Machine:
             k = min(late_pc)
             self.ff = FirstFault(True, FAULT_CAUSE["LATE_HEAD"], 0, k, late_pc[k], tm)
 
+        # CTX_START: at the restart edge k's pins release and a line unit it owns is
+        # unconfigured, as at a CTX_STOP, so that a program that halted by itself leaves
+        # nothing behind that its successor's certificate does not know of.
+        for k in range(N_CTX):
+            if rs >> k & 1:
+                for pp in range(N_PHYS):
+                    if self._phys_owned(k, pp):
+                        new_oe &= ~(1 << pp)
+                owner_faulted |= k == lu_owner
+
         # ---- the line unit at E_t (§6.6), after DRIVE retirement
         op = None
         halt_done = False
@@ -850,7 +889,7 @@ class Machine:
         if lu_tw is not None:
             a, w = lu_tw
             self.tape[a] = w & M32
-            self.tape_log.append((self.now, a, w & M32))
+            self._log_tape(a, w & M32)
         # §6.6: the port is busy in cycle t for a scheduled access, and in the commit cycle
         # of every SEND and LINE whatever its outcome
         self._lu_busy_port = self._lu_acc or (
@@ -859,10 +898,12 @@ class Machine:
         self.val, self.oe = new_val & 0x1FFF, new_oe & 0x1FFF
 
         # CTX_START: k re-initialises at E_t as at a run start (the start wins over
-        # everything else of k at this edge), with tmr the frame base; pins and the line
-        # unit's ownership are unchanged.
+        # everything else of k at this edge), with tmr the frame base; a line unit it owns is
+        # reset with it, and has no owner.
         for k in range(N_CTX):
             if rs >> k & 1:
+                if lu.owner == k:
+                    self.lu = LineUnit()
                 ctx = Context()
                 ctx.state = RUNNING if self.ctx_enable[k] else IDLE
                 ctx.pc = self.entry_pc[k]
@@ -911,7 +952,7 @@ class Machine:
         cp = self.cap
         w = cp.stage.pop(0)
         self.tape[cp.ptr] = w
-        self.tape_log.append((self.now, cp.ptr, w))
+        self._log_tape(cp.ptr, w)
         nptr = (cp.ptr + 1) & 0xFF
         set_full = False
         if nptr == cp.lim:
@@ -948,7 +989,7 @@ class Machine:
                                    base=capt & 0xFF, lim=(capt >> 8) & 0xFF,
                                    ring=bool((capt >> 24) & 1), bank=(capt >> 25) & 1,
                                    stream=bool((capt >> 26) & 1), ptr=capt & 0xFF,
-                                   rptr=capt & 0xFF, prev=cp.prev)
+                                   rptr=capt & 0xFF, prev=cp.prev, by=commit.k)
             else:
                 cp.en = cp.snap = False
 
@@ -1057,6 +1098,7 @@ class Machine:
         # Working copies of the state during cycle c; modified by the semantics below.
         cm.r = list(x.r)
         cm.sh, cm.lc, cm.tmr, cm.z, cm.c, cm.lr = x.sh, x.lc, x.tmr, x.z, x.c, x.lr
+        cm.passed = x.passed or reached(c, x.tmr)   # §7.3: every attempt evaluates it
         cm.pc_mask = m = self.pc_mask[k]
         cm.next_pc = (fl.pc + 1) & m
         dec = decode(fl.insn)
@@ -1070,6 +1112,12 @@ class Machine:
             q = x.fifo[1:] if plan.retire is not None else list(x.fifo)
             chk_active_after = plan.chk.active_after if plan.chk is not None else x.chk.active
             _SEM[dec.name](self, x, k, cm, dec.f, c, sync, q, chk_active_after)
+            if dec.name in ("SETT", "ADDT", "ADDTR") or (dec.name == "GETL" and cm.z):
+                # §7.3: tmr is written. The new tick is known to have passed when it is a GETL's e,
+                # and after an addition of less than 2^30 to a tick more than 2^30 ago
+                add = cm.tmr - x.tmr & M32 if dec.name in ("ADDT", "ADDTR") else M32
+                cm.passed = dec.name == "GETL" or ((x.passed or reached(c, x.tmr))
+                                                   and (c - x.tmr) & M32 > 1 << 30 and add < 1 << 30)
             # §7 PC_RANGE, at the context's last address (255, or 511 when it spans)
             if fl.pc == m and (cm.sequential or dec.name == "CALL"):
                 self._fail(cm, "PC_RANGE")
@@ -1091,6 +1139,7 @@ class Machine:
         raise _Done
 
     def _apply_commit(self, x: Context, cm: Commit) -> None:
+        x.passed = cm.passed
         if cm.outcome == "W":
             if cm.wait_full_inc:                       # §7.4 only effect of a WAIT
                 x.wait_full = min(x.wait_full + 1, 0xFFFF)
@@ -1113,7 +1162,7 @@ class Machine:
         if cm.tape_write is not None:                  # §7.6 STT at E_c
             a, w = cm.tape_write
             self.tape[a] = w & M32
-            self.tape_log.append((self.now, a, w & M32))
+            self._log_tape(a, w & M32)
         # cm.rx_pop / cm.tx_push are applied with the host ports (_apply_mailboxes)
 
     def _record_commit(self, cm: Commit, t: int) -> None:
@@ -1181,22 +1230,23 @@ class Machine:
             lu = self.lu
             if lu.owner != k or not lu.configured or not lu.cfg.tx_pins:
                 self._fail(cm, "ADMIT", "OWNER")
-            if lu.engaged():
+            if lu.engaged() or lu.cancelled:       # (a cancelled SEND's entry is queued, §6.6)
                 self._wait(cm)
-        if not ahead(e.deadline, c):                                    # 4
+        if x.passed or not ahead(e.deadline, c):                        # 4 (deadline = tmr)
             if e.kind == LINE:                                          # a late SEND
                 cm.z = 0                                                # is dropped
                 return False
             self._fail(cm, "ADMIT", "PAST")
         if q and not ahead(e.deadline, q[-1].deadline):                 # 5
             self._fail(cm, "ADMIT", "ORDER")
-        if e.kind == EXPECT and x.expect_admitted and not ahead(e.deadline, x.last_expect_end):
+        end = self.now + ((e.deadline - c) & M32)                       # d as a tick of the run
+        if e.kind == EXPECT and x.expect_admitted and end <= x.last_expect_end:
             self._fail(cm, "ADMIT", "OVERLAP")                          # 6
         cm.append = e
         cm.lead = (e.deadline - c) & M32                                # §7.4 telemetry
         cm.occupancy = len(q) + 1
         if e.kind == EXPECT:
-            cm.expect_end = (e.deadline + e.window) & M32
+            cm.expect_end = end + e.window
         return True
 
     # ------------------------------------------------------------------ trace / summary
@@ -1439,7 +1489,7 @@ def _ADDTR(m, x, k, cm, f, c, sync, q, ca):
 
 
 def _WAITT(m, x, k, cm, f, c, sync, q, ca):
-    if not reached(c, cm.tmr):
+    if not cm.passed:
         Machine._wait(cm)
 
 
@@ -1450,7 +1500,7 @@ def _GETP(m, x, k, cm, f, c, sync, q, ca):
 def _WAITP(m, x, k, cm, f, c, sync, q, ca):
     if (sync & f["mask"]) == f["value"]:
         cm.z = 1
-    elif reached(c, cm.tmr):
+    elif cm.passed:
         cm.z = 0
     else:
         Machine._wait(cm)
@@ -1534,7 +1584,7 @@ def _GETL(m, x, k, cm, f, c, sync, q, ca):
     st = lu.status()                                  # status during cycle c
     if not lu.busy():
         cm.z, cm.tmr = 1, lu.e
-    elif reached(c, cm.tmr):
+    elif cm.passed:
         cm.z = 0
     else:
         Machine._wait(cm)

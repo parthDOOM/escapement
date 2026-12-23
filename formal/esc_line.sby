@@ -21,7 +21,7 @@ bmc: depth 40
 
 [engines]
 # kind: yices; bmc: boolector, as split_bmc.py uses for the core (the T2/T3 models made
-# yices crawl past step 36 of 40, 11-29)
+# yices crawl past step 36 of 40, 2026-11-29)
 kind: smtbmc yices
 bmc: smtbmc boolector
 

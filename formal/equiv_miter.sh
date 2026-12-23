@@ -4,9 +4,12 @@
 # outputs are compared from the fifth on (a register the netlist stores inverted only matches
 # its RTL twin once reset has been seen). The clock toggles every step; reset and all other
 # inputs are free afterwards.
+# Every step's failure is prove's: callers write `if prove DIR`, and inside an `if` bash ignores
+# set -e, so each step returns by itself, and nothing an earlier run left can be read.
 prove() {
-  cd "$1"
-  python3 - <<'EOF'
+  cd "$1" || return 1
+  rm -f miter.v miter.aig aig.log aig.err dprove.log
+  python3 - <<'EOF' || { echo "prove: no miter of $1's gold.il and gate.il" >&2; return 1; }
 import re
 def ports(path, top):
     text = open(path).read()
@@ -62,7 +65,8 @@ setundef -zero -init
 opt -fast; techmap; opt -fast
 dffunmap
 abc -g AND; aigmap; opt_clean
-write_aiger -zinit miter.aig" 2>/dev/null
+write_aiger -zinit miter.aig" 2>aig.err || { echo "prove: yosys failed on the miter:" >&2; tail -5 aig.err >&2; return 1; }
+  [ -s miter.aig ] || { echo "prove: yosys wrote no miter.aig" >&2; return 1; }
   yosys-abc -c "read_aiger miter.aig; print_stats; dprove -v" | tee dprove.log
   grep -q "Networks are equivalent" dprove.log
 }

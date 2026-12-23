@@ -160,6 +160,9 @@ def post(m, t: int, p: _Pre, cm) -> None:
                 hit("EV10_retire_suppressed_by_fault")
     # ---------------------------------------------------------------- checker (§6.4)
     for k, x in enumerate(m.ctx):
+        # a fault, a context stop or a restart at this edge cancels the checker's evaluation
+        if (m._restarted | m._stopped) >> k & 1 or x.state == 3 and p.state[k] != 3:
+            continue
         act, mode, pc0, fc0 = p.chk[k]
         head = p.fifo[k][0] if p.fifo[k] else None
         starting = head is not None and head.deadline == tm and head.kind == 2
@@ -191,7 +194,7 @@ def post(m, t: int, p: _Pre, cm) -> None:
             hit("TP05_stream_wrap" if stream0 else "TP04_ring_wrap")
             if base0 == lim0:
                 hit("TP06_region_256_wrap")
-        if ptr0 == 0xFF and cp.ptr == 0:
+        if ptr0 == 0xFF and cp.ptr == 0 and lim0 != 0:         # (LIM 0: the region ends at 255)
             hit("TP11_region_crosses_255")
     if st0 and p.cap_held:
         hit("TP07_stream_drain_held")

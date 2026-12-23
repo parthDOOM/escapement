@@ -1170,3 +1170,89 @@ def test_checker_cancelled_at_fault_edge_v102():
     assert at(m, 23)["outcome"] == "F" and m.dbg_read(0, 14) == ff(ILLEGAL, 0, 0, 5)
     assert m.dbg_read(0, 10) == (1 << 8)                     # max_occ 1; no fail, inactive
     assert m.dbg_read(0, 11) == 0                            # no first_fail record
+
+
+# --------------------------------------------------------------------------- 7.3: the timer-passed flag
+
+
+def _wait_for(m, ticks):
+    """`ticks` (a multiple of 4) pass while the one context waits in a POP."""
+    for x in m.ctx:
+        x.passed = x.passed or (x.tmr - m.now) & 0xFFFFFFFF < ticks
+        for f in x.inflight:
+            f.commit_tick += ticks
+    m.now += ticks
+
+
+@pytest.mark.parametrize("then, done", [
+    ("WAITT", True), ("WAITP 1, 1", True),              # at once: the timer passed long ago
+    ("RDTIME r1\n SETT r1\n WAITT", True),
+    ("ADDT 0\n WAITT", True), ("ADDT 0xFFFFFF\n WAITT", True),      # still a tick long past
+    ("SETT r2\n WAITT", False),                         # (r2 = 0) judged as a new value
+])
+def test_a_timer_that_has_passed_stays_passed(then, done):
+    """2^31 ticks after a deadline, 43 s at 50 MHz, a 32-bit difference calls it ahead again. A
+    context that waited for its host that long in a POP then waited in its next WAITT until
+    the counter came round, up to 43 s more (review, 23 December 2026)."""
+    m = Machine(assemble(f".entry 0, main\nmain: ADDT 20\n WAITT\n POP r0\n {then}\n PUSH r0\n HALT\n"),
+                board=lambda t, o, e: 0)
+    m.run(200, stop_when_idle=False)
+    _wait_for(m, (1 << 31) + 400)
+    m.host_rx_push(0, 7)
+    m.run(100, stop_when_idle=False)
+    assert (m.host_tx_pop(0) == 7) == done
+
+
+@pytest.mark.parametrize("late", ["EMIT 1, 1, 1", "SAMPLE 0, LSB"])
+def test_an_event_at_a_timer_that_has_passed_faults_however_old_it_is(late):
+    """It used to be taken as ahead, and queued for up to 43 s later."""
+    m = Machine(assemble(f".entry 0, main\n.own 0, 0\nmain: ADDT 20\n POP r0\n {late}\n HALT\n"),
+                board=lambda t, o, e: 0)
+    m.run(200, stop_when_idle=False)
+    _wait_for(m, (1 << 31) + 400)
+    m.host_rx_push(0, 7)
+    m.run(100, stop_when_idle=False)
+    assert m.ff.valid and (m.ff.cause, m.ff.subcode) == (3, 3)      # ADMIT/PAST
+
+
+def test_host_ports_work_while_stopped():
+    """After a stop the edges are not simulated, so a pop, a push and an IRQ clear take effect
+    at once: two words left in TX come out one after the other, as on the chip."""
+    m = Machine(assemble(".entry 0, a\na: MOVI r0, 7\nPUSH r0\nMOVI r0, 8\nPUSH r0\nIRQ 1\nHALT\n"))
+    m.run(60, stop_when_idle=False)
+    m.stop()
+    m.run(1, stop_when_idle=False)
+    assert not m.run_flag and m.irq_pending == 1
+    assert [m.host_tx_pop(0) for _ in range(3)] == [7, 8, None]
+    m.host_rx_push(0, 1)
+    m.host_rx_push(0, 2)
+    m.host_rx_push(0, 3)                      # full: dropped
+    assert m.ctx[0].rx == [1, 2]
+    m.host_irq_clear(1)
+    assert m.irq_pending == 0
+
+
+def test_a_restart_waiting_for_its_slot_is_not_idle():
+    """Every context halted and a CTX_START pending: run() must not stop as idle before it."""
+    image = assemble(".entry 1, a\na: NOP\nHALT\n")
+    for wait in range(4):
+        m = Machine(image)
+        m.run(100)
+        m.run(wait, stop_when_idle=False)
+        assert m.ctx[1].state == 2
+        m.host_ctx_start(2)
+        m.run(100)
+        assert m.ctx[1].state == 2 and m.ctx[1].tmr > 0, wait   # (it ran again: tmr is a later frame's)
+
+
+def test_a_run_without_a_record_keeps_no_tape_log():
+    image = assemble(".entry 0, a\na: MOVI r0, 5\nx: STT r0, r0, 0\nJMP x\n")
+    for kw, n in (({}, True), ({"record": False}, False), ({"record": False, "log_tape": True}, True)):
+        m = Machine(image, **kw)
+        m.run(400, stop_when_idle=False)
+        assert bool(m.tape_log) is n and m.tape[5] == 5
+        if n:
+            assert m.tape_at(400, 5) == 5
+        else:
+            with pytest.raises(RuntimeError):
+                m.tape_at(400, 5)

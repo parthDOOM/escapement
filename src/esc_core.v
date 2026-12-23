@@ -123,7 +123,7 @@ module esc_core #(
     // context, and the core's schedule, input synchronisers, pipeline stages and deferred
     // tape load (layout: the concatenation at the end of this file)
     output wire [3471:0] f_ctx_all,
-    output wire [344:0]  f_core,
+    output wire [349:0]  f_core,
     output wire [32:0]   f_lu,            // {lu_el, lu_port, lu_rel, lu_drv, lu_mode, lu_bank}
     output wire [144:0]  f_park           // v3.2: {nq_e, p1_fq, p1_hit, wq1, wq0, c_park, c_hold}
 `endif
@@ -225,7 +225,7 @@ module esc_core #(
   wire [31:0] mon_tick;                                      // GETM 2: the record's tick, kept here
   wire        mon_irq;
   // The monitor has an owner like the line unit: the first context whose MON commits in
-  // a run, until the next START (one-hot, so the commit path reads one flop). Another
+  // a run, until the next START or its own restart (one-hot, so the commit path reads one flop). Another
   // context's MON faults ADMIT/OWNER and its GETM 0-2 read 0: a program loaded live beside
   // the owner can neither rewrite its rules nor read what they caught.
   reg  [3:0]  mon_sel;
@@ -311,6 +311,7 @@ module esc_core #(
 
   // Line unit (sec. 6.6): its state during this cycle, as commits see it.
   wire        lu_owned, lu_conf, lu_engaged, lu_busy, lu_port, lu_pwe, lu_flto, lu_fltc;
+  wire        lu_cxl;                  // a cancelled SEND's LINE entry is still queued
   wire        lu_doe;
   wire        lu_srd;                  // a SEND with this R[rs] reads stream word 0
   wire [1:0]  lu_owner;
@@ -451,13 +452,29 @@ module esc_core #(
   wire [31:0] nd_now  = n_tmr - now_n;
   wire [31:0] nd_tail = n_tmr - c_tail[32*nq_e +: 32];
   wire [31:0] nd_lee  = n_tmr - c_lee[32*nq_e +: 32];
-  reg         ahd_now, rch_tmr, ahd_tail, ahd_lee;   // the X bank (below)
+  reg         ahd_now, rch_tmr, ahd_tail, ahd_lee, far_tmr;   // the X bank (below)
   reg  [15:0] lead16;
   wire        ahd_now_n  = (nd_now != 32'd0) & ~nd_now[31];                             // ahead(d, c)
   wire        rch_tmr_n  = (nd_now == 32'd0) | (nd_now[31] & (nd_now[30:0] != 31'd0));  // reached(c, tmr)
   wire        ahd_tail_n = (nd_tail != 32'd0) & ~nd_tail[31];
   wire        ahd_lee_n  = (nd_lee != 32'd0) & ~nd_lee[31];
   wire [15:0] lead16_n   = (nd_now[31:16] != 16'd0) ? 16'hFFFF : nd_now[15:0];         // min(lead, 0xFFFF)
+  // for a timer that has passed: more than 2^30 ticks ago ((c - tmr) mod 2^32 > 2^30)
+  wire        far_tmr_n  = (nd_now != 32'd0) & (nd_now[31:30] != 2'b11);
+
+  // The timer-passed flag (sec. 7.3). reached() and ahead() are 32-bit differences, so a timer
+  // that was reached turns into one still ahead 2^31 ticks later, 43 s at 50 MHz: an ordinary
+  // wait for the host in a POP. Each commit attempt, a wait's every 4 ticks included, evaluates
+  // reached(c, tmr); once it holds, the flag keeps it until tmr is written. Two writes keep it
+  // too, because the new tick is known to have passed: a GETL's, whose e is a tick of the past
+  // however old it is; and an ADDT's or ADDTR's of less than 2^30 to a timer that passed more
+  // than 2^30 ticks ago. So a deadline counted from either is late, not 2^31 ticks ahead.
+  reg  [3:0]  tm_past;                                         // written below (commit_valid)
+  wire        t_past  = tm_past[cctx];
+  wire        t_rch   = rch_tmr | t_past;                      // the timer has passed
+  wire        t_ahd   = ahd_now & ~t_past;                     // the deadline is ahead
+  wire        t_keep  = d_op[I_GETL]
+                      | (t_rch & far_tmr & (d_op[I_ADDT] | (d_op[I_ADDTR] & (opb[31:30] == 2'b00))));
 
   wire        x_bit   = f_dir ? cs_sh[31] : cs_sh[0];          // EMITX bit
   wire [7:0]  ev_val  = d_op[I_EMITR] ? opb[7:0] :
@@ -564,11 +581,11 @@ module esc_core #(
         d_op[I_RDTIME]: begin w_rd_we = 1'b1; w_rd_data = now; end
         d_op[I_SETT]:   begin w_tmr_we = 1'b1; w_tmr = opb; end
         d_op[I_ADDT], d_op[I_ADDTR]: begin w_tmr_we = 1'b1; w_tmr = t_sum; end
-        d_op[I_WAITT]:  if (!rch_tmr) outcome = OC_W;
+        d_op[I_WAITT]:  if (!t_rch) outcome = OC_W;
         d_op[I_GETP]:   begin w_rd_we = 1'b1; w_rd_data = {24'd0, sync}; z_src = 3'd1; end
         d_op[I_WAITP]: begin
           if (p_match)      begin z_src = 3'd4; w_z = 1'b1; end
-          else if (rch_tmr) begin z_src = 3'd4; w_z = 1'b0; end
+          else if (t_rch) begin z_src = 3'd4; w_z = 1'b0; end
           else              outcome = OC_W;
         end
         d_op[I_GETI]: begin
@@ -617,7 +634,7 @@ module esc_core #(
         d_op[I_GETL]: begin
           if (!lu_mine) begin
             outcome = OC_F; f_cause = FC_ADMIT; f_sub = AS_OWNER;
-          end else if (!lu_busy || rch_tmr) begin
+          end else if (!lu_busy || t_rch) begin
             w_rd_we = 1'b1; w_rd_data = lu_status; z_src = 3'd4; w_z = ~lu_busy;
             if (!lu_busy) begin w_tmr_we = 1'b1; w_tmr = lu_e; end
           end else begin
@@ -631,9 +648,9 @@ module esc_core #(
             waitfull = 1'b1;
           end else if (lu_claimed == 8'd0 || !lu_mine) begin   // unconfigured or no tx_pins
             outcome = OC_F; f_cause = FC_ADMIT; f_sub = AS_OWNER;
-          end else if (lu_engaged) begin
+          end else if (lu_engaged || lu_cxl) begin
             outcome = OC_W;
-          end else if (!ahd_now) begin
+          end else if (!t_ahd) begin
             z_src = 3'd4; w_z = 1'b0;
           end else if (cs_cnta != 3'd0 && !ahd_tail) begin
             outcome = OC_F; f_cause = FC_ADMIT; f_sub = AS_ORDER;
@@ -664,7 +681,7 @@ module esc_core #(
             outcome = OC_F; f_cause = FC_ADMIT; f_sub = AS_MASK;
           end else if (ev_kind == K_DRIVE && (f_mask & ~(owned_c & ~claimed_c)) != 8'd0) begin
             outcome = OC_F; f_cause = FC_ADMIT; f_sub = AS_OWNER;
-          end else if (!ahd_now) begin
+          end else if (!t_ahd) begin
             outcome = OC_F; f_cause = FC_ADMIT; f_sub = AS_PAST;
           end else if (cs_cnta != 3'd0 && !ahd_tail) begin
             outcome = OC_F; f_cause = FC_ADMIT; f_sub = AS_ORDER;
@@ -738,12 +755,23 @@ module esc_core #(
   assign tape_wdata = lu_port ? lu_pwdata : tp_busy ? opa : cap_head;
   assign tape_busy  = tp_busy | lu_tb | cap_drain;
 
+  wire [3:0] rs_k;                     // k restarts at this edge (live reload, below)
+  reg  [3:0] cap_sel;
+  wire       cap_rst = start | (|(rs_k & cap_sel));     // a start, or a restart of its context
   esc_cap u_cap (
-      .clk(clk), .rst_n(rst_n), .start(start), .stop(stop_q), .run(run), .now(now),
+      .clk(clk), .rst_n(rst_n), .start(cap_rst), .stop(stop_q), .run(run), .now(now),
       .psync(s2), .busy(tp_busy | lu_tb | tape_host_we), .ack(tape_ack), .ack_v(tape_ack_v),
       .capt_we(cm_ok & d_op[I_CAPT]), .capt_v(opb),
       .drain(cap_drain), .ptr_o(cap_ptr), .head_o(cap_head),
       .status(cap_status), .cfg(cap_cfg), .rptr(cap_rptr), .ovf_tick(cap_ovf_tick));
+
+  // The context whose CAPT last armed the unit (one-hot). A capture runs on after its context
+  // halts, for the host to read; a restart of that context ends it, or its records would go on
+  // into the tape under the next program (sec. 9).
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n)                                        cap_sel <= 4'd0;
+    else if (cap_rst)                                  cap_sel <= 4'd0;
+    else if (cm_ok && d_op[I_CAPT] && opb[31])         cap_sel <= 4'd1 << cctx;
 
   // The bus timing monitor, global like the capture unit; it evaluates at every edge of
   // a run except the stop edge, on the same synchronised pins. It sends GETM one word and
@@ -755,9 +783,12 @@ module esc_core #(
   wire        f_mh_run, f_mh_start;    // verification only (monh): what the monitor is given
   wire [63:0] f_mh_words;              // and its {record, counts}
 `endif
+  wire        mon_wr  = cm_ok & d_op[I_MON];            // a MON: rule R[rd], value R[rs]
+  wire [31:0] mon_opa = opa, mon_opb = opb;
+  wire        mon_rst = start | (|(rs_k & mon_sel));    // a start, or a restart of the owner
   esc_mon u_mon (
-      .clk(clk), .rst_n(rst_n), .start(start), .run(run & ~stop_q), .psync(s2),
-      .mon_we(cm_ok & d_op[I_MON]), .mon_a(opa), .mon_b(opb),
+      .clk(clk), .rst_n(rst_n), .start(mon_rst), .run(run & ~stop_q), .psync(s2),
+      .mon_we(mon_wr), .mon_a(mon_opa), .mon_b(mon_opb),
       .rsel(f_imm16[0]), .rdata(mon_rdata), .rec_load(mon_rec_load), .irq(mon_irq)
 `ifdef ESC_ISA_CHECK
       , .f_words(f_mon_words)
@@ -771,7 +802,7 @@ module esc_core #(
   esc_greg #(32) g_mtk (.clk(clk), .rst_n(rst_n), .en(mon_rec_load), .d(now), .q(mon_tick));
   always @(posedge clk or negedge rst_n)
     if (!rst_n)                                        mon_sel <= 4'd0;
-    else if (start)                                    mon_sel <= 4'd0;
+    else if (mon_rst)                                  mon_sel <= 4'd0;
     else if (cm_ok && d_op[I_MON] && mon_sel == 4'd0)  mon_sel <= 4'd1 << cctx;
 
   // deferred LDT register write: committed at E_c, written at E_(c+1) (sec. 7.6)
@@ -810,7 +841,9 @@ module esc_core #(
   // nothing commits there (k is not RUNNING), so the shared latch write flops carry zeros
   // and the frame base to k's banks as at a run start, and the next cycle is k's fetch slot.
   // k then sees what a run started at that frame shows it (tmr = the frame base), so its
-  // certificate holds unchanged.
+  // certificate holds unchanged. That includes what a program that halted by itself left
+  // behind: at the restart edge k's pins release, and the line unit and the bus monitor, if k
+  // owns them, and the capture unit, if k armed it, are reset as at a run start, with no owner.
   // A strobe for a context not enabled, or RUNNING in its cycle, is dropped. The host refuses
   // both, but the core does not rely on it: a disabled context's first slot may be its
   // partner's (pair mode), where the partner commits; and the host checks a cycle before its
@@ -819,7 +852,6 @@ module esc_core #(
   reg  [3:0]  rs_pend;
   wire [3:0]  c_runv;                  // k RUNNING in this cycle
   wire [3:0]  rs_want = rs_pend | (ctx_start & ctx_enable & ~c_runv);
-  wire [3:0]  rs_k;                    // k restarts at this edge
   // cs_k (declared above): k stops at this edge (a restart or a run start wins)
   wire        rs_any  = |rs_k;
   wire [31:0] rs_tmr  = {now_n[31:2], 2'b00};
@@ -833,6 +865,14 @@ module esc_core #(
       assign cs_k[gk] = ctx_stop[gk] & ~start & ~stop & ~rs_k[gk];
     end
   endgenerate
+
+  integer tpk;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n)      tm_past <= 4'd0;
+    else if (start)  tm_past <= 4'd0;
+    else for (tpk = 0; tpk < 4; tpk = tpk + 1)
+      if (rs_k[tpk])                          tm_past[tpk] <= 1'b0;
+      else if (commit_valid && cctx == tpk[1:0]) tm_past[tpk] <= (w_tmr_we & cm_ok) ? t_keep : t_rch;
 
   always @(posedge clk or negedge rst_n)
     if (!rst_n)              rs_pend <= 4'd0;
@@ -869,23 +909,27 @@ module esc_core #(
       .d(w_entry), .q(q_entry));
   esc_greg #(32) g_qld (.clk(clk), .rst_n(rst_n), .en(ld_v), .d(tape_rdata), .q(q_ld));
   // The line unit's end tick e, kept here beside now (the unit sends e_ld): GETL's tmr
-  esc_greg #(32) g_lue (.clk(clk), .rst_n(rst_n), .en(start | lu_e_ld), .d(start ? 32'd0 : now), .q(lu_e));
+  wire        lu_rst = start | (|(rs_k & lu_sel));      // a start, or a restart of the owner
+  esc_greg #(32) g_lue (.clk(clk), .rst_n(rst_n), .en(lu_rst | lu_e_ld), .d(lu_rst ? 32'd0 : now), .q(lu_e));
 
   // ------------------------------------------------------------------ line unit
-  wire lu_cm = cm_ok & d_op[I_LINE];
+  // What a commit hands the unit: {CONFIG, CRC, RECV, OFF, SEND} and the operand R[rs] (the
+  // instruction checker reads the same wires, isa_hand_*)
+  wire        lu_cm  = cm_ok & d_op[I_LINE];
+  wire [4:0]  lu_ops = {lu_cm & (l_op == 4'd3), lu_cm & (l_op == 4'd2), lu_cm & (l_op == 4'd1),
+                        lu_cm & (l_op == 4'd0), cm_ok & d_op[I_SEND] & w_push};
+  wire [29:0] lu_opv = opb[29:0];
   esc_line u_line (
-      .clk(clk), .rst_n(rst_n), .start(start), .now(now[1:0]),
+      .clk(clk), .rst_n(rst_n), .start(lu_rst), .now(now[1:0]),
       .view(lu_bank ? {3'd0, s2[12:8]} : s2[7:0]), .owns(owned_by[8*lu_owner +: 8]),
       // the same pins half a tick earlier (the falling-edge sample), for W4's both bit
       .view_h(lu_bank ? {3'd0, h3[12:8]} : h3[7:0]),
-      .op_send(cm_ok & d_op[I_SEND] & w_push),
-      .op_off(lu_cm & (l_op == 4'd0)), .op_recv(lu_cm & (l_op == 4'd1)),
-      .op_crc(lu_cm & (l_op == 4'd2)), .op_cfg(lu_cm & (l_op == 4'd3)),
-      .op_ctx(cctx), .op_v(opb[29:0]),
+      .op_send(lu_ops[0]), .op_off(lu_ops[1]), .op_recv(lu_ops[2]), .op_crc(lu_ops[3]),
+      .op_cfg(lu_ops[4]), .op_ctx(cctx), .op_v(lu_opv),
       .line_ret(|(c_lret & lu_selq)), .halt_done(cm_ok & w_halt & lu_mine),
       .kill(stop_q | (|((fault_k | cs_k) & lu_sel))), .rdata(tape_rdata),
       .owned(lu_owned), .owner(lu_owner), .sel(lu_selq), .conf(lu_conf), .claimed(lu_claimed),
-      .engaged(lu_engaged), .busy(lu_busy), .status(lu_status), .aux_sel({f_imm16[2] | (f_imm16[1] & f_imm16[0]), f_imm16[2]}), .aux_in(mon_rdata),
+      .engaged(lu_engaged), .cxl(lu_cxl), .busy(lu_busy), .status(lu_status), .aux_sel({f_imm16[2] | (f_imm16[1] & f_imm16[0]), f_imm16[2]}), .aux_in(mon_rdata),
       .aux_o(lu_getm), .e_ld(lu_e_ld), .mode(lu_mode),
       .flt_owner(lu_flto), .flt_config(lu_fltc), .send_rd(lu_srd),
       .port(lu_port), .port_we(lu_pwe), .port_addr(lu_paddr), .port_wdata(lu_pwdata),
@@ -1136,7 +1180,7 @@ module esc_core #(
         end
     end
     for (pk = 0; pk < 4; pk = pk + 1)
-      if (fault_k[pk] | cs_k[pk]) oe_n = oe_n & ~pown[13*pk +: 13];
+      if (fault_k[pk] | cs_k[pk] | rs_k[pk]) oe_n = oe_n & ~pown[13*pk +: 13];
     oe_n  = oe_n & ~to_phys(lu_bank, lu_rel);
     lm    = to_phys(lu_bank, lu_drv);
     val_n = (val_n & ~lm) | (to_phys(lu_bank, lu_dval) & lm);
@@ -1299,6 +1343,7 @@ module esc_core #(
       d_op <= 55'd0; illegal <= 1'b1;          // the decode of 0: no opcode, illegal
       opa <= 32'd0; opb <= 32'd0;
       ahd_now <= 1'b0; rch_tmr <= 1'b0; ahd_tail <= 1'b0; ahd_lee <= 1'b0; lead16 <= 16'd0;
+      far_tmr <= 1'b0;
     end else if (ge_p3) begin
       p3_insn  <= p2_insn;
       d_op     <= d_op_n;
@@ -1309,6 +1354,7 @@ module esc_core #(
       rch_tmr  <= rch_tmr_n;
       ahd_tail <= ahd_tail_n;
       ahd_lee  <= ahd_lee_n;
+      far_tmr  <= far_tmr_n;
       lead16   <= lead16_n;
     end
 
@@ -1429,7 +1475,7 @@ module esc_core #(
       5'd21: dbg_rdata = lu_status;                                            // v1.4
       5'd25: dbg_rdata = lu_e;
       5'd26: dbg_rdata = {lu_owned, 1'b0, lu_owner, 1'b0, lu_mode, 3'd0, lu_conf, 20'd0};
-      5'd27: dbg_rdata = {20'd0, tw};                                         // v2 (S-C)
+      5'd27: dbg_rdata = {20'd0, tw};                                         // v2
       default: dbg_rdata = 32'd0;
     endcase
   end
@@ -1452,7 +1498,7 @@ module esc_core #(
       assume ($stable(pin_od));
       assume ($stable(ctx_bank));
       assume ($stable(ctx_pair));
-      assume ($stable(ctx_page));    // v2 (S-A)
+      assume ($stable(ctx_page));    // v2
       assume ($stable(ctx_span));    // 3.1
     end
 
@@ -1509,19 +1555,19 @@ module esc_core #(
   // instruction. B1-B9 then carry it to the commit.
   reg [8:0]  s_p1_spc, s_p2_spc;
   reg [31:0] s_p2_insn, s_p3_insn;
-  reg [139:0] s_x;
+  reg [140:0] s_x;
   always @(posedge clk) begin
     s_p1_spc  <= f_pc;
     s_p2_insn <= p1_hit ? c_hold[32*p1_fq +: 32] : imem_rdata;
     s_p2_spc  <= p1_spc;
     s_p3_insn <= p2_insn;
-    s_x <= {d_op_n, illegal_n, opa_n, opb_n, ahd_now_n, rch_tmr_n, ahd_tail_n, ahd_lee_n, lead16_n};
+    s_x <= {d_op_n, illegal_n, opa_n, opb_n, ahd_now_n, rch_tmr_n, ahd_tail_n, ahd_lee_n, far_tmr_n, lead16_n};
   end
   always @(*) if (rst_n) begin
     ahead_s2a: `ESC_AHEAD (!p1v || p1_spc == s_p1_spc);
     ahead_s2b: `ESC_AHEAD (!p2v || (p2_insn == s_p2_insn && p2_spc == s_p2_spc));
     ahead_s2c: `ESC_AHEAD (!p3v || (p3_insn == s_p3_insn && s_x ==
-                {d_op, illegal, opa, opb, ahd_now, rch_tmr, ahd_tail, ahd_lee, lead16}));
+                {d_op, illegal, opa, opb, ahd_now, rch_tmr, ahd_tail, ahd_lee, far_tmr, lead16}));
   end
   wire [1:0] f_rs = d_op[I_EMITR] ? insn[15:14] : insn[21:20];
   always @(*) if (rst_n && commit_valid) begin
@@ -1547,7 +1593,7 @@ module esc_core #(
   endgenerate
   assign f_pins = {pin_oe, pin_val};
   assign f_fq   = fq;
-  assign f_core = {mon_sel, lu_owner, lu_owned, q_ld, rs_pend, q_ldk, ld_rd, ld_ctx, ld_v, lead16,
+  assign f_core = {far_tmr, tm_past, mon_sel, lu_owner, lu_owned, q_ld, rs_pend, q_ldk, ld_rd, ld_ctx, ld_v, lead16,
                    ahd_lee, ahd_tail, rch_tmr, ahd_now, opb, opa, illegal, d_op, p3ok, p3_insn,
                    p3v, p2_insn, p2_spc, p2v, p1_spc, p1v, s2, s1, fq, nq, cq, sq, now, run};
   assign f_lu   = {lu_el, lu_port, lu_rel, lu_drv, lu_mode, lu_bank};
@@ -1583,7 +1629,7 @@ module esc_core #(
   always @(*) if (rst_n) assert (f_nofree <= 3'd4);
 `undef ESC_AHEAD
 
-  // R1 (11-29): a retiring DRIVE sets its pins' registers at its own edge (§6.3, §5, §9).
+  // R1 (2026-11-29): a retiring DRIVE sets its pins' registers at its own edge (§6.3, §5, §9).
   // At the edge where context k's head DRIVE retires (c_drv), every physical pin its mask
   // names on k's bank takes the event's value and enable, except a pin that at the same
   // edge the line unit claims for k (a DRIVE leaves those alone), writes or releases; a
@@ -1632,7 +1678,7 @@ module esc_core #(
   always @(*) if (rst_n)
     for (f_r1q = 0; f_r1q < 4; f_r1q = f_r1q + 1) assert ((f_r1m[13*f_r1q +: 13] & ((pin_val ^ f_r1v[13*f_r1q +: 13]) | (pin_oe ^ f_r1e[13*f_r1q +: 13]))) == 13'd0);  // R1
 
-  // R2 (11-29): a LINE entry retires only from the line unit's owner, so the unit sees
+  // R2 (2026-11-29): a LINE entry retires only from the line unit's owner, so the unit sees
   // line_ret (|(c_lret & lu_selq)) at the very edge the entry retires (section 6.6: "At E_d
   // the entry retires and the job starts").
   always @(*) if (rst_n) assert ((c_lret & ~lu_sel) == 4'd0);  // R2
@@ -1717,7 +1763,7 @@ module esc_core #(
       else        assert (lu_owned && lu_owner == cctx);  // lemma-group: lineio
       if (!f_loff) assert (!lu_engaged);  // lemma-group: lineio
       if (f_lrecv || f_lcrc) assert (lu_conf);  // lemma-group: lineio
-      if (f_lsend) assert (lu_claimed != 8'd0);  // lemma-group: lineio
+      if (f_lsend) assert (lu_claimed != 8'd0 && !lu_cxl);  // lemma-group: lineio
       assert ((fault_k & lu_sel) == 4'd0);  // lemma-group: commit
     end
     // (the owner's fault, or its context stop, which wins over the fault: 3.4.1)
@@ -1793,10 +1839,23 @@ module esc_core #(
   // cycle), the unit is loading that CONFIG and uses neither its view nor its pins.
   always @(posedge clk)
     if (f_past_valid && rst_n && $past(rst_n) && run && lu_owned) begin
-      if ($past(run) && $past(lu_owned) && !$past(start))
+      if ($past(run) && $past(lu_owned) && !$past(lu_rst))
         assert (lu_bank == ctx_bank[lu_owner]);  // lemma-group: lubank
       else
         assert (lu_mode == 3'd1 && lu_drv == 8'd0 && lu_rel == 8'd0);  // lemma-group: lubank
+    end
+  // S5 (sec. 9, context restart): after the edge at which context k restarts, every pin k
+  // owns is released; the line unit and the monitor, if k owned them, have no owner, and the
+  // line unit's status and end tick are 0; and a capture k armed is off with nothing staged:
+  // k's new program finds what a run start leaves.
+  integer f_s5;
+  always @(posedge clk) if (f_past_valid && rst_n && $past(rst_n))
+    for (f_s5 = 0; f_s5 < 4; f_s5 = f_s5 + 1) if ($past(rs_k[f_s5])) begin
+      assert ((pin_oe & pown[13*f_s5 +: 13]) == 13'd0);  // lemma-group: faulted
+      if ($past(lu_sel[f_s5])) assert (!lu_owned && lu_mode == 3'd0 && !lu_conf && !lu_cxl);  // lemma-group: restart
+      if ($past(lu_sel[f_s5])) assert (lu_status == 32'd0 && lu_e == 32'd0);  // lemma-group: restart
+      if ($past(cap_sel[f_s5])) assert (cap_status == 32'd0 && cap_sel == 4'd0);  // lemma-group: restart
+      assert (!mon_sel[f_s5]);  // lemma-group: restart
     end
   // LI owns_cfg: the owner's pins hold while the unit stays in CONFIG (the owner is
   // fixed at the CONFIG's start, pin ownership static in a run). esc_line_env.v assumes it;
@@ -1816,7 +1875,7 @@ module esc_core #(
   wire [7:0] f_cinc  = f_cptr + 8'd1;
   wire [7:0] f_csucc = (f_cinc == cap_cfg[15:8] && (cap_cfg[24] || cap_cfg[26])) ? cap_cfg[7:0] : f_cinc;
   wire       f_cdue  = cap_status[9:8] != 2'd0 && !(cap_cfg[26] && f_csucc == cap_rptr)
-                       && !start && !stop && !tape_host_we && !lu_port;
+                       && !cap_rst && !stop && !tape_host_we && !lu_port;
   wire [54:0] f_obs_d = onehot(dbg_commit_insn[31:24]);
   wire       f_obs_tp = dbg_commit_valid && (f_obs_d[I_LDT] || f_obs_d[I_STT] || f_obs_d[I_SEND]
                                              || f_obs_d[I_LINE]);
@@ -2017,7 +2076,8 @@ module esc_core #(
       .l_ocyc(own(now[1:0] + 2'd1, pair_on) == lu_owner),
       .l_sr_cyc(now[1:0] == lu_owner + 2'd3),
       .l_txrx(lu_mode == 3'd3 || lu_mode == 3'd5),
-      .c_nonempty(cap_status[9:8] != 2'd0), .c_held(f_t_held),
+      // (a restart of the capture's context empties the staging at E_t: nothing drains there)
+      .c_nonempty(cap_status[9:8] != 2'd0 && !(cap_rst && !start)), .c_held(f_t_held),
       .c_ptr(cap_ptr), .c_head(cap_head),
       .h_we(tape_host_we), .h_waddr(f_thaddr), .h_wdata(f_thwd),
       .h_re(f_thgnt), .h_raddr(f_thaddr),
@@ -2065,7 +2125,8 @@ module esc_core #(
     .pre_ff_cause(ff_cause), .pre_ff_sub(ff_sub), .pre_ff_ctx(ff_ctx), .pre_ff_pc(ff_pc),
     .pre_ff_tick(ff_tick), .cm_paired(pair_on[cctx]),
     .pre_lu_owned(lu_owned), .pre_lu_owner(lu_owner), .pre_lu_mode(lu_mode),
-    .pre_lu_conf(lu_conf), .pre_lu_claimed(lu_claimed),
+    .pre_lu_conf(lu_conf), .pre_lu_claimed(lu_claimed), .pre_lu_cxl(lu_cxl),
+    .tm_past(tm_past),
     .cfg_pin_owned(pin_owned), .cfg_pin_owner(pin_owner), .cfg_ctx_bank(ctx_bank),
     .pre_q_cnt(c_cnt[3*cctx +: 3]), .pre_q(f_ctx_q[232*cctx +: 232]),
     .pre_lee(c_lee[32*cctx +: 32]), .pre_eseen(c_eseen[cctx]), .pre_min_lead(c_minl[16*cctx +: 16]),
@@ -2097,7 +2158,9 @@ module esc_core #(
     .tape_rdata(tape_rdata), .lu_port(lu_port), .tape_ack(tape_ack), .tape_ack_v(tape_ack_v),
     .cap_status(cap_status), .cap_cfg(cap_cfg), .cap_rptr(cap_rptr),
     .lu_busy(lu_busy), .lu_status(lu_status), .lu_e(lu_e),
-    .lu_aux(f_lu_aux), .mon_owner(mon_sel), .mon_words(f_mon_words), .mon_tick(mon_tick));
+    .lu_aux(f_lu_aux), .mon_owner(mon_sel), .mon_words(f_mon_words), .mon_tick(mon_tick),
+    .hand_lu(lu_ops), .hand_lu_ctx(cctx), .hand_lu_v(lu_opv),
+    .hand_mon(mon_wr), .hand_mon_a(mon_opa), .hand_mon_b(mon_opb));
 `endif
 
 `ifdef ESC_MONH_CHECK
@@ -2113,7 +2176,7 @@ module esc_core #(
     // the core's run flag is the spec's
     monh_flag:  assert (run == f_mh_r);
     // the monitor initialises at exactly the start edges (6.7 "Start")
-    monh_start: assert (f_mh_start == start);
+    monh_start: assert (f_mh_start == (start || (rs_k & mon_sel) != 4'd0));
     // 6.7 "Evaluation at every edge E_t of a run, except the stop edge": evaluates at every
     // edge of a run (none lost) and at no other (none at the stop edge, none after it)
     monh_run:   assert (start || f_mh_run == (f_mh_r && !stop));

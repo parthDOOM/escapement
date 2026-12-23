@@ -37,6 +37,10 @@ compare (exit status 1 on any difference)
   - The cell the geometry found must be the netlist's cell.
   - Every net of the netlist must meet exactly one extracted net on its pins, and every
     extracted net exactly one netlist net (the netlist's `assign` aliases are one net).
+  - Every shape of a pin is on one net: one name can label several shapes (36 of each SRAM's
+    are VDD!). A rail shape the wiring does not reach counts as an open unless the macro's own
+    metal joins it to one that is reached, which extract works out from the macro's GDS; it
+    prints how many are reached.
   - Every power pin is on VPWR or VGND, and no other pin is on a net a power pin is on (the
     net matching above leaves power pins out, so a signal shorted to a rail alone would
     otherwise match: found in the 3.4.1 review, F041); every port label names the netlist
@@ -121,7 +125,7 @@ def labels(layout, cell, layers):
 
 def references(stdcells: str, macros: list[str]):
     import klayout.db as kdb
-    refs = {}
+    refs, joined = {}, {}
     lib = kdb.Layout()
     lib.read(stdcells)
     h = GeometryHash(lib)
@@ -131,8 +135,23 @@ def references(stdcells: str, macros: list[str]):
         m = kdb.Layout()
         m.read(path)
         top = m.top_cells()[0]
-        refs[GeometryHash(m)(top)] = ("macro", top.name, labels(m, top, list(TEXT)))
-    return refs
+        labs = labels(m, top, list(TEXT))
+        refs[GeometryHash(m)(top)] = ("macro", top.name, labs)
+        joined[top.name] = joined_inside(m, top, labs)
+    return refs, joined
+
+
+def joined_inside(ly, top, labs) -> set[str]:
+    """The power pins whose labelled shapes the macro itself puts on one net, by its own metal
+    (the same layers as the chip's): wiring any one of them wires them all."""
+    import klayout.db as kdb
+    top.flatten(True)
+    l2n, cond = connect_layout(ly, top)
+    nets = defaultdict(set)
+    for text, layer, x, y in labs:
+        n = l2n.probe_net(cond[TEXT[layer]], kdb.Point(x, y))
+        nets[text].add(n.cluster_id if n else None)
+    return {p for p, ns in nets.items() if p in POWER_PINS and len(ns) == 1 and None not in ns}
 
 
 def via_landings(top):
@@ -208,7 +227,7 @@ def extract(args) -> int:
     ly = kdb.Layout()
     ly.read(args.gds)
     top = ly.top_cells()[0]
-    refs = references(args.stdcells, args.macro)
+    refs, joined = references(args.stdcells, args.macro)
     gh = GeometryHash(ly)
     placed = Counter(inst.cell.name for inst in top.each_inst())
     match = {}
@@ -254,7 +273,11 @@ def extract(args) -> int:
 
     l2n, cond = connect_layout(ly, top)
     tc = l2n.netlist().circuit_by_name(top.name)
-    cells = placed_cells(tc, match, corner)
+    cells = placed_cells(tc, match, corner, joined)
+    for c in cells:
+        if c["kind"] == "macro":
+            print(f"{c['ref']}: rail shapes wired from outside: "
+                  + ", ".join(f"{p} {a} of {b}" for p, (a, b) in sorted(c["rails"].items())))
     if args.control in ("short", "power"):
         ports = {n.expanded_name() for n in tc.each_net() if not n.expanded_name().startswith("$")}
         if args.control == "short":
@@ -264,7 +287,7 @@ def extract(args) -> int:
         del tc, cond, l2n
         l2n, _ = connect_layout(ly, top)
         tc = l2n.netlist().circuit_by_name(top.name)
-        cells = placed_cells(tc, match, corner)
+        cells = placed_cells(tc, match, corner, joined)
 
     named = sorted(n.expanded_name() for n in tc.each_net() if not n.expanded_name().startswith("$"))
     with open(args.output, "w") as f:
@@ -296,22 +319,34 @@ def connect_layout(ly, top):
     return l2n, cond
 
 
-def placed_cells(tc, match, corner):
-    cells = []
+def placed_cells(tc, match, corner, joined=None):
+    cells, inside = [], {}
     for sc in tc.each_subcircuit():
         name = sc.circuit_ref().name
         if name not in match:
             continue                                 # via cells: geometry only
-        pins, inner = {}, 0
+        shapes, inner = defaultdict(list), 0
         for p in sc.circuit_ref().each_pin():
             n = sc.net_for_pin(p.id())
-            if p.name():
-                pins[p.name()] = n.expanded_name() if n else None
+            if p.name():                             # one name can label several shapes (an SRAM's
+                shapes[p.name()].append(n.expanded_name() if n else None)   # rails): keep them all
             else:
                 inner += 1                           # a shape with no pin label, reached from outside
+        if name not in inside:
+            # KLayout makes a pin only of a shape something outside reaches, so an unwired one is
+            # missing, not None: count the cell's own nets of each name too
+            inside[name] = Counter(n.name for n in sc.circuit_ref().each_net() if n.name)
+        rails = {}
+        for p, k in inside[name].items():
+            if p in POWER_PINS:                      # (a signal pin may be unused, a rail may not)
+                rails[p] = (len(shapes[p]), k)
+                if not shapes[p] or p not in (joined or {}).get(match[name][1], ()):
+                    shapes[p] += [None] * (k - len(shapes[p]))   # (else the macro joins them inside)
+        pins = {p: next((n for n in ns if n), None) for p, ns in shapes.items()}
+        apart = {p: sorted({n or "nothing" for n in ns}) for p, ns in shapes.items() if len(set(ns)) > 1}
         bb = corner[name].transformed(sc.trans)
         cells.append({"kind": match[name][0], "ref": match[name][1],
-                      "ll": [round(bb.left, 4), round(bb.bottom, 4)], "pins": pins, "inner": inner})
+                      "ll": [round(bb.left, 4), round(bb.bottom, 4)], "pins": pins, "inner": inner, "apart": apart, "rails": rails})
     return cells
 
 
@@ -418,6 +453,8 @@ def compare(args) -> int:
         for p, want in POWER_PINS.items():
             if p in c["pins"] and c["pins"][p] != want:
                 problems.append(f"{c['ref']} at {c['ll']}: {p} on {c['pins'][p]}, not {want}")
+        for p, ns in c.get("apart", {}).items():
+            problems.append(f"{c['ref']} at {c['ll']}: the shapes labelled {p} are not on one net: {', '.join(ns[:4])}")
         if c.get("inner", 0):
             problems.append(f"{c['ref']} at {c['ll']}: wiring reaches {c['inner']} of its shapes "
                             f"that carry no pin label (a short into the cell)")
@@ -475,6 +512,10 @@ def verilog(args) -> int:
             for p, n in c["pins"].items() if p not in POWER_PINS and n in power]
     if tied:
         raise SystemExit(f"{len(tied)} pins on a power net (a short to power): " + "; ".join(tied[:5]))
+    apart = [f"{c['ref']}.{p} at {c['ll']} um: {', '.join(ns[:4])}" for c in cells
+             for p, ns in c.get("apart", {}).items()]
+    if apart:
+        raise SystemExit(f"{len(apart)} pins whose shapes are on different nets (an open): " + "; ".join(apart[:5]))
     inner = [f"{c['ref']} at {c['ll']} um ({c['inner']})" for c in cells if c.get("inner", 0)]
     if inner:
         raise SystemExit(f"{len(inner)} cells whose unlabelled shapes the wiring reaches "

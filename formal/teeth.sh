@@ -14,7 +14,7 @@
 #   t2-crc       T2: the CRC sent from its other end                          esc_line.sby bmc
 #   t3-sample    T3: the bit timer samples at B + S + 1                       esc_line.sby bmc
 #   t3-nrzi      T3: NRZI decoding inverted                                   esc_line.sby bmc
-#   t3-wrap      T3: the cell decoder's strobe test back in 12 bits (the 11-29 fix undone)  esc_line.sby bmc
+#   t3-wrap      T3: the cell decoder's strobe test back in 12 bits (the 2026-11-29 fix undone)  esc_line.sby bmc
 #   t4-stuff     T4: a receive's stuffing run starts at 1, so the first stuff bit is expected a bit early  esc_line.sby bmc
 #   t4-hunt      T4: the sync hunt needs two 1s in a row for every strobe, not only the cell decoder  esc_line.sby bmc
 #   t5-addr      T5: a received word written one tape word too far                  esc_line.sby bmc
@@ -23,6 +23,16 @@
 #   t6-kill      3.4.1 T5: a fault or stop clears the status count                 esc_line.sby bmc
 #   t6-off       3.4.1 T6: LINE OFF sets the status cause to VIOL                  esc_line.sby bmc
 #   t9-kill      3.4.1 T8/T9: a fault or stop clears crc                          esc_line.sby bmc
+#   l4-cancel    L4: an OFF in PEND forgets that the SEND's LINE entry is still queued  esc_line.sby bmc
+#   e4-ret       E4: an EXPECT or SAMPLE that retires counts as a LINE entry        esc_ctx.sby kind
+#   s5-pins, s5-line, s5-mon  S5: a context restart leaves the context's pins driven, its line
+#                unit configured, its bus monitor owned                        split_bmc.py faulted, restart
+#   i-send-cxl   a SEND does not wait for a cancelled SEND's entry                 esc_core.sby isa
+#   i-hand-luv, i-hand-mon, i-hand-lu  7.7, 7.8: a wrong operand, or the wrong operation, handed to
+#                the line unit or the monitor                                  esc_core.sby isa_hand
+#   i-tpast      7.3: WAITT, WAITP and GETL forget that the timer has passed        esc_core.sby isa
+#   i-tkeep      7.3: a GETL's tick, or a small step from a tick long past, not kept passed  esc_core.sby isa
+#   i-lee-old    6.2 step 6: the end of an old EXPECT window is never forgotten        esc_core.sby isa
 #   t7-read      T7: a CONFIG reads W2 a cycle early (c+7, not c+8)               esc_line.sby bmc
 #   t8-idle      T8: a CONFIG's completion drives the claimed pins with oe = 1, ignoring idle_drive  esc_line.sby bmc
 #   t9-wire      T9: the CRC job's wire-flag result taken from the CRC before its last bit  esc_line.sby bmc
@@ -37,7 +47,7 @@
 #   cfg-sel      v2 sel_def: the one-hot owner register stuck at context 0    esc_line.sby bmc
 #   cfg-early    v2 cfg_pre: the CONFIG fault terms sampled at step 0 only    esc_line.sby bmc
 #   ni-stop      v1.7 NI: any context's CTX_STOP holds every context's commit  esc_ni_ind.sby base
-#   bmc-s3       v1.7 S3: both 11-10 restart bugs put back                    split_bmc.py, depth 8
+#   bmc-s3       v1.7 S3: both 2026-11-10 restart bugs put back                    split_bmc.py, depth 8
 #   c6-grant     v2 C6: a live write takes the store port at once (G1)       esc_top.sby prove
 #   c6-page      v2 C6: IMEM_PAGE moves the page under a waiting word (P1)   esc_host.sby prove
 #   c6-wait      v2 C6: imem_free only ever in slot 0 (the 4-cycle wait)     split_bmc.py, depth 12
@@ -161,12 +171,18 @@ tooth() {
   fi
 }
 SEL="${*:-}"
+all_teeth() {             # every tooth in this file, by name
+  grep -oE '^(tooth|isa_tooth|dg_tooth|ff_tooth|s5_tooth) +[a-z0-9-]+' "$REPO/formal/teeth.sh" | awk '{print $2}'
+  grep -oE '\*" [a-z0-9-]+ "\*' "$REPO/formal/teeth.sh" | tr -d '*" '
+}
+for t in $SEL; do         # a name that is no tooth would run nothing and "bite"
+  all_teeth | grep -qxe "$t" || { echo "teeth.sh: no tooth named $t" >&2; exit 2; }
+done
 if [ -z "$SEL" ] && [ -n "${TEETH_SHARD:-}" ]; then
   k=${TEETH_SHARD%/*} n=${TEETH_SHARD#*/}
-  SEL=$( { grep -oE '^(tooth|isa_tooth|dg_tooth|ff_tooth) +[a-z0-9-]+' "$REPO/formal/teeth.sh" | awk '{print $2}'
-           grep -oE '\*" [a-z0-9-]+ "\*' "$REPO/formal/teeth.sh" | tr -d '*" '; } \
-         | awk -v k="$k" -v n="$n" '(NR - 1) % n == k - 1' | tr '\n' ' ')
+  SEL=$(all_teeth | awk -v k="$k" -v n="$n" '(NR - 1) % n == k - 1' | tr '\n' ' ')
   echo "shard $TEETH_SHARD: $(echo $SEL | wc -w) teeth"
+  [ -n "${SEL// /}" ] || { echo "teeth.sh: shard $TEETH_SHARD holds no tooth" >&2; exit 2; }
 fi
 
 tooth l2-late   esc_line.v 's/dq_go <= tb_n;/dq_go <= tb_hit;/' 'dq_go <= tb_hit;' esc_line.sby bmc 3600
@@ -188,6 +204,8 @@ tooth t6-cause  esc_line.v "s/eop_cause = (hunt \& ~dec) ? SE0 : hunt ? NOSYNC/e
 tooth t6-kill   esc_line.v "s/      mode <= IDLE; req <= 1'b0; reqn <= 1'b0; fin <= 1'b0; conf <= 1'b0; ld <= 1'b0;/      mode <= IDLE; req <= 1'b0; reqn <= 1'b0; fin <= 1'b0; conf <= 1'b0; ld <= 1'b0; count <= 14'd0;/" "ld <= 1'b0; count <= 14'd0;" esc_line.sby bmc 3600
 tooth t9-kill   esc_line.v "s/      mode <= IDLE; req <= 1'b0; reqn <= 1'b0; fin <= 1'b0; conf <= 1'b0; ld <= 1'b0;/      mode <= IDLE; req <= 1'b0; reqn <= 1'b0; fin <= 1'b0; conf <= 1'b0; ld <= 1'b0; crc <= 32'd0;/" "ld <= 1'b0; crc <= 32'd0;" esc_line.sby bmc 3600
 tooth t6-off    esc_line.v "s/        mode <= IDLE; conf <= 1'b0; req <= 1'b0; fin <= 1'b0; eopw <= 1'b0;/        mode <= IDLE; conf <= 1'b0; req <= 1'b0; fin <= 1'b0; eopw <= 1'b0; cause <= VIOL;/" "eopw <= 1'b0; cause <= VIOL;" esc_line.sby bmc 3600
+tooth l4-cancel esc_line.v "s/else if (op_off \& (mode == PEND))  cxl <= 1'b1;/else if (op_off \& (mode == PEND))  cxl <= 1'b0;/" "(mode == PEND))  cxl <= 1'b0;" esc_line.sby bmc 3600
+tooth e4-ret    esc_ctx.v "s/assign     o_line_ret = ret_ok \& (h_kind == K_LINE);/assign     o_line_ret = ret_ok \& (h_kind != K_DRIVE);/" "o_line_ret = ret_ok & (h_kind != K_DRIVE)" esc_ctx.sby kind 3600
 tooth t7-read   esc_line.v "s/wire        cfg_rd   = cfg_on \& ((el == 12'd3) | (el == 12'd7)/wire        cfg_rd   = cfg_on \& ((el == 12'd3) | (el == 12'd6)/" "(el == 12'd3) | (el == 12'd6)" esc_line.sby bmc 3600
 tooth t8-idle   esc_line.v "s/\& n_cl; drv_oe = buf_q\[18\];/\& n_cl; drv_oe = 1'b1;/" "n_cl; drv_oe = 1'b1;" esc_line.sby bmc 3600
 tooth t9-wire   esc_line.v "s/crc_xw   = crc_on ? crc_b\[31:16\] : crc_start/crc_xw   = crc_on ? crc[31:16] : crc_start/" "crc_on ? crc\[31:16\] : crc_start" esc_line.sby bmc 3600
@@ -262,7 +280,7 @@ tooth mh-hold   esc_core.v 's/\.en(mon_rec_load), \.d(now), \.q(mon_tick)/.en(mo
 tooth mh-start  esc_core.v 's/\.en(mon_rec_load), \.d(now), \.q(mon_tick)/.en(mon_rec_load | start), .d(now), .q(mon_tick)/' 'en(mon_rec_load | start)' esc_core.sby monh_bmc 3600
 tooth mh-clr    esc_core.v 's/\.en(mon_rec_load), \.d(now), \.q(mon_tick)/.en(mon_rec_load | (cm_ok \& d_op[I_MON] \& opb[31])), .d(now), .q(mon_tick)/' 'en(mon_rec_load | (cm_ok & d_op\[I_MON\] & opb\[31\]))' esc_core.sby monh_bmc 3600
 # D-75: each gated bank of esc_ctx loses one term of its enable; the shadow proof must fail
-tooth c-cm      esc_ctx.v 's/wire en_cm = start_i | cm_ok;/wire en_cm = cm_ok;/' 'wire en_cm = cm_ok;' esc_ctx.sby kind 600
+tooth c-cm      esc_ctx.v 's/wire en_cm = start_i | cm_ok | lee_old;/wire en_cm = cm_ok | lee_old;/' 'wire en_cm = cm_ok | lee_old;' esc_ctx.sby kind 600
 tooth c-wf      esc_ctx.v 's/wire en_wf = start_i | cm_waitfull;/wire en_wf = cm_waitfull;/' 'wire en_wf = cm_waitfull;' esc_ctx.sby kind 600
 tooth c-ck      esc_ctx.v 's/wire en_ck = start_i | o_act | due_q;/wire en_ck = start_i | o_act;/' 'wire en_ck = start_i | o_act;' esc_ctx.sby kind 600
 # D-76: a pipeline bank loads on the wrong stage's valid bit; ahead_s2a-c must fail
@@ -286,7 +304,30 @@ tooth y-hdrain  esc_core.v 's/\.busy(tp_busy | lu_tb | tape_host_we)/.busy(tp_bu
 tooth y-cmd     esc_core.v 's/assign tape_busy  = tp_busy | lu_tb | cap_drain;/assign tape_busy  = tp_busy | lu_port | lu_rd_c | cap_drain;/' 'tape_busy  = tp_busy | lu_port | lu_rd_c | cap_drain;' esc_core.sby tape_bmc 3600
 tooth y-edge    esc_core.v 's/assign tape_busy  = tp_busy | lu_tb | cap_drain;/assign tape_busy  = tp_busy | lu_acc | lu_cmc | cap_drain;/' 'tape_busy  = tp_busy | lu_acc | lu_cmc | cap_drain;' esc_core.sby tape_bmc 3600
 
-# bmc-s3: the bounded check's own tooth (split_bmc.py at depth 8): the two v1.7 S3 bugs of 11-10
+# s5-pins, s5-line, s5-mon, s5-capt: S5, what a context restart leaves: each drops the restart from
+# one of the four releases. The pins' claim is in the core's `faulted` group (it rests on H4 there:
+# another context's queued DRIVE touches only that context's pins), the other three in `restart`.
+# Scored on the bounded run of the group from reset (split_bmc.py): the proofs' engines take a
+# quarter of an hour or more to find a failure that starts with a program load.
+s5_tooth() {
+  if [ -n "$SEL" ] && ! [[ " $SEL " == *" $1 "* ]]; then return; fi
+  local d="$W/$1" n s; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
+  sed -i "$2" "$d/src/esc_core.v"; n=$(grep -c -- "$3" "$d/src/esc_core.v")
+  if [ "$n" != 1 ]; then echo "NO-BITE $1 the edit applied $n times (expected once)"; fail=1; return; fi
+  s=$(date +%s)
+  (cd "$d/formal" && timeout 3600 python3 split_bmc.py --jobs 1 --depth "$5" "$4") > "$d/split.log" 2>&1
+  if grep -qE "^FAIL .*group $4" "$d/split.log"; then
+    printf "BITES   %-10s the %s group FAILS in %ss\n" "$1" "$4" $(( $(date +%s) - s ))
+  else
+    printf "NO-BITE %-10s the %s group did not fail\n" "$1" "$4"; cat "$d/split.log"; fail=1
+  fi
+}
+s5_tooth s5-pins 's/if (fault_k\[pk\] | cs_k\[pk\] | rs_k\[pk\]) oe_n/if (fault_k[pk] | cs_k[pk]) oe_n/' 'if (fault_k\[pk\] | cs_k\[pk\]) oe_n' faulted 14
+s5_tooth s5-line 's/lu_rst = start | (|(rs_k \& lu_sel));/lu_rst = start;                     /' 'lu_rst = start;' restart 24
+s5_tooth s5-mon  's/mon_rst = start | (|(rs_k \& mon_sel));/mon_rst = start;                      /' 'mon_rst = start;' restart 14
+s5_tooth s5-capt 's/cap_rst = start | (|(rs_k \& cap_sel));/cap_rst = start;                      /' 'cap_rst = start;' restart 14
+
+# bmc-s3: the bounded check's own tooth (split_bmc.py at depth 8): the two v1.7 S3 bugs of 2026-11-10
 # put back (d_lee loaded with 0 at a restart; CTX_START taken for a disabled or running context)
 # must fail in the D-40 lee group of esc_ctx and the restart-edge group of esc_core.
 if [ -z "$SEL" ] || [[ " $SEL " == *" bmc-s3 "* ]]; then
@@ -336,7 +377,7 @@ fi
 # c13-host: C13, the drain happens exactly when sec. 6.5 says the port is free (the core's
 # capio group, bounded from reset by split_bmc.py at depth 16): with the host's write left out of the
 # unit's busy input, a staged record drains in a cycle the host writes the tape.
-# Measured 11-29: fails at step 11 in 15 s (PDR had not found it after 10 minutes).
+# Measured 2026-11-29: fails at step 11 in 15 s (PDR had not found it after 10 minutes).
 if [ -z "$SEL" ] || [[ " $SEL " == *" c13-host "* ]]; then
   d="$W/c13-host"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
   sed -i 's/\.busy(tp_busy | lu_tb | tape_host_we)/.busy(tp_busy | lu_tb)/' "$d/src/esc_core.v"
@@ -357,7 +398,7 @@ fi
 
 # r1-bankb: R1, a retiring DRIVE sets its pins at its own edge (split_bmc.py at depth 12):
 # with bank B's logical pins mapped one physical pin up, a bank B DRIVE sets the wrong pin.
-# Measured 11-29: fails at step 7 in 5 s.
+# Measured 2026-11-29: fails at step 7 in 5 s.
 if [ -z "$SEL" ] || [[ " $SEL " == *" r1-bankb "* ]]; then
   d="$W/r1-bankb"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
   sed -i "s/to_phys = bank ? {v\[4:0\], 8'd0} : {5'd0, v};/to_phys = bank ? {v[5:1], 8'd0} : {5'd0, v};/" "$d/src/esc_core.v"
@@ -379,7 +420,7 @@ fi
 
 # r2-send: R2, a LINE entry retires only from the line unit's owner (split_bmc.py at depth
 # 24): with SEND's ownership check gone, another context queues a LINE entry that retires.
-# Measured 11-29: fails at step 19 in 270 s.
+# Measured 2026-11-29: fails at step 19 in 270 s.
 if [ -z "$SEL" ] || [[ " $SEL " == *" r2-send "* ]]; then
   d="$W/r2-send"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
   sed -i 's/end else if (lu_claimed == 8.d0 || !lu_mine) begin   \/\/ unconfigured or no tx_pins/end else if (lu_claimed == 8'"'"'d0) begin   \/\/ unconfigured or no tx_pins/' "$d/src/esc_core.v"
@@ -449,7 +490,7 @@ fi
 
 # m-own-read: a context that does not own the monitor reads it (GETM 0/1 without the mon_sel check).
 # It stands for the NI induction (esc_ni_ind.sby kind). A bounded check from reset does not reach it:
-# the base task (depth 10) passed on this mutant (11-14), since the monitor must first hold an owner's
+# the base task (depth 10) passed on this mutant (2026-11-14), since the monitor must first hold an owner's
 # data. And sby's prove mode never ends FAIL on an induction failure alone (the basecase holds; an
 # induction FAIL only withholds PASS, sby_engine_smtbmc.py): at best UNKNOWN, and yosys-smtbmc 0.69
 # then ends ERROR, writing the witness of the induction trace (it wraps --unroll Bool terms in
@@ -626,7 +667,7 @@ tooth i-ff-tick esc_core.v "s/ff_cm   ? {f_cause, f_sub, cctx, cs_pc, now} :/ff_
 isa_tooth i-rdtime  "s/d_op\[I_RDTIME\]: begin w_rd_we = 1'b1; w_rd_data = now; end/d_op[I_RDTIME]: begin w_rd_we = 1'b1; w_rd_data = now + 32'd1; end/" 'w_rd_data = now + 32.d1; end' 'isa_(rdtime_)?(rd|r[0-3])'
 isa_tooth i-sett    "s/d_op\[I_SETT\]:   begin w_tmr_we = 1'b1; w_tmr = opb; end/d_op[I_SETT]:   begin w_tmr_we = 1'b1; w_tmr = opa; end/" 'w_tmr = opa; end' 'isa_(sett_)?tmr'
 isa_tooth i-addt    "s/t_add  = d_op\[I_ADDT\]  ? {8'd0, f_imm24} :/t_add  = d_op[I_ADDT]  ? {{8{f_imm24[23]}}, f_imm24} :/" '{{8{f_imm24\[23\]}}, f_imm24}' 'isa_(addt_)?tmr'
-isa_tooth i-waitt   "s/d_op\[I_WAITT\]:  if (!rch_tmr) outcome = OC_W;/d_op[I_WAITT]:  if (!rch_tmr || cs_tmr == now) outcome = OC_W;/" 'if (!rch_tmr || cs_tmr == now)' 'isa_(waitt_)?(out|pc|state)'
+isa_tooth i-waitt   "s/d_op\[I_WAITT\]:  if (!t_rch) outcome = OC_W;/d_op[I_WAITT]:  if (!t_rch || cs_tmr == now) outcome = OC_W;/" 'if (!t_rch || cs_tmr == now)' 'isa_(waitt_)?(out|pc|state)'
 # i-halt-q: HALT halts with events still queued. The isa task cannot see it, by design: it
 # assumes the design's proved invariants, and this bug breaks one, H3 (esc_ctx.v: a context
 # that is not RUNNING has an empty FIFO), so it is scored where H3 is proved, the faulted
@@ -674,7 +715,7 @@ isa_tooth i-entry   "s/{ev_kind, cs_tmr, f_mask, ev_val, insn\[7:0\]}/{ev_kind, 
 # register (D-40), and esc_ctx.v asserts that the register holds what lee takes; the isa task
 # assumes that check, which with this bug can hold only when the window is 0, where d and
 # d + window agree. So, like i-halt-q, it is scored where that check is proved: its own group,
-# bounded from reset (split_bmc.py at depth 12). Measured 11-27: fails at step 7 in 4 s; the
+# bounded from reset (split_bmc.py at depth 12). Measured 2026-11-27: fails at step 7 in 4 s; the
 # isa task with the bug passed in 2572 s, as expected.
 if [ -z "$SEL" ] || [[ " $SEL " == *" i-lee "* ]]; then
   d="$W/i-lee"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
@@ -716,6 +757,10 @@ isa_tooth i-capt     "s/\.capt_v(opb)/.capt_v(opa)/" "\.capt_v(opa)" 'isa_capt_[
 isa_tooth i-getc     "s/w_rd_data = cap_status; z_src = 3'd1;/w_rd_data = cap_status; z_src = 3'd0;/" "cap_status; z_src = 3'd0;" 'isa_z'
 isa_tooth i-line-ill "s/if (l_op > 4'd3) begin/if (l_op > 4'd4) begin/" "if (l_op > 4'd4) begin" 'isa_(out|state|pc|ff_[a-z]+)'
 isa_tooth i-line-own "s/(l_op == 4'd3) ? (lu_owned \&\& !lu_mine)/(l_op == 4'd3) ? 1'b0/" "(l_op == 4'd3) ? 1'b0" 'isa_(out|state|pc|ff_[a-z]+|lu_owne[rd])'
+isa_tooth i-send-cxl "s/end else if (lu_engaged || lu_cxl) begin/end else if (lu_engaged) begin/" "end else if (lu_engaged) begin" 'isa_(out|state|pc|q_cnt|z)'
+isa_tooth i-tpast    "s/wire        t_rch   = rch_tmr | t_past; /wire        t_rch   = rch_tmr;          /" "t_rch   = rch_tmr;" 'isa_(out|state|pc|z|tpast)'
+isa_tooth i-tkeep    "s/(w_tmr_we \& cm_ok) ? t_keep : t_rch;/(w_tmr_we \& cm_ok) ? 1'b0 : t_rch;/" "(w_tmr_we & cm_ok) ? 1'b0 : t_rch;" 'isa_tpast'
+isa_tooth i-lee-old  "s/if (lee_old) o_exp_seen <= 1'b0; /if (1'b0) o_exp_seen <= 1'b0;    /" "if (1'b0) o_exp_seen <= 1'b0;" 'isa_eseen' isa esc_ctx.v
 isa_tooth i-line-w   "s/end else if (l_op != 4'd0 \&\& lu_engaged) begin/end else if (l_op > 4'd1 \&\& lu_engaged) begin/" "l_op > 4'd1 && lu_engaged" 'isa_(out|state|pc)'
 isa_tooth i-getl-z   "s/z_src = 3'd4; w_z = ~lu_busy;/z_src = 3'd4; w_z = lu_busy;/" "w_z = lu_busy;" 'isa_z'
 isa_tooth i-getl-t   "s/w_tmr_we = 1'b1; w_tmr = lu_e; end/w_tmr_we = 1'b1; w_tmr = lu_e + 32'd1; end/" "w_tmr = lu_e + 32'd1" 'isa_tmr'
@@ -732,6 +777,11 @@ isa_tooth i-xor      "s/d_op\[I_XOR\]: begin w_rd_we = 1'b1; w_rd_data = opa ^ o
 isa_tooth i-tsti     "s/d_op\[I_TSTI\]: z_src = 3'd3;/d_op[I_TSTI]: z_src = 3'd2;/" "d_op\[I_TSTI\]: z_src = 3'd2;" 'isa_z'
 isa_tooth i-stsh     "s/d_op\[I_STSH\]: begin w_rd_we = 1'b1; w_rd_data = cs_sh; end/d_op[I_STSH]: begin w_rd_we = 1'b1; w_rd_data = ~cs_sh; end/" "w_rd_data = ~cs_sh; end" 'isa_(rd|r[0-3])'
 isa_tooth i-nop      "s/d_op\[I_NOP\]: ;/d_op[I_NOP]: begin z_src = 3'd4; w_z = 1'b1; end/" "d_op\[I_NOP\]: begin z_src = 3'd4; w_z = 1'b1; end" 'isa_z'
+# what a commit hands the line unit and the monitor: with the first two planted, every task passed
+# until the isa_hand_* assertions (23 December 2026)
+isa_tooth i-hand-luv "s/wire \[29:0\] lu_opv = opb\[29:0\];/wire [29:0] lu_opv = {opb[29:1], ~opb[0]};/" "lu_opv = {opb\[29:1\], ~opb\[0\]};" 'isa_hand_luv' isa_hand
+isa_tooth i-hand-mon "s/mon_opa = opa, mon_opb = opb;/mon_opa = opb, mon_opb = opa;/" "mon_opa = opb, mon_opb = opa;" 'isa_hand_monv' isa_hand
+isa_tooth i-hand-lu  "s/lu_cm \& (l_op == 4'd2), lu_cm \& (l_op == 4'd1),/lu_cm \& (l_op == 4'd1), lu_cm \& (l_op == 4'd2),/" "lu_cm & (l_op == 4'd1), lu_cm & (l_op == 4'd2)," 'isa_hand_lu' isa_hand
 isa_tooth i-jmp      "s/d_op\[I_JMP\]: begin seq = 1'b0; w_pc = f_tgt; end/d_op[I_JMP]: begin seq = 1'b0; w_pc = f_tgt + 9'd1; end/" "w_pc = f_tgt + 9'd1; end" 'isa_(pc|out|state)'
 isa_tooth i-jnz      "s/d_op\[I_JNZ\]: if (!cs_z) begin/d_op[I_JNZ]: if (cs_z) begin/" "d_op\[I_JNZ\]: if (cs_z) begin" 'isa_(pc|out|state)'
 isa_tooth i-jc       "s/d_op\[I_JC\]:  if (cs_c)  begin/d_op[I_JC]:  if (cs_z)  begin/" "d_op\[I_JC\]:  if (cs_z)  begin" 'isa_(pc|out|state)'

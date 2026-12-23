@@ -27,7 +27,7 @@ run, not time spent waiting for a job slot (fcache.run_tasks). The --json FILE r
 group's solver time. Given such a file from an earlier run as --history, a group that
 passed there is limited to SLOW (10) times that time, at least --floor (600 s): a proof that
 used to take seconds and stops converging then ends as a TIMEOUT within minutes, a failure
-to investigate. v2 (11-12): `commit` took 13 s on v1.6 and ran 2.5 h on a4a3836 before its
+to investigate. v2 (2026-11-12): `commit` took 13 s on v1.6 and ran 2.5 h on a4a3836 before its
 cause was found (55d53e7 made lu_sel a register; sel_def is now in that group). Groups are
 matched across commits by lemma-group name, or by assertion text (line numbers move); the
 longest by history start first.
@@ -54,7 +54,7 @@ HERE = Path(__file__).resolve().parent
 # at frame 7 of the 43 the anytime run needed after 1,800 s; and without the schedule ABC
 # calls a group whose property is constant once its assumptions are folded UNDECIDED
 # (esc_core_1386). Every other group keeps ABC's pdr, which proved each of them on CI in
-# that run (11-15). R2 (`// R2`, esc_core.v) followed `faulted` (12-06): ABC took 760 to
+# that run (2026-11-15). R2 (`// R2`, esc_core.v) followed `faulted` (2026-12-06): ABC took 760 to
 # 3,578 s on five green CI runs, ran past the version 3.4 chain's one-hour limit, and on
 # master's 1991c4b (run 47551135011) was still searching when the job's 5-hour limit
 # stopped it, 2 h 56 min in; rIC3 proves it in 118 s locally.
@@ -146,7 +146,8 @@ def main():
     script = task_lines(sec["script"], "pdr", task_names(sec))
     files = [f.strip() for f in sec["files"] if f.strip()]
     groups = assertion_groups(script, files)
-    src = {f: (HERE.parent / "src" / f).read_text().splitlines() for f, _ in groups}
+    raw = {f: (HERE.parent / "src" / f).read_bytes() for f, _ in groups}
+    src = {f: b.decode().splitlines() for f, b in raw.items()}
 
     tasks = {}                        # task name -> [(file, line), ...]
     for f, ln in groups:
@@ -208,6 +209,11 @@ def main():
             continue
         d = HERE / f"esc_core_split_{n}"
         status = (d / "status").read_text().split()[0] if (d / "status").exists() else "ERROR"
+        # a group picks its assertions by line number: sby's copy of each file must be the
+        # one the numbers were read from, not one edited while the group waited its turn
+        if any((d / "src" / g).read_bytes() != raw[g] for g in {g for g, _ in tasks[n]}
+               if (d / "src" / g).exists()):
+            status = "STALE"
         log = (d / "logfile.txt").read_text() if (d / "logfile.txt").exists() else ""
         m = re.search(r"Elapsed clock time \[H:MM:SS \(secs\)\]: \S+ \((\d+)\)", log)
         secs = m.group(1) if m else "?"

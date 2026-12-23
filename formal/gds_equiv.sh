@@ -34,6 +34,8 @@ STD=$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/gds/sg13cmos5l_stdcell.
 MACROS=()
 for g in "$ROOT"/macro/RM_IHPSG13_*/RM_IHPSG13_*.gds; do MACROS+=(--macro "$g"); done
 mkdir -p "$OUT"
+# nothing an earlier run left in OUT may be read as this one's
+rm -rf "$OUT"/extracted.json "$OUT"/control_* "$OUT"/gds_netlist.v "$OUT"/equiv
 TOOL="$PY $ROOT/formal/gds_netlist.py"
 
 echo "== extract $GDS"
@@ -46,11 +48,13 @@ for c in via short power; do
   if $TOOL compare "$OUT/control_$c.json" --def "$DEF" --netlist "$NL" > "$OUT/control_$c.log"; then
     echo "gds_equiv.sh: control $c was not caught" >&2; exit 1
   fi
+  # caught means the comparison ran and said so, not that it stopped on an error
+  grep -q "^DIFFERENT" "$OUT/control_$c.log" || { echo "gds_equiv.sh: the comparison of control $c did not finish" >&2; exit 1; }
   grep -E "split|joins|DIFFERENT" "$OUT/control_$c.log" | head -3
   if $TOOL verilog "$OUT/control_$c.json" -o "$OUT/control_$c.v" > "$OUT/control_${c}_verilog.log" 2>&1; then
     echo "gds_equiv.sh: the netlist writer accepted control $c" >&2; exit 1
   fi
-  grep -E "short|open" "$OUT/control_${c}_verilog.log" | head -1
+  grep -E "\(an? (short|open)" "$OUT/control_${c}_verilog.log" | head -1
 done
 echo "== verilog, then formal/equiv.sh"
 $TOOL verilog "$OUT/extracted.json" -o "$OUT/gds_netlist.v"

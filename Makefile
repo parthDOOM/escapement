@@ -194,7 +194,8 @@ formal-props:
 	cd formal && $(PYTHON) fcache.py $(SKIP_FLAG) esc_core.sby:cover esc_core.sby:ahead esc_ctx.sby:kind esc_ctx.sby:cover \
 	  esc_greg.sby esc_lreg.sby esc_host.sby esc_top.sby esc_line.sby:kind esc_mon.sby:kind esc_mon.sby:cover \
 	  esc_cap.sby:kind esc_cap.sby:cover \
-	  esc_core.sby:park esc_core.sby:park_cover esc_core.sby:isa esc_core.sby:isa_grid esc_core.sby:isa_cover \
+	  esc_core.sby:park esc_core.sby:park_cover esc_core.sby:isa_flow esc_core.sby:isa_regs esc_core.sby:isa_vals esc_core.sby:isa_time esc_core.sby:isa_head \
+	  esc_core.sby:isa_tail esc_core.sby:isa_tel esc_core.sby:isa_flag esc_core.sby:isa_unit esc_core.sby:isa_hand esc_core.sby:isa_grid esc_core.sby:isa_cover \
 	  esc_core.sby:monh esc_core.sby:monh_cover \
 	  esc_host_check.sby:kind esc_host_check.sby:cover esc_host_check.sby:cover_spec \
 	  esc_core.sby:tape esc_core.sby:tape_cover esc_tape_macro.sby:cover esc_core.sby:dg esc_core.sby:dg_cover

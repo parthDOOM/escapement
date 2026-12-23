@@ -63,7 +63,7 @@ def rand_cfg(rng, force=None):
                               1 | 0b01 << 3 | 0b10 << 11,
                               0x04C1 | rng.choice([6, 6, 0, rng.randint(0, 7)]) << 16 | 1 << 19)
         return w0, w1, w2, w3, w4
-    if prof in ("rxcell", "rxclk"):            # v3 S-D receive (forced only)
+    if prof in ("rxcell", "rxclk"):            # v3 receive (forced only)
         r, n = rng.sample(range(8), 2)
         w0 = (r << 6 | n << 3 | (rng.randint(0, 1) if prof == "rxclk" else 0) << 10 | rng.randint(0, 1) << 11
               | rng.choice([0, 0, 0, 5, 6]) << 12 | rng.randint(0, 1) << 15 | rng.randint(0, 1) << 19

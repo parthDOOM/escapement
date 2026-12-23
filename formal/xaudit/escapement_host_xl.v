@@ -9,12 +9,12 @@
  *             the core (start, stop, ctx_stop, ctx_start, irq_clear, mbx_rx_push, mbx_tx_pop,
  *             tape_ack, mem_we) came in the last 14 cycles, nor a READ_DBG select byte
  *             (lcnt: the selects were loaded at least 14 cycles earlier, changed or not).
- *   XL-GAP    (12-02) a start, stop, ctx_stop or ctx_start strobe comes at least 12 cycles
+ *   XL-GAP    (2026-12-02) a start, stop, ctx_stop or ctx_start strobe comes at least 12 cycles
  *             after reset and after the previous one of them: each is a command frame of its
  *             own (project.v wires all four straight to the core).
- *   XL-LIVE   (12-02) a ctx_stop or ctx_start strobe comes the cycle after one with running
+ *   XL-LIVE   (2026-12-02) a ctx_stop or ctx_start strobe comes the cycle after one with running
  *             set (CTX_STOP and CTX_START are refused, host error, while not running).
- *   XL-SEL    (12-02) a change of {dbg_ctx, dbg_sel} comes at least 12 cycles after reset and
+ *   XL-SEL    (2026-12-02) a change of {dbg_ctx, dbg_sel} comes at least 12 cycles after reset and
  *             after the previous change: the selects load only at a READ_DBG select byte.
  * Internal state through the ESC_HOST_CHECK port chk_state (H session): cs_s[107:106],
  * sck_s[105:104], sck_d[103], bitcnt[100:98], cmd[81:74], idx[73:69].

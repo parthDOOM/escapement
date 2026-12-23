@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exclusion audit (3.4, 12-01): prove a mutant the tests let through changes nothing the
+# Exclusion audit (3.4, 2026-12-01): prove a mutant the tests let through changes nothing the
 # rest of the chip reads, one unit at a time, instead of the whole chip (formal/equiv.sh,
 # which leaves every mutant in test/mutation/run_mutants.py's EXCLUDED undecided in 30 min).
 #
@@ -24,7 +24,7 @@
 # (Not used: &scorr -G, a prefix before the correspondence: it reduced a mutant that BMC
 # refutes at frame 20, esc_core_stuck_1a9adeed, to a constant. Not sound for this.)
 #
-# Sanity per unit (12-01): `none` PROVED, and mutants the campaign KILLED FAIL (line
+# Sanity per unit (2026-12-01): `none` PROVED, and mutants the campaign KILLED FAIL (line
 # esc_line_const_e7d1672a, cap esc_cap_const_df53dd2f, mon esc_mon_const_63acae80, ctx
 # esc_ctx_const_0a6c9587, host escapement_host_const_18d5493c, const_bd44d208,
 # stuck_2ab603c1 and the v3.3 escapement_host.v). escapement_host_xl.v (sby, abc pdr, below)

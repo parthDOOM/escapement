@@ -468,6 +468,63 @@ async def test_timer_range_edges(dut):
 
 
 @cocotb.test()
+async def test_a_passed_timer_stays_passed(dut):
+    """Sec. 7.3: the timer-passed flag. 2^31 ticks after its deadline a timer's 32-bit difference
+    says "ahead" again; `now` is moved on by more than that while the context waits in a POP. The
+    WAITT behind it completes at its first attempt (until version 3.4.1 it waited until `now` came
+    round), and an EMIT at that timer faults ADMIT/PAST instead of being queued. An ADDT or a small
+    ADDTR to it leaves it passed; a SETT is judged anew, by its 32-bit difference alone."""
+    env = await new_env(dut)
+    for then, done in (("WAITT", True), ("WAITP 1, 1", True), ("ADDT 0\nWAITT", True), ("ADDT 0xFFFFFF\nWAITT", True), ("MOVHI r0, 0x3FFF\nADDTR r0\nWAITT", True),
+                       ("SETT r1\nWAITT", False),
+                       ("EMIT 1, 1, 1", None), ("ADDT 60\nEMIT 1, 1, 1", None)):
+        await env.load_and_start(f".entry 0, s\n.own 0, 0\ns: ADDT 12\nWAITT\nPOP r0\n{then}\nPUSH r0\nHALT")
+        await env.run(60)
+        await FallingEdge(dut.clk)
+        dut.u_core.now.value = int(dut.u_core.now.value) + (1 << 31) + 400
+        dut.mbx_rx_data.value = 7
+        dut.mbx_rx_push.value = 1
+        await FallingEdge(dut.clk)
+        dut.mbx_rx_push.value = 0
+        await env.run(40, full=False)
+        state = int(dut.u_core.c_state.value) & 3
+        if done is None:
+            assert int(dut.u_core.ff_valid.value) and (int(dut.u_core.ff_cause.value), int(dut.u_core.ff_sub.value)) == (3, 3)
+        else:
+            assert (state == 2) == done, (then, state)         # HALTED, or still RUNNING
+
+
+@cocotb.test()
+async def test_an_old_expect_window_is_forgotten(dut):
+    """Sec. 6.2 step 6: the end of the last EXPECT's window, compared over half the 32-bit range,
+    is ahead again 2^31 ticks later. `now` is moved on in steps while the context waits in a POP;
+    the EXPECT behind it, at a new deadline, is admitted however long the wait was (until version
+    3.4.1 it faulted ADMIT/OVERLAP from 2^31 to 2^32 ticks on), and one inside a window still faults."""
+    env = await new_env(dut)
+    prog = (".entry 0, s\ns: ADDT 20\nEXPECT 1, 0, ARRIVE, 9\nPOP r0\nRDTIME r0\nSETT r0\nADDT 40\n"
+            "EXPECT 1, 0, ARRIVE, 9\n{then}WAITT\nHALT")
+    for steps in range(1, 10):
+        for then in ("ADDT 10\n", "ADDT 9\nEXPECT 1, 0, ARRIVE, 9\n"):
+            await env.load_and_start(prog.format(then=then))
+            await env.run(60)
+            for _ in range(steps):
+                await FallingEdge(dut.clk)
+                dut.u_core.now.value = (int(dut.u_core.now.value) + (1 << 29)) & 0xFFFFFFFF
+                await env.run(12, full=False)
+            await FallingEdge(dut.clk)
+            dut.mbx_rx_data.value = 7
+            dut.mbx_rx_push.value = 1
+            await FallingEdge(dut.clk)
+            dut.mbx_rx_push.value = 0
+            await env.run(90, full=False)
+            state, fault = int(dut.u_core.c_state.value) & 3, int(dut.u_core.ff_valid.value)
+            if "EXPECT" in then:
+                assert state == 3 and int(dut.u_core.ff_sub.value) == 5, (steps, state)
+            else:
+                assert state == 2 and not fault, (steps, state, fault)
+
+
+@cocotb.test()
 async def test_lead_saturates(dut):
     """Sec. 10 telemetry: a lead of 65,536 or more counts as 0xFFFF, and an entry pushed into an
     empty FIFO with lead 65,537 (low half 1) is not taken as due at the next tick."""
@@ -1087,7 +1144,7 @@ async def test_stop_cancels_a_pending_restart(dut):
     enable context 3. With and without that strobe the second run must be the same, commit
     for commit and pin for pin, with imem_free the same in every cycle (a restart that
     reached the run would hold it low in context 3's first slot, the only trace it leaves on a
-    context that is not enabled), and context 3 must not run in it. (Mutation campaign 11-13:
+    context that is not enabled), and context 3 must not run in it. (Mutation campaign 2026-11-13:
     rs_pend cleared only when start and stop coincide survived every suite. A first version
     of this test enabled context 3 in the second run too, where a stale restart in its first
     slot looks exactly like its START, and the mutant survived it as well.)"""
@@ -1619,7 +1676,7 @@ async def test_checker_at_kill_edge(dut):
     assert env.commit_summary() == [(3, 0, 0, C), (7, 0, 1, C)]
 
 
-# --------------------------------------------------------------------------- v2 (S-C)
+# --------------------------------------------------------------------------- v2
 # Proof tripwires, simulation teeth. For each bit, the
 # monitor's own source nets are forced into the forbidden state for a few cycles (hierarchical
 # force and release). The bit must set, hold for 1,000 cycles, read as only that bit, and clear
@@ -1701,7 +1758,7 @@ async def test_tripwires_teeth(dut):
         assert got == 1 << bit, f"bit {bit}: tripwires read 0x{got:03x} after the fault"
         if bit == 0:
             # a late head is also the first fault: LATE_HEAD on context 0, at the tick of the
-            # edge that saw it (11-22: no other test reaches this record's late branch)
+            # edge that saw it (2026-11-22: no other test reaches this record's late branch)
             ff = await env.rd(14)
             assert ff >> 31 == 1 and (ff >> 24) & 0xF == LATE_HEAD and (ff >> 16) & 3 == 0, hex(ff)
             assert await env.rd(15) == t_forced, "bit 0: the late fault's tick"
@@ -1802,7 +1859,7 @@ async def test_monitor_tick_and_stop(dut):
     the stop edge). A rule from a rise on pin 0 to the next rise, armed by a rise at tick 40,
     goes late at about tick 53 when the run goes on; stopped at tick 48 (the stop releases the
     pin, a fall, which the rule ignores) it records nothing, so after a restart the tick still
-    reads 0. (11-15: mutants that reset the tick to 1, or let the monitor run
+    reads 0. (2026-11-15: mutants that reset the tick to 1, or let the monitor run
     while stopped, passed every suite.)"""
     getm = lambda e: [c for c in e.commits() if c["insn"] >> 24 == 0x3F and c["ctx"] == 0]
     env = await new_env(dut)

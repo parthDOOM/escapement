@@ -31,6 +31,7 @@ from esciss.machine import no_board_b
 from escmodels import Board, HostScript
 from escmodels import usb
 from fw_cases import FIRMWARE_CASES, fw_image
+import metagen
 from progen import (CORNER_SEED0, corner_case, gen_lu_program, gen_program, loopback_board, lu_board,
                     lu_board_b, make_board, make_board_b, make_host)
 
@@ -89,7 +90,7 @@ async def reset_and_load(dut, image):
     dut.pin_od.value = image.pin_od_mask
     dut.ctx_bank.value = image.ctx_bank_mask
     dut.ctx_pair.value = image.ctx_pair_mask
-    dut.ctx_page.value = image.ctx_page_packed if len(image.words) == 1024 else 0   # v2 (S-A)
+    dut.ctx_page.value = image.ctx_page_packed if len(image.words) == 1024 else 0   # v2
     dut.ctx_span.value = getattr(image, "ctx_span_mask", 0)                          # 3.1
     for _ in range(4):  # uio_in = 0 so both synchroniser stages are 0 at start
         await FallingEdge(dut.clk)
@@ -946,17 +947,19 @@ async def test_v17_live_reload(dut):
 class Strobes:
     """CTX_STOP and CTX_START masks by cycle (no program writes), on the RTL and the ISS."""
 
-    def __init__(self, stop=None, start=None):
-        self.stop, self.start = stop or {}, start or {}
+    def __init__(self, stop=None, start=None, board=lambda t, o, oe: 0):
+        self.stop, self.start, self.board = stop or {}, start or {}, board
 
     def rtl_cycle(self, dut, t, n):
         dut.ctx_stop.value = self.stop.get(t, 0) if t < n else 0
         dut.ctx_start.value = self.start.get(t, 0) if t < n else 0
         dut.load_we.value = 0
 
-    def iss_run(self, image, n):
-        m = Machine(image, board=lambda t, o, oe: 0)
+    def iss_run(self, image, n, pushes=()):
+        m = Machine(image, board=self.board)
         for t in range(n):
+            for _, k, word in (p for p in pushes if p[0] == t):
+                m.host_rx_push(k, word)
             if t in self.stop:
                 m.host_ctx_stop(self.stop[t])
             if t in self.start:
@@ -1034,6 +1037,228 @@ async def test_v341_ctx_stop_edges(dut):
         if errs:
             dut._log.error(f"[{name}] " + "; ".join(errs[:3]))
             failures.append(name)
+    assert not failures, f"mismatching: {failures}"
+
+
+# A SEND is queued for tick c + 100, an OFF cancels it after `wait` more NOPs, and a second packet
+# of other data is queued for a later deadline. `fill` DRIVEs before it leave the FIFO fuller.
+CANCEL_PROG = """.pair_line
+.tape 0xF0, 0x00140800, 0x00800010, 0
+.tape 0x10, 0x55, 0x0F
+.own 0, {k}
+.own 1, {k}
+.entry {k}, main
+main: MOVI r0, 0xF0
+   MOVHI r0, 0x3000
+   LINE r0
+   MOVI r1, 0x0810
+   MOVI r2, 0x0811
+   RDTIME r3
+   SETT r3
+   MOVI r3, 0
+   ADDT 100
+   SEND r1
+{wait}   LINE r3
+   LINE r0
+   ADDT 40
+{fill}   NOP
+   NOP
+   ADDT {gap}
+   SEND r2
+   ADDT 0xFFFF
+   GETL r1
+   HALT
+"""
+
+
+@cocotb.test()
+async def test_cancelled_send(dut):
+    """An OFF in PEND leaves the SEND's LINE entry in the FIFO (11-SEMANTICS 6.6), and the next
+    SEND waits for it. Until 3.4.1 the old entry started the new packet, at the old deadline
+    and with no fault, in the RTL and the ISS alike, so lockstep alone could not see it: here
+    the second packet's first low bit must also come after the second deadline. The OFF is
+    swept over the queued SEND's deadline, with other entries queued, and in pair mode."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    failures, waited, n = [], 0, 1100
+    board = lambda t, o, oe: (o | ~oe) & 0xFF                     # noqa: E731
+    for k, pair in ((0, False), (3, True)):
+        for wait in range(0, 24, 1 if not pair else 3):
+            for fill in ("", "   ADDT 5\n   EMIT 2, 2, 2\n" * 2):
+                name = f"cancel k{k} wait{wait}" + (" filled" if fill else "")
+                img = assemble(CANCEL_PROG.format(k=k, wait="   NOP\n" * wait, fill=fill, gap=300)
+                               .replace(".pair_line", f".pair {k}" if pair else ""))
+                m = Machine(img, board=board)
+                m.run(n, stop_when_idle=False)
+                low = [p["t"] for p in m.pins if p["uio_oe"] & 1 and not p["uio_out"] & 1]
+                b = [t for t in low if t > 330]                   # B's data is 0x0F: low from bit 4
+                early = [t for t in low if 190 < t < 330]
+                _, rc, rp, rf = await run_rtl(dut, img, board, n)
+                errs = compare(name, img, m, rc, rp, rf, dut._log)
+                if m.ff.valid or not b or early:
+                    errs.append(f"fault {m.ff.valid}, second packet low at {b[:2]}, early {early[:2]}")
+                waited += any(c["outcome"] == "W" for c in m.commits)
+                if errs:
+                    failures.append(name)
+                    dut._log.error(f"[{name}] {errs[:3]}")
+    assert not failures, f"mismatching: {failures}"
+    assert waited
+
+
+class IdleEvents:
+    """The host's side of a metagen.IdleRun on the RTL: its words, its pops, and the tick counter
+    moved on in the same cycles."""
+
+    def __init__(self, events: dict):
+        self.events = events
+
+    def rtl_cycle(self, dut, t: int, n: int) -> None:
+        for what, *d in self.events.get(t, []) if t < n else []:
+            if what == "step":
+                dut.u_core.now.value = (int(dut.u_core.now.value) + d[0]) & 0xFFFFFFFF
+            elif what == "push":
+                dut.mbx_rx_data.value, dut.mbx_rx_push.value = 7, 1
+            else:
+                dut.mbx_tx_pop.value = 1
+
+
+@cocotb.test()
+async def test_long_idle(dut):
+    """Programs that wait for their host for up to 2^32 ticks and more (metagen.py, idle): `now`
+    is moved on, on both sides, while the program waits in a POP. Lockstep with the ISS, whose own
+    runs of these programs do not depend on how long the wait was (test_metamorphic.py)."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    failures, steps = [], 0
+    for seed in range(60):
+        r = metagen.IdleRun(seed, metagen.JUMPS[seed % len(metagen.JUMPS)], quiet=40, ticks=6000)
+        _, rc, rp, rf = await run_rtl(dut, r.image, metagen.board(seed), r.ticks, events=IdleEvents(r.events))
+        steps += sum(e[0] == "step" for ev in r.events.values() for e in ev)
+        if compare(f"idle {seed}", r.image, r.m, rc, rp, rf, dut._log):
+            failures.append(seed)
+    assert not failures, f"mismatching: {failures}"
+    assert steps > 100
+
+
+# Context {k} drives pin 1, configures the line unit on pin 0, sets a monitor rule on pin 1 that its
+# own edges break, and halts by itself. Restarted, it is the same program: what the first run left
+# (driven pins, the claim on pin 0 that its first EMIT here drives, counts) must be gone.
+SELF_HALT_PROG = """.pair_line
+.tape 0xF0, 0x00140800, 0x00800010, 0
+.own 0, {k}
+.own 1, {k}
+.entry {k}, main
+.entry {j}, bg
+main: ADDT 120
+   EMIT 3, 2, 3
+   GETM r2, 0
+   PUSH r2
+   MOVI r0, 0x0005
+   MOVHI r0, 0x830A
+   MOVI r1, 20
+   MOVHI r1, 0x8000
+   MON r0, r1
+   ADDT 40
+   EMIT 2, 0, 2
+   ADDT 60
+   EMIT 2, 2, 2
+   WAITT
+   MOVI r0, 0xF0
+   MOVHI r0, 0x3000
+   LINE r0
+   ADDT 100
+   GETL r1
+   GETC r2
+   PUSH r2
+   MOVI r0, 0x5040
+   MOVHI r0, 0x8102
+   CAPT r0
+   HALT
+bg: RDTIME r0
+   JMP bg
+"""
+
+# Context 0 takes the line unit, halts, and is restarted to do without it; context 1 then takes it.
+UNIT_PASSED_ON_PROG = """.tape 0xF0, 0x00140800, 0x00800010, 0
+.tape 0xF8, 0x00140809, 0x00800010, 0
+.own 0, 0
+.own 1, 1
+.entry 0, a
+.entry 1, b
+a: POP r1
+   CMPI r1, 0
+   JNZ done
+   MOVI r0, 0xF0
+   MOVHI r0, 0x3000
+   LINE r0
+   ADDT 1000
+   GETL r1
+done: HALT
+b: POP r1
+   MOVI r0, 0xF8
+   MOVHI r0, 0x3000
+   LINE r0
+   ADDT 1000
+   GETL r1
+   HALT
+"""
+
+
+@cocotb.test()
+async def test_restart_after_halt(dut):
+    """A CTX_START of a context that halted by itself, with no CTX_STOP before it: at the
+    restart edge its pins release and its line unit, its bus monitor and the capture it armed are
+    reset (11-SEMANTICS 9), so the second run is the first over again. Until 3.4.1 the line unit
+    kept its claim and the program's first EMIT faulted ADMIT/OWNER, and the capture ran on. Every slot phase, unpaired and
+    paired; commits, pins and final state equal to the ISS's, and the two runs' commits equal."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    failures, n = [], 1000
+    loop = lambda t, o, oe: (o | ~oe) & 0xFF                      # noqa: E731
+    for k, j, pair in ((1, 0, False), (2, 1, True)):
+        img = assemble(SELF_HALT_PROG.format(k=k, j=j).replace(".pair_line", f".pair {k}" if pair else ""))
+        for at in (500, 501, 502, 503, 517):
+            name = f"halt-restart k{k} at {at}"
+            st = Strobes(None, {at: 1 << k}, loop)
+            _, rc, rp, rf = await run_rtl(dut, img, loop, n, reload=st)
+            m = st.iss_run(img, n)
+            errs = compare(name, img, m, rc, rp, rf, dut._log)
+            mine = [c for c in m.commits if c["ctx"] == k]
+            again = [c for c in mine if c["t"] > at]
+            first = [c for c in mine if c["t"] <= at]
+            seq = lambda cs: [(c["pc"], c["outcome"]) for c in cs]              # noqa: E731
+            if m.mon.rules[0].nv != 1:                     # (again 1, not 2)
+                errs.append(f"the monitor counted {m.mon.rules[0].nv}")
+            if m.ff.valid or not again or seq(first) != seq(again):
+                errs.append(f"fault {m.ff.valid}; runs of {len(first)} and {len(again)} commits")
+            value = lambda cs, pc: [c["post"]["r2"] for c in cs if c["pc"] == pc]      # noqa: E731
+            getc = next(c["pc"] for c in mine if c["insn"] >> 24 == 0x37)
+            if value(first, getc) != [0] or value(again, getc) != [0]:
+                errs.append("GETC sees the first run's capture")
+            if any(p["uio_oe"] & 3 for p in m.pins if at + 6 < p["t"] < at + 100):
+                errs.append("a pin of the first run is still driven after the restart")
+            if errs:
+                failures.append(name)
+                dut._log.error(f"[{name}] {errs[:3]}")
+    assert not failures, f"mismatching: {failures}"
+
+
+@cocotb.test()
+async def test_line_unit_after_its_owner_restarts(dut):
+    """A context that restarts gives the line unit up (3.4.2), so another may take it: until 3.4.1
+    context 1's CONFIG here faulted ADMIT/OWNER, though each program was certified for its
+    reload."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    img, n, failures = assemble(UNIT_PASSED_ON_PROG), 500, []
+    loop = lambda t, o, oe: (o | ~oe) & 0xFF                      # noqa: E731
+    for at in (200, 201, 202, 203):
+        pushes = [(10, 0, 0), (at + 20, 0, 1), (at + 60, 1, 0)]
+        st = Strobes(None, {at: 1}, loop)
+        _, rc, rp, rf = await run_rtl(dut, img, loop, n, host=HostScript(pushes), reload=st)
+        m = st.iss_run(img, n, pushes)
+        errs = compare(f"passed on at {at}", img, m, rc, rp, rf, dut._log)
+        if m.ff.valid or m.lu.owner != 1 or not m.lu.configured:
+            errs.append(f"fault {m.ff.valid}, owner {m.lu.owner}")
+        if errs:
+            failures.append(at)
+            dut._log.error(f"[at {at}] {errs[:3]}")
     assert not failures, f"mismatching: {failures}"
 
 
@@ -1278,11 +1503,11 @@ async def test_v17_line_unit_bank_b(dut):
     assert 3 * drove >= seeds, f"only {drove} of {seeds} programs drove bank B"
 
 
-# --------------------------------------------------------------------------- v2 (S-A)
+# --------------------------------------------------------------------------- v2
 
 
 def paged_case(seed: int, image):
-    """v2 (S-A): `image` (one page) copied into the pages its contexts are put on, each
+    """v2: `image` (one page) copied into the pages its contexts are put on, each
     context on a random page (two contexts may share one), and random words in every page
     no context uses. A fetch from the wrong page reads a decoy: the RTL then commits what the
     ISS does not."""
@@ -1298,7 +1523,7 @@ def paged_case(seed: int, image):
 
 @cocotb.test()
 async def test_v2_pages_random(dut):
-    """v2 (S-A) program pages: progen's programs with each context on its own page of the
+    """v2 program pages: progen's programs with each context on its own page of the
     four-macro store, every other page full of random words, compared tick by tick with the
     ISS (which fetches imem[256 * page + pc])."""
     cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())

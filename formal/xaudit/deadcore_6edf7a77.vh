@@ -26,7 +26,7 @@
   // straight from the host): a start or stop comes at least 12 cycles after reset and after
   // the previous start or stop. Without it a STOP and a START one cycle apart (not possible
   // from the SPI port: each is a command frame) leave the mutant's cache a reload behind,
-  // which BMC shows lasting into a junior paired context's run (12-02, step 18).
+  // which BMC shows lasting into a junior paired context's run (2026-12-02, step 18).
   // XL-GAP covers ctx_stop and ctx_start too, and XL-LIVE says those come the cycle after a
   // running cycle (the host refuses them while stopped)
   wire        xa_gstr = start | stop | (ctx_stop != 4'd0) | (ctx_start != 4'd0);

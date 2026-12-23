@@ -289,7 +289,7 @@ module esc_ctx (
   // per context and a third of a stopped chip's power. They are four banks, each behind a
   // clock gate (esc_icg) whose enable covers every way the bank can change, plus nine
   // flip-flops left on the clock. Each enable follows from its bank's own statements:
-  //   commit   (64)  start, or a commit of this context
+  //   commit   (64)  start, a commit of this context, or an EXPECT window long past
   //   waitfull (16)  start, or a WAIT on a full FIFO
   //   checker  (42)  start, the checker active, or the head due (only a due EXPECT starts it)
   //   fifo     (33)  start, a kill, the head due or late, a queued event, or a push; with the
@@ -297,7 +297,13 @@ module esc_ctx (
   //                  register h_q, which then holds no entry, is read by nothing
   // Under FORMAL (and ESC_NO_CG) each bank is an enable flip-flop; the shadow proof below
   // (formal/esc_ctx.sby) shows every register equal to what the single block would load.
-  wire en_cm = start_i | cm_ok;
+  // The last EXPECT's window ended 2^29 to 3 * 2^29 ticks ago: no deadline ahead of now can be
+  // inside it, so its end is forgotten (sec. 6.2 step 6), before the 32-bit comparison with it
+  // turns over 2^31 ticks after it. The window's end is at most 2^31 + 127 ticks ahead, which
+  // the three top bits tell apart; the difference takes 2^29 ticks to pass, so none is missed.
+  wire [2:0] lee_age = now[31:29] - o_lee[31:29];
+  wire       lee_old = o_exp_seen & (lee_age == 3'd2);
+  wire en_cm = start_i | cm_ok | lee_old;
   wire en_wf = start_i | cm_waitfull;
   wire en_ck = start_i | o_act | due_q;
   wire en_fi = start_i | kill | due_q | late_q | (o_cnt != 3'd0) | push;
@@ -335,7 +341,9 @@ module esc_ctx (
         o_lc <= 16'd0; o_pc <= {1'b0, cfg_entry_pc}; o_lr <= 9'd0;   // entry PCs are 8 bits
         o_z <= 1'b0; o_c <= 1'b0;
         o_exp_seen <= 1'b0; o_min_lead <= 16'hFFFF; o_max_occ <= 3'd0; o_irq_code <= 8'd0;
-      end else if (cm_ok) begin
+      end else begin
+       if (lee_old) o_exp_seen <= 1'b0;        // (an EXPECT admitted at this edge sets it again)
+       if (cm_ok) begin
         if (w_z_we)   o_z   <= w_z;
         if (w_c_we)   o_c   <= w_c;
         if (w_lc_we)  o_lc  <= w_lc;
@@ -347,6 +355,7 @@ module esc_ctx (
           if (w_lead16 < o_min_lead) o_min_lead <= w_lead16;
           if ((o_cnt_after + 3'd1) > o_max_occ) o_max_occ <= o_cnt_after + 3'd1;
         end
+       end
       end
     end
   end
@@ -571,6 +580,7 @@ module esc_ctx (
       s_exp_seen <= 1'b0; s_min_lead <= 16'hFFFF; s_max_occ <= 3'd0; s_wait_full <= 16'd0;
       s_irq_code <= 8'd0;
     end else begin
+      if (lee_old) s_exp_seen <= 1'b0;
       if (cm_ok) begin
         if (w_z_we)  s_z  <= w_z;
         if (w_c_we)  s_c  <= w_c;
@@ -673,6 +683,24 @@ module esc_ctx (
 `endif
 
 `ifdef ESC_CTX_ENV
+  // E4: the FIFO holds as many LINE entries as SENDs pushed, less those that retired, since the
+  // last start, stop or fault; so a LINE entry retires only for a SEND (esc_line_env.v, L4)
+  reg  [2:0] m_ln;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n)              m_ln <= 3'd0;
+    else if (start_i | kill) m_ln <= 3'd0;
+    else                     m_ln <= m_ln + {2'd0, push & (w_entry[57:56] == K_LINE)}
+                                     - {2'd0, o_line_ret};
+  wire [1:0] ln1 = head + 2'd1, ln2 = head + 2'd2, ln3 = head + 2'd3;
+  wire [2:0] e_ln = {2'd0, (o_cnt > 3'd0) & (f_ent[head][57:56] == K_LINE)}
+                  + {2'd0, (o_cnt > 3'd1) & (f_ent[ln1][57:56] == K_LINE)}
+                  + {2'd0, (o_cnt > 3'd2) & (f_ent[ln2][57:56] == K_LINE)}
+                  + {2'd0, (o_cnt > 3'd3) & (f_ent[ln3][57:56] == K_LINE)};
+  always @(*) if (rst_n) begin
+    e4_count: assert (m_ln == e_ln);
+    if (o_line_ret) e4_ret: assert (m_ln != 3'd0);
+  end
+
   // E1-E3 (3.4.1, review): what a retiring SAMPLE does to ish (sec. 6.3) and the expectation
   // checker (sec. 6.4), against a model written from those sections, not from ck_pass,
   // e_last or due (formal/esc_ctx.sby, every input free but admission). The FIFO's contents
