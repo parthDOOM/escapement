@@ -36,7 +36,7 @@ One memory then serves four jobs:
 - **Logic analyser.** [`logic_analyzer.asm`](../firmware/logic_analyzer.asm) is four
   instructions long, because the capture unit does the work. Capture keeps running after
   every context halts, until its region fills, or for ever in ring mode, which keeps the
-  history before a trigger. In stream mode the host reads and acknowledges records during
+  history before a trigger. A live reload of the context that armed it ends it (3.4.2). In stream mode the host reads and acknowledges records during
   the run, so the length of a capture is limited by the host link's rate, not by the
   tape's 256 words.
 - **Record and replay.** A capture record has the same shape as a DRIVE event, a tick and
@@ -127,12 +127,12 @@ one OR over the queue's four entry kinds.
 | Tape macro | – | 49,488 µm² (top right, [03-PHYSICAL-DESIGN](03-PHYSICAL-DESIGN.md)) |
 | Capture unit (`esc_cap.v`) | about 150 | mostly the staging buffer (64) and the overflow tick (32) |
 | Digest | 53 (48 before bank B) | |
-| LDT write-back, GETI wait | 5 | |
-| Host tape commands | 1 | |
+| LDT write-back, GETI wait | about 41 | the loaded word is held for the latch banks (since version 1.4) |
+| Host tape commands | about 44 | the read word (32), the acknowledged pointer (8) and four single bits |
 
-That is about 200 flip-flops in all, against roughly 1,000 for a single 16-entry capture
-buffer in flip-flops, which would have a sixteenth of the depth, no data memory and no
-replay.
+That is about 290 flip-flops in all, counted in today's source, against roughly 1,000 for a
+single 16-entry capture buffer in flip-flops, which would have a sixteenth of the depth, no data
+memory and no replay.
 
 ## Evidence
 
@@ -168,6 +168,5 @@ replay.
 - **The EEPROM** stretches the clock before each ACK and for each bit of a read, which a
   real 24C02 does not. Its Fast-mode timing relies on holding SCL low within 18 ticks of
   a falling edge (its context is paired), inside the 33-tick minimum low time at 25 MHz
-  with 15 to spare for the pads and the board; this is measured in simulation against
-  the controller model, and the firmware has also stood in for a real 24LC02B on a real bus
+  with 15 to spare for the pads and the board. This is measured in simulation against the controller model. The firmware has also stood in for a real 24LC02B on a real bus
   recording ([04-VERIFICATION](04-VERIFICATION.md)).

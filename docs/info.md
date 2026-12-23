@@ -18,21 +18,21 @@ open-drain. Bank B is five split pins, each an output on `uo[7:3]` and an input 
 UART run on bank B, at the same time. Two contexts can also be paired, so that one program
 gets two slots of the four and runs at twice the instruction rate.
 
-The same event queues check inputs (EXPECT: a level must hold, or arrive, within a window)
-and sample them at exact ticks (SAMPLE). A second 256-word SRAM, the tape, holds firmware
-data and timestamped captures of the pins, so the chip also works as a logic analyser that
-can replay what it recorded. UART, SPI, I2C, CAN, PS/2, WS2812, 1-Wire, JTAG, ARM SWD,
-infrared remotes, HDMI-CEC, DALI, SENT, DShot and many more are firmware: the repository
-holds 107 programs for 62 protocols, the 24 of a public pool among them: eight drawn at random by a
-sealed draw ([held-out round](../heldout/RESULTS.md)) and the other sixteen written in a second
-round ([round 2](../heldout/round2/RESULTS.md)).
+The same event queues check inputs (EXPECT: a level must hold, or arrive, within a window) and
+sample them at exact ticks (SAMPLE). A second 256-word SRAM, the tape, holds firmware data and
+timestamped captures of the pins, so the chip also works as a logic analyser that can replay
+what it recorded. UART, SPI, I2C, CAN, PS/2, WS2812, 1-Wire, JTAG, ARM SWD, infrared remotes,
+HDMI-CEC, DALI, SENT, DShot and many more are firmware: the repository holds 107 programs for 62
+protocols. They include all 24 of a public pool (23 among the 62, and SMBus among the signalling
+standards the list counts apart): eight drawn at random by a sealed draw ([held-out
+round](../heldout/RESULTS.md)) and the other sixteen written in a second round ([round
+2](../heldout/round2/RESULTS.md)).
 
 Three units do work that firmware cannot do per bit:
 
 - A **line unit** handles the bits of packet protocols (NRZI, bit stuffing, CRCs, clock
   recovery, Manchester cells) for one context. With it the chip is a low-speed USB
-  keyboard (at 24 MHz), receives and sends CAN frames, drives WS2812 strings, sends and
-  receives 10BASE-T Ethernet frames (at 40 or 50 MHz) and listens to an SPI bus. Version
+  keyboard (at 24 MHz), receives and sends CAN frames, drives WS2812 strings, sends 10BASE-T Ethernet frames (at 40 MHz) and receives them (at 40 or 50 MHz), and listens to an SPI bus. Version
   3.4.1 adds a four-tick receive for full-speed USB at 48 MHz, checked in simulation and
   on the FPGA bench, where it enumerated on a Windows laptop as a keyboard.
 - A **bus timing monitor** checks up to four interval rules between pin edges (for example

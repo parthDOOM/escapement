@@ -164,27 +164,39 @@ and a clear host error flag.
 4. CTX_START with bit `k`. The start waits for the edge before `k`'s first slot of a frame
    (slot `k`; a paired context, slot min(k, k^2)): `k` restarts there with its registers
    reset, its timer at the frame's first tick, PC at its entry point. It sees exactly what a
-   run started at that frame shows it, so its timing certificate holds unchanged.
+   run started at that frame shows it, so its timing certificate holds unchanged. From chip
+   version 3.4.2 the restart also releases what `k` held: its pins, the line unit and the monitor if
+   it owned them, and a capture it armed, which ends. On an earlier chip send CTX_STOP first
+   (`Host.reload` does, on every chip). There a stop releases the pins and ends a line unit job, but the
+   line unit and the monitor stay `k`'s until the next START, and a capture runs on into the tape.
 5. Check host error for the start command. The context may already have halted by the
    time a subsequent STATUS arrives.
 
 Pins, bank and pairing stay as configured: the new program must use the same configuration
-(WRITE_CFG stays stopped-only). The program words of running contexts must not change
-(both pages of a spanning one, 3.1).
-`sw/eschost` checks both before sending anything (`eschost.live.plan_reload`: no changed
-word is in a page another enabled context fetches from; no other enabled context can reach
-an instruction of the capture unit, or uses the line unit or the monitor while the reloaded
-context, before or after, can claim it; none reads the tape, with LDT or through the line
-unit, while the reloaded context can write it; none reads pins while the reloaded context
-owns a bank A pin; the reload changes no word set by `.tape`, since the host writes the tape
-only while stopped; every tape word escert takes as constant for the new program, such as a
-line unit's configuration, keeps one value for the whole run of the running image, since
-the restarted context finds the tape as the run left it; and escert certifies the new
-program; the module's docstring gives the reasons),
-and `Host.reload` performs the sequence using CLEAR_ERR for the stage checks. CLEAR_ERR
-returns the status before clearing the flag. READ_IMEM can verify the words after the next
-STOP. The execution digest
-folds every commit, so it depends on when the reload happened.
+(WRITE_CFG stays stopped-only). The program words of running contexts must not change (both
+pages of a spanning one, 3.1). `sw/eschost` checks both before sending anything.
+`eschost.live.plan_reload` accepts a reload only when:
+
+- no changed word is in a page another enabled context fetches from;
+- no other enabled context can reach an instruction of the capture unit, or uses the line unit or the monitor
+  while the reloaded context, before or after, can claim it;
+- no other enabled context reads the tape, with LDT or through the line unit, while the reloaded context can
+  write it;
+- no other enabled context reads pins while the reloaded context owns a bank A pin;
+- the reload changes no word set by `.tape`, since the host writes the tape only while stopped;
+- every tape word escert takes as constant for the new program, such as a line unit's configuration, keeps
+  one value for the whole run of the running image, since the restarted context finds the tape as the run
+  left it;
+- escert certifies the new program;
+- unless told that the chip is version 3.4.2 or later (`before_342=False`; VERSION does not say), nothing
+  in the plan depends on what an earlier chip's restart leaves behind: a program that uses the tape does
+  not follow, in its context, one that can arm a capture, and none takes the line unit or the monitor
+  after another context's program that could have.
+
+The module's docstring gives the reasons. `Host.reload` then performs the sequence using
+CLEAR_ERR for the stage checks. CLEAR_ERR returns the status before clearing the flag. READ_IMEM
+can verify the words after the next STOP. The execution digest folds every commit, so it depends
+on when the reload happened.
 
 ## Typical session
 

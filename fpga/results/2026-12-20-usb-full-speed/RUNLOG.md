@@ -25,11 +25,10 @@ records the next non-SOF packet in tape word 0x30 and its receiver status
 in word 0x34. The control replaces the single `SEND r2` with `NOP` in
 [the same probe](setup-ack.asm). [Selected raw words and certificates](transactions.json)
 
-The host's advance to IN is the evidence that it received the ACK. The
-four-phase simulator replay measured 21 ticks to the ACK and rejected
-wrong PID and bad CRC16 controls. The physical run did not measure ACK
-turnaround or analogue edge quality. The probe sends no descriptor
-payload. The later runs below extend that initial transaction.
+The host's advance to IN is the evidence that it received the ACK. The four-phase simulator
+replay measured 21 ticks to the ACK and rejected wrong PID and bad CRC16 controls. This run did
+not measure ACK turnaround or analogue edge quality (the captures below give the turnaround).
+The probe sends no descriptor payload. The later runs below extend that initial transaction.
 
 ## Descriptor and address assignment
 
@@ -115,15 +114,16 @@ initialization dependency. The next section covers the revised probe.
 
 ## Report descriptor waveform
 
-A separate 48 MS/s Pico capture recorded one complete GET_DESCRIPTOR
-transaction for the 63-byte HID report descriptor. It decoded the
-SETUP/DATA0/ACK sequence, the IN/DATA1/host ACK sequence, and the OUT
-status stage. The FPGA's SETUP ACK began 22 samples after the host
-packet ended. The DATA1 reply and the final ACK each began 27 samples
-after the corresponding host packet ended. These are digital samples
-at approximately 20.83 ns per sample. They quantify the observed
-turnaround at the probe point with sample-level uncertainty. Analogue
-edge rates, voltage and timing compliance remain unverified.
+A separate 48 MS/s Pico capture recorded one complete GET_DESCRIPTOR transaction for the 63-byte
+HID report descriptor. It decoded the SETUP/DATA0/ACK sequence, the IN/DATA1/host ACK sequence,
+and the OUT status stage. The FPGA's SETUP ACK began 22 samples after the host packet ended. The
+DATA1 reply and the final ACK each began 27 samples after the corresponding host packet ended.
+In bit times at 12 Mb/s, the SETUP ACK came at 5.5 and the other two at 6.75, and the two idle
+NAKs of the 24 MS/s capture above at 7.0. The limit is 6.5, so four of these five replies are up
+to half a bit past it. The model's latest reply is at 26 ticks, 6.5 bit times exactly, so there
+was no margin for the wire. Windows accepted every reply. These are digital samples at
+approximately 20.83 ns per sample. They quantify the observed turnaround at the probe point with
+sample-level uncertainty. Analogue edge rates and voltage remain unmeasured.
 
 ## Endpoint activation without the LED request
 
@@ -133,6 +133,10 @@ also answers a string-descriptor request that arrives after the interrupt
 endpoint is active. It passed 96 model runs across two addresses, four slot
 phases and three gaps, each with and without a lost ACK and with and without
 the LED request. Its certificate verdict was CHECKED.
+
+CHECKED here means that no pin event is late. The certificates mark the
+replies MAY DROP, in this probe and in the others of this record: that a reply is
+always started in time was tested with the model, not proved.
 
 The Dock was power-cycled before these runs, and the same bitstream was
 loaded into SRAM again. Six consecutive runs on the same fixture each

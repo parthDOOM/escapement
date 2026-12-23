@@ -26,7 +26,7 @@ it with an assistant beside them:
 
 - **Samhita** drove the first held-out round ([heldout/RESULTS.md](../heldout/RESULTS.md)), with AI
   as the assistant.
-- **Dhruv and Gahan** took that work on to the second held-out round, now in preparation.
+- **Dhruv and Gahan** took that work on to the second held-out round, of the pool's other sixteen protocols, done on 22 December 2026. There one AI session wrote each protocol's interface sheet, bus model, cases and program ([its results](../heldout/round2/RESULTS.md)).
 - **Pranav** worked on the transition from 6 × 4 to 8 × 4 tiles, with AI as the assistant.
 
 ## How the assistants were run
@@ -55,9 +55,7 @@ author, human or AI:
   deadlines statically, and the bench checks them on an FPGA.
 - **Outside judges.** Where one exists, a sigrok protocol decoder, written by other people, reads
   the pins and must decode what the test meant to send.
-- **Separation inside the held-out rounds.** The bus model a program is tested against was written
-  by a separate, fresh session from the specification, not by the session that wrote the
-  program. Both came from the same kind of assistant, so a shared misreading is possible, and
+- **Separation inside the first held-out round.** The bus model a program is tested against was written by a separate, fresh session from the specification, not by the session that wrote the program. The second round was not separated: one session wrote both, so there the outside decoders and the published controls carry that weight. Both came from the same kind of assistant, so a shared misreading is possible, and
   it happened: the December specification audit, which read each program and model again
   against the current edition of its specification, found four bugs that the models, controls, decoders and
   bench had all passed, because each model shared the gap with its program. Each is fixed and

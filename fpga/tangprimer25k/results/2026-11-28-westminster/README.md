@@ -31,4 +31,5 @@ mpremote exec "import bringup, barepico; bringup.run(io=barepico.open_io(sys_hz=
 | 5 firmware | PASS: `westminster` halts with digest `0x6531100e`, the model's; context 0's smallest lead on the chip is 57, exactly the lower bound its certificate proves |
 
 With the 89 programs of 26 November, every one of the library's 90 programs has now run on the
-chip's RTL and matched the model and its certificate.
+chip's RTL within its certificate. Of the 90, 69 matched the model's digest; the other 21 have no
+prediction the board can hold and were compared on their first fault, of which there was none.

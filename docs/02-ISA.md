@@ -151,7 +151,7 @@ context's queue (four entries) is full.
 | 2A | `EMITX mask, dir, oe` **W** | PX | DRIVE every masked pin with the next bit shifted out of `sh`; C = that bit |
 | 2B | `EXPECT mask, level, mode, window` **W** | PE | EXPECT: the masked inputs must HOLD `level` for `window` ticks, or ARRIVE at it within `window` ticks |
 | 2C | `SAMPLE pin, dir` **W** | PS | SAMPLE: shift that input bit into `ish` |
-| 2D | `SEND rs` **W** | RS | LINE: the line unit starts a packet, described by rs[23:0]; Z = 1, or Z = 0 if it was dropped as late (below) |
+| 2D | `SEND rs` **W** | RS | LINE: the line unit starts a packet, described by rs[23:0], and with the extended configuration rs[29:24]; Z = 1, or Z = 0 if it was dropped as late (below) |
 
 ### Tape and capture
 
@@ -187,7 +187,7 @@ whose CONFIG commits in a run owns it; another context that uses it faults ADMIT
 
 | Op | Instruction | Format | Effect |
 | --- | --- | --- | --- |
-| 3C | `LINE rs` **W** | RS | rs[31:28] selects the job: 0 OFF; 1 RECV into tape word rs[7:0], at most rs[12:8] bytes (units of 32 bytes in long mode); 2 CRC over rs[15:8] bits from word rs[7:0]; 3 CONFIG from three tape words at rs[7:0], or five when W2 bit 25 is set. Waits while a job runs, except OFF |
+| 3C | `LINE rs` **W** | RS | rs[31:28] selects the job: 0 OFF; 1 RECV into tape word rs[7:0], at most rs[12:8] bytes (units of 32 bytes in long mode); 2 CRC over rs[15:8] bits from word rs[7:0]; 3 CONFIG from three tape words at rs[7:0], or five when W2 bit 25 is set; 4 to 15 fault ILLEGAL. Waits while a job runs, except OFF |
 | 3D | `GETL rd` **W** | RD | when the job has ended: rd = status, `tmr` = the tick it ended, Z = 1. If tick `tmr` comes first: rd = status, Z = 0 |
 
 ### Bus timing monitor
@@ -195,7 +195,7 @@ whose CONFIG commits in a run owns it; another context that uses it faults ADMIT
 The monitor checks the timing of edges between any two pins, whoever drives them, against
 four rules of the form "the next edge of pin B comes MIN to MAX ticks after an edge of pin
 A". [22-BUS-MONITOR](22-BUS-MONITOR.md) explains it. The first context whose MON commits in
-a run owns the monitor.
+a run owns the monitor, until the run ends or that context restarts.
 
 | Op | Instruction | Format | Effect |
 | --- | --- | --- | --- |

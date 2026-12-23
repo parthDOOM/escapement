@@ -262,30 +262,32 @@ own points. It gives the fastest clock each corner supports:
 | Typical, 1.20 V, 25 °C | 10.9 ns | 91.7 MHz | 10.8 ns | 92.6 MHz | 93.5 MHz | 97.1 MHz | 86.2 MHz |
 | Fast, 1.32 V, −40 °C | 7.2 ns | 138.9 MHz | 7.1 ns | 140.8 MHz | 140.8 MHz | 147.1 MHz | 129.9 MHz |
 
-The sweep reads the signed-off netlist (SHA-256 `944a77f442b08c67…`). Hold slack stays at
-its sign-off value at every passing point: 0.433, 0.253 and 0.128 ns. At the slow corner the
-20 ns rating keeps 2.6 ns, 13% of the period, in hand. Version 3.0 gained on its predecessors
-mostly from the repair settings under Routing: long nets that were left slow at the slow
-corner were buffered from then on, and a buffered net is also a faster one. Version 3.2 is
-0.4 ns slower than 3.1 at the slow corner, with 221 more storage cells and 38 more clock
-gates (D-73 to D-76) in the same die. Its first layout was 1.3 ns slower still, from a
-single latch on the line unit's transmit-pin path and a chain of buffers the resizer built,
-and both were removed (D-77). Version 3.3 is 0.2 ns slower than 3.2 at the slow corner and
-0.1 ns at the typical one, with the same storage cells and clock gates and a fresh placement.
-Version 3.4 is 0.2 ns slower than 3.3 at the slow corner and 0.1 ns at the other two, with two
-more flip-flops, the host's refusal logic and again a fresh placement. At every corner the path
-that limits it is still the one from the tape memory's output into a flip-flop.
+The sweep reads the signed-off netlist (SHA-256 `944a77f442b08c67…`). Hold slack stays at its
+sign-off value at every passing point: 0.433, 0.253 and 0.128 ns. At the slow corner the 20 ns
+rating keeps 2.6 ns, 13% of the period, in hand.
 
-The chip is rated at 50 MHz because it is placed, routed and signed off at 20 ns. A clock
-that is high for 40% or 60% of the period, instead of half, also passes setup, hold and
-minimum pulse width at all three corners (`DUTY=40` and `DUTY=60`). Firmware takes the
-tick length as a constant (`CLK_KHZ` in the timing tables, and the tick counts in
-hand-written programs), so a different board clock needs rebuilt firmware, not a new chip.
-The Tiny Tapeout demo board should run the chip at exactly 50 MHz, which its microcontroller
-(an RP2350 on the current ttDBv3, an RP2040 on earlier boards) makes without jitter
-(100 MHz divided by 2), or 25 or 33 MHz (100 divided by 4, 132 divided by 4); a clock made
-with a fractional divider
-jitters, and a short cycle could fall below the 20 ns the layout is signed off at.
+Version 3.0 gained on its predecessors mostly from the repair settings under Routing: long nets
+that were left slow at the slow corner were buffered from then on, and a buffered net is also a
+faster one. Version 3.2 is 0.4 ns slower than 3.1 at the slow corner, with 221 more storage
+cells and 38 more clock gates (D-73 to D-76) in the same die. Its first layout was 1.3 ns
+slower still, from a single latch on the line unit's transmit-pin path and a chain of buffers
+the resizer built, and both were removed (D-77).
+
+Version 3.3 is 0.2 ns slower than 3.2 at the slow corner and 0.1 ns at the typical one, with
+the same storage cells and clock gates and a fresh placement. Version 3.4 is 0.2 ns slower than
+3.3 at the slow corner and 0.1 ns at the other two, with two more flip-flops, the host's
+refusal logic and again a fresh placement. At every corner the path that limits it is still the
+one from the tape memory's output into a flip-flop.
+
+The chip is rated at 50 MHz because it is placed, routed and signed off at 20 ns. A clock that
+is high for 40% or 60% of the period, instead of half, also passes setup, hold and minimum pulse
+width at all three corners (`DUTY=40` and `DUTY=60`). Firmware takes the tick length as a
+constant (`CLK_KHZ` in the timing tables, and the tick counts in hand-written programs), so a
+different board clock needs rebuilt firmware, not a new chip. The Tiny Tapeout demo board should
+run the chip at exactly 50 MHz, which its microcontroller (an RP2350 on the current ttDBv3, an
+RP2040 on earlier boards) makes without jitter (100 MHz divided by 2), or 25 or 33 MHz (100
+divided by 4, 132 divided by 4). A clock made with a fractional divider jitters, and a short
+cycle could fall below the 20 ns the layout is signed off at.
 
 These figures cover the design inside its tiles. The Tiny Tapeout multiplexer and the pads
 add delays the flow does not model. They limit what a board can use, not whether the chip
@@ -322,19 +324,21 @@ the published SG13CMOS5L recipe of the [Loom project](https://github.com/thomasg
 ## How the layout got here
 
 Versions 1.1 to 1.6 were laid out on 6 × 4 tiles with the two memories split, the store at
-the bottom left and the tape at the top right. That layout taught the habits the current
-one keeps: Metal1 routing without decap cells, the macro halos, the stripe-aligned power
-grid, and two hold repairs. Each version's timing improved through the RTL rather than the
-flow, from 28.6 MHz in version 1.4 to the 50 MHz rating of version 1.6 (D-43, D-44).
+the bottom left and the tape at the top right. That layout taught the habits the current one
+keeps: Metal1 routing without decap cells, the macro halos, the stripe-aligned power grid,
+and two hold repairs. Each version's timing improved through the RTL rather than the flow,
+from 28.6 MHz in version 1.4 to the 50 MHz rating of version 1.6 (D-43, D-44).
+
 Version 2 moved to 8 × 4 tiles; a measured analysis of nine hardens showed that the extra
-width spread the line unit far from the core, and the tape at the bottom left together
-with timing-driven placement closed timing (D-51, D-52). Version 3's monitor reopened the
-same problem from the other side, and the east-column floorplan above closed it (D-61).
-Version 3.1 kept that floorplan and changed how the flow repairs: version 3.0 had been
-signed off with electrical-rule violations, and a series of trial hardens traced them to
-the resizer's wire model, the detours of detailed routing, repair that only looked at the
-fast corner, and the memories' strict input pins. With all four addressed, the 3.1 layout
-meets every electrical rule at every corner and closes 2 ns faster at the slow corner
-(D-65). Every 6 × 4 harden, adopted or rejected, is recorded with its reason in
+width spread the line unit far from the core, and the tape at the bottom left together with
+timing-driven placement closed timing (D-51, D-52). Version 3's monitor reopened the same
+problem from the other side, and the east-column floorplan above closed it (D-61).
+
+Version 3.1 kept that floorplan and changed how the flow repairs: version 3.0 had been signed
+off with electrical-rule violations, and a series of trial hardens traced them to the
+resizer's wire model, the detours of detailed routing, repair that only looked at the fast
+corner, and the memories' strict input pins. With all four addressed, the 3.1 layout meets
+every electrical rule at every corner and closes 2 ns faster at the slow corner (D-65). Every
+6 × 4 harden, adopted or rejected, is recorded with its reason in
 [`asic/reports/area.csv`](../asic/reports/area.csv), and so are version 2's frozen layout and
 each adopted layout since.

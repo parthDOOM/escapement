@@ -1,23 +1,24 @@
 # Power: measure first, then cut what dominates
 
-A protocol engine spends most of its time waiting, so its power while waiting matters
-more than its power while busy. This chapter shows how the chip's power was measured,
-what the measurements found, and the changes that cut it: clock-gated register
-banks, memories read only on demand, and a hold margin that stopped thousands of
-needless delay cells (D-28, D-29 and D-40), and in version 3.2 the same clock gating
-carried to nearly every remaining register, with a waiting context that no longer reads
-the program store (D-73 to D-76). The decisions are in [06-DECISIONS](06-DECISIONS.md). Every number comes from OpenROAD and OpenSTA on the
-project's own layout databases at the typical corner (1.20 V, 25 °C), at 25 MHz unless
-specified otherwise. The scripts are in `scripts/`. The v3.4 sign-off figures use
-parasitics extracted from its routed wires.
-Version 3.4 adds a flip-flop to the line unit and whole-frame refusal to the host
-(D-80, D-82). Its estimates for sending and capturing are within 0.011 mW of
-v3.3. The fresh placement reduces stopped power by 0.036 mW through the clock tree.
-Placement estimates use the layout after clock-tree synthesis. The routed tables
-use extracted parasitics.
-Throughout, "measured" means this analysis: the switching activity of a gate-level
-simulation, fed to OpenSTA's power report. The workload tables replace OpenSTA's macro
-subtotal with SRAM energy counted on read and write edges.
+A protocol engine spends most of its time waiting, so its power while waiting matters more than
+its power while busy. This chapter shows how the chip's power was measured, what the
+measurements found, and the changes that cut it. The first were clock-gated register banks,
+memories read only on demand, and a hold margin that stopped thousands of needless delay cells
+(D-28, D-29 and D-40). Version 3.2 carried the same clock gating to nearly every remaining
+register, and a waiting context no longer reads the program store (D-73 to D-76). The decisions
+are in [06-DECISIONS](06-DECISIONS.md).
+
+Every number comes from OpenROAD and OpenSTA on the project's own layout databases at the
+typical corner (1.20 V, 25 °C), at 25 MHz unless specified otherwise. The scripts are in
+`scripts/`. The v3.4 sign-off figures use parasitics extracted from its routed wires.
+
+Version 3.4 adds a flip-flop to the line unit and whole-frame refusal to the host (D-80, D-82).
+Its estimates for sending and capturing are within 0.011 mW of v3.3. The fresh placement reduces
+stopped power by 0.036 mW through the clock tree. Placement estimates use the layout after
+clock-tree synthesis. The routed tables use extracted parasitics. Throughout, "measured" means
+this analysis: the switching activity of a gate-level simulation, fed to OpenSTA's power report.
+The workload tables replace OpenSTA's macro subtotal with SRAM energy counted on read and write
+edges.
 
 The v3.4.1 layout ([physical design](03-PHYSICAL-DESIGN.md#v341-layout), the local
 pinned-flow harden) was measured the same way, with the SRAM energy counted edge by edge,
@@ -263,26 +264,28 @@ n/m = not measured. The workload columns use the exact SRAM count below. Version
 It has 2,391 flip-flops against v1.5's 2,037, and 213 of the 354 new ones see every clock
 edge (1,464 free-running against 1,251), mostly the registered decode and first operand (84)
 and the event FIFOs' registered heads (104: drive mask, value and enable, and the event
-kind); the other 141 sit behind clock gates. That is the price of the shorter cycle: at
-50 MHz the same work takes half the time. The layout is placed and routed for a 20 ns clock
+kind); the other 141 sit behind clock gates. That is the price of the shorter cycle: at 50
+MHz the same work takes half the time. The layout is placed and routed for a 20 ns clock
 (v1.5: 30 ns), and OpenSTA takes the clock pins' activity from the constraints' clock, not
 from the simulation, so both are measured with that clock set back to 40 ns. At 20 ns
-OpenSTA's static estimate is 6.17 mW. Version 1.5 adds 28 flip-flops and costs 0.04–0.05 mW
-(2%) in every workload.
-Version 1.4
-adds the line unit, 2,600 cells, and costs 1–4% over v1.3: the unit sits behind a clock
-gate that closes while it is idle, and the latch banks (D-40) replace flip-flops whose
-clock was already gated, so they save area rather than power. Stopped, the 11 new clock
-gates still see the clock; a first v1.4 layout also reloaded the debug read register in
-every stopped cycle (2.51 mW), which now happens only when the host selects another field.
-Between two layouts of the same RTL the busy workloads move by about 2%. Pin bank B
-and the larger hold margin cost 0.07–0.09 mW (3%) in every workload: 1,132 more hold
-buffers and the bank B logic, all on flops that are clocked anyway. Streaming capture
-adds another 0.09–0.10 mW (3%). The hold buffers of the second repair, after global
-routing (113 in v1.3), come later and are not in these columns. The D-29a
-row was measured before the counter and before the logic-analyser window was moved
-after the load. Neither changes it by more than 2 µW: its program store reads every
-cycle, which OpenSTA prices correctly, and the missed peer is 14 tape writes.
+OpenSTA's static estimate is 6.17 mW.
+
+Version 1.5 adds 28 flip-flops and costs 0.04–0.05 mW (2%) in every workload. Version 1.4
+adds the line unit, 2,600 cells, and costs 1–4% over v1.3: the unit sits behind a clock gate
+that closes while it is idle, and the latch banks (D-40) replace flip-flops whose clock was
+already gated, so they save area rather than power. Stopped, the 11 new clock gates still
+see the clock; a first v1.4 layout also reloaded the debug read register in every stopped
+cycle (2.51 mW), which now happens only when the host selects another field.
+
+Between two layouts of the same RTL the busy workloads move by about 2%. Pin bank B and the
+larger hold margin cost 0.07–0.09 mW (3%) in every workload: 1,132 more hold buffers and the
+bank B logic, all on flops that are clocked anyway. Streaming capture adds another 0.09–0.10
+mW (3%). The hold buffers of the second repair, after global routing (113 in v1.3), come
+later and are not in these columns.
+
+The D-29a row was measured before the counter and before the logic-analyser window was moved
+after the load. Neither changes it by more than 2 µW: its program store reads every cycle,
+which OpenSTA prices correctly, and the missed peer is 14 tape writes.
 
 SRAM reads in the 8,000-cycle windows, both macros together, counted edge by edge
 (`scripts/sram_energy.py`):
@@ -360,7 +363,7 @@ this reporting convention, not a slow path.
 ## 6. Limits of these numbers
 
 - One corner (typical), no IR-drop interaction; placement-estimated parasitics, except
-  for the signed-off figures of versions 3.2 to 3.4, which use the parasitics extracted from
+  for the signed-off figures of versions 3.2 to 3.4.1 and the v1.1 replay, which use the parasitics extracted from
   their routes.
 - Zero-delay gate-level simulation counts no glitch power, which slightly flatters
   logic for every row alike. Logic is a small share in every row.

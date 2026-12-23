@@ -107,16 +107,16 @@ changing `.default` values, and an `.assert` refuses limits that do not fit in 1
 
 There is one monitor, so the chip has to decide which context controls it. It uses the
 same rule as the line unit: the first context whose MON commits in a run owns the monitor
-until the next start. Another context's MON faults with ADMIT/OWNER, and its GETM reads
+until the next start, or until that context restarts (3.4.2). Another context's MON faults with ADMIT/OWNER, and its GETM reads
 zeros.
 
 This rule came out of the non-interference proof. With a monitor that any context could
-configure and read, a context's GETM would return state that every other context's MON
-had shaped, so one program could observe another through the monitor. With an owner, a
-program loaded live next to the owner can neither change its rules nor read what they
-caught. The non-interference proof covers a context that does not use the monitor, and
-checks that such a context's GETM always reads zero whatever the owner does
-([04-VERIFICATION](04-VERIFICATION.md)).
+configure and read, a context's GETM would return state that every other context's MON had
+shaped, so one program could observe another through the monitor. With an owner, a program
+loaded live next to the owner can neither change its rules nor read what they caught. The
+non-interference proof covers a context that does not use the monitor, and since version 3.4 one
+that does, when no other context can claim it (D-81); and checks that such a context's GETM
+always reads zero whatever the owner does ([04-VERIFICATION](04-VERIFICATION.md)).
 
 The rules keep running after their owner halts or faults, so a monitor set up by a short
 configuration program keeps watching for the rest of the run. That same program must also
@@ -129,12 +129,12 @@ it never owns the monitor, so those reads always return 0.
 
 ## The hardware
 
-Each rule's pins, edge kinds, MIN and MAX are written rarely and read on every tick, so
-they sit in latch banks behind clock gates, written through one shared word, in the same
-style as the chip's other register banks. The record is a gated register bank too. The
-running state of each rule, its armed flag and 16-bit counter, are ordinary flip-flops.
-In synthesis the whole unit takes about 26,000 µm² of standard cells; a first version
-with the rule settings in ordinary flip-flops took 31,200.
+Each rule's pins, edge kinds, MIN and MAX are written rarely and read on every tick, so they sit
+in latch banks behind clock gates, written through one shared word, in the same style as the
+chip's other register banks. The record is a gated register bank too. The running state of each
+rule, its armed flag and 16-bit counter, are ordinary flip-flops, behind a clock gate since
+version 3.2. In synthesis the whole unit takes about 26,000 µm² of standard cells; a first
+version with the rule settings in ordinary flip-flops took 31,200.
 
 ## How it is checked
 

@@ -110,25 +110,28 @@ packet: {before: [leader], after: [stop, gap]}
    whole multiples of the shortest one cost the multiple. Nothing in the rule names a
    protocol.
 
-   Each learner also has to show that its reading is real. A serial character's edges
-   must fall on bit boundaries, and a bit must span at least 4 samples. A pulse code's
-   two symbols must be separated by a gap in length, not a cut through a continuous
-   range. Some frame must mix both symbols. And a signal whose marks are all one length
-   and whose spaces are all one length carries no data at all.
-5. **Words.** Bits are numbered as sent: the first bit sent is bit 0, a frame of up to
-   32 bits is one word, a longer one words of its largest divisor from 32 down to 8.
-   `--unit` and `--msb` number the same bits another way: `--unit 24 --msb` gives an LED
-   strip's colours as its datasheet writes them, and the table sends MSB first.
-6. **Check bytes.** A byte that, in every frame, is the complement of an earlier byte,
-   or the XOR, the 8-bit sum or the negated sum of all the bytes before it. A rule is
-   believed only if its inputs take at least three values across the frames.
-7. **Check.** `--check` builds the table, runs it on the instruction-set simulator once
-   per recorded frame, and compares every generated mark and space with the recording.
-   A transmitter varies and the firmware sends each symbol's typical length, so a
-   generated duration passes if it lies within the lengths the recording shows for that
-   symbol, give or take two samples. The output is then decoded again by the same model.
-   The "worst duration error" above is the remote's own spread: its shortest mark is 5%
-   below the median.
+Each learner also has to show that its reading is real. A serial character's edges must
+fall on bit boundaries, and a bit must span at least 4 samples. A pulse code's two
+symbols must be separated by a gap in length, not a cut through a continuous range. Some
+frame must mix both symbols. And a signal whose marks are all one length and whose
+spaces are all one length carries no data at all. 5.
+
+**Words.** Bits are numbered as sent: the first bit sent is bit 0, a frame of up to 32
+bits is one word, a longer one words of its largest divisor from 32 down to 8. `--unit`
+and `--msb` number the same bits another way: `--unit 24 --msb` gives an LED strip's
+colours as its datasheet writes them, and the table sends MSB first. 6.
+
+**Check bytes.** A byte that, in every frame, is the complement of an earlier byte, or
+the XOR, the 8-bit sum or the negated sum of all the bytes before it. A rule is believed
+only if its inputs take at least three values across the frames. 7.
+
+**Check.** `--check` builds the table, runs it on the instruction-set simulator once per
+recorded frame, and compares every generated mark and space with the recording. A
+transmitter varies and the firmware sends each symbol's typical length, so a generated
+duration passes if it lies within the lengths the recording shows for that symbol, give
+or take two samples. The output is then decoded again by the same model. The "worst
+duration error" above is the remote's own spread: its shortest mark is 5% below the
+median.
 
 ## Real recordings
 
@@ -204,18 +207,20 @@ remote.yaml: learned_nec_all_rx.asm (63 words, CHECKED)
 
 The receiver reads pulse codes, where every phase boundary is an edge. The packet becomes a
 list of runs, marks and spaces, and the receiver measures each one edge to edge: a WAITP for
-the other level, its timeout longer than any run the packet accepts, then RDTIME. Where two
-fixed symbols in a row meet at one level, say a header that ends with a mark and a sync that
-begins with one, the wire has no edge between them, so they are one run and are measured as
-one (until 3.4.1 the receiver timed the first alone, found it too long and dropped every
-packet, though escert certified it). A run is
-accepted within 25% and 60 µs of its length, the slack an IR receiver module's pulse
-stretching needs. Both can be set per table (`receive: {tolerance, slack_us}`). For each bit
-the first run where its two symbols differ decides it, and the bit's other runs must fit
-either symbol. The windows of a deciding run are checked at assembly (`.assert`) to be
-disjoint at the build's clock, so a run is never read as both. A run outside every window
-drops the packet, and the receiver waits for the line to go quiet before it listens again.
-The NEC remote's repeat codes are dropped that way, since their 2.2 ms space fits no symbol.
+the other level, its timeout longer than any run the packet accepts, then RDTIME.
+
+Where two fixed symbols in a row meet at one level, say a header that ends with a mark and a
+sync that begins with one, the wire has no edge between them, so they are one run and are
+measured as one (until 3.4.1 the receiver timed the first alone, found it too long and
+dropped every packet, though escert certified it). A run is accepted within 25% and 60 µs of
+its length, the slack an IR receiver module's pulse stretching needs. Both can be set per
+table (`receive: {tolerance, slack_us}`). For each bit the first run where its two symbols
+differ decides it, and the bit's other runs must fit either symbol.
+
+The windows of a deciding run are checked at assembly (`.assert`) to be disjoint at the
+build's clock, so a run is never read as both. A run outside every window drops the packet,
+and the receiver waits for the line to go quiet before it listens again. The NEC remote's
+repeat codes are dropped that way, since their 2.2 ms space fits no symbol.
 
 The receiver queues no events, so escert certifies it with nothing to refuse, and it reads
 the pin whoever owns it. The tests (`sw/tests/test_escgen_rx.py`) show it four ways:
@@ -258,16 +263,17 @@ Every duration is scaled down 20 times (the models take a tick as 800 ns) to kee
 simulation short, as the other infrared tests on the RTL scale theirs. It takes about
 90 seconds in Icarus on the RTL, and 6 minutes on the netlist.
 
-The same loop has run on the FPGA build, at full speed and with a recording of a real
-device instead of a model: a Pico played a PT2262 433 MHz socket remote's frames, from a
-sigrok-dumps recording, into a pin; the chip captured them with its own capture unit;
-esclearn learned the protocol from that capture, and the transmitter and receiver escgen
-built from it ran on the same chip: the receiver took every frame played to it as its own
-word, and the transmitter sent a word the recording never has, which read back correctly (on
-version 3.1 on 24 November 2026, on version 3.2 on 27 November 2026, on version 3.3 on 29 November 2026
-and on version 3.4 on 3 December 2026, where rc-switch, a decoder written by other people, read the
-transmitted word too, so the learned model was not its only judge;
-[the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
+The same loop has run on the FPGA build, at full speed and with a recording of a real device
+instead of a model. A Pico played a PT2262 433 MHz socket remote's frames, from a sigrok-dumps
+recording, into a pin, and the chip captured them with its own capture unit. esclearn learned
+the protocol from that capture, and the transmitter and receiver escgen built from it ran on the
+same chip. The receiver took every frame played to it as its own word. The transmitter sent a
+word the recording never has, which read back correctly.
+
+The run has been repeated on each version: 3.1 on 24 November 2026, 3.2 on 27 November, 3.3 on
+29 November, 3.4 on 3 December and 3.4.1 on 22 December. In the last, rc-switch, a decoder
+written by other people, read the transmitted word too, so the learned model was not its only
+judge ( [the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
 
 ## Asking instead of listening
 
@@ -313,7 +319,7 @@ numbers for a phase the part accepted at the shortest value sent are bounds.
   structure but no data (above), nor a data signal that never changes: an LED strip
   with every LED off is, on the wire, a clock.
 - **Tell apart what the waveform does not.** 7N1 with one idle bit between characters
-  is the same waveform as 7N2, and esclearn reports 7N2; the replay is identical. An
+  is the same waveform as 7N2, and esclearn reports 7N2; the replay is identical. An 8N1 recording whose bytes are all 0x80 or above is also a 7N2 waveform: esclearn reports 7N2 and adds a note that says so, since the words, and any new message, differ. An
   idle-high pin with no carrier can be a DALI line (a 1 rises mid-bit) or an IR
   receiver's output (low while the carrier is on, so an RC-5 1 falls). esclearn uses
   the first convention and prints the other reading as well.

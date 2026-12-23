@@ -47,7 +47,7 @@ The rebaseline of 4 October set the shape that the chip still has:
   is three instructions instead of a branch per bit.
 - **EXPECT and telemetry.** Input checks went into the same deadline queue as outputs,
   and the chip measures its own scheduling margin, so a static timing certificate can be
-  checked against the hardware. A survey of the other public entries found neither.
+  checked against the hardware.
 - **Open-drain level semantics.** On an open-drain pin the event's value is the bus level
   wanted, so I2C data needs no inversion and an open-drain pin can never be driven high.
 - **A host link sampled with the chip's own clock**, so the design has one clock domain.
@@ -57,13 +57,14 @@ The rebaseline of 4 October set the shape that the chip still has:
 ## Two implementations of one specification
 
 Before any RTL, the machine was written down as a cycle-exact specification,
-[11-SEMANTICS](11-SEMANTICS.md). Two implementations were then written from it
-independently: the Python instruction-set simulator and the RTL, by separate authors who
-could not read each other's code. By 11 October their tick-by-tick traces agreed on every
-firmware program with its bus models and on a thousand random programs. The two
-implementers' written questions about the specification differed on one point, whether a
-context's checker evaluates at the edge where the context faults, and the specification
-was settled in favour of cancelling it.
+[11-SEMANTICS](11-SEMANTICS.md). Two implementations were then written from it independently:
+the Python instruction-set simulator and the RTL, in separate AI-assisted sessions that could
+not read each other's code (both the same kind of assistant, so a shared misreading is possible:
+[29-AI-USE](29-AI-USE.md)). By 11 October their tick-by-tick traces agreed on every firmware
+program with its bus models and on a thousand random programs. The two implementers' written
+questions about the specification differed on one point, whether a context's checker evaluates
+at the edge where the context faults, and the specification was settled in favour of cancelling
+it.
 
 That arrangement became the backbone of the verification: the simulator is the reference
 model for the RTL, the two run in lockstep in co-simulation, and a disagreement is always
@@ -188,13 +189,14 @@ headset jack through four contexts at once. It needed two pieces of firmware and
 a PWM sound player and a stream mode for the I2C writer, so a frame could go out of the
 mailbox while the Pico drew the next ([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)).
 
-The last bench runs closed two gaps between what the simulator had shown and what the pins
-had. The refusal, the idea the chip started from, had only ever been seen in simulation;
-on 24 November two programs that ask for a late edge and an unowned pin were refused on the
-FPGA build, and on 27 and 29 November, 3 December and 18 and 22 December on versions 3.2's, 3.3's, 3.4's and 3.4.1's, where the certificate checker had said they would be. And learning, until then
-checked against recordings in software, ran on the chip's own capture: a Pico played a 433 MHz remote's recorded frames into a
-pin, the chip captured them, and the transmitter and receiver generated from what it learned
-ran on the same chip.
+The last bench runs closed two gaps between what the simulator had shown and what the pins had.
+The refusal, the idea the chip started from, had only ever been seen in simulation. On 24
+November two programs that ask for a late edge and an unowned pin were refused on the FPGA
+build, where the certificate checker had said they would be. The builds of versions 3.2, 3.3,
+3.4 and 3.4.1 refused them too, on 27 and 29 November, 3 December and 18 and 22 December. And
+learning, until then checked against recordings in software, ran on the chip's own capture: a
+Pico played a 433 MHz remote's recorded frames into a pin, the chip captured them, and the
+transmitter and receiver generated from what it learned ran on the same chip.
 
 The last test was of the claim itself. Every program until then was for a protocol someone
 had chosen knowing what the chip could do. On 4 November, with version 1.6, a pool of 24
@@ -215,16 +217,15 @@ held. Its first layouts lost timing margin to a latch on the TX pin claim and to
 it back. A stopped chip went from 3.36 to 1.27 mW, and nothing a program sees changed
 (D-73 to D-77).
 
-The last proof was of the instruction set itself. Every earlier proof said what the chip
-never does, and that ADD adds rested on the two models agreeing. Once version 3.2's layout
-was settled, a checker was written from the specification alone, by an author who had not
-read the core's execute logic, restating all 55 instructions, and the core was proved
-against it at every commit, in four tiers from the data instructions to the ones that drive
-the shared units, with planted bugs in every instruction to show the proof could fail. It
-found no bug in the chip. It found one in the specification: GETM had always set the Z
-flag in both models, but its row listed no flag, a slip the co-simulation could never see
-because the two models agreed (D-78). The same checker now also runs inside the
-co-simulation, as a third reading of every commit.
+The last proof was of the instruction set itself. Every earlier proof said what the chip never
+does, and that ADD adds rested on the two models agreeing. Once version 3.2's layout was
+settled, a checker restating all 55 instructions was written from the specification alone, in a
+session that had not read the core's execute logic. The core was proved against it at every
+commit, in four tiers from the data instructions to the ones that drive the shared units, with
+planted bugs in every instruction to show the proof could fail. It found no bug in the chip. It
+found one in the specification: GETM had always set the Z flag in both models, but its row
+listed no flag, a slip the co-simulation could never see because the two models agreed (D-78).
+The same checker now also runs inside the co-simulation, as a third reading of every commit.
 
 The line unit was proved next, against reference models of what it sends and when it
 samples, the parts its tests had covered only by simulation. Those proofs found two corners
@@ -237,14 +238,13 @@ bench repeated on it (D-79).
 
 ## Version 3.4: looking for what was left
 
-With version 3.3 released, the question changed from whether the chip worked to where a
-bug could still be hiding. Every part of the design that no proof yet held to the
-specification was listed, and each got a search of its own in the same form: a second
-statement of that part, written from the specification alone before the RTL was read,
-proved against the design in every cycle, with planted bugs to show the proof could fail.
-What a receive does after decoding a bit, the line unit's CONFIG and CRC jobs, the capture
-unit, the bus monitor and what the core hands it, the tape port, the execution digest and
-the host interface were each covered this way.
+With version 3.3 released, the question changed from whether the chip worked to where a bug
+could still be hiding. Every part of the design that no proof yet held to the specification was
+listed, and each got a search of its own in the same form. A second statement of that part was
+written from the specification alone, before the RTL was read, and proved against the design in
+every cycle, with planted bugs to show the proof could fail. What a receive does after decoding
+a bit, the line unit's CONFIG and CRC jobs, the capture unit, the bus monitor and what the core
+hands it, the tape port, the execution digest and the host interface were each covered this way.
 
 Two searches found bugs in the chip. The receive proofs found that a receive ending within
 three ticks of a word's last bit, before the owner's commit cycle wrote that word, lost it;
@@ -280,24 +280,27 @@ four ticks a bit at 48 MHz, and the transmitter could already make it: two cells
 ticks with the same level make one NRZI bit. The receiver could not. Its bit timer needs at
 least eight ticks a bit, a bound that protects every other protocol's tape timing, so
 version 3.4.1 gives the receiver a four-tick timer for exactly one configuration instead of
-lowering the bound for all. The first try read one pin and failed in simulation at the
-jitter limit, where the two pins' thresholds cross at different moments and the line shows
-SE0 or SE1 for a tick; the receiver now reads both pins a tick late and passes over such a
-crossover (D-84). Two directed co-simulations of the whole chip answer an IN token and
-complete a SETUP/ACK exchange within USB's turnaround limit. On the FPGA bench, firmware
-written for the run took the release build through a real Windows enumeration as a
-full-speed keyboard, and its key presses arrived; two days later it typed whole lines.
-Measurements at the connector are still to do. A review of the
-version found two corner cases of the line unit that no program reaches, a context stop on
-the edge where its configuration completed invalid, and a transmit abort past bit 511, and
-both were fixed in it (D-83, D-85).
+lowering the bound for all.
 
-On 22 December every bench ran again on the release bitstream, one after another in one
-session: the programs, the refusal, learning, the puzzle chip, the held-out round, Pong, DOOM,
-SWD, USB at both speeds and Ethernet, and for the first time on real pins the timed contracts,
-admission by certificate and a live reload. Each passed. What failed first was the bench
-itself: an analyser that pulled its nets down, a resistor on the wrong side, a reversed pair,
-lines left floating, and harness bugs, each found and fixed without touching the chip.
+The first try read one pin and failed in simulation at the jitter limit, where the two pins'
+thresholds cross at different moments and the line shows SE0 or SE1 for a tick; the receiver
+now reads both pins a tick late and passes over such a crossover (D-84). Two directed
+co-simulations of the whole chip answer an IN token and complete a SETUP/ACK exchange within
+USB's turnaround limit. On the FPGA bench, firmware written for the run took the release
+build through a real Windows enumeration as a full-speed keyboard, and its key presses
+arrived; two days later it typed whole lines. Measurements at the connector are still to do.
+
+A review of the version found two corner cases of the line unit that no program reaches, a
+context stop on the edge where its configuration completed invalid, and a transmit abort
+past bit 511, and both were fixed in it (D-83, D-85).
+
+On 22 December every bench but the logic-analyser bridge ran again on the release bitstream, one
+after another in one session: the programs, the refusal, learning, the puzzle chip, the held-out
+round, Pong, DOOM, SWD, USB at both speeds and Ethernet, and for the first time on real pins the
+timed contracts, admission by certificate and a live reload. Each passed. What failed first was
+the bench itself: an analyser that pulled its nets down, a resistor on the wrong side, a
+reversed pair, lines left floating, and harness bugs, each found and fixed without touching the
+chip.
 
 ## What stayed the same
 

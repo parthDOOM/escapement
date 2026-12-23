@@ -85,36 +85,37 @@ and a low phase down to 37 ticks (`CLK_PERIOD`, `CLK_HIGH`, `CLK_LOW` in the pro
 low phase is also the setup time of `enable` and `I`, and the time a low `rst_n` takes to
 clear `O` and `success`.
 
-Where the checker's poll falls when an edge comes is not set by where the clock starts
-alone: the checker restarts its poll loop a fixed time after each edge it sees, so the
-phases before an edge set it too. The mirror's loop runs free, so the start moves it, and
-the start also sets the phase the checker's polls keep for the whole frame, through the
-`WAITP` that waits for the end of a reset: a wait retries on a 4-tick grid, not every 2
-ticks. Each limit is therefore held fixed while the period takes 10 consecutive values, so
-that the other phase covers the checker's 10-tick poll loop, each at 20 starts, which covers
-the mirror's 10-tick loop and the 4-tick grid together, on the solution, a full board sent
-after an idle edge and again on the first edge after the reset, a reset during the reply and
-a reset one edge long. One tick past each limit some alignment misses the model, so the
-numbers are the bound and not a margin below it. The tests cover periods 142 to 151; when the
-numbers were found, both limits were also checked, once, at every period from 152 to 201
-ticks and from 284 to 293, and with high phases of 30 to 90 ticks at 142 to 151.
+Where the checker's poll falls when an edge comes is not set by where the clock starts alone:
+the checker restarts its poll loop a fixed time after each edge it sees, so the phases before
+an edge set it too. The mirror's loop runs free, so the start moves it, and the start also
+sets the phase the checker's polls keep for the whole frame, through the `WAITP` that waits
+for the end of a reset: a wait retries on a 4-tick grid, not every 2 ticks.
+
+Each limit is therefore held fixed while the period takes 10 consecutive values, so that the
+other phase covers the checker's 10-tick poll loop, each at 20 starts, which covers the
+mirror's 10-tick loop and the 4-tick grid together, on the solution, a full board sent after
+an idle edge and again on the first edge after the reset, a reset during the reply and a
+reset one edge long. One tick past each limit some alignment misses the model, so the numbers
+are the bound and not a margin below it. The tests cover periods 142 to 151; when the numbers
+were found, both limits were also checked, once, at every period from 152 to 201 ticks and
+from 284 to 293, and with high phases of 30 to 90 ticks at 142 to 151.
 
 The 20 starts came from a second miss while these numbers were found: with 10 starts the
 low phase seemed to hold at 36 ticks, until one run in a thousand at a period of 144 cleared
 `O` a tick late; with 20 starts, which reach the `WAITP` grid, 36 fails and 37 holds.
 
-**How the rating was found wrong.** Until 6 December the program was unpaired and rated a
-period of 248 ticks (9.92 µs), a high phase of 20 and a low phase of 65, and its tests swept
-only the start of the clock. That moved the mirror but never the checker, so each test
-reached one of the checker's five poll positions. Building the site's playground case, a
-full board sent on the first edge after the reset showed its reply one edge late at 248
-ticks; looking for the new limit, a reset during the reply failed to clear `O` in time at
-256 ticks with the shortest low phase, while the same low phase passed with a period of 768
-ticks. The trace showed why: the reset reached `O` through three loops in turn (the checker's 20-tick
-poll, four instructions clearing `success` before the tape word, and the mirror's 16-tick
-copy), and with the checker's poll just missing the edge `O` cleared up to 77 ticks after
-`rst_n` fell, and up to 105 with the shortest high phase, when the checker was still finishing
-the edge before. The rating had held only where the tests happened to land.
+**How the rating was found wrong.** Until 6 December the program was unpaired and rated a period
+of 248 ticks (9.92 µs), a high phase of 20 and a low phase of 65, and its tests swept only the
+start of the clock. That moved the mirror but never the checker, so each test reached one of the
+checker's five poll positions. Building the site's playground case, a full board sent on the
+first edge after the reset showed its reply one edge late at 248 ticks. In the search for the
+new limit, a reset during the reply failed to clear `O` in time at 256 ticks with the shortest
+low phase, while the same low phase passed with a period of 768 ticks. The trace showed why. The
+reset reached `O` through three loops in turn (the checker's 20-tick poll, four instructions
+clearing `success` before the tape word, and the mirror's 16-tick copy). With the checker's poll
+just missing the edge, `O` cleared up to 77 ticks after `rst_n` fell. With the shortest high
+phase, when the checker was still finishing the edge before, it took up to 105. The rating had
+held only where the tests happened to land.
 
 The fix is in the program, not the number: both contexts paired, the tape word cleared
 first, and the tests made to move the checker as well as the mirror. A reset now clears `O`
@@ -127,7 +128,8 @@ constants and the mirror's step shortened for the 2-tick slots (`LAT` 13 to 7, `
 Both contexts are certified: `escert` answers CHECKED for each, with a lead of at least one
 tick (context 0: 55 event sites, 15,806 states; context 1: one), and one tick less on either
 context's deadline constant (`LAT`, `MLEAD`) is not certified, so both leads are exact. The
-program is 148 words and uses 201 tape words.
+program is 148 words; it loads 201 tape words and uses 226, its counters, flags and output byte
+among them.
 
 ## The judges
 

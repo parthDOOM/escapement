@@ -5,8 +5,9 @@ protocols chosen before any of them is written, and sealed so the choice cannot 
 afterwards.
 
 - [`pool.txt`](pool.txt) lists 24 protocols with public specifications or published
-  interface references, none in
-  [`firmware/`](../firmware) when the pool was fixed (2026-11-04, v1.6).
+  interface references. No program for any of them was in
+  [`firmware/`](../firmware) when the pool was fixed (2026-11-04, v1.6). For three, the firmware had
+  the other end of the protocol: the PS/2 device, the DMX512 transmitter and the MIDI transmitter.
 - Eight were drawn from the pool at random (Python's `random.Random(seed).sample(range(1, 25), 8)`
   with a fresh 128-bit seed), not picked.
 - [`sealed.txt`](sealed.txt) holds a 256-bit random salt and the eight drawn lines. Its

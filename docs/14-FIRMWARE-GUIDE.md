@@ -24,19 +24,19 @@ a packet with an out-of-range commit deadline. Retiring events apply on their
 deadline ticks. Stop, fault and line-unit control also affect the pin registers.
 Firmware can schedule up to four events ahead.
 
-The chip is rated up to 50 MHz (D-5). Programs that take their timing from `CLK_KHZ`
-rebuild for another clock by defining it before the include, for example
-`.equ nec_tx.CLK_KHZ, 50000` then `.include "nec_tx.asm"`. The
-[clock-band sweep](04-VERIFICATION.md#clock-band-refresh-after-the-specification-audit)
-covers all 82 programs that use the parameter. At default rates, 74 certify at
-all four of 33, 33.333, 40 and 50 MHz. Three use a fixed clock, four use discrete
-clocks, and VGA Pong uses 25.000–25.175 MHz. The other nine library programs
-count in ticks or follow another device's clock. These include the S/PDIF
-transmitter, whose clock must be 128 × fs × its cell length, and the puzzle chip,
-whose limits are in core ticks. The [below-4 MHz clock guards](04-VERIFICATION.md#below-4-mhz-clock-guards)
-give the limits for fourteen low-clock programs. Require a CHECKED certificate
-for the exact image and configuration after any rebuild. A delay that fits at one clock can outgrow a
-16-bit compare, ADDT's 24 bits or the 2^16-tick gap escert can bound at a faster one.
+The chip is rated up to 50 MHz (D-5). Programs that take their timing from `CLK_KHZ` rebuild for
+another clock by defining it before the include, for example `.equ nec_tx.CLK_KHZ, 50000` then
+`.include "nec_tx.asm"`. The [clock-band
+sweep](04-VERIFICATION.md#clock-band-refresh-after-the-specification-audit) covers the 82
+programs of version 3.4.1's release that use the parameter; round 2's sixteen were not swept. At
+default rates, 74 certify at all four of 33, 33.333, 40 and 50 MHz. Three use a fixed clock,
+four use discrete clocks, and VGA Pong uses 25.000–25.175 MHz. The other nine library programs
+count in ticks or follow another device's clock. These include the S/PDIF transmitter, whose
+clock must be 128 × fs × its cell length, and the puzzle chip, whose limits are in core ticks.
+The [below-4 MHz clock guards](04-VERIFICATION.md#below-4-mhz-clock-guards) give the limits for
+fourteen low-clock programs. Require a CHECKED certificate for the exact image and configuration
+after any rebuild. A delay that fits at one clock can outgrow a 16-bit compare, ADDT's 24 bits
+or the 2^16-tick gap escert can bound at a faster one.
 
 ## Idioms
 
@@ -56,6 +56,19 @@ EMIT   ...            ; 3 instructions after RDTIME: LAT >= 13; 14 gives lead 2
 
 A short `LAT` is refused (ADMIT/PAST), never emitted late. escert reports the resulting
 lead exactly.
+
+A wait can also be long. Ticks compare over half the 32-bit range, 43 s at 50 MHz, so an old tick
+that a program keeps in a register, writes back with `SETT` after a wait and then waits for, or
+queues an event at, can compare as ahead. From chip version 3.4.2 the timer itself is safe: once it
+has passed it stays passed until it is written ([11-SEMANTICS](11-SEMANTICS.md) §7.3). So is the end
+tick a `GETL` loads, and a deadline counted from either with `ADDT`: it is late, and refused or, for a
+`SEND`, dropped. A tick saved in a register is not. Compare it by the time elapsed (`RDTIME`, `SUB`) or re-anchor.
+
+A chip before 3.4.2 does not remember, so there a `WAITT` that follows a `POP` can wait on the
+previous request's deadline for up to 43 s after a long silence. A program for such a chip does
+the `WAITT` before the `POP`, as `midi_tx` and `rcmm_tx` do. At least six library programs rely
+on 3.4.2 for this: `hd44780`, `joybus_console`, `smbus_host`, `swd_idcode`, `tm1637` and
+`usbpd_tx`. `sw/tests/test_firmware_faults.py` tests both ways.
 
 **3. Drain before re-anchoring (the anti-pattern this prevents).** A transaction that
 ends with events still queued, followed by a new transaction that re-anchors on
@@ -143,17 +156,16 @@ next: ADDT  FAR
       SEND  r0                ; exactly TURN after the host's packet
 ```
 
-**11. Keep the host out of the timed context.** A `POP` waits for the host, so a timed
-loop may only pop where `RXREADY` has just seen a word: only the context itself pops its
-mailbox, so the word is still there, and escert certifies that `POP` as not
-waiting (`servo` takes one update a frame this way, and `pwm_audio` one word of four
-samples a sample, into a ring on the tape). Even so, a frame built while values
-arrive can mix two of them. Give the host its own context: it
-takes words from the mailbox and stores them in the tape; the timed context reads the tape
-once per frame and waits on nothing but its own events. One `STT` is atomic, so a frame
-that fits in a word cannot mix values (`sent_tx`). For more, build the next frame in a
-second buffer, switch a pointer word, then wait one frame period before rebuilding the old
-buffer, so that no frame still reads it (`dshot_tx`, four motors from one context).
+**11. Keep the host out of the timed context.** A `POP` waits for the host, so a timed loop may
+only pop where `RXREADY` has just seen a word. Only the context itself pops its mailbox, so the
+word is still there, and escert certifies that `POP` as not waiting (`servo` takes one update a
+frame this way, and `pwm_audio` one word of four samples a sample, into a ring on the tape).
+Even so, a frame built while values arrive can mix two of them. Give the host its own context:
+it takes words from the mailbox and stores them in the tape; the timed context reads the tape
+once per frame and waits on nothing but its own events. One `STT` is atomic, so a frame that
+fits in a word cannot mix values (`sent_tx`). For more, build the next frame in a second buffer,
+switch a pointer word, then wait one frame period before rebuilding the old buffer, so that no
+frame still reads it (`dshot_tx`, four motors from one context).
 
 **12. Time a data-dependent length by its bits.** `ADDTR` with a computed value has no
 certificate. Test each bit of the value and `ADDT` its weight instead (`TSTI r1, 1`,
@@ -205,26 +217,25 @@ When the exact tick matters more than reaction time, use the capture unit. It st
 every change of a watched pin with its tick, all delayed alike by the synchroniser. That
 is how `freq_meter` measures to one tick.
 
-**17. Check the other side's timing with the monitor.** When the chip only watches a bus,
-EXPECT cannot help, because it measures from the program's own deadlines. Write the
-datasheet's figures as monitor rules instead: a setup time is a rule from a data edge to
-the clock's sampling edge with a MIN, a hold time the reverse, a pulse width a rule from a
-rise to a fall of one pin, a period a rule from one rise to the next, a timeout a rule with
-only a MAX. Write the rules once with MON and poll the record with GETM; clear it with a
-MON whose keep bit is set, so the clear rewrites no rule mid-pulse. GETM sets Z from the
-value it reads, as GETP, GETI, GETX and GETC do, so `GETM r0, 0` and a `JZ` skip the report while no rule has
-counted a violation; test the record's `valid` bit (bit 31) rather than the whole word,
-since a cleared record keeps its other fields. Limits are whole ticks,
-so round a minimum down: a bus inside its limits then never reports
-(`i2c_timing`, [22-BUS-MONITOR](22-BUS-MONITOR.md)).
+**17. Check the other side's timing with the monitor.** When the chip only watches a bus, EXPECT
+cannot help, because it measures from the program's own deadlines. Write the datasheet's figures
+as monitor rules instead. A setup time is a rule from a data edge to the clock's sampling edge
+with a MIN, and a hold time is the reverse. A pulse width is a rule from a rise to a fall of one
+pin, and a period a rule from one rise to the next. A timeout is a rule with only a MAX. Write
+the rules once with MON and poll the record with GETM; clear it with a MON whose keep bit is
+set, so the clear rewrites no rule mid-pulse. GETM sets Z from the value it reads, as GETP,
+GETI, GETX and GETC do, so `GETM r0, 0` and a `JZ` skip the report while no rule has counted a
+violation; test the record's `valid` bit (bit 31) rather than the whole word, since a cleared
+record keeps its other fields. Limits are whole ticks, so round a minimum down: a bus inside its
+limits then never reports (`i2c_timing`, [22-BUS-MONITOR](22-BUS-MONITOR.md)).
 
-**18. Choose the receive strobe by how the line is clocked.** With the line unit, a line
-with frequent edges in a known rhythm (UART-like, USB, CAN) uses the bit timer; a line
-whose every bit has a mid-bit edge (Manchester, 10BASE-T) uses the cell decoder, with S at
-about three quarters of a bit and both-edge sampling where the half-bit is not a whole
-number of ticks; a bus with its own clock (SPI, a clocked sensor) uses the external clock,
-and starts at once when armed, so arm it at the frame's start, on chip select
-(`eth_rx`, `spi_sniff`, [19-LINE-UNIT](19-LINE-UNIT.md#receiving-three-strobes)).
+**18. Choose the receive strobe by how the line is clocked.** With the line unit, a line with
+frequent edges in a known rhythm (UART-like, USB, CAN) uses the bit timer. A line whose every
+bit has a mid-bit edge (Manchester, 10BASE-T) uses the cell decoder, with S at about three
+quarters of a bit and both-edge sampling where the half-bit is not a whole number of ticks. A
+bus with its own clock (SPI, a clocked sensor) uses the external clock. That one starts at once
+when armed, so arm it at the frame's start, on chip select (`eth_rx`, `spi_sniff`,
+[19-LINE-UNIT](19-LINE-UNIT.md#receiving-three-strobes)).
 
 **19. Give each program its own page.** Four programs assembled separately can each start
 at address 0 and use 256 words; `escasm.paged()` places them on pages 0 to 3 and refuses

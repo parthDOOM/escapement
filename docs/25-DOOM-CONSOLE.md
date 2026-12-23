@@ -225,13 +225,13 @@ sound words, every one of its 32 status lines with no I2C error, lost frame or d
 
 [`sw/tools/console_load.py`](../sw/tools/console_load.py) runs the whole console on the
 instruction-set simulator: all four contexts loaded as on the bench, and a host that behaves
-like the Pico, rendering frames on its own clock, mixing sound a game tic (1/35 s) at a time
-and pushing only into mailboxes with room, at the link's real speed. Everything is checked from
-outside the chip: every frame that went out is on the simulated panel byte for byte, the sound
-pin decodes to exactly the samples sent and on schedule to the tick, the ring never runs dry
-once playing, the bus monitor reports nothing, no context faults, every context's measured
-lead is at or above its certificate, and the capture unit's edges fall on the receiver's
-ticks. At 30 frames a second the load takes 17% of the host link.
+like the Pico, rendering frames on its own clock, mixing sound a game tic (1/35 s) at a time and
+pushing only into mailboxes with room, at the link's real speed. Everything is checked from
+outside the chip. Every frame that went out is on the simulated panel byte for byte. The sound
+pin decodes to exactly the samples sent, on schedule to the tick, and the ring never runs dry
+once playing. The bus monitor reports nothing, no context faults, and every context's measured
+lead is at or above its certificate. The capture unit's edges fall on the receiver's ticks. At
+30 frames a second the load takes 17% of the host link.
 [`sw/tests/test_console_load.py`](../sw/tests/test_console_load.py) runs it for 40 ms.
 
 The two new firmware features are checked as every program is:

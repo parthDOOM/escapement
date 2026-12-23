@@ -86,25 +86,28 @@ branch of that prediction alone
 ([the run](../fpga/tangprimer25k/results/2026-11-28-westminster/README.md)). The `replay`
 template is not bundled. `make_bundle.py` prints the kind and the predicted digest for each.
 
-A `replay` program is judged after the run. Every commit and every pin change folds into
-the digest, so between two such edges the digest and the architectural state stay
-constant, and the digest the chip holds after STOP names the stretch of the run in which
-it stopped. `replay_check.py` runs the ISS from the start of the same image to the end of
-the window of ticks in which the STOP landed (the board measures it from the START and STOP
-frame times and the clock rate), and at each stretch where the model's digest is the chip's
-and that overlaps the window it compares everything the board recorded. A 32-bit digest can
-meet the chip's by chance earlier in the run: on 3 December `vga_pong`'s model held the
-chip's digest for three ticks at tick 201,997, long before the STOP, and again from tick
-1,055,605, inside the window, where the record matched. A stretch outside the window is
-reported, not judged. The fields compared are every context's state (RUNNING reads as
-HALTED after STOP), PC and r0–r3, the first fault and its tick, and the pins, which may
-show any level the model drove in the time the board took to read them. A match means
-that the chip made every commit, register write and pin change the model made, in order
-and with the same values, for the whole 40 ms, as far as a 32-bit digest can tell: the
-same strength as the `halt` and `steady` checks. The digest holds no tick numbers, so
-timing is checked through what the run folds in (a RDTIME result, a WAIT outcome every
-few ticks while a context waits) and through the STOP window. The ISS replays about 50,000 ticks
-a second, so each program takes some 20 seconds and all 21 about seven minutes.
+A `replay` program is judged after the run. Every commit and every pin change folds into the
+digest, so between two such edges the digest and the architectural state stay constant, and the
+digest the chip holds after STOP names the stretch of the run in which it stopped.
+`replay_check.py` runs the ISS from the start of the same image to the end of the window of
+ticks in which the STOP landed (the board measures it from the START and STOP frame times and
+the clock rate). At each stretch that overlaps the window and where the model's digest is the
+chip's, it compares everything the board recorded.
+
+A 32-bit digest can meet the chip's by chance earlier in the run: on 3 December `vga_pong`'s
+model held the chip's digest for three ticks at tick 201,997, long before the STOP, and again
+from tick 1,055,605, inside the window, where the record matched. A stretch outside the window
+is reported, not judged. The fields compared are every context's state (RUNNING reads as HALTED
+after STOP), PC and r0–r3, the first fault and its tick, and the pins, which may show any level
+the model drove in the time the board took to read them. A match means that the chip made every
+commit, register write and pin change the model made, in order and with the same values, for the
+whole 40 ms, as far as a 32-bit digest can tell: the same strength as the `halt` and `steady`
+checks.
+
+The digest holds no tick numbers, so timing is checked through what the run folds in (a RDTIME
+result, a WAIT outcome every few ticks while a context waits) and through the STOP window. The
+ISS replays about 50,000 ticks a second, so each program takes some 20 seconds and all 23 about
+eight minutes.
 
 The bundle builder certifies the assembled image and writes ordinary bundles only
 when every enabled context is CHECKED. Stages 5 and 6 check the builder's certificate
@@ -328,9 +331,7 @@ and START. Then, by kind:
   first fault, and compare them with the model.
 - `steady`: wait until the run is past `t0`, read the state while the program waits,
   STOP, read the digest and search the model's orbit. A program that polls in a loop
-  (v1.6: `freq_meter`, for instance) has a different state at each point of its pattern,
-  so its bundle carries the state at every fold of the period: the board reads the
-  registers after STOP (when a running context reads as halted) and compares them with
+  (v1.6: `freq_meter`, for instance) has a different state at each point of its pattern, so its bundle carries the state at every fold of the period. The board reads the registers after STOP (when a running context reads as halted) and compares them with
   the state at the fold where the orbit search matched, and the pins with those read
   before STOP.
 - `replay`: wait the bundle's tick count, read the pins, STOP, and read the digest, the
@@ -410,42 +411,49 @@ The same script runs under CPython against two simulated chips:
 | `make sw-test` (`sw/tests/test_bringup.py`) | `sw/tests/demoboard_mock.py`: the host interface modelled cycle by cycle after `escapement_host.v`, the ISS as the core, both SRAMs, and faults | A correct chip passes stages 0–6 with every firmware, without the RP and the chip ever driving the same pin and with every SCK phase at least 4 clocks. 22 injected board and chip faults (selection, DIP switch, clock, reset state, MISO/MOSI stuck, a v1.0 or v1.1 chip, a too-fast host, SRAM address and data lines stuck or shorted, a dead output, a stuck input, a half-rate clock, a bank B output stuck low or high, a bank B input stuck) each fail the stage meant to catch them with the expected diagnosis; so do a stuck register bit, a fault in the digest path only, stale bundles and a certificate the chip's telemetry contradicts (stage 5) |
 | `make bringup-test` (`test/bringup/`, about 40 minutes; in CI's test workflow) | The RTL of the whole chip under cocotb, with the board's uio wiring in `tb_bringup.v` | Stages 0–6 pass on the RTL with four firmware (`BRINGUP_FIRMWARE=all` for every one); a stale bundle fails stage 5 |
 
-On hardware, the same script runs on an FPGA bench: the chip's RTL built for a Sipeed
-Tang Primer 25K, with a Raspberry Pi Pico W as the host on the chip's pins
-([`fpga/tangprimer25k`](../fpga/tangprimer25k/README.md)). The FPGA build replaces the IHP
-SRAM macros with block RAM of the same timing contract, and the clock gates and latch
-banks with plain flip-flops, so it checks the logic, the host protocol, the firmware and
-the script itself, not the hardened netlist, the silicon's pads, memories or timing. On
-version 3.1 (2026-11-21) every stage passes: in stage 5 all 80 library programs and the 5
-bench programs stay within their certificates, 67 of the 85 bundles match the simulator's
-digest, among them `modbus_full`, the first program that spans two pages, and 18 with no
-prediction the board could hold were compared on their first fault only. The run of
-19 November, on version 3, refused one bench program, `eth_trx`, as it should have: it had no
-certificate, and its findings were a real fault. With that fixed, the program is CHECKED and
-passed on 21 November. The run was repeated on 22 November with the reset synchroniser
-(D-63) in the build, with the same 85 of 85. On 26 November version 3.2 passed every
-stage with 94 of 94, the 85 with `pwm_audio` and the eight held-out programs added; its
-clock gates are plain enables in the FPGA build, so the run checks the logic of the parked
-fetch and the gated banks, not their power. On 29 November version 3.3 passed every stage
-with the same 94 of 94, twice. In every run until then stage 5 compared the bundles with no
-prediction the board could hold only by their first fault: on 3.2 and 3.3, 22 of the 94, the
-21 programs and the bench program `eth_trx`.
+On hardware, the same script runs on an FPGA bench: the chip's RTL built for a Sipeed Tang
+Primer 25K, with a Raspberry Pi Pico W as the host on the chip's pins
+([`fpga/tangprimer25k`](../fpga/tangprimer25k/README.md)). The FPGA build replaces the IHP SRAM
+macros with block RAM of the same timing contract, and the clock gates and latch banks with
+plain flip-flops, so it checks the logic, the host protocol, the firmware and the script itself,
+not the hardened netlist, the silicon's pads, memories or timing. On version 3.1 (2026-11-21)
+every stage passes: in stage 5 all 80 library programs and the 5 bench programs stay within
+their certificates, 67 of the 85 bundles match the simulator's digest, among them `modbus_full`,
+the first program that spans two pages, and 18 with no prediction the board could hold were
+compared on their first fault only.
+
+The run of 19 November, on version 3, refused one bench program, `eth_trx`, as it should have:
+it had no certificate, and its findings were a real fault. With that fixed, the program is
+CHECKED and passed on 21 November. The run was repeated on 22 November with the reset
+synchroniser (D-63) in the build, with the same 85 of 85.
+
+On 26 November version 3.2 passed every stage with 94 of 94, the 85 with `pwm_audio` and the
+eight held-out programs added; its clock gates are plain enables in the FPGA build, so the run
+checks the logic of the parked fetch and the gated banks, not their power. On 29 November
+version 3.3 passed every stage with the same 94 of 94, twice. In every run until then stage 5
+compared the bundles with no prediction the board could hold only by their first fault: on 3.2
+and 3.3, 22 of the 94, the 21 programs and the bench program `eth_trx`.
+
 On 3 December version 3.4 passed every stage twice with the 21 bundled as `replay`, and
 `replay_check.py` found every one of them equal to the model, so all 90 programs matched it
-([the run](../fpga/tangprimer25k/README.md#earlier-result-2026-12-03-version-34)). On 4 December, with
-firmware 91 added and three programs changed, it passed every stage again and all 91 matched
-([the run](../fpga/tangprimer25k/README.md#earlier-result-2026-12-04-version-34-firmware-91)), and
-again on 10 December. On 13 December the version 3.4.1 RTL, at commit `2a59ae3`, passed every
-stage, and all 91 matched: 70 by their digest on the board and 21 by replay
-([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md)). The release bitstream, from
+([the run](../fpga/tangprimer25k/README.md#earlier-result-2026-12-03-version-34)). On 4
+December, with firmware 91 added and three programs changed, it passed every stage again and all
+91 matched ([the
+run](../fpga/tangprimer25k/README.md#earlier-result-2026-12-04-version-34-firmware-91)), and
+again on 10 December.
+
+On 13 December the version 3.4.1 RTL, at commit `2a59ae3`, passed every stage, and all 91
+matched: 70 by their digest on the board and 21 by replay ([the
+run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md)). The release bitstream, from
 `ce3139c`, passed every stage with all 91 on 18 December and again on 22 December, the second
-time in a session that ran every bench after it
-([the run](../fpga/results/2026-12-22-bench/RUNLOG.md)). The same bench also runs programs
-against real equipment: 10BASE-T Ethernet with a laptop in both directions, answering its ARP
-requests, pings and UDP echo; Arm SWD reading the debug ports of an RP2040; and a USB keyboard
-that the laptop enumerates and that types a line into it, at low and at full speed, six times
-out of six each. The README there has these
-results and lists what a bench run does not show.
+time in a session that ran every bench but the logic-analyser bridge after it ([the
+run](../fpga/results/2026-12-22-bench/RUNLOG.md)).
+
+The same bench also runs programs against real equipment. The chip exchanges 10BASE-T Ethernet
+frames with a laptop in both directions, answering its ARP requests, pings and UDP echo. It
+reads the debug ports of an RP2040 over Arm SWD. As a USB keyboard it is enumerated by the
+laptop and types a line into it, at low and at full speed, six times out of six each. The README
+there has these results and lists what a bench run does not show.
 
 The simulated board imitates the parts of tt-micropython-firmware the script uses,
 including microcotb's `Logic` type, which has no `&` with an integer.

@@ -12,6 +12,13 @@ model enforces. Independent scripts measure the firmware's bus waveforms, includ
 limits the model omits. The entries below record the tested ranges, gaps in the
 available specifications and limits that require measurements beyond digital pins.
 
+A model judges a run while it goes and once more when it ends: a limit that has already been
+exceeded as the run stops counts, such as a line held low too long or a driver left on, and so
+does a line left at a level other than the one its bus rests at. `sw/tests/test_model_faults.py`
+plays each such model one faulty waveform beside the same waveform without the fault.
+`sw/tests/test_firmware_faults.py` holds the faults found in programs that had passed their
+models, each as the shortest run that shows it.
+
 **I2C** (`escmodels.i2c`, the target that judges a controller; `escmodels.i2c_ctrl`, the
 controller that judges a target; `escmodels.ssd1306`, a target with the same checks).
 The specification is NXP's UM10204, rev. 7.0 of 1 October 2021, Table 11 (the model
@@ -43,30 +50,32 @@ controller model's timings were fixed tick counts, so the rated-clock tests at 3
 50 MHz drove the eeprom with a clock faster than 400 kHz (harsher, so nothing was
 hidden); they are now kept in real time at any tick.
 
-Measured against the whole table, the six controller programs (`i2c_ctrl` in Fast and
-Standard mode, `combo_uart_i2c`, `i2c_burst` in both its uses, `oled_pong`, `oled_game`)
-meet every limit, the closest a 347 kHz clock, tHD;STA 800 ns against 600 and tLOW
-1,440 ns against 1,300; their late bits all come in lows they lengthened, set up 1,040 ns
-or more before SCL rises. `i2c_timing`, the chip's own monitor, rounds its limits down to
-whole ticks, so a bus within its limits never reports and a violation under a tick may
-go unseen, as its source says. **`i2c_eeprom` broke the table twice.** It put each bit
-of a read on SDA 26 ticks after SCL fell (the pin's synchroniser, the 4-tick slot, three
-instructions and the 2-tick lead), 1.04 us at 25 MHz against Fast-mode's 0.9 us; and the
-stretch it already made before every ACK let SCL go 320 ns after the ACK, short of note
-[4]'s 1,250 ns (400 ns even in Fast-mode), so in Standard-mode an ACK 3.7 to 4.2 us after
-the fall, past the 3.45 us tVD;ACK, was not covered by its stretch either. It now holds
-SCL low while it puts each bit of a read out too, and every stretch lets SCL go 1,250 ns
-after the bit: legal in either mode at any clock, at the cost of slower reads. Waiting
-for that release before it watches SCL again (it cannot rise before then) keeps the
-program certified at every clock from 500 kHz to 50 MHz (lead 2 at 25 MHz, as before).
-The model's own lows then made a third gap show. Cut to the table's 1.3 us (33 ticks at
-25 MHz, 38 before), they left the stretches and the ACK release, each up to 28 ticks
-after SCL fell, five ticks to spare, and the [pad audit](04-VERIFICATION.md#pads-and-board) failed at three
-ticks each way: the stretch reached the bus after the controller had let SCL go. The
-program now runs paired (idiom 15 of [14-FIRMWARE-GUIDE](14-FIRMWARE-GUIDE.md)), so each
-answer comes within 18 ticks, and it passes the pad audit up to seven ticks each way.
-The two recorded buses it stands in on, a Cypress FX2's boot and a Tektronix scope's
-EEPROMs, still see every bit as recorded, its stretches hidden inside their own lows.
+Measured against the whole table, the six controller programs (`i2c_ctrl` in Fast and Standard mode,
+`combo_uart_i2c`, `i2c_burst` in both its uses, `oled_pong`, `oled_game`) meet every limit, the
+closest a 347 kHz clock, tHD;STA 800 ns against 600 and tLOW 1,440 ns against 1,300; their late bits
+all come in lows they lengthened, set up 1,040 ns or more before SCL rises. `i2c_timing`, the chip's
+own monitor, rounds its limits down to whole ticks, so a bus within its limits never reports and a
+violation under a tick may go unseen, as its source says.
+
+**`i2c_eeprom` broke the table twice.** It put each bit of a read on SDA 26 ticks after SCL fell
+(the pin's synchroniser, the 4-tick slot, three instructions and the 2-tick lead), 1.04 us at 25 MHz
+against Fast-mode's 0.9 us; and the stretch it already made before every ACK let SCL go 320 ns after
+the ACK, short of note [4]'s 1,250 ns (400 ns even in Fast-mode), so in Standard-mode an ACK 3.7 to
+4.2 us after the fall, past the 3.45 us tVD;ACK, was not covered by its stretch either.
+
+It now holds SCL low while it puts each bit of a read out too, and every stretch lets SCL go 1,250
+ns after the bit: legal in either mode at any clock, at the cost of slower reads. Waiting for that
+release before it watches SCL again (it cannot rise before then) keeps the program certified at
+every clock from 500 kHz to 50 MHz (lead 2 at 25 MHz, as before). The model's own lows then made a
+third gap show. Cut to the table's 1.3 us (33 ticks at 25 MHz, 38 before), they left the stretches
+and the ACK release, each up to 28 ticks after SCL fell, five ticks to spare, and the [pad
+audit](04-VERIFICATION.md#pads-and-board) failed at three ticks each way: the stretch reached the
+bus after the controller had let SCL go.
+
+The program now runs paired (idiom 15 of [14-FIRMWARE-GUIDE](14-FIRMWARE-GUIDE.md)), so each answer
+comes within 18 ticks, and it passes the pad audit up to seven ticks each way. The two recorded
+buses it stands in on, a Cypress FX2's boot and a Tektronix scope's EEPROMs, still see every bit as
+recorded, its stretches hidden inside their own lows.
 
 The controller also has a measured mode (`I2C_KHZ=0`). The laptop derives its
 clock-low, clock-high and data-hold values from the probe's address-byte results
@@ -431,20 +440,22 @@ The receiver model had four faults:
 - It never resynchronised: every sample was placed from the start of frame.
 - It never measured the sender's rate.
 
-It now keeps a bit clock as part B 10 defines it, with the SLIO timing and a jump width of
-4 by default, and resynchronises by Bosch's rules. After a frame it counts three bits of
-intermission: a dominant bit in the first or second is reported, and one in the third
-starts a frame. After that the bus is idle. Eleven recessive bits are needed only before
-the first frame and after a stuff error, counted from the last dominant bit. The sender's
-rate comes from its last recessive-to-dominant edge before the ACK slot, against that
-edge's bit count. It is reported in each frame and is a violation beyond the timing's df
-(1.587% by default). A sender's rounding counts against the same budget as its crystal, so
-this is the most a perfect crystal could leave. Of the model's new unit tests, one sends two
-frames at 0 to 6 bits of intermission at 43.5 ticks a bit: both are read at 2 bits or more,
-and the sender is reported at 0 and 1. One runs a sender 1.5% fast and slow, inside the
-tolerance: both frames are read and the rate is measured within 0.05%. Its control switches
-resynchronisation off, and the frames are lost. One runs senders 2.5% off, which are
-reported. The old model, run on the same two frames, dropped the second at 3 and 6 bits.
+It now keeps a bit clock as part B 10 defines it, with the SLIO timing and a jump width of 4
+by default, and resynchronises by Bosch's rules. After a frame it counts three bits of
+intermission: a dominant bit in the first or second is reported, and one in the third starts
+a frame. After that the bus is idle. Eleven recessive bits are needed only before the first
+frame and after a stuff error, counted from the last dominant bit. The sender's rate comes
+from its last recessive-to-dominant edge before the ACK slot, against that edge's bit count.
+It is reported in each frame and is a violation beyond the timing's df (1.587% by default).
+A sender's rounding counts against the same budget as its crystal, so this is the most a
+perfect crystal could leave.
+
+Of the model's new unit tests, one sends two frames at 0 to 6 bits of intermission at 43.5
+ticks a bit: both are read at 2 bits or more, and the sender is reported at 0 and 1. One
+runs a sender 1.5% fast and slow, inside the tolerance: both frames are read and the rate is
+measured within 0.05%. Its control switches resynchronisation off, and the frames are lost.
+One runs senders 2.5% off, which are reported. The old model, run on the same two frames,
+dropped the second at 3 and 6 bits.
 
 **`can_rx` needed 5 to 11 idle bits between frames.** After a reception it computed the
 frame's length from the DLC, had the line unit's CRC engine run over the frame, and only
@@ -536,12 +547,14 @@ its last falling edge. Each rate allows for the tick's quantisation: 0.5% for th
 and `response_tol` for the response, 0.5% by default (the commander publishes) and 1.5% for
 a responder. `LinCommander` rounded its break and delimiter to the nearest tick, so they
 could be short too; it now rounds them up, and it gained a delimiter length and a space
-before the identifier. Of eight new model tests, one reads a frame with a 10-bit space
-before the identifier and 5-bit spaces in its response, inside both maxima. Six each break
-one limit, and each is reported: a header over 47.6 bits, a response over its maximum, a
-break of 12.9 bits, a delimiter of 0.95, and a commander and a publisher each 0.7% off. One
-holds a responder to its 1.5%, passing a response 1.4% fast and reporting one 1.7% fast. The
-old model ended the first of those frames early and missed both rates.
+before the identifier.
+
+Of eight new model tests, one reads a frame with a 10-bit space before the identifier and
+5-bit spaces in its response, inside both maxima. Six each break one limit, and each is
+reported: a header over 47.6 bits, a response over its maximum, a break of 12.9 bits, a
+delimiter of 0.95, and a commander and a publisher each 0.7% off. One holds a responder to
+its 1.5%, passing a response 1.4% fast and reporting one 1.7% fast. The old model ended the
+first of those frames early and missed both rates.
 
 **`lin_tx`'s bit was one rounded length, and its delimiter could be short.** Every bit was
 the nearest whole tick, so the rate was off by the rounding. escert certified the program
@@ -588,10 +601,11 @@ sample falls at 7.70 to 9.15/16. Every header at the limits above is answered, a
 header after a break that cuts the identifier. escert's floor is unchanged at 1.335 MHz,
 with the same lead of 13. It is 196 words (185 before). Its response's bit is still the
 nearest whole tick, at most 0.72% off at the floor. That counts against a responder's 1.5%,
-which 6.3 says includes the bit rate's granularity, and leaves 0.78% for the crystal. New
-tests run the longest headers at the floor and 25 MHz, a break 0 and 2 bits after the sync
-byte, and the sample window at the floor over eight phases. The old program fails each of
-them.
+which 6.3 says includes the bit rate's granularity, and leaves 0.78% for the crystal.
+
+New tests run the longest headers at the floor and 25 MHz, a break 0 and 2 bits after the
+sync byte, and the sample window at the floor over eight phases. The old program fails each
+of them.
 
 Every LIN test passes, among them the rated-clock checks and the sigrok `lin` decoder
 comparisons. On the RTL both programs match the simulator with the new model, pass the pad
@@ -643,12 +657,13 @@ unless `notify_errors` is off, and takes a low of 3.36 to 3.84 ms as a notificat
 error with no notification after it, with every follower's notification off, is reported. As
 an initiator it waits 7 bit periods after its own frame and 5 otherwise, tells lost
 arbitration from an error by the bit, and retries after an error, a refusal or no
-acknowledgement at 3. Four new model tests: a new initiator 3 bit periods after a frame is
-reported and 5.5 is not; 6 retransmissions are reported and 5 are not; a device that loses
-at its second bit reports "lost", while one that meets a notification in its second block
-reports an error, retries and is acknowledged; and a short period is notified with a 3.6 ms
-low, or, with notification off, reported as notified by nobody. The old model reports none
-of these.
+acknowledgement at 3.
+
+Four new model tests: a new initiator 3 bit periods after a frame is reported and 5.5 is
+not; 6 retransmissions are reported and 5 are not; a device that loses at its second bit
+reports "lost", while one that meets a notification in its second block reports an error,
+retries and is acknowledged; and a short period is notified with a 3.6 ms low, or, with
+notification off, reported as notified by nobody. The old model reports none of these.
 
 **`cec` waited too long before a frame, missed the winner's frame, and notified no line
 error.** Measured against the model's Table 4 from a script that reads the bus on its own:
@@ -1434,30 +1449,28 @@ timeout, sigrok control, pad delays and simulated Stage 5 cover the digital ISP
 session. The target clock and power supply are assumed valid. The firmware's page
 programmer uses word addresses and the ATmega328P's 64-word pages.
 
-**Models outside this specification audit.** For `sbus`, the model uses open
-implementations of Futaba's proprietary interface. For `snes`, the timing comes from
-the CD4021B datasheet and the behaviour from Nintendo's patent and development manual.
-`oregon` uses a reverse-engineered Oregon Scientific v2.1 description, `dshot` uses
-the community DShot handbook, and `xy2` uses SCANLAB and Raylase interface notes.
-Those sources describe implementations and observed behaviour, so the audit leaves
-interface-level conformance open. `stepper` checks the A4988's STEP and DIR limits
-and the motion ramp, and `pwm_audio` checks the project's own sample and carrier
-schedule. Both have timing tied to the chosen device or program. A second timing
-review was a lower priority for `morse`, whose listener already checks ITU-R
-M.1677-1's dot and spacing ratios, and for `ws2801`, `max7219`,
-and `nrf24`, whose models already cover the device-specific clocked interfaces from
-the Worldsemi and Maxim datasheets and Nordic's nRF24L01+ Product Specification.
-The pass left comparisons against the sold standards open for `sent` (NXP and
-Microchip notes for SAE J2716), `spdif` (EBU Tech 3250 for digital framing, with
-IEC 60958-3 deferred), `flexray` (the consortium protocol specification, with
-ISO 17458-2 deferred), `j1850` (Motorola/Freescale and TI VPW notes for SAE J1850),
-`mbus` (the M-Bus Usergroup's Rev. 4.8 guide, with EN 13757 deferred), and
-`wiegand` (vendor timing limits from SIA AC-01). `qi` models the v1.3 Baseline
-Protocol. WPC reserves v2.3 for members, and the public 2.x editions were outside
-this pass. `nec` uses Vishay and
-SB-Projects, and `ir` collects individual formats from vendor and community
-descriptions alongside NMRA DCC. Those formats have separate references, so the
-coverage table reports the evidence by format. [IEC 60958-3](https://webstore.iec.ch/en/publication/62827),
-[ISO 17458-2](https://www.iso.org/standard/59806.html),
-[SIA AC-01](https://www.securityindustry.org/industry-standards/sia-ac-01-1996-10/),
-[WPC Qi specifications](https://www.wirelesspowerconsortium.com/knowledge-base/qi-specification/).
+**Models outside this specification audit.** For `sbus`, the model uses open implementations of
+Futaba's proprietary interface. For `snes`, the timing comes from the CD4021B datasheet and the
+behaviour from Nintendo's patent and development manual. `oregon` uses a reverse-engineered
+Oregon Scientific v2.1 description, `dshot` uses the community DShot handbook, and `xy2` uses
+SCANLAB and Raylase interface notes. Those sources describe implementations and observed
+behaviour, so the audit leaves interface-level conformance open. `stepper` checks the A4988's
+STEP and DIR limits and the motion ramp, and `pwm_audio` checks the project's own sample and
+carrier schedule. Both have timing tied to the chosen device or program. A second timing review
+was a lower priority for `morse`, whose listener already checks ITU-R M.1677-1's dot and spacing
+ratios, and for `ws2801`, `max7219`, and `nrf24`, whose models already cover the device-specific
+clocked interfaces from the Worldsemi and Maxim datasheets and Nordic's nRF24L01+ Product
+Specification. (`nrf24` checked its commands, chip select and CE only; since 23 December it also
+holds SCK to 10 MHz, 40 ns high and low, and MOSI to its edge.) The pass left comparisons
+against the sold standards open for `sent` (NXP and Microchip notes for SAE J2716), `spdif` (EBU
+Tech 3250 for digital framing, with IEC 60958-3 deferred), `flexray` (the consortium protocol
+specification, with ISO 17458-2 deferred), `j1850` (Motorola/Freescale and TI VPW notes for SAE
+J1850), `mbus` (the M-Bus Usergroup's Rev. 4.8 guide, with EN 13757 deferred), and `wiegand`
+(vendor timing limits from SIA AC-01). `qi` models the v1.3 Baseline Protocol. WPC reserves v2.3
+for members, and the public 2.x editions were outside this pass. `nec` uses Vishay and
+SB-Projects, and `ir` collects individual formats from vendor and community descriptions
+alongside NMRA DCC. Those formats have separate references, so the coverage table reports the
+evidence by format. [IEC 60958-3](https://webstore.iec.ch/en/publication/62827), [ISO
+17458-2](https://www.iso.org/standard/59806.html), [SIA
+AC-01](https://www.securityindustry.org/industry-standards/sia-ac-01-1996-10/), [WPC Qi
+specifications](https://www.wirelesspowerconsortium.com/knowledge-base/qi-specification/).

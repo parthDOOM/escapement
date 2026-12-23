@@ -114,24 +114,25 @@ exception and retries after two ticks. Events apply pin changes on an exact tick
 
 ### Pair mode
 
-Four ticks per instruction is enough for most protocols, but a few need more instruction
-throughput in a single program. When a context's **partner**, the context numbered
-k XOR 2, is switched off for a run, the configuration can let context k use its
-partner's slots as well. It then issues every two ticks instead of four. In this **pair
-mode** the context fetches its next instruction while the previous one is still in
-flight, so the fetch address is a prediction. Two slots apart there is still no hazard:
-an instruction reaches its decode stage a cycle after the one before it has committed,
-whereas issuing in every cycle would put the commit logic, the slowest path, in front of
-that stage's own compares. The next fetch is made while the instruction before it is
-being decoded. That instruction's own predecessor has committed by then, so its flags and
-loop counter are final and a branch, a call or a return resolves exactly; the one guess
-is that the instruction completes rather than waits. The fetched address travels with
-the instruction and must equal the context's program counter when it reaches the decode
-stage. A mismatched fetch is discarded. A waiting HALT can use the paired fetch
-to retry at the same PC. A fault stops subsequent commits from that context.
-The paired fetch that would follow an in-flight LDT is skipped, since the load
-lands an edge after its commit. The WAITT prediction leaves out its timer comparison, since that 32-bit compare would sit on the program store's
-address path ([D-46](06-DECISIONS.md)).
+Four ticks per instruction is enough for most protocols, but a few need more instruction throughput
+in a single program. When a context's **partner**, the context numbered k XOR 2, is switched off for
+a run, the configuration can let context k use its partner's slots as well. It then issues every two
+ticks instead of four. In this **pair mode** the context fetches its next instruction while the
+previous one is still in flight, so the fetch address is a prediction. Two slots apart there is
+still no hazard: an instruction reaches its decode stage a cycle after the one before it has
+committed, whereas issuing in every cycle would put the commit logic, the slowest path, in front of
+that stage's own compares.
+
+The next fetch is made while the instruction before it is being decoded. That instruction's own
+predecessor has committed by then, so its flags and loop counter are final and a branch, a call or a
+return resolves exactly; the one guess is that the instruction completes rather than waits. The
+fetched address travels with the instruction and must equal the context's program counter when it
+reaches the decode stage. A mismatched fetch is discarded.
+
+A waiting HALT can use the paired fetch to retry at the same PC. A fault stops subsequent commits
+from that context. The paired fetch that would follow an in-flight LDT is skipped, since the load
+lands an edge after its commit. The WAITT prediction leaves out its timer comparison, since that
+32-bit compare would sit on the program store's address path ([D-46](06-DECISIONS.md)).
 
 ### Program pages
 
@@ -144,15 +145,16 @@ page, for example two contexts running cooperating halves of one program. Every
 instruction encoding and branch target is the same with or without pages; only the
 store's address is wider.
 
-A program longer than one page can **span** two. A context whose partner (the context it
-would pair with) is switched off may take the partner's page as well as its slots. Its
-program counter and link register then have 9 bits: bit 8 selects the partner's page, so
-the program has 512 words and runs straight on from word 255 to word 256, and branch
-targets reach the whole range. Span is enabled per context and is independent of pair
-mode, so a context can take its partner's page, its slots or both. A context that does not
-span behaves exactly as before, its execution digest included (D-64). `modbus_full`, a
-420-word Modbus RTU device, was the first of the library's three spanning programs (the
-held-out round's `mil1553_rt` and `mbus_slave` are the others).
+A program longer than one page can **span** two. A context whose partner (the context it would
+pair with) is switched off may take the partner's page as well as its slots. Its program counter
+and link register then have 9 bits: bit 8 selects the partner's page, so the program has 512
+words and runs straight on from word 255 to word 256, and branch targets reach the whole range.
+Span is enabled per context and is independent of pair mode, so a context can take its partner's
+page, its slots or both. A context that does not span behaves exactly as before, its execution
+digest included (D-64). `modbus_full`, a 420-word Modbus RTU device, was the first of the
+library's seven spanning programs (the others are `mil1553_rt`, `mbus_slave` and `spdif_tx` of
+the first held-out round, and `sdi12_sensor`, `iolink_device` and `profibus_master` of the
+second).
 
 The store is a single-port IHP SRAM macro. The core reads it for fetches that need to
 access memory. A waiting context can retry from its held instruction word, keeping
@@ -175,22 +177,24 @@ A typical transmitter therefore looks like this: compute the next bit, advance `
 one bit time, and EMIT the bit. The program runs ahead of the pins, filling the queue,
 and the queue releases each bit on its exact tick.
 
-All four kinds share the context's one queue, in one order: admission (below) orders the
-entries by deadline whatever their kind, so at most one entry of a context retires on any
-tick. An EXPECT holds its entry only until its deadline. It then retires like any other
-entry and starts the context's **checker**, a separate unit that watches the masked inputs
-for the rest of the window while the entries behind it retire on their own ticks, so a
-program can drive a clock edge, or release a line, inside the window that checks the
-answer. Since a context has one checker, the OVERLAP rule applies between EXPECTs only: a
-window must have closed before the next EXPECT's deadline, while DRIVEs and SAMPLEs may
-fall anywhere in it. A failed expectation updates the checker without faulting the
-context. GETX reads the counts and flags. The host reads the first failure's tick,
-mask, expected level and observed inputs through READ_DBG selects 11 and 12. HALT
-waits for an empty FIFO and an inactive checker, and for any engaged line unit it owns.
-None of the 91 firmware programs uses EXPECT. The unit tests, the simulator's tests and the random
-programs of the co-simulation exercise it. EXPECT checks the answers to the chip's own
-edges; the timing of edges between other devices is the
-[bus timing monitor's](22-BUS-MONITOR.md) job.
+All four kinds share the context's one queue, in one order: admission (below) orders the entries
+by deadline whatever their kind, so at most one entry of a context retires on any tick. An
+EXPECT holds its entry only until its deadline. It then retires like any other entry and starts
+the context's **checker**, a separate unit that watches the masked inputs for the rest of the
+window while the entries behind it retire on their own ticks, so a program can drive a clock
+edge, or release a line, inside the window that checks the answer.
+
+Since a context has one checker, the OVERLAP rule applies between EXPECTs only: a window must
+have closed before the next EXPECT's deadline, while DRIVEs and SAMPLEs may fall anywhere in it.
+A failed expectation updates the checker without faulting the context. GETX reads the counts and
+flags. The host reads the first failure's tick, mask, expected level and observed inputs through
+READ_DBG selects 11 and 12.
+
+HALT waits for an empty FIFO and an inactive checker, and for any engaged line unit it owns.
+None of the 107 firmware programs uses EXPECT. The unit tests, the simulator's tests and the
+random programs of the co-simulation exercise it. EXPECT checks the answers to the chip's own
+edges; the timing of edges between other devices is the [bus timing
+monitor's](22-BUS-MONITOR.md) job.
 
 **Admission** checks an event before it enters the queue. The instruction waits if the
 queue is still full after retirement on its commit edge. A DRIVE or EXPECT must name
@@ -210,11 +214,16 @@ LATE_HEAD fault, but the formal proof shows the check can never fire.
 Both decisions involve comparing 32-bit ticks, and at 50 MHz there is no time to make
 such a comparison and then drive a pin within the same cycle. The chip therefore makes
 each comparison one cycle early and keeps the answer in a register. In the stage before
-the commit it works out what the commit of the context that commits next will need:
-whether its timer lies ahead of the next tick, of its queue's tail and of the end of its
-last EXPECT window; whether the timer has been reached, for WAITT; the event's lead,
-saturated to 16 bits, for the telemetry; the instruction, decoded into one bit per
-instruction, with its legality; and both operands, read from the register bank. Each
+the commit it works out what the context that commits next will need:
+
+- whether its timer lies ahead of the next tick, of its queue's tail and of the end of its last EXPECT
+  window;
+- whether the timer has been reached, for WAITT;
+- the event's lead, saturated to 16 bits, for the telemetry;
+- the instruction, decoded into one bit per instruction, with its legality;
+- both operands, read from the register bank.
+
+ Each
 queue likewise decides in the cycle before whether its next head retires or is late, and
 registers that head's kind and payload, and the line unit registers its transmit pin
 writes and its configuration faults a cycle ahead. Which context occupies each stage is
@@ -441,27 +450,34 @@ pins, starts and stops runs, reads any status register, and exchanges data with 
 programs through **mailboxes**, which hold two 32-bit words in each direction for each
 context. [12-HOST-PROTOCOL](12-HOST-PROTOCOL.md) lists the commands.
 
-The host can also replace one program while the others keep running. It stops one
-context, writes the new program into the store in cycles where no running context
-fetches, and starts the context again. The restart is aligned to the barrel's rotation
-and begins exactly as the start of a run would, so the new program's timing certificate
-holds unchanged. A **non-interference proof** backs this up. It compares two copies of
-the chip that receive the same inputs on everything a context j can see, but differ
-freely in every command aimed at the other contexts and in the program words only those
-contexts fetch, and it shows that j's commits, state and pins are identical in both. So a
-program can be swapped next to a running one without moving a single edge of it. The
-claim has a stated scope: j may use the line unit and the monitor only when no other
-context can claim them (each belongs to its first user in a run, and no other context can
-touch a unit it does not own), j does not use the capture unit (its drain shares the tape
-port with every context's loads and stores), and the global digest and first-fault record
-are not compared. The proof also assumes that no program word is written into a page j
-fetches from, and it gives both copies the same pins and tape, so j must read no pin and no
-tape word the reloaded context can change. The host software refuses a reload outside this
-scope: one that changes the configuration, writes a page another running context fetches
-from (its own page, or a spanning context's two), or runs beside a context that can reach a
-capture instruction, that uses the line unit or the monitor while another context can claim
-it, that reads the tape (a load or the line unit) while the reloaded context can write it, or
-that reads pins while the reloaded context owns a bank A pin. A program to be reloaded during a run is
+The host can also replace one program while the others keep running. It stops one context,
+writes the new program into the store in cycles where no running context fetches, and starts the
+context again. The restart is aligned to the barrel's rotation and begins exactly as the start
+of a run would, so the new program's timing certificate holds unchanged. A **non-interference
+proof** backs this up. It compares two copies of the chip that receive the same inputs on
+everything a context j can see, but differ freely in every command aimed at the other contexts
+and in the program words only those contexts fetch, and it shows that j's commits, state and
+pins are identical in both. So a program can be swapped next to a running one without moving a
+single edge of it.
+
+The claim has a stated scope. j may use the line unit and the monitor only when no other context
+can claim them; each belongs to its first user in a run, and no other context can touch a unit
+it does not own. j does not use the capture unit, because its drain shares the tape port with
+every context's loads and stores. The global digest and first-fault record are not compared. The
+proof also assumes that no program word is written into a page j fetches from, and it gives both
+copies the same pins and tape, so j must read no pin and no tape word the reloaded context can
+change.
+
+The host software refuses a reload outside this scope. It refuses one that changes the configuration, or
+that writes a page another running context fetches from (its own page, or a spanning context's two). It
+also refuses one that runs beside a context that
+
+- can reach a capture instruction;
+- uses the line unit or the monitor while another context can claim it;
+- reads the tape (a load or the line unit) while the reloaded context can write it;
+- reads pins while the reloaded context owns a bank A pin.
+
+ A program to be reloaded during a run is
 therefore given a page of its own.
 
 ## Paying only for work
@@ -497,28 +513,28 @@ memories whenever the chip is selected again.
 
 ## How the architecture grew
 
-The first version already had the central idea: four contexts, events with absolute
-deadlines, and admission instead of lateness. Each later version added capabilities
-while keeping that idea intact. Version 1.1 added the tape, capture and the digest, so
-the chip could record and replay, and check itself in one read. Version 1.2 turned the
-spare dedicated pins into bank B, increasing the number of logical lines from eight to
-thirteen. Version 1.3
-let the host stream a capture during a run. Version 1.4 added the line unit for packet
-protocols. Versions 1.5 and 1.6 moved timing decisions a cycle earlier to reach 50 MHz.
-Version 1.7 added pair mode and live reload, with the non-interference proof. Version 2
-moved to a larger 8×4-tile die and added program pages and proof tripwires. Version 3
-added the line unit's three receive strobes, the half-tick sampler and the bus timing
-monitor. Version 3.1 let a program span two pages, released reset through a two-flip-flop
-synchroniser, and met every electrical rule of the layout. Version 3.2 changed nothing a
-program sees: it clocked only the registers being written and parked waiting contexts, and
-a stopped chip's power fell by 62%. Versions 3.3 and 3.4 fixed bugs that proofs against the
-specification found: two decode tests in the line unit too narrow for long strobes and
-streams (3.3), a receive that ended just after a word and lost it, and a refused host
-command that let the rest of its frame through (3.4). Version 3.4.1 added the four-tick
-receive timer for full-speed USB (D-84) and fixed two line-unit corner cases its review
-found: a context stop now wins over its CONFIG's fault (D-83), and a monitor abort's bit
-count stops at 511 (D-85). [07-STORY](07-STORY.md) tells this story with the reasons behind each step, and
-[06-DECISIONS](06-DECISIONS.md) records every decision and the alternatives that were
+The first version already had the central idea: four contexts, events with absolute deadlines, and
+admission instead of lateness. Each later version added capabilities while keeping that idea intact.
+Version 1.1 added the tape, capture and the digest, so the chip could record and replay, and check
+itself in one read. Version 1.2 turned the spare dedicated pins into bank B, increasing the number
+of logical lines from eight to thirteen. Version 1.3 let the host stream a capture during a run.
+Version 1.4 added the line unit for packet protocols. Versions 1.5 and 1.6 moved timing decisions a
+cycle earlier to reach 50 MHz.
+
+Version 1.7 added pair mode and live reload, with the non-interference proof. Version 2 moved to a
+larger 8×4-tile die and added program pages and proof tripwires. Version 3 added the line unit's
+three receive strobes, the half-tick sampler and the bus timing monitor.
+
+Version 3.1 let a program span two pages, released reset through a two-flip-flop synchroniser, and
+met every electrical rule of the layout. Version 3.2 changed nothing a program sees: it clocked only
+the registers being written and parked waiting contexts, and a stopped chip's power fell by 62%.
+Versions 3.3 and 3.4 fixed bugs that proofs against the specification found: two decode tests in the
+line unit too narrow for long strobes and streams (3.3), a receive that ended just after a word and
+lost it, and a refused host command that let the rest of its frame through (3.4). Version 3.4.1
+added the four-tick receive timer for full-speed USB (D-84) and fixed two line-unit corner cases its
+review found: a context stop now wins over its CONFIG's fault (D-83), and a monitor abort's bit
+count stops at 511 (D-85). [07-STORY](07-STORY.md) tells this story with the reasons behind each
+step, and [06-DECISIONS](06-DECISIONS.md) records every decision and the alternatives that were
 rejected.
 
 ## Where each block lives

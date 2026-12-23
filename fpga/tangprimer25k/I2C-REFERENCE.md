@@ -159,7 +159,7 @@ python -c 'from pathlib import Path; from isa_fail import failures; assert not f
 
 The pin harness uses the whole-chip routed netlist from the v3.4.1 release, SHA-256 `3901bdcd8a079659da48796885581e135e8e1055791e95496cbebcb2a0c1902b`. It loads and reads back all 149 used program words over SPI at a 50 MHz core clock. The peer reacts to the controller's I²C pin outputs. Starting at the first observed START, the checker compares the controller drives, peer drives, resolved bus transitions, wire events and IRQ pin tick with the ISS witness. It reads reply words and pending IRQ status over SPI. The SPI host's transfers set the command arrival and reply polling times. Sample retirement and other internal observations are checked by the separate RTL harness. [Master GDS run](https://github.com/parthDOOM/escapement/actions/runs/50516612350)
 
-Five pin projections matched in the zero-delay gate simulation. The 4,999-tick hold returned `0xA5`. Both the 5,000-tick and indefinite holds raised IRQ `0xEE` with an empty reply mailbox, and the controller released both pins at the expected deadline. The second SPI command queued before the first STOP, the next START followed 90 ticks later, and replies were `0x0A81` and `0x0336`. The deliberate bad recovery image raised the same IRQ and kept SDA driven at the release deadline, matching its failing witness. All five cases had zero proof tripwires. Fresh connector measurements remain open.
+Five pin projections matched in the zero-delay gate simulation. The 4,999-tick hold returned `0xA5`. Both the 5,000-tick and indefinite holds raised IRQ `0xEE` with an empty reply mailbox, and the controller released both pins at the expected deadline. The second SPI command queued before the first STOP, the next START followed 90 ticks later, and replies were `0x0A81` and `0x0336`. The deliberate bad recovery image raised the same IRQ and kept SDA driven at the release deadline, matching its failing witness. All five cases had zero proof tripwires. The connector measurements are [below](#connector-replay-fixture).
 
 From `test/`, use the verified netlist and the pinned IHP PDK.
 
@@ -192,7 +192,13 @@ python fpga/tangprimer25k/i2c_connector_replay.py capture connector-plan/connect
 python fpga/tangprimer25k/i2c_connector_replay.py judge connector-plan/connector-plan.json captures
 ```
 
-At 100 MS/s the judge records the second SCL low width with ±10 ns sampling uncertainty. The difference from the unstretched capture carries ±20 ns. Two resolved signals show connector low time and the transfer's wire outcome. They leave the separate controller and target release ticks unknown. The three cases near the boundary therefore record their observed verdicts, while the two guard settings establish the wider bracket. The connector runner and judge have been exercised offline with ISS-generated samples. Fresh connector measurements are pending.
+At 100 MS/s the judge records the second SCL low width with ±10 ns sampling uncertainty. The difference from the unstretched capture carries ±20 ns. Two resolved signals show connector low time and the transfer's wire outcome. They leave the separate controller and target release ticks unknown. The three cases near the boundary therefore record their observed verdicts, while the two guard settings establish the wider bracket.
+
+On 22 December 2026 the six trials ran on the wire ([record](../results/2026-12-22-bench/RUNLOG.md), item 17).
+Both guards hold: 4,920 ticks completes and 5,080 times out. The three trials between them all
+timed out, 4,997 and 4,999 among them, which complete in simulation. So at this connector the boundary lies
+between 4,920 and 4,997 ticks. The likely cause is SCL's rise through its pull-up, which the controller sees as
+part of the hold. A design that relies on the 4,997-tick figure must take its own rise time off it.
 
 ## Judged from outside, and a second implementation
 

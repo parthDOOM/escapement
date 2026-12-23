@@ -11,13 +11,15 @@ so the script runs unchanged.
 | Chip | Sipeed Tang Primer 25K Dock (GW5A-LV25MG121NC1/I0), loaded over its onboard USB debugger |
 | Build | `fpga/escapement_board.v` with `ESC_NO_CG` and `fpga/escapement_sram_fpga.v`, as in `fpga/README.md` |
 
-## Result, 2026-12-22 (version 3.4.1, every bench)
+## Result, 2026-12-22 (version 3.4.1)
 
-Every bench on this page ran on the version 3.4.1 release bitstream of 18 December (RTL of
-`ce3139c`, `chip.fs` `1d004ab3…0e21f`), one after another in one session, and each passed. The
-[record](../results/2026-12-22-bench/RUNLOG.md) gives every command, input hash and raw output, and every failed attempt with
-its cause: several benches first failed on the breadboard or in the bench's harness, and no fix
-touched the chip or its programs.
+Every bench on this page, which leaves out the [logic-analyser
+bridge](results/2026-11-28-sump/README.md) (last run on version 3.2), ran on the version 3.4.1
+release bitstream of 18 December (RTL of `ce3139c`, `chip.fs` `1d004ab3…0e21f`), one after
+another in one session, and each passed. The [record](../results/2026-12-22-bench/RUNLOG.md)
+gives every command, input hash and raw output, and every failed attempt with its cause: several
+benches first failed on the breadboard or in the bench's harness, and no fix touched the chip or
+its programs.
 
 | Bench | Result |
 | --- | --- |
@@ -218,8 +220,8 @@ address pins (below).
 
 On 28 November the same bitstream ran `westminster`, the one library program without a bundle
 until then: it halts after 15.65 s with the model's digest and the smallest lead its
-certificate proves, so all 90 of the library's programs have matched on version 3.2
-([the run](results/2026-11-28-westminster/README.md)).
+certificate proves. So all 90 of the library's programs have run on version 3.2: 69 matched the
+model, and 21 ran without a fault ([the run](results/2026-11-28-westminster/README.md)).
 
 ## Earlier result, 2026-11-21 (version 3.1, span)
 
@@ -710,7 +712,7 @@ with the reply decoded from TD+ and TD- and checked with its CRC. It ran on the 
 
 ### Version 3.4.1, 2026-12-22
 
-Every Ethernet bench ran again, last in a session that ran every bench, on the version 3.4.1
+Every Ethernet bench ran again, last in the session of 22 December, on the version 3.4.1
 release bitstream ([the record](../results/2026-12-22-bench/RUNLOG.md), item 25). The laptop's
 port counters are the end-to-end evidence: the chip is the only other end of the cable.
 
@@ -959,8 +961,15 @@ itself on D+:
 The Pico sets its system clock to 144 MHz and divides by 3 for the chip's 48 MHz. For the
 report runs, wires 24 (GP19) and 23 (GP18) went to D+ and D− on the cable side of the
 resistors, with J6 col 4 left empty. A passive PIO sampler on those two pins recorded the
-host's tokens independently of the chip. The run did not measure analogue edge rates,
-voltage levels or turnaround at the connector, and the probes are not yet a library keyboard.
+host's tokens independently of the chip.
+
+CHECKED covers the pins here, and not the replies. `escert` marks every one of these programs'
+replies MAY DROP, which means it cannot show that a reply is always started in time; a late one
+would be dropped, not sent late. The replies' timing was tested instead, with the host model and
+on the wire. The sampler has them begin 5.5 to 7.0 bit times after the host's packet, and the
+limit is 6.5: the model's slowest reply is at 6.5 exactly, and the wire adds up to half a bit.
+Windows accepted every one. A library keyboard at full speed would need to answer earlier. The
+run did not measure analogue edge rates or voltage levels.
 
     .\bench.ps1 load chip
     .\bench.ps1 deploy
@@ -973,16 +982,17 @@ into whichever window has it. Plug wires 22 and 23 back into J6 for bring-up.
 #### A line typed at full speed, 2026-12-22
 
 On 22 December the same build typed whole lines at full speed, judged as the low-speed bench
-judges them ([record](../results/2026-12-22-bench/RUNLOG.md), item 24): five lines of 24 characters and Enter, and one of 165
-characters and Enter in 332 reports in 5.79 s, each received exactly. The probe is the 20 December one
-with two changes: it stops after a number of acknowledged reports the bench sets for each line,
-and it takes one mailbox word per report instead of two. With two, the program waited in its
-second `POP` for the Pico's late second word, missed Windows' polls, and Windows stopped
-polling: the last key repeated and Enter never came. Before every run the probe passed the
-20 December model cases (96 of 96) and 128 line cases with the host model, including a lost
-ACK, an LED request and a slow pusher, and `escert` CHECKED it. A run passes only if Windows
-lists the keyboard as OK, the window receives exactly the line and Enter, every report is
-acknowledged with no fault, and no modifier key is left held. The circuit is the one above.
+judges them ([record](../results/2026-12-22-bench/RUNLOG.md), item 24): five lines of 24
+characters and Enter, and one of 165 characters and Enter in 332 reports in 5.79 s, each
+received exactly. The probe is the 20 December one with two changes: it stops after a number of
+acknowledged reports the bench sets for each line, and it takes one mailbox word per report
+instead of two. With two, the program waited in its second `POP` for the Pico's late second
+word, missed Windows' polls, and Windows stopped polling: the last key repeated and Enter never
+came. Before every run the probe passed the 20 December model cases (96 of 96) and 128 line
+cases with the host model, including a lost ACK, an LED request and a slow pusher, and `escert`
+CHECKED it (its replies MAY DROP, as above). A run passes only if Windows lists the keyboard as
+OK, the window receives exactly the line and Enter, every report is acknowledged with no fault,
+and no modifier key is left held. The circuit is the one above.
 
 The probe is a bench program here, `usb_fs_line.asm`, not a library program: it stops after a
 set number of reports and was built up for this bench, so a full-speed keyboard in the
@@ -1151,7 +1161,7 @@ one that passed bring-up with 94 of 94 that day) the log is byte for byte that o
 27 November. Log: `results/2026-11-29/late.log`.
 
 **Rerun on version 3.4, 2026-12-03.** On the version 3.4 bitstream (the chain's, from
-`27b6e49`) the log is again byte for byte that of 27 November. Log:
+`27b6e49`) the log's text is again that of 27 November (the file starts with a byte-order mark). Log:
 `results/2026-12-03/late.log`.
 
 **On version 3.4.1.** Both refusals passed on the release bitstream on 18 December and
@@ -1402,12 +1412,19 @@ own files, so for these runs `bundles/` and `puzzle/` were cleared; `.\bench.ps1
     .\bench.ps1 probe emu -Opts "f_chip=50_000_000"         # the chip probing its own emulator
     python fpga\tangprimer25k\probewitness.py --console build\probe-emu-<time>.log --la COMx --host COMy --tc <TerminalCapture.exe> --out <dir> --rate 50000000
 
-Each `probe` run keeps its console, with every trial on it, and `probe_bundles.py judge`
-judges it again on the laptop from the trials alone. Files: `results/2026-12-05-probe/`.
+Each `probe` run keeps its console, with every trial on it, and `probe_bundles.py judge` judges
+it again on the laptop from the trials alone. Files: `results/2026-12-05-probe/`. Three of the
+consoles kept there, those of the ground truth, are from before `judge` needed the clock and the
+pulse widths on the console, so it cannot judge them again; their thresholds are printed in
+them.
 
-**On version 3.4.1, 22 December.** The PIO ground truth, the SSD1306 and the chip's own
-emulator gave the same thresholds as before, the emulator's with an outside recording that
-agreed with the chip's report 4 of 4 ([record](../results/2026-12-22-bench/RUNLOG.md), items 13 and 14).
+**On version 3.4.1, 22 December.** The PIO ground truth, the SSD1306 and the chip's own emulator
+were probed again ([record](../results/2026-12-22-bench/RUNLOG.md), items 13 and 14). The ground
+truth is the same, 29 and 14 ticks at 25 MHz. At 50 MHz the display's SCL high time read 11
+ticks, from 10, and its other three quantities the same. The emulator's two rules moved
+together: SCL high 22 and 32 ticks, from 19 and 29, and setup 3 and 14, from 5 and 16. The
+distance between the two rules is as before, 10 ticks for SCL high and 11 for setup, and the
+emulator sets them 10 apart. An outside recording agreed with the chip's report 4 of 4.
 
 ### Measured controller and a target at the timing limits
 
@@ -1455,12 +1472,13 @@ terminal, which makes no edge without a bus controller, by bring-up alone.
 
 First, bring-up passed all six stages, and in stage 5 the eight held-out programs passed with
 the rest, 94 of 94: five by the model's digest, and `mbus_slave`, `ps2_host` and `spdif_tx`,
-with no prediction the board could hold, by their first fault only (no fault, as the model;
-the captures below judge them). That was the day's second bring-up: in the first
-(`results/2026-11-25-heldout/bringup-1.log`) stage 5 failed `mbus_slave`, whose run went on
-to tick 91,598, past the prediction's end at tick 41,679, so the bench stopped too late to
-judge the chip; the second run judged it and it matched. Then [`heldoutjudge.py`](heldoutjudge.py) ran each program
-while the analyser recorded two of its pins, and judged each capture in up to three ways:
+with no prediction the board could hold, by their first fault only (no fault, as the model; the
+captures below judge them). That was the day's second bring-up: in the first
+(`results/2026-11-25-heldout/bringup-1.log`) stage 5 failed `mbus_slave`, whose run went on to
+tick 91,598, past the prediction's end at tick 41,679, so the bench stopped too late to judge
+the chip; the second run stopped it in time, and it passed the first-fault check above. Then
+[`heldoutjudge.py`](heldoutjudge.py) ran each program while the analyser recorded two of its
+pins, and judged each capture in up to three ways:
 
 - **Against the ISS.** The instruction-set simulator runs the same program image with the same
   host words, the pins pulled up as the Pico W pulls them. Every edge the analyser saw after

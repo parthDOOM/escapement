@@ -1,4 +1,4 @@
-# Escapement machine semantics 3.4.1 (normative)
+# Escapement machine semantics 3.4.2 (normative)
 
 This document is the normative definition of the machine: what every register holds in
 every cycle, and what every instruction does at its commit edge. The Python
@@ -29,11 +29,14 @@ before, execution digest included.
 | 3.2 | Nothing new in the machine. GETM's Z flag is listed (§7.8; it was always set), and a few cases the text left open are stated as both implementations and the instruction proof have them: the PC after a fault and what a retry fetches (§3), ILLEGAL before PC_RANGE and WAIT (§7), Z after a shift by 0 (§7.1), HALT's outcome (§7.2) and an IRQ meeting the host's clear (§10) |
 | 3.4 | Nothing new in the machine. A receive that ends before its last completed word is written writes that word first and then its part word, in order (§6.6 Finish). More cases the text left open are stated, as both implementations have them: no commit at a stop edge, a stop outside a run, start and stop together, and a pending LDT write at a context stop (§9); that only the listed state changes, and one rule for Z (§7); two faults at one edge (§8); LDT and STT as wait-class (§7.6); the receiver's status in ARM, its hunt and its SE0 wait (§6.6); GETM 2's tick (§6.7); the mailbox ports, `tape_busy`, and the digest from reset and in cycle 0 (§10, §10.1) |
 | 3.4.1 | USB full-speed receive: `rxs = 3` with two cells, `diff`, `nrzi`, no `clk`, `P_int = 2`, `P_frac = 0` and `S = 2` receives with a four-tick bit timer that reads both pins a tick late, passes over a one-tick crossover, and ends a packet with VIOL unless SE0 returns to J (§6.6). Before 3.4.1 a RECV with that configuration ended at once with VIOL, and `rxs = 3` acted as 0, as it still does with one cell. A context stop at the edge where its line unit's CONFIG completes invalid wins over that fault, so nothing is recorded (§6.6, §9). Before 3.4.1 the RTL recorded the fault, unlike this text and the ISS. Also stated: a restart landing on a context stop's edge happens (§9). A transmit stopped by `abort` at line bit 512 or later reports count 511, as §6.6 says; before 3.4.1 the RTL reported k mod 512, unlike this text and the ISS. Also stated, as both implementations have it: GETM 1 reads the last record's `late`, `rule` and `interval` whether or not it is still valid, as GETM 2 reads its tick (§6.7), and a line unit job ended by OFF, a fault or a stop sets no cause or count, so its status stays as it was (§6.6), and, for the LATE_HEAD that §6.3 makes unreachable, which context is recorded and that a commit of the late context at that edge is a FAULT LATE_HEAD (§8). Corrected: a host write does not make `tape_busy` high (§10), which the text had included by naming every cycle §6.5 calls busy; the RTL never had it |
+| 3.4.2 | A timer that has passed stays passed until `tmr` is written (§7.3 "The timer has passed"): before, `reached` turned false again 2^31 ticks later, so a WAITT, WAITP or GETL after a wait of 43 s at 50 MHz waited up to 43 s more, and an event for the old tick was admitted that far ahead. That holds for the end tick a GETL loads, and for a small ADDT or ADDTR to a timer long past. The end of the last EXPECT window is forgotten once it is long past (§6.2 step 6): before, an EXPECT 2^31 to 2^32 ticks after it faulted ADMIT/OVERLAP. A SEND waits while the entry of a SEND that an OFF cancelled is still queued (§6.2, §6.6), so a packet starts at its own deadline. A context restart releases the context's pins and resets, as a run start does, a line unit and a monitor it owns and a capture it armed (§6.5, §9) |
 
 Notation: all arithmetic on 32-bit values is modulo 2^32 unless stated. `zext` is
 zero extension. `ahead(a, b)` means `1 <= (a - b) mod 2^32 < 2^31` ("a is strictly
 after b within the half-range horizon"). `reached(t, d)` means `(t - d) mod 2^32 < 2^31`
-("tick t is at or after d").
+("tick t is at or after d"). Both see half the 32-bit range, about 43 s at 50 MHz: a tick longer
+past than that compares as ahead. For `tmr` a flag covers this (3.4.2, §7.3): "`tmr` has passed"
+is that flag, or `reached(c, tmr)`. For the end of the last EXPECT window §6.2 step 6 does.
 
 ---
 
@@ -42,7 +45,7 @@ after b within the half-range horizon"). `reached(t, d)` means `(t - d) mod 2^32
 | Name | Value |
 | --- | --- |
 | Contexts | 4 (k = 0..3) |
-| Instruction memory | 1,024 words × 32 bits in four pages of 256 (v2, S-A), single port, shared; a context fetches only from its own page, or (3.1) also from its partner's when it spans (§3) |
+| Instruction memory | 1,024 words × 32 bits in four pages of 256 (v2), single port, shared; a context fetches only from its own page, or (3.1) also from its partner's when it spans (§3) |
 | Event FIFO depth | 4 entries per context |
 | Protocol pins | 13: bank A, 8 bidirectional (`uio[7:0]`); bank B (v1.2), 5 split pins (out `uo_out[7:3]`, in `ui_in[7:3]`) |
 | Pins per context | 8 logical pins, mapped onto the context's bank (§5) |
@@ -114,7 +117,7 @@ instruction every 4 ticks, as unpaired, but a waiting HALT every 2.
 
 **Instruction memory interface.** In fetch cycle t the machine presents
 `imem_addr` = `{ctx_page[k], the fetch address}`, k being the context that fetches in
-cycle t (v2, S-A: the 8-bit PC selects a word in the context's page; branch targets,
+cycle t (v2: the 8-bit PC selects a word in the context's page; branch targets,
 `RET` and every encoding are unchanged). With every `ctx_page` 0, as after reset, this is
 the v1.7 machine on page 0. For an SRAM read, the memory returns `imem_rdata = IMEM[imem_addr]` during cycle t+1
 (synchronous read registered at E_t). When a context retries a waiting instruction,
@@ -239,7 +242,7 @@ only by the line unit.
 | DRIVE (1) | deadline, mask, value, oe |
 | EXPECT (2) | deadline, mask, level, mode (HOLD 0 / ARRIVE 1), window (0..127) |
 | SAMPLE (3) | deadline, pin (0..7), dir |
-| LINE (0, v1.4) | deadline, command (24 bits) |
+| LINE (0, v1.4) | deadline, command (30 bits; [29:24] is read only with `ext`, §6.6) |
 
 Every queued entry takes its deadline from `tmr` during the commit cycle.
 
@@ -253,14 +256,23 @@ d the new entry's deadline. Check in this order:
 3. DRIVE whose mask selects any logical pin j that context k does not own (§5), or a pin
    claimed by the line unit (§6.6) → FAULT ADMIT/OWNER. SEND (v1.4) by a context that is
    not the line unit's owner, or while the line unit is unconfigured or has no
-   `tx_pins` → FAULT ADMIT/OWNER; SEND while the line unit is engaged (§6.6) → **WAIT**.
-4. Not `ahead(d, c)` → FAULT ADMIT/PAST. (Deadline must be ≥ c+1 and < c + 2^31.)
+   `tx_pins` → FAULT ADMIT/OWNER; SEND while the line unit is engaged, or while the entry of
+   a cancelled SEND is still queued (§6.6, OFF) → **WAIT**.
+4. Not `ahead(d, c)`, or `tmr` has passed (3.4.2, §7.3) → FAULT ADMIT/PAST. (d is `tmr`: it must be
+   ≥ c+1 and < c + 2^31, and not a tick that an earlier commit found passed.)
    SEND (v1.4) instead **drops** the packet: COMPLETE with no entry, no other effect and
    Z = 0 (a reply is on time or not at all: [19-LINE-UNIT](19-LINE-UNIT.md)).
 5. Q nonempty and not `ahead(d, tail(Q).deadline)` → FAULT ADMIT/ORDER.
-6. EXPECT only: if an EXPECT has been admitted since `start`, and not
-   `ahead(d, last_expect_end)` → FAULT ADMIT/OVERLAP. On admission set
-   `last_expect_end = d + window`.
+6. EXPECT only: if `eseen`, and not `ahead(d, last_expect_end)` → FAULT ADMIT/OVERLAP. On
+   admission set `last_expect_end = d + window` and `eseen = 1`.
+
+`eseen` says that an EXPECT has been admitted and its window is not long past. It is 0 at start and
+at the context's restart, and (3.4.2) becomes 0 at each edge E_t of a run at which
+`(t[31:29] − last_expect_end[31:29]) mod 8 = 2`, unless an EXPECT is admitted at that edge. The
+window then ended between 2^29 and 3·2^29 ticks before, so no deadline ahead of now can fall inside
+it, and step 6 refuses exactly the deadlines that are not later than the last window's end, however
+long ago that was. (Until 3.4.1 `eseen` stayed 1, and the comparison turned over 2^31 ticks after the
+window: an EXPECT 43 to 86 s later at 50 MHz faulted, with nothing the program could do about it.)
 
 Otherwise the entry is appended at E_c, and the outcome is COMPLETE.
 
@@ -345,6 +357,11 @@ At every edge E_t of a run, unless start or stop is at E_t, in this order:
    capture register as in §7.6, overriding step 1's `ptr`/flag updates (step 1's tape
    write still happens). With `v[31] = 0` it sets `en = snap = 0` after step 1.
 
+The unit belongs to no context: any may use it, and a capture runs on after the context that armed it
+halts, stops or faults, for the host to read. But when the context whose CAPT last armed it restarts
+(3.4.2, §9), the unit is reset at that edge as at a start, so that its records do not go on into the
+tape under the context's next program.
+
 After stop, records still staged are drained (step 1) at the following edges at which
 the port is free and the drain is not held. Start and reset:
 `en = snap = ovf = full = wrapped = 0`, `ptr = rptr = 0`, `mask = base = lim = prev = 0`,
@@ -362,7 +379,8 @@ half duplex and runs one **job** at a time. Rationale and profiles:
 [19-LINE-UNIT](19-LINE-UNIT.md).
 
 **Owner.** At start the LU has no owner. The context whose `LINE` CONFIG first commits
-(§7.7) becomes its owner for the rest of the run.
+(§7.7) becomes its owner until the run ends or that context restarts (3.4.2, §9; until 3.4.1, for
+the rest of the run).
 
 **Configuration** is three words W0, W1, W2, loaded from the tape by CONFIG:
 
@@ -659,14 +677,19 @@ the CRC in a field directly, as a USB token's CRC-5.)
 
 #### OFF, faults, stop and HALT
 
-LINE OFF at E_c ends any job and any armed receiver at once (an access scheduled in cycle
-c happens; none after it), releases the claimed pins (`oe <= 0`) and unclaims them, and
-leaves the LU unconfigured in mode IDLE; the owner stays. A job ended this way sets no cause
-or count: the status keeps the last job, cause, count and `crc` it had, so a receive ended
-by OFF shows cause OK and the bits it had stored (3.4.1 states this; both implementations
-had it). A LINE entry that retires while the LU is not in PEND has no effect. When the owner faults (§8) the LU does the same at that edge.
-Start and stop reset the LU (§9). The owner's HALT waits while the LU is engaged and
-cancels an armed receiver when it completes (§7.2).
+LINE OFF at E_c ends any job and any armed receiver at once (an access scheduled in cycle c
+happens; none after it), releases the claimed pins (`oe <= 0`) and unclaims them, and leaves the
+LU unconfigured in mode IDLE; the owner stays. A job ended this way sets no cause or count: the
+status keeps the last job, cause, count and `crc` it had, so a receive ended by OFF shows cause
+OK and the bits it had stored (3.4.1 states this; both implementations had it). OFF does not
+touch the event FIFO. If it ends a job in PEND, that SEND is **cancelled** but its LINE entry
+stays queued until its deadline. The entry does not say which packet it was for, so a SEND waits
+while it is there (§6.2 step 3); it retires with no effect, since the LU is not in PEND. (Until
+3.4.1 a SEND did not wait, and the old entry started the new packet at the old deadline.) There
+is at most one such entry: OFF at the edge E_d at which it retires leaves none, and a fault, a
+stop or a restart of the owner flushes the FIFO. When the owner faults (§8) the LU does the same
+at that edge. Start and stop reset the LU (§9). The owner's HALT waits while the LU is engaged
+and cancels an armed receiver when it completes (§7.2).
 
 ### 6.7 Bus timing monitor (v3, one, global)
 
@@ -674,9 +697,9 @@ The monitor checks the timing of edges on any of the 13 physical pins, whoever d
 them, against up to four rules. Rationale and examples: [22-BUS-MONITOR](22-BUS-MONITOR.md).
 
 **Owner.** At start the monitor has no owner. The context whose MON first commits (§7.8)
-becomes its owner for the rest of the run. Only the owner's MON writes rules, and only the
-owner's GETM reads the monitor. The rules keep running after the owner halts or faults;
-only a start resets the monitor.
+becomes its owner until the run ends or that context restarts. Only the owner's MON writes
+rules, and only the owner's GETM reads the monitor. The rules keep running after the owner
+halts or faults; a start, or a restart of the owner (§9), resets the monitor.
 
 **Rules.** Rule k (k = 0..3) has: `en`; a from-pin `fp` and from-edge `fe`; a to-pin `tp`
 and to-edge `te`; `MIN` and `MAX` (16 bits each); and its running state, `armed` and a
@@ -733,8 +756,9 @@ record's `tick`. The record's `late`, `rule`, `interval` and `tick` are those of
 record taken since reset (0 if none), valid now or not: start and `clear` change only
 `valid` (3.4.1 states this for the first three; both implementations had it).
 
-**Start** (§9): every rule has `en = 0`, `armed = 0`, `cnt = 0`, every `nv` is 0, the
-record is not `valid`, there is no owner, and `prev` is `psync` during the start cycle.
+**Start** (§9), or a restart of the owner: every rule has `en = 0`, `armed = 0`, `cnt = 0`,
+every `nv` is 0, the record is not `valid`, there is no owner, and `prev` is `psync` during the
+start cycle.
 
 ## 7. Instructions
 
@@ -796,14 +820,32 @@ n = 0 writes R[rd] unchanged, so Z is set from that value.
 | SETT rs | tmr = R[rs] | — |
 | ADDT imm24 | tmr = tmr + zext(imm) | — |
 | ADDTR rs | tmr = tmr + R[rs] | — |
-| WAITT (wait) | COMPLETE if `reached(c, tmr)`, else WAIT | — |
+| WAITT (wait) | COMPLETE if `tmr` has passed, else WAIT | — |
 | GETP rd | R[rd] = zext(sync_c) | Z |
-| WAITP mask, value (wait) | if `(sync_c & mask) == value`: COMPLETE, Z = 1; else if `reached(c, tmr)`: COMPLETE, Z = 0; else WAIT | Z |
+| WAITP mask, value (wait) | if `(sync_c & mask) == value`: COMPLETE, Z = 1; else if `tmr` has passed: COMPLETE, Z = 0; else WAIT | Z |
 | GETI rd (wait, v1.1) | if the FIFO **during cycle c** holds any SAMPLE entry (including one retiring at E_c): WAIT. Else R[rd] = ish (during cycle c) and ish is cleared at E_c | Z |
 | GETX rd | R[rd] = {fail_count[7:0], pass_count[7:0], 14'b0, active, failed_since_start} | Z |
 
 A wait-class instruction is retried every 4 ticks, paired or not, and a paired HALT every
 2 (§3, WAIT), so its completion is quantised to a 4-tick grid. Exact-tick I/O uses events.
+
+**The timer has passed** (3.4.2). Each context has a flag `tpast`, 0 at start and at the context's
+restart. During cycle c, `tmr` *has passed* if `tpast` is 1 or `reached(c, tmr)`. `tpast` changes at
+E_c of every commit of the context, whatever the instruction and its outcome (each retry of a WAIT is
+one). If the instruction does not write `tmr`, it becomes whether `tmr` has passed during c. If it does:
+
+- a GETL that completes with Z = 1 sets `tpast` to 1, since the end tick `e` it loads is in the past;
+- an ADDT, or an ADDTR with R[rs] < 2^30, sets it to 1 if `tmr` has passed during c and
+  `(c − tmr) mod 2^32 > 2^30`, since the new tick has then passed too, and to 0 otherwise;
+- a SETT, and an ADDTR with a larger R[rs], sets it to 0.
+
+So once a commit has found the tick reached, it stays reached however long the program then waits,
+for its host in a POP for one. A context that does not commit for 2^31 ticks cannot happen: a waiting
+one retries every 4. `tpast` is not in the digest, the post-commit record or a debug select. The rule for ADDT sees 32 bits: a timer that
+passed 2^32 ticks ago or more, 86 s at 50 MHz, can look as if it had just passed, and then a step to
+a tick that seems ahead is taken as one. A `SETT` with an old register value starts afresh, and there
+the 2^31 horizon applies as before
+([14-FIRMWARE-GUIDE](14-FIRMWARE-GUIDE.md)).
 
 ### 7.4 Events
 
@@ -814,7 +856,7 @@ A wait-class instruction is retried every 4 ticks, paired or not, and a paired H
 | EMITX mask, dir, oe | b = dir ? sh[31] : sh[0]; DRIVE {tmr, mask, b ? mask : 0, oe}; on COMPLETE also sh = dir ? sh<<1 : sh>>1 and C = b |
 | EXPECT mask, level, mode, window | EXPECT {tmr, mask, level, mode, window} |
 | SAMPLE pin, dir | SAMPLE {tmr, pin, dir} |
-| SEND rs (v1.4) | LINE {tmr, R[rs][23:0]}: a packet (§6.6); on COMPLETE, Z = 1 if admitted, 0 if dropped (§6.2 step 4) |
+| SEND rs (v1.4) | LINE {tmr, R[rs][29:0]}: a packet (§6.6; [29:24] only with `ext`); on COMPLETE, Z = 1 if admitted, 0 if dropped (§6.2 step 4) |
 
 Outcome per §6.2. A dropped SEND changes no telemetry. On a WAIT caused by a full FIFO, `wait_full` (16 b, saturating)
 increments at E_c; that is the only effect of a WAIT. On COMPLETE, telemetry updates:
@@ -867,7 +909,7 @@ and staged records still drain.
 | Instr | Effect | Flags |
 | --- | --- | --- |
 | LINE rs (wait) | op = `v[31:28]`: 0 OFF, 1 RECV (word `v[7:0]`, limit `v[12:8]` bytes, or with `long` units of 32 bytes), 2 CRC (word `v[7:0]`, `v[15:8]` bits, `v[16]` wire), 3 CONFIG (block at word `v[7:0]`); other bits ignored; §6.6 | — |
-| GETL rd (wait) | if the line unit is not busy during cycle c: R[rd] = status, Z = 1, `tmr = e`. Else if `reached(c, tmr)`: R[rd] = status, Z = 0. Else WAIT | Z |
+| GETL rd (wait) | if the line unit is not busy during cycle c: R[rd] = status, Z = 1, `tmr = e`. Else if `tmr` has passed (§7.3): R[rd] = status, Z = 0. Else WAIT | Z |
 
 LINE checks, in order: op 4..15 → FAULT ILLEGAL. CONFIG when another context is the
 owner, any other op by a context that is not the owner, and RECV or CRC while the line
@@ -934,7 +976,7 @@ clear, mailboxes empty, `now = 0`.
 - Each context k: state = RUNNING if `ctx_enable[k]` else IDLE; paired (v1.7, §3) if
   `ctx_pair[k]` and not `ctx_enable[k ^ 2]`, and spanning (3.1, §3) if `ctx_span[k]` and
   not `ctx_enable[k ^ 2]`, both for the whole run. No instruction is in flight.
-- r0–r3 = sh = tmr = 0, lc = 0, lr = 0, Z = C = 0, PC = entry_pc[k], ish = 0. Entry
+- r0–r3 = sh = tmr = 0, `tpast` = 0, lc = 0, lr = 0, Z = C = 0, PC = entry_pc[k], ish = 0. Entry
   PCs are 8 bits, so a spanning context starts in its own page (PC[8] = 0).
 - FIFO empty, checker idle with counts 0 and no fail record, EXPECT history cleared.
 - min_lead = 0xFFFF, max_occupancy = 0, wait_full = 0, IRQ clear.
@@ -978,8 +1020,13 @@ RUNNING): pending until the edge E_t with (t + 1) mod 4 = first(k), where first(
 min(k, k ^ 2) if k is paired, so that cycle t + 1 is k's first slot of the frame
 4m .. 4m + 3 (4m = t + 1 - first(k)). At E_t context k is reset as at a run start (above,
 the per-context items: registers, PC = entry_pc[k], FIFO, checker, statistics, IRQ,
-mailboxes), RUNNING, with `tmr = 4m` (the frame's first tick) instead of 0. Pins, line
-unit ownership and monitor ownership are unchanged (k's pins stay released until k drives them). A context stop
+mailboxes), RUNNING, with `tmr = 4m` (the frame's first tick) instead of 0, `tpast` 0. At the same edge
+`oe[p] <= 0` for each pin p owned by k; a line unit (§6.6) and a bus timing monitor (§6.7) owned by k
+are reset as at a run start, with no owner after it; and so is the capture unit if k's CAPT last
+armed it (§6.5). So a program leaves its successor nothing but the tape, whether it halted by itself
+or the host stopped it. (Until 3.4.1, with no context stop before the restart, its pins stayed driven
+and its line unit configuration kept its claim; with or without one, its monitor rules and its capture
+ran on, and the line unit stayed its context's, so that no other could take it.) A context stop
 or run stop before that edge cancels the pending restart; a context stop at that edge is
 ignored and the restart happens. A `ctx_start[k]` for k not enabled, or in a cycle where k
 is RUNNING, is ignored (the host refuses both, but decides a cycle before its strobe). At
@@ -1011,7 +1058,7 @@ first-fault register.
 2 F) describe a commit at E_c and are valid **during cycle c+1**. During that same cycle,
 `dbg_post_*` show the committed context's registers (post-commit): `dbg_post_r0..r3`,
 `dbg_post_sh`, `dbg_post_lc[15:0]`, `dbg_post_tmr`, `dbg_post_z`, `dbg_post_c`,
-`dbg_post_pc[8:0]` (3.1). A combinational read port `dbg_sel_ctx[1:0]`, `dbg_sel[3:0]` →
+`dbg_post_pc[8:0]` (3.1). A combinational read port `dbg_sel_ctx[1:0]`, `dbg_sel[4:0]` →
 `dbg_rdata[31:0]` exposes the state (selects 0–8 as described below the map). The ISS writes the same fields as JSON lines.
 
 `dbg_sel` map (fields not listed read 0; 14 and 15 ignore `dbg_sel_ctx`):
@@ -1040,7 +1087,7 @@ first-fault register.
 | 22–24 | 0 (the configuration words are tape words the firmware wrote) |
 | 25 | line unit end tick `e` (v1.4) |
 | 26 | line unit: [31] owned, [29:28] owner, [26:24] mode (0 IDLE, 1 CFG, 2 PEND, 3 TX, 4 ARM, 5 RX, 6 CRC), [20] configured (v1.4) |
-| 27 | v2 (S-C) the proof tripwires in [11:0]: bit i is set if invariant i was ever seen broken since reset (the table in [04-VERIFICATION](04-VERIFICATION.md), "Proof tripwires"); the proofs say every bit stays 0, and this model returns 0 |
+| 27 | v2: the proof tripwires in [11:0]: bit i is set if invariant i was ever seen broken since reset (the table in [04-VERIFICATION](04-VERIFICATION.md), "Proof tripwires"); the proofs say every bit stays 0, and this model returns 0 |
 | 28–31 | 0 |
 
 `dbg_sel` is 5 bits wide since v1.1 (16–27 ignore `dbg_sel_ctx`; 22–24 and 28–31 read 0).
@@ -1087,14 +1134,19 @@ of the list.
 bank B (`ob` stays 0x1F) produces the same digest as on 1.1.0.
 
 **Core ports** (besides the debug ports; the v1.1 tape port is the last item):
-- Clock and control: `clk`, `rst_n`, `start`, `stop`.
+- Clock and control: `clk`, `rst_n`, `start`, `stop`; `ctx_stop[3:0]` and `ctx_start[3:0]` (v1.7, §9),
+  one bit per context.
 - Configuration: `ctx_enable[3:0]`, `entry_pcs[31:0]` (ctx k at [8k+7:8k]),
   `pin_owned[12:0]`, `pin_owner[25:0]` (pin p at [2p+1:2p]), `pin_od[7:0]`,
-  `ctx_bank[3:0]` (v1.2), `ctx_page[7:0]` (v2, ctx k at [2k+1:2k]), `ctx_span[3:0]`
-  (3.1).
-- Instruction memory: `imem_addr[9:0]` out (v2; `[7:0]` before), `imem_rdata[31:0]` in.
+  `ctx_bank[3:0]` (v1.2), `ctx_pair[3:0]` (v1.7), `ctx_page[7:0]` (v2, ctx k at [2k+1:2k]),
+  `ctx_span[3:0]` (3.1).
+- Instruction memory: `imem_addr[9:0]` out (v2; `[7:0]` before), `imem_rdata[31:0]` in. `imem_re`
+  out: this slot's fetch will be used, else the memory may stay idle. `imem_free` out: the cycle's
+  slot owner is not RUNNING, so the host may write a program word in it; `imem_wr`, `imem_wpage[1:0]`
+  in: it does, into that page.
 - Pins: `uio_in[7:0]`, `uio_out[7:0]`, `uio_oe[7:0]`; bank B (v1.2) `ib_in[4:0]`
-  (`ui_in[7:3]`) and `ob_out[4:0]` (`uo_out[7:3]`).
+  (`ui_in[7:3]`) and `ob_out[4:0]` (`uo_out[7:3]`); `pin_h[12:0]` in (v3): {`ib_in`, `uio_in`} sampled at
+  the falling edge (§5).
 - Status: `running`, `ctx_state[7:0]` (2 bits per context, encoded as in sel 7),
   `irq_pending[3:0]` (per-context IRQ pending), `fault_valid` (first-fault register
   valid).

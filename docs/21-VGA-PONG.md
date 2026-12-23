@@ -90,8 +90,8 @@ ball's vertical speed. It misses when the ball comes too steeply to reach in tim
 
 ```text
 $ python -m escert ../firmware/vga_pong.asm
-ctx 0: CHECKED, min_lead >= 1597 (169 event sites, 424 states)
-ctx 1: CHECKED, min_lead >= 8 (231 event sites, 1833 states)
+ctx 0: CHECKED, min_lead >= 1597 (457 event sites, 1144 states)
+ctx 1: CHECKED, min_lead >= 8 (513 event sites, 2131 states)
 ```
 
 For every input, every edge of the video signal is queued at least 8 ticks before its
@@ -120,14 +120,13 @@ IRQ, RUN). While the chip runs:
 - G1 is low unless an interrupt or a fault is pending.
 
 The picture is therefore drawn at a third of full brightness (the low bits), on top of a
-constant offset in red and blue. Monitors that take the black level from the back porch
-remove that offset. Others show a tinted background. On the FPGA bench `vga_pong` runs
-through the bring-up script within its certificate, its leads read as exactly 1597 and 8,
-and since version 3.4 the record of its run matches the model, which the laptop replays to
-the chip's digest (its picture changes every frame, so the board cannot hold a prediction;
-before 3.4 the bench compared only its first fault)
-([the bench](../fpga/tangprimer25k/README.md)); there its pins are read by the bench
-rather than drawn on a monitor.
+constant offset in red and blue. Monitors that take the black level from the back porch remove
+that offset. Others show a tinted background. On the FPGA bench `vga_pong` runs through the
+bring-up script within its certificate, its leads read as exactly 1597 and 8. Since version 3.4
+the record of its run also matches the model, which the laptop replays to the chip's digest.
+(Its picture changes every frame, so the board cannot hold a prediction; before 3.4 the bench
+compared only its first fault.) ([the bench](../fpga/tangprimer25k/README.md)); there its pins
+are read by the bench rather than drawn on a monitor.
 
 ## Verification
 

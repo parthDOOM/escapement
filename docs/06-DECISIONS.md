@@ -1085,6 +1085,66 @@ comparison on a 9-bit register. T2's model now counts the matched bits itself, a
 proof asserts the unit's counter equals min(k, 511) for all time; a directed lockstep
 checks bits 100, 511, 512 and 530 against the ISS.
 
+## Version 3.4.2: four faults found in review
+
+The review of 23 December read the released source against the specification and ran what it
+doubted. Three of its findings are in the machine, D-86 to D-88. All three were faults of the
+specification, which the simulator and the RTL carried out alike, so lockstep and the proofs passed.
+A second look then asked for tests that need no reference: two runs of the same chip that must look
+the same (`test/cosim/metagen.py`). A program that waits longer for its host must go on as before; a
+restarted context must do what the same program does from START; and work that has ended must leave
+no trace. Those tests, and reading for every tick the machine keeps and every unit a context can
+hold, widened D-87 and D-88 and found D-89; over 1,600 further programs they find nothing more. None is
+reached by a program in the library at its own settings within the times the tests run. Each is fixed
+in the RTL and the simulator, stated in [11-SEMANTICS](11-SEMANTICS.md), and held by a property with
+planted bugs. Ten flip-flops in all.
+
+**D-86 A SEND waits for a cancelled SEND's entry (3.4.2).** An OFF while a packet is pending
+returns the line unit to IDLE, but the packet's LINE entry stays in the owner's queue until its
+deadline. The next SEND was admitted beside it, and the old entry, retiring first, started the new
+packet at the cancelled one's deadline. Removing an entry from the middle of a queue would need a
+second port on it; dropping the start instead would need the unit to count. One flip-flop marks
+that a cancelled entry is queued, and a SEND waits while it is set, as it waits for an engaged
+unit. Property L4 (`formal/esc_line_env.v`): the entry that starts a packet is that packet's.
+
+**D-87 A restart releases what the context held (3.4.2).** A context stop released the context's
+pins and line unit; a program that halts by itself keeps them, which is what HALT means. Live
+reload then restarted the context with a new program whose certificate assumes a fresh start,
+while the old program's pins stayed driven, its line unit configuration kept its claim and its
+monitor rules ran on. The host could have been told to send a context stop first, but the claim
+that a certificate survives a reload should not rest on that. The restart now does what a stop
+does, and resets a monitor the context owns. Two more things outlived the program. A capture it had
+armed ran on, stopped or not, and wrote its records into the tape under the new one: a word stored as
+0x1234 read back as a pin record, with both programs certified and the reload accepted. And the line
+unit stayed the context's for the rest of the run, so a second reload that gave the unit to another
+context faulted there. The restart now resets both as a run start does; four flip-flops remember which
+context armed the capture. The planner refuses such reloads unless it is told that the chip is
+version 3.4.2 or later, since the version a chip answers does not say. Property S5.
+
+**D-88 A timer that has passed stays passed (3.4.2).** `reached` and `ahead` compare 32-bit ticks
+over half the range, so a tick 2^31 or more in the past, 43 s at 50 MHz, counts as ahead. A
+program that anchors its timer, waits for its host for a minute and then waits for the timer
+waited up to 43 s more, and an event for the old tick was admitted instead of refused. `escert`
+could not have seen it, since it bounds time within the same half range. Re-anchoring in every
+program (the firmware guide's rule 2) is a rule a program can break; a wider counter costs 32
+bits in every comparison. Every retry of a wait already compares the timer, so one flag per
+context remembers that the comparison has once been true. A `SETT` clears it. A `GETL` sets it: the
+end tick it loads has passed, but after a long wait it compared as ahead, and a late reply was then
+queued, to leave up to 43 s later, where the specification has it dropped. An `ADDT`, or an `ADDTR`
+of less than 2^30, keeps it when the timer passed more than 2^30 ticks ago, since the sum has passed
+too; one more flip-flop holds that test. An old tick that a program keeps in a register and writes back
+is still compared over half the range; `escert` now reports where a program can do that
+(`Cert.old_waits`).
+
+**D-89 The end of an EXPECT window is forgotten (3.4.2).** The checker takes one window at a time, so
+an EXPECT whose deadline is not later than the last window's end is refused. That end was kept for the
+rest of the run and compared over half the range. A program that checked an answer, waited 43 to 86 s
+for its host at 50 MHz, took its time anew as the firmware guide says and checked again was stopped with
+ADMIT/OVERLAP. The program could not avoid it, and `escert` could certify no EXPECT after a wait for the
+host. A window that ended more than 2^29 ticks ago cannot hold a coming deadline, so the chip now
+forgets it, on the three top bits of the tick, with no flip-flop. The instruction proof checks it at every
+commit, and the planted bug that never forgets fails there.
+
 ## The DOOM console
 
 **D-66 The game on the host, the chip as its input/output processor.** DOOM needs far more

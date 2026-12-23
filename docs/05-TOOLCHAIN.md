@@ -20,36 +20,36 @@ tools that produced it.
 The workflows name the action and the support tools by commit, not by branch, so a change
 upstream cannot alter a harden without a change here.
 
-The current design is signed off on the flow of the shuttle it targets, `ttihp27a`, as
-version 2 was. Versions 1.2 to 1.6 were signed off on the flow that came before it: action
-`3412659` (branch `ihp-cmos5l`), tools `d66cf17`, PDK `2bbec755`, LibreLane 3.1.0.dev3.
-`FLOW=pre` in the local scripts still reproduces that flow.
-Version 3.0 was signed off on tools `9d13ff3`; the 15 commits up to `0922544` add a
-datasheet generator and a sky130-only precheck rule and leave the cmos5l harden, precheck and
-`info.yaml` checks as they were. The action stayed at `e7a50f8`, the commit its `ttihp27a`
-tag named when the flow was pinned, until 3 December 2026 (below). On 24 November 2026 the tag moved three commits on, to
-`df73a1e`: two make the docs check and the custom-GDS render read the PDK from an input that
-defaults to sky130A, and one fixes the GDS viewer, which this repository does not use. None
-touches the harden, the precheck or the gate-level test; moving to it would need
-`pdk: ihp-sg13cmos5l` in `docs.yaml`. Of the eight commits on the support tools' `main` after
-`0922544` (checked 28 November), seven add the new micro tile size and one tightens the
-precheck's cell-name rule to `A-Z a-z 0-9 _ $ -`, which every one of version 3.2's 339 cells
-already meets. Versions 3.2 to 3.4 are signed off on this same flow.
+The current design is signed off on the flow of the shuttle it targets, `ttihp27a`, as version 2
+was. Versions 1.2 to 1.6 were signed off on the flow that came before it: action `3412659` (branch
+`ihp-cmos5l`), tools `d66cf17`, PDK `2bbec755`, LibreLane 3.1.0.dev3. `FLOW=pre` in the local
+scripts still reproduces that flow. Version 3.0 was signed off on tools `9d13ff3`; the 15 commits up
+to `0922544` add a datasheet generator and a sky130-only precheck rule and leave the cmos5l harden,
+precheck and `info.yaml` checks as they were. The action stayed at `e7a50f8`, the commit its
+`ttihp27a` tag named when the flow was pinned, until 3 December 2026 (below).
 
-On 3 December 2026 both pins moved to what Tiny Tapeout's FAQ asks for, the latest
-`ttihp27a` release of the action (`df73a1e`, with `pdk: ihp-sg13cmos5l` in `docs.yaml`) and
-the support tools' `main` (`bd9a819`, 24 commits after `0922544`). Before moving, three checks
-on version 3.4: the precheck of `bd9a819`, with its stricter rules (cell-name characters, Magic
+On 24 November 2026 the tag moved three commits on, to `df73a1e`: two make the docs check and the
+custom-GDS render read the PDK from an input that defaults to sky130A, and one fixes the GDS viewer,
+which this repository does not use. None touches the harden, the precheck or the gate-level test;
+moving to it would need `pdk: ihp-sg13cmos5l` in `docs.yaml`. Of the eight commits on the support
+tools' `main` after `0922544` (checked 28 November), seven add the new micro tile size and one
+tightens the precheck's cell-name rule to `A-Z a-z 0-9 _ $ -`, which every one of version 3.2's 339
+cells already meets. Versions 3.2 to 3.4 are signed off on this same flow.
+
+On 3 December 2026 both pins moved to what Tiny Tapeout's FAQ asks for, the latest `ttihp27a`
+release of the action (`df73a1e`, with `pdk: ihp-sg13cmos5l` in `docs.yaml`) and the support
+tools' `main` (`bd9a819`, 24 commits after `0922544`). Three checks were made on version 3.4
+before moving. The precheck of `bd9a819`, with its stricter rules (cell-name characters, Magic
 reading the GDS and the LEF, the foundry's hvi, hvntm and cfom rules), passes on version 3.4's
-GDS, and so does its documentation check, which since that day fails a malformed
-`info.yaml`; the configuration the tools generate for the harden (`src/user_config.json` and
-`src/config_merged.json`) is byte-identical from both versions; and the harden step and the
-8x4 floorplan template are unchanged, the other commits adding the new micro tile. The cell models and liberty
-files that ciel installs at `89d42ee` are byte-identical to the IHP-Open-PDK tree at that
-commit, which the simulation and equivalence jobs check out directly. The first harden on the
-new pins, master's CI on `eca573c` (run 47098541572), built version 3.4's netlist again, bit for
-bit (SHA-256 `944a77f442b08c67…`), and its precheck, netlist-to-RTL equivalence and gate-level
-tests pass.
+GDS, and so does its documentation check, which since that day fails a malformed `info.yaml`.
+The configuration the tools generate for the harden (`src/user_config.json` and
+`src/config_merged.json`) is byte-identical from both versions. The harden step and the 8x4
+floorplan template are unchanged; the other commits add the new micro tile. The cell models and
+liberty files that ciel installs at `89d42ee` are byte-identical to the IHP-Open-PDK tree at
+that commit, which the simulation and equivalence jobs check out directly. The first harden on
+the new pins, master's CI on `eca573c` (run 47098541572), built version 3.4's netlist again, bit
+for bit (SHA-256 `944a77f442b08c67…`), and its precheck, netlist-to-RTL equivalence and
+gate-level tests pass.
 
 ## Implementation languages
 
@@ -66,13 +66,13 @@ tests pass.
 
 | Workflow | Runs |
 | --- | --- |
-| `test.yaml` | Lint (`make lint`, Verilator with every warning, and ruff on the Python tools); the chip-level cocotb tests on the RTL; then, in a second job, the quickstart, the outside judges and the pad audit, `sw-test`, `cert`, `cosim-parallel`, `proof-table` (on the co-simulation's RTL telemetry), `pin-test`, the contract images on the RTL and through the chip pins (`contract-rtl`) and the line unit lockstep on the RTL (`line-test`), and the co-simulation and line unit lockstep again on the standard-cell models |
+| `test.yaml` | Five jobs, after a small one (`changes`) that skips them when a branch's push changes only documentation. `lint`: `make lint` (Verilator with every warning, and ruff on the Python tools). `test`: the chip-level cocotb tests on the RTL. `software`: the quickstart and `make sw-test`. `verification`: the puzzle chip's proofs, the bench scripts' tests (`bench-test`), `cert`, `cosim-parallel`, `proof-table` (the certificates against the co-simulation's RTL telemetry), the outside judges, the pad audit, `pin-test`, the contract images on the RTL and through the chip pins (`contract-rtl`), the line unit lockstep on the RTL (`line-test`), and the co-simulation and line unit lockstep again on the standard-cell models. `round2`: held-out round 2's cases, four runners sharing them, through the co-simulation, the certificates and the outside judges |
 | `formal.yaml` | Five jobs side by side: the property proofs (`make formal-props`) and the unbounded core proof as parallel PDR tasks (`make formal-pdr`); the bounded core check from reset, one task per assertion group (`make formal-bmc`); the v2 proofs (tripwires, the line unit from reset, non-interference, the tape, digest and monitor from reset: `make formal-v2`); and the teeth in two jobs, every other tooth each (`make formal-teeth` with `TEETH_SHARD=1/2` and `2/2`) |
 | `mutation.yaml` | The mutation campaign in 40 shards dealt by each mutant's measured cost, after a baseline of every suite on the unmutated RTL, with the canaries in a job of their own |
-| `gds.yaml` | The Tiny Tapeout harden (LibreLane), then in the same job the precheck, the gate-level test and the hardened netlist against the RTL of its commit (`formal/equiv.sh`) |
+| `gds.yaml` | The Tiny Tapeout harden (LibreLane), then in the same job the precheck, the gate-level test, the hardened netlist against the RTL of its commit (`formal/equiv.sh`), and the netlist read back from the GDS against both (`formal/gds_equiv.sh`) |
 | `equivalence.yaml` | By hand only, after a change to the proof alone: the newest hardened netlist on the branch whose commit has the dispatched commit's `src/` against the RTL; it fails if there is none |
-| `fw-mutants.yaml` | On every push that changes the firmware, the assembler, the simulator, the bus models, `escert`, the encoding table (`isa/`) or the campaign's own files: timing bugs planted in every shipped program, in 24 shards; `escert` must refute every one that can fault, and a mutant it certifies is attacked on the simulator ([04-VERIFICATION](04-VERIFICATION.md#planted-timing-bugs)) |
-| `docs.yaml` | The Tiny Tapeout datasheet build from `info.yaml` and `docs/info.md` |
+| `fw-mutants.yaml` | On every push that changes the firmware, the assembler, the simulator, the bus models, round 2's cases, `escert`, the encoding table (`isa/`) or the campaign's own files: timing bugs planted in every shipped program, in 24 shards; `escert` must refute every one that can fault, and a mutant it certifies is attacked on the simulator ([04-VERIFICATION](04-VERIFICATION.md#planted-timing-bugs)) |
+| `docs.yaml` | The Tiny Tapeout datasheet build from `info.yaml` and `docs/info.md`; and `scripts/check_records.py`, which fails on a relative link that leads nowhere, or on a bench record that lists a file the repository does not hold |
 | `site.yaml` | The project site and its results page, once per master commit, when the last of its verification workflows finishes |
 
 The checks that decide a change (`test`, `formal`, `gds`, `docs`) start first; the mutation
@@ -90,7 +90,7 @@ campaign that made every co-simulation fail within seconds and read as a kill
 On Linux or WSL2 (x86-64):
 
 ```sh
-bash scripts/setup-wsl.sh        # OSS CAD Suite + Python 3.11 venv with cocotb, into ~/eda
+bash scripts/setup-wsl.sh        # OSS CAD Suite, Icarus 13 from source, Python 3.11 venv with cocotb, into ~/eda
 source ~/eda/env.sh
 make help                        # all test, formal and hardening entry points
 ```

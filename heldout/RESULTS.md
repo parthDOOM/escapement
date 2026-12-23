@@ -1,10 +1,12 @@
 # Held-out round: results
 
 The held-out round tests a claim at the centre of Escapement: that the chip takes protocols it
-was not designed for. [`pool.txt`](pool.txt) lists 24 candidates with public specifications
-or published interface references. The pool excluded protocols already in
-[`firmware/`](../firmware). Eight were
-drawn from that list at random rather than picked ([`README.md`](README.md)). The draw is
+was not designed for. [`pool.txt`](pool.txt) lists 24 candidates with public specifications or
+published interface references. The pool excluded programs already in
+[`firmware/`](../firmware). Three entries, the PS/2 host, the DMX512 receiver and the MIDI
+receiver, are the other end of a protocol the library already had, and the PS/2 host is one of
+the eight drawn. Eight were drawn from that list at random rather than picked
+([`README.md`](README.md)). The draw is
 `random.Random("e3839cc985016dea828246d4a44981f5").sample(range(1, 25), 8)`, the seed passed as
 a string, which gives pool numbers 19, 9, 14, 24, 1, 21, 16 and 6. The drawn list was sealed in
 `sealed.txt`, and its hash was committed before any of the eight was written, so the choice

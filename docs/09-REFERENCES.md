@@ -69,6 +69,8 @@
 | [RP2040 datasheet, chapter 3 (PIO)](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf) | Prior art in deterministic I/O processors |
 | David May, *The XMOS XS1 Architecture*, XMOS Ltd., 2009 | Prior art: hardware threads with timed ports |
 | S. A. Edwards and E. A. Lee, "The Case for the Precision Timed (PRET) Machine", DAC 2007; I. Liu et al., "A PRET Microarchitecture Implementation with Repeatable Timing and Competitive Performance", ICCD 2012 | Prior art: repeatable instruction timing, deadline instructions and the thread-interleaved pipeline |
+| G. C. Necula, "Proof-Carrying Code", POPL 1997, [doi:10.1145/263699.263712](https://doi.org/10.1145/263699.263712) | The scheme of the admission kernel: an untrusted producer finds the certificate, and the host checks it at load ([28-CONTRACTS](28-CONTRACTS.md)) |
+| D. L. Dill, "Timing Assumptions and Verification of Finite-State Concurrent Systems", LNCS 407, 1990, [doi:10.1007/3-540-52148-8_17](https://doi.org/10.1007/3-540-52148-8_17); J. Bengtsson and W. Yi, "Timed Automata: Semantics, Algorithms and Tools", LNCS 3098, 2004, [doi:10.1007/978-3-540-27755-2_3](https://doi.org/10.1007/978-3-540-27755-2_3); K. G. Larsen, P. Pettersson and W. Yi, "UPPAAL in a Nutshell", STTT 1(1–2), 1997, [doi:10.1007/s100090050010](https://doi.org/10.1007/s100090050010) | Zones and difference-bound matrices, the analysis `escert` is built on ([04-VERIFICATION](04-VERIFICATION.md#timing-certificates)) |
 | [riscv-formal](https://github.com/YosysHQ/riscv-formal) | The shape of the instruction-set proof: a checker per instruction, held against the core at every commit ([04-VERIFICATION](04-VERIFICATION.md)) |
 
 ## Outside judges

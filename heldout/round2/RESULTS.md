@@ -177,6 +177,52 @@ One row a program, in pool order, every figure read from the harness's output in
 | 22 | `rcmm_tx` | 58 | 1 | 4 of 4 | 24 | 4 of 4 | 4 of 4 | pass | pass | none | PASS |
 | 23 | `profibus_master` | 270 | 1 (span) | 6 of 6 | 3 | 5 of 5 | 5 of 5 | pass | pass | none | PASS |
 
+The planted bugs behind the Mutants column are 186: `escert` found a run that faults for 42 and could
+not prove 6, so it refused 48. It certified the other 138, and none of those faulted in the
+searches; the bus models caught 85 of them as broken protocol.
+
+In [`results/`](results), only `iso7816_reader`, `smbus_host` and `ssi_master` list their RTL cases by
+name; the other thirteen records, made by an earlier harness, give one pass for all of a program's
+cases. [CI's round 2 job](https://github.com/parthDOOM/escapement/actions/runs/51127415761) ran
+all 96 cases on the RTL afterwards, by name, and every one passed.
+
+## After the round
+
+The figures above and the files in [`results/`](results) are the round's, and stay as they were. On 23
+December 2026, the day after the hand-in, the programs, their models and the harness were reviewed
+line by line, and what the review found is corrected in the repository. The faults in the programs
+had passed every case of the round, so they are also a measure of what the cases missed.
+
+**Faults in the programs.**
+[`sw/tests/test_firmware_faults.py`](../../sw/tests/test_firmware_faults.py) holds the shortest
+run that shows each one; they fail on the round's programs.
+
+| Program | What was wrong, and is fixed |
+| --- | --- |
+| `sdi12_sensor` | With a host that stopped answering, it could hold the line. It took answers that came early, and `?` without its `!` |
+| `iso7816_reader`, `rcmm_tx` | A saved time was compared in a way that goes wrong once it is more than 2^31 ticks old |
+| `smbus_host` | Bits of a byte cut short stayed for the next one; a target that held SDA low was not clocked on before the STOP |
+| `hdlc` | After the host was late, the rest of the lost frame went out as a new one (a new mark on a frame's first byte prevents it); a frame one bit longer than whole octets passed as whole |
+| `dmx512_rx` | After a report that had to wait for the host, it began reading in the middle of a packet. At 20 MHz, a full universe followed by the shortest mark lost the next packet |
+| `midi_rx` | Too slow at 8 MHz for a sender 1% fast; a framing error kept the message and the running status |
+| `hd44780`, `knx_tx` | Tried for ever, and told the host nothing, with no display or no bus connected; they now give up and say so |
+| `ssi_master` | The word it answers from before the first frame was never set, so it could read as a position |
+| `iolink_device` | Did not return to STARTUP on an unexpected message type; a deadline compared wrongly across the timer's wrap; one word of its state not initialised |
+| `joybus_console` | Too slow at 20 MHz, the lowest clock it accepts: bytes of 0 were read wrong, and up to 23 MHz with a controller 5% fast |
+| `profibus_master` | With 15 retries allowed, the count of transmissions did not fit its field in the status word; 14 is now the most |
+
+**Checks the models and the harness did not make.** Several models stated a limit in their text
+and did not check it, or did not report an exchange cut off by the end of the run. They now do
+both, and check that a line is left at its resting level where the protocol gives it one. The
+harness now certifies the image of every case, not only the hand-in builds: that added
+`hdlc_rx`, `hdlc_rx_errors`, `i2s_tx_26k_25mhz_ctx2` and `sdi12_25mhz_ctx1`, all CHECKED. The
+models' own tests are in [`sw/tests/test_model_faults.py`](../../sw/tests/test_model_faults.py),
+each with a device or a program that breaks the limit.
+
+**Cases.** Two changed what they expect, `hdlc_tx_late_host` for the new mark and the MIDI framing
+error, and one is new, `hdlc_tx_late_rest`, which makes 97. All 97 pass on the simulator against the
+stricter models, and every program is certified at every build.
+
 ## Notes on each
 
 Each program's interface sheet ([`sheets/`](sheets)) gives its sources, with revisions, what

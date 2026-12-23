@@ -44,15 +44,15 @@ Two design rules come from the rest of the chip:
   tick completes with Z = 0 and no queued packet. A deadline inside that range still
   has to follow the remaining queue tail. Firmware can schedule a reply from the
   receive end tick that `GETL` copies to `tmr`.
-- **One owner.** The first context whose `LINE` CONFIG commits owns the line unit for
-  the run, and only the line unit drives the pins it claims. The other contexts keep
+- **One owner.** The first context whose `LINE` CONFIG commits owns the line unit until
+  the run ends or that context restarts (3.4.2), and only the line unit drives the pins it claims. The other contexts keep
   their own pins and timing.
 
 ## Programming model
 
 | Instruction | Effect |
 | --- | --- |
-| `LINE rs` **W** | `rs[31:28]` = 0 OFF, 1 RECV (buffer word `rs[7:0]`, limit `rs[12:8]` bytes, or units of 32 bytes in long mode), 2 CRC (word `rs[7:0]`, `rs[15:8]` bits, `rs[16]` result in sent order), 3 CONFIG (three words at `rs[7:0]`, five with `ext`). Waits while a job is running, except OFF. |
+| `LINE rs` **W** | `rs[31:28]` = 0 OFF, 1 RECV (buffer word `rs[7:0]`, limit `rs[12:8]` bytes, or units of 32 bytes in long mode), 2 CRC (word `rs[7:0]`, `rs[15:8]` bits, `rs[16]` result in sent order), 3 CONFIG (three words at `rs[7:0]`, five with `ext`). Waits while a job is running, except OFF. An OFF before a packet has started cancels it; its queue entry stays until its deadline, and a `SEND` waits for that (3.4.2). |
 | `SEND rs` **W** | a packet at deadline `tmr`: header `rs[23:16]`, append CRC `rs[15]`, `rs[14:8]` stream bits from word `rs[7:0]`. Z = 1 if queued, 0 if dropped as late. |
 | `GETL rd` **W** | waits for the job to end, then `rd` = status and `tmr` = its end tick, Z = 1; or at `tmr` first, `rd` = status, Z = 0 (a timeout). |
 | `GETM rd, 3` / `GETM rd, 4` | the whole received bit count (14 bits) and the whole 32-bit CRC register, for the owner; the status word has room for only 9 and 16 bits of them |
@@ -136,12 +136,11 @@ listen-only mode, so another node on the bus must acknowledge.
   caught at every rate up to 1 Mbit/s at 25 MHz, from senders up to 1.58% fast or slow,
   and at 250 kbit/s from 11 ticks a bit (an assert keeps 12).
 
-The first version ran the CRC engine over exactly SOF to the CRC field before re-arming,
-which took up to about 240 ticks: frames back to back were caught at 250 kbit/s, but at
-500 kbit/s the bus had to leave two more idle bits, and at 1 Mbit/s eight more. escert
-learnt to bound that CRC job, whose operand is known only down to bits 31:16 (`MOVHI`), as
-0 to 255 ticks that write no tape word
-([verification](04-VERIFICATION.md#timing-certificates)); a unit test keeps that case.
+The first version ran the CRC engine over exactly SOF to the CRC field before re-arming, which
+took up to about 240 ticks. Frames back to back were caught at 250 kbit/s, but at 500 kbit/s the
+bus had to leave two more idle bits, and at 1 Mbit/s eight more. escert learnt to bound that CRC
+job, whose operand is known only down to bits 31:16 (`MOVHI`), as 0 to 255 ticks that write no
+tape word ([verification](04-VERIFICATION.md#timing-certificates)); a unit test keeps that case.
 
 ## Symbols and cells: the extended configuration
 
@@ -304,7 +303,7 @@ below it.
 | Suite | Tests | What |
 | --- | ---: | --- |
 | `sw/tests/test_line.py` | 164 | Every rule of §6.6 on the simulator: configuration timing and faults, waveforms against an independent USB model written from the USB 2.0 text, packets of 0 to 8 bytes, stuffing including after the CRC, fractional bit periods, reception at ±5% clock and with jitter, truncated SYNC, dribble bits, stuffing errors, keep-alives, resets, CAN frames through the CAN bus model, late `SEND`s dropped; and (3.4.1) the four-tick full-speed receive, with pin skew, one-tick crossovers and short EOPs, an EOP that must return to J, and the selection that needs exactly the full-speed configuration |
-| `sw/tests/test_usb_hid.py` | 94 | The keyboard against a reactive USB host. Exact descriptors, minimum gaps, both host clock limits and stress clocks, EOP as short as 17 ticks, keep-alive, dribble and malformed packets, reset detection and recovery, requests and report sequences |
+| `sw/tests/test_usb_hid.py` | 95 | The keyboard against a reactive USB host. Exact descriptors, minimum gaps, both host clock limits and stress clocks, EOP as short as 17 ticks, keep-alive, dribble and malformed packets, reset detection and recovery, requests and report sequences |
 | `sw/tests/test_escert.py` | 23 more | The certificate above, checked against measured leads; exact boundaries for CONFIG, CRC and reception waits; a CRC job of input-dependent length; the path after a dropped `SEND`; ownership (a `SEND` one tick before the first CONFIG completes, OFF, use before any CONFIG, no `tx_pins`); claimed pins and `tx_pins` taken from the configuration in force at each commit, so a context can switch between a transmit and a receive configuration (an `EMIT` on a pin the old one claims faults until the new one completes, as the simulator does); random programs on the line unit, with operands from the tape and from `MOVI`/`MOVHI` (wherever escert says CHECKED, the simulator never faults and measures no lead below the bound; every OWNER fault is flagged) |
 | `sw/tests/test_usbip.py` | 5 | The USB/IP bridge, with the test playing the kernel's side, including an LED report (HID `SET_REPORT`) between key reports: it shares its request number with `SET_CONFIGURATION` but restarts no data toggle (the bridge restarted its own there until 3.4.1 and dropped the next report) |
 | `sw/tests/test_line_ext.py`, `test_eth.py` | 6 + 10 | Symbol coding, 10BASE-T frame and FCS, SPI, WS2812, CRC-32 and RECV with cells. Ethernet length refusal, link pulses under host backpressure and the minimum interpacket gap |
