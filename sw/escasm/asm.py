@@ -1,4 +1,4 @@
-"""Two-pass assembler for Escapement.
+"""Assembler for Escapement.
 
 Syntax (one statement per line; `;` or `#` starts a comment):
 
@@ -9,8 +9,8 @@ Syntax (one statement per line; `;` or `#` starts a comment):
                                 file including this one, or an earlier .equ, can preset)
     .assert expr[, message]     assembly fails unless expr is non-zero
     .include "file.asm"         a module, with its own names (see `assemble`)
-    .org expr                   set the current word address; expr may use only names
-                                defined above it (labels keep their first-pass address)
+    .org expr                   set the current word address; expr may not depend on a label
+                                that moves with it
     .word expr                  emit a raw 32-bit word
     .tape addr, w0, w1, ...     initial tape words from addr (host-loaded with WRITE_TAPE)
     .tapeb addr, b0, b1, ...    initial tape bytes from addr, packed little-endian
@@ -33,8 +33,12 @@ Syntax (one statement per line; `;` or `#` starts a comment):
                                 nothing (no labels, no constants)
 
 Operands: registers r0..r3; integers (123, 0x7B, 0b1111011); labels and .equ names;
-`LSB`/`MSB` for dir; `HOLD`/`ARRIVE` for mode; `+ - * << >> | & ~ ( )` expressions.
-Unused memory is filled with 0x00000000, which is ILLEGAL, so stray fetches trap.
+`LSB`/`MSB` for dir; `HOLD`/`ARRIVE` for mode; expressions of whole numbers with
+`+ - * // % << >> | & ^ ~ ( )` and comparisons (1 or 0). A name may be used before its
+definition. A tape or program word is a 32-bit value, unsigned or two's complement.
+Unused memory in the image is 0x00000000, which is ILLEGAL, so stray fetches trap. A host loads
+a page only up to its last word that is not 0 (eschost.protocol.page_loads): past it, the chip
+keeps what an earlier program left.
 """
 
 from __future__ import annotations
@@ -42,6 +46,7 @@ from __future__ import annotations
 import ast
 import copy
 import json
+import operator
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -51,6 +56,10 @@ from .isa import ISA, Opcode, load_isa
 
 class AsmError(Exception):
     pass
+
+
+class AssertFailed(AsmError):
+    """A `.assert` of the source is false: a parameter the program refuses, not a broken source."""
 
 
 KEYWORDS = {"LSB": 0, "MSB": 1, "HOLD": 0, "ARRIVE": 1}
@@ -110,6 +119,12 @@ class Image:
     # Span (3.1): contexts that also fetch from their partner's page (ctx_page[k ^ 2]),
     # with a 9-bit PC, so their program has 512 words
     ctx_span: list[bool] = field(default_factory=lambda: [False] * 4)
+    # Tape words that need not hold this image's value where its program starts, because a
+    # program that ran before a live reload may have written them (eschost.live). Not part of
+    # the image file; escert takes none of them as constant.
+    tape_unsure: frozenset = frozenset()
+    # Where each program word was written, "file:line" by its address (not in the image file)
+    lines: dict[int, str] = field(default_factory=dict, compare=False)
 
     def __post_init__(self) -> None:
         # images from tools without bank B describe 8 pins; bank B pins are then unowned
@@ -170,6 +185,28 @@ class Image:
             "tape": {f"{a}": f"{self.tape[a]:08x}" for a in self.tape_used},
         }, indent=1)
 
+    def check(self) -> "Image":
+        """Raise ValueError unless every field is one the chip's configuration can hold as it is
+        written here. The packed bytes keep two bits of a page and eight of an entry point, so a
+        page 4 would be checked as page 4 and run as page 0."""
+        def every(name, values, count, ok):
+            if len(values) != count or not all(type(v) is int or type(v) is bool for v in values) \
+                    or not all(ok(v) for v in values):
+                raise ValueError(f"image: bad {name}")
+        if len(self.words) not in (PAGE_WORDS, 2 * PAGE_WORDS, PAGES * PAGE_WORDS):
+            raise ValueError(f"image: {len(self.words)} words")
+        every("words", self.words, len(self.words), lambda v: 0 <= v < 1 << 32)
+        every("tape", self.tape, 256, lambda v: 0 <= v < 1 << 32)
+        every("tape addresses", self.tape_used, len(self.tape_used), lambda v: 0 <= v < 256)
+        every("entry_pcs", self.entry_pcs, 4, lambda v: 0 <= v < PAGE_WORDS)
+        every("ctx_page", self.ctx_page, 4, lambda v: 0 <= v < PAGES)
+        every("pin_owner", self.pin_owner, 13, lambda v: 0 <= v < 4)
+        for name in ("ctx_enable", "ctx_bank", "ctx_pair", "ctx_span"):
+            every(name, getattr(self, name), 4, lambda v: v in (0, 1))
+        every("pin_owned", self.pin_owned, 13, lambda v: v in (0, 1))
+        every("pin_od", self.pin_od, 8, lambda v: v in (0, 1))
+        return self
+
     @classmethod
     def from_json(cls, text: str) -> "Image":
         d = json.loads(text)
@@ -180,7 +217,7 @@ class Image:
                    d["pin_owned"], d["pin_owner"], d["pin_od"], d.get("symbols", {}),
                    [], d.get("used_words", 0), tape, sorted(int(a) for a in d.get("tape", {})),
                    d.get("ctx_bank", [False] * 4), d.get("ctx_pair", [False] * 4),
-                   d.get("ctx_page", [0] * 4), d.get("ctx_span", [False] * 4))
+                   d.get("ctx_page", [0] * 4), d.get("ctx_span", [False] * 4)).check()
 
 
 PAGE_WORDS, PAGES = 256, 4
@@ -267,6 +304,10 @@ def paged(pages: dict[int, Image]) -> Image:
                 raise ValueError(f"tape word {a} is set differently by two images")
             tape[a] = img.tape[a]
             tape_used.add(a)
+    for k in range(4):
+        if pair[k] and enable[k ^ 2]:
+            raise ValueError(f"context {k} is paired, but another image enables its partner {k ^ 2} "
+                             "(the pair would be lost: its slot is not free)")
     for j, (sk, q) in span_partner.items():
         if enable[j]:
             raise ValueError(f"context {j} is enabled, but it is the partner of spanning "
@@ -276,40 +317,63 @@ def paged(pages: dict[int, Image]) -> Image:
                  sorted(tape_used), bank, pair, page, span)
 
 
-_ALLOWED_NODES = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant, ast.Name,
-                  ast.Add, ast.Sub, ast.Mult, ast.LShift, ast.RShift, ast.BitOr,
-                  ast.BitAnd, ast.BitXor, ast.Invert, ast.USub, ast.UAdd, ast.Load,
-                  ast.FloorDiv, ast.Mod,
-                  # comparisons (1 or 0), for .assert
-                  ast.Compare, ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE)
+_BINARY = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+           ast.BitOr: operator.or_, ast.BitAnd: operator.and_, ast.BitXor: operator.xor,
+           ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod,
+           ast.LShift: operator.lshift, ast.RShift: operator.rshift}
+_UNARY = {ast.Invert: operator.invert, ast.USub: operator.neg, ast.UAdd: operator.pos}
+# comparisons (1 or 0), for .assert and .if
+_COMPARE = {ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt, ast.LtE: operator.le,
+            ast.Gt: operator.gt, ast.GtE: operator.ge}
+_MAX_SHIFT = 4096               # a larger count is a mistake, and 1 << 10**9 takes a gigabyte
 
 
 def _eval(expr: str, symbols: dict[str, int], line: int, allow_undefined: bool) -> int:
+    """The value of an integer expression. With allow_undefined (a pass before the last) a name
+    that is not defined yet reads 0, and so does an expression that such a 0 makes impossible."""
+    def value(node) -> int:
+        if isinstance(node, ast.Expression):
+            return value(node.body)
+        if isinstance(node, ast.Constant):
+            if type(node.value) is not int:
+                raise AsmError(f"{line}: '{ast.unparse(node)}' in '{expr.strip()}' is not a whole number")
+            return node.value
+        if isinstance(node, ast.Name):
+            if node.id.upper() in KEYWORDS:
+                return KEYWORDS[node.id.upper()]
+            if node.id in symbols:
+                return symbols[node.id]
+            if allow_undefined:
+                return 0
+            raise AsmError(f"{line}: undefined symbol '{node.id}'")
+        if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY:
+            return int(_UNARY[type(node.op)](value(node.operand)))
+        if isinstance(node, ast.BinOp) and type(node.op) in _BINARY:
+            left, right = value(node.left), value(node.right)
+            if isinstance(node.op, (ast.LShift, ast.RShift)) and right > _MAX_SHIFT:
+                raise ValueError(f"shift count {right}")
+            return int(_BINARY[type(node.op)](left, right))
+        if isinstance(node, ast.Compare) and all(type(op) in _COMPARE for op in node.ops):
+            sides = [value(n) for n in (node.left, *node.comparators)]
+            return int(all(_COMPARE[type(op)](x, y) for op, x, y in zip(node.ops, sides, sides[1:])))
+        raise AsmError(f"{line}: unsupported syntax in '{expr}'")
     try:
         tree = ast.parse(expr.strip(), mode="eval")
-    except SyntaxError as e:
+    except (SyntaxError, ValueError) as e:
         raise AsmError(f"{line}: bad expression '{expr}'") from e
-    for node in ast.walk(tree):
-        if not isinstance(node, _ALLOWED_NODES):
-            raise AsmError(f"{line}: unsupported syntax in '{expr}'")
-    env: dict[str, int] = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Name):
-            name = node.id
-            if name.upper() in KEYWORDS:
-                env[name] = KEYWORDS[name.upper()]
-            elif name in symbols:
-                env[name] = symbols[name]
-            elif allow_undefined:
-                env[name] = 0
-            else:
-                raise AsmError(f"{line}: undefined symbol '{name}'")
     try:
-        return int(eval(compile(tree, "<expr>", "eval"), {"__builtins__": {}}, env))
-    except (ZeroDivisionError, ValueError) as e:      # / 0, % 0, a negative shift count
-        if allow_undefined:        # a pass before the last, where a name defined further
-            return 0               # down reads 0: the last pass decides
+        return value(tree)
+    except (ZeroDivisionError, ValueError) as e:      # / 0, % 0, a negative or a huge shift count
+        if allow_undefined:                           # the last pass decides
+            return 0
         raise AsmError(f"{line}: {e} in '{expr.strip()}'") from None
+
+
+def _word32(value: int, where: str) -> int:
+    """A tape or program word: a 32-bit value, unsigned or two's complement."""
+    if not -(1 << 31) <= value < 1 << 32:
+        raise AsmError(f"{where}: {value} does not fit in 32 bits")
+    return value & 0xFFFFFFFF
 
 
 def _split_operands(text: str) -> list[str]:
@@ -348,23 +412,35 @@ _LABEL = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):")
 _INCLUDE = re.compile(r'^\.include\s+"([^"]+)"\s*$', re.IGNORECASE)
 
 
-def _expand(source: str, name: str, base: Path | None, ns: str, depth: int = 0):
-    """Yield (ns, where, text) for every source line, expanding .include "file".
-    Each included file gets its own label/constant namespace (its file stem)."""
-    if depth > 8:
-        raise AsmError(f"{name}: .include nested too deeply")
+def _lines(source: str, name: str, base: Path | None, ns: str):
+    """(ns, where, raw, text, base) for every line of one file, comments cut."""
     for n, raw in enumerate(source.splitlines(), 1):
-        text = re.split(r"[;#]", raw, maxsplit=1)[0].strip()
-        m = _INCLUDE.match(text)
-        if m:
-            if base is None:
-                raise AsmError(f"{name}:{n}: .include needs a file context (use assemble_file)")
-            path = (base / m.group(1)).resolve()
-            if not path.exists():
-                raise AsmError(f"{name}:{n}: cannot include '{m.group(1)}'")
-            yield from _expand(path.read_text(), path.name, path.parent, path.stem, depth + 1)
-        else:
-            yield ns, f"{name}:{n}", raw, text
+        yield ns, f"{name}:{n}", raw, re.split(r"[;#]", raw, maxsplit=1)[0].strip(), base
+
+
+def _included(target: str, where: str, base: Path | None, modules: dict) -> tuple:
+    """The lines of an included file. Each gets its own label/constant namespace, its file stem;
+    `modules` (stem -> path) refuses a second file of the same stem, whose names would mix with
+    the first's."""
+    if base is None:
+        raise AsmError(f"{where}: .include needs a file context (use assemble_file)")
+    path = (base / target).resolve()
+    if modules.setdefault(path.stem, path) != path:
+        raise AsmError(f"{where}: '{target}' has the module name of {modules[path.stem]}; rename one")
+    try:
+        source = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise AsmError(f"{where}: cannot include '{target}' ({e.__class__.__name__})") from None
+    return _lines(source, path.name, path.parent, path.stem)
+
+
+# directives with a fixed number of operands
+_OPERANDS = {".org": 1, ".word": 1, ".entry": 2, ".own": 2, ".od": 1, ".bank": 1, ".pair": 1, ".span": 1}
+_USAGE = {".org": "ADDR", ".word": "VALUE", ".entry": "ctx, label", ".own": "pin, ctx", ".od": "pin",
+          ".bank": "ctx (0..3)", ".pair": "ctx (0..3)", ".span": "ctx (0..3)"}
+# directives that define no name and place no word: only the last pass needs them
+_CONFIG = {".tape", ".tapeb", ".assert", ".entry", ".own", ".od", ".bank", ".pair"}
+MAX_PASSES = 12             # a chain of forward .equ takes a pass a link
 
 
 def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = None,
@@ -372,21 +448,32 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
     """Assemble `source`. `.include "f.asm"` (relative to base_dir) pulls in a module whose
     labels and .equ/.default constants are private to it (namespace = file stem); names
     resolve in the module first, then globally. `.equ mod.NAME, v` in the top file
-    pre-sets a module's `.default NAME, ...` (e.g. which context and pins it uses)."""
+    pre-sets a module's `.default NAME, ...` (e.g. which context and pins it uses); one that
+    meets no such .default after it is refused."""
     isa = isa or load_isa()
-    lines = list(_expand(source, name, Path(base_dir) if base_dir else None, ""))
+    base = Path(base_dir) if base_dir else None
+    modules: dict[str, Path] = {}
+    files: list = []                    # the files being read, the innermost include last
 
     def statements():
-        for ns, where, raw, text in lines:
+        """Every statement in order. An .include adds its file to `files` (the loop below does
+        it, so that one in an .if not taken is never opened)."""
+        files[:] = [_lines(source, name, base, "")]
+        while files:
+            line = next(files[-1], None)
+            if line is None:
+                files.pop()
+                continue
+            ns, where, raw, text, here = line
             while True:
                 m = _LABEL.match(text)
                 if not m:
                     break
-                yield ns, where, raw, "label", m.group(1), ""
+                yield ns, where, raw, "label", m.group(1), "", here
                 text = text[m.end():].strip()
             if text:
-                head, _, rest = text.partition(" ")
-                yield ns, where, raw, "stmt", head, rest.strip()
+                head, *rest = text.split(None, 1)
+                yield ns, where, raw, "stmt", head, rest[0].strip() if rest else "", here
 
     def qual(ns: str, nm: str) -> str:
         return nm if (not ns or "." in nm) else f"{ns}.{nm}"
@@ -399,9 +486,20 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
         return view
 
     symbols: dict[str, int] = {}
-    span_ctx: int | None = None         # .span (3.1), from the first pass
+    span_ctx: int | None = None         # .span (3.1), from the pass before
     decided: list[bool] = []            # each .if's value in the first pass (3.4)
-    for final in (False, True):
+    # Passes until no name changes (one, but for a constant defined through later ones), then
+    # the last, which encodes; it must find every name as the pass before left it.
+    before: dict[str, int] | None = None
+    passes = 0
+    while True:
+        final = before is not None and before == symbols
+        passes += 1
+        if passes > MAX_PASSES and not final:
+            loose = sorted(k for k in symbols if before is None or before.get(k) != symbols[k])
+            raise AsmError(f"{name}: {', '.join(loose[:4])} did not settle in {MAX_PASSES} passes "
+                           "(.org or .equ through names that move with it)")
+        before = dict(symbols)
         conds: list[list] = []          # open .if blocks: [taken now, where, .else seen, enclosing block taken]
         n_if = 0
         pc = 0
@@ -418,10 +516,16 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
         owns_seen: set[int] = set()
         tape: dict[int, int] = {}
         listing: list[str] = []
+        lines: dict[int, str] = {}
         labels_seen: set[str] = set()
         defined: set[str] = set()       # labels and constants defined so far in this pass
-        for ns, where, raw, kind, head, rest in statements():
+        presets: dict[str, str] = {}    # mod.NAME set and not yet met by a .default -> where
+        for ns, where, raw, kind, head, rest, here in statements():
             cd = head.lower() if kind == "stmt" else ""
+            if cd in (".elif", ".elseif", ".elsif"):
+                raise AsmError(f"{where}: no {head}: nest an .if in the .else")
+            if cd in (".else", ".endif") and rest:
+                raise AsmError(f"{where}: {head} takes nothing after it")
             if cd in (".if", ".else", ".endif"):
                 live = all(c[0] for c in conds)
                 if cd == ".if":
@@ -430,7 +534,7 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                     # evaluated only where it is reached, from names already defined, so
                     # both passes see the same value; checked below all the same
                     v = live and bool(_eval(rest, scope(ns), where, allow_undefined=False))
-                    if final:
+                    if passes > 1:
                         if n_if >= len(decided) or decided[n_if] != v:
                             raise AsmError(f"{where}: .if decided differently in the two passes "
                                            f"(it may use only names defined above it)")
@@ -450,6 +554,14 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                 continue
             if conds and not all(c[0] for c in conds):
                 continue                # inside a block not taken: defines nothing
+            if cd == ".include":
+                m = _INCLUDE.match(f".include {rest}")
+                if not m:
+                    raise AsmError(f'{where}: .include "file"')
+                if len(files) > 8:
+                    raise AsmError(f"{where}: .include nested too deeply")
+                files.append(_included(m.group(1), where, here, modules))
+                continue
             if kind == "label":
                 _not_keyword(head, where)
                 q = qual(ns, head)
@@ -457,15 +569,14 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                     raise AsmError(f"{where}: duplicate label '{head}'")
                 labels_seen.add(q)
                 defined.add(q)
-                if not final:
-                    symbols[q] = pc
-                elif symbols[q] != pc:      # the final pass encodes with the first's labels
-                    raise AsmError(f"{where}: label '{head}' is at {pc}, but was at "
-                                   f"{symbols[q]} in the first pass (.org may use only "
-                                   f"names defined above it)")
+                symbols[q] = pc
                 continue
             ops = _split_operands(rest)
             directive = head.lower()
+            if directive in _OPERANDS and (len(ops) != _OPERANDS[directive] or not all(ops)):
+                raise AsmError(f"{where}: {directive} {_USAGE[directive]}")
+            if directive in _CONFIG and not final:
+                continue
             sc = scope(ns)
             ev = lambda t: _eval(t, sc, where, allow_undefined=not final)  # noqa: E731
             if directive in (".equ", ".default"):
@@ -476,8 +587,12 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                 # .default never overrides a name defined above it. Decided by this pass's
                 # definitions, not by `symbols`, so the final pass re-evaluates it as .equ is
                 # (a forward reference is 0 in the first pass)
+                if directive == ".equ" and "." in ops[0]:
+                    presets[q] = where
                 if directive == ".equ" or q not in defined:
                     symbols[q] = ev(ops[1])
+                else:
+                    presets.pop(q, None)
                 defined.add(q)
             elif directive == ".tape":
                 # .tape ADDR, v0, v1, ... : initial tape words at ADDR, ADDR+1, ...
@@ -491,7 +606,7 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                     if final:
                         if ta in tape:
                             raise AsmError(f"{where}: tape word {ta} written twice")
-                        tape[ta] = ev(op) & 0xFFFFFFFF
+                        tape[ta] = _word32(ev(op), where)
             elif directive == ".tapeb":
                 # .tapeb ADDR, b0, b1, ... : bytes packed little-endian into tape words from
                 # ADDR (byte 4k+i in bits 8i+7..8i of word ADDR+k; a last partial word is
@@ -519,14 +634,16 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                     raise AsmError(f"{where}: .assert EXPR[, message]")
                 if final and not ev(ops[0]):
                     msg = ops[1].strip().strip('"') if len(ops) == 2 else ops[0]
-                    raise AsmError(f"{where}: assertion failed: {msg}")
+                    raise AssertFailed(f"{where}: assertion failed: {msg}")
             elif directive == ".org":
                 pc = ev(ops[0])
                 if final and pc < 0:
                     raise AsmError(f"{where}: .org {pc}: word addresses start at 0")
             elif directive == ".word":
                 if final:
-                    words[pc] = ev(ops[0]) & 0xFFFFFFFF
+                    if pc in words:
+                        raise AsmError(f"{where}: address {pc} written twice")
+                    words[pc] = _word32(ev(ops[0]), where)
                 pc += 1
             elif directive == ".entry":
                 ctx, target = ev(ops[0]), ev(ops[1])
@@ -539,9 +656,10 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                                    f"are 8 bits: a spanning context starts in its own page)")
                 entry[ctx], enable[ctx] = target, True
             elif directive == ".own":
-                if len(ops) != 2:
-                    raise AsmError(f"{where}: .own pin, ctx")
-                mb = re.fullmatch(r"[Bb]([0-4])", ops[0].strip())
+                mb = re.fullmatch(r"[Bb]([0-4])", ops[0])
+                if mb and ops[0] in sc:
+                    raise AsmError(f"{where}: {ops[0]} is bank B pin {mb.group(1)} here, and also a "
+                                   "name defined in the source; rename it")
                 pin = 8 + int(mb.group(1)) if mb else ev(ops[0])
                 ctx = ev(ops[1])
                 if not (0 <= pin < 8 or mb) or not 0 <= ctx < isa.contexts:
@@ -561,19 +679,19 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                 od[pin] = True
             elif directive == ".bank":
                 ctx = ev(ops[0])
-                if len(ops) != 1 or not 0 <= ctx < isa.contexts:
+                if not 0 <= ctx < isa.contexts:
                     raise AsmError(f"{where}: .bank ctx (0..3)")
                 if ctx in owns_seen and not bank[ctx]:
                     raise AsmError(f"{where}: .bank {ctx} after a .own for context {ctx}")
                 bank[ctx] = True
             elif directive == ".pair":
                 ctx = ev(ops[0])
-                if len(ops) != 1 or not 0 <= ctx < isa.contexts:
+                if not 0 <= ctx < isa.contexts:
                     raise AsmError(f"{where}: .pair ctx (0..3)")
                 pair[ctx] = True
             elif directive == ".span":
                 ctx = ev(ops[0])
-                if len(ops) != 1 or not 0 <= ctx < isa.contexts:
+                if not 0 <= ctx < isa.contexts:
                     raise AsmError(f"{where}: .span ctx (0..3)")
                 if span_seen is not None:
                     raise AsmError(f"{where}: a second .span (one spanning context per "
@@ -592,7 +710,7 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                 if final:
                     if pc in words:
                         raise AsmError(f"{where}: address {pc} written twice")
-                    words[pc] = word
+                    words[pc], lines[pc] = word, where
                     listing.append(f"{pc:3d}  {word:08x}  {raw.strip()}")
                 pc += 1
             if pc > 2 * isa.imem_words:
@@ -601,11 +719,15 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
                 over = where
         if conds:
             raise AsmError(f"{conds[-1][1]}: .if without .endif")
+        for q, where in presets.items():        # misspelt, or after the .include it was meant for
+            raise AsmError(f"{where}: {q} presets nothing: no .default {q.split('.', 1)[1]} of a module "
+                           f"{q.split('.', 1)[0]} follows")
         if (span_seen if not final else span_ctx) is None and over is not None:
             raise AsmError(f"{over}: program exceeds {isa.imem_words} words "
                            f"(.span gives a context 512)")
-        if not final:
-            span_ctx = span_seen
+        if final:
+            break
+        span_ctx = span_seen
     for p in range(13):                 # a context only ever uses pins of its own bank
         if owned[p] and bank[owner[p]] != (p >= 8):
             name = f"B{p - 8}" if p >= 8 else str(p)
@@ -624,9 +746,9 @@ def assemble(source: str, isa: ISA | None = None, base_dir: str | Path | None = 
     image_words = [words.get(a, 0) for a in range(n_words)]
     return Image(image_words, entry, enable, owned, owner, od,
                  {k: v for k, v in symbols.items()}, listing, len(words),
-                 [tape.get(a, 0) for a in range(256)], sorted(tape), bank, pair, page, span)
+                 [tape.get(a, 0) for a in range(256)], sorted(tape), bank, pair, page, span, lines=lines)
 
 
 def assemble_file(path: str | Path, isa: ISA | None = None) -> Image:
     path = Path(path)
-    return assemble(path.read_text(), isa, base_dir=path.parent, name=path.name)
+    return assemble(path.read_text(encoding="utf-8"), isa, base_dir=path.parent, name=path.name)

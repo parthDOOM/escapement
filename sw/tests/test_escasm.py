@@ -1,8 +1,11 @@
 """Assembler tests: encodings checked against hand-computed words (not via the ISA tables)."""
 
+import re
+
 import pytest
 
 from escasm import AsmError, assemble, disassemble
+from escasm import paged
 
 
 def word(src: str) -> int:
@@ -167,14 +170,17 @@ def test_if_errors(src, msg):
         assemble(src)
 
 
-def test_org_from_names_above_and_refused_from_names_below():
-    """Labels get their addresses in the first pass, where a name defined further down reads
-    0. An .org from such a name put the code elsewhere in the last pass, so every label,
-    entry and branch pointed at the first pass's address (until 3.4.1, silently): refused."""
+def test_org_from_names_above_and_below():
+    """Where the first pass reads a name defined further down as 0, the passes go on until every
+    name keeps its value. (Two passes only: an .org from such a name put the code elsewhere in
+    the last one, silently until 3.4.1 and refused in it.) An .org that depends on a label it
+    moves never settles, and is refused."""
     img = assemble(".equ BASE, 16\n.entry 0, start\n.org BASE\nstart: NOP\n    JMP start\n")
     assert img.entry_pcs[0] == img.symbols["start"] == 16 and img.words[17] == 0x18000010
-    with pytest.raises(AsmError, match="label 'start' is at 16, but was at 0 in the first pass"):
-        assemble(".entry 0, start\n.org BASE\nstart: NOP\n    JMP start\n.equ BASE, 16\n")
+    below = assemble(".entry 0, start\n.org BASE\nstart: NOP\n    JMP start\n.equ BASE, 16\n")
+    assert below.words == img.words and below.entry_pcs == img.entry_pcs
+    with pytest.raises(AsmError, match="did not settle"):
+        assemble(".org after + 1\nNOP\nafter: NOP\n")
     with pytest.raises(AsmError, match="word addresses start at 0"):
         assemble(".org 0 - 1\nNOP\n")
 
@@ -212,3 +218,82 @@ def test_include_rejects_context_and_pin_conflicts(tmp_path):
     from escasm import assemble_file
     with pytest.raises(AsmError, match="already owned"):
         assemble_file(tmp_path / "main.asm")
+
+
+# --------------------------------------------------------------------------- review, 23 December 2026:
+# source that was assembled into something else without a word, or that crashed the assembler
+
+
+def test_constants_settle_through_any_chain():
+    img = assemble(".equ A, B + 1\n.equ B, C + 1\n.equ C, D\n.equ D, 3\n.word A\n")
+    assert img.words[0] == 5                                     # was 0
+    img = assemble(".span CTX\n.entry CTX, m\nm: HALT\n.equ CTX, 1\n")
+    assert img.ctx_span == [False, True, False, False]           # was context 0
+    img = assemble(".own 0, 0\n.bank C\n.own 0, 1\n.equ C, 1\n.entry 1, z\nz: HALT\n")
+    assert img.ctx_bank == [False, True, False, False]           # was refused
+
+
+@pytest.mark.parametrize("src, why", [
+    (".word 1\n.org 0\n.word 2\n", "address 0 written twice"),
+    ("NOP\n.org 0\n.word 2\n", "address 0 written twice"),
+    (".if 0\n.word 1\n.elif 1\n.word 2\n.endif\n", "no .elif"),
+    (".if 1\n.word 1\n.else if\n.endif\n", ".else takes nothing"),
+    (".word 3.9\n", "not a whole number"),
+    (".word None\n", "not a whole number"),
+    (".word 1, 2, 3\n", ".word VALUE"),
+    (".own 0, 0\n.od 0, 1\n", ".od pin"),
+    (".entry 0, a, b\na: HALT\nb: HALT\n", ".entry ctx, label"),
+    (".word 0x1FFFFFFFF\n", "32 bits"),
+    (".tape 0, 1 << 32\n", "32 bits"),
+    (".word 1 << (1 << 70)\n", "shift count"),
+    (".word 'a'\n", "not a whole number"),
+    (".bank 1\n.equ B1, 3\n.own B1, 1\n.entry 1, z\nz: HALT\n", "bank B pin 1 here, and also"),
+    (".equ mod.NAME, 5\nHALT\n", "presets nothing"),
+    *((f"{d}\n", f"{d} ") for d in (".org", ".word", ".entry", ".own", ".od", ".bank", ".pair", ".span")),
+    (".entry 0\n", ".entry ctx, label"),
+])
+def test_wrong_source_is_refused_with_its_line(src, why):
+    with pytest.raises(AsmError, match=re.escape(why)) as e:
+        assemble(src)
+    assert "<source>:" in str(e.value)
+
+
+def test_a_tab_separates_and_negative_words_are_kept():
+    assert assemble("MOVI\tr1, 5\n.word\t-1\n").words[:2] == [assemble("MOVI r1, 5\n").words[0], 0xFFFFFFFF]
+
+
+def test_includes_are_opened_when_they_are_reached(tmp_path):
+    (tmp_path / "m.asm").write_text("; a \u201cquote\u201d\n.default N, 1\n.word N\n", encoding="utf-8")
+    (tmp_path / "x").mkdir()
+    (tmp_path / "x" / "m.asm").write_text(".default N, 2\n.word N\n")
+
+    def build(src):
+        return assemble(src, base_dir=tmp_path)
+    assert build('.equ m.N, 5\n.include "m.asm"\n').words[0] == 5
+    assert build('.if 0\n.include "absent.asm"\n.endif\n.word 1\n').words[0] == 1
+    for src, why in (('.include "m.asm"\n.equ m.N, 5\n', "presets nothing"),
+                     ('.equ m.NN, 5\n.include "m.asm"\n', "presets nothing"),
+                     ('.include "m.asm"\n.include "x/m.asm"\n', "module name"),
+                     ('.include "absent.asm"\n', "cannot include"),
+                     ('.include absent.asm\n', '.include "file"')):
+        with pytest.raises(AsmError, match=re.escape(why)):
+            build(src)
+
+
+def test_paged_keeps_a_pair_or_refuses_it():
+    a = assemble(".pair 0\n.entry 0, m\nm: HALT\n")
+    b = assemble(".entry 2, m\nm: HALT\n")
+    with pytest.raises(ValueError, match="context 0 is paired"):
+        paged({0: a, 1: b})
+    assert paged({0: a}).ctx_pair[0]
+
+
+def test_the_command_line_reports_and_exits_1(tmp_path):
+    import subprocess
+    import sys
+    good = tmp_path / "g.asm"
+    good.write_text(".entry 0, m\nm: HALT\n")
+    for args in (["nope.asm"], [str(good), "-o", str(tmp_path / "no" / "out.json")]):
+        r = subprocess.run([sys.executable, "-m", "escasm", *args], capture_output=True, text=True,
+                           cwd=str(tmp_path))
+        assert r.returncode == 1 and "Traceback" not in r.stderr and args[0] in r.stderr, r.stderr
