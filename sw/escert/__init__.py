@@ -66,7 +66,10 @@ unrolled. Admission checks are entailment queries on the zone:
     ORDER  ftail - tmr <= -1
     OVERLAP lee - tmr <= -1
 
-CHECKED is a proof (sound over-approximation). POSSIBLE means a fault could not be
+CHECKED means that no fault was found possible by an analysis built to over-approximate every
+run. The analysis itself is tested, not proved: soundness bugs in it have been found by planted
+bugs, by differential runs and by review, and each is fixed and kept as a test (docs/04, "The
+checker is tested, not trusted", has the list). POSSIBLE means a fault could not be
 excluded; certify(..., witness_trials=N) then searches the ISS for concrete inputs that
 fault (REFUTED, with a reproducer) or reports NOT_PROVEN. The bound printed with CHECKED
 is max over states of the zone's guaranteed lead, min over event sites.
@@ -108,6 +111,11 @@ LEE = 10
 LUE, LUA, GE = 11, 12, 13     # line unit: job end, receiver armed, end returned by GETL
 SCR = 14                      # scratch: the commit tick before a wait (see _align)
 NV = 15
+# The most ticks a packet can last from its deadline, whatever its configuration (sec. 6.6): 64
+# prefix, 8 header, 8191 stream and 32 CRC bits, a stuff bit after each, 3 + 1 end-of-packet
+# symbols, in symbols of 8 cells of 4096 ticks. About a quarter of the 2^31 ticks past which the
+# chip would take an old timer for a coming one.
+PACKET_MAX = (2 * (64 + 8 + 8191 + 32) + 4) * 8 * 4096
 EVENTS = {"EMIT", "EMITR", "EMITX", "EXPECT", "SAMPLE"}
 LINE_OPS = {"LINE", "SEND", "GETL"}
 # instructions whose immediate analyse() can take as a range (a band of clocks, band.py)
@@ -245,10 +253,11 @@ class St:
     rxne: bool = False               # the RX mailbox holds a word (POP will not wait)
     cf: int = 0                      # line unit: 0 not the owner, 1 the first CONFIG ends
                                      # at lue, 2 configured, 3 unconfigured by an OFF
-    cl: tuple = (0, True)            # the configuration in force (sec. 6.6): (pins it may
-                                     # claim, whether it may lack tx_pins)
+    cl: tuple = (0, True, False)     # the configuration in force (sec. 6.6): (pins it may
+                                     # claim, whether it may lack tx_pins, whether it may
+                                     # refuse a RECV, which then ends at its own commit)
     cp: Optional[tuple] = None       # a CONFIG's, in force from its completion at lue
-    lng: bool = False                # 3.4 campaign F2: a long-receive configuration may be in force
+    lng: bool = False                # a long-receive configuration may be in force
     fast: bool = False               # A configuration with a fast receiver may be in force: a
                                      # receive may end within 3 ticks of a completed word, and
                                      # its last two words are written in two owner slots (v3.4)
@@ -306,7 +315,13 @@ def join_st(a: St, b: St, widen: bool) -> St:
 
 
 def _cl_join(a: tuple, b: tuple) -> tuple:
-    return (a[0] | b[0], a[1] or b[1])
+    return (a[0] | b[0], a[1] or b[1], a[2] or b[2])
+
+
+def _refuses_recv(cfg) -> bool:
+    """sec. 6.6, RECV: a configuration of more than one cell receives only with two cells and
+    the cell decoder, or as the four-tick bit timer."""
+    return cfg.cells > 1 and not (cfg.cells == 2 and cfg.rxs == 1) and not cfg.fast_rx
 
 
 def _cl_settle(s: St, done: bool = False) -> tuple:
@@ -352,6 +367,8 @@ class Cert:
     witness: Optional[dict] = None
     sends: dict = field(default_factory=dict)   # pc -> SendSite
     getls: dict = field(default_factory=dict)   # pc -> W (arm to wait, quiet line), ticks
+    old_waits: set = field(default_factory=set)  # pcs that may write tmr with a tick 2^31 ticks
+                                     # old and more, which a wait then takes for a coming one
 
     def line_report(self) -> list[str]:
         out = []
@@ -434,12 +451,30 @@ def _succ(words, pc, name, f, returns):
     return [pc + 1]
 
 
-def timing_regs(image: Image) -> set:
+def _lr0(image: Image, ctx: int) -> list:
+    """[0] if a RET can run with no CALL before it: lr is 0 at a start (sec. 9), so it goes to
+    address 0. Else []: after a CALL, lr is a return address for good. `image`: a page view."""
+    last = len(image.words) - 1
+    seen, todo = set(), [image.entry_pcs[ctx]]
+    while todo:
+        pc = todo.pop()
+        if pc in seen or not 0 <= pc <= last:
+            continue
+        seen.add(pc)
+        name, f = _decode(image.words[pc], last)
+        if name == "RET":
+            return [0]
+        if name != "CALL":
+            todo += _succ(image.words, pc, name, f, [])
+    return []
+
+
+def timing_regs(image: Image, lr0=()) -> set:
     """Registers whose value can affect timing or control flow; escert tracks only these.
     Sound by construction: forgetting a register's value only loses precision."""
     words = image.words
     code = [_decode(w, len(words) - 1) if w else (None, {}) for w in words]
-    returns = [pc + 1 for pc, (n, _) in enumerate(code) if n == "CALL"]
+    returns = [pc + 1 for pc, (n, _) in enumerate(code) if n == "CALL"] + list(lr0)
     rel = set()
     for pc, (n, f) in enumerate(code):
         if n == "RDTIME":
@@ -482,7 +517,7 @@ def timing_regs(image: Image) -> set:
 def _retire_split(s: St, strict: bool = False) -> list[St]:
     """States at a commit with every queued entry either surely in Q (deadline >= now+1)
     or retired (deadline <= now). Entries are ordered, so the queued ones are a suffix.
-    strict (3.4 campaign F4, for a GETI): an entry retiring at E_now is still in the FIFO
+    strict (for a GETI): an entry retiring at E_now is still in the FIFO
     during the commit cycle (sec. 7.3), so only deadline <= now - 1 has retired."""
     out = []
     n = len(s.fifo)
@@ -521,6 +556,43 @@ def _advance(s: St, lo: float, hi: float) -> Optional[St]:
     return s
 
 
+def _near(s: St, ahead: float = HALF) -> list[St]:
+    """States that cover s, at the first commit attempt after tmr was written, with tmr - now in
+    (-2^31, 2^31], where the zone's order of the two is the chip's 32-bit one (reached, ahead:
+    sec. 2). A tick further off, a register from before a long POP or a timer moved far ahead
+    by ADDTs, is the same register value as one on the other side: a SETT of one 2^31 ticks old
+    makes a WAITT wait, and one 2^31 ahead has passed. From that attempt on the difference is
+    the true one however long a wait lasts: once passed, the timer stays so (sec. 7.3).
+    `ahead`: the most ticks the far part can be ahead. After a small step from a timer that had
+    passed it is that step: the chip keeps the timer passed (sec. 7.3), but for one that passed
+    2^32 ticks ago or more, which its 32 bits show as just passed."""
+    lo, hi = s.z.diff(TMR, NOW)
+    if lo > -HALF and hi <= HALF:
+        return [s]
+    out = []
+    t = s.copy()
+    if t.z.constrain(TMR, NOW, HALF) and t.z.constrain(NOW, TMR, HALF - 1):
+        out.append(t)
+    t = s.copy()                                 # the rest: any tick in the window, and what the
+    _any_time(t.z, ahead)                        # zone knew of it against the others is gone
+    out.append(t)
+    return out
+
+
+def _any_time(z: Zone, ahead: float = HALF) -> None:
+    """tmr := an unknown 32-bit value, held as the tick it names within 2^31 of now."""
+    z.free(TMR)
+    z.constrain(TMR, NOW, ahead)
+    z.constrain(NOW, TMR, HALF - 1)
+
+
+def _bound(lead: float) -> float:
+    """The least lead, as a certificate gives it. A wait on the host has no end, and the tick kept
+    over it is then an unknown one, held within 2^31 of now (_any_time): a lead near -2^31 or
+    below says only that, so it is given as no bound."""
+    return lead if lead > -(HALF >> 1) else -INF
+
+
 def _signed(v: float) -> float:
     """A 32-bit constant added to a time: arithmetic is modulo 2^32, so 0xFFFFFFF0 is -16."""
     return v - (1 << 32) if HALF <= v <= 0xFFFFFFFF else v
@@ -535,14 +607,15 @@ def _writes(name: str, f: dict) -> Optional[int]:
     return f.get("rd")
 
 
-def _succ_pcs(image: Image, pc: int) -> list:
-    """3.4 campaign F5: the successors of one instruction (RET: every CALL's return address)."""
+def _succ_pcs(image: Image, pc: int, ctx: int) -> list:
+    """The successors of one instruction of context ctx's page (RET: every CALL's return
+    address, and address 0 where one can come with no CALL before it)."""
     name, f = _decode(image.words[pc], len(image.words) - 1)
     if name is None or name == "HALT":
         return []
     if name == "RET":
-        return [q + 1 for q, w in enumerate(image.words)
-                if _decode(w, len(image.words) - 1)[0] == "CALL"]
+        return _lr0(image, ctx) + [q + 1 for q, w in enumerate(image.words)
+                                   if _decode(w, len(image.words) - 1)[0] == "CALL"]
     return [q for q in _succ(image.words, pc, name, f, []) if q is not None]
 
 
@@ -553,7 +626,7 @@ def _reach(image: Image, ctx: int, stop=None, starts=None) -> set:
     context's own page, the only words it can fetch."""
     image = page_view(image, ctx)
     rets = {pc + 1 for pc, w in enumerate(image.words)
-            if _decode(w, len(image.words) - 1)[0] == "CALL"}
+            if _decode(w, len(image.words) - 1)[0] == "CALL"} | set(_lr0(image, ctx))
     seen, todo = set(), ([image.entry_pcs[ctx]] if starts is None else list(starts))
     while todo:
         pc = todo.pop()
@@ -596,7 +669,7 @@ def _liveness(image: Image, ctx: int) -> dict:
     image = page_view(image, ctx)
     reach = _reach(image, ctx)
     code = {pc: _decode(image.words[pc], len(image.words) - 1) for pc in reach}
-    rets = [pc + 1 for pc, (n, _) in code.items() if n == "CALL"]
+    rets = [pc + 1 for pc, (n, _) in code.items() if n == "CALL"] + _lr0(image, ctx)
     succ = {pc: [q for q in _succ(image.words, pc, n, f, rets) if q in reach]
             for pc, (n, f) in code.items()}
     live = {pc: set() for pc in reach}
@@ -621,7 +694,7 @@ def _loop_heads(image: Image, ctx: int) -> set:
     image = page_view(image, ctx)
     reach = _reach(image, ctx)
     code = {pc: _decode(image.words[pc], len(image.words) - 1) for pc in reach}
-    rets = [pc + 1 for pc, (n, _) in code.items() if n == "CALL"]
+    rets = [pc + 1 for pc, (n, _) in code.items() if n == "CALL"] + _lr0(image, ctx)
     succ = {pc: [q for q in _succ(image.words, pc, n, f, rets) if q in reach]
             for pc, (n, f) in code.items()}
     heads, state = set(), {}
@@ -667,7 +740,7 @@ def _fixed_regs(image: Image, ctx: int) -> set:
     return {r for r in range(4) if r not in written}
 
 
-# --------------------------------------------------------------------------- tape values (3.4 campaign F1(b))
+# --------------------------------------------------------------------------- tape values
 #
 # A sound bound on what every tape word can hold during a run, so that a word read as a
 # constant (a CONFIG block, a table) is one that no STT, receive or capture of any context can
@@ -807,10 +880,12 @@ def _vrefine(A, B, cond):
 def _tape_key(image):
     return (tuple(image.words), tuple(image.tape), tuple(image.ctx_enable), tuple(image.entry_pcs),
             tuple(getattr(image, "ctx_page", ())), tuple(getattr(image, "ctx_pair", ())),
-            tuple(getattr(image, "ctx_span", ())))
+            tuple(getattr(image, "ctx_span", ())), getattr(image, "tape_unsure", frozenset()))
 
 
 _TAPE_CACHE: dict = {}
+TAPE_CACHE_MAX = 32         # images kept: one analysis asks for the same few many times, a clock
+                            # sweep for a new one at each clock
 
 
 def tape_values(image: Image) -> tuple:
@@ -860,6 +935,8 @@ def tape_values(image: Image) -> tuple:
     if not ok:                                             # (no fixpoint in the budget: nothing is
         T, W = [FULL] * 256, set(range(256))               # constant, sound and cheap)
     TAPE_USED[0] = TAPE_STEPS - budget[0]
+    while len(_TAPE_CACHE) >= TAPE_CACHE_MAX:
+        del _TAPE_CACHE[next(iter(_TAPE_CACHE))]
     _TAPE_CACHE[key] = (T, W)
     return T, W
 
@@ -868,7 +945,8 @@ def _tape_round(image, views, own, budget):
     """One computation of the tape values with the given own words (see tape_values).
     (T, W, sites, ok): sites (k, pc, kind) -> the words each store ("stt1": one fixed
     address; "stt"), receive or capture may write."""
-    T = [_vc(image.tape[a] & M32_) for a in range(256)]
+    unsure = getattr(image, "tape_unsure", ())             # (after a live reload: any value)
+    T = [FULL if a in unsure else _vc(image.tape[a] & M32_) for a in range(256)]
     W: set = set()
     sites: dict = {}
     tcount = [0] * 256
@@ -1201,7 +1279,7 @@ class _TapeBudget(Exception):
 
 def const_tape(image: Image) -> dict:
     """Tape words that keep one value for the whole run, by tape_values: every store,
-    receive and capture of every context bounded (3.4 campaign F1). Empty if that cannot be shown.
+    receive and capture of every context bounded. Empty if that cannot be shown.
     The host is assumed not to write the tape during the run."""
     if not image.tape_used:                     # no word set by .tape: none to report (avr_isp's
         TAPE_USED[0] = 0                        # tape values took the whole step budget for this)
@@ -1228,14 +1306,16 @@ def const_tape_before_stores(image: Image, ctx: int) -> tuple:
                 return {}, set()
             if name == "STT" and f["rb"] in fixed:
                 written.add(f["imm"])
+    image = page_view(image, ctx)                # from here on, this context's own words
     fixed = _fixed_regs(image, ctx)
     pcs = _reach(image, ctx, stop=lambda n, f: n == "STT" and f["rb"] not in fixed)
-    # 3.4 campaign F5: only instructions that no path reaches after such an STT: one inside a loop
+    # only instructions that no path reaches after such an STT: one inside a loop
     # is reached before the first STT and again after it
     stt = [pc for pc in _reach(image, ctx)
            if (lambda d: d[0] == "STT" and d[1]["rb"] not in fixed)(
                _decode(image.words[pc], len(image.words) - 1))]
-    pcs = pcs - _reach(image, ctx, starts=[q for pc in stt for q in _succ_pcs(image, pc)])
+    pcs = pcs - _reach(image, ctx, starts=[q for pc in stt for q in _succ_pcs(image, pc, ctx)])
+    written |= set(getattr(image, "tape_unsure", ()))
     cand = {a: image.tape[a] for a in image.tape_used if a not in written}
     for a, v in list(cand.items()):
         if (v >> 28) == 1:                       # a RECV command: its buffer may change
@@ -1290,10 +1370,27 @@ def _lu_wait(s: St) -> list:
     return out
 
 
+def _entry_wait(s: St) -> list:
+    """A SEND waits while the entry of a SEND that an OFF cancelled is still queued (sec. 6.6),
+    or it would start this packet. States at its commit, in which that entry has retired."""
+    out = []
+    for t in _retire_split(s):
+        at = [slot for slot, kind in t.fifo if kind == "LINE"]
+        if at:
+            t = _mark(t)
+            t.z.assign(NOW, at[-1], 1)
+            _advance(t, 0, 3)
+            if _align(t):
+                out += _retire_split(t)
+        else:
+            out.append(t)
+    return out
+
+
 def _port_waits(lu: str, fast: bool = False) -> list:
-    """(lo, hi, stale) waits of the owner's LDT/STT on line unit tape accesses: CONFIG
-    reads in its next two slots, a packet or CRC job reads one word at a time, and a
-    reception writes one word per 32 bits received."""
+    """(lo, hi, stale) waits of the owner's LDT/STT on line unit tape accesses other than a
+    CONFIG's (analyse follows those exactly): a packet or CRC job reads one word at a time,
+    and a reception writes one word per 32 bits received."""
     if lu == "idle":
         return [(0, 0, False)]
     if lu == "armed":
@@ -1332,7 +1429,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
     step = 2 if paired else SLOT
     first = (min(ctx, ctx ^ 2) if paired else ctx) + 3
     z0.d[TMR][NOW], z0.d[NOW][TMR] = -first, first
-    tracked = timing_regs(image)
+    tracked = timing_regs(image, _lr0(image, ctx))
     live_at = _liveness(image, ctx)
     heads = _loop_heads(image, ctx)
     lu_ctx = _uses_line(image, ctx)
@@ -1373,8 +1470,8 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
     owned = sum(1 << j for j, p in enumerate(phys)
                 if image.pin_owned[p] and image.pin_owner[p] == ctx)
 
-    rx_bufs: dict = {}                    # 3.4 campaign F2: tape word -> a RECV whose buffer covers it
-    const_reads: set = set()              # 3.4 campaign F2: tape words the analysis read as constants
+    rx_bufs: dict = {}                    # tape word -> a RECV whose buffer covers it
+    const_reads: set = set()              # tape words the analysis read as constants
 
     def flag(pc, kind, note=""):
         if not any(f.pc == pc and f.kind == kind for f in cert.findings):
@@ -1406,7 +1503,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             return True
         if not known:
             flag(pc, "CONFIG", "the configuration at 0x%02x is not read as constant: an STT or a "
-                               "receive may change it (3.4 campaign F1)" % a)
+                               "receive may change it" % a)
         return False
 
     def lu_owned(pc, s, need_cfg):
@@ -1463,7 +1560,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 tz = t.z if [a for a, _ in t.fifo] == [a for a, _ in old.fifo] \
                     else rename_fifo(t, [a for a, _ in old.fifo])
                 if tz.leq(old.z) and all(join_reg(a, b) == b for a, b in zip(t.reg, old.reg)) \
-                        and t.lr <= old.lr:
+                        and t.lr <= old.lr and old.rxne <= t.rxne and old.zrx <= t.zrx:
                     continue
                 visits[key] = visits.get(key, 0) + 1
                 after = widen_after if t.lc is None else max(widen_after, WIDEN_AFTER_COUNTED)
@@ -1498,7 +1595,19 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             t = s2.copy()
             d = SLOT if name == "LDT" else step
             _advance(t, wlo + d, whi + d)
-            push(to, t)
+            if name in ("SETT", "ADDT", "ADDTR"):
+                # (a GETL's e has passed, however old it is, and the chip knows it: sec. 7.3)
+                ahead = HALF
+                if name != "SETT" and st.z.diff(TMR, NOW)[1] <= 0:
+                    add = ("const", *ranges.get(pc, (f["imm"], f["imm"]))) if name == "ADDT" else st.reg[f["rs"]]
+                    if add[0] == "const" and 0 <= add[1] and add[2] < HALF >> 1:
+                        ahead = add[2]                   # (sec. 7.3: a small step from a passed timer)
+                if ahead == HALF and t.z.diff(TMR, NOW)[0] <= -HALF:
+                    cert.old_waits.add(pc)
+                for u in _near(t, ahead):
+                    push(to, u)
+            else:
+                push(to, t)
 
         # whether Z holds RXREADY's answer (anything else that writes Z ends it: every
         # instruction the ISS has write Z, GETM included, and those modelled as writing it)
@@ -1604,7 +1713,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             s.zf = None
         elif name == "GETM":
             setreg(f["rd"], ("top",))                # monitor or line unit state
-            # 3.4 campaign F6: Z from the value read (sec. 7.8); an unowned monitor reads 0
+            # Z from the value read (sec. 7.8); an unowned monitor reads 0
             s.zf = 1 if (f["imm"] <= 2 and not mons) else None
         elif name == "LDT":
             base = ("const", 0, 0) if f["rb"] in fixed else s.reg[f["rb"]]
@@ -1663,8 +1772,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             if r[0] == "time":
                 s.z.assign(TMR, R[f["rs"]], 0)
             else:
-                s.z.free(TMR)
-                s.z.constrain(NOW, TMR, HALF)       # unknown, but a 32-bit value
+                _any_time(s.z)
             go(s, nxt)
         elif name == "ADDT":
             if pc in ranges:
@@ -1677,10 +1785,9 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             if r[0] == "const" and r[1] == r[2]:
                 s.z.shift(TMR, _signed(r[1]))
             else:
-                s.z.free(TMR)
+                _any_time(s.z)
             go(s, nxt)
         elif name == "WAITT":
-            lo, hi = s.z.diff(TMR, NOW)              # lead
             # completes at the first slot c' >= tmr: c' - tmr in [0, 3], or now if passed
             t = s.copy()
             if t.z.constrain(TMR, NOW, 0):           # tmr <= now: immediate
@@ -1696,12 +1803,11 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             # branch on Z know that the timeout path is at or past tmr.
             t = s.copy()
             if t.z.constrain(TMR, NOW, 0):
-                go(t, nxt)                               # tmr reached already: at once
+                go(t, nxt)                               # tmr passed already: at once
             t = s.copy()
             if t.z.constrain(NOW, TMR, -1):
                 # now' in [now, tmr + 3]
-                hi_lead = t.z.diff(TMR, NOW)[1]
-                _advance(t, 0, hi_lead + 3 if hi_lead < INF else INF)
+                _advance(t, 0, t.z.diff(TMR, NOW)[1] + 3)
                 t.z.constrain(NOW, TMR, 3)
                 u = t.copy()
                 t.zf = 1                                 # a match
@@ -1736,17 +1842,26 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 go(s, nxt)
         elif name == "HALT":
             continue
-        elif name in ("LDT", "STT") and lu_ctx and s.cf == 1:
-            # the first CONFIG reads the tape in each owner slot up to its end (sec. 6.6),
-            # so an access tried while it runs commits in the slot after: lue + 3
+        elif name in ("LDT", "STT") and lu_ctx and s.cp is not None:
+            # A CONFIG reads the tape 4, 8, ... ticks after its LINE, up to a tick before its end
+            # (sec. 6.6). An access tried in one of those cycles waits, retried every 4 ticks,
+            # until the slot after: lue + 3. A paired context also has the slot between, 2 ticks
+            # after each read, where it does not wait and the CONFIG may still be running.
             t = s.copy()
             if t.z.constrain(NOW, LUE, 0):
-                t.z.assign(NOW, LUE, 3)
-                t.cf = 2
-                go(t, nxt)
+                lo, hi = t.z.diff(LUE, NOW)
+                known = lo == hi
+                if paired and not (known and (lo - 1) % SLOT == 0):
+                    go(t, nxt)
+                if not (paired and known and (lo - 1) % SLOT):
+                    t.z.assign(NOW, LUE, 3)
+                    t.cf = 2
+                    _cl_settle(t, True)
+                    go(t, nxt)
             t = s.copy()
             if t.z.constrain(LUE, NOW, -1):                  # it has ended: no access left
                 t.cf = 2
+                _cl_settle(t, True)
                 go(t, nxt)
         elif name in ("LDT", "STT") and lu_ctx:
             for lo, hi, stale in _port_waits(s.lu, s.fast):
@@ -1774,14 +1889,21 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             elif config_faults(pc, v & 0xFF):
                 continue                                 # the owner faults at E_(c+9)
             if op == 0:                                  # OFF: no wait; the unit is left
-                s.lu = "idle"                            # unconfigured (sec. 6.6)
+                was, s.lu = s.lu, "idle"                 # unconfigured (sec. 6.6)
                 s.cf = 3
-                s.cl, s.cp = (0, True), None             # (a running CONFIG is aborted)
-                go(s, nxt)
+                s.cl, s.cp = (0, True, False), None      # (a running CONFIG is aborted)
+                t = s.copy()                             # the last job had ended: its end stays
+                if was == "own" and t.z.constrain(LUE, NOW, 0) or was == "idle":
+                    go(t, nxt)
+                t = s.copy()                             # a job cut short records no end: e is an
+                if was != "idle" and (was != "own" or t.z.constrain(NOW, LUE, 0)):  # earlier one's
+                    t.z.free(LUE)
+                    t.z.constrain(LUE, NOW, 0)
+                    go(t, nxt)
                 continue
             for t in _lu_wait(s):
                 _cl_settle(t, True)                      # (it waited for a running CONFIG)
-                if op == 1:                              # 3.4 campaign F2: its buffer, as the unit sizes it
+                if op == 1:                              # its buffer, as the unit sizes it
                     nw = -(-(256 if t.lng else 8) * (((v >> 8) & 0x1F) or 32) // 32)
                     for i in range(min(nw, 256)):
                         rx_bufs.setdefault(((v & 0xFF) + i) & 0xFF, pc)
@@ -1789,7 +1911,8 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                     t.lu = "armed"
                     t.z.assign(LUA, NOW, 0)
                     t.z.free(LUE)
-                    t.z.constrain(LUA, LUE, -1)          # its job ends after the arm
+                    t.z.constrain(LUA, LUE, 0 if t.cl[2] else -1)    # its job ends after the
+                                                         # arm, or a refused one at it
                 elif op == 2 and (v >> 8) & 0xFF:        # CRC: the last bit at E_(c+nb)
                     t.lu = "own"
                     t.z.assign(LUE, NOW, (v >> 8) & 0xFF)
@@ -1807,13 +1930,16 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                     if None in blk:                      # any pin; tx_pins: the image's W0
                         t.fast = True                    # (3.4 campaign: any receiver)
                         t.lng = True
-                        t.cp = (0xFFFF, True)
+                        t.cp = (0xFFFF, True, True)
                         t.z.free(LUE)                    # ext unknown: c+9 .. c+17
                         t.z.constrain(LUE, NOW, 17)
                         t.z.constrain(NOW, LUE, -9)
                     else:
                         from esciss.line import Cfg
-                        t.cp = (Cfg(*blk).claimed(), not Cfg(*blk).tx_pins)
+                        ext = bool((blk[2] >> 25) & 1)
+                        more = [src.get((a + i) & 0xFF) for i in (3, 4)] if ext else []
+                        t.cp = (Cfg(*blk).claimed(), not Cfg(*blk).tx_pins,
+                                None in more or _refuses_recv(Cfg(*blk, *more)))
                         if (blk[2] >> 25) & 1:
                             w4 = src.get((a + 4) & 0xFF)
                             if w4 is None or ((w4 >> 21) & 3) in (1, 2):
@@ -1860,7 +1986,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 ext = s.lu != "own"                      # its end comes from the line
                 # a reception stays busy past e until its last word is written, in the
                 # first owner slot after e (sec. 6.6 Finish): up to 4 ticks more
-                tail = ((2 * SLOT if s.fast else SLOT) if ext else 0)   # 3.4 campaign F3
+                tail = ((2 * SLOT if s.fast else SLOT) if ext else 0)
                 t = _mark(s.copy())
                 if t.z.constrain(LUE, NOW, -1):          # ended before this GETL
                     _advance(t, 0, tail)                 # (its last write may hold it a slot)
@@ -1915,13 +2041,13 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 s1 = lu_owned(pc, s1, True)
                 if s1 is None:
                     continue
-                for t in _lu_wait(s1):
+                for t in (e for w in _lu_wait(s1) for e in _entry_wait(w)):
                     if _cl_settle(t, True)[1]:           # sec. 6.2 step 3: tx_pins
                         flag(pc, "OWNER", "the line unit may be configured without tx_pins")
                     lo, hi = t.z.diff(TMR, NOW)
                     late = lo < 1 or hi >= HALF
                     if not t.stale:
-                        site.lead = min(site.lead, lo)
+                        site.lead = min(site.lead, _bound(lo))
                         g = t.z.diff(TMR, GE)
                         site.turn = (min(site.turn[0], g[0]), max(site.turn[1], g[1]))
                         site.drop = site.drop or late
@@ -1948,6 +2074,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                     u.lu = "own"
                     u.z.free(LUE)
                     u.z.constrain(TMR, LUE, 0)           # the packet ends at or after d
+                    u.z.constrain(LUE, TMR, PACKET_MAX)
                     u.zf = 1
                     go(u, nxt)
             continue
@@ -1978,7 +2105,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 if drive and lu_ctx and f["mask"] & _cl_settle(t)[0]:
                     flag(pc, "OWNER", "may drive a pin the line unit claims")
                 lead_lo, lead_hi = t.z.diff(TMR, NOW)
-                cert.min_lead = min(cert.min_lead, lead_lo)
+                cert.min_lead = min(cert.min_lead, _bound(lead_lo))
                 if lead_lo < 1 or lead_hi >= HALF:
                     flag(pc, "PAST", f"lead in [{lead_lo}, {lead_hi}]")
                 if t.fifo:
@@ -1987,7 +2114,7 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                         flag(pc, "ORDER", f"tmr - tail in [{lo}, {hi}]")
                 if name == "EXPECT" and t.lee:
                     lo, hi = t.z.diff(TMR, LEE)
-                    if lo < 1:
+                    if lo < 1:                       # (a window long past is forgotten: sec. 6.2)
                         flag(pc, "OVERLAP", f"tmr - lee in [{lo}, {hi}]")
                 u = t.copy()
                 # assume the checks passed (a failing path faults and stops)
@@ -2007,25 +2134,31 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
             go(s, nxt)
 
     hit = sorted(a for a in const_reads if a in rx_bufs)
-    if hit:                                       # 3.4 campaign F2: a receive may change a word read as constant
+    if hit:                                       # a receive may change a word read as constant
         flag(rx_bufs[hit[0]], "TAPE", "the receive buffer covers tape words read as constants: "
-             + ", ".join("0x%02x" % a for a in hit[:6]) + " (3.4 campaign F2)")
+             + ", ".join("0x%02x" % a for a in hit[:6]))
     # Guard against vacuous proofs: every event site the control-flow graph can reach must
     # have been analysed, otherwise the analysis lost paths (a bug or a precision limit).
+    # (An analysis stopped by its state limit says so, and has of course not seen them all.)
     missed = sorted(_cfg_events(image, ctx) - visited_events)
-    if missed:
+    if missed and not any(f.kind == "UNBOUNDED" for f in cert.findings):
         flag(missed[0], "INCOMPLETE", f"event sites never analysed: {missed[:8]}")
     if cert.findings:
         cert.status = "POSSIBLE"
+    if cert.old_waits:
+        cert.notes.append(f"pc {', '.join(map(str, sorted(cert.old_waits)))} may set the timer to a tick from "
+                          "2^31 ticks ago or earlier (a POP or PUSH before it can wait that long): a wait then "
+                          "takes it for a coming one, up to 2^31 ticks away")
     return cert
 
 
 def _cfg_events(image: Image, ctx: int) -> set:
     """Event instructions reachable in the control-flow graph (every branch both ways,
-    RET to the return address of every CALL this context reaches: another context's
-    subroutines are not reachable through a RET)."""
+    RET to the return address of every CALL this context reaches, and to 0 where one can
+    come with no CALL before it: another context's subroutines are not reachable through a
+    RET)."""
     image = page_view(image, ctx)
-    rets, ret_reached = set(), False
+    rets, ret_reached = set(_lr0(image, ctx)), False
     seen, todo, ev = set(), [image.entry_pcs[ctx]], set()
     while todo:
         pc = todo.pop()
@@ -2081,8 +2214,10 @@ def witness(image: Image, ctx: int, trials: int = 50, ticks: int = 20_000,
     """Search for inputs that make context `ctx` fault with ADMIT on the ISS. Two input
     strategies alternate: random pin waveforms with sparse host words, and host words in
     back-to-back bursts over a long run (a frame-at-a-time protocol must cope with a host
-    that never pauses). Seeds run from `first_seed`; `burst_only` keeps the second
-    strategy alone. Returns a reproducer, or None."""
+    that never pauses). The host also reads the TX mailboxes, at times of its own: a program
+    whose PUSH waits goes on only then. The fault counts whether or not another context has
+    faulted before (the chip's first-fault record holds one). Seeds run from `first_seed`;
+    `burst_only` keeps the second strategy alone. Returns a reproducer, or None."""
     from esciss import Machine
     for seed in range(first_seed, first_seed + trials):
         rng = random.Random(seed)
@@ -2103,6 +2238,16 @@ def witness(image: Image, ctx: int, trials: int = 50, ticks: int = 20_000,
                 return 0x1F
             return sum((((t + phase[i]) // period[i]) & 1) << i for i in range(5))
         m = Machine(image, board=board, board_b=board_b)
+        found: list = []
+        real_fault = m._fault
+
+        def fault(k, cause, sub, pc, tick, *args, found=found, real_fault=real_fault, **kw):
+            if k == ctx and cause == ISA.fault_causes["ADMIT"] and not found:
+                found.append({"tick": tick, "pc": pc, "subcode": sub})
+            return real_fault(k, cause, sub, pc, tick, *args, **kw)
+        m._fault = fault
+        reads = random.Random(seed + 0x7C)       # (its own stream: the waveforms stay as they were)
+        lazy = reads.choice([0.0, 0.02, 0.3])
         horizon = ticks * (8 if burst else 1)
         step = 23 if burst else 97
         for _ in range(0, horizon, step):
@@ -2112,9 +2257,11 @@ def witness(image: Image, ctx: int, trials: int = 50, ticks: int = 20_000,
                     m.host_rx_push(ctx, rng.randrange(1 << 32) if not burst else rng.randrange(256))
                 except RuntimeError:
                     pass
-            if m.ff.valid:
+            for k, x in enumerate(m.ctx):
+                if x.tx and reads.random() >= lazy:
+                    m.host_tx_pop(k)
+            if found or m.ctx[ctx].state != 1:   # (halted or faulted otherwise: nothing more to see)
                 break
-        if m.ff.valid and m.ff.ctx == ctx and m.ff.cause == ISA.fault_causes["ADMIT"]:
-            return {"seed": seed, "tick": m.ff.tick, "pc": m.ff.pc, "subcode": m.ff.subcode,
-                    "strategy": "burst" if burst else "random"}
+        if found:
+            return {"seed": seed, **found[0], "strategy": "burst" if burst else "random"}
     return None

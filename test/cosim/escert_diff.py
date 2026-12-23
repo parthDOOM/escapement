@@ -35,6 +35,9 @@ Generators (each seed keeps its program; see escdiff_gen.py for the new ones):
     rxrt    the same, tightened: the least slacks still CHECKED
     wtp     escdiff_gen.gen_wtp (waits, tape, pair), loose         (seeds WTP_SEED0..)
     wtpt    the same, tightened
+    lux     escdiff_gen.gen_lux (configurations in a row, OFF, pages, hosts silent for up to
+            2^32 ticks), loose                                     (seeds LUX_SEED0..)
+    luxt    the same, tightened
     fw      the shipped firmware, demo board environment (200,000 ticks)
     fwcase  the co-simulation firmware cases with their bus models (fw_cases.py)
 
@@ -61,7 +64,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 M32 = 0xFFFFFFFF
-GENS = ["ci", "cipair", "lu", "lub", "corner", "rxr", "rxrt", "wtp", "wtpt", "fw", "fwcase"]
+GENS = ["ci", "cipair", "lu", "lub", "corner", "rxr", "rxrt", "wtp", "wtpt", "lux", "luxt", "fw", "fwcase"]
 SKIP_FW = {"replay.asm"}
 
 
@@ -94,7 +97,8 @@ def seeds_of(gen: str, n: int, start: int | None = None) -> list:
     import progen
     import escdiff_gen as eg
     base = {"ci": 1, "cipair": 1, "lu": 1, "lub": 1, "corner": progen.CORNER_SEED0,
-            "rxr": eg.RXR_SEED0, "rxrt": eg.RXR_SEED0, "wtp": eg.WTP_SEED0, "wtpt": eg.WTP_SEED0}
+            "rxr": eg.RXR_SEED0, "rxrt": eg.RXR_SEED0, "wtp": eg.WTP_SEED0, "wtpt": eg.WTP_SEED0,
+            "lux": eg.LUX_SEED0, "luxt": eg.LUX_SEED0}
     if gen == "fw":
         return sorted(p.name for p in (REPO / "firmware").glob("*.asm") if p.name not in SKIP_FW)
     if gen == "fwcase":
@@ -102,6 +106,14 @@ def seeds_of(gen: str, n: int, start: int | None = None) -> list:
         return list(FIRMWARE_CASES)
     s0 = base[gen] if start is None else start
     return list(range(s0, s0 + n))
+
+
+def _placed(image, g: dict):
+    """The image in its program page, for a generator that names one."""
+    if g.get("page") is None:
+        return image
+    from escasm import paged
+    return paged({g["page"]: image})
 
 
 def build(gen: str, key, vals: dict | None = None) -> dict | None:
@@ -140,14 +152,18 @@ def build(gen: str, key, vals: dict | None = None) -> dict | None:
             dist |= {j for j in range(4) if m >> j & 1}
         c.update(src=k["src"], image=k["image"], board=k["board"], half=k["half"], ticks=k["ticks"],
                  events=k["events"], disturbed=dist)
-    elif gen in ("rxr", "rxrt", "wtp", "wtpt"):
+    elif gen in ("rxr", "rxrt", "wtp", "wtpt", "lux", "luxt"):
         import escdiff_gen as eg
-        g = (eg.gen_rxr if gen.startswith("rxr") else eg.gen_wtp)(key)
+        g = {"rxr": eg.gen_rxr, "wtp": eg.gen_wtp, "lux": eg.gen_lux}[gen[:3]](key)
         v = vals if vals is not None else g["slots"]
         src = eg.fill(g["template"], v)
-        c.update(src=src, image=assemble(src), board=g["board"], half=g.get("half"),
+        try:
+            image = _placed(assemble(src), g)
+        except AsmError:                         # (a lux program over 256 words)
+            return None
+        c.update(src=src, image=image, board=g["board"], half=g.get("half"), idle=g.get("idle"),
                  host=g.get("host"), ticks=g["ticks"], vals=v, template=g["template"],
-                 slots=g["slots"])
+                 slots=g["slots"], page=g.get("page"))
     elif gen == "fw":
         src = (REPO / "firmware" / key).read_text()
         c.update(src=src, image=assemble_file(REPO / "firmware" / key), board=None, ticks=200_000,
@@ -244,7 +260,8 @@ class Observer:
                         turn = _s32((cm.tmr & M32) - st["ge"])
                         rec["turn"] = [turn if rec["turn"][0] is None else min(rec["turn"][0], turn),
                                        turn if rec["turn"][1] is None else max(rec["turn"][1], turn)]
-                        if not site.turn[0] <= turn <= site.turn[1]:
+                        # (the chip's difference is modulo 2^32, the certificate's is not)
+                        if not any(site.turn[0] <= turn + j <= site.turn[1] for j in (0, 1 << 32, -(1 << 32))):
                             self.viol.append((k, "SEND_TURN", f"SEND pc {cm.pc} at t={tm} deadline - ge "
                                               f"= {turn}, certified [{_num(site.turn[0])}, "
                                               f"{_num(site.turn[1])}]"))
@@ -255,6 +272,49 @@ class Observer:
                                           "certificate says on time"))
             if cm.z == 1 and cm.append is not None:
                 st["armed"] = False
+
+
+def _skip(m, d: int) -> None:
+    """d (a multiple of 4) ticks pass in which nothing but the wait of one context happens."""
+    for x in m.ctx:                              # (its attempts see the timer pass: sec. 7.3)
+        # (one that passed since the last attempt counts too: the next would see it)
+        x.passed = x.passed or (x.tmr - m.now) & M32 < d or (m.now - x.tmr) & M32 < 1 << 31
+    m.now += d
+    for x in m.ctx:
+        for f in x.inflight:
+            f.commit_tick += d
+
+
+def _run_idle(m, case: dict) -> None:
+    """Run a one-context program in steps. Where it waits in a POP, a WAITT or a GETL with its FIFO
+    empty and the line unit idle, time jumps: a POP gets its word after the next of the case's idle
+    times (up to 2^32 ticks), a WAITT is taken to just before its tick."""
+    from esciss.decode import decode
+    from esciss.machine import RUNNING
+    idle, x = iter(case["idle"]), None
+    end = case["ticks"]
+    while end > 0:
+        m.run(8, stop_when_idle=False)
+        end -= 8
+        x = next((c for c in m.ctx if c.state == RUNNING), None)
+        if x is None:
+            return
+        while x.tx:                              # (no program here pushes; kept simple)
+            m.host_tx_pop(m.ctx.index(x))
+        if x.fifo or m.lu.busy() or x.chk.active:
+            continue
+        insn = decode(m.imem[m.imem_index(m.ctx.index(x), x.pc)])
+        name = insn.name if insn else None
+        if name == "POP" and not x.rx:
+            d = next(idle, None)
+            if d is None:
+                return
+            _skip(m, d)
+            m.host_rx_push(m.ctx.index(x), 1)
+        elif name in ("WAITT", "WAITP"):
+            left = _s32(x.tmr - m.now)
+            if left > 400 and not x.passed:      # (a timer that has passed is not waited for)
+                _skip(m, (left - 60) & ~3)
 
 
 def iss_run(case: dict, certs: dict) -> tuple:
@@ -285,7 +345,7 @@ def iss_run(case: dict, certs: dict) -> tuple:
                 return default_board(t, o, oe)
             return base(t, o, oe)
         m = Machine(case["image"], board=board, board_b=case["board_b"], half=case["half"],
-                    record=False)
+                    record=False, log_tape=True)
         holder["m"] = m
         if host is not None:
             host.machine = m
@@ -302,7 +362,10 @@ def iss_run(case: dict, certs: dict) -> tuple:
     m._commit, m._fault = _commit, _fault
     err = None
     try:
-        m.run(case["ticks"], stop_when_idle=case["stop_when_idle"])
+        if case.get("idle"):
+            _run_idle(m, case)
+        else:
+            m.run(case["ticks"], stop_when_idle=case["stop_when_idle"])
     except AssertionError as e:
         err = f"ISS assertion: {e} (at t={m.now})"
     return obs, m, err
@@ -323,11 +386,14 @@ def tighten(gen: str, key, case: dict, budget: int = 90) -> tuple:
     import escdiff_gen as eg
     from escasm import assemble
     tpl, slots = case["template"], case["slots"]
+
+    def make(vals):
+        return _placed(assemble(eg.fill(tpl, vals)), case)
     calls = [0]
 
     def checked(vals) -> set:
         calls[0] += 1
-        return {c.ctx for c in certify_all(assemble(eg.fill(tpl, vals))) if c.status == "CHECKED"}
+        return {c.ctx for c in certify_all(make(vals)) if c.status == "CHECKED"}
 
     want = set()
     for big in (64, 256, 2048):
@@ -345,7 +411,7 @@ def tighten(gen: str, key, case: dict, budget: int = 90) -> tuple:
             lo = mid + 1
     vals = {s: hi for s in slots}
     order = sorted(slots)
-    random.Random(hash((gen, key)) & 0xFFFF).shuffle(order)
+    random.Random(f"{gen}:{key}").shuffle(order)  # (not hash(): Python salts a string's)
     for s in order:                               # then each alone
         if calls[0] >= budget:
             break
@@ -373,7 +439,7 @@ def run_one(job) -> dict:
         if case is None:
             rec["skip"] = True
             return rec
-        if gen in ("rxrt", "wtpt"):
+        if gen in ("rxrt", "wtpt", "luxt"):
             vals, calls = tighten(gen, key, case)
             rec["tighten_calls"] = calls
             if vals is None:
@@ -564,7 +630,7 @@ def main() -> int:
         print(report(recs))
         return 0
     ap = argparse.ArgumentParser(prog="escert_diff")
-    ap.add_argument("--gens", default="ci,cipair,lu,lub,corner,rxr,rxrt,wtp,wtpt,fw,fwcase")
+    ap.add_argument("--gens", default=",".join(GENS))
     ap.add_argument("--n", type=int, default=200, help="seeds per seeded generator")
     ap.add_argument("--n-gen", default="", help="per generator counts, e.g. ci=2000,corner=1000")
     ap.add_argument("--start", default="", help="per generator first seed, e.g. ci=201")

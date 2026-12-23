@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import pytest
 
-from escasm import assemble
+from escasm import Image, assemble
 from escert import certify as escert
 from esccontract import CONTRACTS, load, reference_image
 from esccontract.i2c import compile_contract
@@ -28,6 +28,15 @@ def images():
     return contract, {"generated": compile_contract(contract).image, "handwritten": reference_image(contract)}
 
 
+def parsed(cert, k):
+    """pc -> the certified states of context k."""
+    return {int(pc): [State.from_json(s) for s in here] for pc, here in cert["contexts"][str(k)].items()}
+
+
+def inside(states, small):
+    return any(covers(s, small) for s in states)
+
+
 def reopened(cert):
     return json.loads(json.dumps(cert))
 
@@ -38,7 +47,7 @@ def test_both_i2c_controllers_are_admitted_after_a_round_trip(images, which):
     image = imgs[which]
     cert = certify(image, CLOCK)
     summary = admit(image, reopened(cert), CLOCK)
-    assert summary["states_checked"]["0"] == len(cert["contexts"]["0"]) > 100
+    assert summary["states_checked"]["0"] == sum(map(len, cert["contexts"]["0"].values())) > 100
 
 
 def refused(image, cert, clock=CLOCK, match=None):
@@ -55,7 +64,7 @@ def test_changes_are_refused_before_load(images):
     refused(replace(image, words=words), cert, match="different image")
     refused(image, cert, clock=25_000_000, match="declared clock")
     refused(replace(image, entry_pcs=[1, 0, 0, 0]), cert, match="different image")
-    refused(replace(image, ctx_page=[1, 0, 0, 0]), cert, match="different image")
+    refused(replace(image, ctx_page=[1, 0, 0, 0]), cert, match="does not hold the pages")
     tape = list(image.tape)
     tape[7] = 0xDEADBEEF
     refused(replace(image, tape=tape, tape_used=[7]), cert, match="different image")
@@ -72,9 +81,10 @@ def test_a_forged_or_malformed_certificate_is_refused(images):
     states = cert["contexts"]["0"]
     # Claim a state that is tighter than the program can keep: not inductive.
     forged = copy.deepcopy(cert)
-    pc = next(p for p, s in states.items() if s["lead"] and s["lead"][0] < s["lead"][1])
-    lo = forged["contexts"]["0"][pc]["lead"][0]
-    forged["contexts"]["0"][pc]["lead"] = [lo + 1, lo + 1]
+    pc = next(p for p, here in states.items() if len(here) == 1 and here[0]["lead"]
+              and here[0]["lead"][0] < here[0]["lead"][1])
+    lo = forged["contexts"]["0"][pc][0]["lead"][0]
+    forged["contexts"]["0"][pc][0]["lead"] = [lo + 1, lo + 1]
     refused(image, forged)
     # Drop a state: a successor without a certified state.
     missing = copy.deepcopy(cert)
@@ -82,10 +92,17 @@ def test_a_forged_or_malformed_certificate_is_refused(images):
     refused(image, missing)
     for bad in ({"lr": [], "lead": [5, 1], "regs": [None] * 4, "events": []},
                 {"lr": [], "lead": None, "regs": [None] * 3, "events": []},
-                {"lr": "x"}, [1, 2]):
-        broken = copy.deepcopy(cert)
-        broken["contexts"]["0"][next(iter(states))] = bad
-        refused(image, broken)
+                {"lr": [], "lead": [1e999, 1e999], "regs": [None] * 4, "events": []},
+                {"lr": [], "lead": None, "regs": [None] * 4, "events": [[["DRIVE"], -1, 5, 7]]},
+                {"lr": [], "lead": None, "regs": [None] * 4, "events": [[[], -1, 5, 0]]},
+                {"lr": "x"}, [1, 2], None, 5):
+        for states_there in ([bad], bad):
+            broken = copy.deepcopy(cert)
+            broken["contexts"]["0"][next(iter(states))] = states_there
+            refused(image, broken)
+    for name, value in (("binding", None), ("binding", 5), ("contexts", 5), ("contexts", {"0": 5}),
+                        ("binding", {**cert["binding"], "clock_hz": "x"})):
+        refused(image, {**cert, name: value})
     refused(image, {**cert, "contexts": {}}, match="covers contexts")
 
 
@@ -103,6 +120,143 @@ def test_late_or_unproved_programs_stay_out():
         certify(stray, CLOCK)
 
 
+AGAIN = "    RDTIME r2\n    ADDI r2, {0}\n    SETT r2\n    EMIT 1, 0, 1\n    HALT\n"
+FAULTS = {                       # name: input pins, (cause, subcode), program
+    # Two paths queue a DRIVE or a SAMPLE and meet. GETI waits for the SAMPLE; the DRIVE is still
+    # queued after it, and the next deadline is not later (ADMIT/ORDER).
+    "one entry, two kinds": (0xFF, (3, 4), """
+main:
+    ADDT 1000
+    GETP r0
+    JZ   smp
+    EMIT 1, 1, 1
+    JMP  join
+smp: SAMPLE 0, 0
+join: GETI r1
+""" + AGAIN.format(50)),
+    # One path queues an event and the other none. On that one the fifth event finds an entry
+    # free: no wait, where the certificate had counted on one (ADMIT/PAST).
+    "an entry one path never queued": (0x00, (3, 3), """
+main:
+    ADDT 1000
+    GETP r0
+    JNZ  has
+    JMP  join
+has: EMIT 1, 1, 1
+join:
+""" + "    ADDT 100\n    EMIT 1, 1, 1\n" * 4 + AGAIN.format(600)),
+    # The timer moves 2^31 past a queued deadline, which the chip's 32-bit comparison then takes
+    # for a later one.
+    "an entry half the range behind": (0xFF, (3, 4), """
+main:
+    ADDT 0xFFFFFF
+    EMIT 1, 1, 1
+""" + "    ADDT 0xFFFFFF\n" * 130 + "    WAITT\n" + AGAIN.format(50)),
+    # The return address would be 256 (PC_RANGE).
+    "a CALL at the last address": (0xFF, (2, 0), """
+main: JMP last
+sub: ADDT 100
+    EMIT 1, 1, 1
+    HALT
+.org 255
+last: CALL sub
+"""),
+}
+
+
+@pytest.mark.parametrize("case", FAULTS)
+def test_a_program_that_faults_gets_no_certificate(case):
+    """Each of these was certified and admitted before 23 December 2026."""
+    pins, fault, body = FAULTS[case]
+    image = assemble(".entry 0, main\n.own 0, 0\n" + body)
+    machine = Machine(image, board=lambda t, out, oe: pins)
+    machine.run(4000)
+    found = machine.final_state()["first_fault"]
+    assert found["valid"] and (found["cause"], found["subcode"]) == fault
+    with pytest.raises(Rejected):
+        certify(image, CLOCK)
+
+
+def random_program(rng):
+    """Paths that queue different things and meet, waits, loops and long timer steps."""
+    def event():
+        return "SAMPLE 0, 0" if rng.random() < 0.35 else f"EMIT 1, {rng.randrange(2)}, 1"
+
+    def steps(most):
+        return "\n".join(f"{event()}\nADDT {rng.randrange(1, 120)}" for _ in range(rng.randrange(most))) or "NOP"
+
+    out = [".entry 0, main", ".own 0, 0", "main:", f"ADDT {rng.randrange(4, 1500)}"]
+    for i in range(rng.randrange(3, 9)):
+        kind = rng.random()
+        if kind < 0.3:
+            out.append(f"GETP r0\nJZ a{i}\n{steps(3)}\nJMP b{i}\na{i}:\n{steps(3)}\nb{i}:")
+        elif kind < 0.5:
+            out.append(f"ADDT {rng.randrange(1, 200)}\n{event()}")
+        elif kind < 0.6:
+            out.append("GETI r1")
+        elif kind < 0.75:
+            out.append(f"RDTIME r2\nADDI r2, {rng.choice((12, 30, 60, 100, 600, 1200))}\nSETT r2\n{event()}")
+        elif kind < 0.83:
+            out.append("WAITT")
+        elif kind < 0.95:
+            body = "\n".join(f"ADDT {rng.randrange(4, 90)}\n{event()}" for _ in range(rng.randrange(1, 3)))
+            out.append(f"LDLC {rng.randrange(1, 9)}\nl{i}:\n{body}\nDJNZ l{i}")
+        else:
+            out.append("ADDT 0xFFFFFF\n" * rng.choice((1, 2, 64, 130)))
+    return "\n".join(out) + "\nHALT\n"
+
+
+def test_random_programs_the_kernel_admits_do_not_fault():
+    """Produce, admit, run: no admitted program faults with its input low, high or changing, and
+    each first commit attempt lies inside a certified state. The kernel before 23 December 2026
+    fails both here. The library alone does not show it: its programs do not merge this way."""
+    admitted = refusals = checked = 0
+    for seed in range(260):
+        image = assemble(random_program(random.Random(seed)))
+        try:
+            cert = reopened(certify(image, CLOCK))
+            admit(image, cert, CLOCK)
+        except Rejected:
+            refusals += 1
+            continue
+        admitted += 1
+        states = parsed(cert, 0)
+        noise = Noise(random.Random(seed), 8)
+        for board in (lambda t, out, oe: 0, lambda t, out, oe: 0xFF, lambda t, out, oe: noise.at(t)):
+            machine = Machine(image, board=board)
+            first = True
+            for _ in range(1500):
+                if machine.ctx[0].state != 1:
+                    break
+                attempt = machine.now % 4 == 3
+                if attempt and first:
+                    small = concrete(machine, 0)
+                    assert inside(states[machine.ctx[0].pc], small), (seed, machine.now, small.to_json())
+                    checked += 1
+                before = len(machine.commits)
+                machine.run(1, stop_when_idle=False)
+                if attempt:
+                    first = len(machine.commits) > before and machine.commits[-1]["outcome"] != "W"
+            machine.run(3000)
+            assert not machine.final_state()["first_fault"]["valid"], seed
+    assert admitted > 40 and refusals > 60 and checked > 3000, (admitted, refusals, checked)
+
+
+def test_an_image_the_chip_would_run_differently_is_refused():
+    """The configuration keeps two bits of a page number: page 4 would be checked and page 0 run."""
+    good = ".entry 0, main\n.own 0, 0\nmain:\n    ADDT 40\n    EMIT 1, 1, 1\n    HALT\n"
+    image = assemble(good)
+    late = assemble(good.replace("ADDT 40", "ADDT 2"))
+    split = replace(late, words=late.words + [0] * 768 + image.words, ctx_page=[4, 0, 0, 0])
+    with pytest.raises(ValueError, match="1280 words"):
+        Image.from_json(split.to_json())
+    cert = certify(image, CLOCK)
+    for bad in (split, replace(split, words=split.words[:1024]), replace(image, entry_pcs=[256, 0, 0, 0]),
+                replace(image, entry_pcs=[0, 0, 0]), replace(image, pin_owner=[4] + image.pin_owner[1:]),
+                replace(image, ctx_enable=["1", 0, 0, 0]), replace(image, tape_used=[256])):
+        refused(bad, cert, match="image")
+
+
 HEAD = ".entry 0, main\n.own 0, 0\nmain:\n    ADDT 60\n"
 
 
@@ -118,7 +272,8 @@ def test_a_pop_after_rxready_saw_a_word_does_not_wait(body):
     cert = certify(image, CLOCK)
     admit(image, cert, CLOCK)
     states = cert["contexts"]["0"]
-    assert any(s.get("rxne") for s in states.values()) and any(s.get("zrx") for s in states.values())
+    every = [s for here in states.values() for s in here]
+    assert any(s.get("rxne") for s in every) and any(s.get("zrx") for s in every)
 
 
 @pytest.mark.parametrize("body", [
@@ -141,12 +296,12 @@ def test_a_forged_mailbox_claim_is_refused():
     cert = reopened(certify(image, CLOCK))
     states = cert["contexts"]["0"]
     for flag in ("rxne", "zrx"):
-        pc = next(p for p, s in states.items() if not s.get(flag) and int(p) > 0)
+        pc = next(p for p, here in states.items() if len(here) == 1 and not here[0].get(flag) and int(p) > 0)
         forged = copy.deepcopy(cert)
-        forged["contexts"]["0"][pc][flag] = True
+        forged["contexts"]["0"][pc][0][flag] = True
         refused(image, forged)
         bad = copy.deepcopy(cert)
-        bad["contexts"]["0"][pc][flag] = 1
+        bad["contexts"]["0"][pc][0][flag] = 1
         refused(image, bad, match="true or false")
 
 
@@ -160,7 +315,7 @@ def test_mailbox_paths_lie_inside_their_certified_states():
     image = assemble(path.read_text(encoding="utf-8"), base_dir=path.parent, name=path.name)
     cert = certify(image, CLOCK)
     admit(image, cert, CLOCK)
-    states = {int(pc): State.from_json(s) for pc, s in cert["contexts"]["0"].items()}
+    states = parsed(cert, 0)
     rng = random.Random(3)
     machine = Machine(image, board=lambda t, out, oe: (0xFF & ~oe) | (out & oe), board_b=lambda t, ob: 0x1F)
     pushes, t = {}, rng.randrange(200)
@@ -175,9 +330,9 @@ def test_mailbox_paths_lie_inside_their_certified_states():
         if attempt and first:
             pc = machine.ctx[0].pc
             small = concrete(machine, 0)
-            assert covers(states[pc], small), (machine.now, pc, small.to_json(), states[pc].to_json())
+            assert inside(states[pc], small), (machine.now, pc, small.to_json())
             checked += 1
-            claimed += states[pc].rxne
+            claimed += all(s.rxne for s in states[pc])
         before = len(machine.commits)
         machine.run(1, stop_when_idle=False)
         if attempt:
@@ -204,7 +359,7 @@ def test_every_iss_state_lies_inside_its_certified_state(images, which):
     contract, imgs = images
     image = imgs[which]
     cert = certify(image, CLOCK)
-    states = {int(pc): State.from_json(s) for pc, s in cert["contexts"]["0"].items()}
+    states = parsed(cert, 0)
     rng = random.Random(7)
     checked = 0
     for trial in range(3):
@@ -223,7 +378,7 @@ def test_every_iss_state_lies_inside_its_certified_state(images, which):
             if attempt and first:
                 pc = machine.ctx[0].pc
                 small = concrete(machine, 0)
-                assert covers(states[pc], small), (which, machine.now, pc, small.to_json(), states[pc].to_json())
+                assert inside(states[pc], small), (which, machine.now, pc, small.to_json())
                 checked += 1
             before = len(machine.commits)
             machine.run(1, stop_when_idle=False)
@@ -258,7 +413,7 @@ def test_library_states_lie_inside_their_certified_states(name):
     cert = certify(image, CLOCK)
     admit(image, cert, CLOCK)
     ctxs = [int(k) for k in cert["contexts"]]
-    states = {k: {int(pc): State.from_json(s) for pc, s in cert["contexts"][str(k)].items()} for k in ctxs}
+    states = {k: parsed(cert, k) for k in ctxs}
     rng = random.Random(1)
     a, b = Noise(rng, 8), Noise(rng, 5)
     machine = Machine(image, board=lambda t, out, oe: (a.at(t) & ~oe) | (out & oe), board_b=lambda t, ob: b.at(t))
@@ -275,7 +430,7 @@ def test_library_states_lie_inside_their_certified_states(name):
             if first[k]:
                 pc = machine.ctx[k].pc
                 small = concrete(machine, k)
-                assert covers(states[k][pc], small), (name, machine.now, k, pc, small.to_json())
+                assert inside(states[k][pc], small), (name, machine.now, k, pc, small.to_json())
                 checked += 1
         before = len(machine.commits)
         machine.run(1, stop_when_idle=False)

@@ -1,20 +1,27 @@
 """The trusted part of escproof: check an admission certificate against an exact image.
 
-A certificate gives, for every reachable program counter of one context, an abstract
-state at the instruction's first commit attempt, with every time an offset from that tick:
+A certificate gives, for every reachable program counter of one context, one or more abstract
+states at the instruction's first commit attempt, with every time an offset from that tick:
 
   lr      the possible return addresses
-  lead    tmr - now as an interval, or null when unknown
+  lead    tmr - now as an interval, or null when unknown. The true difference, not a 32-bit
+          one: the chip remembers that a timer has passed (section 7.3), so it can fall behind
+          without end, and a lower end of -WINDOW stands for that or anything less. Writing
+          tmr judges its new value as a 32-bit one again
   regs    for r0..r3, the register minus now as an interval when it holds a time, else null
-  events  the FIFO entries still present (oldest first): their kinds, an interval for
-          deadline - now (a lower end of -1 means the entry may already have retired), and
-          deadline - tmr when that is exact
+  events  the FIFO entries, oldest first: their kinds, an interval for deadline - now, and
+          deadline - tmr when that is exact (rel). A lower end of 0 or more says the entry is
+          there. One with a lower end of -1 may be missing, with every older one: when rel is
+          known, only because that deadline has passed; when rel is null, for any reason
   zrx     (optional) the previous instruction was RXREADY, so Z = 0 means a word is waiting
   rxne    (optional) the context's RX mailbox holds a word: only the context's own POP takes
           one out (the host only pushes, and a restart is a new entry), so it stays until then
 
+Two paths that queued different numbers of entries need a state each: no one state covers both
+exactly, and the checks below would take a wait of the one path for a wait of the other.
+
 The kernel accepts when the entry state is covered, every successor of every listed
-state is covered by the successor's listed state, and every event admission meets the
+state is covered by one of the successor's listed states, and every event admission meets the
 rules of docs/11-SEMANTICS.md section 6.2: the deadline is at least one tick after the
 commit and less than 2^31 ahead (PAST), later than the newest pending entry (ORDER), the
 FIFO has a free entry (no WAIT), and a DRIVE names only pins the context owns (OWNER).
@@ -60,6 +67,11 @@ def shift(x, a, b):
     return None if x is None else iv(x[0] - b, x[1] - a)
 
 
+def fall(lead, a, b):
+    """The lead after delta in [a, b] ticks: it falls behind without wrapping."""
+    return None if lead is None else (int(max(lead[0] - b, -WINDOW)), int(max(lead[1] - a, -WINDOW)))
+
+
 def within(small, big):
     if big is None:
         return True
@@ -88,7 +100,7 @@ class State:
                            for e in d["events"])
             state = cls(frozenset(int(p) for p in d["lr"]), pair(d["lead"]), tuple(pair(r) for r in d["regs"]),
                         events, d.get("zrx", False), d.get("rxne", False))
-        except (KeyError, TypeError, ValueError, IndexError) as error:
+        except (AttributeError, KeyError, TypeError, ValueError, IndexError, OverflowError) as error:
             raise Rejected(f"malformed state: {error}") from None
         if not isinstance(state.zrx, bool) or not isinstance(state.rxne, bool):
             raise Rejected("malformed state: zrx and rxne are true or false")
@@ -97,10 +109,16 @@ class State:
         for x in (state.lead, *state.regs):
             if x is not None and not (-WINDOW <= x[0] <= x[1] <= WINDOW):
                 raise Rejected("malformed state: an empty or out-of-window interval")
-        for kinds, lo, hi, _ in state.events:
-            if not kinds <= {"DRIVE", "SAMPLE"} or not -1 <= lo <= hi <= WINDOW or hi < 0:
+        for kinds, lo, hi, rel in state.events:
+            if (not kinds or not kinds <= {"DRIVE", "SAMPLE"} or not -1 <= lo <= hi <= WINDOW or hi < 0
+                    or not (rel is None or -WINDOW <= rel <= 0)):
                 raise Rejected("malformed state: bad event entry")
         return state
+
+
+def passed(rel, lead) -> bool:
+    """The deadline tmr + rel has passed for every lead in the interval."""
+    return lead is not None and lead[1] + rel < 0
 
 
 def covers(big: State, small: State) -> bool:
@@ -113,8 +131,12 @@ def covers(big: State, small: State) -> bool:
     if len(small.events) > len(big.events):
         return False
     extra = len(big.events) - len(small.events)
-    if any(lo != -1 for _, lo, _, _ in big.events[:extra]):    # big says these may still be there
-        return False
+    # The entries `small` does not have: `big` must allow each to be missing. One with an exact
+    # deadline is missing only when that deadline has passed; a path that never queued it is not
+    # covered, or a wait for a FIFO entry would be taken for certain where there is none.
+    for _, lo, _, rel in big.events[:extra]:
+        if lo != -1 or not (rel is None or passed(rel, small.lead)):
+            return False
     for (sk, slo, shi, srel), (bk, blo, bhi, brel) in zip(small.events, big.events[extra:]):
         if not sk <= bk or slo < blo or shi > bhi or (brel is not None and srel != brel):
             return False
@@ -128,7 +150,7 @@ def advance(s: State, a, b, lead=False):
         lo, hi = max(lo - b, -1) if b != INF else -1, hi - a
         if hi >= 0:
             events.append((kinds, int(lo), int(hi), rel))
-    return State(s.lr, s.lead if lead else shift(s.lead, a, b), tuple(shift(r, a, b) for r in s.regs), events)
+    return State(s.lr, s.lead if lead else fall(s.lead, a, b), tuple(shift(r, a, b) for r in s.regs), events)
 
 
 def refine(s: State) -> State:
@@ -143,6 +165,12 @@ def refine(s: State) -> State:
                 continue
         events.append((kinds, lo, hi, rel))
     return State(s.lr, s.lead, s.regs, events)
+
+
+def later_by(rel, imm):
+    """deadline - tmr after tmr moved on by imm; None once it leaves the window, where the 32-bit
+    comparison the chip makes no longer orders the two."""
+    return None if rel is None or rel - imm < -WINDOW else rel - imm
 
 
 def ceil4(x):
@@ -171,7 +199,7 @@ def step(pc, inst, s: State, owned: int):
         s = advance(s, a, b)
         s = refine(State(s.lr, lead_at_commit, s.regs, s.events))
     elif name == "WAITT":
-        # Timer unknown: WAITT still commits only once reached(c, tmr), so tmr <= c.
+        # Timer unknown: WAITT still commits only once the timer has passed.
         s = advance(s, 0, INF)
         s = refine(State(s.lr, (-WINDOW, 0), s.regs, s.events))
     elif name == "POP" and rxne:
@@ -181,8 +209,10 @@ def step(pc, inst, s: State, owned: int):
     elif name == "GETI":
         samples = [hi for kinds, _, hi, _ in s.events if "SAMPLE" in kinds]
         s = advance(s, 0, (max(samples) // STRIDE + 1) * STRIDE if samples else 0)
-        # It commits only when no SAMPLE entry is present during its cycle.
-        s = State(s.lr, s.lead, s.regs, [e for e in s.events if "SAMPLE" not in e[0]])
+        # It commits only when no SAMPLE entry is present during its cycle. An entry that is a
+        # DRIVE on another path is still there on that one, and simply missing on this.
+        s = State(s.lr, s.lead, s.regs, [e if "SAMPLE" not in e[0] else (frozenset({"DRIVE"}), -1, e[2], None)
+                                         for e in s.events if e[0] != {"SAMPLE"}])
     lead, regs, events = s.lead, list(s.regs), list(s.events)
     # Effects at the commit tick (offsets relative to it).
     if name in EVENTS:
@@ -195,7 +225,10 @@ def step(pc, inst, s: State, owned: int):
             _, hlo, hhi, hrel = events[head]
             a, b = 0, ceil4(hhi)
             exact = None
-            if lead is not None and hrel is not None:
+            # With an entry of unknown rel that may be missing, the FIFO may not be full and there
+            # may be no wait: [0, b] and the lead less 0 to b allow for that.
+            room = any(events[i][1] <= 0 and events[i][3] is None for i in pending)
+            if lead is not None and hrel is not None and not room:
                 # The head's deadline is tmr + hrel, and tmr does not move while the admission
                 # waits. A wait ends at the first attempt c' with the head retired: c' >= d and
                 # c' - 4 < d, so tmr - c' is in [-hrel - 3, -hrel], and the wait c' - c lies in
@@ -210,22 +243,20 @@ def step(pc, inst, s: State, owned: int):
                 b = max(a, min(b, lead[1] + hrel + 3)) if wait else 0
                 parts = ([(lead[0], min(lead[1], -hrel))] if skip else []) + ([(-hrel - 3, -hrel)] if wait else [])
                 exact = (min(p[0] for p in parts), max(p[1] for p in parts))
-            waited = advance(State(s.lr, lead, regs, events), a, b)
+            # The head goes, and with it anything older; the rest have at least 0 more ticks.
+            waited = advance(State(s.lr, lead, regs, events[head + 1:]), a, b)
             lead, regs = waited.lead, list(waited.regs)
             if exact is not None and lead is not None:
                 lead = (max(lead[0], exact[0]), min(lead[1], exact[1]))
                 if lead[0] > lead[1]:
                     raise Rejected(f"PC {pc}: {name} has no consistent lead after the FIFO wait")
-            # advance() by at least 0 keeps every entry, so the head keeps its index.
-            events = [e for i, e in enumerate(waited.events) if i != head]
+            events = list(waited.events)
         pending = [e for e in events if e[2] >= 1]
         if lead is None or lead[0] < 1 or lead[1] >= WINDOW:
             raise Rejected(f"PC {pc}: {name} deadline is not provably ahead of the commit (lead {lead})")
-        if pending:
-            tail = pending[-1]
-            later = tail[3] < 0 if tail[3] is not None else lead[0] > tail[2]
-            if not later:
-                raise Rejected(f"PC {pc}: {name} may not be later than the newest pending entry")
+        # The newest entry the chip holds may be any of these, since each may be missing.
+        if not all(e[3] < 0 if e[3] is not None else lead[0] > e[2] for e in pending):
+            raise Rejected(f"PC {pc}: {name} may not be later than the newest pending entry")
         if EVENTS[name] == "DRIVE" and f["mask"] & ~owned:
             raise Rejected(f"PC {pc}: {name} drives a pin the context does not own")
         if EVENTS[name] == "DRIVE" and not f["mask"]:
@@ -242,8 +273,9 @@ def step(pc, inst, s: State, owned: int):
         lead = regs[f["rs"]]
         events = [(k, lo, hi, None) for k, lo, hi, _ in events]
     elif name == "ADDT":
-        lead = None if lead is None else iv(lead[0] + f["imm"], lead[1] + f["imm"])
-        events = [(k, lo, hi, None if rel is None else rel - f["imm"]) for k, lo, hi, rel in events]
+        # From "or anything less" the new value may be any 32-bit one, coming ones included.
+        lead = None if lead is None or lead[0] == -WINDOW else iv(lead[0] + f["imm"], lead[1] + f["imm"])
+        events = [(k, lo, hi, later_by(rel, f["imm"])) for k, lo, hi, rel in events]
     elif name == "ADDTR":
         lead = None
         events = [(k, lo, hi, None) for k, lo, hi, _ in events]
@@ -251,6 +283,8 @@ def step(pc, inst, s: State, owned: int):
         regs[f["rd"]] = None
     elif name == "LDT":
         regs[f["ra"]] = None
+    if name == "CALL" and pc == 255:                 # its return address is outside the page
+        raise Rejected(f"PC {pc}: PC_RANGE")
     after = advance(State(s.lr, lead, regs, events), STRIDE, STRIDE)
     if name == "HALT":
         return []
@@ -280,20 +314,20 @@ def entry_state(k):
 
 
 def check(k, words, entry, owned, invariants: dict) -> int:
-    """Accept or raise Rejected. words: the context's page; invariants: pc -> State."""
-    if entry not in invariants or not covers(invariants[entry], entry_state(k)):
+    """Accept or raise Rejected. words: the context's page; invariants: pc -> list of State."""
+    if not any(covers(state, entry_state(k)) for state in invariants.get(entry, ())):
         raise Rejected("the entry state is not covered")
-    for pc, state in invariants.items():
+    for pc, state in ((pc, state) for pc, states in invariants.items() for state in states):
         if not 0 <= pc < min(len(words), 256):
             raise Rejected(f"PC {pc} is outside the page")
         inst = decode(words[pc])
         if inst is None:
             raise Rejected(f"PC {pc}: illegal instruction")
         for succ, nxt in step(pc, inst, state, owned):
-            if not 0 <= succ < 256 or succ not in invariants:
+            if succ > 255:
+                raise Rejected(f"PC {pc}: PC_RANGE")
+            if not invariants.get(succ):
                 raise Rejected(f"PC {pc}: successor {succ} has no certified state")
-            if pc == 255 and succ == 256:
-                raise Rejected("PC_RANGE")
-            if not covers(invariants[succ], nxt):
-                raise Rejected(f"PC {pc} -> {succ}: the certified state does not cover {nxt.to_json()}")
-    return len(invariants)
+            if not any(covers(state, nxt) for state in invariants[succ]):
+                raise Rejected(f"PC {pc} -> {succ}: no certified state covers {nxt.to_json()}")
+    return sum(map(len, invariants.values()))

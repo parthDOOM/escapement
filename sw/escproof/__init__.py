@@ -28,7 +28,7 @@ import json
 from .kernel import SUPPORTED, Rejected, State, check
 from .produce import produce
 
-SCHEMA = "escapement.admission-certificate.v1"
+SCHEMA = "escapement.admission-certificate.v2"          # v2: a list of states for each PC
 PROPERTY = ("every event this context admits has a deadline at least one tick after its commit and "
             "less than 2^31 ahead, later than every pending entry, with a free FIFO entry, and drives "
             "only pins the context owns (docs/11-SEMANTICS.md section 6.2)")
@@ -64,32 +64,40 @@ def certify(image, clock_hz: int) -> dict:
         if enabled:
             words, entry, owned = _context(image, k)
             states = produce(k, words, entry, owned)
-            contexts[str(k)] = {str(pc): s.to_json() for pc, s in sorted(states.items())}
+            contexts[str(k)] = {str(pc): [s.to_json() for s in here] for pc, here in sorted(states.items())}
     return {"schema": SCHEMA, "binding": binding(image, clock_hz), "property": PROPERTY,
             "trusted": TRUSTED, "supported": sorted(SUPPORTED), "contexts": contexts}
 
 
 def admit(image, cert, board_clock_hz: int) -> dict:
     """Return a summary, or raise Rejected naming the first reason."""
-    if not isinstance(cert, dict):
+    try:
+        image.check()
+    except (TypeError, ValueError) as error:
+        raise Rejected(str(error)) from None
+    if len(image.words) not in (256, 1024) or (any(image.ctx_page) and len(image.words) != 1024):
+        raise Rejected(f"an image of {len(image.words)} words does not hold the pages it names")
+    if not isinstance(cert, dict) or not isinstance(cert.get("binding"), dict):
         raise Rejected("no certificate")
     if cert.get("schema") != SCHEMA:
         raise Rejected("unknown certificate schema")
-    want = binding(image, cert.get("binding", {}).get("clock_hz", -1))
-    if cert.get("binding") != want:
+    clock = cert["binding"].get("clock_hz")
+    want = binding(image, clock if type(clock) is int else -1)
+    if cert["binding"] != want:
         raise Rejected("the certificate is bound to a different image or configuration")
     if want["clock_hz"] != board_clock_hz:
         raise Rejected(f"declared clock {want['clock_hz']} Hz, board clock {board_clock_hz} Hz")
     contexts = cert.get("contexts")
     enabled = {str(k) for k, en in enumerate(image.ctx_enable) if en}
     if not isinstance(contexts, dict) or set(contexts) != enabled:
-        raise Rejected(f"the certificate covers contexts {sorted(contexts or {})}, the image enables {sorted(enabled)}")
+        covered = sorted(contexts) if isinstance(contexts, dict) else "none"
+        raise Rejected(f"the certificate covers contexts {covered}, the image enables {sorted(enabled)}")
     checked = {}
     for k, states in contexts.items():
         words, entry, owned = _context(image, int(k))
         try:
-            invariants = {int(pc): State.from_json(s) for pc, s in states.items()}
-        except (AttributeError, ValueError) as error:
+            invariants = {int(pc): [State.from_json(s) for s in here] for pc, here in states.items()}
+        except (AttributeError, OverflowError, TypeError, ValueError) as error:
             raise Rejected(f"context {k}: malformed states ({error})") from None
         checked[k] = check(int(k), words, entry, owned, invariants)
     return {"image_sha256": want["image_sha256"], "clock_hz": board_clock_hz, "states_checked": checked}

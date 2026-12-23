@@ -45,7 +45,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from escasm import Image, assemble
-from escasm.asm import AsmError, page_view
+from escasm.asm import AssertFailed, page_view
 
 from . import ISA, RANGE_OPS, _decode, _uses_line, certify
 
@@ -59,10 +59,12 @@ FW = Path(__file__).resolve().parents[2] / "firmware"
 
 
 def build(stem: str, khz: int, base_dir: Path = FW) -> Image | None:
-    """The image of firmware/STEM.asm at khz, or None if its asserts refuse that clock."""
+    """The image of firmware/STEM.asm at khz, or None if one of its `.assert`s refuses that clock.
+    Any other error (no such program, a source that does not assemble) is raised: it is not a
+    clock the program refuses."""
     try:
         return assemble(f'.equ {stem}.CLK_KHZ, {khz}\n.include "{stem}.asm"\n', base_dir=str(base_dir))
-    except AsmError:
+    except AssertFailed:
         return None
 
 
@@ -286,6 +288,9 @@ def main(argv: list[str] | None = None) -> int:
               f"analyses {r['analyses']:5d} not CHECKED {len(r['not_checked'])} {r['seconds']:.0f} s", flush=True)
         for nc in r["not_checked"][:5]:
             print(f"    {nc['lo']} kHz: {nc['status']} {nc['detail'][:150]}", flush=True)
+        if not r["admitted"]:                    # nothing was certified: not a pass
+            print(f"    no clock in [{a.lo}, {a.hi}] kHz is admitted", flush=True)
+            bad += 1
         if a.json:
             Path(a.json).write_text(json.dumps(out, indent=1), encoding="utf-8")
     return 1 if bad else 0

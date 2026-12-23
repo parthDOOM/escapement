@@ -1,6 +1,6 @@
 """Find the states a certificate needs: an abstract interpretation with the kernel's step.
 
-Untrusted. It joins states at merge points and, after WIDEN visits to one PC, widens any
+Untrusted. It joins states with the same number of FIFO entries at merge points and, after WIDEN visits to one PC, widens any
 bound that still moves. Whatever it produces, escproof.kernel decides.
 """
 
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from esciss.decode import decode
 
-from .kernel import WINDOW, Rejected, State, entry_state, step
+from .kernel import WINDOW, Rejected, State, covers, entry_state, step
 
 WIDEN = 48
 LIMIT = 200_000
@@ -21,15 +21,9 @@ def _hull(a, b):
 
 
 def join(a: State, b: State) -> State:
-    n = max(len(a.events), len(b.events))
-    pad = lambda ev: [None] * (n - len(ev)) + list(ev)
-    events = []
-    for x, y in zip(pad(a.events), pad(b.events)):
-        if x is None or y is None:
-            k, lo, hi, rel = x or y
-            events.append((k, -1, hi, rel))
-        else:
-            events.append((x[0] | y[0], min(x[1], y[1]), max(x[2], y[2]), x[3] if x[3] == y[3] else None))
+    """Both states hold the same number of entries."""
+    events = [(x[0] | y[0], min(x[1], y[1]), max(x[2], y[2]), x[3] if x[3] == y[3] else None)
+              for x, y in zip(a.events, b.events)]
     return State(a.lr | b.lr, _hull(a.lead, b.lead), tuple(_hull(x, y) for x, y in zip(a.regs, b.regs)), events,
                  a.zrx and b.zrx, a.rxne and b.rxne)
 
@@ -58,39 +52,43 @@ def _widen_iv(o, n):
 
 
 def widen(old: State, new: State) -> State:
-    olds = [None] * (len(new.events) - len(old.events)) + list(old.events)
     events = []
-    for (k, lo, hi, rel), o in zip(new.events, olds):
-        if o is None or hi > o[2]:
+    for (k, lo, hi, rel), o in zip(new.events, old.events):
+        if hi > o[2]:
             hi = _up(hi) or (1 << 30)
-        events.append((k, -1 if o is None or lo < o[1] else lo, hi, rel))
+        events.append((k, -1 if lo < o[1] else lo, hi, rel))
     return State(new.lr, _widen_iv(old.lead, new.lead), tuple(_widen_iv(o, n) for o, n in zip(old.regs, new.regs)),
                  events, new.zrx, new.rxne)
 
 
 def produce(k, words, entry, owned) -> dict:
-    """pc -> State covering every reachable state, or raise Rejected with the obligation."""
-    states = {entry: entry_state(k)}
+    """pc -> the states that cover every reachable one, or raise Rejected with the obligation."""
+    states = {entry: {0: entry_state(k)}}           # pc -> number of FIFO entries -> State
     visits = {}
-    work = [entry]
+    work = [(entry, 0)]
     rounds = 0
     while work:
         rounds += 1
         if rounds > LIMIT:
             raise Rejected("the producer did not reach a fixed point")
-        pc = work.pop()
+        pc, depth = work.pop()
+        if not 0 <= pc < min(len(words), 256):
+            raise Rejected(f"PC {pc}: PC_RANGE")
         inst = decode(words[pc])
         if inst is None:
             raise Rejected(f"PC {pc}: illegal instruction")
-        for succ, nxt in step(pc, inst, states[pc], owned):
-            old = states.get(succ)
-            if old is None:
-                states[succ] = nxt
-            else:
+        for succ, nxt in step(pc, inst, states[pc][depth], owned):
+            here = states.setdefault(succ, {})
+            if any(covers(state, nxt) for state in here.values()):
+                continue
+            key = succ, len(nxt.events)
+            old = here.get(key[1])
+            if old is not None:
                 merged = join(old, nxt)
-                if merged.to_json() == old.to_json():
-                    continue
-                visits[succ] = visits.get(succ, 0) + 1
-                states[succ] = widen(old, merged) if visits[succ] > WIDEN else merged
-            work.append(succ)
-    return states
+                visits[key] = visits.get(key, 0) + 1
+                nxt = widen(old, merged) if visits[key] > WIDEN else merged
+            here[key[1]] = nxt
+            work.append(key)
+    # a state another one covers has nothing left to say
+    return {pc: [s for n, s in here.items() if not any(m != n and covers(o, s) and (m > n or not covers(s, o))
+                                                       for m, o in here.items())] for pc, here in states.items()}

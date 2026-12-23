@@ -14,6 +14,8 @@ import random
 import sys
 from pathlib import Path
 
+import pytest
+
 from escasm import AsmError, assemble
 from escert import ISA, RANGE_OPS, _decode, _uses_line, band, certify
 
@@ -178,3 +180,14 @@ def test_cli_reports_progress_on_stderr_and_keeps_partial_results(tmp_path, caps
     assert json.loads(out.read_text(encoding="utf-8"))[0]["stem"] == "uart_tx"
     assert band.main(["uart_tx", "--lo", "24000", "--hi", "24010", "--quiet"]) == 0
     assert capsys.readouterr().err == ""
+
+
+def test_a_sweep_that_certified_nothing_does_not_pass(capsys):
+    """A misspelt program used to look like one that refuses every clock, and exited 0."""
+    from escasm import AsmError
+    from escert.band import main
+    with pytest.raises((AsmError, OSError)):
+        main(["no_such_program", "--quiet"])
+    assert main(["eth_tx", "--lo", "20000", "--hi", "20010", "--quiet"]) == 1     # 40 MHz only
+    assert "no clock in" in capsys.readouterr().out
+    assert main(["eth_tx", "--lo", "40000", "--hi", "40000", "--quiet"]) == 0

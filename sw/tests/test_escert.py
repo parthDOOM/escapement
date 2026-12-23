@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from escasm import AsmError, assemble, assemble_file
+from escasm import AsmError, assemble, assemble_file, paged
 from escert import certify, witness
 from escmodels import (Board, CanBus, I2cController, I2cTarget, JtagTap, OneWireDevice,
                        Ps2Host, SpiTarget, SwdTarget, UartRx, UartTx)
@@ -163,10 +163,10 @@ def test_clock_parameterised_firmware_certifies_at_33_to_50_mhz(fw, khz):
 # nec_tx's (the review, F046) is on CLK_KHZ itself: POSSIBLE from 400 to 740 kHz. rc6_tx's
 # (on its carrier period) and oregon_tx's (on its half bit) came with the review's F065: both
 # built and were POSSIBLE just below, at 1,241 and 19 kHz.
-FLOOR_ASSERTS = {"i2c_ctrl": 23000, "ws2812": 22052, "servo": 1346, "swd_idcode": 20313,
+FLOOR_ASSERTS = {"i2c_ctrl": 23000, "ws2812": 22052, "servo": 1314, "swd_idcode": 20313,
                  "sbus_rx": 3950, "ws2812_lu": 20000, "qi_rx": 205, "spi_flash": 17001,
                  "max7219": 15001, "stepper": 5000, "nrf24_tx": 17001,
-                 "morse": 1279, "uart_rx": 3399, "swim_host": 33000,
+                 "morse": 671, "uart_rx": 3399, "swim_host": 33000,
                  "can_tx": 8750, "spi_ctrl": 19001, "combo_two_banks": 19001,
                  "ws2812_gen": 22052, "dshot_tx": 18200, "ws2801_tx": 15000,
                  "can_tx_lu": 22000, "modbus_full": 1988, "can_rx": 3000,
@@ -933,7 +933,7 @@ def test_a_configuration_on_pins_not_owned_faults_owner(w0, bad):
 ])
 def test_a_configuration_a_store_may_change_is_a_finding_not_its_image_value(addr, lo, status):
     """A CONFIG block an STT may change is not a constant, and escert does not check it at
-    its image value (3.4 campaign F1: that certified programs whose stores overwrite the block). The
+    its image value (that certified programs whose stores overwrite the block). The
     tape pass bounds every store's address and every word's values over the run: a store
     that cannot reach the block, or writes the value the word already holds, leaves it
     constant. An invalid image value is still a finding."""
@@ -1233,3 +1233,179 @@ def test_rxready_s_z_after_a_pop_says_nothing_of_the_mailbox():
     assert m.ff.valid and m.ff.cause == ADMIT
     [c] = certify(image)
     assert c.status == "POSSIBLE" and c.findings[0].kind == "PAST", str(c)
+
+
+# --------------------------------------------------------------------------- 23 December 2026: ten
+# programs escert certified and the chip faults, found by review. Each runs into its fault here, and
+# must not be CHECKED. test/cosim/escdiff_gen.py's gen_lux draws programs of the same kinds.
+
+HALF = 1 << 31
+OWN2 = ".entry 0, main\n.own 0, 0\n.own 1, 0\n"
+
+
+def li(r, v):
+    return f" MOVI r{r}, {v & 0xFFFF}\n MOVHI r{r}, {v >> 16 & 0xFFFF}\n"
+
+
+# 0xF0: a plain transmit configuration on pin 0; 0xE0: the same with ext; 0xE8: two cells, no decoder
+PLAIN = 0 | 1 << 20 | 1 << 11 | 1 << 18, 16 | 8 << 20, 0
+BLOCKS = (f".tape 0xF0, {PLAIN[0]}, {PLAIN[1]}, 0\n.tape 0xE0, {PLAIN[0]}, {PLAIN[1]}, {1 << 25}, {1 << 11}, 0\n"
+          f".tape 0xE8, {1 << 6 | 1 << 11}, {PLAIN[1]}, {1 << 25}, 1, 0\n")
+LUX = OWN2 + BLOCKS
+CONFIG, EXT, REFUSES = li(0, 3 << 28 | 0xF0), li(3, 3 << 28 | 0xE0), li(3, 3 << 28 | 0xE8)
+
+UNSOUND = {
+    # an extended CONFIG reads four more words, so an LDT behind it waits 16 ticks, not 8
+    "LDT behind an extended CONFIG": LUX + "main:\n" + EXT + " LINE r3\n GETL r1\n ADDT 100\n WAITT\n RDTIME r2\n"
+        " SETT r2\n LINE r3\n LDT r1, r0, 0\n ADDT 28\n EMIT 2, 2, 2\n HALT\n",
+    # a CRC job cut short by OFF records no end: GETL returns the CONFIG's
+    "GETL after an OFF": LUX + "main:\n" + CONFIG + " LINE r0\n ADDT 0xFFFFFF\n GETL r1\n" + li(2, 2 << 28 | 200 << 8)
+        + li(3, 0) + " LINE r2\n LINE r3\n GETL r1\n ADDT 24\n EMIT 2, 2, 2\n HALT\n",
+    # tmr 2^31 or more ahead: reached() takes it as passed, and WAITT does not wait
+    "WAITT on a timer 2^31 ahead": OWN2 + "main:\n RDTIME r0\n SETT r0\n" + li(1, 0x7FFFFFFF)
+        + " ADDTR r1\n ADDT 1000\n WAITT\n ADDT 100\n EMIT 1, 1, 1\n HALT\n",
+    "130 long ADDTs": OWN2 + "main:\n ADDT 0xFFFFFF\n EMIT 1, 1, 1\n" + " ADDT 0xFFFFFF\n" * 130
+        + " WAITT\n RDTIME r2\n ADDI r2, 50\n SETT r2\n EMIT 1, 0, 1\n HALT\n",
+    # a paired context's slot between two CONFIG reads: its LDT does not wait for the end
+    "a paired LDT in a CONFIG": ".pair 0\n" + LUX + "main:\n" + li(1, 1 << 28 | 0x120) + CONFIG
+        + " LINE r0\n LDT r2, r3, 0x30\n LINE r1\n HALT\n",
+    # lr is 0 at a start: a RET with no CALL runs address 0, where a second context's MON is
+    "RET with no CALL": ".entry 0, a\n.entry 1, b\n.org 0\n MON r0, r1\n HALT\na: RET\nb:"
+        + " NOP\n" * 4 + " MON r0, r1\n HALT\n",
+    # a RECV that the coding refuses ends at its own commit tick, not later
+    "a refused RECV": LUX + "main:\n" + REFUSES + " LINE r3\n ADDT 400\n GETL r1\n" + li(2, 1 << 28 | 0x20)
+        + " RDTIME r0\n SETT r0\n ADDT 70\n EMIT 2, 2, 2\n LINE r2\n ADDT 400\n GETL r1\n ADDT 54\n"
+        " EMIT 2, 0, 2\n HALT\n",
+}
+
+
+@pytest.mark.parametrize("case", UNSOUND)
+def test_a_program_that_faults_is_not_checked(case):
+    image = assemble(UNSOUND[case])
+    m = Machine(image, board=lambda t, o, e: 0xFF)
+    m.run(3000, stop_when_idle=False)
+    assert m.ff.valid, "this program is here because it faults"
+    certs = certify(image)
+    assert any(c.status != "CHECKED" for c in certs), [str(c) for c in certs]
+
+
+def after_idle(src, ticks, word=1):
+    """Run to the program's POP, let `ticks` pass there, give it a word and run on. A wait for a
+    tick far ahead is skipped the same way."""
+    m = Machine(assemble(src), board=lambda t, o, e: 0)
+
+    def skip(d):
+        for x in m.ctx:                                  # (the wait's attempts see the timer pass)
+            x.passed = x.passed or (x.tmr - m.now) & 0xFFFFFFFF < d
+        m.now += d & ~3
+        for x in m.ctx:
+            for f in x.inflight:
+                f.commit_tick += d & ~3
+    m.run(400, stop_when_idle=False)
+    skip(ticks)
+    m.host_rx_push(0, word)
+    m.run(200, stop_when_idle=False)
+    left = (m.ctx[0].tmr - m.now) & 0xFFFFFFFF
+    if not m.ff.valid and m.ctx[0].state == 1 and left < HALF:
+        skip(left - 40)
+        m.run(400, stop_when_idle=False)
+    return m
+
+
+STALE = OWN2 + "main:\n ADDT 100\n WAITT\n POP r0\n RDTIME r1\n{} SETT r1\n ADDT 60\n EMIT 1, 1, 1\n HALT\n"
+
+
+@pytest.mark.parametrize("src, ticks, fault", [
+    # 43 s in a POP at 50 MHz: by a 32-bit difference the timer of before is "ahead" again, and
+    # until version 3.4.1 the wait really waited, so the RDTIME was old. The timer-passed flag
+    # (docs/11, 7.3) keeps it passed.
+    (STALE.format(" WAITT\n"), HALF + 2000, False),
+    (STALE.format(" WAITP 2, 2\n"), HALF + 2000, False),
+    (STALE.format(""), HALF + 2000, False),
+    # but a register from before the POP is only a 32-bit value: as a new timer it is ahead
+    (OWN2 + "main:\n RDTIME r1\n POP r0\n RDTIME r2\n SETT r1\n WAITT\n SETT r2\n ADDT 60\n"
+     " EMIT 1, 1, 1\n HALT\n", HALF + 2000, True),
+    # a small step from the timer itself keeps it passed, so this wait does not wait
+    (OWN2 + "main:\n RDTIME r1\n SETT r1\n POP r0\n RDTIME r2\n ADDT 100\n WAITT\n SETT r2\n ADDT 160\n"
+     " EMIT 1, 1, 1\n HALT\n", HALF + 2000, False),
+    # but for one that passed 2^32 ticks ago, which looks like one that has just passed: the
+    # wait then lasts up to the step, which the bound must allow for
+    (OWN2 + "main:\n RDTIME r1\n SETT r1\n POP r0\n RDTIME r2\n ADDT 100\n WAITT\n SETT r2\n ADDT 60\n"
+     " EMIT 1, 1, 1\n HALT\n", 2 * HALF - 396, True),
+    # the end of the last EXPECT window is forgotten long before it could come round (until
+    # version 3.4.1 the second EXPECT faulted ADMIT/OVERLAP)
+    (OWN2 + "main:\n RDTIME r0\n SETT r0\n ADDT 40\n EXPECT 1, 1, HOLD, 0\n POP r1\n RDTIME r0\n SETT r0\n"
+     " ADDT 40\n EXPECT 1, 1, HOLD, 0\n HALT\n", HALF + 400, False),
+])
+def test_a_host_that_is_silent_for_2_31_ticks(src, ticks, fault):
+    assert not after_idle(src, 4000).ff.valid                     # an ordinary pause is harmless
+    assert bool(after_idle(src, ticks).ff.valid) == fault
+    assert (certify(assemble(src))[0].status == "CHECKED") == (not fault)
+
+
+def test_a_block_a_store_may_change_is_not_read_as_constant_in_any_page():
+    """The check for stores decoded page 0 for a context of another page."""
+    program = (".entry 1, main\n.own 0, 1\n" + BLOCKS + "main:\n" + CONFIG + " LINE r0\n ADDT 0xFFFFFF\n GETL r1\n"
+               " POP r1\n POP r2\n STT r2, r1, 0\n JMP main\n")
+    alone = assemble(program)
+    both = paged({0: assemble(".entry 0, main\nmain: JMP main\n"), 1: alone})
+    for image in (alone, both):
+        assert [c.status for c in certify(image) if c.ctx == 1] == ["POSSIBLE"]
+    m = Machine(both, board=lambda t, o, e: 0xFF)
+    m.run(400, stop_when_idle=False)
+    for word in (0xF1, 0):                                        # W1 = 0: no bit period
+        m.host_rx_push(1, word)
+        m.run(400, stop_when_idle=False)
+    assert m.ff.valid and m.ff.ctx == 1
+
+
+def test_the_state_limits_do_not_forget_that_a_pop_may_wait(monkeypatch):
+    """Past the limits states merge: one that knows of a waiting word covered one that does not."""
+    import escert
+    src = OWN2 + ("main:\n RXREADY\n JZ a\n RDTIME r0\n SETT r0\n ADDT 60\n JMP b\na: RDTIME r0\n SETT r0\n"
+                  " ADDT 60\n NOP\nb: POP r1\n EMIT 1, 1, 1\n HALT\n")
+    for limit in (escert.MAX_KEYS_PER_PC, 0):
+        monkeypatch.setattr(escert, "MAX_KEYS_PER_PC", limit)
+        monkeypatch.setattr(escert, "MAX_KEYS_LC", limit)
+        assert certify(assemble(src))[0].status == "POSSIBLE"
+
+
+def test_a_send_after_a_cancelled_one_keeps_its_own_deadline():
+    """OFF leaves the LINE entry of a queued SEND in the FIFO. Until 3.4.1 it started the next
+    packet, 1,000 ticks early here, with no fault and a CHECKED certificate."""
+    packet = " LINE r0\n NOP\n NOP\n ADDT 1000\n SEND r2\n"
+    src = (LUX + ".tape 0x10, 0x0F\nmain:\n" + li(2, 0x800 | 0x10) + li(3, 0) + CONFIG + packet + " LINE r3\n" + packet
+           + "end: JMP end\n")
+    image, starts = assemble(src), []
+
+    def board(t, out, oe):
+        starts.append((oe & 1, out & 1))
+        return 0xFF
+    m = Machine(image, board=board)
+    m.run(4000, stop_when_idle=False)
+    first_low = next(t for t, (oe, v) in enumerate(starts) if oe and not v)
+    assert not m.ff.valid and first_low > 2000, first_low
+    assert certify(image)[0].status == "CHECKED"
+
+
+def test_witness_reads_the_mailbox_and_sees_every_context():
+    """A program that faults only after its third PUSH, and two contexts that both fault: the
+    search found neither the first (no host read its mailbox) nor the second context's fault
+    (the chip records one)."""
+    late = (" RDTIME r0\n SETT r0\n ADDT 60\n PUSH r0\n PUSH r0\n PUSH r0\n EMIT {0}, {0}, {0}\n HALT\n")
+    [one] = certify(assemble(OWN2 + "main:\n" + late.format(1)), witness_trials=10)
+    assert one.status == "REFUTED" and one.witness["pc"] == 6
+    two = certify(assemble(".entry 0, a\n.entry 1, b\n.own 0, 0\n.own 1, 1\na:\n ADDT 2\n EMIT 1, 1, 1\n HALT\n"
+                           "b:\n ADDT 2\n EMIT 2, 2, 2\n HALT\n"), witness_trials=4)
+    assert [c.status for c in two] == ["REFUTED", "REFUTED"]
+
+
+def test_the_state_limit_is_reported_alone_and_the_tape_cache_is_bounded():
+    import escert
+    image = assemble_file(FW / "can_rx.asm")
+    ctx = image.ctx_enable.index(True)
+    limited = escert.analyse(image, ctx, max_states=20)
+    assert {f.kind for f in limited.findings} == {"UNBOUNDED"}      # not INCOMPLETE as well
+    for i in range(escert.TAPE_CACHE_MAX + 5):
+        escert.tape_values(assemble(f".entry 0, main\n.tape 0, {i}\nmain: HALT\n"))
+    assert len(escert._TAPE_CACHE) <= escert.TAPE_CACHE_MAX
