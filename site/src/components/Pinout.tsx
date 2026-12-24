@@ -49,9 +49,7 @@ export default function Pinout() {
       <div className="arch-key">
         {Object.values(KIND).map(([v, n]) => <span key={n}><i style={{ background: `var(${v})` }} />{n}</span>)}
       </div>
-      <figcaption>Select a pin for details. The 24 user pins include four host-link pins, two status pins and
-        18 protocol pins. Tiny Tapeout also supplies clock, reset and enable. Escapement defaults to 25 MHz
-        and is rated to 50 MHz.</figcaption>
+      <figcaption>Select a pin for details.</figcaption>
     </figure>
   );
 }

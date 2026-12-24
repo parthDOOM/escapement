@@ -4,7 +4,7 @@
 change for an exact clock tick. If a change would be late, the chip refuses it and stops that
 program instead of sending it late.**
 
-![A UART program asked for a bit five ticks long. Its first edge is booked nine ticks early and accepted; its second is booked fourteen ticks late, so the chip refuses it, stops the program and releases the pin](docs/img/late-edge.svg)
+![An edge booked on time and a late one refused](docs/img/late-edge.svg)
 
 A checker reads each program before it runs and works out whether that can ever happen. For all 107
 programs in the library, it cannot. The chip has no UART, I²C or USB block, so a new protocol needs a
@@ -18,7 +18,7 @@ Escapement is an entry to the
 [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/):
 8 × 4 Tiny Tapeout tiles in IHP's 130 nm SG13CMOS5L process, rated to 50 MHz.
 
-![Annotated render of the Escapement v3.4.2 layout: the logic on the left, the data tape SRAM at the top right and the program SRAM below it](docs/img/usb-full-die-annotated.png)
+![The v3.4.2 layout](docs/img/usb-full-die-annotated.png)
 
 ## In five answers
 

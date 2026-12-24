@@ -2,6 +2,7 @@ import type { MeasuredI2c as Measurement } from "./types";
 import { REPO } from "./types";
 import Sources from "../components/Sources";
 import TableBox from "../components/TableBox";
+import I2cCircuit from "./I2cCircuit";
 
 const EVIDENCE = `${REPO}/blob/e906d180bbb248bb8094cb963f2c70e3abc1a3b8`;
 const hexByte = (value: number) => `0x${value.toString(16).toUpperCase().padStart(2, "0")}`;
@@ -45,11 +46,12 @@ export default function MeasuredI2c({ result }: { result: Measurement }) {
           </div>
           <figure className="panel photo">
             <img src="../img/i2c-measured-bench.jpg" width={1400} height={1050} loading="lazy"
-              alt="The measured I²C bench with a Tang Primer 25K Dock, a Pico W and an SSD1306 display beside the breadboard wiring." />
-            <figcaption>J6 jumpers join the top and bottom pins in column 4 for SCL and column 3 for SDA.
-              The powered SSD1306 module supplies the pull-ups.</figcaption>
+              alt="The I²C timing bench" />
           </figure>
         </div>
+        <figure className="panel" style={{ marginTop: "2rem" }}>
+          <div className="scroll-x"><I2cCircuit /></div>
+        </figure>
       </div>
     </section>
   );

@@ -441,7 +441,7 @@ bring-up script unchanged through a small shim. The script tests the link, every
 every firmware and compares the chip's digest, state and measured leads with the model's
 prediction and the certificate.
 
-![The bench: a Raspberry Pi Pico W wired to a Sipeed Tang Primer 25K Dock](img/bench-setup.jpg)
+![The FPGA bench](img/bench-setup.jpg)
 
 Two sessions cover this section. On 22 December 2026 every bench but the logic-analyser bridge ran on the version 3.4.1 release bitstream, and each passed
 ([record](../fpga/results/2026-12-22-bench/RUNLOG.md)). The next evening the benches that depend on what version 3.4.2 changed
@@ -514,9 +514,9 @@ blank, and the certificate proves no edge is ever late ([21-VGA-PONG](21-VGA-PON
 the bench the same game runs on an OLED as four programs that talk only through queues on
 the tape ([23-OLED-PONG](23-OLED-PONG.md)).
 
-![A frame of VGA Pong, drawn from the pins of a simulated run](img/vga-pong.png)
+![A simulated frame of VGA Pong](img/vga-pong.png)
 
-![The OLED on the bench, showing the PONG title screen](img/bench-oled.jpg)
+![PONG on the bench's OLED](img/bench-oled.jpg)
 
 **DOOM, with the chip as its input/output processor.** A Raspberry Pi Pico W runs the
 shareware DOOM and hands every frame and sound to the chip over the host link. One context
@@ -524,7 +524,7 @@ streams the frames to the OLED over I2C, a second plays the sound as pulse-width
 a third checks the I2C bus and a fourth can record the sound pin. A three-minute run logged 557,287 sound words and 2,488
 frames, none lost or dropped, and no I2C error ([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)).
 
-![DOOM on the OLED, the chip's RTL on the FPGA bench driving it](img/doom-console.jpg)
+![DOOM on the bench](img/doom-console.jpg)
 
 ## 10. Protocols it was not designed for
 

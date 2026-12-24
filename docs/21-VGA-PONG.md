@@ -6,7 +6,7 @@ produces 59.5 Hz. It uses two contexts, five
 pins, 251 of the 256 words of one program page and 168 tape words. The chip plays both
 paddles until someone presses a button.
 
-![A frame of VGA Pong, drawn from the pins of a simulated run: borders, a dashed net, the score 3 to 7, two paddles and the ball](img/vga-pong.png)
+![A simulated frame of VGA Pong](img/vga-pong.png)
 
 The picture is what the instruction-set simulator's pins show, cut into lines and frames
 by their HSYNC and VSYNC pulses the way a monitor would, and the tests check that

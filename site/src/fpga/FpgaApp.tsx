@@ -6,6 +6,7 @@ import Sources from "../components/Sources";
 import Ruler from "../components/Ruler";
 import EthCircuit from "./EthCircuit";
 import SwdCircuit from "./SwdCircuit";
+import HeldoutCircuit from "./HeldoutCircuit";
 import UsbCircuit from "./UsbCircuit";
 import UsbFsCircuit from "./UsbFsCircuit";
 import DoomCircuit from "./DoomCircuit";
@@ -111,8 +112,8 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <figure className="panel photo">
             <img src="../img/bench-setup.jpg" width={1400} height={963}
-              alt="The bench: a Raspberry Pi Pico W on the left, its pins wired by a bundle of coloured jumpers to the three Pmod sockets of a Sipeed Tang Primer 25K Dock lying on a breadboard on the right, with a USB-C cable in the Dock and a USB cable in the Pico." />
-            <figcaption>The Pico W is on the left, the Tang Primer 25K Dock on the right. <a href="#path">Pin schematic</a></figcaption>
+              alt="The FPGA bench" />
+            <figcaption><a href="#path">Pin schematic</a></figcaption>
           </figure>
         </div>
         <div className="wrap">
@@ -278,12 +279,11 @@ function Page({ d }: { d: Fpga }) {
           <div className="photo-pair">
           <figure className="panel photo">
             <img src="../img/eth-bench-2026-12-22.jpg" width={1400} height={703} loading="lazy"
-              alt="The Ethernet bench on 22 December: the patch cable cut open at one end (left), its green and orange pairs running to the breadboard (right) that holds the transmit and receive networks and the pull-downs, wired to the Tang Primer 25K Dock and the Pico W." />
-            <figcaption>22 December: the run that answered ping and echoed UDP.</figcaption>
+              alt="The Ethernet bench" />
           </figure>
           <figure className="panel photo">
             <img src="../img/eth-board-2026-12-22.jpg" width={1400} height={860} loading="lazy"
-              alt="The breadboard close up: jumpers from the Dock and the cable's conductors, joined only by resistors and small ceramic capacitors." />
+              alt="The Ethernet breadboard" />
           </figure>
           </div>
           <div className="cols" style={{ marginTop: "2rem" }}>
@@ -333,15 +333,13 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <figure className="panel">
             <div className="scroll-x"><SwdCircuit /></div>
-            <figcaption>Each line from the Dock goes to a breadboard row, and from it to the spare Pico
-              twice: to its debug header, which is the target, and to a GPIO that the same board samples. The debug
+            <figcaption>The RP2040's debug
               port is separate hardware from the cores, so one Pico can be the target and run the analyser firmware
               at once. The Pico W's own wires to those two Dock holes are unplugged for this run.</figcaption>
           </figure>
           <figure className="panel photo" style={{ marginTop: "2rem", maxWidth: "760px", marginInline: "auto" }}>
             <img src="../img/swd-bench.jpg" width={1400} height={1404} loading="lazy"
-              alt="The SWD bench: the Tang Primer 25K Dock and the bench Pico W on the right, the target Pico on the left on its own USB cable, and a small breadboard where the debug lines meet the target's analyser inputs." />
-            <figcaption>The target Pico is on the left, the bench Pico W on the right.</figcaption>
+              alt="The SWD bench" />
           </figure>
           <div className="cols" style={{ marginTop: "2rem" }}>
             <div className="prose">
@@ -420,11 +418,11 @@ function Page({ d }: { d: Fpga }) {
           <div className="cols">
             <figure className="panel photo">
               <img src="../img/usb-bench.jpg" width={1400} height={914} loading="lazy"
-                alt="The USB bench: the laptop, the Tang Primer 25K Dock and the bench Pico W, and the breadboard with the USB cable's two data lines and their resistors." />
+                alt="The USB bench" />
             </figure>
             <figure className="panel photo">
               <img src="../img/usb-board.jpg" width={1400} height={1050} loading="lazy"
-                alt="The USB bench close up: the cut USB cable, the breadboard with the two 27 ohm resistors and the 1.5 kilohm pull-up, and the wires to the Dock's J6 socket and the Pico." />
+                alt="The USB breadboard" />
             </figure>
           </div>
           <div className="cols" style={{ marginTop: "2rem" }}>
@@ -463,15 +461,11 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <figure className="panel" style={{ marginBottom: "2rem" }}>
             <div className="scroll-x"><UsbFsCircuit /></div>
-            <figcaption>The low-speed circuit with the 1.5 kΩ moved to D+, where a full-speed device announces itself. Two more Pico pins sit on D+ and
-              D− on the cable side as a passive sampler that records the host's tokens without driving the
-              line.</figcaption>
           </figure>
           <div className="cols">
             <figure className="panel photo">
               <img src="../img/usb-fs-bench.jpg" width={1400} height={635} loading="lazy"
-                alt="The full-speed USB bench: the breadboard with the cut USB cable's wires, the two 27 ohm resistors and the pull-up, the Pico W, and the Tang Primer 25K Dock with its bundle of jumpers." />
-              <figcaption>22 December, version 3.4.1.</figcaption>
+                alt="The full-speed USB bench" />
             </figure>
             <div className="prose">
               <p><strong>The probe.</strong> The firmware was written for this bench. Before each run it passed the host
@@ -510,8 +504,7 @@ function Page({ d }: { d: Fpga }) {
           <div className="cols">
             <figure className="panel photo">
               <img src="../img/doom-bench.jpg" width={1050} height={1400} loading="lazy"
-                alt="DOOM on the bench: the OLED on the breadboard showing a dithered frame of the game, the resistors and capacitors of the sound circuit above it, and the bundle of jumpers to the Tang Primer 25K Dock at the bottom right." />
-              <figcaption>The parts above the OLED turn the chip's PWM into sound for the laptop's headset jack.</figcaption>
+                alt="DOOM on the bench" />
             </figure>
             <div className="prose">
               <p><strong>The game on the Pico, the signals on the chip.</strong> rp2040-doom runs on the Pico W as it
@@ -631,12 +624,12 @@ function Page({ d }: { d: Fpga }) {
             <div><b>0</b><span>controls passed: each judge refused the same capture with one pulse inverted</span></div>
             <div><b>22.0</b><span>bit times from each M-Bus telegram to the slave's reply, live with the Pico W as master</span></div>
           </div>
+          <figure className="panel" style={{ marginTop: "2rem" }}>
+            <div className="scroll-x"><HeldoutCircuit /></div>
+          </figure>
           <figure className="panel photo" style={{ marginTop: "2rem" }}>
             <img src="../img/heldout-bench-2026-12-23.jpg" width={1400} height={897} loading="lazy"
-              alt="The held-out bench on 23 December: the Tang Primer 25K Dock (top left) and the Pico W (bottom left) joined by their bundle of jumpers. A brown and a red wire run from the bundle to a breadboard, where each has a resistor to 3.3 volts, and a second Pico (right) records both." />
-            <figcaption>23 December, version 3.4.2: the Dock (top left), the Pico W under its jumpers
-              (bottom left), and the recorder Pico (right). The brown and red wires bring the two recorded lines to
-              the breadboard, each with a 1.5 kΩ pull-up.</figcaption>
+              alt="The held-out bench" />
           </figure>
           <div className="cols" style={{ marginTop: "2rem" }}>
             <div className="prose">

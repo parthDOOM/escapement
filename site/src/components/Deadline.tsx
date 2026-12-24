@@ -164,9 +164,7 @@ export default function Deadline() {
         </div>
       </div>
       <figcaption>
-        Tick marks show clock edges, {TICK_NS} ns apart at 25 MHz. The pin starts low. One event is queued
-        to drive it high at the end of tick {TAIL}. The instruction that queues the falling edge commits
-        at the end of tick {COMMIT}. Drag, or use the arrow keys when the figure has focus.
+        Ticks are {TICK_NS} ns at 25 MHz. Drag, or use the arrow keys when the figure has focus.
       </figcaption>
     </figure>
   );

@@ -1,6 +1,6 @@
 # DOOM console
 
-![DOOM on a 128×64 OLED, its picture and sound produced by the chip's RTL on the FPGA bench](img/doom-console.jpg)
+![DOOM on the bench](img/doom-console.jpg)
 
 I have been a lifelong fan of DOOM, and over the years I have watched it run on
 nearly anything that can compute, from MS-DOS PCs to lab-grown neurons and everything in

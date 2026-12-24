@@ -297,8 +297,7 @@ two versions that introduced these registers, 1.5 and 1.6, raised the rating fro
   \draw[ar] ($(in.south west)+(3mm,0)$) -- ++(0,-0.3) -| ($(cap.north east)+(-4mm,0)$);
   \draw[ar] (cap.west) -| node[lab, pos=0.25]{records} (tape.south);
 \end{tikzpicture}
-\caption{Architecture. The host interface, barrel core, line unit and capture
-unit share the tape port.}
+\caption{Architecture}
 \label{fig:arch}
 \end{figure*}
 
@@ -1000,10 +999,8 @@ LVS, DRC, antenna & clean \\
 \centering
 \includegraphics[width=0.66\textwidth]{fig/die.jpg}\hfill
 \includegraphics[width=0.32\textwidth]{fig/die_zoom.jpg}
-\caption{The v3.4.2 layout (local pinned-flow harden), $1724\times711\,\mu$m, from active area to Metal4. On the left, the
-program store (lower right) and the tape (upper right) share one column on the east
-side. On the right, a $48\times30\,\mu$m window of standard cells in the shared core, with
-active area (green), gate poly (red) and Metal1 to Metal4.}
+\caption{The v3.4.2 layout (local pinned-flow harden), $1724\times711\,\mu$m, and a $48\times30\,\mu$m window of its
+standard cells, from active area to Metal4}
 \label{fig:die}
 \end{figure*}
 
@@ -1120,7 +1117,7 @@ v3.4.2 layout has 6\% more standard cells.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig/bench-setup.jpg}
-\caption{The FPGA bench: the Raspberry Pi Pico W (left) runs the host script and the Tang Primer 25K Dock (right) the chip's RTL.}
+\caption{The FPGA bench}
 \label{fig:bench}
 \end{figure}
 
@@ -1241,8 +1238,7 @@ simulator tests the 176\,kHz limit at 25\,MHz core-clock rate with varied alignm
 \centering
 \includegraphics[width=0.48\columnwidth]{fig/vga-pong.png}\hfill
 \includegraphics[width=0.48\columnwidth]{fig/oled-crop.jpg}
-\caption{A $640\times480$ VGA Pong frame reconstructed from a simulated run's bank~B
-pins (left) and the OLED Pong title screen photographed on the FPGA bench (right).}
+\caption{VGA Pong from a simulated run's bank~B pins, and OLED Pong on the FPGA bench}
 \label{fig:pong}
 \end{figure}
 

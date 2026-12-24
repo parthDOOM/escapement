@@ -1,6 +1,6 @@
 # OLED Pong
 
-[![Pong on a 128×64 OLED, driven by the chip's RTL on the FPGA bench](img/oled-pong-poster.jpg)](img/oled-pong.mp4)
+[![Pong on the bench's OLED](img/oled-pong-poster.jpg)](img/oled-pong.mp4)
 
 *Click for a 27-second recording.*
 
@@ -63,9 +63,9 @@ they queue no pin events at all.
 
 ## On the bench
 
-![The FPGA bench: a Raspberry Pi Pico W wired to a Sipeed Tang Primer 25K Dock](img/bench-setup.jpg)
+![The FPGA bench](img/bench-setup.jpg)
 
-![The OLED on the breadboard, showing the PONG title screen](img/bench-oled.jpg)
+![PONG on the bench's OLED](img/bench-oled.jpg)
 
 The bench runs the chip's own RTL, built for a Sipeed Tang Primer 25K FPGA, with a
 Raspberry Pi Pico W as the host on the chip's SPI link

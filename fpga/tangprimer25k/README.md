@@ -224,11 +224,11 @@ The chip sends and receives 10BASE-T Ethernet on this bench, with a laptop's Eth
 
 | Transmit | Receive |
 | --- | --- |
-| ![The transmit bench: the Pico W, the Dock, and the breadboard with the green pair to the laptop](../../docs/img/eth-tx-bench.jpg) | ![The receive bench: the same, with the orange pair's bias network added on the breadboard](../../docs/img/eth-rx-bench.jpg) |
+| ![The transmit bench](../../docs/img/eth-tx-bench.jpg) | ![The receive bench](../../docs/img/eth-rx-bench.jpg) |
 
-![The breadboard with the transmit and receive networks, November 2026](../../docs/img/eth-board.jpg)
+![The Ethernet breadboard, November 2026](../../docs/img/eth-board.jpg)
 
-![The bench of 22 December, which answered ping and UDP echo: the cut cable, its green and orange pairs into the breadboard, the Dock and the Pico W](../../docs/img/eth-bench-2026-12-22.jpg)
+![The Ethernet bench](../../docs/img/eth-bench-2026-12-22.jpg)
 
 **The clock.** Each Manchester half-bit is exactly 2 ticks, so the chip runs at 40 MHz for
 Ethernet, not the bench's usual 25 MHz. The Pico's PWM divides its system clock by a whole
@@ -461,7 +461,7 @@ The analyser's GP2 (pin 4, capture channel 0) shares a breadboard row with SWCLK
 GP3 (pin 5, capture channel 1) shares one with SWDIO. The target's debug GND provides
 the common ground.
 
-![The SWD bench: the Dock and the bench Pico W (right), the target Pico (left), and the breadboard where SWCLK and SWDIO reach both its debug header and the GPIOs it samples them on](../../docs/img/swd-bench.jpg)
+![The SWD bench](../../docs/img/swd-bench.jpg)
 
 In simulation the same host routine runs against a model of the RP2040's three ports on one
 bus (`sw/escmodels/swd.py`, `test_swdbench.py`), and `sw/tests/test_firmware.py` checks the
@@ -543,9 +543,9 @@ its first requests. So the pull-up hangs from a Pico pin instead. `usbbench` dri
 once `usb_hid` is running, which is the moment Windows sees the keyboard plugged in, and drives
 it low again at the end, so the keyboard is unplugged cleanly before the chip stops.
 
-![The USB bench: the laptop, the Dock and the bench Pico W, and the breadboard with the USB cable's two data lines and their resistors](../../docs/img/usb-bench.jpg)
+![The USB bench](../../docs/img/usb-bench.jpg)
 
-![The USB bench close up: the cut USB cable (bottom), the breadboard with the two 27 Ω resistors and the 1.5 kΩ pull-up, and the wires to the Dock's J6 and the Pico](../../docs/img/usb-board.jpg)
+![The USB breadboard](../../docs/img/usb-board.jpg)
 
 In simulation `test_usbbench.py` runs the same bench path: `usbbench` on the bare Pico's wiring,
 `usb_hid` on the simulated chip at 24 MHz, and the USB host model of `sw/escmodels/usb.py` on
@@ -623,11 +623,11 @@ the 128 line cases and the certificate. The runners of 22 December, for the Pico
 (`usbfsline.py`) and the laptop (`run-line.py`, `line-window.ps1`), are in the
 [record's `usbfs/` folder](../results/2026-12-22-bench/usbfs/).
 
-![The full-speed USB bench on 22 December: the cut USB cable into the breadboard, the Pico W and the Dock](../../docs/img/usb-fs-bench.jpg)
+![The full-speed USB bench](../../docs/img/usb-fs-bench.jpg)
 
 ## DOOM console, 2026-11-23
 
-![DOOM on the bench: the OLED showing the game, the sound circuit above it, and the jumpers to the Dock](../../docs/img/doom-console.jpg)
+![DOOM on the bench](../../docs/img/doom-console.jpg)
 
 The bench Pico W runs the shareware DOOM (rp2040-doom, with a backend that sends its output
 to the chip) and the chip is its input/output processor: `i2c_burst` streams the frames to an
@@ -1111,7 +1111,7 @@ neighbour's edges. **A recorder on a line the Pico W only pulls up needs a pull-
 All seven passed on version 3.4.2 ([record](../results/2026-12-23-bench/RUNLOG.md), item 14), with a
 1.5 kΩ pull-up to 3.3 V on each recorded line.
 
-![The held-out bench: the Dock (top left), the Pico W under its jumpers (bottom left), and the recorder Pico (right). The brown and red wires bring uio[0] and uio[1] to the breadboard, each with a 1.5 kΩ pull-up](../../docs/img/heldout-bench-2026-12-23.jpg)
+![The held-out bench](../../docs/img/heldout-bench-2026-12-23.jpg)
 
 ## Why the clock is on L3
 
