@@ -53,7 +53,7 @@ export default function SiliconApp() {
                   <strong>41,723 nets</strong> with the sign-off netlist. The extracted netlist was proved
                   sequentially equivalent to the RTL across 337 output bits. A deleted via, a signal short and a short
                   to power each failed the comparison.{" "}
-                  <a href={`${REPO}/actions/runs/51314580990`}>
+                  <a href={`${REPO}/actions/runs/51469330239`}>
                     Read the extraction and proof results
                   </a>.</p>
               </div>

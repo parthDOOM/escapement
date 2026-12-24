@@ -10,7 +10,7 @@ for what firmware cannot do bit by bit: a line unit, a capture unit and a bus ti
 
 Eight of those programs are for protocols drawn at random from a public pool of 24, the draw
 sealed by a hash committed before any was written, and all eight fit. The pool's other sixteen
-were written in a second round by one author, without the first round's separation of writer and
+were written in a second round, without the first round's separation of writer and
 judge. All sixteen are certified and pass their cases in lockstep with the RTL, though two carry the
 round's own FAIL for a control they miss ([round 2](../heldout/round2/RESULTS.md)).
 
@@ -200,9 +200,9 @@ manages it as it is. The receiver has a four-tick bit timer for that one configu
 reads both pins a tick late so that the one-tick SE0 or SE1 of a differential crossover is not
 taken as a bit ([D-84](06-DECISIONS.md#version-341-usb-full-speed-receive-and-two-fixes-found-in-review)). On the FPGA bench the
 chip enumerated on a Windows laptop as a full-speed keyboard and typed whole lines ([section 8](#8-on-the-bench)). Its replies
-are marked MAY DROP: their timing was tested, not proved. On the wire they come 5.5 to 7.0 bit times after the packet, up to
-half a bit past USB's limit, and Windows accepted them all. A full-speed keyboard in the firmware library, with earlier
-replies, is still to do.
+are marked MAY DROP: their timing was tested, not proved. On the wire they come 5.5 to 7.0 bit times after the packet,
+and Windows accepted them all. USB 2.0 (7.1.18.1) allows 7.5 at the plug for a device whose cable is wired in, as the bench's
+is, and 6.5 for one with a socket, so a full-speed keyboard for the firmware library has to answer sooner. That is still to do.
 
 **The tape and the capture unit.** A second SRAM, the **tape**, is shared by the firmware, the
 line unit, the capture unit and the host by a fixed rule. A load or store uses the port in its
@@ -313,7 +313,7 @@ this way.
 
 The proofs, covers and bounded checks are 162 tasks. To check that the proofs can fail, 207 bugs are planted, one at a time, and each must make its proof fail. 123 of them fail with a counterexample from reset.
 The other 84, the 80 in single instructions among them, fail in the induction step, which shows that the proof no longer
-closes and leaves open whether the bug can be reached ([formal CI](https://github.com/parthDOOM/escapement/actions/runs/51315377126)).
+closes and leaves open whether the bug can be reached ([formal CI](https://github.com/parthDOOM/escapement/actions/runs/51469330037)).
 
 ## 6. Checking the checks
 
@@ -324,7 +324,7 @@ the instruction encodings, so the two cannot agree on a bug through shared code.
 co-simulation runs both side by side and compares commit records, pins on every tick,
 and debug-visible state and all 256 tape words at the end. It compares 200 random programs, 100 aimed
 at the specification's corners and 85 firmware cases with independent bus models, on both the behavioural RTL and the
-standard-cell build, and round 2's 96 cases on the behavioural RTL, and finds no difference ([run](https://github.com/parthDOOM/escapement/actions/runs/51315377012)). The instruction checker of section 5 runs
+standard-cell build, and round 2's 96 cases on the behavioural RTL, and finds no difference ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330070)). The instruction checker of section 5 runs
 inside it as a third opinion on every commit, written from the specification by itself.
 
 **The digest.** The chip folds commits, general-purpose register writes and sampled
@@ -356,7 +356,7 @@ The simulator, the RTL, the gate-level netlist and the FPGA all measure exactly 
 All 107 programs are certified under the assumptions above, in 124 contexts. On the RTL of
 version 3.4.2, the shipped programs' 85 co-simulation cases measure 86 finite bounds: 69 exactly,
 17 with a larger lead, none with a smaller one. Round 2's cases measure 105: 99 exactly and
-none smaller ([the run](https://github.com/parthDOOM/escapement/actions/runs/51315377012), its verification and round-2 jobs).
+none smaller ([the run](https://github.com/parthDOOM/escapement/actions/runs/51469330070), its verification and round-2 jobs).
 
 `escert` is itself a program, and unproved. Twenty-seven soundness bugs have been found in it, by
 planted bugs, random programs, the held-out round and reviews, and each has a test that fails on
@@ -373,7 +373,7 @@ quarter, a branch inverted), and attacks each mutant on the simulator with rando
 its bus models and a host that never pauses. Of 1,024 mutants, escert certified 755, none of which faulted under any
 search; refuted 234, each with inputs that reproduce the fault; and could not decide 35, which are never counted as safe. A
 certificate is about timing, not function: 232 of the 444 certified mutants that have a bench still break their protocol, and
-the bus models catch them ([firmware mutation CI](https://github.com/parthDOOM/escapement/actions/runs/51314580978)).
+the bus models catch them ([firmware mutation CI](https://github.com/parthDOOM/escapement/actions/runs/51469330048)).
 
 **Mutation testing.** To check the tests themselves, faults are planted in the RTL one at a time
 across every module and simulated on the PDK's standard-cell models. A fault the tests miss is closed with a new test, proved to change no output, or excluded with a written argument. Of 1,045 planted in version 3.4.2, 948 are caught, 35 proved equivalent and 62 excluded, 54 of those with a proof of their own. ([verification](04-VERIFICATION.md#mutation-testing)).
@@ -415,7 +415,7 @@ with +0.038 ns of fast-corner hold slack after the clock uncertainty and deratin
 is clean for slew, capacitance, DRC, LVS and antenna. At the slow corner setup passes down to 17.2 ns. It passes the shuttle
 precheck, and both its netlist and the one read back from its GDS are proved equivalent to the RTL ([physical
 design](03-PHYSICAL-DESIGN.md#v342-layout)). CI's harden from scratch built the same layout: its routed netlist is
-byte-identical, and its GDS differs only in its timestamps ([GDS CI](https://github.com/parthDOOM/escapement/actions/runs/51314580990)).
+byte-identical, and its GDS differs only in its timestamps ([GDS CI](https://github.com/parthDOOM/escapement/actions/runs/51469330239)).
 
 Power follows one rule: pay only for work. A register that is not being written does not see the
 clock. Most of the large banks are latches, 44% smaller in area than flip-flops. Each memory is

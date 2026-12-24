@@ -88,7 +88,7 @@ export default function App() {
                   <a href="#proof">Proved in RTL for arbitrary firmware</a>, with equivalence checked on the v3.4.2
                   layout.</p>
                 <p className="spec">Four programs run at once on 13 protocol lines, and place edges to the 40 ns tick
-                  at 25 MHz (rated to 50 MHz). The firmware library has 107 programs. Sending UART at 25 MHz
+                  at 25 MHz (rated to 50 MHz). The firmware library has 107 programs for 62 protocols. Sending UART at 25 MHz
                   takes an estimated 2.19 mW on v3.4.2. The die is eight by four Tiny Tapeout tiles in IHP's
                   SG13CMOS5L, a 130 nm process.</p>
                 <div className="hero-cta">
@@ -295,14 +295,14 @@ export default function App() {
               <div className="prose">
               <p>v3.4.2 passes 3,117 <strong>software tests</strong> with seven skipped, every lockstep case on each of
                 two builds of the RTL, and 162 formal proof, cover and bounded-check tasks. All 207 planted bugs made
-                their proof fail. One proof ran out of time in CI and now passes on the laptop with two lemmas added.
-                <Sources><a href={`${REPO}/actions/runs/51315377012`}>Test CI</a>
-                <a href={`${REPO}/actions/runs/51315377126`}>Formal CI</a></Sources></p>
+                their proof fail.
+                <Sources><a href={`${REPO}/actions/runs/51469330070`}>Test CI</a>
+                <a href={`${REPO}/actions/runs/51469330037`}>Formal CI</a></Sources></p>
               <p>CI's harden from scratch built the same layout as the laptop's and passed shuttle precheck and both
                 netlist equivalence checks. The firmware campaign certified 755 of 1,024 planted timing mutants, and
                 none of those faulted.
-                <Sources><a href={`${REPO}/actions/runs/51314580990`}>GDS sign-off</a>
-                <a href={`${REPO}/actions/runs/51314580978`}>Firmware mutation</a></Sources></p>
+                <Sources><a href={`${REPO}/actions/runs/51469330239`}>GDS sign-off</a>
+                <a href={`${REPO}/actions/runs/51469330048`}>Firmware mutation</a></Sources></p>
               </div>
               <div className="sub-head" id="contracts">
                 <h3>Timed contracts</h3>

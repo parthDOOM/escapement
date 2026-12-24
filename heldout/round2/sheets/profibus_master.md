@@ -26,8 +26,8 @@ nor a free complete description was found. The sources:
 profirust is an implementation, not the standard; where it and the standard might differ
 this round could not check.
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pins (bank A)
 

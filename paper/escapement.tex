@@ -699,7 +699,7 @@ v3.4.2 layout matched its netlist in 132{,}730 cells, 131{,}245 pins,
 were proved equivalent to the RTL across 337 output bits. The comparison caught the
 deleted via, signal short and short to power in its three controls. CI runs the same
 checks on every layout it hardens.
-CI's own harden of version 3.4.2 \href{https://github.com/parthDOOM/escapement/actions/runs/51314580990}{built the same layout}: a byte-identical netlist, and
+CI's own harden of version 3.4.2 \href{https://github.com/parthDOOM/escapement/actions/runs/51469330239}{built the same layout}: a byte-identical netlist, and
 a GDS that differs only in its timestamps.
 
 \textbf{Tripwires.} Twelve of the proved properties, among them never late, open-drain
@@ -758,7 +758,7 @@ twice, and an error the two models shared is described below.
 A co-simulation in cocotb \cite{cocotb} on Icarus Verilog \cite{iverilog} runs both side by side and
 compares commit records, the pins at each tick, and debug-visible state and all 256
 tape words at the end.
-Firmware cases also check bus behaviour against separate models. On v3.4.2 a \href{https://github.com/parthDOOM/escapement/actions/runs/51315377012}{run} of 200 random programs (20,839
+Firmware cases also check bus behaviour against separate models. On v3.4.2 a \href{https://github.com/parthDOOM/escapement/actions/runs/51469330070}{run} of 200 random programs (20,839
 commits), 100 corner programs (178,757 commits) and 85 firmware cases found no difference on the behavioural RTL or the
 standard-cell build, and neither did the second held-out round's 96 cases on the behavioural RTL. Together the cases run all
 but four of the 107 programs. Separate tests cover those: the logic analyser in co-simulation, VGA Pong through the chip's
@@ -832,14 +832,14 @@ To check the tests themselves, faults are planted in the RTL one at a time acros
 module and simulated on the process kit's standard-cell models \cite{mutation}. Each surviving fault is read against the
 RTL and either closed with a new test, proved to change no output, or excluded with a
 written argument. Of 1,045 faults in version 3.4.2, 948 are caught, 35 are proved to change no output and 62 are excluded,
-54 of those with a proof of their own (\href{https://github.com/parthDOOM/escapement/actions/runs/51314581089}{RTL campaign}; the four it left are settled in the verification guide).
+54 of those with a proof of their own (\href{https://github.com/parthDOOM/escapement/actions/runs/51469330011}{RTL campaign}).
 
 The certificate checker is tested the same way. Timing bugs of the kinds firmware authors
 make, such as a deleted wait or an inverted branch, are planted one at a time in the shipped programs, 1,024 in all.
 \texttt{escert} refuted 234 of them with reproducers, could not decide 35 and certified 755. Each certified variant was then run
 with random inputs, against its program's own bus models, and on benches aimed at paths those models do not
 reach, and none faulted. A certificate is about timing: the bus models rejected 232 of the 444 certified variants that have a
-bench, as broken protocol. \href{https://github.com/parthDOOM/escapement/actions/runs/51314580978}{Firmware campaign.}
+bench, as broken protocol. \href{https://github.com/parthDOOM/escapement/actions/runs/51469330048}{Firmware campaign.}
 
 The bus models are judged too.
 The usual measure of an oracle is to mutate a check and see whether a test notices
@@ -895,14 +895,14 @@ delay on this process has not been characterised, and every protocol still works
 \toprule
 Method & Result \\
 \midrule
-Formal properties & 162 tasks pass, including 50 unbounded core tasks: 161 in CI, and one that timed out there and proves locally with two lemmas. All 207 planted bugs made their proof fail, 123 with a counterexample and 84 in the induction step. \href{https://github.com/parthDOOM/escapement/actions/runs/51315377126}{Formal CI} \\
+Formal properties & 162 tasks pass, including 50 unbounded core tasks. All 207 planted bugs made their proof fail, 123 with a counterexample and 84 in the induction step. \href{https://github.com/parthDOOM/escapement/actions/runs/51469330037}{Formal CI} \\
 Instructions & All 55 proved against the specification under the documented RTL assumptions. One specification error found \\
 Netlist vs.\ RTL & Routed and GDS-extracted netlists proved sequentially equivalent with shared SRAM read data \\
 Lockstep co-simulation & every case passes in each of two builds, with the instruction checker applied at commit \\
-Timing certificates & 107 of 107 programs certified. On the RTL, 86 measured bounds in the shipped programs' cases, 69 exact, and 105 in round 2's, 99 exact; none below (\href{https://github.com/parthDOOM/escapement/actions/runs/51315377012}{run}) \\
+Timing certificates & 107 of 107 programs certified. On the RTL, 86 measured bounds in the shipped programs' cases, 69 exact, and 105 in round 2's, 99 exact; none below (\href{https://github.com/parthDOOM/escapement/actions/runs/51469330070}{run}) \\
 Mutation testing & 1,045 faults. 948 caught, 35 proved equivalent, 62 excluded with written reasons \\
 Outside judges & decoders by others agree on 79 of the 91 programs outside round 2; every control fails \\
-Planted firmware bugs & 1,024 timing bugs (\href{https://github.com/parthDOOM/escapement/actions/runs/51314580978}{run}). 234 refuted, 35 unproved, 755 certified. None of the certified mutants faulted in the checks \\
+Planted firmware bugs & 1,024 timing bugs (\href{https://github.com/parthDOOM/escapement/actions/runs/51469330048}{run}). 234 refuted, 35 unproved, 755 certified. None of the certified mutants faulted in the checks \\
 Slower pins & all 85 firmware cases outside round 2 pass with up to three ticks of delay each way \\
 Test suites & 3,117 software passes, 7 skips. 12 chip tests pass on the RTL and on the netlist with SDF timing at three corners, and 9 firmware tests through the pins on both \\
 Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures, on v3.1, v3.4.1 and v3.4.2, one of them against a live device \\
@@ -1213,8 +1213,8 @@ receiver's recorded packet end and reports the condition for admission. With the
 synchronised input, the host model sees 75 ticks between pin edges, or 4.69 bit times,
 within USB's 2 to 6.5 bit-time window \cite{usb20}. The full-speed keyboard was written for the bench. Each image passed the USB
 host model and was \texttt{CHECKED}, but its replies are marked MAY DROP: their timing was tested, not proved, and a
-capture of the wire has them 5.5 to 7.0 bit times after the host's packet, up to half a bit past the limit.
-Windows accepted them all; the connector's analogue signal was not measured.
+capture of the wire has them 5.5 to 7.0 bit times after the host's packet. USB allows 7.5 for a device whose cable is
+wired in, as the bench's is, and 6.5 for one with a socket \cite{usb20}. Windows accepted them all; the connector's analogue signal was not measured.
 
 \textbf{Record it, speak it.} Pointed at a transmitter it has never seen, such as an
 infrared remote, the chip records the waveform, a host tool, \texttt{esclearn}, works out
@@ -1323,7 +1323,7 @@ design, so the draw can be repeated and the seal checked.
 
 \textbf{The second round.} The pool's other sixteen protocols were then written on the v3.4.1
 RTL, each with its bus model, cases and interface sheet. The first round's separation was
-dropped: one author wrote both sides, so this round shows that the chip takes the sixteen, not
+dropped: the same session wrote both sides, so this round shows that the chip takes the sixteen, not
 that a program written without sight of its judge passes it. Every build handed in is CHECKED, and every one of the 96 cases passes on the simulator
 and in lockstep with the RTL. Of 186 planted timing bugs \texttt{escert} refused 48 and
 certified 138. None of the certified ones faulted in the searches, and the bus models caught 85 of them

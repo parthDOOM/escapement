@@ -125,6 +125,10 @@ was no margin for the wire. Windows accepted every reply. These are digital samp
 approximately 20.83 ns per sample. They quantify the observed turnaround at the probe point with
 sample-level uncertainty. Analogue edge rates and voltage remain unmeasured.
 
+Correction, 24 December: 6.5 is the limit for a device with a socket. This bench's cable is wired straight
+to the board, and for that USB 2.0 (7.1.18.1) allows up to 7.5 at the plug, so none of these replies is past
+the limit that applies to it.
+
 ## Endpoint activation without the LED request
 
 The revised probe enables endpoint-1 NAK replies after the LED transfer or

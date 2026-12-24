@@ -19,8 +19,8 @@ where they give no tolerance the model's windows are its own (below):
   open-collector line with a pull-up; a 0 is 3 µs low then 1 µs high, a 1 is 1 µs low then
   3 µs high; the leftmost bit first.
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pins (bank A)
 

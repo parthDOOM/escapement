@@ -590,9 +590,10 @@ host's tokens independently of the chip.
 CHECKED covers the pins here, and not the replies. `escert` marks every one of these programs'
 replies MAY DROP, which means it cannot show that a reply is always started in time; a late one
 would be dropped, not sent late. The replies' timing was tested instead, with the host model and
-on the wire. The sampler has them begin 5.5 to 7.0 bit times after the host's packet, and the
-limit is 6.5: the model's slowest reply is at 6.5 exactly, and the wire adds up to half a bit.
-Windows accepted every one. A library keyboard at full speed would need to answer earlier. The
+on the wire. The sampler has them begin 5.5 to 7.0 bit times after the host's packet: the model's
+slowest reply is at 6.5, and the wire adds up to half a bit. USB 2.0 (7.1.18.1) allows 7.5 at the plug
+for a device whose cable is wired in, as this one's is, and 6.5 for a device with a socket. Windows
+accepted every one. A library keyboard at full speed would need to answer earlier. The
 run did not measure analogue edge rates or voltage levels.
 
     .\bench.ps1 load chip

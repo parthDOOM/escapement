@@ -5,8 +5,8 @@ Specification: *System Management Bus (SMBus) Specification* Version 3.2, 12 Jan
 (SBS Implementers Forum, smbus.org): Table 2's AC timing for the 100 kHz class, the timeouts
 of 4.2.2 and Notes 3 to 6, the bus protocols of 6.5, and PEC (6.4).
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pins (bank A)
 

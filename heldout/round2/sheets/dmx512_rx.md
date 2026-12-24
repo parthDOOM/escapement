@@ -8,8 +8,8 @@ repository already reads it in `dmx.py` and `dmx512_tx.asm` (the standard itself
 download behind a registration, was not opened again for this round): Table 5's slot, Table 7's
 receiver timing, 8.1's 513 slots, and 9.1 on framing errors.
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pins (bank A)
 

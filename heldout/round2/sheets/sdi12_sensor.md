@@ -6,8 +6,8 @@ SDI-12 data recorder. Specification: SDI-12 Support Group, *SDI-12: A Serial-Dig
 Interface Standard for Microprocessor-Based Sensors*, Version 1.4, 20 February 2023
 (public domain).
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pin (bank A)
 

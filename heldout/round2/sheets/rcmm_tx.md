@@ -15,8 +15,8 @@ The page's text does not say how the last symbol's space ends. A pulse-position 
 mark there, so the program closes each message with a symbol mark of 6 periods, and the
 model expects it.
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pins (bank A)
 

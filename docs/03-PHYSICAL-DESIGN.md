@@ -62,7 +62,7 @@ interconnect delays there, of 1 to 3 ps: the wires into the output pins `uo_out[
 `uo_out[6]` and `uo_out[7]` ([24-TOOL-BUGS](24-TOOL-BUGS.md)). The nine firmware tests
 through the pins pass on the netlist too, including NEC IR sent and read back at 50 MHz.
 
-CI's harden from scratch at `04a1c1d` ([run](https://github.com/parthDOOM/escapement/actions/runs/51314580990)) built the same layout: the routed netlist is
+CI's harden from scratch at `b6236f5`, whose layout inputs are the same ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330239)) built the same layout: the routed netlist is
 byte-identical (SHA-256 `465360ed…`), and the GDS is the same once its date fields are zeroed
 (`2f11706f…`, `site/tools/gds_layout.py`). It passed the precheck, the 12 gate-level chip tests, both
 equivalence proofs and the three controls of the GDS reader.

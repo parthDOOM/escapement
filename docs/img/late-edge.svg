@@ -1,0 +1,42 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 274' width='960' height='274' role='img' aria-label='A start bit booked for tick 21 is issued at tick 35. The chip refuses it, stops the program and releases the pin.'>
+<rect width='960' height='274' rx='10' fill='#ffffff' stroke='#d0d7de'/>
+<text x='150.0' y='28' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle' >tick 0</text>
+<line x1='150.0' x2='150.0' y1='36' y2='216' stroke='#eaeef2'/>
+<text x='289.3' y='28' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle' >10</text>
+<line x1='289.3' x2='289.3' y1='36' y2='216' stroke='#eaeef2'/>
+<text x='428.6' y='28' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle' >20</text>
+<line x1='428.6' x2='428.6' y1='36' y2='216' stroke='#eaeef2'/>
+<text x='567.9' y='28' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle' >30</text>
+<line x1='567.9' x2='567.9' y1='36' y2='216' stroke='#eaeef2'/>
+<text x='707.1' y='28' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle' >40</text>
+<line x1='707.1' x2='707.1' y1='36' y2='216' stroke='#eaeef2'/>
+<text x='846.4' y='28' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle' >50</text>
+<line x1='846.4' x2='846.4' y1='36' y2='216' stroke='#eaeef2'/>
+<text x='20.0' y='78' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start' >asked for</text>
+<text x='20.0' y='148' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start' >the pin</text>
+<text x='20.0' y='205' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start' >the program</text>
+<line x1='150.0' x2='372.9' y1='71.0' y2='71.0' stroke='#8c959f' stroke-dasharray='5 5'/>
+<path d='M 372.9 54 H 442.5 V 88 H 512.1 V 54 H 581.8 V 88 H 651.4 V 54 H 721.1 V 88 H 790.7 V 54 H 860.4 V 88 H 930.0 V 54 H 930.0' fill='none' stroke='#bf8700' stroke-width='4'/>
+<line x1='150.0' x2='372.9' y1='141.0' y2='141.0' stroke='#8c959f' stroke-dasharray='5 5'/>
+<line x1='637.5' x2='930.0' y1='141.0' y2='141.0' stroke='#8c959f' stroke-dasharray='5 5'/>
+<path d='M 372.9 141.0 V 124 H 637.5 V 141.0' fill='none' stroke='#1f2328' stroke-width='3'/>
+<text x='647.5' y='133.0' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start' >released</text>
+<line x1='150.0' x2='930.0' y1='200' y2='200' stroke='#d0d7de'/>
+<circle cx='191.8' cy='200' r='3.5' fill='#8c959f'/>
+<circle cx='247.5' cy='200' r='3.5' fill='#8c959f'/>
+<circle cx='303.2' cy='200' r='3.5' fill='#8c959f'/>
+<circle cx='358.9' cy='200' r='3.5' fill='#8c959f'/>
+<circle cx='414.6' cy='200' r='3.5' fill='#8c959f'/>
+<circle cx='470.4' cy='200' r='3.5' fill='#8c959f'/>
+<circle cx='526.1' cy='200' r='3.5' fill='#8c959f'/>
+<circle cx='581.8' cy='200' r='3.5' fill='#8c959f'/>
+<circle cx='637.5' cy='200' r='3.5' fill='#8c959f'/>
+<path d='M 247.5 200 C 247.5 154, 372.9 191.0, 372.9 145.0' fill='none' stroke='#1a7f37' stroke-width='2'/>
+<circle cx='247.5' cy='200' r='6' fill='#1a7f37'/>
+<path d='M 637.5 200 C 637.5 154, 442.5 137, 442.5 91' fill='none' stroke='#cf222e' stroke-width='2'/>
+<circle cx='637.5' cy='200' r='6' fill='#cf222e'/>
+<text x='241.5' y='238' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#1a7f37' text-anchor='start' >booked for tick 16,</text>
+<text x='241.5' y='257' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#1a7f37' text-anchor='start' >9 ticks early: accepted</text>
+<text x='631.5' y='238' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#cf222e' text-anchor='start' >booked for tick 21,</text>
+<text x='631.5' y='257' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#cf222e' text-anchor='start' >14 ticks late: refused, program stopped</text>
+</svg>

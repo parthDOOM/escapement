@@ -140,7 +140,7 @@ context is not at its idle wait. When the frame begins between the check and the
 found stopped outside its idle wait, left stopped and reported, and the I²C service still passes its
 oracle.
 
-Both packages were written by one author, so this is separate-package integration; the independent-author claim waits for a second author working from the contract and the harness alone.
+This shows two separate packages working together. It does not show a package written from the contract and the harness alone, which has not been tried.
 
 ## On the RTL and the release netlist
 
@@ -185,7 +185,7 @@ mode-3 SPI targets. Split into 110 shards on 23 simulators, the run took 13 hour
 ([summary](../contracts/results/2026-12-21/contract-pins-full.json)).
 
 The directed cases of both tests ran again on version 3.4.2: at the core and through the pins on the RTL
-([CI](https://github.com/parthDOOM/escapement/actions/runs/51315377012)), and through the pins of its netlist (SHA-256
+([CI](https://github.com/parthDOOM/escapement/actions/runs/51469330070)), and through the pins of its netlist (SHA-256
 `465360ed06f5…`) without delays and with SDF timing at 50 MHz at the three corners, all passing. The full suites were not
 repeated: nothing version 3.4.2 changed affects these images, which run the same, instruction for instruction, on both
 versions' simulators.
@@ -255,4 +255,4 @@ make contract-rtl                     # the generated images on the RTL, then th
 - **At the bench.** A reload in the middle of an I²C transaction (the bench's reloads land between transactions; a host frame takes milliseconds and a transaction 139 µs); SPI at its rated clock, which needs a faster controller than the Pico's bit-banged SPI; SPI's release timing, which needs CS recorded on a third channel; and the SCL rise at the connector, which a logic recorder cannot see.
 - **A machine-checked kernel.** The kernel's soundness is argued in its text and tested against the ISS, not proved; a proof in a proof assistant over the ISA's semantics is the next step for D.
 - **Breadth.** The kernel accepts 39 of 108 programs; relations between registers, the timer and the FIFO's entries would widen it further. The SPI template polls slower than the hand-written target.
-- **People.** A second author for the SPI package, and a reviewer who starts from the contracts, the source and the bundles alone.
+- **A package from the contract alone.** An SPI package written from the contract and the harness, and a review that starts from the contracts, the source and the bundles.

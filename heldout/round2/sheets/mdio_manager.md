@@ -12,8 +12,8 @@ MDC cycles after a frame to act on a write. The 160 ns minimum high and low time
 same reading of clause 22 and were not found in either source; the program's half period is
 at least 280 ns, so they hold with room.
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pins (bank A)
 

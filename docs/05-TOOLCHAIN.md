@@ -116,7 +116,7 @@ directly: for the signed-off version 3.1 layout both had SHA-256 `1342fef1bc2f9f
 version 3.2 `90aa97b297b9515a…`, for version 3.3 `c7710a8f6e276158…`, for version 3.4
 `944a77f442b08c67…` (the CI harden of `2267b0e`, run 47016971906, and on the new pins the CI
 harden of `eca573c`, run 47098541572), for version 3.4.1 `3901bdcd8a079659…` (run 50041804713) and for
-version 3.4.2 `465360ed06f5…` (run 51314580990)
+version 3.4.2 `465360ed06f5…` (run 51469330239)
 ([03-PHYSICAL-DESIGN](03-PHYSICAL-DESIGN.md#sign-off-results)).
 
 Two defects of the flow's OpenROAD (commit `dcf36133`) show up on this design, and neither

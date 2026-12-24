@@ -8,8 +8,8 @@ insertion (5.2), invalid frames (5.3), time fill (5.4) and bit order (5.5). RFC 
 electrical layer and the encoding to the equipment (5.5): this sheet fixes them as NRZ, with a
 clock wire beside each data wire.
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pins (bank A)
 

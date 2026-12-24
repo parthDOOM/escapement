@@ -20,8 +20,8 @@ does. The KNX Association's own specification is not public. What was used:
   idle 150 bit times; after INACK, a corrupt acknowledgement or none within 30 bit times, once
   it has been idle 50; 3 of each by default).
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pins (bank A)
 

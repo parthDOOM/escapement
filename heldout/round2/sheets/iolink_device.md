@@ -18,8 +18,8 @@ V1.1.4 (June 2024), public. Used:
 - Tables A.7 to A.10;
 - B.1 (Direct Parameter page 1, the MasterCommands).
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pins (bank A)
 

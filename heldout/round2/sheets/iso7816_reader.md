@@ -9,8 +9,8 @@ refers to for the reset, was not at hand. The reset figures used here (RST low f
 cycles at least, an answer 400 to 40,000 cycles after RST rises) are ISO/IEC 7816-3's as
 secondary sources give them.
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pins (bank A)
 

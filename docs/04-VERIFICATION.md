@@ -31,17 +31,17 @@ chain](../asic/reports/v3.4-chain.md), which ran every check in turn and lists e
 
 | Check | Result |
 | --- | --- |
-| Formal proofs | 162 passing tasks including all 55 instructions against the specification; all 207 planted bugs make their proof fail, 123 with a counterexample from reset and 84 in the induction step ([formal CI](https://github.com/parthDOOM/escapement/actions/runs/51315377126), which passed 161 of the 162 and stopped R1 at its three-hour limit; R1 now proves in 3 s with two lemmas, [below](#run-time)) |
+| Formal proofs | 162 passing tasks including all 55 instructions against the specification; all 207 planted bugs make their proof fail, 123 with a counterexample from reset and 84 in the induction step ([formal CI](https://github.com/parthDOOM/escapement/actions/runs/51469330037)) |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | GDS read back (cells by their shapes) | The same 132,730 cells, 131,245 pins and 41,723 nets as the v3.4.2 sign-off netlist, and sequentially equivalent to the RTL; a deleted via, a Metal2 short and a short to power are each caught ([below](#the-netlist-read-back-from-the-gds)) |
-| Lockstep co-simulation | 200 random programs, 100 corner programs and the firmware and directed cases, on the behavioural RTL and again on the standard-cell build, and round 2's cases on the behavioural RTL: no difference, and the instruction checker satisfied on every commit ([run](https://github.com/parthDOOM/escapement/actions/runs/51315377012)) |
-| Timing certificates | 107 of 107 programs certified, 124 contexts, none possible, unknown or refused. The lead measured on the RTL equals the bound in 69 of 86 contexts of the shipped programs' cases and in 99 of 105 of round 2's, and is never below it ([run](https://github.com/parthDOOM/escapement/actions/runs/51315377012)) |
-| Mutation testing | 1,045 planted RTL faults: 948 caught, 35 proved equivalent, 62 excluded with an argument, none left ([RTL mutation CI](https://github.com/parthDOOM/escapement/actions/runs/51314581089), and the four it left, settled [below](#mutation-testing)); version 3.4.1: 1,028, 935, 34 and 59 |
-| Outside judges | decoders written by other people agree on 79 of the 91 programs outside round 2, and every control fails ([run](https://github.com/parthDOOM/escapement/actions/runs/51315377012)). The puzzle chip's own waveform and the netlist recovered from its layout agree with its emulation ([the puzzle chip](26-PUZZLE-CHIP.md)) |
-| Planted firmware bugs | 1,024 timing bugs: 234 refuted with a reproducer, 35 not proven, 755 certified, none certified that faulted ([run](https://github.com/parthDOOM/escapement/actions/runs/51314580978)) |
+| Lockstep co-simulation | 200 random programs, 100 corner programs and the firmware and directed cases, on the behavioural RTL and again on the standard-cell build, and round 2's cases on the behavioural RTL: no difference, and the instruction checker satisfied on every commit ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330070)) |
+| Timing certificates | 107 of 107 programs certified, 124 contexts, none possible, unknown or refused. The lead measured on the RTL equals the bound in 69 of 86 contexts of the shipped programs' cases and in 99 of 105 of round 2's, and is never below it ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330070)) |
+| Mutation testing | 1,045 planted RTL faults: 948 caught, 35 proved equivalent, 62 excluded with an argument, none left ([RTL mutation CI](https://github.com/parthDOOM/escapement/actions/runs/51469330011)); version 3.4.1: 1,028, 935, 34 and 59 |
+| Outside judges | decoders written by other people agree on 79 of the 91 programs outside round 2, and every control fails ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330070)). The puzzle chip's own waveform and the netlist recovered from its layout agree with its emulation ([the puzzle chip](26-PUZZLE-CHIP.md)) |
+| Planted firmware bugs | 1,024 timing bugs: 234 refuted with a reproducer, 35 not proven, 755 certified, none certified that faulted ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330048)) |
 | Held-out round | eight protocols drawn at random from a public pool by a sealed draw, written on version 3.1, each certified, co-simulated and judged where a decoder exists. Seven were judged on the FPGA bench, M-Bus with a live master and the other six with no device attached; the S/PDIF per-frame packet is certified only as MAY DROP. The December specification audit later found and fixed a bug in four of them ([below](#the-held-out-round)) |
-| Pads and board | every firmware case outside round 2, 85 of them, still passes on version 3.4.2 with its pins up to three ticks slower each way ([run](https://github.com/parthDOOM/escapement/actions/runs/51315377012)) |
-| Held-out round 2 (written on 3.4.1) | the pool's other sixteen, by one author and in simulation: certified at every build handed in, 96 cases on the simulator and in lockstep with the RTL (and again on version 3.4.2, [run](https://github.com/parthDOOM/escapement/actions/runs/51315377012)), two marked FAIL for a control they miss. Of 186 planted timing bugs escert refused 48 and certified 138, none of which faulted; the bus models caught 85 of those. A review found faults in the programs afterwards, now fixed ([results](../heldout/round2/RESULTS.md)) |
+| Pads and board | every firmware case outside round 2, 85 of them, still passes on version 3.4.2 with its pins up to three ticks slower each way ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330070)) |
+| Held-out round 2 (written on 3.4.1) | the pool's other sixteen, in simulation, each program and its tests written in the same session: certified at every build handed in, 96 cases on the simulator and in lockstep with the RTL (and again on version 3.4.2, [run](https://github.com/parthDOOM/escapement/actions/runs/51469330070)), two marked FAIL for a control they miss. Of 186 planted timing bugs escert refused 48 and certified 138, none of which faulted; the bus models caught 85 of those. A review found faults in the programs afterwards, now fixed ([results](../heldout/round2/RESULTS.md)) |
 | Timed contracts (simulation) | a second I²C controller compiled from a contract passes 740 oracle runs against a hostile peer, as does the hand-written one; a rate the template cannot reach is refused with its bound; SPI READ targets pass at their bound and are refused just above it; an admission kernel accepts 39 of 108 programs, none that escert does not certify; a live package reload leaves the other package's pins identical; the generated images match the ISS on the RTL, and all 1,614 runs of the oracle's suites pass through the chip's pins on the release netlist, without delays and with SDF timing at each of the three corners (6,456 runs, on version 3.4.1's; on version 3.4.2's the directed cases passed at the same timings, and nothing it changed affects those images) ([28-CONTRACTS](28-CONTRACTS.md)) |
 | Test suites | 3,117 software tests, 7 skipped by design; 12 chip tests on the RTL, on the netlist, and on the netlist with SDF timing at three corners; 9 firmware tests through the pins, on the RTL and the netlist ([below](#test-suites)) |
 
@@ -78,7 +78,7 @@ context. A program longer than the 256-word
 - **Directed cases** aim at edges a random mix rarely reaches, such as a SEND into a full
   event queue or a mailbox push and pop at the edges the host uses.
 
-| Run ([CI](https://github.com/parthDOOM/escapement/actions/runs/51315377012)) | Programs | Compared | Mismatches |
+| Run ([CI](https://github.com/parthDOOM/escapement/actions/runs/51469330070)) | Programs | Compared | Mismatches |
 | --- | ---: | ---: | ---: |
 | Random programs (`make cosim`, 200 seeds), behavioural and standard-cell builds | 200 | 20,839 commits on each build | 0 |
 | Programs aimed at the specification's corners, both builds | 100 | 178,757 commits on each build | 0 |
@@ -750,7 +750,7 @@ macro, the tape path, the digest and the monitor from reset. The planted bugs ta
 ## RTL to netlist equivalence
 
 `make equiv` proves that the RTL and the routed netlist are the same machine: the signed-off netlist of version 3.4.2 (SHA-256 `465360ed06f5…`, from the local harden and, byte for byte the same, from
-[CI's](https://github.com/parthDOOM/escapement/actions/runs/51314580990)) is sequentially equivalent to the RTL in `src/` for every input sequence after reset.
+[CI's](https://github.com/parthDOOM/escapement/actions/runs/51469330239)) is sequentially equivalent to the RTL in `src/` for every input sequence after reset.
 
 Both designs are flattened and placed side by side in a **miter**, a circuit that feeds
 them the same pins, the same SRAM read data and the same clock, and compares every chip
@@ -963,14 +963,13 @@ tick, the wrong context or the wrong queue entry, a half-range comparison made u
 streaming capture, eighteen at the latch banks, mailboxes and debug port, and nineteen at the original core (off-by-one
 deadlines and pointers, a dropped polynomial term in the digest, a missing GETI wait).
 
-**Result for version 3.4.2.** [CI's run](https://github.com/parthDOOM/escapement/actions/runs/51314581089) at `04a1c1d` caught 947 of the 1,045, proved 35 equivalent,
-excluded 59 and left four. A new lockstep case, `test_a_restart_keeps_a_capture_unit_it_never_armed`, catches one
+**Result for version 3.4.2.** Of the 1,045, 948 are caught, 35 proved equivalent and 62 excluded ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330011)), 54 of
+the 62 with a proof of their own. A first [run](https://github.com/parthDOOM/escapement/actions/runs/51314581089) had left four. A new lockstep case, `test_a_restart_keeps_a_capture_unit_it_never_armed`, catches one
 of the four. The other three are proved to change no output: the timer-passed flag's value after a start and after a
 restart, which the first commit overwrites, and one host interface constant whose whole-chip proof had run out of its
-hour and which the interface alone proves in 76 s. That makes 948 caught, 35 equivalent and 62 excluded, 54 of
-the 62 with a proof of their own.
+hour and which the interface alone proves in 76 s.
 
-The run also caught a mutant that `run_mutants.py` listed as unobservable. The argument said that a program sees only
+That run also caught a mutant that `run_mutants.py` listed as unobservable. The argument said that a program sees only
 the high half of the line unit's CRC register, but `GETM 4` reads all of it. The entry is gone, with two others that
 made the same claim, and a directed case (`crc_whole`) now catches all three.
 
@@ -1318,7 +1317,7 @@ measured it, and fails the table. The RTL's leads come from the co-simulation it
 `COSIM_PROOF_OUT=file`, `test_cosim.py` records the RTL's telemetry and digest for each
 firmware case.
 
-On version 3.4.2's RTL ([run](https://github.com/parthDOOM/escapement/actions/runs/51315377012)), over the 85 cases with board models and host traffic:
+On version 3.4.2's RTL ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330070)), over the 85 cases with board models and host traffic:
 
 | | Contexts |
 | --- | ---: |
@@ -1382,7 +1381,7 @@ answer:
 - **A mutant that does not assemble**, or that assembles to the program's own image, is
   reported as INVALID and never counted as certified.
 
-On version 3.4.2, with the library at 107 programs ([run](https://github.com/parthDOOM/escapement/actions/runs/51314580978)):
+On version 3.4.2, with the library at 107 programs ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330048)):
 
 | escert's answer | Mutants |
 | --- | ---: |
@@ -1815,7 +1814,7 @@ passes at k when its protocol check passes, its board reports no error and no co
 faults. A check that measures an exact time allows for the delay: `usb_hid`'s replies must
 start exactly 75 ticks after the host's end of packet, plus the round trip.
 
-All 85 cases outside round 2 pass with three ticks each way ([run](https://github.com/parthDOOM/escapement/actions/runs/51315377012)), so no program needs a slower setting for real
+All 85 cases outside round 2 pass with three ticks each way ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330070)), so no program needs a slower setting for real
 pads. The closest is `spi_target` in SPI mode 3 at its rated 416 kHz (a 60-tick SCK period
 at 25 MHz). Each MISO bit reaches the pad 36 to 51 ticks after the rising edge before it, so it
 is set up at least 9 ticks ahead of the rising edge that samples it: room for the 2 ticks of
@@ -1979,19 +1978,16 @@ the mutation workflow's baseline. The
 [results page](https://parthdoom.github.io/escapement/#results) shows the latest run of each
 workflow on master, with its commit and log, failures included.
 
-Version 3.4.2 ran in every workflow on 23 December:
+Version 3.4.2 passed every workflow on 24 December, all at `b6236f5`:
 
-- **Tests** ([run](https://github.com/parthDOOM/escapement/actions/runs/51315377012), `a36e185`): the chip, lockstep, certificate, lead, pad and judge jobs passed, and so did round
-  2's. One software test failed: it started the assembler without the path to it, which the laptop's environment had
-  hidden. It is fixed.
-- **Formal** ([run](https://github.com/parthDOOM/escapement/actions/runs/51315377126), `a36e185`): 161 of 162 tasks passed, 91 of 92 main tasks with 50 unbounded core tasks among
-  them, all 58 bounded checks and all 12 `formal-v2` tasks, and all 207 controls failed as they should. R1 ran out of time,
-  and now proves in seconds ([above](#run-time)).
-- **Harden** ([run](https://github.com/parthDOOM/escapement/actions/runs/51314580990), `04a1c1d`): from scratch it gave the local harden's netlist and geometry, and passed the
+- **Tests** ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330070)): the software, chip, lockstep, certificate, lead, pad and judge jobs, and round 2's.
+- **Formal** ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330037)): all 162 tasks, which are 92 main tasks with 50 unbounded core tasks among
+  them, 58 bounded checks and 12 `formal-v2` tasks; and all 207 controls failed as they should.
+- **Harden** ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330239)): from scratch it gave the local harden's netlist and geometry, and passed the
   precheck, the gate-level chip tests, both netlist equivalence checks and the GDS reader's controls.
-- **Mutation** ([RTL](https://github.com/parthDOOM/escapement/actions/runs/51314581089), [firmware](https://github.com/parthDOOM/escapement/actions/runs/51314580978), `04a1c1d`): the counts [above](#mutation-testing).
+- **Mutation** ([RTL](https://github.com/parthDOOM/escapement/actions/runs/51469330011), [firmware](https://github.com/parthDOOM/escapement/actions/runs/51469330048)): the counts [above](#mutation-testing).
 
-The FPGA bench ran on version 3.4.2 the same evening, and showed the four faults of version 3.4.1 on its bitstream and
+The FPGA bench ran on version 3.4.2 the evening before, and showed the four faults of version 3.4.1 on its bitstream and
 none of them on version 3.4.2's ([record](../fpga/results/2026-12-23-bench/RUNLOG.md)). Pong, DOOM, probing, measured
 I²C, the connector replay, SWD and the SPI targets' wire check last ran on version 3.4.1, on [22
 December](../fpga/results/2026-12-22-bench/RUNLOG.md). Nothing version 3.4.2 changed affects them: their programs are

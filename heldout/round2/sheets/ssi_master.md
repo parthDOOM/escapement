@@ -14,8 +14,8 @@ formed every 125 µs, the wait between two clock trains constant to ±20% and at
 synchronous: a position formed from 20 µs after a train and ready 125 µs later, the wait at
 least 150 µs).
 
-Written directly by the project, model and program by the same author, not in separate
-sessions as round 1's were.
+Written directly by the project, model and program in the same session, not in separate
+ones as round 1's were.
 
 ## Pins (bank A)
 

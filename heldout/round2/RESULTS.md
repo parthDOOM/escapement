@@ -11,7 +11,7 @@ end gives every check's outcome, read by script from the harness's own output in
 Read this round for what it is. The round's rules ([`README.md`](README.md)) describe two
 blind sessions per protocol, one writing the device model and the cases, the other the program,
 neither seeing the other's work. That is not how this round was run: the separate-session process was dropped before
-the first program was written, and one author, the project's AI coding assistant in a single
+the first program was written, and the project's AI coding assistant, in a single
 session, wrote each protocol's model, cases, interface sheet and program, all four, from the
 public sources named for each. So these results show that
 the chip takes these sixteen protocols, certified and tested. They do not show what round 1's
@@ -22,7 +22,7 @@ judge. The copies made for separate sessions ([`copies/`](copies)) were never us
 
 | The rule ([`README.md`](README.md)) | What happened |
 | --- | --- |
-| Two sessions per protocol, each in its own stripped copy; the program's writer sees only the sheet | One author wrote model, cases, sheet and program; not blind |
+| Two sessions per protocol, each in its own stripped copy; the program's writer sees only the sheet | One session wrote model, cases, sheet and program; not blind |
 | A batch's results are committed and published before the next batch starts | Set aside: all sixteen were finished first, then committed together |
 | The hours are each session's logged working time | Not logged per program. All sixteen were written on 22 December 2026: `i2s_tx` and `sdi12_sensor` by about 00:35, the other fourteen from about 15:00 to 19:30 (by the files' times) |
 | 5. The guarantee on hardware (FPGA bring-up stage 5) | Not run in this round: no bench session |
