@@ -1,10 +1,7 @@
 # How AI was used
 
-AI assistants did a large share of the typing and much of the searching on this project. This
-chapter covers what they did, who worked with them, how they were run, and how their work was
-checked. The checks are built so that an assistant's say-so is not enough: solvers check the
-proofs, tests must catch planted bugs, decoders written by other people read the pins, and the
-bench runs the programs. They have a known gap, described below: where a program and its bus
+AI assistants did a large share of the typing and much of the searching on this project. Solvers check the proofs, tests must catch planted bugs, decoders written by other people read the pins, and the
+bench runs the programs. These checks have a known gap, described below: where a program and its bus
 model were both written with an assistant, a misreading they share can pass every check.
 
 ## What the assistants did
@@ -40,13 +37,11 @@ The models used most were Claude Opus 5.5 and Astra 6.1, both at high reasoning 
 
 ## How AI-written work is checked
 
-An assistant can write a plausible test that checks nothing, or misread a specification the same
-way twice. The project's verification is built so that no result depends on trusting the code's
-author, human or AI:
+No result depends on trusting the code's author, human or AI:
 
 - **Formal proofs.** SymbiYosys proves the deadline property and each of the 55 instructions
   against the specification ([04-VERIFICATION](04-VERIFICATION.md)). The proofs are also run
-  against 194 planted bugs, each of which must make its proof fail, so a proof that checks
+  against 207 planted bugs, each of which must make its proof fail, so a proof that checks
   nothing is caught.
 - **Mutation testing.** Bugs are planted in the RTL and in the firmware's timing, and the test
   suites must catch them. The counts are in the [README](../README.md#results-in-detail).

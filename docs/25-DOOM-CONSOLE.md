@@ -2,14 +2,9 @@
 
 ![DOOM on a 128×64 OLED, its picture and sound produced by the chip's RTL on the FPGA bench](img/doom-console.jpg)
 
-*DOOM on the FPGA bench. A Raspberry Pi Pico W runs the game; the chip's RTL on the Tang
-Primer 25K Dock (bottom right) drives the OLED and plays the sound, which leaves through the
-resistors and capacitors on the breadboard for a laptop's headset jack.*
-
 I have been a lifelong fan of DOOM, and over the years I have watched it run on
 nearly anything that can compute, from MS-DOS PCs to lab-grown neurons and everything in
-between. Once the bench worked, it seemed only fair that the chip have its turn. The rest of
-this page is what that took.
+between. Once the bench worked, it seemed only fair that the chip have its turn.
 
 The DOOM console is the shareware DOOM played on a Raspberry Pi Pico W, with Escapement as its
 input/output processor. The Pico runs the game and drives no device itself: every frame it
@@ -216,7 +211,8 @@ run instead of a played game: 765 frames, 780 I2C bursts and 170,458 sound words
 I2C error, lost frame or dropped word, judged by the console's and the chip's telemetry
 and verified at the bench. The console's first boot read `0xFF` on the host link while loading the
 chip; with the bitstream reloaded and the Pico restarted it passed
-([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md#doom-console)). On 22 December
+([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md#doom-console)). It was not repeated on version 3.4.2, which changed nothing that
+affects this image. On 22 December
 the release bitstream ran the same 65-second script: 817 frames in 832 I2C bursts and 181,418
 sound words, every one of its 32 status lines with no I2C error, lost frame or dropped word
 ([the run](../fpga/results/2026-12-22-bench/RUNLOG.md), item 12).
@@ -259,8 +255,6 @@ commands; it now drains them. On the bench the sound first reached the laptop at
 range, which the gain of four fixed without changing the circuit.
 
 ## Credits
-
-The game the console plays is other people's work:
 
 - **DOOM** is id Software's. The shareware episode and its data are theirs; id Software
   released the engine's source code, which is under the GNU GPL.

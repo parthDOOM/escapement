@@ -1,145 +1,57 @@
 # Power: measure first, then cut what dominates
 
 A protocol engine spends most of its time waiting, so its power while waiting matters more than
-its power while busy. This chapter shows how the chip's power was measured, what the
-measurements found, and the changes that cut it. The first were clock-gated register banks,
+its power while busy. The first changes that cut power were clock-gated register banks,
 memories read only on demand, and a hold margin that stopped thousands of needless delay cells
 (D-28, D-29 and D-40). Version 3.2 carried the same clock gating to nearly every remaining
 register, and a waiting context no longer reads the program store (D-73 to D-76). The decisions
 are in [06-DECISIONS](06-DECISIONS.md).
 
 Every number comes from OpenROAD and OpenSTA on the project's own layout databases at the
-typical corner (1.20 V, 25 °C), at 25 MHz unless specified otherwise. The scripts are in
-`scripts/`. The v3.4 sign-off figures use parasitics extracted from its routed wires.
+typical corner (1.20 V, 25 °C), at 25 MHz unless specified otherwise. "Measured" means
+the switching activity of a gate-level simulation, fed to OpenSTA's power report, with SRAM energy counted on read and write
+edges in place of OpenSTA's macro subtotal. The scripts are in `scripts/`.
 
-Version 3.4 adds a flip-flop to the line unit and whole-frame refusal to the host (D-80, D-82).
-Its estimates for sending and capturing are within 0.011 mW of v3.3. The fresh placement reduces
-stopped power by 0.036 mW through the clock tree. Placement estimates use the layout after
-clock-tree synthesis. The routed tables use extracted parasitics. Throughout, "measured" means
-this analysis: the switching activity of a gate-level simulation, fed to OpenSTA's power report.
-The workload tables replace OpenSTA's macro subtotal with SRAM energy counted on read and write
-edges.
+Two kinds of figure appear, and they are not comparable. The first table is for signed-off layouts, with the wiring extracted
+from their routes. Sections 1 to 4 compare versions as each change was made, with the wiring estimated from placement, which
+gives less for the same design.
 
-The v3.4.1 layout ([physical design](03-PHYSICAL-DESIGN.md#v341-layout), the local
-pinned-flow harden) was measured the same way, with the SRAM energy counted edge by edge,
-over 320 µs windows at 25 and 50 MHz and a 62.5 µs window for the Ethernet transmitter at
-40 MHz, at the typical corner:
+The windows are 320 µs at 25 and 50 MHz, with the UART at 115,200 baud at both, and 62.5 µs at 40 MHz for the Ethernet
+transmitter, which sends one 60-byte frame in it:
 
-| Workload | v3.4 | v3.4.1 | Change |
-| --- | ---: | ---: | ---: |
-| UART sending, 25 MHz | 2.154 mW | 2.219 mW | +3.0% |
-| logic analyser capturing, 25 MHz | 1.765 mW | 1.824 mW | +3.3% |
-| idle (stopped), 25 MHz | 1.375 mW | 1.422 mW | +3.4% |
-| UART sending, 50 MHz | 4.27 mW | 4.405 mW | +3.2% |
-| logic analyser capturing, 50 MHz | 3.52 mW | 3.635 mW | +3.3% |
-| idle (stopped), 50 MHz | 2.75 mW | 2.836 mW | +3.1% |
-| Ethernet transmit, 40 MHz | 4.47 mW | 4.591 mW | +2.7% |
-
-At 25 MHz the v3.4.1 totals divide as follows (OpenSTA's rows, leakage included, with the SRAM
-energy counted edge by edge in place of its macro row):
-
-| Version 3.4.1 | uart_tx (sending) | logic analyser (capturing) | idle (stopped) |
-| --- | ---: | ---: | ---: |
-| flip-flops and latches | 0.893 mW | 0.747 mW | 0.706 mW |
-| clock tree | 0.815 mW | 0.720 mW | 0.710 mW |
-| logic | 0.493 mW | 0.355 mW | 0.006 mW |
-| SRAM macros (counted edge by edge) | 0.0175 mW | 0.0015 mW | 0 |
-| **total** | **2.219 mW** | **1.824 mW** | **1.422 mW** |
-
-The layout has 6% more standard cells than v3.4's. These workload estimates use the local
-routed artifacts. The [clean CI harden](https://github.com/parthDOOM/escapement/actions/runs/50041804713)
-reproduced the layout geometry and byte-identical netlist.
-
-For the site's historical comparison, the first routed v1.1 release was replayed at
-25 MHz at the typical corner with the same three 8,000-cycle workloads. OpenSTA used
-the release's extracted routing, and SRAM energy was counted on clock edges.
-The v1.1 results are **3.25 mW** sending UART, **2.86 mW** capturing and **2.33 mW**
-stopped. The [v1.1 release harden](https://github.com/parthDOOM/escapement/actions/runs/39000196247)
-uses its original IHP PDK revision. The earlier ungated trial in Section 1 had
-placement-estimated wiring.
-
-The measurements in sections 1 to 3 were taken on versions 1.1 to 1.6, on the 6 × 4
-layouts, as each change was made. The v3.4 design at 8 × 4 was measured
-on its signed-off layout (`scripts/power-workload.sh RUN final`: the final netlist and
-database, and the typical-corner parasitics extracted from the routed wires), with the same
-three workloads and the same 8,000-cycle windows:
-
-| Version 3.4, signed off | uart_tx (sending) | logic analyser (capturing) | idle (stopped) | static estimate |
+| Workload | v3.4 | v3.4.1 | v3.4.2 | v3.4.2 against v3.4.1 |
 | --- | ---: | ---: | ---: | ---: |
-| flip-flops and latches | 0.896 mW | 0.748 mW | 0.706 mW | |
-| clock tree | 0.768 mW | 0.674 mW | 0.663 mW | |
-| logic | 0.471 mW | 0.341 mW | 0.005 mW | |
-| SRAM macros (counted edge by edge) | 0.0175 mW | 0.0015 mW | 0 | |
-| **total** | **2.154 mW** | **1.765 mW** | **1.375 mW** | 1.51 mW |
-| version 3.3, signed off | 2.151 mW | 1.776 mW | 1.411 mW | 1.55 mW |
-| version 3.2, signed off | 2.160 mW | 1.777 mW | 1.407 mW | 1.50 mW |
+| UART sending, 25 MHz | 2.154 mW | 2.219 mW | 2.194 mW | −1.1% |
+| logic analyser capturing, 25 MHz | 1.765 mW | 1.824 mW | 1.807 mW | −0.9% |
+| idle (stopped), 25 MHz | 1.375 mW | 1.422 mW | 1.410 mW | −0.8% |
+| UART sending, 50 MHz | 4.27 mW | 4.405 mW | 4.356 mW | −1.1% |
+| logic analyser capturing, 50 MHz | 3.52 mW | 3.635 mW | 3.594 mW | −1.1% |
+| idle (stopped), 50 MHz | 2.75 mW | 2.836 mW | 2.806 mW | −1.1% |
+| Ethernet transmit, 40 MHz | 4.47 mW | 4.591 mW | 4.541 mW | −1.1% |
 
-The routed wires weigh more than placement predicts. The flip-flops and latches cost the
-same as in version 3.2's estimate below, and nearly all of the difference, 11 to 16% on
-version 3.3, is switching power in the clock tree and the logic. Version 3.4's clock tree
-costs 0.04 mW less than 3.3's in every workload and its logic 0.03 mW more when it is busy,
-so the two cancel while sending and the clock tree's saving shows when stopped. Leakage, spread over these rows, is about 0.01 mW in
-every workload.
+At 25 MHz the v3.4.2 totals divide as follows (OpenSTA's rows, leakage included, with the SRAM
+energy counted edge by edge in place of its macro row), with version 3.4.1's in brackets:
 
-The same layout was also measured at the rated 50 MHz
-(`CLK_NS=20 POWER_PERIOD=20 POWER_CYCLES=16000`), with the UART at the same 115,200 baud and
-a 16,000-cycle window, the same 320 µs, and with the line unit busy, at the 40 MHz that
-`eth_tx` needs (`CLK_NS=25 POWER_PERIOD=25 POWER_CYCLES=2500`), sending one 60-byte 10BASE-T
-frame that the host has just pushed. The frame is on the wire
-from about 2 µs after the 62.5 µs window opens until 0.3 µs before it closes:
+| Version 3.4.2 (3.4.1) | uart_tx (sending) | logic analyser (capturing) | idle (stopped) |
+| --- | ---: | ---: | ---: |
+| flip-flops and latches | 0.906 mW (0.893) | 0.759 mW (0.747) | 0.718 mW (0.706) |
+| clock tree | 0.788 mW (0.815) | 0.697 mW (0.720) | 0.686 mW (0.710) |
+| logic | 0.483 mW (0.493) | 0.349 mW (0.355) | 0.006 mW (0.006) |
+| SRAM macros (counted edge by edge) | 0.0175 mW (0.0175) | 0.0015 mW (0.0015) | 0 (0) |
+| **total** | **2.194 mW (2.219)** | **1.807 mW (1.824)** | **1.410 mW (1.422)** |
 
-| Version 3.4, signed off | uart_tx, 50 MHz | logic analyser, 50 MHz | idle, 50 MHz | static, 50 MHz | eth_tx, 40 MHz |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| flip-flops and latches | 1.79 mW | 1.49 mW | 1.41 mW | | 1.89 mW |
-| clock tree | 1.53 mW | 1.35 mW | 1.33 mW | | 1.46 mW |
-| logic | 0.934 mW | 0.676 mW | 0.005 mW | | 1.08 mW |
-| SRAM macros (counted edge by edge) | 0.0179 mW | 0.0015 mW | 0 | | 0.0351 mW |
-| **total** | **4.27 mW** | **3.52 mW** | **2.75 mW** | 3.02 mW | **4.47 mW** |
-| version 3.3, signed off | 4.27 mW | 3.54 mW | 2.81 mW | 3.08 mW | 4.47 mW |
-| version 3.2, signed off | 4.28 mW | 3.54 mW | 2.81 mW | 2.99 mW | 4.47 mW |
+Version 3.4.2's ten added flip-flops cost 0.012 mW in every workload. Its clock tree and logic draw less,
+0.024 to 0.037 mW, in a layout with 2.40 m of wire where version 3.4.1's has 2.46 m, so the total falls by about 1%.
 
-Each 50 MHz workload costs 1.98 to 2.00 times its 25 MHz figure: nearly all of the power is
-internal and switching power, which scale with the clock. The line unit's frame costs more
-than any of them although its clock is slower, most of the extra in flip-flops and latches
-and in logic. The
-reports are from `scripts/power-workload.sh RUN final` with these settings and `POWER_OUT`;
-the 25 MHz figures above come from the same test bench.
-
-To compare with earlier versions, version 3.2 was also measured the way they were (versions
-3.3 and 3.4, with the same clock gating, were not), after
-clock-tree synthesis with the parasitics estimated from placement, beside version 3.1:
-
-| Version 3.2 (3.1), estimated wiring | uart_tx (sending) | logic analyser (capturing) | idle (stopped) | static estimate |
-| --- | ---: | ---: | ---: | ---: |
-| flip-flops and latches | 0.897 mW (2.49) | 0.750 mW (2.45) | 0.707 mW (2.40) | |
-| clock tree | 0.646 mW (0.97) | 0.568 mW (0.97) | 0.559 mW (0.96) | |
-| logic | 0.288 mW (0.66) | 0.216 mW (0.54) | 0.004 mW (0.00) | |
-| SRAM macros (counted edge by edge) | 0.0175 mW (0.30) | 0.0015 mW (0.0015) | 0 (0) | |
-| **total** | **1.848 mW (4.42)** | **1.535 mW (3.95)** | **1.270 mW (3.36)** | 1.32 mW (3.43) |
-
-Version 3.2 spends 58 to 62% less than version 3.1 in these three workloads, and less than
-any earlier version, including v1.1 with its first clock gates (2.92, 2.58 and 2.23 mW),
-although it has far more storage and logic. Section 4 shows where the saving came from and four more
-workloads that isolate waiting.
-
-Version 3.1, in turn, measured within 0.02 mW of version 3.0 (4.42, 3.97 and 3.38 mW): span,
-the reset synchroniser and the layout that meets every electrical rule cost almost nothing.
-Against version 1.6 (3.60, 3.29 and 2.93 mW) it was 0.43 to 0.82 mW more, 15 to 23%. Most
-of that was the clocked storage the later versions added: pair mode, live reload, the four
-pages, the proof tripwires, the bus timing monitor and the half-tick sampler brought the
-sequential cells to 5,398, against 4,838 in version 1.6 (2,391 flip-flops, 2,365 latches and
-82 clock-gate latches). The program store added the rest of the busy workload's difference.
-It is one 1024 × 32 macro, whose read costs 48.3 pJ against 26.0 pJ for a 256 × 32, so the
-same 2,000 fetches in the `uart_tx` window cost 302 µW instead of 162 µW. That is the state
-version 3.2 started from: a stopped chip read no memory and switched no logic, and what it
-spent was the clocked storage that kept running and the clock tree.
+Both layouts have 6% more standard cells than v3.4's. Each 50 MHz workload costs about 1.99 times its 25 MHz figure, since
+nearly all of the power is internal and switching power, which scale with the clock; leakage is about 0.01 mW in every
+workload. The Ethernet frame costs the most although its clock is slower, most of the extra in flip-flops, latches
+and logic. The first routed release, v1.1, measured the same way, used **3.25 mW** sending UART, **2.86 mW** capturing and
+**2.33 mW** stopped.
 
 ## 1. Where the power went
 
-A protocol emulator spends most of its life waiting: a 115,200 baud UART changes a pin
-every 217 clocks. A good engine should cost little while it waits. The v1.1 chip as
-first written did the opposite. We ran three workloads on its post-CTS gate-level
-netlist and fed the switching activity from simulation to OpenSTA's `report_power`
+A 115,200 baud UART changes a pin every 217 clocks. We ran three workloads on the post-CTS gate-level netlist of v1.1 as first written and fed the switching activity from simulation to OpenSTA's `report_power`
 (`scripts/power-workload.sh`):
 
 | v1.1 before D-29 | uart_tx (sending) | logic analyser (capturing) | idle (stopped) |
@@ -177,14 +89,11 @@ PDK's own clock-gate cells are on its LibreLane exclusion lists, so the gate is 
 from two allowed cells, instantiated by name (`sg13cmos5l_dllrq_1`,
 `sg13cmos5l_and2_1`) so that synthesis cannot restructure the clock path.
 
-68 gates covered about 2,600 flops in v1.1, 17 per context: r0–r3, sh, tmr, lee, ish, the
-first-failure record, the four FIFO entries and the four mailbox words. In v1.4, 80 gates
-cover about 3,150 of the 4,374 storage cells, and 2,365 of those are latches (below); v1.5's
-28 added flip-flops are ungated, so its final netlist has 3,151 of 4,402 behind a gate, and
-v1.6's has 3,292 of 4,756 (927 of its 2,391 flip-flops, and every latch;
-`scripts/clock_gating.py` counts them in a netlist). Each enable is
+The banks are the registers written least often: r0–r3, sh, tmr, lee, ish, the
+first-failure record, the FIFO entries and the mailbox words. Version 1.1 had 68 gates over about 2,600 flip-flops, and
+versions 3.2 to 3.4.2 have 128 (`scripts/clock_gating.py` counts them in a netlist). Each enable is
 exactly the condition under which the old always block assigned the bank, with the same
-priority (reset, then start, then that edge's effects). So the change is invisible
+priority (reset, then start, then that edge's effects), so the change is invisible
 architecturally:
 
 - **Proved equivalent and glitch-free.** `formal/esc_greg.sby` proves for all time, by
@@ -195,16 +104,12 @@ architecturally:
 - **Every other proof and model is unchanged.** Under `FORMAL` the banks elaborate as
   plain enable flops (the single-clock proofs P2, H1–H4 run on the same logic), and
   `ESC_NO_CG` turns every bank back into enable flops for the whole chip.
-- **Simulation.** The ISS-vs-RTL lockstep co-simulation (10 firmwares plus random
-  programs), the RTL unit, host and chip-level suites, and the gate-level workload
+- **Simulation.** The lockstep co-simulation, the unit, host and chip-level suites, and the gate-level workload
   simulations all pass with the gates in.
-
-OpenROAD's CTS recognised all 68 gated nets and built a subtree for each. The
-free-running register tree dropped from about 3,800 sinks to 1,179.
 
 ### D-40: latch banks (`esc_lreg` in `src/esc_greg.v`)
 
-In 2,365 bits of those banks the storage is a latch (`sg13cmos5l_dlhrq_1`, 27.2 µm²)
+In most of those banks (2,656 bits today) the storage is a latch (`sg13cmos5l_dlhrq_1`, 27.2 µm²)
 instead of a flip-flop (49.0 µm²). It is transparent while its gated clock is high and
 copies the value written at the last edge from one flip-flop register per write port,
 shared by the four contexts. The gate already stopped these banks' clocks, so the change
@@ -259,33 +164,10 @@ estimate, which LibreLane prints in its power report.
 | version 3.1: span, reset synchroniser, electrical rules | 34,511 | 57.4% | 246 | 3.43 mW | 4.42 mW | 3.95 mW | 3.36 mW |
 | **version 3.2: registers clocked only when written, waiting contexts parked (D-73 to D-77)** | **35,631** | **59.4%** | **383** | **1.32 mW** | **1.85 mW** | **1.54 mW** | **1.27 mW** |
 
-n/m = not measured. The workload columns use the exact SRAM count below. Version 1.6 costs
-0.40–0.42 mW (13–16%) in every workload, nearly all of it in the flip-flop and clock rows.
-It has 2,391 flip-flops against v1.5's 2,037, and 213 of the 354 new ones see every clock
-edge (1,464 free-running against 1,251), mostly the registered decode and first operand (84)
-and the event FIFOs' registered heads (104: drive mask, value and enable, and the event
-kind); the other 141 sit behind clock gates. That is the price of the shorter cycle: at 50
-MHz the same work takes half the time. The layout is placed and routed for a 20 ns clock
-(v1.5: 30 ns), and OpenSTA takes the clock pins' activity from the constraints' clock, not
-from the simulation, so both are measured with that clock set back to 40 ns. At 20 ns
-OpenSTA's static estimate is 6.17 mW.
-
-Version 1.5 adds 28 flip-flops and costs 0.04–0.05 mW (2%) in every workload. Version 1.4
-adds the line unit, 2,600 cells, and costs 1–4% over v1.3: the unit sits behind a clock gate
-that closes while it is idle, and the latch banks (D-40) replace flip-flops whose clock was
-already gated, so they save area rather than power. Stopped, the 11 new clock gates still
-see the clock; a first v1.4 layout also reloaded the debug read register in every stopped
-cycle (2.51 mW), which now happens only when the host selects another field.
-
-Between two layouts of the same RTL the busy workloads move by about 2%. Pin bank B and the
-larger hold margin cost 0.07–0.09 mW (3%) in every workload: 1,132 more hold buffers and the
-bank B logic, all on flops that are clocked anyway. Streaming capture adds another 0.09–0.10
-mW (3%). The hold buffers of the second repair, after global routing (113 in v1.3), come
-later and are not in these columns.
-
-The D-29a row was measured before the counter and before the logic-analyser window was moved
-after the load. Neither changes it by more than 2 µW: its program store reads every cycle,
-which OpenSTA prices correctly, and the missed peer is 14 tape writes.
+n/m = not measured. Versions 1.2 to 1.6 each added a few per cent for the logic they brought. The largest step, 13 to 16% in
+version 1.6, is the price of the shorter cycle: 213 more flip-flops that see every clock edge, mostly decoded instructions
+and queue heads kept in registers. Version 3 added clocked storage for its new units, and version 3.2 put that behind gates
+([below](#4-version-32-clock-only-what-is-written)). Between two layouts of the same RTL the busy workloads move by about 2%.
 
 SRAM reads in the 8,000-cycle windows, both macros together, counted edge by edge
 (`scripts/sram_energy.py`):
@@ -295,17 +177,10 @@ SRAM reads in the 8,000-cycle windows, both macros together, counted edge by edg
 | before | 16,000 reads (1.30 mW) | 15,986 reads + 14 writes (1.30 mW) | 16,000 reads (1.30 mW) |
 | final | 2,000 reads (0.16 mW) | 14 writes (1.5 µW) | none (0) |
 
-The logic analyser shows the point best. Its firmware is four instructions: arm the
+The logic analyser's firmware is four instructions: arm the
 capture unit, then `HALT`. From then on the hardware records every edge into the tape
 with no instruction fetch at all. In the old design both memories still read 16,000
-words to do nothing. Synthesis alone went from 22,790 to 18,224 cells (−20%) when the
-enable multiplexers disappeared. Gating adds about 290 hold buffers back, because gated
-and free sinks reach the clock at different latencies, and 600 clock buffers for the
-68 subtrees. Both are small next to what D-28 removes.
-
-What is left while waiting is mostly the 1,179 free-running flops (the time base,
-pipeline, host link, and per-context control and telemetry) and the main clock tree.
-That is the honest floor of a design whose host link and time base must keep running.
+words to do nothing.
 
 ## 4. Version 3.2: clock only what is written
 
@@ -329,27 +204,18 @@ long `WAIT`; in `wait4` four contexts do; in `fifo4` four contexts are blocked o
 | version 3.2 (with D-75 to D-77) | 1.27 | 1.52 | 1.71 | 2.42 | 2.90 | 1.85 | 1.54 |
 | change from 3.1 | −62% | −61% | −60% | −54% | −46% | −58% | −61% |
 
-The middle row was measured on a layout of its own, with the park, the rarely written banks
-and the held select in place but the contexts and the pipeline still free-running. It shows
-the two halves of the work. The park removes the program-store reads of a waiting context
-(wait4: 8,000 reads in the window, 1.21 mW, to none), and the rarely written banks and the
-held select take another 0.6 to 1.0 mW off every workload. The per-context and pipeline banks then halve what was left.
+The middle row shows the two halves of the work. The park removes the program-store reads of a waiting context
+(wait4: 8,000 reads in the window, 1.21 mW, to none), and gating the rarely written banks takes another 0.6 to 1.0 mW off
+every workload. Gating the per-context and pipeline banks then halves what was left.
 In `uart_tx` the store is now read 116 times in the window instead of 2,000, because the
 program spends most of its time parked in a `WAIT`.
 
-What a stopped version 3.2 still spends is mostly what must run. The free-running storage
-falls from 2.29 to 0.54 mW and its leaf clocks from 0.45 to 0.13 mW. The largest remaining
-groups are the pins and their synchronisers (0.16 mW with leaves), the nine flip-flops per
-context that stay on the clock (0.13), the host link (0.07), and the digest and tripwires
-(0.05). The clock trunk (0.35 mW) and the clock gates themselves (0.16 mW for 128 gates, against 90
-in version 3.1) are now two fifths of a stopped chip's power.
+What a stopped version 3.2 still spends is mostly what must run: the pins and their synchronisers, nine flip-flops per
+context, the host link, the clock trunk and the clock gates themselves.
 
 The gated banks cost power only when their work happens, which is why the savings shrink
-as the chip gets busier. With four contexts waiting, the pipeline stages are valid in every
-slot and the pipeline banks clock at almost every edge (0.32 mW with their leaves, against none
-when stopped). With four FIFOs full, each context's FIFO bank clocks at every edge, because the
-head's due and late tests run on each one, and the contexts' gated banks cost 0.42 mW with
-their leaves, against 0.10 mW with four contexts waiting. So `fifo4`, the busiest workload, saves
+as the chip gets busier. With four FIFOs full, each context's FIFO bank clocks at every edge, because the
+head's due and late tests run on each one. So `fifo4`, the busiest workload, saves
 the least (46%), and an idle or lightly loaded chip saves the most (about 60%).
 
 ## 5. How to read the timing report with clock gates
@@ -363,8 +229,7 @@ this reporting convention, not a slow path.
 ## 6. Limits of these numbers
 
 - One corner (typical), no IR-drop interaction; placement-estimated parasitics, except
-  for the signed-off figures of versions 3.2 to 3.4.1 and the v1.1 replay, which use the parasitics extracted from
-  their routes.
+  for the signed-off figures at the top, which use the parasitics extracted from their routes.
 - Zero-delay gate-level simulation counts no glitch power, which slightly flatters
   logic for every row alike. Logic is a small share in every row.
 - SRAM power is whatever the vendor liberty says: state-dependent internal power on

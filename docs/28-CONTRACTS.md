@@ -1,6 +1,6 @@
 # Timed contracts, generated firmware and checked admission
 
-This chapter describes a path from a written timing contract to firmware that runs on the chip, with each step checked by something that did not produce it. A contract states one operation as rules on the wire: what the peer may do and what the chip must do in return. A compiler writes firmware for it, or explains why no program in its template can meet it. An oracle runs that firmware, or any other, against a hostile peer inside the contract's envelope and judges only the pins. An admission certificate, checked by a small kernel, lets a host refuse an image before loading it. Packages built from different contracts run side by side, and one of them can be replaced while the other runs. Every result below comes from the instruction-set simulator (ISS) unless it says otherwise. The connector measurements and the live reload ran on the FPGA bench on 22 December 2026 ([On the FPGA bench](#on-the-fpga-bench)); [what remains](#what-remains) is listed last.
+A contract states one operation as rules on the wire: what the peer may do and what the chip must do in return. A compiler writes firmware for it, or explains why no program in its template can meet it. An oracle runs that firmware, or any other, against a hostile peer inside the contract's envelope and judges only the pins. An admission certificate, checked by a small kernel, lets a host refuse an image before loading it. Packages built from different contracts run side by side, and one of them can be replaced while the other runs. Every result below comes from the instruction-set simulator (ISS) unless it says otherwise. The connector measurements and the live reload ran on the FPGA bench on 22 December 2026 ([On the FPGA bench](#on-the-fpga-bench)); [what remains](#what-remains) is listed last.
 
 The work starts from the measured I²C reference, whose wire captures, decoded-image bounds and witness replays are in [fpga/tangprimer25k/I2C-REFERENCE.md](../fpga/tangprimer25k/I2C-REFERENCE.md). That reference stays the evidence for the hand-written controller; this chapter adds a second implementation and the tools that judge both.
 
@@ -144,7 +144,7 @@ Both packages were written by one author, so this is separate-package integratio
 
 ## On the RTL and the release netlist
 
-The ISS is a model; the generated images also run on the hardware description. [test/cosim/test_contract_rtl.py](../test/cosim/test_contract_rtl.py) compiles each passing contract and runs every case twice: on the ISS through the oracle, and on the RTL core with a fresh copy of the same closed-loop peer or SPI controller, which answers what the RTL drives. The recorded pin channels, the mailbox replies with their ticks, the IRQ and the fault flag must be equal, and the oracle must accept the RTL run. For each I²C contract the cases are the four command shapes with every byte acknowledged and with every byte refused, a served hold, the first timed-out hold, a stuck clock and two random back-to-back pairs; for each SPI build, every frame kind at the edge and with hostile times, and a run of eight addresses through the wrap. All 34 cases matched over about 470,000 cycles, with the ISA checker reporting nothing ([record](../contracts/results/2026-12-21/contract-rtl.json)). With `CONTRACT_RTL_SUITE=full` the same test replays every run of the oracle's suites from the generators the validator itself uses (`suite_cases`, `bound_cases` and `spi_cases` in validate.py): the 740 runs of each I²C contract, the 32 latest-slot bound runs included, and the 67 of each SPI build. Split over 18 simulators, all 1,614 runs matched over 22.7 million cycles, and the oracle accepted every RTL run ([summary](../contracts/results/2026-12-21/contract-rtl-full.json)).
+The generated images also run on the RTL. [test/cosim/test_contract_rtl.py](../test/cosim/test_contract_rtl.py) compiles each passing contract and runs every case twice: on the ISS through the oracle, and on the RTL core with a fresh copy of the same closed-loop peer or SPI controller, which answers what the RTL drives. The recorded pin channels, the mailbox replies with their ticks, the IRQ and the fault flag must be equal, and the oracle must accept the RTL run. For each I²C contract the cases are the four command shapes with every byte acknowledged and with every byte refused, a served hold, the first timed-out hold, a stuck clock and two random back-to-back pairs; for each SPI build, every frame kind at the edge and with hostile times, and a run of eight addresses through the wrap. All 34 cases matched over about 470,000 cycles, with the ISA checker reporting nothing ([record](../contracts/results/2026-12-21/contract-rtl.json)). With `CONTRACT_RTL_SUITE=full` the same test replays every run of the oracle's suites from the generators the validator itself uses (`suite_cases`, `bound_cases` and `spi_cases` in validate.py): the 740 runs of each I²C contract, the 32 latest-slot bound runs included, and the 67 of each SPI build. Split over 18 simulators, all 1,614 runs matched over 22.7 million cycles, and the oracle accepted every RTL run ([summary](../contracts/results/2026-12-21/contract-rtl-full.json)).
 
 [test/test_contract_pins.py](../test/test_contract_pins.py) goes through the chip's pins: the image
 is written and read back over the SPI host link, commands go through the SPI mailbox, and the
@@ -184,11 +184,19 @@ timing the runs gave the same counts: 76,135 pin transitions for the measured I�
 mode-3 SPI targets. Split into 110 shards on 23 simulators, the run took 13 hours on the laptop
 ([summary](../contracts/results/2026-12-21/contract-pins-full.json)).
 
+The directed cases of both tests ran again on version 3.4.2: at the core and through the pins on the RTL
+([CI](https://github.com/parthDOOM/escapement/actions/runs/51315377012)), and through the pins of its netlist (SHA-256
+`465360ed06f5…`) without delays and with SDF timing at 50 MHz at the three corners, all passing. The full suites were not
+repeated: nothing version 3.4.2 changed affects these images, which run the same, instruction for instruction, on both
+versions' simulators.
+
 ## On the FPGA bench
 
 On 22 December 2026 the contract work ran on the Tang Primer 25K bench, on the version 3.4.1
 release bitstream, with a second Pico recording the wires
-([the record](../fpga/results/2026-12-22-bench/RUNLOG.md), items 8 and 15–21).
+([the record](../fpga/results/2026-12-22-bench/RUNLOG.md), items 8 and 15–21). On 23 December `load_checked` and the
+live reload passed again on version 3.4.2 ([the record](../fpga/results/2026-12-23-bench/RUNLOG.md), items 8 and
+13). The rest was not repeated: nothing version 3.4.2 changed affects it.
 
 - **The compiled I²C controller.** At 50 MHz, with the measured bench's target on context 1
   through two J6 bridges, it gave the hand-written controller's outcome in all three cases:

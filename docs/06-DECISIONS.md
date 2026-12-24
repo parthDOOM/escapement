@@ -4,6 +4,29 @@ The choices that shaped Escapement, with the reasoning and evidence for each. Th
 numbers are stable identifiers cited throughout the code; a number that is missing belonged
 to a decision that was withdrawn or folded into a later one, and none is cited.
 
+## How it started
+
+I came to this from the firmware side. More than once I have watched a protocol driven from
+software miss its timing, with nothing to say so until the device at the other end
+misbehaved. When the [Jane Street competition](https://blog.janestreet.com/protocol-emulator-asic-competition/)
+offered a way to put a chip into fabrication, that was the failure I wanted to design out. So the first question was not
+how fast the chip can toggle a pin, but how it can know, at the moment a program asks for an edge, whether that edge will
+be on time. The answer was to separate deciding from doing: a program hands over an event with an absolute deadline, and
+a timing unit does it on exactly that tick or refuses it at once.
+
+An early proposal, in September 2026, wrapped that idea in much more: weighted scheduling between programs, arbitrary
+capture and replay, and timing claims that rested on cell counts nobody had measured. A review found that its pieces did
+not fit together. The scheduler assumed a pipeline that the instruction set could not keep fed, and the replay feature
+had no storage budget. Timestamped I/O survived, nearly everything else was cut, and the decisions below start from
+there. The name came with it: a clock's escapement releases exactly one tick at a time, which is what admission does.
+
+Before any RTL, the machine was written down as a cycle-exact specification ([11-SEMANTICS](11-SEMANTICS.md)), and the
+simulator and the RTL were written from it in separate AI-assisted sessions that could not read each other's code. Their
+written questions about the specification differed on one point, whether a context's checker evaluates at the edge where
+the context faults, and it was settled in favour of cancelling it. Before any layout existed, the admission rule had
+already caught four firmware scheduling errors: late first-bit deadlines in I2C and SPI, a stale deadline after a 1-Wire
+reset, and an off-by-one in a re-anchor.
+
 ## Architecture
 
 **D-1 Languages.** RTL in synthesisable Verilog/SystemVerilog, the language the Tiny
@@ -38,20 +61,20 @@ work that four instructions per bit cannot do (D-33).
 
 **D-5 Clock: up to 50 MHz, 25 MHz by default.** Frequencies are quoted at the slow corner
 (1.08 V, 125 °C), not the typical one. Since version 1.6 the layout is signed off at 20 ns,
-so the chip is rated for clocks up to 50 MHz; version 3.4 meets timing up to 57.5 MHz at
-the slow corner and 91.7 MHz at the typical one (version 3.2: 58.8 and 93.5 MHz; v1.6, the
+so the chip is rated for clocks up to 50 MHz; version 3.4.2 meets timing up to 58.1 MHz at
+the slow corner and 93.5 MHz at the typical one (version 3.4: 57.5 and 91.7 MHz; v1.6, the
 first signed off at 20 ns: 50.8 and 80.6 MHz; v1.5, rated 33 MHz: 38.6 and 61.3 MHz; v1.4,
 rated 25 MHz: 28.6 and 45 MHz) ([physical design](03-PHYSICAL-DESIGN.md#sign-off-results)).
-The slow corner keeps 2.6 ns, 13% of the period, in hand at 50 MHz (version 3.2: 3.0 ns),
+The slow corner keeps 2.8 ns, 14% of the period, in hand at 50 MHz,
 and the 25 MHz default keeps more than half the period spare. The shipped firmware is timed for 25 MHz, the clock `info.yaml` asks the Tiny
 Tapeout board for: VGA Pong uses the core clock as its pixel clock, the USB firmware runs at
 24 MHz (D-37) and the 10BASE-T firmware at 40 MHz. The programs whose timing derives from
-`CLK_KHZ` (14 in version 1.5, 39 in 1.6, 82 of the 91 in v3.4.1) can be rebuilt.
-At default rates, 74 certify at all four of 33, 33.333, 40 and 50 MHz. At 33 and
+`CLK_KHZ` (14 in version 1.5, 39 in 1.6, 98 of the 107 in 3.4.2) can be rebuilt.
+At default rates, 89 certify at all four of 33, 33.333, 40 and 50 MHz. At 33 and
 50 MHz, `test_rated_clock.py` also tests rebuilt examples against bus models
-that time their edges. The 4–50 MHz sweep certified all 3,009,183 builds the
-assembler admitted. Other clock and rate settings need a matching certificate.
-The [clock-band results](04-VERIFICATION.md#clock-band-refresh-after-the-specification-audit)
+that time their edges. The 4–50 MHz sweep certified all 3,617,447 builds the
+assembler admits. Other clock and rate settings need a matching certificate.
+The [clock-band results](04-VERIFICATION.md#every-clock-from-4-to-50-mhz)
 give the supported clocks, including the programs with fixed, discrete or restricted bands.
 On the Tiny Tapeout demo board use exactly 25 MHz, the default the shipped
 firmware is timed for, or 50 MHz: its microcontroller (an RP2350 on the current ttDBv3, an
@@ -62,7 +85,7 @@ jitters, with some cycles shorter than the request.
 
 **D-9 Event model.** Per-context FIFOs of DRIVE, EXPECT and SAMPLE entries with absolute
 deadlines, strict ordering within half the counter range, and visible rejection. An
-event is never applied late. Each part answers one need. An absolute deadline means the
+event is never applied late. An absolute deadline means the
 same thing however long the program took to compute it, so computing time never moves an
 edge. A FIFO per context keeps the contexts' timing independent. Strict ordering means an
 event needs comparing only with the current tick and the queue's tail, so admission is a

@@ -1,7 +1,6 @@
 # Physical design
 
-This chapter describes how the RTL becomes a layout: the floorplan, placement, the clock
-tree, routing, the timing constraints and the sign-off results. Escapement is built with
+Escapement is built with
 the Tiny Tapeout flow for IHP's SG13CMOS5L 130 nm process, pinned to the release of the
 `ttihp27a` shuttle (LibreLane 3.1.0.dev4, OpenROAD, IHP-Open-PDK `89d42ee`; every pin is
 listed in [05-TOOLCHAIN](05-TOOLCHAIN.md)). It occupies **8 × 4 tiles**, a die of
@@ -9,63 +8,86 @@ listed in [05-TOOLCHAIN](05-TOOLCHAIN.md)). It occupies **8 × 4 tiles**, a die 
 whose comments give the reason for each setting; the decisions behind them, with the
 alternatives that were measured and rejected, are in [06-DECISIONS](06-DECISIONS.md).
 
-## v3.4.1 layout
+## v3.4.2 layout
 
-The v3.4.1 layout was hardened locally from the release RTL with the pinned `ttihp27a`
+The v3.4.2 layout was hardened locally from the RTL of `04a1c1d` with the pinned `ttihp27a`
 flow that CI uses: tt-gds-action `df73a1e`, LibreLane 3.1.0.dev4, support tools `bd9a819`
-and IHP-Open-PDK `89d42ee` (GDS SHA-256 `d99704f0fdac…`, the [README's render](../docs/img/usb-full-die-annotated.png)).
-Three settings in `src/config.json` differ from v3.4, each answering a failure of an
-earlier attempt on the same RTL:
+and IHP-Open-PDK `89d42ee`. The flow ran once from start to finish, in 64 minutes on a laptop,
+with the same `src/config.json` as v3.4.1. The RTL differs from v3.4.1 by the four fixes of
+D-86 to D-89, which add ten flip-flops. The GDS has SHA-256 `b67fdac69bbb…` (the
+[README's render](img/usb-full-die-annotated.png)) and the netlist `465360ed06f5…`.
 
-- **Placement density 61.9%** (61.7% in v3.4). At 61.7% clock-tree synthesis dropped the
-  clock input of one clock gate, context 3's `lee` bank, and the disconnected-pin check
-  stopped the flow: OpenROAD #9816 again ([D-45](06-DECISIONS.md), [tool bugs](24-TOOL-BUGS.md)).
-  At 61.9% every one of the 128 gates kept its clock.
-- **Repair after global routing: wires buffered above 200 µm (250 µm in v3.4), with a 50%
-  slew margin (40%).** With the v3.4 values the routed layout missed the slow-corner slew
-  limit at the two ends of one net that detailed routing had detoured to about 1 mm
-  (2.84 ns against 2.51 ns).
+| Aspect | v3.4.2 | v3.4.1 |
+| --- | ---: | ---: |
+| Standard cells | 42,080 | 42,113 |
+| Standard-cell area | 621,416 µm² | 622,909 µm² |
+| Core utilisation, SRAMs included | 67.13% | 67.26% |
+| Timing-repair buffers | 13,490 | 13,632 |
+| Hold delay cells among them | 3,435 | 3,514 |
+| Flip-flops, latches, clock-gate latches | 2,851, 2,656, 128 | 2,841, 2,656, 128 |
+| Wire, vias | 2.40 m, 317,866 | 2.46 m, 320,006 |
+| Longest net | 2.04 mm | 2.30 mm |
+| Worst setup slack into a flip-flop at 20 ns: slow, typical, fast | +2.90, +6.54, +6.33 ns | +3.48, +6.58, +6.35 ns |
+| Worst hold slack: slow, typical, fast | +0.322, +0.134, +0.038 ns | +0.330, +0.245, +0.134 ns |
+| Slew, capacitance, DRC, LVS, antenna | 0 | 0 |
+| Library fanout flags at each corner | 17 | 12 |
+| Worst static IR drop: VPWR, VGND | 0.250, 0.206 mV | 0.300, 0.298 mV |
 
-The layout has 42,113 standard cells (13,632 of them timing-repair buffers), 67.26% core
-utilisation including the SRAMs, and 2.46 m of detailed-route wire; v3.4 has 39,699 cells
-and 64.80% by the same measures. At the 20 ns sign-off period all three corners pass setup
-with no slew or capacitance violation, and the worst hold slack is +0.134 ns at the fast
-corner (+0.245 typical, +0.330 slow). The library's default max-fanout check reports 12
-flags at each corner. Routed DRC, LVS and antenna checks found no error, and no critical
-pin is disconnected. At 50% duty cycle every point tested passed, down to 17.0, 10.5 and
-7.0 ns at the slow, typical and fast corners; the sweep did not search below them. The
-20 ns point passed at all three corners with 40%, 50% and 60% duty cycles. On the routed
-netlist the nine firmware tests through the pins passed, and the 12 chip tests passed with
-SDF timing at 20 ns at each corner. An 8 ns run of the digest check failed as expected.
+**Timing.** At the 20 ns sign-off period setup, hold and minimum pulse width pass at all three
+corners, with a clock that is high for 40%, 50% or 60% of the period. The clock period sweep
+([below](#frequency-headroom) for the method) finds these limits at 50%:
 
-The local layout was finished by re-running repair from the global-route checkpoint.
-The from-scratch harden at `7c9ee21` reproduced the reported routed metrics and the
-byte-identical netlist. Its submission GDS has SHA-256 `6367be9e057e…` and differs from
-the local GDS only in the library and structure timestamps. CI passed shuttle precheck,
-gate-level chip tests, routed-netlist equivalence and GDS read-back equivalence.
-The pin tests, SDF and duty-cycle sweeps, and IR replay use the local artifacts.
-[Submission artifact and CI checks](https://github.com/parthDOOM/escapement/actions/runs/50041804713)
+| Corner | Shortest passing period | Clock | Fails at |
+| --- | ---: | ---: | ---: |
+| Slow, 1.08 V, 125 °C | 17.2 ns | 58.1 MHz | 17.1 ns, by 0.001 ns |
+| Typical, 1.20 V, 25 °C | 10.7 ns | 93.5 MHz | 10.6 ns, by 0.08 ns |
+| Fast, 1.32 V, −40 °C | 7.1 ns | 140.8 MHz | 7.0 ns, by 0.05 ns |
 
-A static IR replay on this layout, with the routed DEF, nominal extracted parasitics,
-ideal 1.2 V block supplies, vectorless activity and the fast timing corner, gives a worst
-drop of 0.300 mV on VPWR and 0.298 mV on VGND, with both SRAMs at 1.2 V. It checks this
-block's static supply network only; transient droop and the package, board and shuttle
-supply network lie outside that model.
+**Hold.** The +0.038 ns at the fast corner is one path, from an instruction bit of the second
+pipeline stage (`p2_insn[4]`) to the third. The next is above 0.1 ns. The same path sets the
+typical corner's worst figure. These slacks already have two allowances taken off them: 0.05 ns of
+clock uncertainty and a 5% derate on every delay. Without them the same path has 0.148 ns. Repair
+after global routing aims for 0.3 ns on its estimate of the wires, and detailed routing then
+decides what each path keeps, so the worst figure moves by about a tenth of a nanosecond from one
+layout to the next (0.216, 0.207, 0.128 and 0.134 ns on versions 3.2, 3.3, 3.4 and 3.4.1).
 
-An earlier local layout of `2a59ae3`, made on 12 December with development builds of
-LibreLane (`22d63680`) and OpenROAD (`8b6347ca`), is kept only as a dated trial with its
-tools named; the detailed sections below record v3.4.
+**Fanout flags.** All 17 are the library's one default limit, which the design accepts where slew
+and capacitance pass (D-65, and the [v3.4 table below](#sign-off-results)).
+
+**Checks on this layout.** The shuttle precheck passes. The routed netlist and the netlist read
+back from the GDS are each proved equivalent to the RTL
+([04-VERIFICATION](04-VERIFICATION.md#rtl-to-netlist-equivalence)). The 12 chip tests pass on the
+netlist without delays, and with SDF timing at 20 ns at all three corners. Icarus leaves out four
+interconnect delays there, of 1 to 3 ps: the wires into the output pins `uo_out[3]`, `uo_out[5]`,
+`uo_out[6]` and `uo_out[7]` ([24-TOOL-BUGS](24-TOOL-BUGS.md)). The nine firmware tests
+through the pins pass on the netlist too, including NEC IR sent and read back at 50 MHz.
+
+CI's harden from scratch at `04a1c1d` ([run](https://github.com/parthDOOM/escapement/actions/runs/51314580990)) built the same layout: the routed netlist is
+byte-identical (SHA-256 `465360ed…`), and the GDS is the same once its date fields are zeroed
+(`2f11706f…`, `site/tools/gds_layout.py`). It passed the precheck, the 12 gate-level chip tests, both
+equivalence proofs and the three controls of the GDS reader.
+
+**Supply.** The static IR replay uses the routed DEF, nominal extracted parasitics, ideal 1.2 V
+block supplies, vectorless activity and the fast timing corner. Both SRAMs stay at 1.2 V. It
+checks this block's own supply network; transient droop and the package, board and shuttle
+supply lie outside that model.
+
+### v3.4.1 layout
+
+The v3.4.1 layout, tagged and released on 19 December, came from the same flow and settings (local GDS
+SHA-256 `d99704f0fdac…`; submission GDS `6367be9e057e…`, which differs only in its timestamps).  CI's harden
+from scratch gave the byte-identical netlist, and passed shuttle precheck, the gate-level chip tests and both equivalence
+checks ([run](https://github.com/parthDOOM/escapement/actions/runs/50041804713)). An 8 ns run of the digest check with SDF
+timing failed as expected, which shows that the delays are live.
 
 ## What limits this layout
 
 The die is larger than the design needs: the standard cells and the two memories fill
-67.3% of the core in version 3.4.1 (64.8% in version 3.4). The limit is wiring, not area. A Tiny Tapeout block in
+67.1% of the core. The limit is wiring, not area. A Tiny Tapeout block in
 this process has four signal layers below the top metal. Of Metal2 to Metal4 only Metal3
 runs horizontally, and Metal1, the other horizontal layer, is shared with the cells' own
 pins and power rails ([routing](#routing)). On a die more than twice as wide as it
-is tall, nearly all routing congestion is horizontal, so every layout decision in this
-chapter is, in the end, about keeping horizontal wires short. Two measurements show it.
-Moving from 6 × 4 to 8 × 4 tiles did not make routing easier: the first 8 × 4 layouts
+is tall, nearly all routing congestion is horizontal, so the layout decisions below are about keeping horizontal wires short. Moving from 6 × 4 to 8 × 4 tiles did not make routing easier: the first 8 × 4 layouts
 overflowed Metal3, because the placer spread the logic across the extra width. And in
 version 3, the full bus timing monitor at first made the design unroutable at every
 density tried, until the floorplan below put all the logic in one compact block (D-61).
@@ -115,10 +137,10 @@ so it was removed (D-61).
 
 ## Placement and the clock tree
 
-- **Density 61.7%, timing-driven.** Global placement weights the nets on critical paths, so
+- **Density 61.9%, timing-driven.** Global placement weights the nets on critical paths, so
   the core's commit logic packs together instead of spreading over hundreds of
   micrometres; on the first 8 × 4 floorplans this alone was worth 2.16 ns of setup (D-52).
-  The density was chosen among nearby values: 60% and 61% each produced a placement that
+  The density was chosen among nearby values: 60%, 61% and, since version 3.4.1, 61.7% each produced a placement that
   triggers the clock-tree defect in the next item, and 61.3% missed setup at the slow
   corner (D-65).
 - **Clock-gate sinks clustered within 50 µm.** The design has 128 clock gates, one
@@ -129,13 +151,12 @@ so it was removed (D-61).
   #9816, fixed upstream but not in the flow's release): when two gates' banks have the
   same centre, clock-tree synthesis moves both gates there and loses one gate's clock
   input. The flow's disconnected-pin check, LVS and the netlist proofs all catch it, and
-  the 61.7% density is a placement on which it does not occur (D-45, D-65).
+  the 61.9% density is a placement on which it does not occur (D-45, D-65).
 - **Clock buffers** are the library's 8×, 4×, 2× and 1× buffers, with an 8× root and no
   non-default routing rule for clock nets: with one subtree per clock gate, double
   spacing would cost more routing than it saves. Each leaf buffer is sized for the load it
   actually drives, which makes most leaves 1× buffers where the tool's default picked 8×.
-  That cut the clock tree's power by 6.6% and left 9 fanout flags in version 3.2 (17 in
-  version 3.4), all at the roots of gated clocks (Sign-off results, below).
+  That cut the clock tree's power by 6.6%.
 
 ## Routing
 
@@ -150,9 +171,7 @@ never saw; in an early layout they shorted signal wires to power in about 4,000 
 which only LVS detected. Filler cells carry Metal1 only on their rails, and every logic
 cell's Metal1 is fully described in its LEF, which was checked against the GDS for every
 cell the design uses ([`scripts/m1_fill_overlap.py`](../scripts/m1_fill_overlap.py)). The
-design therefore has no decap cells. The v3.4 static, vectorless estimate at a
-20 ns period and with ideal block-level supply sources gives 0.295 mV worst VPWR
-drop (0.25 mV on version 3.3).
+design therefore has no decap cells. The static supply drop without them is 0.25 mV at worst ([above](#v342-layout)).
 
 **Design repair** keeps every pin within the library's limits on slew, capacitance and
 fanout, by buffering and resizing, once after placement and again after global routing.
@@ -164,9 +183,10 @@ picture of each wire accurate:
   capacitance in the technology LEF, because extraction of the version 3.0 layout measured a
   median of 0.185 fF/µm on long nets against the LEF's 0.092. Every step that sets wire
   parasitics loads all three corners.
-- **Margins for the detours.** After global routing, repair keeps 40% margins on slew and
-  capacitance and buffers any wire longer than 250 µm, and global routing derates each
-  layer's capacity by 20%.
+- **Margins for the detours.** After global routing, repair keeps a 50% margin on slew and 40% on
+  capacitance and buffers any wire longer than 200 µm, and global routing derates each
+  layer's capacity by 20%. Version 3.4 used 40% and 250 µm; with those, version 3.4.1's layout missed the slew limit at the
+  ends of one net that detailed routing had taken 1 mm round (2.84 ns against 2.51).
 - **A slew limit for repair only.** OpenROAD's repair judges slew at the first corner the
   flow defines, which LibreLane makes the fast one, while slow-corner slew is 2.24 to 2.46
   times fast-corner slew on every pin measured. Against the library's 2.51 ns limit, repair
@@ -218,33 +238,21 @@ flip-flop separately.
 
 ## Sign-off results
 
-Version 3.4.1's figures are in [its layout section](#v341-layout) above. The figures here are for version 3.4, from the local harden of commit `bbe63a8` with
-[`scripts/local-harden.sh`](../scripts/local-harden.sh), the flow CI's harden runs (the CI
-harden of `2267b0e`, run 47016971906, which has the same `src/`, produced the same netlist). Version 3.4 is version 3.3 with the line unit's
-receive fix, which costs one flip-flop (D-80), and the host's refusal of a whole frame, about
-40 cells (D-82); the wider non-interference proof (D-81) changes no RTL. The figures in
-brackets are version 3.3's.
+Version 3.4.2's figures are [above](#v342-layout), beside version 3.4.1's. The rest of its sign-off:
 
 | Aspect | Result |
 | --- | --- |
 | Die | 1724.16 × 710.64 µm, 8 × 4 tiles; core area 1,208,170 µm² |
-| Standard cells | 39,699 (593,194 µm²; 39,638), of which 5,621 flip-flops, latches and clock-gate latches (2,837, 2,656 and 128; 3.3: 2,835 flip-flops: the receive fix, D-80, adds one register, and synthesis one more), and 88 buffers before the memories' inputs |
 | Macros | `RM_IHPSG13_1P_1024x32_c2_bm_bist` (program store) and `RM_IHPSG13_1P_256x32_c2_bm_bist` (tape), 189,671 µm² together |
-| Utilisation | 64.8% (64.5%) |
 | Clock | Placed, routed and signed off at 20 ns: rated up to 50 MHz, 25 MHz by default (D-5) |
-| Setup | No violations at any corner. Worst path into a flip-flop at 20 ns: +2.691 ns at the slow corner (+2.834), from the tape memory's output. At the typical and fast corners it is +6.513 and +6.287 ns (+6.321 and +6.144), on another path: from a pin, whose input delay is 20% of the period, to the half-tick sampler's falling-edge flip-flop at half the period. That path keeps about 30% of the period as slack, so it loses only 0.3 ns for each nanosecond taken off the period, and it is not the one that limits the clock: the headroom sweep below, which shortens the period and the I/O delays together, latch inputs included, finds the memory path failing first at every corner, at 17.3, 10.8 and 7.1 ns |
-| Hold | No violations. Worst slack: +0.128 ns at the fast corner (+0.253 ns typical, +0.433 ns slow; 3.3: +0.207, +0.360, +0.624) |
-| Hold buffers | 3,367 delay cells: 355 inserted after clock-tree synthesis and 3,012 after global routing, which repairs hold to a 0.3 ns margin (D-53); version 3.3's netlist has 3,128, 3.2's 3,002, 3.1's 3,063 and 3.0's 3,931 (counted in the netlists: each step's for versions 3.4, 3.3 and 3.2, the released ones for 3.1 and 3.0). LibreLane's `hold_buffer` metric reads 3, although the step after global routing adds 3,012 delay cells; it read 5 for version 3.3, 71 for 3.2, 12 for 3.1 and 259 for 3.0, so it is not a count of the hold buffers in the chip |
-| Electrical rules | Met. Max slew and max capacitance: no violation at any corner. Max fanout: 17 flags at every corner (13 on 3.3, 9 on 3.2), all of them roots of gated clocks, 8× buffers driving 16 loads (the four FIFO entries of every context, and the core's queued FIFO entry, each 58 bits; on 3.3 those of contexts 0, 1 and 3 and the queued entry). The limit they exceed, 8, is not measured for any cell: it is the library's one default (`default_max_fanout`), the same for its smallest buffer and its largest. Each of the seventeen passes slew and capacitance, the checks that keep the timing within the library's characterised tables, and they are accepted (D-65) |
-| Routing | 2.33 m of wire (2.39), 304,693 vias; global-route overflow 0; detailed-route DRC 0 |
-| LVS | Clean (0 errors, 0 net or device differences) |
-| DRC | Clean (KLayout SG13CMOS5L deck in the Tiny Tapeout precheck) |
-| Antenna | 0 violations (54 diodes: 23 inserted after global routing, 31 after detailed routing; 3.3: 62) |
-| Static VPWR drop | 0.295 mV worst at 20 ns (0.25 mV on v3.3), with default activity and ideal block-level supply sources |
-| Power | 3.02 mW (the flow's estimate at 20 ns, typical corner; version 3.3 3.08 mW, 3.2 2.99 mW, 3.1 7.36 mW); workload measurements in [15-POWER](15-POWER.md) |
-| Precheck | The `ttihp27a` shuttle's precheck passes, every row (run locally on this layout with [`scripts/local-precheck.sh`](../scripts/local-precheck.sh); CI's precheck on `2267b0e`, run 47016971906, passes every row too, and so does the newer precheck of the pins of 3 December on `eca573c`, run 47098541572) |
-| Gate level | The 9 firmware tests through the pins pass on this netlist, and the 12 chip tests pass with SDF timing at 20 ns at all three corners; Icarus leaves out two interconnect delays of 3 ps, the wires into the output pins `uo_out[3]` and `uo_out[5]` (five of 3 to 6 ps on 3.3; [24-TOOL-BUGS](24-TOOL-BUGS.md#sdf-annotation-in-icarus-verilog-13)). As a control, the digest test on the slow-corner SDF at 8 ns fails (the I/O pins go unknown before the program halts), so the delays are live; at 12 ns it still passed on version 3.2, as on version 2, because the simulation exercises only this program's paths and lets the latches borrow time freely, where timing analysis is worst-case. The netlist is proved equivalent to the RTL ([04-VERIFICATION](04-VERIFICATION.md#rtl-to-netlist-equivalence)) |
-| Reproduction | The local harden's netlist has SHA-256 `944a77f442b08c67…` (the CI harden of `2267b0e`, run 47016971906, the same, bit for bit, and again on the pins of 3 December, the CI harden of `eca573c`, run 47098541572: [05-TOOLCHAIN](05-TOOLCHAIN.md)); version 3.3's (`c7710a8f6e276158…`) was the same from its CI harden of `798c8b7` and the local one, and version 3.2's (`90aa97b297b9515a…`) was the same from both of its CI hardens (`50d1b52` and `1d644e8`) and the local one |
+| Setup | No violations at any corner. The headroom sweep below, which shortens the period and the I/O delays together, latch inputs included, finds what limits the clock |
+| Electrical rules | No slew or capacitance violation at any corner. The fanout flags are 8× buffers at the roots of gated clocks, each driving 16 loads. The limit they exceed, 8, is not measured for any cell: it is the library's one default (`default_max_fanout`), the same for its smallest buffer and its largest. Each passes slew and capacitance, the checks that keep the timing within the library's characterised tables, and they are accepted (D-65) |
+| Hold buffers | counted in the netlist. LibreLane's `hold_buffer` metric does not count those added after global routing, which are most of them |
+| LVS, DRC, antenna | Clean; DRC is KLayout's SG13CMOS5L deck in the Tiny Tapeout precheck, which passes every row ([`scripts/local-precheck.sh`](../scripts/local-precheck.sh), and in CI) |
+| Power | 3.05 mW, OpenSTA's default-activity estimate at 20 ns, typical corner; workload measurements in [15-POWER](15-POWER.md) |
+| Reproduction | CI's harden from scratch gives the local one's netlist byte for byte and its geometry, as for every version since 3.2 |
+
+Earlier layouts' figures are in [`asic/reports/area.csv`](../asic/reports/area.csv) and the [version 3.4 chain](../asic/reports/v3.4-chain.md).
 
 The corners are `nom_slow_1p08V_125C`, `nom_typ_1p20V_25C` and `nom_fast_1p32V_m40C`.
 
@@ -252,32 +260,17 @@ The corners are `nom_slow_1p08V_125C`, `nom_typ_1p20V_25C` and `nom_fast_1p32V_m
 
 [`scripts/frequency-headroom.sh`](../scripts/frequency-headroom.sh) runs static timing
 analysis on a finished layout with its extracted parasitics, shortening the clock period
-(and the I/O delays with it) until setup fails, latch inputs included. It checks the periods
-it is given, by default a step either side of version 3.4's limits; another layout needs its
-own points. It gives the fastest clock each corner supports:
+(and the I/O delays with it) until setup fails, latch inputs included. The [table above](#v342-layout) gives version 3.4.2's
+limits. The fastest clock at the slow corner, version by version:
 
-| Corner | Shortest passing period | Clock | Fails at | Version 3.3 | Version 3.2 | Version 3.1 | Version 3.0 |
+| Version | 3.0 | 3.1 | 3.2 | 3.3 | 3.4 | 3.4.1 | 3.4.2 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Slow, 1.08 V, 125 °C | 17.4 ns | 57.5 MHz | 17.3 ns | 58.1 MHz | 58.8 MHz | 60.2 MHz | 53.8 MHz |
-| Typical, 1.20 V, 25 °C | 10.9 ns | 91.7 MHz | 10.8 ns | 92.6 MHz | 93.5 MHz | 97.1 MHz | 86.2 MHz |
-| Fast, 1.32 V, −40 °C | 7.2 ns | 138.9 MHz | 7.1 ns | 140.8 MHz | 140.8 MHz | 147.1 MHz | 129.9 MHz |
+| Slow corner | 53.8 MHz | 60.2 MHz | 58.8 MHz | 58.1 MHz | 57.5 MHz | 59.5 MHz | 58.1 MHz |
 
-The sweep reads the signed-off netlist (SHA-256 `944a77f442b08c67…`). Hold slack stays at its
-sign-off value at every passing point: 0.433, 0.253 and 0.128 ns. At the slow corner the 20 ns
-rating keeps 2.6 ns, 13% of the period, in hand.
-
-Version 3.0 gained on its predecessors mostly from the repair settings under Routing: long nets
-that were left slow at the slow corner were buffered from then on, and a buffered net is also a
-faster one. Version 3.2 is 0.4 ns slower than 3.1 at the slow corner, with 221 more storage
-cells and 38 more clock gates (D-73 to D-76) in the same die. Its first layout was 1.3 ns
-slower still, from a single latch on the line unit's transmit-pin path and a chain of buffers
-the resizer built, and both were removed (D-77).
-
-Version 3.3 is 0.2 ns slower than 3.2 at the slow corner and 0.1 ns at the typical one, with
-the same storage cells and clock gates and a fresh placement. Version 3.4 is 0.2 ns slower than
-3.3 at the slow corner and 0.1 ns at the other two, with two more flip-flops, the host's
-refusal logic and again a fresh placement. At every corner the path that limits it is still the
-one from the tape memory's output into a flip-flop.
+At the slow corner the 20 ns rating keeps 2.8 ns, 14% of the period, in hand. Version 3.1's gain came from the repair settings under
+Routing: long nets that had been left slow were buffered from then on, and a buffered net is also a
+faster one. Since then each version has moved by a few tenths of a nanosecond, with a few more registers and a fresh
+placement.
 
 The chip is rated at 50 MHz because it is placed, routed and signed off at 20 ns. A clock that
 is high for 40% or 60% of the period, instead of half, also passes setup, hold and minimum pulse

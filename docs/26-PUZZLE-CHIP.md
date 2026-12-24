@@ -10,9 +10,7 @@ out to judge Star Battle boards. Our solution recovered its gate netlist from th
 simulated it, and found the board it accepts and the messages it can give.
 
 Firmware 91, `firmware/puzzle_chip.asm`, makes Escapement behave as that chip, pin for pin,
-at a clock of up to about 176 kHz. It is the same kind of work as every other program here,
-emulating a device from its specification, except that the specification was never written
-down: it is the netlist recovered from a layout. So the program is held to that netlist
+at a clock of up to about 176 kHz. No specification of it was published, so the program is held to that netlist
 itself, to a reference model proved equal to the netlist, and to the puzzle's own waveform.
 
 The names in this repository are neutral (`puzzle_chip`, the model `starchip`). The puzzle,
@@ -156,7 +154,7 @@ both asserted in the base case and in the step, and each proves in about ten sec
 ABC's `ind` was first calibrated on two small designs, one 1-inductive and one only
 2-inductive, to read its depth correctly.
 
-One tool pitfall is worth knowing: Yosys's `proc_rom` turns a case table into a ROM, and
+One tool pitfall: Yosys's `proc_rom` turns a case table into a ROM, and
 `memory_dff` then merged the netlist's unreset byte counter into that ROM's read port, which
 leaves the induction step a free copy of the counter. The flow runs `proc -norom`.
 
@@ -195,7 +193,8 @@ the paired program the same way, digest equal to the model's and both leads 1, t
 puzzle bench itself ran on the version 3.4.1 release bitstream: 113 of 113 sequences as the
 model says on each image, the control 42 of 42 on each, leads 1 and 1, and 226 of 226 runs
 equal to the model in the laptop's judge, with the clock's shortest period 409 µs
-([the run](../fpga/results/2026-12-22-bench/RUNLOG.md), item 7).
+([the run](../fpga/results/2026-12-22-bench/RUNLOG.md), item 7), and on 23 December version 3.4.2 gave the same
+([the run](../fpga/results/2026-12-23-bench/RUNLOG.md), item 7).
 
 ## Rerunning it
 

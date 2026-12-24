@@ -1,8 +1,6 @@
 # Host protocol (normative)
 
-This is the SPI command set between a host and Escapement: how a host loads programs and
-data, configures and starts the chip, exchanges words with running programs, and reads
-every status register. It is implemented by `src/escapement_host.v` and driven by
+The SPI command set between a host and Escapement is implemented by `src/escapement_host.v` and driven by
 `sw/eschost` (from a PC, and in the cocotb test benches) and by the MicroPython host for
 an RP2350 or a Raspberry Pi Pico (`sw/rp2350`). The chip reports **protocol version 11**.
 
@@ -89,9 +87,7 @@ bytes and host error are 0 after reset.
 
 ## Commands
 
-Transferred words are big-endian. The table gives WRITE_CFG's individual byte fields.
-The host can send any value for a dummy byte. The corresponding MISO byte follows the
-response layout in the table.
+Transferred words are big-endian. The host can send any value for a dummy byte.
 
 | Code | Name | MOSI after command | MISO (after the status byte) | Notes |
 | --- | --- | --- | --- | --- |

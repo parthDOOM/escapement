@@ -20,11 +20,10 @@ answer a question about two edges that both come from outside, such as an I2C ta
 data setup time against a clock that the controller generates, and it only watches while
 a program has a window open.
 
-The monitor answers those questions. It is passive, so it drives nothing and needs no
+The monitor is passive, so it drives nothing and needs no
 pins of its own; continuous, so it watches every tick of a run without the program doing
 anything; and anchored to edges, so every interval it measures starts at an edge on the
-bus rather than at a deadline the program chose. Between them, EXPECT checks the answers
-to the chip's own edges and the monitor checks traffic the chip only watches.
+bus rather than at a deadline the program chose.
 
 ## One rule shape
 
@@ -75,7 +74,7 @@ the delay cancels: the interval between two edges is measured exactly to the tic
 remains is the resolution of one tick. An edge is placed at the first tick that sees it,
 so a measured interval can differ from the true one by up to one tick either way, and an
 I2C rule written with its limit rounded down to whole ticks never reports a bus that keeps
-to its limits. The reverse is also true and should be stated plainly: a violation smaller
+to its limits. The reverse also holds: a violation smaller
 than one tick, 20 ns at 50 MHz, can go unseen, and a pulse shorter than a tick may not be
 seen at all.
 

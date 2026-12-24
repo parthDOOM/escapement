@@ -3,10 +3,7 @@
 The chip that speaks protocols can also watch and replay them. The capture unit
 timestamps every change of the watched pins to the tick (40 ns at 25 MHz, 20 ns at
 50 MHz), the tape holds the records, and the host tools turn them into files that
-logic-analyser software opens. This chapter covers the three ways to capture, the files,
-replay and the limits. Two other units also listen without driving anything: the line
-unit decodes whole packets from a bus between other devices, and the bus timing monitor
-checks that bus's timing against a datasheet (below).
+logic-analyser software opens.
 
 ## Three ways to capture
 
@@ -54,7 +51,8 @@ edges a second, more than the bench's host link, bit-banged by MicroPython, read
 ring filled and the chip ended the capture with its overflow tick, as it is built to. SUMP
 cannot tell PulseView this: the bridge's log has it, and the samples after it repeat the
 last level. A capture lasts as long as the host link keeps up with the line's edges
-([the run](../fpga/tangprimer25k/results/2026-11-28-sump/README.md)).
+([the run](../fpga/tangprimer25k/results/2026-11-28-sump/README.md)). The 2 ms capture gave the same intervals on version 3.4.2 on
+23 December ([the run](../fpga/results/2026-12-23-bench/RUNLOG.md)).
 
 ## Files
 
@@ -96,8 +94,7 @@ refused by the chip at admission: it faults instead of driving an edge late.
 
 ## Listening at a higher level
 
-A capture records edges; two other units turn a watched bus into something more useful,
-and neither drives a pin.
+Two other units watch a bus without driving a pin.
 
 - **Packets.** The line unit's receiver decodes a bus between two other devices into
   bytes on the tape, with its CRC checked: `spi_sniff.asm` logs every frame an SPI

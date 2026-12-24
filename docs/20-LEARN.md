@@ -114,18 +114,16 @@ Each learner also has to show that its reading is real. A serial character's edg
 fall on bit boundaries, and a bit must span at least 4 samples. A pulse code's two
 symbols must be separated by a gap in length, not a cut through a continuous range. Some
 frame must mix both symbols. And a signal whose marks are all one length and whose
-spaces are all one length carries no data at all. 5.
+spaces are all one length carries no data at all.
 
-**Words.** Bits are numbered as sent: the first bit sent is bit 0, a frame of up to 32
+5. **Words.** Bits are numbered as sent: the first bit sent is bit 0, a frame of up to 32
 bits is one word, a longer one words of its largest divisor from 32 down to 8. `--unit`
 and `--msb` number the same bits another way: `--unit 24 --msb` gives an LED strip's
-colours as its datasheet writes them, and the table sends MSB first. 6.
-
-**Check bytes.** A byte that, in every frame, is the complement of an earlier byte, or
+colours as its datasheet writes them, and the table sends MSB first.
+6. **Check bytes.** A byte that, in every frame, is the complement of an earlier byte, or
 the XOR, the 8-bit sum or the negated sum of all the bytes before it. A rule is believed
-only if its inputs take at least three values across the frames. 7.
-
-**Check.** `--check` builds the table, runs it on the instruction-set simulator once per
+only if its inputs take at least three values across the frames.
+7. **Check.** `--check` builds the table, runs it on the instruction-set simulator once per
 recorded frame, and compares every generated mark and space with the recording. A
 transmitter varies and the firmware sends each symbol's typical length, so a generated
 duration passes if it lies within the lengths the recording shows for that symbol, give
@@ -156,8 +154,7 @@ simulator and pass the check.
 
 ## Protocols nobody designed
 
-A tool tested only on the protocols its author knows can be tuned to them without
-anyone noticing. So the tests also draw protocols at random
+The tests also draw protocols at random
 ([`sw/tests/protogen.py`](../sw/tests/protogen.py)):
 - **Coding:** pulse distance, pulse width, pulse length or Manchester.
 - **Timing:** a time unit from 2 µs to 2 ms, and a long symbol 2 to 4 times the short.
@@ -271,9 +268,9 @@ same chip. The receiver took every frame played to it as its own word. The trans
 word the recording never has, which read back correctly.
 
 The run has been repeated on each version: 3.1 on 24 November 2026, 3.2 on 27 November, 3.3 on
-29 November, 3.4 on 3 December and 3.4.1 on 22 December. In the last, rc-switch, a decoder
+29 November, 3.4 on 3 December, 3.4.1 on 22 December and 3.4.2 on 23 December. On 3.4.1, rc-switch, a decoder
 written by other people, read the transmitted word too, so the learned model was not its only
-judge ( [the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
+judge ([the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
 
 ## Asking instead of listening
 

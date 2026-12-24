@@ -3,8 +3,7 @@
 One checklist and one script take a Tiny Tapeout demo board with the Escapement chip from
 power-on to "every firmware's execution digest matches the simulator". The script is
 `sw/rp2350/bringup.py`. It runs in stages, prints PASS or FAIL for each with a
-diagnosis, and stops at the first failure. This page says what each stage checks, what a
-failure means, and what to measure next.
+diagnosis, and stops at the first failure.
 
 The script has been run against a simulated demo board (the simulator behind a model of
 the host interface, with injected faults), against the RTL of the whole chip in
@@ -70,7 +69,7 @@ it was stopped.
 
 For example, `uart_tx` and `logic_analyzer` halt, and firmware that waits for host
 commands or for a bus peer (`i2c_ctrl`, `spi_ctrl`, `i2c_eeprom`, `uart_rx`, `usb_hid`,
-...) is `steady`. Twenty-one never settle into a pattern the board can hold and are
+...) is `steady`. Twenty-three never settle into a pattern the board can hold and are
 `replay`: the generated transmitters `dmx512_tx`, `ws2812_gen` and `ws2801_tx` re-anchor
 every packet, `seven_seg` waits 160 ms between frames, `dshot_tx` and `sent_tx` repeat
 over more than 8,192 ticks, `cec`, `dali`, `modbus_rtu`, `modbus_full`, `lin_resp` and
@@ -78,7 +77,7 @@ over more than 8,192 ticks, `cec`, `dali`, `modbus_rtu`, `modbus_full`, `lin_res
 changes its picture every frame, `eth_tx` and `udp_tx` send a link pulse every 16 ms,
 `servo` frames are 22 ms apart, `sbus_rx`, whose input idles low, keeps receiving bad
 frames from the board's pulled-up pins, `pwm_audio` counts every silent sample, and the
-held-out round's `spdif_tx`, `ps2_host` and `mbus_slave` repeat over 192 frames or look
+held-out rounds' `spdif_tx`, `ps2_host`, `mbus_slave`, `iso7816_reader` and `ssi_master` repeat over 192 frames or look
 at their mailbox on a timer (the comment above `NO_PREDICT` in `make_bundle.py` gives
 each period). `westminster` (a 16 s tune) is too long for `make_bundle.py`, whose
 prediction runs out of memory over its 391 million ticks; its bundle comes from the halt
@@ -163,15 +162,15 @@ compare.
 [4] pins and clock rate ...
 [4] PASS  uio[7:0] toggle as driven; chip clock 25.0000 MHz from a 25000-tick period; STOP releases pins; all 8 inputs read correctly; bank B: 5 outputs toggle and release high, 5 inputs read correctly; streaming capture: 16 edges through an 8-word ring
 [5] firmware digests ...
-    avr_isp.asm            steady ok    digest 0x8c2fc601 = model at tick 35924; min lead 0:33 (cert 21)
-    can_rx.asm             steady ok    digest 0x27f46eca = model at tick 35928
-    can_tx.asm             steady ok    digest 0x3dd6dd2f = model at tick 35924; min lead 0:3 (cert 3)
-    can_tx_lu.asm          steady ok    digest 0x831a3e4f = model at tick 35924; min lead 0:none (cert 1)
+    avr_isp.asm            steady ok    digest 0x147b9fd4 = model at tick 55404; min lead 0:33 (cert 21)
+    can_rx.asm             steady ok    digest 0x36256d33 = model at tick 54120
+    can_tx.asm             steady ok    digest 0x25b6b419 = model at tick 54932; min lead 0:3 (cert 3)
+    can_tx_lu.asm          steady ok    digest 0x4c2798c1 = model at tick 54596; min lead 0:none (cert 1)
     cec.asm                replay rec   digest 0x... after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:13 (cert 4)
     ...
     uart_tx.asm            halt   ok    digest 0x63114ed9 model 0x63114ed9; min lead 0:9 (cert 9)
-    usb_hid.asm            steady ok    digest 0x0cafaeb5 = model at tick 35926; min lead 0:none (cert 1)
-[5] PASS  ... of ... firmware match the model and their certificates; 21 more within their certificates, recorded for replay_check.py (proof.json)
+    usb_hid.asm            steady ok    digest 0x4b37316f = model at tick 53948; min lead 0:none (cert 1)
+[5] PASS  ... of ... firmware match the model and their certificates; 23 more within their certificates, recorded for replay_check.py (proof.json)
 [6] UART smoke test (optional) ...
     uart_tx.asm: RP UART received 55 4b 21 0a
 [6] PASS  1 UART smoke test(s) received exactly the model's bytes
@@ -416,38 +415,13 @@ Primer 25K, with a Raspberry Pi Pico W as the host on the chip's pins
 ([`fpga/tangprimer25k`](../fpga/tangprimer25k/README.md)). The FPGA build replaces the IHP SRAM
 macros with block RAM of the same timing contract, and the clock gates and latch banks with
 plain flip-flops, so it checks the logic, the host protocol, the firmware and the script itself,
-not the hardened netlist, the silicon's pads, memories or timing. On version 3.1 (2026-11-21)
-every stage passes: in stage 5 all 80 library programs and the 5 bench programs stay within
-their certificates, 67 of the 85 bundles match the simulator's digest, among them `modbus_full`,
-the first program that spans two pages, and 18 with no prediction the board could hold were
-compared on their first fault only.
+not the hardened netlist, the silicon's pads, memories or timing.
 
-The run of 19 November, on version 3, refused one bench program, `eth_trx`, as it should have:
-it had no certificate, and its findings were a real fault. With that fixed, the program is
-CHECKED and passed on 21 November. The run was repeated on 22 November with the reset
-synchroniser (D-63) in the build, with the same 85 of 85.
-
-On 26 November version 3.2 passed every stage with 94 of 94, the 85 with `pwm_audio` and the
-eight held-out programs added; its clock gates are plain enables in the FPGA build, so the run
-checks the logic of the parked fetch and the gated banks, not their power. On 29 November
-version 3.3 passed every stage with the same 94 of 94, twice. In every run until then stage 5
-compared the bundles with no prediction the board could hold only by their first fault: on 3.2
-and 3.3, 22 of the 94, the 21 programs and the bench program `eth_trx`.
-
-On 3 December version 3.4 passed every stage twice with the 21 bundled as `replay`, and
-`replay_check.py` found every one of them equal to the model, so all 90 programs matched it
-([the run](../fpga/tangprimer25k/README.md#earlier-result-2026-12-03-version-34)). On 4
-December, with firmware 91 added and three programs changed, it passed every stage again and all
-91 matched ([the
-run](../fpga/tangprimer25k/README.md#earlier-result-2026-12-04-version-34-firmware-91)), and
-again on 10 December.
-
-On 13 December the version 3.4.1 RTL, at commit `2a59ae3`, passed every stage, and all 91
-matched: 70 by their digest on the board and 21 by replay ([the
-run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md)). The release bitstream, from
-`ce3139c`, passed every stage with all 91 on 18 December and again on 22 December, the second
-time in a session that ran every bench but the logic-analyser bridge after it ([the
-run](../fpga/results/2026-12-22-bench/RUNLOG.md)).
+On version 3.4.2, on 23 December 2026, every stage passed and all 107 library programs matched the model: 84 by their digest
+on the board and 23 by replay ([the run](../fpga/results/2026-12-23-bench/RUNLOG.md); [earlier
+runs](../fpga/tangprimer25k/README.md#earlier-runs)). Stage 5 also earns its rule that a program without a certificate does
+not pass: on 19 November it refused one bench program, `eth_trx`, which ran without a fault but had no certificate, and the
+certificate checker's findings pointed at a real one, since fixed.
 
 The same bench also runs programs against real equipment. The chip exchanges 10BASE-T Ethernet
 frames with a laptop in both directions, answering its ARP requests, pings and UDP echo. It

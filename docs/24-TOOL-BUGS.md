@@ -1,8 +1,6 @@
 # Tool bugs
 
-Six defects in the tools this design is built and checked with have shown up on it. This
-page records each one: what it does, how it showed, why it cannot pass unnoticed, what the
-design does about it, and where it stands upstream. A defect counts here if it is in the
+Six defects in the tools this design is built and checked with have shown up on it. A defect counts here if it is in the
 version the project uses now; one already fixed in that version is listed under
 [Fixed in the versions used](#fixed-in-the-versions-used). Each entry should be checked
 again whenever a tool version changes.
@@ -130,7 +128,7 @@ The SDF-annotated gate-level runs found five places where the harden's SDF (writ
 OpenSTA) and Icarus 13's `$sdf_annotate` disagree. The first four are changed in copies of
 the netlist and SDF by [`test/sdf_prep.py`](../test/sdf_prep.py), which has a self-test that
 fails if any one step is left out; the fifth leaves out a few delays of a few picoseconds (five
-on versions 3.2 and 3.3, two on 3.4).
+on versions 3.2 and 3.3, two on 3.4, four on 3.4.2).
 
 - **Escaped dotted names abort the run.** The flattened netlist keeps the RTL path of each
   hand-placed cell (clock-gate latches, gated-clock buffers, the memories) as one escaped
@@ -153,9 +151,10 @@ on versions 3.2 and 3.3, two on 3.4).
   each buffer to the port. Those five delays, 6 to 14 ps each on version 3.2 and 3 to 6 ps on
   3.3 (typical corner), are left out; the other 19 interconnects to ports, which connect
   directly, and the rest of the file's 86,844 (86,702 on 3.2) are applied. Which outputs go through an `assign` depends on the layout: version 3.1 had four,
-  without `uo_out[4]`, and version 3.4 has two, `uo_out[3]` and `uo_out[5]`, 3 ps each. Each
-  SDF-annotated run of versions 3.2 and 3.3 prints exactly these five errors, and of version 3.4
-  these two, and no other, which `make gl-test SDF=...` checks after the run
+  without `uo_out[4]`, version 3.4 has two, `uo_out[3]` and `uo_out[5]`, 3 ps each, and version
+  3.4.2 has four, those two with `uo_out[6]` and `uo_out[7]`, 1 to 3 ps each. Each
+  SDF-annotated run of versions 3.2 and 3.3 prints exactly these five errors, of version 3.4
+  these two and of version 3.4.2 these four, and no other, which `make gl-test SDF=...` checks after the run
   (`test/sdf_audit.py`: Icarus names only the SDF line, so each is looked up in the prepared
   file and its port in the netlist), since an error of any other kind may mean part of the
   file went unread.
@@ -184,5 +183,4 @@ main, and no issue was found upstream.
   the mutation campaign counted the failures as kills. CI builds Icarus 13, and the campaign's baseline check now catches it
   ([04-VERIFICATION](04-VERIFICATION.md)).
 
-None of these has been reported upstream from this project. Where an issue already exists,
-this page is the design's record of it.
+None of these has been reported upstream from this project.

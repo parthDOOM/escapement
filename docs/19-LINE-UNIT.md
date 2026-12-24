@@ -175,8 +175,7 @@ that the configuration stays constant.
 
 ## Receiving: three strobes
 
-A receiver's hardest job is deciding when to sample each bit. Different protocols answer
-that question differently, so the unit offers three **strobe sources**, chosen by W4's
+When to sample each bit depends on the protocol, so the unit offers three **strobe sources**, chosen by W4's
 `rxs` field. Everything after the strobe (decoding, destuffing, the sync hunt, the CRC and
 the tape writes) is shared.
 
@@ -264,7 +263,7 @@ pauses inside a frame must be shorter than the quiet time.
 each reply leaves:
 
 ```
-ctx 0: CHECKED, min_lead >= 1 (18 event sites, 2841 states)
+ctx 0: CHECKED, min_lead >= 1 (18 event sites, 2916 states)
   SEND pc 62: deadline = ge + 72, lead >= 12: on time; may be dropped if the line was busy unwaited
   SEND pc 79: deadline = ge + 72, lead >= 4: on time; may be dropped if the line was busy unwaited
   SEND pc 120: deadline = ge + 72, lead >= 4: on time; may be dropped if the line was busy unwaited
@@ -302,15 +301,15 @@ below it.
 
 | Suite | Tests | What |
 | --- | ---: | --- |
-| `sw/tests/test_line.py` | 164 | Every rule of §6.6 on the simulator: configuration timing and faults, waveforms against an independent USB model written from the USB 2.0 text, packets of 0 to 8 bytes, stuffing including after the CRC, fractional bit periods, reception at ±5% clock and with jitter, truncated SYNC, dribble bits, stuffing errors, keep-alives, resets, CAN frames through the CAN bus model, late `SEND`s dropped; and (3.4.1) the four-tick full-speed receive, with pin skew, one-tick crossovers and short EOPs, an EOP that must return to J, and the selection that needs exactly the full-speed configuration |
+| `sw/tests/test_line.py` | 175 | Every rule of §6.6 on the simulator: configuration timing and faults, waveforms against an independent USB model written from the USB 2.0 text, packets of 0 to 8 bytes, stuffing including after the CRC, fractional bit periods, reception at ±5% clock and with jitter, truncated SYNC, dribble bits, stuffing errors, keep-alives, resets, CAN frames through the CAN bus model, late `SEND`s dropped; and (3.4.1) the four-tick full-speed receive, with pin skew, one-tick crossovers and short EOPs, an EOP that must return to J, and the selection that needs exactly the full-speed configuration |
 | `sw/tests/test_usb_hid.py` | 95 | The keyboard against a reactive USB host. Exact descriptors, minimum gaps, both host clock limits and stress clocks, EOP as short as 17 ticks, keep-alive, dribble and malformed packets, reset detection and recovery, requests and report sequences |
-| `sw/tests/test_escert.py` | 23 more | The certificate above, checked against measured leads; exact boundaries for CONFIG, CRC and reception waits; a CRC job of input-dependent length; the path after a dropped `SEND`; ownership (a `SEND` one tick before the first CONFIG completes, OFF, use before any CONFIG, no `tx_pins`); claimed pins and `tx_pins` taken from the configuration in force at each commit, so a context can switch between a transmit and a receive configuration (an `EMIT` on a pin the old one claims faults until the new one completes, as the simulator does); random programs on the line unit, with operands from the tape and from `MOVI`/`MOVHI` (wherever escert says CHECKED, the simulator never faults and measures no lead below the bound; every OWNER fault is flagged) |
+| `sw/tests/test_escert.py` | part of 547 | The certificate above, checked against measured leads; exact boundaries for CONFIG, CRC and reception waits; a CRC job of input-dependent length; the path after a dropped `SEND`; ownership (a `SEND` one tick before the first CONFIG completes, OFF, use before any CONFIG, no `tx_pins`); claimed pins and `tx_pins` taken from the configuration in force at each commit, so a context can switch between a transmit and a receive configuration (an `EMIT` on a pin the old one claims faults until the new one completes, as the simulator does); random programs on the line unit, with operands from the tape and from `MOVI`/`MOVHI` (wherever escert says CHECKED, the simulator never faults and measures no lead below the bound; every OWNER fault is flagged) |
 | `sw/tests/test_usbip.py` | 5 | The USB/IP bridge, with the test playing the kernel's side, including an LED report (HID `SET_REPORT`) between key reports: it shares its request number with `SET_CONFIGURATION` but restarts no data toggle (the bridge restarted its own there until 3.4.1 and dropped the next report) |
 | `sw/tests/test_line_ext.py`, `test_eth.py` | 6 + 10 | Symbol coding, 10BASE-T frame and FCS, SPI, WS2812, CRC-32 and RECV with cells. Ethernet length refusal, link pulses under host backpressure and the minimum interpacket gap |
 | `sw/tests/test_eth_rx.py` | 14 | Clock offsets, jitter, preamble loss at the minimum MAC gap, a frame cut at the buffer limit, sampling configuration and the falling-edge control |
 | `sw/tests/test_spi_sniff.py` | 6 | `spi_sniff.asm` logging every frame in all four SPI modes, bits two ticks apart, pauses inside a frame, and a quiet time past the bit timer still ending the frame |
 | `formal/esc_line.sby` (`make formal-props`, `make formal-v2`) | T1–T9 | The unit against reference models written from §6.6 alone: every transmit boundary on its tick with exactly the levels §6.6 gives (T1, T2); a receive's start, samples and decoded bits (T3); what it then does with each bit, through destuffing, the sync hunt, the stored bits and tape writes, the CRC and the end (T4–T6); and the CONFIG and CRC jobs (T7–T9). k-induction, and bounded from reset to depth 40; these proofs found the three RTL bugs fixed in versions 3.3 and 3.4 ([verification](04-VERIFICATION.md#formal-proofs)) |
-| `make line-test` (`test/line/`) | 20 runs (8 seeds, 12 profiled) | The line unit RTL against the simulator's model, every output on every cycle: configurations from USB-like, CAN-like, 10BASE-T, SPI-clock, pulse-code, full-speed USB (3.4.1) and random profiles, forced receive profiles for the cell decoder (with and without both-edge sampling) and the external clock, packets at offset clocks with jitter and glitches, noise, the unit's own pins read back, owner faults, stop and start, tape writes from elsewhere. In version 3.4.1's sign-off run, 4.0 million edges with no difference, including 555 cell-decoder receives, 489 external-clock receives and 77 with both-edge sampling. |
+| `make line-test` (`test/line/`) | 20 runs (8 seeds, 12 profiled) | The line unit RTL against the simulator's model, every output on every cycle: configurations from USB-like, CAN-like, 10BASE-T, SPI-clock, pulse-code, full-speed USB (3.4.1) and random profiles, forced receive profiles for the cell decoder (with and without both-edge sampling) and the external clock, packets at offset clocks with jitter and glitches, noise, the unit's own pins read back, owner faults, stop and start, tape writes from elsewhere. On version 3.4.2 ([run](https://github.com/parthDOOM/escapement/actions/runs/51315377012)), 4.0 million edges with no difference, including 555 cell-decoder receives, 489 external-clock receives and 77 with both-edge sampling. |
 | `sw/tests/test_firmware.py` | 13 | `can_rx` against a bus model: every frame type, 40 random frames back to back from nodes 0.5% slow or fast, bad CRCs, error flags, DLC over 8, three bits of intermission at 500 kbit/s and 1 Mbit/s from nodes 1.58% slow or fast, and the 12-tick floor |
 | `make cosim` | 4 jobs more | The whole chip, RTL against simulator, tick for tick and the final state of every debug register: `usb_hid.asm` enumerating and sending key reports to the USB host model, `can_rx.asm` receiving standard, extended and remote frames back to back, 40 firmware-shaped line unit programs (receives, packets at end-tick deadlines, CRC jobs, GETL timeouts, owner LDT/STT in the unit's tape cycles, another context's traffic), and random programs with line unit instructions from any context; and (3.4.1) two directed full-speed USB transactions, a preloaded NAK to an IN token in all four slot phases and a SETUP/ACK exchange, each with the packets that must get no reply (`test_usb_full_speed_turnaround`, `test_usb_full_speed_setup_ack`) |
 
@@ -318,9 +317,9 @@ Planted bugs check that these tests can fail. While the line unit was first buil
 hand in the line unit model, 28 in the firmware and 9 in escert's line unit analysis were
 all caught; that campaign was not kept as a script. The planted bugs that can be rerun are
 the RTL mutants of `esc_line.v` in the mutation campaign (`make mutation`), and the timing
-bugs `make fw-mutants` plants in the line unit programs (90 mutants in the 11 programs in version
-3.4's run, 47016971992: 73 certified, 14 refuted with a reproducer, 3 not proved either way, none
-certified and then faulting). The tests and the
+bugs `make fw-mutants` plants in the line unit programs (90 mutants in the 11 programs in
+[version 3.4.2's run](https://github.com/parthDOOM/escapement/actions/runs/51314580978): 77 certified, 13 refuted with a
+reproducer, none certified and then faulting). The tests and the
 certificate found real problems that earlier tests had passed: the firmware missed a
 token sent two bit times after the host's ACK on a transfer's last packet, could send a
 report with a stale data toggle after a reset, and went back to wait without re-arming
@@ -363,8 +362,8 @@ enumerated it as a keyboard with the product string `Escapement`, and in six run
 the chip typed exactly the line it was given, up to 151 characters, into a window on the
 laptop. The 1.5 kΩ pull-up that announces a low-speed device hangs from a Pico pin, so the
 keyboard appears only once the firmware is running. These runs were on version 3.1, rerun
-on version 3.3 with the same result, unlogged, and on the version 3.4.1 release bitstream on
-22 December, logged, with the same result. At 48 MHz the line unit's four-tick receive let a
-probe written for the bench type lines at full speed too, six of six
-([the run](../fpga/results/2026-12-22-bench/RUNLOG.md)). The circuit, the runs and the commands
+on version 3.3 with the same result, unlogged, and again, logged, on version 3.4.1 on 22 December
+and on version 3.4.2 on 23 December. At 48 MHz the line unit's four-tick receive let a
+probe written for the bench type lines at full speed too, six of six on each of those two
+([3.4.1](../fpga/results/2026-12-22-bench/RUNLOG.md), [3.4.2](../fpga/results/2026-12-23-bench/RUNLOG.md)). The circuit, the runs and the commands
 are in [the bench README](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22).

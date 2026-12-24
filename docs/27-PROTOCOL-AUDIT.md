@@ -1,11 +1,7 @@
 # The bus models against their specifications' timing tables
 
 Every program in the corpus is judged by a model of the device or controller at the other end of
-its bus (`sw/escmodels`; [04-VERIFICATION](04-VERIFICATION.md#protocol-coverage)). This document is the
-audit of those models against the published specifications: for each bus, the edition and the
-clauses read, which of their timing limits the model enforces, the gaps found and closed, and the
-problems the stricter models then found in the firmware, its host side or the assembler, each
-fixed. It was part of [04-VERIFICATION](04-VERIFICATION.md) until the 3.4.1 review moved it here.
+its bus (`sw/escmodels`; [04-VERIFICATION](04-VERIFICATION.md#protocol-coverage)). Here those models are checked against the published specifications.
 
 Each audit names the edition and clauses it uses and checks which timing limits the
 model enforces. Independent scripts measure the firmware's bus waveforms, including

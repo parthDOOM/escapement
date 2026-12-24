@@ -1,7 +1,5 @@
 # Instruction set
 
-This is the programmer's reference for the Escapement instruction set: what each
-instruction does, how it is encoded, and the few timing rules a program has to respect.
 Every encoding comes from [`isa/isa.yaml`](../isa/isa.yaml), the one file that the
 assembler and the instruction-set simulator read. The RTL decoder's constants are copied
 from it by hand, and the instruction proof checks the copy: its checker takes every
@@ -252,8 +250,6 @@ run is recorded with its cause, subcode, context, program counter and tick. The 
 contexts carry on.
 
 ## Timing rules
-
-Three rules cover almost every timing question a program raises.
 
 - **Queue early, not on time.** An event must commit at least one tick before its
   deadline. A program that waits until tick `tmr` and then emits an event at `tmr` is

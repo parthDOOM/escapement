@@ -113,9 +113,10 @@ Detailed routing in OpenROAD gives the same result at any thread count, so a loc
 predicts the CI result, and `ci_budget.py` turns its routing CPU time into an estimate of CI
 wall time. The final netlist of a local harden and of the CI harden can be compared
 directly: for the signed-off version 3.1 layout both had SHA-256 `1342fef1bc2f9f99…`, for
-version 3.2 `90aa97b297b9515a…`, for version 3.3 `c7710a8f6e276158…`, and for version 3.4
+version 3.2 `90aa97b297b9515a…`, for version 3.3 `c7710a8f6e276158…`, for version 3.4
 `944a77f442b08c67…` (the CI harden of `2267b0e`, run 47016971906, and on the new pins the CI
-harden of `eca573c`, run 47098541572)
+harden of `eca573c`, run 47098541572), for version 3.4.1 `3901bdcd8a079659…` (run 50041804713) and for
+version 3.4.2 `465360ed06f5…` (run 51314580990)
 ([03-PHYSICAL-DESIGN](03-PHYSICAL-DESIGN.md#sign-off-results)).
 
 Two defects of the flow's OpenROAD (commit `dcf36133`) show up on this design, and neither
@@ -153,7 +154,7 @@ reproducer, and the other tool defects this design has met.
 
 [`fpga/`](../fpga/README.md) builds the same RTL for an FPGA, with plain flip-flops
 (`ESC_NO_CG`) in place of the clock-gated banks and a block-RAM model of each SRAM macro.
-Version 3.2 needs about 15,000 LUT4s, 5,300 flip-flops and three block RAMs on an ECP5, so a
+It needs about 15,000 LUT4s, 5,300 flip-flops and three block RAMs on an ECP5, so a
 25k-LUT part or larger. `fpga/estimate.sh` gives the size for Xilinx, ECP5
 and iCE40 with Yosys, and `fpga/build.sh` places and routes the chip for the Radiona ULX3S
 with yosys and nextpnr.

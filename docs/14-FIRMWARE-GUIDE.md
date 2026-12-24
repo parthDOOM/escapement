@@ -1,9 +1,6 @@
 # Writing Escapement firmware: idioms and one anti-pattern
 
-A new protocol on Escapement is a new program, so this chapter collects what the shipped
-firmware in [firmware/](../firmware) has learned about writing one: the idioms that keep
-edges on time, the one pattern that reliably breaks them, and how to budget a protocol's
-instructions. Every rule here is checked by the certificate checker,
+These idioms come from the shipped firmware in [firmware/](../firmware). Every rule here is checked by the certificate checker,
 `python -m escert file.asm`, which should be run before trusting any timing; the machine
 itself is defined in [11-SEMANTICS](11-SEMANTICS.md).
 
@@ -27,13 +24,13 @@ Firmware can schedule up to four events ahead.
 The chip is rated up to 50 MHz (D-5). Programs that take their timing from `CLK_KHZ` rebuild for
 another clock by defining it before the include, for example `.equ nec_tx.CLK_KHZ, 50000` then
 `.include "nec_tx.asm"`. The [clock-band
-sweep](04-VERIFICATION.md#clock-band-refresh-after-the-specification-audit) covers the 82
-programs of version 3.4.1's release that use the parameter; round 2's sixteen were not swept. At
-default rates, 74 certify at all four of 33, 33.333, 40 and 50 MHz. Three use a fixed clock,
-four use discrete clocks, and VGA Pong uses 25.000–25.175 MHz. The other nine library programs
+sweep](04-VERIFICATION.md#every-clock-from-4-to-50-mhz) covers the 98 programs that use the
+parameter. At default rates, 89 certify at all four of 33, 33.333, 40 and 50 MHz. Of the rest,
+three use a fixed clock, VGA Pong uses 25.000–25.175 MHz, and `eth_rx`, `flexray_tx`,
+`mil1553_rt`, `xy2_100` and `profibus_master` have gaps between their clocks. The other nine programs
 count in ticks or follow another device's clock. These include the S/PDIF transmitter, whose
 clock must be 128 × fs × its cell length, and the puzzle chip, whose limits are in core ticks.
-The [below-4 MHz clock guards](04-VERIFICATION.md#below-4-mhz-clock-guards) give the limits for
+The [below-4 MHz clock guards](04-VERIFICATION.md#every-clock-from-4-to-50-mhz) give the limits for
 fourteen low-clock programs. Require a CHECKED certificate for the exact image and configuration
 after any rebuild. A delay that fits at one clock can outgrow a 16-bit compare, ADDT's 24 bits
 or the 2^16-tick gap escert can bound at a faster one.
@@ -264,7 +261,7 @@ in one page.
 - `LDT`/`STT` take a register as base address; keep one register at 0 while working
   with fixed scratch words (`can_tx`).
 - A page holds 256 words. Programs assembled into one image share a page, so `can_tx`
-  (190 words) and `can_rx` (178) do not fit in one image; assembled separately and placed
+  (193 words) and `can_rx` (178) do not fit in one image; assembled separately and placed
   on two pages with `escasm.paged()`, they run side by side (idiom 19). One program longer
   than a page spans two, at the cost of its partner context (idiom 20).
 - Four contexts run independently. A slow protocol in one context never changes another

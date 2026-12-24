@@ -1,22 +1,12 @@
 # Architecture
 
-This chapter is a guided tour of the machine. It explains what each block does, why it is
-built that way, and how the blocks share one sense of time. The exact, cycle-by-cycle
-definition of every behaviour described here is in [11-SEMANTICS](11-SEMANTICS.md).
+The cycle-by-cycle definition of every behaviour here is in [11-SEMANTICS](11-SEMANTICS.md).
 
 ## The problem, and the one idea
 
-A protocol is mostly a promise about time. A UART at 115,200 baud promises that each bit
-lasts 8.68 µs. An I2C target promises to hold its data line steady for a minimum time
-after the clock falls. A USB device promises to answer a packet within a fixed number of
-bit times. A chip that speaks many protocols in firmware, as a microcontroller does when
-it bit-bangs, has to keep all of these promises at once, and it usually keeps them by
-being fast enough on average. When it is not fast enough, for example because an
-interrupt arrived at the wrong moment, the edge simply comes out late, and nothing in the
-system notices.
+A microcontroller that bit-bangs a protocol keeps its timing by being fast enough on average. When it is not, for example because an interrupt arrived at the wrong moment, the edge comes out late and nothing in the system notices.
 
-Escapement is built around a different arrangement. A program never drives a pin
-directly. Instead it prepares an **event**, which says what the pins should become and the
+A program on Escapement never drives a pin directly. It prepares an **event**, which says what the pins should become and the
 exact clock tick at which that should happen, and hands the event to a small timing unit.
 The timing unit checks the event at admission. A pin change it admits takes effect at
 the clock edge ending the deadline cycle unless a stop or fault cancels it. A deadline
@@ -24,11 +14,9 @@ that fails the timing checks faults the context. When a SEND deadline fails the 
 against the current tick, the packet is dropped and the program reads Z = 0. The proof
 for every program is in [04-VERIFICATION](04-VERIFICATION.md).
 
-The rest of the chip is built around that one idea. Checking an input, sampling a bit,
+Checking an input, sampling a bit,
 recording a waveform and measuring the chip's own timing all use the same timebase and
-the same queue discipline. The result is a chip that "knows time, not protocols": UART,
-SPI, I2C, CAN, USB and the rest are all firmware, and a protocol nobody planned for is a
-new program rather than a new chip.
+the same queue discipline.
 
 ## A tour in one picture
 
@@ -55,7 +43,7 @@ flowchart LR
     Obs --> HI
 ```
 
-Reading the picture from left to right: a **host**, such as a microcontroller or a PC
+A **host**, such as a microcontroller or a PC
 with a USB-to-SPI adapter, loads programs into the **program store** and starts them. The
 **core** runs up to four programs at once, one per **context**. Events wait in each
 context’s **event queue**. At the deadline, a DRIVE changes the pins, a LINE event can
@@ -67,8 +55,6 @@ unit**, which does the per-bit work of packet protocols such as USB, CAN and Eth
 the **bus timing monitor**, which checks sampled edge intervals on either bank, including
 pins the chip drives.
 Finally, the chip measures itself, and the host can read those measurements at any time.
-
-The sections below take these blocks one at a time.
 
 ## Time
 
@@ -223,7 +209,7 @@ the commit it works out what the context that commits next will need:
 - the instruction, decoded into one bit per instruction, with its legality;
 - both operands, read from the register bank.
 
- Each
+Each
 queue likewise decides in the cycle before whether its next head retires or is late, and
 registers that head's kind and payload, and the line unit registers its transmit pin
 writes and its configuration faults a cycle ahead. Which context occupies each stage is
@@ -338,7 +324,7 @@ When **receiving**, the unit needs to know when to sample each bit, and it can t
 
 1. **A recovered clock.** A bit timer is restarted by every edge on the line and samples
    in the middle of the bit. This suits UART-like, USB and CAN signals, where edges are
-   frequent enough to keep the timer in step. Version 3.4.1 adds a four-tick timer for
+   frequent enough to keep the timer in step. A four-tick timer (since version 3.4.1) takes
    one configuration, full-speed USB at 12 Mb/s with a 48 MHz clock; it reads both pins
    and ignores the one-tick SE0 or SE1 of a differential crossover
    ([D-84](06-DECISIONS.md#version-341-usb-full-speed-receive-and-two-fixes-found-in-review)).
@@ -403,8 +389,7 @@ The monitor extends what the chip certifies from its own edges to other people's
 
 ## Watching itself
 
-A chip that promises timing should be able to show that it kept the promise. Escapement
-measures itself in four ways.
+The chip measures itself in four ways.
 
 **Telemetry.** Whenever an event is admitted, the chip computes its **lead**, the number
 of ticks between the commit and the deadline. For each context it keeps the smallest lead
@@ -477,13 +462,12 @@ also refuses one that runs beside a context that
 - reads the tape (a load or the line unit) while the reloaded context can write it;
 - reads pins while the reloaded context owns a bank A pin.
 
- A program to be reloaded during a run is
+A program to be reloaded during a run is
 therefore given a page of its own.
 
 ## Paying only for work
 
-The design tries to make idle hardware cost as little power as possible
-([15-POWER](15-POWER.md)).
+The measurements are in [15-POWER](15-POWER.md).
 
 - **Clock gating.** Almost every register sits behind a clock gate built from standard
   cells: the general registers, queue entries, mailboxes, checker records and the monitor's
@@ -533,9 +517,10 @@ line unit too narrow for long strobes and streams (3.3), a receive that ended ju
 lost it, and a refused host command that let the rest of its frame through (3.4). Version 3.4.1
 added the four-tick receive timer for full-speed USB (D-84) and fixed two line-unit corner cases its
 review found: a context stop now wins over its CONFIG's fault (D-83), and a monitor abort's bit
-count stops at 511 (D-85). [07-STORY](07-STORY.md) tells this story with the reasons behind each
-step, and [06-DECISIONS](06-DECISIONS.md) records every decision and the alternatives that were
-rejected.
+count stops at 511 (D-85). Version 3.4.2 fixed four faults found in review: a packet started at a cancelled packet's
+deadline (D-86), a restart that left the old program's pins and units in place (D-87), and a timer and an EXPECT window
+that counted as ahead again after 2^31 ticks (D-88, D-89). [06-DECISIONS](06-DECISIONS.md) records every decision, the
+reasons behind it and the alternatives that were rejected.
 
 ## Where each block lives
 

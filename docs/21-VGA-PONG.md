@@ -125,7 +125,7 @@ that offset. Others show a tinted background. On the FPGA bench `vga_pong` runs 
 bring-up script within its certificate, its leads read as exactly 1597 and 8. Since version 3.4
 the record of its run also matches the model, which the laptop replays to the chip's digest.
 (Its picture changes every frame, so the board cannot hold a prediction; before 3.4 the bench
-compared only its first fault.) ([the bench](../fpga/tangprimer25k/README.md)); there its pins
+compared only its first fault.) It ran last on version 3.4.2 ([the run](../fpga/results/2026-12-23-bench/RUNLOG.md)); there its pins
 are read by the bench rather than drawn on a monitor.
 
 ## Verification

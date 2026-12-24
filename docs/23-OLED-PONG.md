@@ -2,23 +2,16 @@
 
 [![Pong on a 128×64 OLED, driven by the chip's RTL on the FPGA bench](img/oled-pong-poster.jpg)](img/oled-pong.mp4)
 
-*Pong on a 128×64 SSD1306 OLED, played on the FPGA bench. The picture links to a
-27-second recording.*
+*Click for a 27-second recording.*
 
-OLED Pong is a whole small system running on the chip by itself: a display driver that
+OLED Pong is a display driver that
 speaks I2C to the screen, a text layer with its own font, the game, and a menu with a
 title screen, a countdown and a winner screen. Each of those is one program in one
 context, on its own page of the program store, and they talk to each other only through
 queues on the tape. The host loads the four programs and then does nothing but pass on
-the players' key presses. It is a demonstration of three things at once: four independent
-programs sharing the chip without disturbing each other's timing, program pages letting
-four full-size programs coexist with no linking, and an I2C controller whose every edge is
-certified while a game runs beside it.
+the players' key presses.
 
-It plays the same game as [VGA Pong](21-VGA-PONG.md), step for step, on a different
-display. The VGA version shows that the chip can generate video timing; this one shows
-that it can run a display that has its own controller and memory, with the work split
-across all four contexts.
+It plays the same game as [VGA Pong](21-VGA-PONG.md), step for step.
 
 ## How the work is divided
 
@@ -72,18 +65,11 @@ they queue no pin events at all.
 
 ![The FPGA bench: a Raspberry Pi Pico W wired to a Sipeed Tang Primer 25K Dock](img/bench-setup.jpg)
 
-*The bench: a Raspberry Pi Pico W (left) is the host; the Sipeed Tang Primer 25K Dock
-(right) runs the chip's RTL, built for the FPGA, on its 24 Tiny Tapeout pins.*
-
 ![The OLED on the breadboard, showing the PONG title screen](img/bench-oled.jpg)
-
-*The SSD1306 OLED on the breadboard, wired to `uio[2]` (SCL) and `uio[3]` (SDA), showing
-the title screen.*
 
 The bench runs the chip's own RTL, built for a Sipeed Tang Primer 25K FPGA, with a
 Raspberry Pi Pico W as the host on the chip's SPI link
-([`fpga/tangprimer25k`](../fpga/tangprimer25k/README.md)). The OLED is wired to two bank A
-pins with its own pull-up resistors, since both I2C lines are open-drain. To play:
+([`fpga/tangprimer25k`](../fpga/tangprimer25k/README.md)). The OLED is wired to `uio[2]` (SCL) and `uio[3]` (SDA) with its own pull-up resistors, since both I2C lines are open-drain. To play:
 
 ```sh
 cd sw
@@ -123,6 +109,7 @@ again on version 3.4 on 3 December 2026
 tape words verified, the countdown started a game on a button press, an up press moved the
 left paddle, and Esc returned to the title, with no NACK from the display, no fault and no
 tripwire ([the run](../fpga/results/2026-12-13-v341-regression/RUNLOG.md#oled-pong)). The
-same check passed again on the release bitstream on 22 December, the image identical to the
+same check passed again on the release bitstream on 22 December (not repeated on version 3.4.2, which
+changed nothing that affects this program), the image identical to the
 13 December one: the paddle moved from 40 to 24, 381 steps of play, Esc back to the title
 ([the run](../fpga/results/2026-12-22-bench/RUNLOG.md), item 11).

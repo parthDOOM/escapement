@@ -1,10 +1,6 @@
 # The tape and the execution digest
 
-This chapter explains two design choices that shape how the chip stores data and how it
-is checked: one shared, timestamped memory, the **tape**, instead of separate buffers for
-each job; and the **execution digest**, a 32-bit signature of a whole run. It also
-explains a smaller rule that came with them, that GETI waits for samples still in flight.
-The normative text is [11-SEMANTICS](11-SEMANTICS.md) §6.5, §7.3, §7.6 and §10.1, and the
+The **tape** is one shared, timestamped memory in place of a separate buffer for each job. The **execution digest** is a 32-bit signature of a whole run. The normative text is [11-SEMANTICS](11-SEMANTICS.md) §6.5, §7.3, §7.6 and §10.1, and the
 decisions are D-24 to D-26 in [06-DECISIONS](06-DECISIONS.md).
 
 ## The problem

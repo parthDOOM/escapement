@@ -1,9 +1,7 @@
 # Escapement machine semantics 3.4.2 (normative)
 
-This document is the normative definition of the machine: what every register holds in
-every cycle, and what every instruction does at its commit edge. The Python
-instruction-set simulator (`sw/esciss`) and the RTL (`src/`) are two independent
-implementations of it, which share only the encoding tables in `isa/isa.yaml`, and the
+The Python
+instruction-set simulator (`sw/esciss`) and the RTL (`src/`) are two independent implementations of this document, which share only the encoding tables in `isa/isa.yaml`, and the
 lockstep co-simulation checks that they agree. A third restatement of section 7, the
 instruction checker `formal/esc_isa_check.v`, is written from this document alone and
 proved against the RTL at every commit ([04-VERIFICATION](04-VERIFICATION.md)). [01-ARCHITECTURE](01-ARCHITECTURE.md)
