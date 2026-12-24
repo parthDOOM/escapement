@@ -163,7 +163,8 @@ jobs:
           python-version: '3.11'
 
       - name: Install Python packages
-        run: pip install -r test/requirements.txt pytest-xdist==3.8.0
+        # klayout: sw/tests/test_gds_netlist.py checks formal/gds_netlist.py on small layouts
+        run: pip install -r test/requirements.txt pytest-xdist==3.8.0 klayout==0.30.12
 
       # esclearn's decodes of the sigrok-dumps recordings beside sigrok's own decoders; the
       # outside judges also use Wireshark's tshark, rtl_433, and decoders sigrok-cli 0.7.2 does

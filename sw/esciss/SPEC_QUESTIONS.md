@@ -1,7 +1,7 @@
 # Spec questions found while writing the ISS (docs/11-SEMANTICS.md v1.0.1)
 
 These are the questions of the ISS's first version, against v1.0.1. The ISS now implements
-version 3.4.1; the questions later versions settled are in docs/11's version table and in
+version 3.4.2; the questions later versions settled are in docs/11's version table and in
 docs/06-DECISIONS.md. Where a later version settled an entry differently from the first
 ISS, or a later ISS changed, the entry says so (1, 2, 4, 14, 18, 19).
 

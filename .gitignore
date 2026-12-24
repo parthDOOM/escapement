@@ -34,6 +34,7 @@ cosim_failures/
 formal/esc_*/
 formal/*.out
 formal/esc_core_split.sby
+formal/esc_core_split_*.v
 formal/esc_v11.sby
 formal/equiv_build/
 formal/gds_equiv_build/

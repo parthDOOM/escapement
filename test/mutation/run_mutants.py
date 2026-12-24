@@ -313,6 +313,13 @@ EXCLUDED = {
                                "x_ok 6 formal/xaudit/deadcore_nq.vh; v3.4 line numbers): nq while "
                                "stopped is read only by f_chain and x_npc (x_ok) and, through "
                                "illegal_n, by illegal, whose every reader needs commit_valid",
+    **{m: "PROVED (3.4.2, 2026-12-23, dead value, k-induction, 324 s: XA_DEFS= "
+          "formal/xaudit/deadcore.sh tmpast tm_past 0 x x 14 formal/xaudit/deadcore_tmpast.vh; its "
+          "control, XA_DEFS=-DXA_CONTROL XA_MODE=bmc, fails at step 5): whatever value tm_past takes at "
+          "a start or a restart, the context's first commit finds the timer reached (tmr is then a "
+          "tick less than 12 back), so t_rch is 1 and t_ahd 0 with either value, and that commit "
+          "writes the flag"
+       for m in ("esc_core_const_fe399092", "esc_core_const_f0b86753")},  # the start's 0, the restart's 0
     "esc_core_stuck_17c3571e": "PROVED (exclusion audit, 2026-12-01, dead value, k-induction: "
                                "formal/xaudit/deadcore.sh 17c3571e fq 1210 fq_s \"run || x_ok\" 6 "
                                "formal/xaudit/deadcore_17c3571e.vh; v3.4 line numbers): fq while "
@@ -533,10 +540,6 @@ EXCLUDED = {
                                "formal/xaudit/deadval.sh 0aaa2d36 reqn 586 \"1'b1\" \"(mode == TX) || "
                                "(mode == PEND)\"; v3.4 line numbers): reqn's one read is ldn <= "
                                "tx_rd & reqn (TX), and the SEND that enters PEND clears it",
-    "esc_line_const_1e1a90fe": "crc set to 1 by START: status shows crc[31:16], 0 either way; the other bits are read "
-                               "only in CRCM (crc_b), TX (crcx, crc_nx) and RX (crc_nx), and every entry loads crc "
-                               "first (op_crc: crc_start or crc_w, which in IDLE comes from crc_start; tx_start; "
-                               "arm_go)",
     "esc_line_const_6d12954f": "cel set to 1 by the SEND: cel is read only in TX (lastc, and through lc_n and sym_n "
                                "only dq_*, which drive only after a TX edge set dq_go), and the PEND to TX edge "
                                "(tx_start, a boundary) sets it to 0; only the formal PEND lemma (cel == 0) sees it",
@@ -548,9 +551,6 @@ EXCLUDED = {
                                "reads it, and the SEND that enters PEND clears it)",
     "esc_line_const_51138270": "mon set at the end of a packet (t_end, mode IDLE): mon is read only in TX (tx_mon), "
                                "and the SEND that enters PEND clears it",
-    "esc_line_const_18738a78": "xf's low half 1 instead of 0: xf feeds only crc_w, which only writes crc (a CRC job "
-                               "with the wire flag); crc[15:0] is never seen: status shows crc[31:16], and CRCM, TX "
-                               "and RX load crc on entry (as 1e1a90fe)",
     "esc_line_bit_620516ec": "tln = ~abt_n & due & (es_c <= 3): tln only selects kn = tln ? 0 : k_s, and k_s is 0 "
                              "whenever t_line holds. dq_* drive only after a TX cycle set dq_go, so they come from "
                              "the cycle before a boundary, where es_q == es_c (L2) and tx_start is 0 (PEND sets no "
@@ -574,8 +574,6 @@ EXCLUDED = {
                                "dq_val, which it reaches) is read only by the boundary that ends "
                                "the packet or stuffs a bit, which uses none of them; the SEND and "
                                "the first boundary of the next packet reload each",
-    "esc_line_const_dbb16f8e": "crc set to 1 by a CONFIG without init: as 1e1a90fe (status shows crc[31:16], 0 either "
-                               "way; CRCM, TX and RX load crc on entry)",
     # the kill branch leaves the unit IDLE, as START does, keeping the rest of its state
     "esc_line_const_76aabe1d": "reqn set by a kill: as 0aaa2d36 (only tx_rd reads it, and the SEND that enters "
                                "PEND clears it)",
@@ -638,6 +636,10 @@ EXCLUDED = {
                                "446 s): the core equals this mutant at every output the chip reads, "
                                "with the SRAM reads modelled and the host's guarantees (S1, "
                                "XL-START, XL-DBG) as its environment (esc_core_xm.v)",
+    "escapement_host_const_59eede71": "PROVED (3.4.2, 2026-12-23, formal/xaudit/xaudit.sh host <id>, 76 s; "
+                                      "`none` PROVED and const_18d5493c FAILED beside it): the host "
+                                      "interface equals this mutant at every output. The whole-chip proof "
+                                      "took 25 to 27 min in CI on 3.4 and ran out of its hour on 3.4.2",
     "escapement_host_const_62f48c4d": "PROVED (exclusion audit, 2026-12-01, formal/xaudit/xaudit.sh host <id>, 77 "
                                       "s): the host interface equals this mutant at every output "
                                       "the chip reads, the SRAM reads and the capture unit's rptr "
@@ -812,12 +814,7 @@ EQUIV_LIMIT = int(os.environ.get("EQUIV_LIMIT", "1800"))   # seconds per equival
 # Mutants whose proof finishes, but too close to EQUIV_LIMIT for every runner: each gets this
 # longer limit (never shorter than EQUIV_LIMIT), so a slow runner does not turn a proved mutant
 # into a survivor.
-EQUIV_LIMITS = {
-    # proved in runs 47017327949 and 47098541499 (about 25 to 27 min, the mutant's whole time
-    # less its suites), undecided at 30 min in run 47185523350 (attempt 2), on the same src/;
-    # alone on a laptop the proof takes 1,164 s, 521 s of it in an interpolation that ends
-    # undecided before PDR proves it in under a second
-    "escapement_host_const_59eede71": 3600,
+EQUIV_LIMITS: dict[str, int] = {     # (none now: 59eede71, once here, is proved by unit in EXCLUDED)
 }
 
 

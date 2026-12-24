@@ -955,9 +955,11 @@ class Strobes:
         dut.ctx_start.value = self.start.get(t, 0) if t < n else 0
         dut.load_we.value = 0
 
-    def iss_run(self, image, n, pushes=()):
-        m = Machine(image, board=self.board)
+    def iss_run(self, image, n, pushes=(), acks=()):
+        m, acks = Machine(image, board=self.board), dict(acks)
         for t in range(n):
+            if t in acks:
+                m.host_tape_ack(acks[t])
             for _, k, word in (p for p in pushes if p[0] == t):
                 m.host_rx_push(k, word)
             if t in self.stop:
@@ -1240,6 +1242,43 @@ async def test_restart_after_halt(dut):
     assert not failures, f"mismatching: {failures}"
 
 
+CAPTURE_KEPT_PROG = """.entry 0, a
+.entry 1, b
+a: HALT
+b: NOP
+{arm}
+w: JMP w
+"""
+
+
+@cocotb.test()
+async def test_a_restart_keeps_a_capture_unit_it_never_armed(dut):
+    """A restart resets the capture unit only if that context's CAPT last armed it (3.4.2,
+    11-SEMANTICS 9). With no CAPT in the run, the read pointer the host's TAPE_ACK set stays
+    when any context restarts; with context 1's capture running, context 0's restart leaves it
+    running. Every phase of the strobe; commits, pins and final state equal to the ISS's."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    failures, n = [], 260
+    board = lambda t, o, oe: (t // 16) & 1                        # noqa: E731
+    armed = "   MOVI r2, 0x4010\n   MOVHI r2, 0x8401\n   CAPT r2"      # stream, pin 0, words 16-63
+    for arm in ("", armed):
+        img = assemble(CAPTURE_KEPT_PROG.format(arm=arm))
+        for at in (120, 121, 122, 123):
+            name, acks = f"{'armed by 1' if arm else 'never armed'}, restart at {at}", [(80, 0x12)]
+            st = Strobes(None, {at: 1}, board)
+            _, rc, rp, rf = await run_rtl(dut, img, board, n, tape_host=TapeHost(acks=acks), reload=st)
+            m = st.iss_run(img, n, acks=acks)
+            errs = compare(name, img, m, rc, rp, rf, dut._log)
+            if m.cap.rptr != 0x12 or m.cap.en != bool(arm) or m.ff.valid:
+                errs.append(f"rptr {m.cap.rptr:#x}, enabled {m.cap.en}, fault {m.ff.valid}")
+            if sum(c["ctx"] == 0 for c in m.commits) != 2:
+                errs.append("context 0 did not run twice")
+            if errs:
+                failures.append(name)
+                dut._log.error(f"[{name}] {errs[:3]}")
+    assert not failures, f"mismatching: {failures}"
+
+
 @cocotb.test()
 async def test_line_unit_after_its_owner_restarts(dut):
     """A context that restarts gives the line unit up (3.4.2), so another may take it: until 3.4.1
@@ -1415,6 +1454,33 @@ s:
    SEND r1
    HALT
 """, None, 200),
+    # all 32 bits of the CRC register (GETM 4; the status word has the high 16): while the first
+    # CONFIG loads (START's 0), after it (its 0, no init_ones), and after a CRC job with the wire
+    # flag, whose low half is 0. Bit 0 of each is seen nowhere else
+    "crc_whole": (""".tape 0xF4, 0x00100800, 0x00400008, 0x00048005
+.own 0, 0
+.own 1, 0
+.entry 0, s
+s:
+   MOVI r3, 0xF4
+   MOVHI r3, 0x3000
+   LINE r3
+   GETM r0, 4
+   RDTIME r2
+   SETT r2
+   ADDT 100
+   GETL r2
+   GETM r0, 4
+   MOVI r1, 0x10F5
+   MOVHI r1, 0x2001
+   LINE r1
+   RDTIME r2
+   SETT r2
+   ADDT 100
+   GETL r2
+   GETM r0, 4
+   HALT
+""", None, 400),
     # mailbox rings: a POP at the edge the host pushes a second word, and a PUSH at the
     # edge the host pops the first (context 1 commits at 4, 8, 12, ...; the host polls
     # every 4 ticks)

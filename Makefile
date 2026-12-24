@@ -118,8 +118,9 @@ test:
 pin-test:
 	cd test && $(MAKE) -B COCOTB_TEST_MODULES=test_firmware_pins COCOTB_RESULTS_FILE=results_pins.xml
 
+# (no waveform file: writing one makes this run take hours instead of minutes)
 gl-pin-test:
-	cd test && $(MAKE) -B GATES=yes COCOTB_TEST_MODULES=test_firmware_pins COCOTB_RESULTS_FILE=results_pins.xml
+	cd test && $(MAKE) -B GATES=yes FST=-none COCOTB_TEST_MODULES=test_firmware_pins COCOTB_RESULTS_FILE=results_pins.xml
 
 # Generated contract images (docs/28-CONTRACTS.md) on the RTL: against the ISS at the core, then
 # through the chip's pins; GATES=yes GL_NETLIST=... PDK_ROOT=... runs the pin test on a netlist.

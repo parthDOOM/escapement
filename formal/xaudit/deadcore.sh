@@ -5,6 +5,7 @@
 # task assumes them) and only xa_dead.vh's assertions proved.
 #   deadcore.sh NAME REG LINE VALUE READ [DEPTH] [EXTRA_ASSERT_FILE]
 #   XA_MODE=bmc   a search from reset to DEPTH instead (the check that the method can fail)
+#   XA_DEFS       defines in place of -DFORMAL_ANYNOW (deadcore_tmpast.vh: none, or -DXA_CONTROL)
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
@@ -23,7 +24,7 @@ depth $DEPTH
 smtbmc yices
 
 [script]
-read -formal -DFORMAL -DFORMAL_ANYNOW -DXA_DEAD esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v
+read -formal -DFORMAL ${XA_DEFS--DFORMAL_ANYNOW} -DXA_DEAD esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v
 prep -top esc_core
 chformal -assert2assume */t:\$assert */t:\$check %u */a:src=xa_dead.vh* %d
 

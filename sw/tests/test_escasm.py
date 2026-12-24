@@ -289,11 +289,14 @@ def test_paged_keeps_a_pair_or_refuses_it():
 
 
 def test_the_command_line_reports_and_exits_1(tmp_path):
+    import os
     import subprocess
     import sys
+    from pathlib import Path
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
     good = tmp_path / "g.asm"
     good.write_text(".entry 0, m\nm: HALT\n")
     for args in (["nope.asm"], [str(good), "-o", str(tmp_path / "no" / "out.json")]):
         r = subprocess.run([sys.executable, "-m", "escasm", *args], capture_output=True, text=True,
-                           cwd=str(tmp_path))
+                           cwd=str(tmp_path), env=env)
         assert r.returncode == 1 and "Traceback" not in r.stderr and args[0] in r.stderr, r.stderr

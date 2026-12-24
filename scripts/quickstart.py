@@ -107,7 +107,7 @@ def main() -> int:
     sigrok = shutil.which("sigrok-cli")
     if sigrok is None:
         show("skipped: sigrok-cli is not installed (apt install sigrok-cli). Decoders by other\n"
-             "people read 79 of version 3.4's 91 programs (`make judges` and the software tests), each with a\n"
+             "people read 79 of the library's programs (`make judges` and the software tests), each with a\n"
              "control that fails.")
     else:
         with tempfile.TemporaryDirectory() as d:
