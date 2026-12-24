@@ -158,7 +158,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     // commit lanes
     const top = TOP + rows * RH + GAP;
     g.fillStyle = fg3; g.font = "600 9.5px " + mono; g.textAlign = "left";
-    g.fillText("COMMITS", 8, top - 7);
+    g.fillText("commits", 8, top - 7);
     const i0 = lowerBound(idx.ticks, t0 - 1), i1 = lowerBound(idx.ticks, t1 + 4);
     idx.lanes.forEach((k, li) => {
       g.fillStyle = ctxCol[k]; g.textAlign = "right"; g.font = "600 10px " + mono;
@@ -194,7 +194,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     const queues = idx.queue;
     if (queues) {
       g.fillStyle = fg3; g.font = "600 9.5px " + mono; g.textAlign = "left";
-      g.fillText("QUEUE", 8, queueY(0) - 5);
+      g.fillText("queue", 8, queueY(0) - 5);
       idx.lanes.forEach((k, li) => {
         const y = queueY(li), q = queues[k];
         g.fillStyle = ctxCol[k]; g.textAlign = "right"; g.font = "500 9px " + mono;
@@ -296,7 +296,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     g.fillStyle = brass; g.globalAlpha = 0.22; g.fillRect(wx, oy, ww, OV);
     g.globalAlpha = 1; g.strokeStyle = brass; g.strokeRect(wx + 0.5, oy + 0.5, ww - 1, OV - 1);
     g.fillStyle = fg3; g.textAlign = "right"; g.font = "600 9.5px " + mono;
-    g.fillText("WHOLE RUN", LEFT - 12, oy + 15);
+    g.fillText("whole run", LEFT - 12, oy + 15);
   };
   useEffect(draw);
   useResize(draw, [run, view, selected, hover, hitPcs, theme]);
@@ -359,16 +359,16 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
   const describe = (c: Commit | null) => {
     if (!c) return "";
     const [t, k, pc, o, x] = c;
-    let s = `tick ${t} · ctx ${k} · pc ${pc} · ${text.get(pc) || ""}`;
-    if (o === "W") s += " · waits";
-    if (o === "F" && x) s += ` · FAULT ${x[0]} ${x[1]}`;
+    let s = `tick ${t}, ctx ${k}, pc ${pc}: ${text.get(pc) || ""}`;
+    if (o === "W") s += ", waits";
+    if (o === "F" && x) s += `, FAULT ${x[0]} ${x[1]}`;
     if (o === "C" && isEv(x)) s += ` → ${EVENT_KIND[x[0]]} ${x[9] ? "retired at" : "scheduled for"} the end of tick ${x[1]}, lead ${x[7]}`;
     return s;
   };
   const hv = hover?.i != null ? run.commits[hover.i] : null;
   const sel = selected != null ? run.commits[selected] : null;
-  const info = hv ? describe(hv) : hover ? `tick ${hover.t} · ${fmtTime(hover.t, tickNs)}` : sel ? describe(sel)
-    : "Drag to pan · Ctrl/⌘ + wheel or + − to zoom · click a commit or a DRIVE edge · ← → step";
+  const info = hv ? describe(hv) : hover ? `tick ${hover.t}, ${fmtTime(hover.t, tickNs)}` : sel ? describe(sel)
+    : "Drag to pan. Ctrl/⌘ + wheel or + − to zoom. Click a commit or a DRIVE edge; ← → step.";
 
   return (
     <div className="wave-view">
@@ -389,7 +389,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
           <span><i className="k-ring" />pin level stayed the same</span>
           <span><i className="k-box" />input check or sample</span>
         </span>
-        <span className="mono wave-span">{fmtTime(view[1] - view[0], tickNs)} shown · {Math.round(view[1] - view[0])} ticks</span>
+        <span className="mono wave-span">{fmtTime(view[1] - view[0], tickNs)} shown, {Math.round(view[1] - view[0])} ticks</span>
       </div>
       <div className="wave-canvas">
         <canvas ref={ref} tabIndex={0}

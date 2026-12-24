@@ -155,7 +155,7 @@ export default function Deadline() {
           <span>the event retires at the end of tick {d}. The pin is low in cycle {d + 1}.</span>
         </div>
         <div className="verdict" hidden={verdict === "ok"}>
-          <span className="pill bad">refused · ADMIT {verdict === "ok" ? "ORDER" : verdict}</span>
+          <span className="pill bad">refused: ADMIT {verdict === "ok" ? "ORDER" : verdict}</span>
           <span>
             {verdict === "PAST" ? "the deadline is not after the commit tick" : "the deadline is not after the event already queued"}
           </span>

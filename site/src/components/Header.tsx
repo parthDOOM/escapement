@@ -21,8 +21,8 @@ const PAGES: readonly (readonly [Page, string, string])[] = [
   ["fpga", "fpga/", "On hardware"],
 ];
 
-/** The sticky bar. `sections` are this page's own sections (tracked while scrolling); the
- *  other pages of the site follow them, and the wordmark goes to the chip's page. */
+/** The sticky bar: the site's pages, and under them this page's own sections (tracked while
+ *  scrolling). The wordmark goes to the chip's page. */
 export default function Header({ sections = SECTIONS, page = "chip" }: { sections?: Sections; page?: Page } = {}) {
   useThemeTick();
   const [cur, setCur] = useState("");
@@ -93,6 +93,20 @@ export default function Header({ sections = SECTIONS, page = "chip" }: { section
         <a className="mark" href={page === "chip" ? "#top" : asset("")}>
           Escapement
         </a>
+        <nav className="pages" aria-label="Pages">
+          {PAGES.map(([p, href, label]) => (
+            <a key={p} aria-current={p === page ? "page" : undefined} href={p === page ? "#top" : asset(href) || "./"}>{label}</a>
+          ))}
+        </nav>
+        <a className="icon-btn gh" href="https://github.com/parthDOOM/escapement" aria-label="Source on GitHub">
+          GitHub
+        </a>
+        <button className="icon-btn" type="button" onClick={() => setTheme(dark ? "light" : "dark")}
+          aria-label="Switch colour theme">
+          {dark ? "Light" : "Dark"}
+        </button>
+      </div>
+      {sections.length > 1 && <div className="wrap sections">
         <nav ref={strip} aria-label="Sections">
           {sections.map(([id, label]) => (
             <a key={id} href={"#" + id} aria-current={cur === id ? "true" : undefined}
@@ -104,18 +118,8 @@ export default function Header({ sections = SECTIONS, page = "chip" }: { section
               {label}
             </a>
           ))}
-          {PAGES.filter(([p]) => p !== page).map(([p, href, label], i) => (
-            <a key={p} className={i === 0 ? "other-page first" : "other-page"} href={asset(href) || "./"}>{label}</a>
-          ))}
         </nav>
-        <a className="icon-btn gh" href="https://github.com/parthDOOM/escapement" aria-label="Source on GitHub">
-          GitHub
-        </a>
-        <button className="icon-btn" type="button" onClick={() => setTheme(dark ? "light" : "dark")}
-          aria-label="Switch colour theme">
-          {dark ? "light" : "dark"}
-        </button>
-      </div>
+      </div>}
     </header>
   );
 }

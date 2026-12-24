@@ -9,10 +9,36 @@ let booting: Promise<void> | null = null;
 
 let root = "";
 
+/** Pyodide waits for ever when one of its files does not arrive: report that instead. */
+async function whole<T>(load: () => Promise<T>): Promise<T> {
+  const real = self.fetch;
+  let fail: (e: Error) => void;
+  const broken = new Promise<never>((_, rej) => { fail = rej; });
+  broken.catch(() => {});
+  self.fetch = async (...args: Parameters<typeof fetch>) => {
+    const name = String(args[0] instanceof Request ? args[0].url : args[0]).split("/").pop();
+    try {
+      const r = await real(...args);
+      // a static host may answer a missing file with its front page
+      if (!r.ok || r.headers.get("content-type")?.includes("text/html")) throw new Error(`HTTP ${r.status}`);
+      return r;
+    } catch (e) {
+      const err = new Error(`${name} did not load (${(e as Error).message}). Reload the page to try again.`);
+      fail(err);
+      throw err;
+    }
+  };
+  try {
+    return await Promise.race([load(), broken]);
+  } finally {
+    self.fetch = real;
+  }
+}
+
 async function boot(): Promise<void> {
   post({ status: "Loading Python…" });
   const mod = await import(/* @vite-ignore */ root + "pyodide/pyodide.mjs");
-  py = await mod.loadPyodide({ indexURL: root + "pyodide/", stdLibURL: root + "pyodide/python_stdlib.zip" });
+  py = await whole(() => mod.loadPyodide({ indexURL: root + "pyodide/", stdLibURL: root + "pyodide/python_stdlib.zip" }));
   post({ status: "Loading the toolchain…" });
   const bundle = await fetch(root + "py/bundle.json");
   if (!bundle.ok) throw new Error(`Toolchain bundle: HTTP ${bundle.status}`);

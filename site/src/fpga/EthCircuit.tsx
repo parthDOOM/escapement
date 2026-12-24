@@ -92,14 +92,14 @@ export default function EthCircuit() {
     <svg className="fig-svg" viewBox="0 0 1110 620" role="img"
       aria-label="The Ethernet bench's breadboard circuits. Transmit: TD+ from J6 top column 6 through 33 to 47 ohms and 100 nanofarads to the cable's green-white wire, the laptop's RX+. TD- from J6 top column 5 goes the same way to the green wire, RX-. On the chip side of the series resistors, TD+ has 1 kilohm and TD- 10 kilohms to ground, which hold the lines while the chip has released them. Receive: the cable's orange-white (laptop TX+) and orange (TX-) wires have 100 ohms across them. Orange-white goes through 100 nanofarads and 100 ohms to RXP on J6 top column 4. The RXP pull-up is 1.5 kilohms and two 10 kilohm resistors, all in parallel to 3V3 from J6 column 1. The pull-down is 1 kilohm in parallel with 1.5 kilohms to ground from J4 bottom column 2. RXP idles at about 1.12 volts. Orange goes through 100 nanofarads to ground.">
       {/* the two sides */}
-      <text x={20} y={30} fontSize={12} fill="var(--fg-3)" letterSpacing="0.08em">FROM THE DOCK</text>
-      <text x={800} y={30} fontSize={12} fill="var(--fg-3)" letterSpacing="0.08em">PATCH CABLE TO THE LAPTOP</text>
+      <text x={20} y={30} fontSize={13} fill="var(--fg-3)">From the Dock</text>
+      <text x={800} y={30} fontSize={13} fill="var(--fg-3)">Patch cable to the laptop</text>
       <line x1={800} y1={44} x2={800} y2={530} stroke="var(--line)" strokeWidth={1.4} strokeDasharray="3 5" />
 
       {/* transmit */}
-      <text x={420} y={30} fontSize={12} fill="var(--brass)" letterSpacing="0.08em" textAnchor="middle">TRANSMIT · eth_tx</text>
-      <DockPin y={tdp} sig="TD+ · uio[0]" where="J6 top row, col 6" />
-      <DockPin y={tdn} sig="TD− · uio[1]" where="J6 top row, col 5" />
+      <text x={420} y={30} fontSize={13} fill="var(--brass)" textAnchor="middle">Transmit, eth_tx</text>
+      <DockPin y={tdp} sig="TD+ on uio[0]" where="J6 top row, col 6" />
+      <DockPin y={tdn} sig="TD− on uio[1]" where="J6 top row, col 5" />
       <W d={`M237 ${tdp} H330`} /><Res x={330} y={tdp} label="33–47 Ω" />
       {/* the pull-downs that hold the released lines (22 December) */}
       <Dot x={P} y={tdp} /><W d={`M${P} ${tdp} V${tdp + 12}`} />
@@ -114,20 +114,20 @@ export default function EthCircuit() {
       <W d={`M386 ${tdn} H520`} /><Cap x={520} y={tdn} label="100 nF" side="below" />
       <W d={`M530 ${tdn} H800`} c={GREEN} />
       <text x={848} y={(tdp + tdn) / 2 + 4} fontSize={11} fill="var(--fg-3)">twisted pair</text>
-      <CablePin y={tdp} c={GREEN} stripe name="green-white · pin 3" role="laptop RX+" />
-      <CablePin y={tdn} c={GREEN} stripe={false} name="green · pin 6" role="laptop RX−" />
+      <CablePin y={tdp} c={GREEN} stripe name="green-white, pin 3" role="laptop RX+" />
+      <CablePin y={tdn} c={GREEN} stripe={false} name="green, pin 6" role="laptop RX−" />
 
       <line x1={20} y1={200 + RX} x2={1090} y2={200 + RX} stroke="var(--line)" strokeWidth={1} />
 
       {/* receive */}
       <g transform={`translate(0 ${RX})`}>
-      <text x={420} y={226} fontSize={12} fill="var(--brass)" letterSpacing="0.08em" textAnchor="middle">RECEIVE · eth_rx</text>
+      <text x={420} y={226} fontSize={13} fill="var(--brass)" textAnchor="middle">Receive, eth_rx</text>
       <DockPin y={rail} sig="3V3" where="J6 col 1 (this resistor only)" />
-      <DockPin y={sig} sig="RXP · uio[2]" where="J6 top row, col 4" />
+      <DockPin y={sig} sig="RXP on uio[2]" where="J6 top row, col 4" />
       <DockPin y={gnd} sig="GND" where="J4 bottom row, col 2" />
       {/* 3V3 rail and the pull-up */}
       <W d={`M237 ${rail} H${D}`} />
-      <W d={`M${D} ${rail} V${rail + 6}`} /><Res x={D} y={rail + 6} len={40} vertical label="1.5 kΩ ∥ 10 kΩ ∥ 10 kΩ" side="right" />
+      <W d={`M${D} ${rail} V${rail + 6}`} /><Res x={D} y={rail + 6} len={40} vertical label="1.5 kΩ" sub="and two 10 kΩ in parallel" side="left" />
       <W d={`M${D} ${rail + 46} V${sig}`} />
       {/* RXP node D */}
       <W d={`M237 ${sig} H${D}`} /><Dot x={D} y={sig} />
@@ -153,8 +153,8 @@ export default function EthCircuit() {
       <W d={`M680 472 V${gnd}`} /><Dot x={680} y={gnd} />
       {/* ground rail */}
       <W d={`M237 ${gnd} H680`} />
-      <CablePin y={ow} c={ORANGE} stripe name="orange-white · pin 1" role="laptop TX+" />
-      <CablePin y={or_} c={ORANGE} stripe={false} name="orange · pin 2" role="laptop TX−" />
+      <CablePin y={ow} c={ORANGE} stripe name="orange-white, pin 1" role="laptop TX+" />
+      <CablePin y={or_} c={ORANGE} stripe={false} name="orange, pin 2" role="laptop TX−" />
       <text x={848} y={(ow + or_) / 2 + 4} fontSize={11} fill="var(--fg-3)">twisted pair</text>
       </g>
     </svg>

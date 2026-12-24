@@ -17,9 +17,9 @@ export default function UsbFsCircuit() {
   return (
     <svg className="fig-svg" viewBox="0 0 1110 540" role="img"
       aria-label="The full-speed USB bench. D+, the chip's uio[0] on J6 top row column 6, goes through 27 ohms to the USB cable's green wire; on the cable side 1.5 kilohms go up to the Pico W's GP9, which drives it high once the probe runs, and the Pico W's GP19 (wire 24) taps the line for its passive sampler. D-, uio[1] on J6 top row column 5, goes through 27 ohms to the cable's white wire, tapped on the cable side by the Pico W's GP18 (wire 23). The cable's black ground wire goes to the Pico W's pin 38. The red VBUS wire is taped off.">
-      <text x={20} y={30} fontSize={12} fill="var(--fg-3)" letterSpacing="0.08em">FROM THE DOCK AND THE PICO</text>
-      <text x={470} y={30} fontSize={12} fill="var(--brass)" letterSpacing="0.08em" textAnchor="middle">BREADBOARD</text>
-      <text x={800} y={30} fontSize={12} fill="var(--fg-3)" letterSpacing="0.08em">USB CABLE TO THE LAPTOP</text>
+      <text x={20} y={30} fontSize={13} fill="var(--fg-3)">From the Dock and the Pico</text>
+      <text x={470} y={30} fontSize={13} fill="var(--brass)" textAnchor="middle">Breadboard</text>
+      <text x={800} y={30} fontSize={13} fill="var(--fg-3)">USB cable to the laptop</text>
       <line x1={800} y1={44} x2={800} y2={520} stroke="var(--line)" strokeWidth={1.4} strokeDasharray="3 5" />
 
       {/* the pull-up's switch, above D+ */}
@@ -32,11 +32,11 @@ export default function UsbFsCircuit() {
       <W d={`M${N} ${pu + 68} V${dp}`} />
 
       {/* D+ */}
-      <DockPin y={dp} sig="D+ · uio[0]" where="J6 top row, col 6" />
+      <DockPin y={dp} sig="D+ on uio[0]" where="J6 top row, col 6" />
       <W d={`M237 ${dp} H330`} /><Res x={330} y={dp} label="27 Ω" sub="series" />
       <W d={`M386 ${dp} H${N}`} /><Dot x={N} y={dp} />
       <W d={`M${N} ${dp} H800`} c={DP} /><Dot x={T1} y={dp} />
-      <CablePin y={dp} c={DP} stripe={false} name="green · D+" role="the laptop's port" />
+      <CablePin y={dp} c={DP} stripe={false} name="green, D+" role="the laptop's port" />
       {/* GP19 samples D+ */}
       <W d={`M${T1} ${dp} V${s1}`} c={TAP} />
       <DockPin y={s1} sig="GP19" where="the Pico W (wire 24)" />
@@ -44,10 +44,10 @@ export default function UsbFsCircuit() {
       <text x={T1 - 12} y={s1 + 20} fontSize={11} fill="var(--fg-3)" textAnchor="end">passive sampler: reads only</text>
 
       {/* D- */}
-      <DockPin y={dm} sig="D− · uio[1]" where="J6 top row, col 5" />
+      <DockPin y={dm} sig="D− on uio[1]" where="J6 top row, col 5" />
       <W d={`M237 ${dm} H330`} /><Res x={330} y={dm} label="27 Ω" sub="series" />
       <W d={`M386 ${dm} H800`} c={DM} /><Dot x={T2} y={dm} />
-      <CablePin y={dm} c={DM} stripe={false} name="white · D−" role="the laptop's port" />
+      <CablePin y={dm} c={DM} stripe={false} name="white, D−" role="the laptop's port" />
       {/* GP18 samples D- */}
       <W d={`M${T2} ${dm} V${s2}`} c={TAP} />
       <DockPin y={s2} sig="GP18" where="the Pico W (wire 23)" />
@@ -57,11 +57,11 @@ export default function UsbFsCircuit() {
       {/* ground */}
       <DockPin y={gnd} sig="GND" where="the Pico W's pin 38" />
       <W d={`M237 ${gnd} H800`} c={GND} />
-      <CablePin y={gnd} c={GND} stripe={false} name="black · GND" role="" />
+      <CablePin y={gnd} c={GND} stripe={false} name="black, GND" role="" />
 
       {/* VBUS, not used */}
       <W d={`M760 ${vbus} H800`} c="var(--bad)" dash="3 4" />
-      <CablePin y={vbus} c="var(--bad)" stripe={false} name="red · VBUS" role="taped off · separate board power" />
+      <CablePin y={vbus} c="var(--bad)" stripe={false} name="red, VBUS" role="taped off, separate board power" />
     </svg>
   );
 }

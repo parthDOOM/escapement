@@ -65,8 +65,8 @@ export default function Microscope() {
   useResize(draw, [d, view, only]);
 
   if (!d) return <div className="panel loading" role="status">{error
-    ? <>The v3.4.1 microscope data could not be loaded. <button className="icon-btn" type="button" onClick={retry}>Retry</button></>
-    : "Loading the v3.4.1 microscope data…"}</div>;
+    ? <>The v3.4.2 microscope data could not be loaded. <button className="icon-btn" type="button" onClick={retry}>Retry</button></>
+    : "Loading the v3.4.2 microscope data…"}</div>;
   const n = (k: string) => (d.counts[k] ?? 0).toLocaleString("en");
   const ctl = d.cells.filter((r) => r[3]).length;
   return (
@@ -78,24 +78,24 @@ export default function Microscope() {
           the control</button>
       </div>
       <canvas ref={ref} aria-label="The die with every flip-flop and latch coloured by the contexts that reached it" />
-      {view === "scope" ? (
-        <div className="controls">
+      {/* both keys keep their place, so switching the view moves nothing below */}
+      <div className="same-place">
+        <div className="controls" data-on={view === "scope"}>
           {[0, 1, 2, 3].map((k) => (
             <button key={k} type="button" className="icon-btn" aria-pressed={only === String(k)}
               onClick={() => setOnly(only === String(k) ? null : String(k))}>
               <span style={{ color: `var(${CTX_VARS[k]})` }}>■</span> context {k} only ({n(String(k))})</button>
           ))}
-          <span className="mono readout">■ two or more: {n("s")} · not reached: {n("-")}</span>
+          <span className="mono readout">■ two or more: {n("s")}, not reached: {n("-")}</span>
         </div>
-      ) : (
-        <div className="controls">
+        <div className="controls" data-on={view === "control"}>
           <span className="mono readout"><span style={{ color: `var(${CTX_VARS[0]})` }}>■</span> reached by context 0
             only through its tape write: {ctl.toLocaleString("en")}</span>
         </div>
-      )}
+      </div>
       <figcaption>
-        A {d.lanes}-lane gate-level run on the GDS read-back of the v3.4.1 layout (the local pinned-flow harden) compares {d.cells.length.toLocaleString("en")}
-        {" "}flip-flops and latches over {d.cycles.toLocaleString("en")} clock cycles. Each context has {d.per_ctx} one-bit program
+        {d.lanes} copies of the chip run side by side, and {d.cells.length.toLocaleString("en")}
+        {" "}flip-flops and latches are compared over {d.cycles.toLocaleString("en")} clock cycles. Each context has {d.per_ctx} one-bit program
         variants within the proof’s reload rules. Colours show which context’s variants changed a cell. Grey
         marks cells changed by two or more contexts. In the control, context 0 writes a tape word read by
         contexts 1 and 2, and its colour reaches their cells.

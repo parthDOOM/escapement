@@ -38,6 +38,25 @@ function Mark({ s }: { s: string }) {
   return <span role="img" className={"mark " + style} aria-label={label} title={label}>{style === "ok" ? "✓" : style === "bad" ? "✗" : "–"}</span>;
 }
 
+/** CI splits a long job into parts. When every part is there, show the job once with its counts added up. */
+function joined(checks: Check[]): Check[] {
+  const PART = /^(.*) \(part \d+ of (\d+)\)$/, COUNT = /^(\d+) of (\d+) pass$/;
+  const out: Check[] = [], done = new Set<string>();
+  for (const c of checks) {
+    const m = c.name.match(PART);
+    if (!m) { out.push(c); continue; }
+    if (done.has(m[1])) continue;
+    const parts = checks.filter((x) => x.name.match(PART)?.[1] === m[1]);
+    const counts = parts.map((x) => x.detail?.match(COUNT));
+    const same = parts.every((x) => x.status === c.status && !x.items?.length);
+    if (parts.length !== +m[2] || !same || counts.some((x) => !x)) { out.push(c); continue; }
+    done.add(m[1]);
+    const sum = (i: number) => counts.reduce((a, x) => a + +x![i], 0);
+    out.push({ name: m[1], status: c.status, detail: `${sum(1)} of ${sum(2)} pass` });
+  }
+  return out;
+}
+
 /** The latest master run of each verification workflow, as the site's build found it. */
 export default function CiResults() {
   const [ci, err, retry] = useJson<Ci>("data/ci.json");
@@ -49,27 +68,29 @@ export default function CiResults() {
   const repo = "https://github.com/" + ci.repo;
   return (
     <div className="ci">
-      <div className="ci-grid">
+      <div className="ci-rows">
         {ci.workflows.map((wf) => (
-          <div className="panel ci-wf" key={wf.workflow}>
-            <div className="ci-head">
-              <h3>{TITLE[wf.workflow] ?? wf.workflow}</h3>
-              <Status wf={wf} />
+          <div className="ci-wf" key={wf.workflow}>
+            <div className="ci-about">
+              <div className="ci-head">
+                <h3>{TITLE[wf.workflow] ?? wf.workflow}</h3>
+                <Status wf={wf} />
+              </div>
+              <p className="ci-what">{wf.what}</p>
+              {wf.conclusion && (
+                <p className="ci-meta">
+                  <a href={`${repo}/commit/${wf.sha}`}>{wf.sha?.slice(0, 7)}</a>, {when(wf.date)}, <a href={wf.url}>run log</a>
+                  {wf.running && <>. A newer run is in progress</>}
+                </p>
+              )}
             </div>
-            <p className="ci-what">{wf.what}</p>
-            {wf.conclusion && (
-              <p className="ci-meta">
-                <a href={`${repo}/commit/${wf.sha}`}>{wf.sha?.slice(0, 7)}</a> · {when(wf.date)} · <a href={wf.url}>run log</a>
-                {wf.running && <> · a newer run is in progress</>}
-              </p>
-            )}
             {!!wf.checks?.length && (
-              <ul className="ci-checks">
-                {wf.checks.map((c, i) => (
+              <ul className={"ci-checks" + (wf.checks.length > 1 ? " two" : "")}>
+                {joined(wf.checks).map((c, i) => (
                   <li key={i}>
                     <Mark s={c.status} />
                     <div>
-                      <b>{c.name}</b>{c.detail && <span> {c.detail}</span>}
+                      <b>{c.name}</b>{c.detail && <>{" "}<span>{c.detail}</span></>}
                       {!!c.items?.length && (
                         <details>
                           <summary>{c.items.length} tasks</summary>

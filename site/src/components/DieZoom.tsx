@@ -7,8 +7,8 @@ import type { DieInfo } from "./Die3D";
 
 function macroName(m: DieInfo["macros"][number]) {
   const name = m.cell ?? m.name;
-  if (name.includes("1024x32")) return "Program memory · SRAM 1024 × 32";
-  if (name.includes("256x32")) return "Tape · SRAM 256 × 32";
+  if (name.includes("1024x32")) return "Program memory, SRAM 1024 × 32";
+  if (name.includes("256x32")) return "Tape, SRAM 256 × 32";
   return m.name;
 }
 
@@ -183,7 +183,7 @@ export default function DieZoom() {
           {fp && <button className="icon-btn" type="button" aria-pressed={!!overlay} onClick={() => setOverlay(overlay ? null : "all")}>blocks</button>}
           <button className="icon-btn" type="button" onClick={() => state.current.reset()}>fit</button>
         </div>}
-        {fp && overlay && under && <span className="cell-tag">{under.label} · {under.about}</span>}
+        {fp && overlay && under && <span className="cell-tag">{under.label}: {under.about}</span>}
         <span className="wheel-hint" data-on={wheelHint || undefined}>{ZOOM_KEY} + scroll to zoom</span>
         <span className="scale"><i style={{ width: bar.current }} />{scale}</span>
       </div>

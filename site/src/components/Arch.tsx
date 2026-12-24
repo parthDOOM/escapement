@@ -164,7 +164,7 @@ export default function Arch() {
               {(NB[k] || []).map(([n, dir, lab], i) => (
                 <button key={i} type="button" className="chip" tabIndex={k === sel ? 0 : -1} onClick={() => go(n)}
                   title={lab ? lab + " (" + ARROW[dir] + ")" : undefined}>
-                  {ARROW[dir]} {B[n].t}{lab && <span className="dim"> · {lab}</span>}
+                  {ARROW[dir]} {B[n].t}{lab && <span className="dim"> {lab}</span>}
                 </button>
               ))}
             </div>

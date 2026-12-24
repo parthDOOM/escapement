@@ -5,13 +5,13 @@ import TableBox from "./TableBox";
 const P: [string, string, string, string, string][] = [
   ["P2", "Never late", "No event queue head is ever past its deadline, in any reachable state, including the 32-bit counter wrap.", "unbounded, assume-guarantee", "time"],
   ["P6", "Admitted means ahead", "Every admitted event's deadline is ahead of its commit tick and the last event remaining after retirement, on the wrapping 32-bit counter.", "unbounded, PDR", "time"],
-  ["B1–B9 · D1–D3", "Early values are exact", "The deadline tests, the decoded instruction, its operands and each queue's next head, computed a cycle before the commit that uses them, equal the same values on that commit's own state.", "unbounded, k-induction", "time"],
+  ["B1–B9, D1–D3", "Early values are exact", "The deadline tests, the decoded instruction, its operands and each queue's next head, computed a cycle before the commit that uses them, equal the same values on that commit's own state.", "unbounded, k-induction", "time"],
   ["ISA", "Every instruction does what the spec says", "Each of the 55 instructions, at every commit, against a restatement of the specification written from it alone: every register, flag, PC, queue entry and telemetry field it may change, and what it hands the unit it uses. It found the specification wrong about one flag.", "unbounded, k-induction", "instructions"],
   ["F", "The word executed is the program's", "A committing instruction matches the store word at its fetch PC and selected page, including the partner's page in span mode. It matches the current word if the page has had no live write since fetch.", "unbounded, k-induction", "instructions"],
   ["P7", "Fixed slots", "A commit always belongs to the context that owns that slot, so no context can steal another's time.", "unbounded, PDR", "time"],
   ["P1", "Open drain stays open", "An open-drain pin is never driven high, whatever the firmware does.", "unbounded, PDR", "pins"],
-  ["P3 · P5", "Pins stay owned", "A pin no context owns is never driven, and a faulted context drives none of its pins, in either bank.", "unbounded, PDR", "pins"],
-  ["P4 · H1–H4", "Queue bounds", "Queue occupancy stays in bounds. Deadlines are at or after the current tick and strictly increase from head to tail.", "unbounded, PDR and k-induction", "time"],
+  ["P3, P5", "Pins stay owned", "A pin no context owns is never driven, and a faulted context drives none of its pins, in either bank.", "unbounded, PDR", "pins"],
+  ["P4, H1–H4", "Queue bounds", "Queue occupancy stays in bounds. Deadlines are at or after the current tick and strictly increase from head to tail.", "unbounded, PDR and k-induction", "time"],
   ["C1–C3", "Capture stays in bounds", "The capture unit never writes outside its region, never stages more than two records, and records only during a run.", "unbounded, PDR", "memory"],
   ["C4", "Streaming never overwrites", "While the host streams a capture, the capture unit never writes over a record the host has not yet acknowledged.", "unbounded, PDR", "memory"],
   ["L1", "The line unit stays in its lane", "The line unit claims only pins its owner owns, and is idle and unconfigured while the chip is stopped or once its owner has faulted.", "unbounded, PDR", "pins"],
@@ -79,22 +79,22 @@ export default function Proof() {
 }
 
 const CHECKS = [
-  ["Formal proof, cover and bounded-check tasks", "151", "Passed. All 194 planted bugs made their proof fail: 117 with a counterexample, 77 in the induction step."],
+  ["Formal proof, cover and bounded-check tasks", "162", "Passed. One timed out in CI and proves on the laptop with two lemmas. All 207 planted bugs made their proof fail: 123 with a counterexample, 84 in the induction step."],
   ["Instructions against the specification, at every commit and in every reachable state", "55", "Proved under the documented RTL assumptions."],
-  ["Lockstep cases against the model, behavioural and standard-cell builds", "108 each", "0 mismatches in either build"],
+  ["Lockstep cases against the model, behavioural and standard-cell builds", "200 random, 100 corner, 85 firmware", "0 mismatches in either build, and none in round 2's 96 cases on the behavioural build"],
   ["Programs in the firmware library with timing certificates", "107", "107 CHECKED"],
-  ["Planted RTL faults (mutants) across every module, standard-cell models", "1,028", "935 caught, 34 proved equivalent, 59 excluded with written reasons"],
+  ["Planted RTL faults (mutants) across every module, standard-cell models", "1,045", "948 caught, 35 proved equivalent, 62 excluded with written reasons"],
   ["Timing certificates against the leads measured on the RTL, 85 firmware cases", "86 bounds", "69 exact, 0 below"],
-  ["The same for held-out round 2, 96 cases", "104 bounds", "98 exact, 0 below"],
-  ["Planted firmware timing bugs", "837", "187 refuted, 34 unproved, 616 certified. No certified mutant faulted in the checks."],
-  ["Software tests: assembler, simulator, certificates, models, bring-up and firmware", "2,738", "Passed, with 7 skipped"],
-  ["Outside judges: decoders by others (sigrok, IRMP, Wireshark, rtl_433, rc-switch)", "79 of 91 programs in v3.4", "82 checks agree and reject their corrupted recordings."],
-  ["The puzzle chip (firmware 91): its reference model proved equal to the netlist recovered from the puzzle's layout, and the emulation judged by that netlist and by the puzzle's own waveform", "4 proofs, 5 controls", "equivalent; every control fails, on the laptop and in CI"],
+  ["The same for held-out round 2, 96 cases", "105 bounds", "99 exact, 0 below"],
+  ["Planted firmware timing bugs", "1,024", "234 refuted, 35 unproved, 755 certified. No certified mutant faulted in the checks."],
+  ["Software tests: assembler, simulator, certificates, models, bring-up and firmware", "3,117", "Passed, with 7 skipped"],
+  ["Outside judges on the programs outside round 2: decoders by others (sigrok, IRMP, Wireshark, rtl_433, rc-switch)", "79 of 91 programs", "82 checks agree and reject their corrupted recordings."],
+  ["The puzzle chip: its reference model proved equal to the netlist recovered from the puzzle's layout, and the emulation judged by that netlist and by the puzzle's own waveform", "4 proofs, 5 controls", "equivalent; every control fails, on the laptop and in CI"],
   ["Firmware cases with every pin up to three ticks slower each way (pads and board)", "85", "Passed"],
-  ["Generated contract images through the pins of the release netlist, without delays and with SDF at three corners", "6,456 runs", "Passed"],
+  ["Generated contract images through the netlist's pins, without delays and with SDF at three corners", "6,456 runs", "Passed on v3.4.1. The directed cases passed again on v3.4.2's netlist; nothing it changed affects these images."],
   ["Bus models and receivers against recordings of real devices made by others (sigrok-dumps)", "21 sets", "Agree"],
   ["Chip tests on the final gate-level netlist", "12", "pass"],
-  ["Firmware through the pins and SDF chip tests at three corners", "9 · 12 × 3", "Passed with two output interconnect annotations omitted at each corner."],
+  ["Firmware through the pins and SDF chip tests at three corners", "9, and 12 × 3", "Passed. The simulator left out four output-wire delays of 1 to 3 ps at each corner."],
   ["Netlist against RTL, sequential equivalence", "337 bits", "Proved with shared SRAM read data."],
 ];
 const CHECKS_PER_PAGE = 8;
@@ -104,7 +104,7 @@ export function ProofTable() {
   const first = page * CHECKS_PER_PAGE;
   return (
     <div>
-      <h3>v3.4.1 verification results</h3>
+      <h3 className="over-table">v3.4.2 verification results</h3>
       <Pagination page={page} pageSize={CHECKS_PER_PAGE} total={CHECKS.length} label="Verification check"
         items={["check", "checks"]} controls="proof-check-table" onPageChange={setPage} />
       <TableBox label="What each proof covers">

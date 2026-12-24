@@ -82,7 +82,7 @@ export default function Barrel() {
 
   const t = at ?? hover ?? (commits[0]?.[0] ?? 0);
   const x = byT.get(t);
-  const readout = x ? `tick ${t} · ctx ${x[1]} · ${text.get(x[2]) ?? "pc " + x[2]} · ${OUT[x[3]]}` : `tick ${t} · no commit`;
+  const readout = x ? `tick ${t}, ctx ${x[1]}: ${text.get(x[2]) ?? "pc " + x[2]} ${OUT[x[3]]}` : `tick ${t}, no commit`;
 
   return (
     <figure className="panel">

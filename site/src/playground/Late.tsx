@@ -8,6 +8,7 @@ import Editor from "./Editor";
 import WaveView, { View } from "./WaveView";
 import { FAULTS, autoView } from "./Playground";
 import type { Run, RunError } from "./types";
+import Tour, { type Step } from "../components/Tour";
 
 type Attempt = { id: string; title: string; blurb: string; expect: string };
 type Audit = { ticks: number; due_drives: number; mismatch_ticks: number; withdrawn: number; queued: number;
@@ -45,7 +46,7 @@ export default function Late() {
     setBusy(false);
   };
   const source = sources[aid] ?? stock?.source ?? "";
-  const go = async () => {
+  const go = async (program = source) => {
     if (busy || !stock) return;
     const id = ++request.current;
     setErr(null);
@@ -53,7 +54,7 @@ export default function Late() {
     try {
       await loadPython();
       if (id !== request.current) return;
-      const r = await py.late(source);
+      const r = await py.late(program);
       if (id !== request.current) return;
       if (r.ok) {
         setLive(r);
@@ -77,9 +78,37 @@ export default function Late() {
   const key = f ? f.cause + (f.subcode ? " " + f.subcode : "") : "";
   const mismatch = !!au?.mismatch_ticks;
 
+  // the guided walk (components/Tour.tsx): the first attempt fails, and asking in time works
+  const TOUR: Step[] = [
+    { at: "editor", title: "The dare",
+      text: <><p>Make a pin change after its deadline. This program tries.</p><p><code>ADDT 400</code> sets the
+        deadline to tick 400, <code>WAITT</code> waits until tick 400 has come, and only then does <code>EMIT</code>
+        {" "}ask for the change.</p></> },
+    { at: "verdict", title: "The chip refuses",
+      text: <><p>The change can no longer be on time, so it is not made. The program stops and lets go of its pins;
+        any others carry on.</p><p>A late change would show here as a mismatch between the pins and the
+        schedule.</p></> },
+    { at: "editor", title: "Ask in time instead",
+      text: <p>Put <code>EMIT</code> before <code>WAITT</code>. The change is then queued long before tick 400, and
+        the program can wait while the chip does the rest.</p>,
+      act: { label: "Move it and run", run: () => {
+        const s = (stock?.source ?? "").replace(/    WAITT.*\n    EMIT  1, 1, 1.*\n/,
+          "    EMIT  1, 1, 1         ; pin 0 high at tick 400: queued in time\n    WAITT                 ; now >= 400\n");
+        setSources((all) => ({ ...all, wait: s }));
+        go(s);
+      } } },
+    { at: "verdict", title: "On time",
+      text: <p>Once it has run, the verdict is on time: one change was due, and the pins matched the schedule on
+        every tick. The closest call says how early it was queued.</p> },
+    { at: "pick", title: "Your turn",
+      text: <p>These are other ways to try for a late change, from flooding the queue to taking another program's
+        pin. Edit any of them, or write your own.</p> },
+  ];
+
   return (
-    <div className="learn late">
-      <div className="tabs" role="tablist" aria-label="Attempt">
+    <div className="learn late" data-tour-root>
+      <Tour about="this dare" steps={TOUR} onStart={() => { if (aid !== "wait") { resetRun(); setAid("wait"); } }} />
+      <div className="tabs" role="tablist" aria-label="Attempt" data-tour="pick">
         {(attempts || []).map((x) => (
           <button key={x.id} type="button" role="tab" className="tab" aria-selected={x.id === aid}
             onClick={() => { if (x.id !== aid) { resetRun(); setAid(x.id); } }}>{x.title}</button>
@@ -88,7 +117,7 @@ export default function Late() {
       </div>
 
       <div className="learn-grid">
-        <div className="panel pg-editor">
+        <div className="panel pg-editor" data-tour="editor">
           <div className="pg-bar">
             <span className="mono pg-file">{a?.title}</span>
             <span className="grow" />
@@ -98,14 +127,14 @@ export default function Late() {
                 resetRun();
               }}>reset</button>
             )}
-            <button type="button" className="run-btn" onClick={go} disabled={busy || !stock}>
+            <button type="button" className="run-btn" onClick={() => go()} disabled={busy || !stock}>
               {busy ? (ready ? "running…" : "loading…") : "Run"}
               <kbd>⇧↵</kbd>
             </button>
           </div>
           {stock ? <Editor key={aid} value={source}
             onChange={(v) => setSources((s) => ({ ...s, [aid]: v }))}
-            onRun={go}
+            onRun={() => go()}
             onCursorLine={() => {}}
             onFocus={() => { if (status === "idle") loadPython().catch(() => {}); }}
             errorLine={err?.line ?? null}
@@ -120,7 +149,7 @@ export default function Late() {
           </div>
         </div>
 
-        <div className="panel learn-side">
+        <div className="panel learn-side" data-tour="verdict">
           {run && au && (
             <>
               <div className="learn-head">

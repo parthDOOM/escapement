@@ -1,9 +1,12 @@
 // Every instruction, with its encoding drawn bit by bit. Click bits to change the word and
-// watch it decode; type an instruction to assemble it with the real assembler.
+// watch it decode; type an instruction to get its word (lib/encode.ts, or the Python assembler
+// for a line with an expression in it).
 import { Fragment, useMemo, useState } from "react";
-import { hex, useJson } from "../lib/util";
+import { asset, hex, useJson } from "../lib/util";
+import { encode } from "../lib/encode";
 import { loadPython, py, usePyStatus } from "../lib/py";
 import SmoothHeight from "../lib/SmoothHeight";
+import Tour, { type Step } from "./Tour";
 
 type Op = { name: string; op: number; format: string; wait: boolean; fields: Record<string, [number, number]>;
   group: string; syntax: string; operands: string[]; effect: string; flags: string };
@@ -46,6 +49,8 @@ export default function Isa() {
   const [word, setWord] = useState<number>(0x28010101);
   const [line, setLine] = useState("EMIT 0x01, 0x01, 0x01");
   const [msg, setMsg] = useState("");
+  const [made, setMade] = useState<{ word: number; n: number } | null>(null);
+  const [busy, setBusy] = useState(false);
   const status = usePyStatus();
   const byOp = useMemo(() => new Map((isa?.opcodes || []).map((o) => [o.op, o])), [isa]);
   const groups = useMemo(() => {
@@ -72,26 +77,74 @@ export default function Isa() {
     setLine(disasm(next, byOp)[0]);
     setMsg("");
   };
-  const assemble = async () => {
-    setMsg(status === "ready" ? "" : "Starting the assembler…");
+  const done = (w: number) => {
+    setWord(w);
+    setMsg("");
+    setMade((m) => ({ word: w, n: (m?.n ?? 0) + 1 }));
+  };
+  const assemble = async (text = line) => {
+    setMade(null);
+    const here = encode(text, isa.opcodes);
+    if (here) {
+      if ("word" in here) done(here.word); else setMsg(here.error);
+      return;
+    }
+    setMsg("");
+    setBusy(true);
     try {
       await loadPython();
-      const r = await py.encode(line);
-      if (r.ok) {
-        setWord(parseInt(r.word, 16) >>> 0);
-        setMsg("");
-      } else setMsg(r.error);
+      const r = await py.encode(text);
+      if (r.ok) done(parseInt(r.word, 16) >>> 0);
+      else setMsg(r.error);
     } catch (e) {
-      setMsg(String(e));
+      setMsg(String(e).replace(/^(Error: )+/i, ""));
+    } finally {
+      setBusy(false);
     }
   };
 
+  // the guided walk (components/Tour.tsx): one EMIT word, a bit of it changed, then a word written by hand
+  const show = (w: number) => { setWord(w); setLine(disasm(w, byOp)[0]); setMsg(""); };
+  const TOUR: Step[] = [
+    { at: "list", title: "Pick an instruction",
+      text: <p>All {isa.opcodes.length} are here, grouped by what they work on. The underlined ones can wait: they
+        hold their place in the program until they can finish. This walk uses <code>EMIT</code>, which asks for a pin
+        to change at the deadline.</p> },
+    { at: "head", title: "What it does",
+      text: <p>The name comes first, then the operands it takes. Under it is what the instruction does, and any flags
+        it sets.</p> },
+    { at: "bits", title: "The word itself",
+      text: <><p>Every instruction is 32 bits. The first eight are the opcode, which says which instruction it is.
+        Each other colour is one operand.</p><p>For <code>EMIT</code>, the mask picks the pins, the value sets their
+        level, and oe says which of them the chip drives. Here pin 0 goes high.</p></> },
+    { at: "bits", title: "Change a bit",
+      text: <p>Every bit is a button. Bit 9 is the value for pin 1, bit 1 drives it and bit 17 adds it to the mask, so
+        turning those three on makes pin 1 go high as well.</p>,
+      act: { label: "Add pin 1", run: () => show(0x28030303) } },
+    { at: "word", title: "Read it back",
+      text: <p>The same word in hexadecimal, with the instruction it stands for. You can type a word from a program
+        image here to see what it says.</p> },
+    { at: "word", title: "Words that mean nothing",
+      text: <p>Not every word is an instruction. All zeros and all ones are left out on purpose, and the chip stops the
+        program with a fault if it meets one.</p>,
+      act: { label: "Clear every bit", run: () => setWord(0) } },
+    { at: "assemble", title: "Write your own",
+      text: <p>Type an instruction and press assemble. A tick and the word appear beside the button, and the bits above
+        change to match.</p>,
+      act: { label: "Assemble MOVI r0, 0x4948", run: () => { setLine("MOVI r0, 0x4948"); assemble("MOVI r0, 0x4948"); } } },
+    { at: "bits", title: "Your word",
+      text: <><p>The word ends in 4948: the codes of the letters H and I.</p><p>To run whole
+        programs, go to the <a href={asset("#play")}>playground</a>. The guide there sends these two letters down a wire.</p></> },
+  ];
+
   return (
+    <div className="isa-tool" data-tour-root>
+    <Tour about="the instruction explorer" steps={TOUR} onStart={() => show(0x28010101)} />
     <div className="isa">
-      <div className="isa-list panel">
+      <div className="isa-list panel" data-tour="list">
         {groups.map(([g, ops]) => (
           <div key={g} className="isa-group">
-            <h4>{g}</h4>
+            <h3 className="isa-group">{g}</h3>
             <div className="chips">
               {ops.map((o) => (
                 <button key={o.name} type="button" className={"chip" + (o === cur ? " on" : "") + (o.wait ? " wait" : "")}
@@ -107,6 +160,7 @@ export default function Isa() {
       </div>
       <SmoothHeight>
       <div className="isa-detail panel">
+        <div className="isa-what" data-tour="head">
         <div className="isa-head">
           <h3 className="mono">{cur?.syntax ?? "Unlisted opcode"}</h3>
           <span className="pill">op 0x{hex(word >>> 24, 2)}</span>
@@ -115,7 +169,9 @@ export default function Isa() {
         </div>
         {cur && <p>{code(cur.effect)}</p>}
         {cur?.flags && <p className="dim small">Flags: {cur.flags}</p>}
+        </div>
 
+        <div className="isa-word" data-tour="bits">
         <div className="bits" role="group" aria-label="Instruction word, bit 31 to bit 0">
           {Array.from({ length: 32 }, (_, i) => 31 - i).map((b) => {
             const v = field(word, [b, b]);
@@ -139,7 +195,8 @@ export default function Isa() {
           ))}
           <span><i className="hatch" />reserved, must be 0</span>
         </div>
-        <div className="decode">
+        </div>
+        <div className="decode" data-tour="word">
           <label>
             <span>word</span>
             <input className="mono" value={hex(word)} spellCheck={false} aria-label="Instruction word in hexadecimal"
@@ -151,17 +208,22 @@ export default function Isa() {
           <p className={"mono decoded " + (validEncoding ? "" : "bad")}>{dis}</p>
         </div>
         {needsSpan && <p className="dim small">Branch targets 256–511 require a spanning context.</p>}
-        <form className="encode" onSubmit={(e) => { e.preventDefault(); assemble(); }}>
+        <form className="encode" data-tour="assemble" onSubmit={(e) => { e.preventDefault(); assemble(); }}>
           <label>
             <span>assemble</span>
-            <input className="mono" value={line} onChange={(e) => setLine(e.target.value)} spellCheck={false}
+            <input className="mono" value={line} onChange={(e) => { setLine(e.target.value); setMsg(""); setMade(null); }} spellCheck={false}
               aria-label="One instruction to assemble" />
           </label>
-          <button className="icon-btn" type="submit">assemble</button>
-          <span className={"small " + (msg ? "bad" : "dim")}>{msg || "with sw/escasm, running in your browser"}</span>
+          <button className="icon-btn" type="submit" disabled={busy}>{busy ? "assembling…" : "assemble"}</button>
+          <span className="encode-say small" role="status">
+            {busy ? <span className="dim">{status === "ready" ? "Working…" : status}</span>
+              : msg ? <span className="bad">{msg}</span>
+              : made && made.word === word ? <span className="made" key={made.n}>✓ Assembled: {hex(made.word)}</span> : null}
+          </span>
         </form>
       </div>
       </SmoothHeight>
+    </div>
     </div>
   );
 }

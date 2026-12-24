@@ -43,7 +43,7 @@ export default function Pinout() {
         {col("Bidirectional", IO)}
       </div>
       <div className="pin-about" id="pin-detail" aria-live="polite">
-        <b className="mono">{sel.id} · {sel.name}</b>
+        <b className="mono">{sel.id}, {sel.name}</b>
         <p>{sel.about}</p>
       </div>
       <div className="arch-key">

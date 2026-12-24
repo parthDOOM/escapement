@@ -97,7 +97,7 @@ export default function Slice3D() {
       if (cur) cur.ln.material = outline;
       cur = q;
       if (cur) cur.ln.material = hot;
-      setTag(cur ? cellDesc(cur.cl.cell) + " · " + (cur.x1 - cur.x0).toFixed(2) + " µm wide" : null);
+      setTag(cur ? cellDesc(cur.cl.cell) + ", " + (cur.x1 - cur.x0).toFixed(2) + " µm wide" : null);
       need();
     };
     const leave = () => show(null);
@@ -143,7 +143,7 @@ export default function Slice3D() {
         {ok && S && <span className="wheel-hint" data-on={wheelHint || undefined}>{ZOOM_KEY} + scroll to zoom</span>}
         {error ? <span className="stage-msg">The transistor view could not be loaded. <button className="icon-btn" type="button" onClick={retry}>Retry</button></span>
           : !ok ? <span className="hint">The 3D view needs WebGL</span>
-          : S ? <span className="hint">drag to turn · {ZOOM_KEY} + scroll to zoom · hover a cell</span>
+          : S ? <span className="hint">Drag to turn, {ZOOM_KEY} + scroll to zoom, hover a cell</span>
           : <span className="hint">Loading the transistor view…</span>}
         <span className="cell-tag" aria-live="polite" hidden={!tag}>{tag}</span>
         <div className="stage-ui">

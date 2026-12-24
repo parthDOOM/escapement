@@ -1,5 +1,5 @@
 """The hardware bench page's data (public/data/fpga.json), from the committed evidence of the
-latest bench run, fpga/results/2026-12-22-bench/ (version 3.4.1, every bench), and the bench sources.
+latest bench run, fpga/results/2026-12-23-bench/ (version 3.4.2), and the bench sources.
 
     python site/tools/fpga_bench.py [out.json]
 
@@ -209,8 +209,9 @@ def measured_i2c():
     }
 
 
-# The latest bench run: every bench on the version 3.4.1 release bitstream (fpga/results/.../RUNLOG.md).
-RUN = ROOT / "fpga" / "results" / "2026-12-22-bench"
+# The latest bench run, on version 3.4.2, and the last session that ran every bench, on version 3.4.1.
+RUN = ROOT / "fpga" / "results" / "2026-12-23-bench"
+EVERY_BENCH = "2026-12-22-bench"
 
 
 def stage5(text):
@@ -224,18 +225,17 @@ def stage5(text):
 
 def main():
     run = RUN
-    # stages 0 to 4 from their own run; stage 5 from the two batches of bundles
-    stages, _, _ = bringup((run / "bringup-25mhz.log").read_text())
-    stages = [s for s in stages if s["n"] < 5]
+    # stages 0 to 4 from their own run; stage 5 from the batches of bundles
+    text = (run / "bringup-25mhz.log").read_text(encoding="utf-8")
+    stages = list({s["n"]: s for s in bringup(text)[0] if s["n"] < 5}.values())    # a stage run again: its last result
     fw, batches = [], []
     for log in sorted(run.glob("bringup-batch-*.log")):
-        text = log.read_text()
-        _, part, _ = bringup(text)
-        fw += part
-        batches.append(stage5(text))
-    # the programs recorded on the bench, judged after it on the model (judge.py, run-firmware.log)
+        batch = log.read_text(encoding="utf-8")
+        fw += bringup(batch)[1]
+        batches.append(stage5(batch))
+    # the programs recorded on the bench, judged after it on the model (judge.py)
     judged = {n: (d, int(t)) for n, d, t in re.findall(
-        r"^(\S+) PASS digest (0x[0-9a-f]{8}) = model at tick (\d+)$", (run / "run-firmware.log").read_text(), re.M)}
+        r"^(\S+) PASS digest (0x[0-9a-f]{8}) = model at tick (\d+)$", (run / "log-judge.txt").read_text(encoding="utf-8"), re.M)}
     for d in fw:
         if d["kind"] == "replay" and d["name"] in judged:
             digest, tick = judged[d["name"]]
@@ -250,10 +250,10 @@ def main():
                              f"({len(judged)} of {rec}); {none} with no prediction, without a fault and "
                              f"within its certificate"})
     verdict = "PASSED" if all(s["pass"] for s in stages) and len(judged) == rec else "FAILED"
-    pin = (run / "pinid.log").read_text()
-    pinmap = re.findall(r"^GP(\d+)\s+(\S+)$", pin, re.M)
+    pin = (run / "log-wiring.txt").read_text(encoding="utf-8")
+    pinmap = list(dict(re.findall(r"^GP(\d+)\s+(\S+)$", pin, re.M)).items())    # the check ran more than once
     chip = manifest(run / "chip.MANIFEST")
-    hashes = (run / "bundles-2026-12-18.sha256").read_text()
+    hashes = (run / "bundles.sha256").read_text()
     data = {
         "date": run.name[:10],
         "files": run.relative_to(ROOT).as_posix(),
@@ -262,18 +262,18 @@ def main():
         "verdict": verdict,
         "firmware": fw,
         "chip": chip,
-        "bundles": {"text": hashes, "date": "2026-12-18", "files": len(hashes.split("\n")) - 1,
-                    "list": "bundles-2026-12-18.sha256"},
+        "bundles": {"text": hashes, "date": run.name[:10], "files": len(hashes.split("\n")) - 1,
+                    "list": "bundles.sha256"},
         "pnr": pnr((run / "chip-pnr.log").read_text()),
         "pnr_date": (chip.get("built") or "")[:10],
         "hierarchy": json.loads((run / "hierarchy.json").read_text()),
         "audited_run": checked_bundles("2026-12-10-spec-audit"),
-        "regression_run": checked_bundles(run.name),
+        "regression_run": checked_bundles(EVERY_BENCH),
         "measured_i2c": measured_i2c(),
         **wiring(),
     }
-    m = re.search(r"chip clock ([\d.]+) MHz", (run / "bringup-25mhz.log").read_text())
-    data["clock_mhz"] = float(m.group(1)) if m else None
+    clocks = re.findall(r"chip clock ([\d.]+) MHz", text)
+    data["clock_mhz"] = float(clocks[-1]) if clocks else None
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, separators=(",", ":")))
     ok = sum(f["ok"] for f in fw)

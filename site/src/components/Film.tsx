@@ -124,7 +124,7 @@ export default function Film({ info }: { info: FilmInfo }) {
             </div>
           )}
         </div>
-        <p className="film-cap"><span className="eyebrow">The film · {time}</span></p>
+        <p className="film-cap">The film, {time}</p>
       </div>
     </section>
   );

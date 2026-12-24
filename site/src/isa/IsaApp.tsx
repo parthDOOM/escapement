@@ -1,4 +1,5 @@
 import Header from "../components/Header";
+import Footer from "../components/Footer";
 import Ruler from "../components/Ruler";
 import Isa from "../components/Isa";
 import { asset } from "../lib/util";
@@ -14,11 +15,9 @@ export default function IsaApp() {
       <main id="top">
         <section className="hero page-hero">
           <div className="wrap">
-            <p className="eyebrow">Instruction set · v3.4.1</p>
-            <h1>Fifty-five <em>words</em></h1>
-            <p className="lede">Every instruction is 32 bits: an 8-bit opcode and a 24-bit payload whose unused bits
-              must be zero. All-zero and all-one words trap. Program SRAM powers up undefined. The explorer decodes
-              words using the ISA table and runs the project's Python assembler in your browser. Full programs run in
+            <h1>Fifty-five words</h1>
+            <p className="lede">The instruction set of v3.4.2. Every instruction is 32 bits: an 8-bit opcode and a 24-bit payload whose unused bits
+              must be zero. All-zero and all-one words trap. Program SRAM powers up undefined. Full programs run in
               the <a href={asset("#play")}>playground</a> on the chip's page.</p>
           </div>
         </section>
@@ -31,16 +30,11 @@ export default function IsaApp() {
             </div>
             <Isa />
             <p className="more"><a href={`${REPO}/blob/master/docs/02-ISA.md`}>The full reference, with every
-              field, timing rule and fault →</a></p>
+              field, timing rule and fault</a></p>
           </div>
         </section>
       </main>
-      <footer>
-        <div className="wrap">
-          <span>Escapement · Apache-2.0 · an entry to the Jane Street protocol emulator competition</span>
-          <span><a href={`${REPO}/tree/master/isa`}>The ISA source (isa/)</a></span>
-        </div>
-      </footer>
+      <Footer><a href={`${REPO}/tree/master/isa`}>The ISA source (isa/)</a></Footer>
     </>
   );
 }

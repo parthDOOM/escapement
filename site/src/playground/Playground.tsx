@@ -9,6 +9,7 @@ import type { Commit, Ev, Run, RunError, Scenario } from "./types";
 import { EVENT_KIND, runTickNs } from "./types";
 import SmoothHeight from "../lib/SmoothHeight";
 import TableBox from "../components/TableBox";
+import Tour, { type Step } from "../components/Tour";
 
 export const FAULTS: Record<string, string> = {
   ILLEGAL: "The word at this address is not an instruction, or has reserved bits set.",
@@ -223,9 +224,48 @@ export default function Playground() {
   const certFor = (k: number) => run?.certs.find((c) => c.ctx === k);
   const faultKey = run?.fault ? (run.fault.cause + (run.fault.subcode ? " " + run.fault.subcode : "")) : "";
 
+  // the guided walk (components/Tour.tsx), on the UART program; its last act edits the bytes sent
+  const TOUR: Step[] = [
+    { at: "pick", title: "Pick a program",
+      text: <p>Each name is a program for the chip, with a model of whatever is on the other end of the wires. This
+        walk uses UART transmit, which sends four characters down one wire.</p> },
+    { at: "editor", title: "This is the program",
+      text: <><p><code>ADDT BIT</code> moves the deadline on by one bit. <code>EMIT</code> asks for the pin to change
+        at that deadline.</p><p>The chip makes the change itself, on that exact tick. The program only has to ask
+        early enough.</p></> },
+    { at: "run", title: "Run it here",
+      text: <p>The project's own assembler and simulator run in your browser. The first run has to download them, so
+        give it a moment.</p>,
+      act: { label: "Run it", run: () => runRef.current() } },
+    { at: "result", title: "What arrived",
+      text: <><p>The first line is what the receiver decoded.</p><p><b>Lead</b> is the closest call: how many ticks
+        before its deadline an event was queued. The <b>certificate</b> comes from checking the program without
+        running it: under its stated assumptions, the lead never falls below that number.</p></> },
+    { at: "wave", title: "See every tick",
+      text: <p>The pin is at the top. Under it are the instructions as they finish, and the pin changes waiting in
+        the queue for their time. Drag to move, press + or − to zoom, and click an instruction to select it.</p> },
+    { at: "commit", title: "One instruction at a time",
+      text: <p>The selected instruction shows here: when it finished, which source line it is, and the pin change it
+        asked for. The arrows walk through the program.</p>,
+      act: { label: "Step forward", run: () => step(1) } },
+    { at: "editor", title: "Now change something",
+      text: <p>The characters are in the <code>MOVI r0</code> and <code>MOVHI r0</code> lines. Put 0x4948 in place of
+        0x4B55 and the chip sends HI instead of UK.</p>,
+      act: { label: "Change it and run", run: () => {
+        setSources((s) => ({ ...s, uart: (stock.uart?.source ?? "").replace(/MOVI  r0, 0x4B55.*/, 'MOVI  r0, 0x4948          ; "H" (0x48) then "I" (0x49)') }));
+        setAutoRun(true);
+      } } },
+    { at: "result", title: "Your change, decoded",
+      text: <p>When the run ends, the first line reads HI. Press reset above the source to get the original back, or
+        try another program.</p> },
+  ];
+
   return (
-    <div className="pg">
-      <div className="tabs" role="tablist" aria-label="Firmware">
+    <div className="pg" data-tour-root>
+      <Tour about="the playground" steps={TOUR} onStart={() => {
+        if (sid !== "uart") { pendingRun.current = null; setBusy(false); setSid("uart"); setCursorLine(null); }
+      }} />
+      <div className="tabs" role="tablist" aria-label="Firmware" data-tour="pick">
         {(scenarios || []).map((s) => (
           <button key={s.id} type="button" role="tab" className="tab" aria-selected={s.id === sid}
             onClick={() => {
@@ -244,7 +284,7 @@ export default function Playground() {
       {/* a different firmware has a different height: the page below slides, not jumps */}
       <SmoothHeight innerClassName="pg-body">
       <div className="pg-main">
-        <div className="panel pg-editor">
+        <div className="panel pg-editor" data-tour="editor">
           <div className="pg-bar">
             <span className="mono pg-file">{sc?.firmware ? "firmware/" + sc.firmware : "main.asm"}</span>
             {run && <span className="mono dim">{run.words} words</span>}
@@ -261,7 +301,7 @@ export default function Playground() {
                 }
               }}>reset</button>
             )}
-            <button type="button" className="run-btn" onClick={() => doRun()} disabled={busy || !stockRun}>
+            <button type="button" className="run-btn" data-tour="run" onClick={() => doRun()} disabled={busy || !stockRun}>
               {busy ? (ready ? "running…" : "loading…") : "Run"}
               <kbd>⇧↵</kbd>
             </button>
@@ -320,7 +360,7 @@ export default function Playground() {
           </div>
 
           {run && (
-            <div className="panel">
+            <div className="panel" data-tour="result">
               <p className="result">{run.result}</p>
               {run.leds && run.leds.length > 0 && (
                 <div className="leds" aria-label="LED colours the decoder model received">
@@ -342,7 +382,7 @@ export default function Playground() {
               )}
               <TableBox label="The contexts at the end of the run" panel={false}><table className="ctx-table">
                 <thead>
-                  <tr><th>ctx</th><th>state</th><th className="num" title="instructions completed / waited / faulted">C · W · F</th>
+                  <tr><th>ctx</th><th>state</th><th className="num" title="instructions completed / waited / faulted">C / W / F</th>
                     <th className="num" title="smallest lead observed in simulation, in ticks">lead</th>
                     <th title="the static certificate from escert">certificate</th></tr>
                 </thead>
@@ -353,7 +393,7 @@ export default function Playground() {
                       <tr key={c.ctx}>
                         <td><i className="dot" style={{ background: `var(--c${c.ctx})` }} />{c.ctx}{c.bank === "B" ? " B" : ""}</td>
                         <td className={c.state === "FAULTED" ? "bad" : ""}>{c.state.toLowerCase()}</td>
-                        <td className="num">{c.C} · {c.W} · {c.F}</td>
+                        <td className="num">{c.C} / {c.W} / {c.F}</td>
                         <td className="num">{c.min_lead === 0xffff ? "–" : c.min_lead}</td>
                         <td>{cert ? <span className={"pill " + (cert.status === "CHECKED" ? "ok" : "bad")}
                           title={cert.status === "CHECKED" ? "Proved within the certificate's assumptions" : (cert.findings || []).map((f) => `pc ${f[0]}: ${f[1]} ${f[2]}`).join("; ")}>
@@ -380,7 +420,7 @@ export default function Playground() {
       </div>
 
       {run && (
-        <div className="panel pg-wave">
+        <div className="panel pg-wave" data-tour="wave">
           <WaveView run={run} view={view} setView={setView} selected={selected} onSelect={setSelected}
             hitPcs={hitPcs} text={text} onStep={step} />
         </div>
@@ -388,7 +428,7 @@ export default function Playground() {
 
       {run && (
         <div className="pg-foot">
-          <div className="panel">
+          <div className="panel" data-tour="commit">
             <div className="step-head">
               <h4>Selected commit</h4>
               <span className="grow" />
@@ -399,15 +439,15 @@ export default function Playground() {
               <div className="commit">
                 <p className="mono">{text.get(sel[2])}</p>
                 <dl>
-                  <dt>tick</dt><dd>{sel[0]} · {fmtTime(sel[0], tickNs)}</dd>
+                  <dt>tick</dt><dd>{sel[0]}, {fmtTime(sel[0], tickNs)}</dd>
                   <dt>context</dt><dd>{sel[1]} (slot {sel[0] % 4})</dd>
-                  <dt>pc</dt><dd>{sel[2]}{focusLine ? ` · line ${focusLine}` : ""}</dd>
+                  <dt>pc</dt><dd>{sel[2]}{focusLine ? `, line ${focusLine}` : ""}</dd>
                   <dt>outcome</dt><dd>{sel[3] === "C" ? "completed" : sel[3] === "W" ? "waited at this PC" : "faulted"}</dd>
                   {sel[3] === "C" && sel[4] && typeof sel[4][0] === "number" && (() => {
                     const ev = sel[4] as Ev;
                     return (<>
                       <dt>event</dt><dd>{EVENT_KIND[ev[0]]} {ev[9] ? "retired at" : "scheduled for"} the edge ending tick {ev[1]}, lead {ev[7]} ticks ({fmtTime(ev[7], tickNs)}){ev[0] === 2 ? `, window ${ev[6]} ticks` : ""}{ev[0] === 3 ? `, pin ${ev[8]}` : ""}</dd>
-                      {(ev[0] === 1 || ev[0] === 2) && <><dt>pins</dt><dd>mask {hex(ev[2], 2)} · value {hex(ev[0] === 2 ? ev[5] : ev[3], 2)}{ev[0] === 1 ? " · oe " + hex(ev[4], 2) : ""}</dd></>}
+                      {(ev[0] === 1 || ev[0] === 2) && <><dt>pins</dt><dd>mask {hex(ev[2], 2)}, value {hex(ev[0] === 2 ? ev[5] : ev[3], 2)}{ev[0] === 1 ? ", oe " + hex(ev[4], 2) : ""}</dd></>}
                     </>);
                   })()}
                 </dl>
@@ -430,7 +470,7 @@ export default function Playground() {
               the arrow keys step through one context's commits.</p>}
           </div>
           <div className="panel listing-box">
-            <h4>Program memory <span className="dim">· {run.words} words</span></h4>
+            <h4>Program memory <span className="dim">{run.words} words</span></h4>
             <div className="listing mono">
               {run.listing.map(([pc, word, dis, where]) => (
                 <button type="button" key={pc} className={(sel && sel[2] === pc ? "on " : "") + (hitPcs.has(pc) ? "hit" : "")}

@@ -1,5 +1,6 @@
 import type { MeasuredI2c as Measurement } from "./types";
 import { REPO } from "./types";
+import Sources from "../components/Sources";
 import TableBox from "../components/TableBox";
 
 const EVIDENCE = `${REPO}/blob/e906d180bbb248bb8094cb963f2c70e3abc1a3b8`;
@@ -11,11 +12,11 @@ export default function MeasuredI2c({ result }: { result: Measurement }) {
     <section id="measured-i2c">
       <div className="wrap">
         <div className="sec-head">
-          <p className="eyebrow">Measured I²C · {result.date}</p>
           <h2>An I²C target at the timing limits</h2>
           <p className="lede">One Escapement context runs the controller. A second acts as the target on the same
             FPGA, deliberately delaying its ACK and read data or holding SCL low. An independent
-            logic analyser records the physical bus.</p>
+            logic analyser records the physical bus.
+            <span className="run-dates">Measured on {new Date(result.date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}; last repeated on version 3.4.1, 22 December 2026 (version 3.4.2 changed nothing that affects it).</span></p>
         </div>
         <div className="cols">
           <div className="prose">
@@ -38,9 +39,9 @@ export default function MeasuredI2c({ result }: { result: Measurement }) {
             </TableBox>
             <p>Both reads completed after a repeated START and ended with a controller NACK. The wire
               measurements have one {result.sample_ns} ns analyser sample of uncertainty.</p>
-            <p><a href={`${path}/RUNLOG.md`}>Bench record</a> ·{" "}
-              <a href={`${path}/witness.json`}>Independent measurements</a> ·{" "}
-              <a href={`${EVIDENCE}/fpga/tangprimer25k/README.md#measured-controller-and-a-target-at-the-timing-limits`}>Wiring and commands</a></p>
+            <p><Sources><a href={`${path}/RUNLOG.md`}>Bench record</a>
+              <a href={`${path}/witness.json`}>Independent measurements</a>
+              <a href={`${EVIDENCE}/fpga/tangprimer25k/README.md#measured-controller-and-a-target-at-the-timing-limits`}>Wiring and commands</a></Sources></p>
           </div>
           <figure className="panel photo">
             <img src="../img/i2c-measured-bench.jpg" width={1400} height={1050} loading="lazy"

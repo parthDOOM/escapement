@@ -35,13 +35,14 @@ export default function Die3D() {
     const scene = new THREE.Scene();
     const cam = new THREE.PerspectiveCamera(32, 1.6, 0.1, 200);
     cam.up.set(0, 0, 1);
-    cam.position.set(3.2, -13.2, 5.6);
+    const from = new THREE.Vector3(3.2, -13.6, 6.4).normalize();
+    let moved = false;
     const ctl = new OrbitControls(cam, renderer.domElement);
     renderer.domElement.style.touchAction = "pan-y"; // a vertical swipe scrolls the page
-    ctl.enableDamping = true; ctl.target.set(0, 0.4, 1.3);
+    ctl.enableDamping = true; ctl.target.set(0, 0, 1.3);
     ctl.minDistance = 4; ctl.maxDistance = 40; ctl.enablePan = false;
     ctl.autoRotate = !reduced(); ctl.autoRotateSpeed = 0.35;
-    ctl.addEventListener("start", () => { ctl.autoRotate = false; setHint(false); });
+    ctl.addEventListener("start", () => { ctl.autoRotate = false; moved = true; setHint(false); });
     const base = new THREE.Mesh(new THREE.BoxGeometry(W * U, H * U, 0.12), new THREE.MeshBasicMaterial({ color: 0x141a28 }));
     base.position.z = -0.065; scene.add(base);
     const edges = new THREE.LineSegments(new THREE.EdgesGeometry(base.geometry), new THREE.LineBasicMaterial({ color: 0x3a4560 }));
@@ -95,7 +96,12 @@ export default function Die3D() {
     const size = () => {
       const w = el.clientWidth, h = el.clientHeight;
       renderer.setSize(w, h, false);
-      cam.aspect = w / h; cam.updateProjectionMatrix(); need();
+      cam.aspect = w / h; cam.updateProjectionMatrix();
+      if (!moved) {                                  // far enough back for the whole width of the die
+        const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect);
+        cam.position.copy(ctl.target).addScaledVector(from, Math.max(12, (W * U * 0.53) / Math.tan(half) + H * U * 0.42));
+      }
+      need();
     };
     ctl.addEventListener("change", need);
     const io = new IntersectionObserver((es) => es.forEach((e) => { on = e.isIntersecting; if (on) loop(); }));
@@ -132,7 +138,7 @@ export default function Die3D() {
             alt="Escapement die rendered from the routed GDS" />
         )}
         {err && <span className="stage-msg">The die images are rendered from the GDS when the site is built.</span>}
-        {!fallback && hint && <span className="hint">drag to turn · {ZOOM_KEY} + scroll to zoom</span>}
+        {!fallback && hint && <span className="hint">Drag to turn, {ZOOM_KEY} + scroll to zoom</span>}
         {!fallback && <span className="wheel-hint" data-on={wheelHint || undefined}>{ZOOM_KEY} + scroll to zoom</span>}
         {!fallback && info && (
           <div className="stage-ui">

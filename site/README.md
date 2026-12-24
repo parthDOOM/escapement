@@ -21,9 +21,9 @@ Both commands first run `npm run data`, which needs Python 3 with PyYAML:
   sample results for "record it, speak it" and "make it late". It publishes stock
   playground runs only if each enabled context has a checked certificate. Edited
   playground programs can still be simulated to inspect what they do.
-- `tools/fpga_bench.py` builds the bring-up baseline from `fpga/results/2026-12-22-bench/`,
-  the matching manifests and the pin constraints. It reads the audit and v3.4.1 regression
-  counts and the measured I²C results from `fpga/results/`.
+- `tools/fpga_bench.py` builds the bring-up baseline from `fpga/results/2026-12-23-bench/`,
+  the matching manifests and the pin constraints. The counts of the 10 and 22 December
+  runs and the measured I²C results come from their own folders in `fpga/results/`.
 
 The site workflow runs `tools/ci_results.py` with the GitHub CLI before the build. It reads
 the latest completed master runs, flags newer runs in progress, and reports the equivalence
@@ -31,11 +31,19 @@ step on the same run as the layout checks.
 
 The playground (`py/escplay.py`), "record it, speak it" (`py/learnplay.py`) and "make it
 late" (`py/lateplay.py`) call the project's Python tools in a shared Pyodide worker.
+The instruction explorer encodes a plain line itself (`src/lib/encode.ts`) and asks the assembler only for one with an
+expression in it; `tools/check_encode.mjs`, part of the build, compares the two on every instruction.
 The playground's register inspector follows its own last completed live run. The learning
 panel certifies the image it simulates at the chosen clock, with the replay tape loaded.
 The edge audit keeps a separate trace. It reconstructs DRIVE output from admitted events
 and fault edges, including asynchronous faults, and compares each tick with the simulator's
 pin samples. Pins owned by contexts that execute line-unit instructions are outside its scope.
+
+"Show me how" on each of those three tools, and on the instruction explorer, is a guided walk (`src/components/Tour.tsx`). A step
+rings one part of the tool, found by its `data-tour` name, and some steps offer to run or edit
+the program for the reader. Two of them replace a line of
+the UART program and of the "Wait, then emit" attempt; `sw/tests/test_lateplay.py` checks that
+those lines exist and that the edited programs do what the walk says.
 
 Waveforms use the simulator's pin samples and FIFO depths. A pin change applied at the
 edge ending tick `d` appears in cycle `d+1`. The viewer marks retired events and can
@@ -47,16 +55,16 @@ FIFO before a scheduled deadline.
 | File | Tool | Source |
 | --- | --- | --- |
 | `public/die/` (not committed) | `tools/die_assets.py` | GDS from the latest successful master harden, with its source commit |
-| `public/data/slice.json` | `tools/slice_model.py` | v3.4.1 release GDS (`0015ffd8…`) |
-| `public/data/floorplan.json` | `tools/floorplan.py` | v3.4.1 release CI DEF and pinned standard-cell LEF, paired with the release GDS (`0015ffd8…`, layout `3c6a132e…`) |
-| `public/data/microscope.json` | `../test/microscope/figure.py` | GDS read-back experiment and routed DEF of the v3.4.1 local pinned-flow layout (`d99704f0…`) |
+| `public/data/slice.json` | `tools/slice_model.py` | v3.4.2 layout's GDS, the local pinned-flow harden (`b67fdac6…`) |
+| `public/data/floorplan.json` | `tools/floorplan.py` | the same harden's DEF and the pinned standard-cell LEF, paired with that GDS (layout `2f11706f…`) |
+| `public/data/microscope.json` | `../test/microscope/figure.py` | GDS read-back experiment and routed DEF of the same layout |
 
 The die viewer offers the block overlay only when the render and the map come from the same
 layout. Both record the GDS file's SHA-256 and a layout SHA-256 taken with the GDSII date
 fields zeroed (`tools/gds_layout.py`). A re-harden of an unchanged design writes new dates
 but keeps the layout hash, so the overlay stays paired; any change to a shape breaks it.
 Generate a map with a DEF, LEF and GDS for the same layout. The floorplan,
-microscope, transistor view and sign-off figures describe the v3.4.1 layout.
+microscope, transistor view and sign-off figures describe the v3.4.2 layout.
 The viewer's main render follows master's latest successful harden.
 
 The die images need KLayout's Python package. Use `--commit` to record the harden's
