@@ -10,7 +10,7 @@ import Barrel from "./components/Barrel";
 import Proof, { ProofTable } from "./components/Proof";
 import CiResults from "./components/CiResults";
 import { Power } from "./components/Power";
-import Film, { type FilmInfo, filmTime } from "./components/Film";
+import Film, { type FilmInfo } from "./components/Film";
 import { asset, scrollToSection, useJson, useVisible } from "./lib/util";
 import TableBox from "./components/TableBox";
 
@@ -95,7 +95,6 @@ export default function App() {
                   <a className="run-btn" href="#play">Run the firmware</a>
                   <a className="icon-btn" href={asset("fpga/")}>See the FPGA bench</a>
                   <a className="icon-btn" href={PAPER}>Read the paper</a>
-                  {film && <a className="icon-btn" href="#film">Watch the film ({filmTime(film.duration)})</a>}
                 </div>
               </div>
               <Later h={460}><Die3D /></Later>
