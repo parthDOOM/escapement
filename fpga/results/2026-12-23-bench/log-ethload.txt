@@ -1,0 +1,125 @@
+== ethload, 23 December 2026, 20:17:24
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [======================                            ] 43.38%
+
+Load SRAM: [================================================  ] 95.44%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+uo in reset 11111000
+the chip's outputs in reset: 11111000
+== ethload, 23 December 2026, 20:35:45
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [======================                            ] 43.38%
+
+Load SRAM: [============================================      ] 86.77%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+uo in reset 11111000
+the chip's outputs in reset: 11111000
+== ethload, 23 December 2026, 20:40:57
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [===========================                       ] 52.06%
+
+Load SRAM: [==================================================] 100.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+uo in reset 11111000
+the chip's outputs in reset: 11111000
+== ethload, 23 December 2026, 20:55:25
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [======================                            ] 43.38%
+
+Load SRAM: [============================================      ] 86.77%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+uo in reset 00000000
+load 1: the design is not running (uo in reset 00000000); loading again
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [======================                            ] 43.38%
+
+Load SRAM: [============================================      ] 86.77%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+uo in reset 11111000
+the chip's outputs in reset: 11111000
+== ethload, 23 December 2026, 21:09:55
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [======================                            ] 43.38%
+
+Load SRAM: [============================================      ] 86.77%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+uo in reset 11111000
+the chip's outputs in reset: 11111000
+== ethload, 23 December 2026, 21:16:11
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [======================                            ] 43.38%
+
+Load SRAM: [============================================      ] 86.77%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+uo in reset 11111000
+the chip's outputs in reset: 11111000

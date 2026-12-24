@@ -1,0 +1,23 @@
+== puzzle, 23 December 2026, 19:47:47
+deployed and verified 3 puzzle files on COM8
+puzzle: chip at 25.000 MHz; clock played low 40 us, high 20 us
+puzzle: puzzle_chip.json (net_589 = 0)
+puzzle:   113 of 113 sequences as the model says
+puzzle:   control: 42 of 42 sequences whose reply net_589 changes show 0, not 1
+puzzle:   no fault; min lead 0:1 (cert 1), 1:1 (cert 1); proof tripwires 0x000
+puzzle:   clock as played: shortest low 172 us, high 241 us, period 421 us (rated 1.48, 0.40 and 5.68 us)
+puzzle: PASS  puzzle_chip.json
+puzzle: puzzle_chip_float1.json (net_589 = 1)
+puzzle:   113 of 113 sequences as the model says
+puzzle:   control: 42 of 42 sequences whose reply net_589 changes show 1, not 0
+puzzle:   no fault; min lead 0:1 (cert 1), 1:1 (cert 1); proof tripwires 0x000
+puzzle:   clock as played: shortest low 173 us, high 244 us, period 419 us (rated 1.48, 0.40 and 5.68 us)
+puzzle: PASS  puzzle_chip_float1.json
+puzzle: PASS: the chip was the puzzle's chip, as the model says, before every rising edge of every sequence, with net_589 at 0 and at 1
+console kept in <repo>\fpga\tangprimer25k\build\puzzle-20261223-194757.log
+judge: 226 runs of 113 sequences on 2 images; 0 differ from the model; 0 images short
+judge: puzzle_chip.json: clock as played, shortest low 172 us, high 241 us, period 421 us
+judge: puzzle_chip_float1.json: clock as played, shortest low 173 us, high 244 us, period 419 us
+judge: control: 84 of 84 runs where net_589's value changes the reply show the image's own value, not the other
+judge: PASS
+19:48  puzzle       PASS  57 s

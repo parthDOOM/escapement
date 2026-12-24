@@ -1,0 +1,6 @@
+attempt 1 pty /dev/pts/8 rc=1: No devices found. 
+attempt 2 pty /dev/pts/8 rc=1: Invalid channel '3'. 
+attempt 3 pty /dev/pts/8 rc=0: 
+converted
+-rwxrwxrwx 1 root root 8000 Dec 23 20:01 <bench>/sump/cap.bin
+-rwxrwxrwx 1 root root  510 Dec 23 20:01 <bench>/sump/cap.sr

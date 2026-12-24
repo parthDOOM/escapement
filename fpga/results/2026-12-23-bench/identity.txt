@@ -1,0 +1,14 @@
+taken 23 December 2026, 19:30:17 IST
+commit a36e1855a6f6a5d6ed230d80f1474dfebf4d42dd
+changed since that commit, among the bench's inputs (src, firmware, sw/escasm, sw/esciss, sw/escert, sw/rp2350, fpga/tangprimer25k):
+M sw/esciss/README.md
+ M sw/esciss/SPEC_QUESTIONS.md
+
+1d004ab3d8f48038d9c83f039437f7dde7359bb446638f64425882e21ce0e21f  fs/chip-3.4.1.fs
+2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5  fs/chip-3.4.2.fs
+bdd305635224c117374104047582ee45ca5887b03f8cbf6a0fdf1593a8c048ae  fs/pinid.fs
+bundles.sha256: 116 files match, 0 do not
+
+python 3.10.11
+mpremote 1.29.0
+openFPGALoader openFPGALoader v1.1.1

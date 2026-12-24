@@ -1,0 +1,45 @@
+heldoutjudge: analyser COM12, bench COM8; programs: spdif_tx, dht22, snes_pad, biss_c, ps2_host, microwire_93c46, mbus_slave
+spdif_tx         FAIL  
+    bench: mpremote: Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/esc_heldout1224/heldoutbench.py", line 57, in setup
+  File "//bringup.py", line 1192, in load_bundle
+OSError: [Errno 2] ENOENT
+dht22            FAIL  
+    bench: mpremote: Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/esc_heldout1224/heldoutbench.py", line 57, in setup
+  File "//bringup.py", line 1192, in load_bundle
+OSError: [Errno 2] ENOENT
+snes_pad         FAIL  
+    bench: mpremote: Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/esc_heldout1224/heldoutbench.py", line 57, in setup
+  File "//bringup.py", line 1192, in load_bundle
+OSError: [Errno 2] ENOENT
+biss_c           FAIL  
+    bench: mpremote: Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/esc_heldout1224/heldoutbench.py", line 57, in setup
+  File "//bringup.py", line 1192, in load_bundle
+OSError: [Errno 2] ENOENT
+ps2_host         FAIL  
+    bench: mpremote: Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/esc_heldout1224/heldoutbench.py", line 57, in setup
+  File "//bringup.py", line 1192, in load_bundle
+OSError: [Errno 2] ENOENT
+microwire_93c46  FAIL  
+    bench: mpremote: Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/esc_heldout1224/heldoutbench.py", line 57, in setup
+  File "//bringup.py", line 1192, in load_bundle
+OSError: [Errno 2] ENOENT
+mbus_slave       FAIL  
+    bench: mpremote: Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/esc_heldout1224/heldoutbench.py", line 136, in mbus_prepare
+  File "/esc_heldout1224/heldoutbench.py", line 57, in setup
+  File "//bringup.py", line 1192, in load_bundle
+OSError: [Errno 2] ENOENT
+heldoutjudge: FAIL: spdif_tx, dht22, snes_pad, biss_c, ps2_host, microwire_93c46, mbus_slave

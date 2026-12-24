@@ -1,0 +1,45 @@
+link up and address ready after about 4 checks, 2026-12-23 20:21:49
+
+Pinging 169.254.0.42 with 32 bytes of data:
+Reply from 169.254.172.139: Destination host unreachable.
+Reply from 169.254.0.42: bytes=32 time=1293ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=179ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=152ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=150ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=178ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=151ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=150ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=179ms TTL=64
+Request timed out.
+
+Ping statistics for 169.254.0.42:
+    Packets: Sent = 10, Received = 9, Lost = 1 (10% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 150ms, Maximum = 1293ms, Average = 304ms
+
+20:22:04 udpecho.py 20
+udp 1: 32 bytes back in 153 ms
+udp 2: 32 bytes back in 150 ms
+udp 3: 32 bytes back in 179 ms
+udp 4: 32 bytes back in 153 ms
+udp 5: 32 bytes back in 180 ms
+udp 6: 32 bytes back in 151 ms
+udp 7: 32 bytes back in 163 ms
+udp 8: 32 bytes back in 149 ms
+udp 9: 32 bytes back in 179 ms
+udp 10: 32 bytes back in 153 ms
+udp 11: no echo in 2.0 s
+udp 12: 32 bytes back in 161 ms
+udp 13: 32 bytes back in 180 ms
+udp 14: 32 bytes back in 154 ms
+udp 15: 32 bytes back in 179 ms
+udp 16: no echo in 2.0 s
+udp 17: 32 bytes back in 148 ms
+udp 18: 32 bytes back in 161 ms
+udp 19: 32 bytes back in 155 ms
+udp 20: 32 bytes back in 149 ms
+udp: 18 of 20 datagrams echoed intact (run b146054a)
+
+Interface: 169.254.172.139 --- 0x10
+  Internet Address      Physical Address      Type
+  169.254.0.42          xx:xx:xx:xx:xx:xx     dynamic   

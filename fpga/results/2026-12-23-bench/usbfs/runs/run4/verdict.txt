@@ -1,0 +1,3 @@
+escapement fs hid 248259
+50 reports
+FAIL: the window lost focus and stopped the line; status {'fault': False, 'ctx_state': 2, 'version': 11, 'rx_full': 0, 'host_err': True, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}, tripwires 0

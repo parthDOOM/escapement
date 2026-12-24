@@ -1,0 +1,102 @@
+== new, 23 December 2026, 19:26:08
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [======================                            ] 43.38%
+
+Load SRAM: [================================================  ] 95.44%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+COM8, expecting version 3.4.2
+  cancelled SEND, 0 NOPs before the OFF: digest 0xa3986b74, state 2
+  cancelled SEND, 8 NOPs before the OFF: digest 0x2b7b38a7, state 2
+  cancelled SEND, 20 NOPs before the OFF: digest 0xcb6a88de, state 2
+  restart and pins: pin 0 reads 0, after the restart 1, fault word 0x0
+  restart and line unit: fault word 0x0, states [2, 2]
+  restart and capture: program said 4660, 0 of 256 tape words are not its own
+  pause of 1 s at 50 MHz: states [2, 2, 2, 3], words [1792, 1793, 1794], fault word 0x83330002
+  pause of 50 s at 50 MHz: states [2, 2, 2, 3], words [1792, 1793, 1794], fault word 0x83330002
+PASS  cancelled SEND, 0 NOPs before the OFF: as version 3.4.2
+PASS  cancelled SEND, 8 NOPs before the OFF: as version 3.4.2
+PASS  cancelled SEND, 20 NOPs before the OFF: as version 3.4.2
+PASS  restart and pins: as version 3.4.2
+PASS  restart and line unit: as version 3.4.2
+PASS  restart and capture: as version 3.4.2
+PASS  pause of 1 s at 50 MHz: as version 3.4.2
+PASS  pause of 50 s at 50 MHz: as version 3.4.2
+3.4.2 fixes bench (new): PASS
+19:27  new          PASS  72 s
+== new, 23 December 2026, 19:51:29
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [===========================                       ] 52.06%
+
+Load SRAM: [================================================  ] 95.44%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+COM8, expecting version 3.4.2
+Traceback (most recent call last):
+  File "<bench>\fixes_bench.py", line 336, in <module>
+    sys.exit(main())
+  File "<bench>\fixes_bench.py", line 323, in main
+    rows = cases(board, (assemble, paged, P), digests)
+  File "<bench>\fixes_bench.py", line 229, in cases
+    begin(assemble(CANCEL.format(wait="   NOP\n" * wait)))
+  File "<bench>\fixes_bench.py", line 214, in begin
+    host.load(image)
+  File "<repo>\sw\eschost\protocol.py", line 316, in load
+    raise OSError("IMEM verify failed at words %s" % bad[:8])
+OSError: IMEM verify failed at words [0, 1, 2, 3, 4, 5, 6, 7]
+19:51  new          FAIL  6 s
+== new, 23 December 2026, 20:00:09
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [======================                            ] 43.38%
+
+Load SRAM: [============================================      ] 86.77%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+uo in reset 11111000
+the chip's outputs in reset: 11111000
+COM8, expecting version 3.4.2
+  cancelled SEND, 0 NOPs before the OFF: digest 0xa3986b74, state 2
+  cancelled SEND, 8 NOPs before the OFF: digest 0x2b7b38a7, state 2
+  cancelled SEND, 20 NOPs before the OFF: digest 0xcb6a88de, state 2
+  restart and pins: pin 0 reads 0, after the restart 1, fault word 0x0
+  restart and line unit: fault word 0x0, states [2, 2]
+  restart and capture: program said 4660, 0 of 256 tape words are not its own
+  pause of 1 s at 50 MHz: states [2, 2, 2, 3], words [1792, 1793, 1794], fault word 0x83330002
+  pause of 50 s at 50 MHz: states [2, 2, 2, 3], words [1792, 1793, 1794], fault word 0x83330002
+PASS  cancelled SEND, 0 NOPs before the OFF: as version 3.4.2
+PASS  cancelled SEND, 8 NOPs before the OFF: as version 3.4.2
+PASS  cancelled SEND, 20 NOPs before the OFF: as version 3.4.2
+PASS  restart and pins: as version 3.4.2
+PASS  restart and line unit: as version 3.4.2
+PASS  restart and capture: as version 3.4.2
+PASS  pause of 1 s at 50 MHz: as version 3.4.2
+PASS  pause of 50 s at 50 MHz: as version 3.4.2
+3.4.2 fixes bench (new): PASS
+20:01  new          PASS  73 s

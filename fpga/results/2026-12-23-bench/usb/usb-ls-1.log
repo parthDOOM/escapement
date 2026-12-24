@@ -1,0 +1,16 @@
+start 2026-12-23 20:36:00
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "usbbench.py", line 17, in <module>
+ImportError: no module named 'escapement_demo'
+windows: no USB\VID_1209&PID_0001 device appeared in 40 s
+mpremote exec import gc; import bringup; gc.collect(); import usbbench; gc.collect(); r = usbbench.run('escapement 
+usb_hid 403420\n'); assert r is not None, 'the bench said FAIL' failed (1)
+At <repo>\fpga\tangprimer25k\bench.ps1:66 char:93
++ ... ; if ($LASTEXITCODE) { throw "mpremote $A failed ($LASTEXITCODE)" } }
++                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (mpremote exec i...AIL' failed (1):String) [], RuntimeException
+    + FullyQualifiedErrorId : mpremote exec import gc; import bringup; gc.collect(); import usbbench; gc.collect(); r  
+   = usbbench.run('escapement usb_hid 403420\n'); assert r is not None, 'the bench said FAIL' failed (1)
+ 
+end 2026-12-23 20:36:46

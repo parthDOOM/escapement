@@ -1,0 +1,100 @@
+== loadloop, 23 December 2026, 19:53:32
+loading pinid.fs  sha256 bdd305635224c117374104047582ee45ca5887b03f8cbf6a0fdf1593a8c048ae
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/pinid.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [=======================                           ] 44.16%
+
+Load SRAM: [=============================================     ] 88.33%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+== loadloop, 23 December 2026, 19:57:08
+loading pinid.fs  sha256 bdd305635224c117374104047582ee45ca5887b03f8cbf6a0fdf1593a8c048ae
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/pinid.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [===========================                       ] 53.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+TIMED OUT after 20 s
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [======================                            ] 43.38%
+
+Load SRAM: [============================================      ] 86.77%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+TIMED OUT after 20 s
+load 1: wiring FAIL, NOT running: TIMED OUT after 20 s
+loading pinid.fs  sha256 bdd305635224c117374104047582ee45ca5887b03f8cbf6a0fdf1593a8c048ae
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/pinid.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [=======================                           ] 44.16%
+
+Load SRAM: [=============================================     ] 88.33%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+TIMED OUT after 20 s
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/chip-3.4.2.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [======================                            ] 43.38%
+
+Load SRAM: [============================================      ] 86.77%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+TIMED OUT after 20 s
+load 2: wiring FAIL, NOT running: TIMED OUT after 20 s
+loading pinid.fs  sha256 bdd305635224c117374104047582ee45ca5887b03f8cbf6a0fdf1593a8c048ae
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/pinid.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [=======================                           ] 44.16%
+
+Load SRAM: [=============================================     ] 88.33%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+loading chip-3.4.2.fs  sha256 2c4b57cf78608660bb8ac7f8e40eb0d9d48e0cc556817f77dd80f5628f489bb5

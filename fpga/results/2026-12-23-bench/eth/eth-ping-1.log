@@ -1,0 +1,72 @@
+start 2026-12-23 20:19:48  ping seconds=95
+laptop before: {"SentUnicastPackets": "31", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "171", "SentMulticastPackets": "5446", "SentBroadcastPackets": "1199", "ReceivedUnicastPackets": "30", "Status": "Up", "LinkSpeed": "10 Mbps"}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx running, link pulses every 16 ms; burst delay 0
+eth: answering ARP, ping and UDP echo for 169.254.0.42 as xx:xx:xx:xx:xx:xx
+rx 1: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 2: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 0
+rx 3: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 4: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 0.0.0.0
+rx 5: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 60341 -> 1900
+rx 6: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 7: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 8: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 9: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 10: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 11: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 60341 -> 1900
+rx 12: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 169.254.172.139
+rx 13: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 14: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 15: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 60341 -> 1900
+rx 16: 116 bytes, FCS BAD
+rx 17: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 18: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 19: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 20: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 21: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 22: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 60341 -> 1900
+rx 23: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 24: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 25: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 26: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 27: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 28: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 60341 -> 1900
+rx 29: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 30: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 31: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 32: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 33: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 34: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+rx 35: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 36: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 37: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 38: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 39: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 40: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 41: 78 bytes, FCS BAD
+rx 42: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 43: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 44: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 45: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 46: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 47: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 48: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 49: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 50: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 51: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 52: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 53: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 54: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 55: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 56: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 57: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 17 UDP 53259 -> 7  -> UDP echo
+rx 58: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 59: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 60: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 60341 -> 1900
+rx 61: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 62: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 60341 -> 1900
+rx 63: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 64: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+eth: received 64, bad FCS 2, ARP replies 2, echo replies 8, UDP echoes 19, sent 29; tripwires clear
+laptop after:  {"SentUnicastPackets": "62", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "171", "SentMulticastPackets": "5541", "SentBroadcastPackets": "1225", "ReceivedUnicastPackets": "59", "Status": "Up", "LinkSpeed": "10 Mbps"}
+laptop change: {"ReceivedBroadcastPackets": 0, "ReceivedUnicastPackets": 29, "ReceivedPacketErrors": 0, "SentBroadcastPackets": 26, "SentMulticastPackets": 95, "SentUnicastPackets": 31}
+end 2026-12-23 20:21:31 rc=0 -> eth/eth-ping-1.log

@@ -1,0 +1,66 @@
+{
+ "expect": "old",
+ "pass": true,
+ "digests": {
+  "new": {
+   "0": 2744675188,
+   "8": 729495719,
+   "20": 3412756702
+  },
+  "old": {
+   "0": 1694987415,
+   "8": 955612176,
+   "20": 3412756702
+  }
+ },
+ "cases": [
+  {
+   "case": "cancelled SEND, 0 NOPs before the OFF",
+   "new": false,
+   "old": true,
+   "seen": "digest 0x65077497, state 2"
+  },
+  {
+   "case": "cancelled SEND, 8 NOPs before the OFF",
+   "new": false,
+   "old": true,
+   "seen": "digest 0x38f57c10, state 2"
+  },
+  {
+   "case": "cancelled SEND, 20 NOPs before the OFF",
+   "new": true,
+   "old": true,
+   "seen": "digest 0xcb6a88de, state 2"
+  },
+  {
+   "case": "restart and pins",
+   "new": false,
+   "old": true,
+   "seen": "pin 0 reads 0, after the restart 0, fault word 0x0"
+  },
+  {
+   "case": "restart and line unit",
+   "new": false,
+   "old": true,
+   "seen": "fault word 0x83210002, states [2, 3]"
+  },
+  {
+   "case": "restart and capture",
+   "new": false,
+   "old": true,
+   "seen": "program said 4660, 66 of 256 tape words are not its own"
+  },
+  {
+   "case": "pause of 1 s at 50 MHz",
+   "new": true,
+   "old": true,
+   "seen": "states [2, 2, 2, 3], words [1792, 1793, 1794], fault word 0x83330002"
+  },
+  {
+   "case": "pause of 50 s at 50 MHz",
+   "new": false,
+   "old": true,
+   "seen": "states [1, 3, 1, 1], words [None, None, None], fault word 0x83510006"
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+/remote/bringup.py /remote/protocol.py
+[0] board and project ...
+[0] PASS  RP2040, SDK bare-pico, shuttle fpga
+[1] clock and reset ...
+[1] PASS  PWM 25000000 Hz (RP 125000000 Hz), uo = 11111000 in and after reset, uio released
+[2] host link ...
+[2] PASS  STATUS 0b 00 0f 00 x 201; one pin write 36318 ns; SCK half period about 67744 ns (fast) and 324598 ns (slow)
+[5] firmware digests ...
+    avr_isp.asm            steady ok    digest 0x147b9fd4 = model at tick 55404; min lead 0:33 (cert 21)
+    biss_c.asm             steady ok    digest 0xa8608412 = model at tick 55060; min lead 0:33 (cert 15)
+    can_rx.asm             steady ok    digest 0x36256d33 = model at tick 54120
+    can_tx.asm             steady ok    digest 0x25b6b419 = model at tick 54932; min lead 0:3 (cert 3)
+    can_tx_lu.asm          steady ok    digest 0x4c2798c1 = model at tick 54596; min lead 0:none (cert 1)
+    cec.asm                replay rec   digest 0xfff510d4 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:13 (cert 4)
+    combo_two_banks.asm    steady ok    digest 0x25b1f1ec = model at tick 54442; min lead 0:5 (cert 4), 1:4 (cert 4), 2:31 (cert 7), 3:6 (cert 6)
+    combo_uart_i2c.asm     steady ok    digest 0x012bd01c = model at tick 55190; min lead 0:33 (cert 2), 1:none (cert 179), 2:7 (cert 7)
+    dali.asm               replay rec   digest 0xc84a193d after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:13 (cert 13)
+    dcc_tx.asm             steady ok    digest 0xc9490e8f = model at tick 55132; min lead 0:9 (cert 9)
+    dcf77_tx.asm           steady ok    digest 0x582df65c = model at tick 54980; min lead 0:9 (cert 9)
+    dht22.asm              steady ok    digest 0x0bee1b40 = model at tick 55032; min lead 0:33 (cert 20)
+    dmx512_rx.asm          steady ok    digest 0x38617ec6 = model at tick 57032; min lead 0:none (cert 26)
+    dmx512_tx.asm          replay rec   digest 0x8825cbf0 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:9 (cert 9)
+    dshot_tx.asm           replay rec   digest 0x9732db0b after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:8 (cert 8)
+    em4100_tag.asm         steady ok    digest 0x381e90f7 = model at tick 55200; min lead 0:9 (cert 9)
+    eth_edges.json         steady ok    digest 0x78f3cb16 = model at tick 55308; min lead 1:48 (cert 48)
+    eth_rx.asm             steady ok    digest 0x27b6fbfc = model at tick 55300
+    eth_rx_bench.json      steady ok    digest 0x22ede7b9 = model at tick 54790; min lead 1:48 (cert 48)
+    eth_rx_bench_one.json  steady ok    digest 0xd2b49852 = model at tick 54284; min lead 1:48 (cert 48)
+    eth_trx.json           none   ok    no digest prediction; faults and leads only; min lead 0:25 (cert 13)
+    eth_tx.asm             replay rec   digest 0xfe05a763 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:48 (cert 13)
+    ev1527_tx.asm          steady ok    digest 0x77cd4f44 = model at tick 54808; min lead 0:9 (cert 9)
+    flexray_tx.asm         steady ok    digest 0xdf91cfae = model at tick 55144; min lead 0:9 (cert 9)
+    freq_meter.asm         steady ok    digest 0x4f9f1540 = model at tick 55928
+    hd44780.asm            steady ok    digest 0x3fd265a6 = model at tick 55264; min lead 0:7 (cert 5)
+    hdlc.asm               steady ok    digest 0xc0a3ac34 = model at tick 54487; min lead 0:33 (cert 33)
+    i2c_burst.asm          steady ok    digest 0xd1e123df = model at tick 55776; min lead 0:33 (cert 2)
+    i2c_ctrl.asm           steady ok    digest 0x8bbf81d5 = model at tick 55240; min lead 0:33 (cert 2)
+    i2c_eeprom.asm         steady ok    digest 0xf630a5da = model at tick 54756; min lead 0:5 (cert 2)
+    i2c_timing.asm         steady ok    digest 0x35a1c504 = model at tick 53936
+    i2s_tx.asm             steady ok    digest 0xff8546ab = model at tick 55300; min lead 0:none (cert 12)
+    iolink_device.asm      steady ok    digest 0xaf6a18d6 = model at tick 55516; min lead 0:33 (cert 16)
+    iso7816_reader.asm     replay rec   digest 0x97d264ff after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:33 (cert 12), 1:32 (cert 32)
+    j1850_vpw.asm          steady ok    digest 0x491adfe0 = model at tick 55292; min lead 0:9 (cert 9)
+    joybus_console.asm     steady ok    digest 0x76ec7c45 = model at tick 55184; min lead 0:33 (cert 12)
+    jtag_idcode.asm        steady ok    digest 0x4415a1b7 = model at tick 55580; min lead 2:3 (cert 3)
+    jvc_tx.asm             steady ok    digest 0xb5d373f6 = model at tick 54740; min lead 0:9 (cert 9)
+    knx_tx.asm             steady ok    digest 0xa15d4cba = model at tick 55072; min lead 0:33 (cert 33)
+    lin_resp.asm           replay rec   digest 0xd697aec0 after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:13 (cert 13)
+[5] PASS  32 of 40 firmware match the model and their certificates; 7 more within their certificates, recorded for replay_check.py (/esc_bench1224_1798034326_0/proof.json); 1 with no prediction, without a fault and within their certificates
+bring-up PASSED
+Local directory <bench>\stage is mounted at /remote

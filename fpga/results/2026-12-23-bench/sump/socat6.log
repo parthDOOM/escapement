@@ -1,0 +1,6 @@
+2026/12/23 19:52:07 socat[173573] N PTY is /dev/pts/8
+2026/12/23 19:52:07 socat[173573] N listening on AF=2 0.0.0.0:9555
+2026/12/23 19:52:08 socat[173573] N accepting connection from AF=2 127.0.0.1:46290 on AF=2 127.0.0.1:9555
+2026/12/23 19:52:08 socat[173573] N starting data transfer loop with FDs [6,6] and [9,9]
+2026/12/23 19:52:08 socat[173573] N socket 2 (fd 9) is at EOF
+2026/12/23 19:52:08 socat[173573] N exiting with status 0

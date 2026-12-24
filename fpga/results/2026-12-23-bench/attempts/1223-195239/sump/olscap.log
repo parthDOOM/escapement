@@ -1,0 +1,6 @@
+attempt 1 pty /dev/pts/8 rc=1: No devices found. 
+attempt 2 pty /dev/pts/8 rc=1: sr: openbench-logic-sniffer: Invalid reply (expected '1SLO' or '1ALS', got 'Tra'). No devices found. 
+attempt 3 pty /dev/pts/8 rc=1: sr: openbench-logic-sniffer: Invalid reply (expected '1SLO' or '1ALS', got 'Mi'). No devices found. 
+attempt 4 pty /dev/pts/8 rc=1: sr: openbench-logic-sniffer: Invalid reply (expected '1SLO' or '1ALS', got 'Mi'). No devices found. 
+attempt 5 pty /dev/pts/8 rc=1: sr: openbench-logic-sniffer: Invalid reply (expected '1SLO' or '1ALS', got 'Mi'). No devices found. 
+attempt 6 pty /dev/pts/8 rc=1: sr: serial-libsp: Attempt to open serial port with invalid parameters. No devices found. 

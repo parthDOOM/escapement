@@ -1,0 +1,8 @@
+2026/12/23 19:48:47 socat[173294] N PTY is /dev/pts/8
+2026/12/23 19:48:47 socat[173294] N listening on AF=2 0.0.0.0:9555
+2026/12/23 19:48:48 socat[173294] N accepting connection from AF=2 127.0.0.1:43724 on AF=2 127.0.0.1:9555
+2026/12/23 19:48:48 socat[173294] N starting data transfer loop with FDs [6,6] and [9,9]
+2026/12/23 19:48:49 socat[173294] N socat_signal(): handling signal 15
+2026/12/23 19:48:49 socat[173294] W exiting on signal 15
+2026/12/23 19:48:49 socat[173294] N socat_signal(): finishing signal 15
+2026/12/23 19:48:49 socat[173294] N exit(143)

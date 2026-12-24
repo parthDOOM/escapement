@@ -1,0 +1,26 @@
+== judge, 23 December 2026, 19:42:15
+dali.asm PASS digest 0xc84a193d = model at tick 1058148
+lin_resp.asm PASS digest 0xd697aec0 = model at tick 1055604
+cec.asm PASS digest 0xfff510d4 = model at tick 1055596
+onewire_dev.asm PASS digest 0xc7995baa = model at tick 1055836
+eth_tx.asm PASS digest 0xfe05a763 = model at tick 1064816
+dmx512_tx.asm PASS digest 0x8825cbf0 = model at tick 1057692
+dshot_tx.asm PASS digest 0x9732db0b = model at tick 1061961
+iso7816_reader.asm PASS digest 0x97d264ff = model at tick 1055401
+modbus_rtu.asm PASS digest 0xe793acec = model at tick 1057480
+mbus_slave.asm PASS digest 0x01b628c4 = model at tick 1055772
+ps2_host.asm PASS digest 0x71ba5e08 = model at tick 1057668
+sbus_rx.asm PASS digest 0x039573c9 = model at tick 1057384
+pwm_audio.asm PASS digest 0x296d56b4 = model at tick 1057461
+sent_tx.asm PASS digest 0x6edfba25 = model at tick 1073193
+modbus_full.asm PASS digest 0x2fd564e9 = model at tick 1061540
+udp_tx.asm PASS digest 0x9b070874 = model at tick 1054424
+ws2801_tx.asm PASS digest 0xec4141aa = model at tick 1055729
+seven_seg.asm PASS digest 0x2afd4b33 = model at tick 1073232
+servo.asm PASS digest 0xdd857abc = model at tick 1058132
+ssi_master.asm PASS digest 0x38722f5a = model at tick 1057845
+ws2812_gen.asm PASS digest 0x1ff21360 = model at tick 1057771
+spdif_tx.asm PASS digest 0xf4ee443c = model at tick 1057444
+vga_pong.asm PASS digest 0x95eae10a = model at tick 1057297
+{('library', 'steady'): 80, ('library', 'replay'): 23, ('fixture', 'steady'): 3, ('fixture', 'none'): 1, ('library', 'halt'): 4, ('fixture', 'halt'): 1}
+19:46  judge        PASS  263 s

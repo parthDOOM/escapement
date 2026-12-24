@@ -1,0 +1,4 @@
+connection 1: {'to_pico': 6, 'from_pico': 0}
+connection 2: {'to_pico': 7, 'from_pico': 58}
+connection 3: {'to_pico': 63, 'from_pico': 2053}
+relay done

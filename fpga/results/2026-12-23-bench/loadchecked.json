@@ -1,0 +1,91 @@
+{
+ "clock_hz": 25000000,
+ "repo": "<repo>",
+ "inputs": {
+  "uart_tx.asm": "bafa3dcb3a951f9f2235dc8abebf9f91912e8d3f1cc593e64cf6742ae6e6e5f2",
+  "biss_c.asm": "a8c3e645e326485553c3efa2e4083027eda03cc2c577419b70269116d8548095",
+  "nec_rx.asm": "4cc4e8c95ea521ebc057021fcba1e479062cb2a73a5d26f68012a1d17a41839d",
+  "escproof/__init__.py": "b4914229a1feca8740af69363c3e572549f58597f935667acd41380ad8bb5c00",
+  "escproof/kernel.py": "7ebbbddfc8f595f4651ca168abd7cfa58a6ee62166b28c6fe4f02e42aa50e945",
+  "eschost/protocol.py": "2523815388c1b5d348bf94957185216dc46d5cf73935961e5ba34af99598ec4a"
+ },
+ "cases": [
+  {
+   "case": "uart_tx admitted",
+   "summary": {
+    "image_sha256": "9441b87c2c743ccba496b9292ad218d5b7b33d5417218f0b4cbad12b6a714ae4",
+    "clock_hz": 25000000,
+    "states_checked": {
+     "0": 40
+    },
+    "words_loaded": 20,
+    "confirmed_on_device": [
+     "program words (READ_IMEM)",
+     "tape (READ_TAPE)"
+    ],
+    "trusted": [
+     "the host writes the configuration named in the binding (WRITE_CFG has no read-back)",
+     "the board's core clock is the declared clock (the host cannot measure it)"
+    ]
+   },
+   "frames_sent": 12,
+   "ctx_states": [
+    2,
+    0,
+    0,
+    0
+   ],
+   "first_fault": 0,
+   "tripwires": 0,
+   "pass": true
+  },
+  {
+   "case": "biss_c, no certificate (the producer refused it)",
+   "refused": true,
+   "reason": "no certificate",
+   "frames_sent": 0,
+   "pass": true
+  },
+  {
+   "case": "uart_tx, certificate with one state removed",
+   "refused": true,
+   "reason": "PC 9: successor 10 has no certified state",
+   "frames_sent": 0,
+   "pass": true
+  },
+  {
+   "case": "uart_tx with nec_rx's certificate",
+   "refused": true,
+   "reason": "the certificate is bound to a different image or configuration",
+   "frames_sent": 0,
+   "pass": true
+  },
+  {
+   "case": "uart_tx declared 25 MHz, board 50 MHz",
+   "refused": true,
+   "reason": "declared clock 25000000 Hz, board clock 50000000 Hz",
+   "frames_sent": 0,
+   "pass": true
+  },
+  {
+   "case": "memory unchanged after refusals",
+   "words_compared": 20,
+   "pass": true
+  }
+ ],
+ "biss_c_producer": "refused: PC 68: EMIT deadline is not provably ahead of the commit (lead (-9, 132))",
+ "tampered": "uart_tx's certificate with the state at PC 10 removed",
+ "frames_total": 15,
+ "pass": true,
+ "log": [
+  "19:48:45 pico: barepico.py bringup.py\r\nclock 25000000",
+  "19:48:45 status after reset: {'running': False, 'irq': False, 'fault': False, 'host_err': False, 'version': 11, 'ctx_state': 0, 'rx_full': 0, 'tx_empty': 15, 'irq_pending': 0}",
+  "19:48:46 uart_tx admitted: 20 words loaded and read back, image 9441b87c2c743ccb..., 5 frames",
+  "19:48:46 uart_tx run 200 ms: context states [2, 0, 0, 0], first fault 0x00000000 (tick 0), tripwires 0x0: PASS",
+  "19:48:46 biss_c, no certificate (the producer refused it): refused (no certificate); frames sent 0: PASS",
+  "19:48:46 uart_tx, certificate with one state removed: refused (PC 9: successor 10 has no certified state); frames sent 0: PASS",
+  "19:48:46 uart_tx with nec_rx's certificate: refused (the certificate is bound to a different image or configuration); frames sent 0: PASS",
+  "19:48:46 uart_tx declared 25 MHz, board 50 MHz: refused (declared clock 25000000 Hz, board clock 50000000 Hz); frames sent 0: PASS",
+  "19:48:46 after the refusals, READ_IMEM 0..19 equals uart_tx's words: PASS"
+ ]
+}

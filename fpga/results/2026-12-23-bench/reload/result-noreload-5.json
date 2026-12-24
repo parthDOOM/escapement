@@ -1,0 +1,505 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "mode": 0,
+   "reply": 165,
+   "target": [
+    16474,
+    1
+   ],
+   "irq": 0,
+   "wire_bytes": [
+    [
+     132,
+     0
+    ],
+    [
+     64,
+     0
+    ],
+    [
+     90,
+     0
+    ],
+    [
+     133,
+     0
+    ],
+    [
+     165,
+     1
+    ]
+   ],
+   "edges": [
+    94,
+    40
+   ],
+   "same_as_first": true,
+   "wire_min_phase_ns": {
+    "high": 720,
+    "low": 2060,
+    "period": 2800
+   },
+   "start_to_stop_ns": 140900.0,
+   "spi_reads": [
+    {
+     "addr": 71,
+     "got": [
+      47,
+      138
+     ],
+     "want": [
+      47,
+      138
+     ]
+    },
+    {
+     "addr": 124,
+     "got": [
+      27,
+      233
+     ],
+     "want": [
+      27,
+      233
+     ]
+    },
+    {
+     "addr": 254,
+     "got": [
+      181,
+      234
+     ],
+     "want": [
+      181,
+      234
+     ]
+    }
+   ],
+   "cross_mode_read": {
+    "mode": 3,
+    "got": [
+     255,
+     255
+    ],
+    "want": [
+     217,
+     30
+    ]
+   }
+  },
+  {
+   "round": 1,
+   "mode": 0,
+   "reply": 165,
+   "target": [
+    16474,
+    1
+   ],
+   "irq": 0,
+   "wire_bytes": [
+    [
+     132,
+     0
+    ],
+    [
+     64,
+     0
+    ],
+    [
+     90,
+     0
+    ],
+    [
+     133,
+     0
+    ],
+    [
+     165,
+     1
+    ]
+   ],
+   "edges": [
+    94,
+    40
+   ],
+   "same_as_first": true,
+   "wire_min_phase_ns": {
+    "high": 720,
+    "low": 2060,
+    "period": 2800
+   },
+   "start_to_stop_ns": 140900.0,
+   "spi_reads": [
+    {
+     "addr": 12,
+     "got": [
+      214,
+      35
+     ],
+     "want": [
+      214,
+      35
+     ]
+    },
+    {
+     "addr": 228,
+     "got": [
+      65,
+      14
+     ],
+     "want": [
+      65,
+      14
+     ]
+    },
+    {
+     "addr": 254,
+     "got": [
+      181,
+      234
+     ],
+     "want": [
+      181,
+      234
+     ]
+    }
+   ],
+   "cross_mode_read": {
+    "mode": 3,
+    "got": [
+     255,
+     255
+    ],
+    "want": [
+     217,
+     30
+    ]
+   }
+  },
+  {
+   "round": 2,
+   "mode": 0,
+   "reply": 165,
+   "target": [
+    16474,
+    1
+   ],
+   "irq": 0,
+   "wire_bytes": [
+    [
+     132,
+     0
+    ],
+    [
+     64,
+     0
+    ],
+    [
+     90,
+     0
+    ],
+    [
+     133,
+     0
+    ],
+    [
+     165,
+     1
+    ]
+   ],
+   "edges": [
+    94,
+    40
+   ],
+   "same_as_first": true,
+   "wire_min_phase_ns": {
+    "high": 720,
+    "low": 2060,
+    "period": 2800
+   },
+   "start_to_stop_ns": 140920.0,
+   "spi_reads": [
+    {
+     "addr": 94,
+     "got": [
+      254,
+      41
+     ],
+     "want": [
+      254,
+      41
+     ]
+    },
+    {
+     "addr": 61,
+     "got": [
+      250,
+      215
+     ],
+     "want": [
+      250,
+      215
+     ]
+    },
+    {
+     "addr": 254,
+     "got": [
+      181,
+      234
+     ],
+     "want": [
+      181,
+      234
+     ]
+    }
+   ],
+   "cross_mode_read": {
+    "mode": 3,
+    "got": [
+     255,
+     255
+    ],
+    "want": [
+     217,
+     30
+    ]
+   }
+  },
+  {
+   "round": 3,
+   "mode": 0,
+   "reply": 165,
+   "target": [
+    16474,
+    1
+   ],
+   "irq": 0,
+   "wire_bytes": [
+    [
+     132,
+     0
+    ],
+    [
+     64,
+     0
+    ],
+    [
+     90,
+     0
+    ],
+    [
+     133,
+     0
+    ],
+    [
+     165,
+     1
+    ]
+   ],
+   "edges": [
+    94,
+    40
+   ],
+   "same_as_first": true,
+   "wire_min_phase_ns": {
+    "high": 720,
+    "low": 2080,
+    "period": 2800
+   },
+   "start_to_stop_ns": 140900.0,
+   "spi_reads": [
+    {
+     "addr": 176,
+     "got": [
+      46,
+      133
+     ],
+     "want": [
+      46,
+      133
+     ]
+    },
+    {
+     "addr": 40,
+     "got": [
+      218,
+      160
+     ],
+     "want": [
+      218,
+      160
+     ]
+    },
+    {
+     "addr": 254,
+     "got": [
+      181,
+      234
+     ],
+     "want": [
+      181,
+      234
+     ]
+    }
+   ],
+   "cross_mode_read": {
+    "mode": 3,
+    "got": [
+     255,
+     255
+    ],
+    "want": [
+     217,
+     30
+    ]
+   }
+  },
+  {
+   "round": 4,
+   "mode": 0,
+   "reply": 165,
+   "target": [
+    16474,
+    1
+   ],
+   "irq": 0,
+   "wire_bytes": [
+    [
+     132,
+     0
+    ],
+    [
+     64,
+     0
+    ],
+    [
+     90,
+     0
+    ],
+    [
+     133,
+     0
+    ],
+    [
+     165,
+     1
+    ]
+   ],
+   "edges": [
+    94,
+    40
+   ],
+   "same_as_first": true,
+   "wire_min_phase_ns": {
+    "high": 720,
+    "low": 2060,
+    "period": 2800
+   },
+   "start_to_stop_ns": 140920.0,
+   "spi_reads": [
+    {
+     "addr": 118,
+     "got": [
+      2,
+      74
+     ],
+     "want": [
+      2,
+      74
+     ]
+    },
+    {
+     "addr": 137,
+     "got": [
+      225,
+      83
+     ],
+     "want": [
+      225,
+      83
+     ]
+    },
+    {
+     "addr": 254,
+     "got": [
+      181,
+      234
+     ],
+     "want": [
+      181,
+      234
+     ]
+    }
+   ],
+   "cross_mode_read": {
+    "mode": 3,
+    "got": [
+     255,
+     255
+    ],
+    "want": [
+     217,
+     30
+    ]
+   }
+  }
+ ],
+ "plan_sha256": "7699ecab9eda08658add23e2cfa775fe06a8859f943ef9b5b0b6b66b983dad7d",
+ "final": {
+  "first_fault": 0,
+  "tripwires": 0,
+  "status": {
+   "fault": false,
+   "ctx_state": 25,
+   "version": 11,
+   "rx_full": 0,
+   "host_err": false,
+   "irq": false,
+   "tx_empty": 15,
+   "running": true,
+   "irq_pending": 0
+  },
+  "contexts": [
+   [
+    3,
+    1,
+    0
+   ],
+   [
+    46,
+    2,
+    0
+   ],
+   [
+    5,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ "pass": true,
+ "problems": [],
+ "log": [
+  "20:55:40 reloadhost.py and deploy-mode0.bin verified on the Pico by SHA-256",
+  "20:55:42 setup: [50000000, {\"fault\": false, \"ctx_state\": 0, \"version\": 11, \"rx_full\": 0, \"host_err\": false, \"irq\": false, \"tx_empty\": 15, \"running\": false, \"irq_pending\": 0}]",
+  "20:55:55 loaded mode 0 deployment: 768 words read back; tape read back equal",
+  "20:55:59 round 0 (SPI mode 0): I2C reply 0xa5, target ['0x405a', '0x1'], IRQ 0; wire [[132, 0], [64, 0], [90, 0], [133, 0], [165, 1]]; 94 SCL and 40 SDA edges from START, the same as round 0 to within a sample",
+  "20:56:00 round 0: SPI READs in mode 0: 3 of 3 equal the tape; a READ in mode 3 (for the record) gave [255, 255], the tape [217, 30]",
+  "20:56:05 round 1 (SPI mode 0): I2C reply 0xa5, target ['0x405a', '0x1'], IRQ 0; wire [[132, 0], [64, 0], [90, 0], [133, 0], [165, 1]]; 94 SCL and 40 SDA edges from START, the same as round 0 to within a sample",
+  "20:56:06 round 1: SPI READs in mode 0: 3 of 3 equal the tape; a READ in mode 3 (for the record) gave [255, 255], the tape [217, 30]",
+  "20:56:10 round 2 (SPI mode 0): I2C reply 0xa5, target ['0x405a', '0x1'], IRQ 0; wire [[132, 0], [64, 0], [90, 0], [133, 0], [165, 1]]; 94 SCL and 40 SDA edges from START, the same as round 0 to within a sample",
+  "20:56:11 round 2: SPI READs in mode 0: 3 of 3 equal the tape; a READ in mode 3 (for the record) gave [255, 255], the tape [217, 30]",
+  "20:56:16 round 3 (SPI mode 0): I2C reply 0xa5, target ['0x405a', '0x1'], IRQ 0; wire [[132, 0], [64, 0], [90, 0], [133, 0], [165, 1]]; 94 SCL and 40 SDA edges from START, the same as round 0 to within a sample",
+  "20:56:17 round 3: SPI READs in mode 0: 3 of 3 equal the tape; a READ in mode 3 (for the record) gave [255, 255], the tape [217, 30]",
+  "20:56:22 round 4 (SPI mode 0): I2C reply 0xa5, target ['0x405a', '0x1'], IRQ 0; wire [[132, 0], [64, 0], [90, 0], [133, 0], [165, 1]]; 94 SCL and 40 SDA edges from START, the same as round 0 to within a sample",
+  "20:56:23 round 4: SPI READs in mode 0: 3 of 3 equal the tape; a READ in mode 3 (for the record) gave [255, 255], the tape [217, 30]",
+  "20:56:23 end: first fault 0x0, tripwires 0x0, status {'fault': False, 'ctx_state': 25, 'version': 11, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': True, 'irq_pending': 0}, contexts (PC, state, FIFO) [[3, 1, 0], [46, 2, 0], [5, 1, 0], [0, 0, 0]]"
+ ]
+}

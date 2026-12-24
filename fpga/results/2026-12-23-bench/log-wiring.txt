@@ -1,0 +1,274 @@
+== wiring, 23 December 2026, 19:24:51
+loading pinid.fs  sha256 bdd305635224c117374104047582ee45ca5887b03f8cbf6a0fdf1593a8c048ae
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/pinid.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [===========================                       ] 53.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+GPIO  signal
+GP0   clk
+GP1   ui_in[0]
+GP2   ui_in[1]
+GP3   ui_in[2]
+GP4   ui_in[3]
+GP5   ui_in[4]
+GP6   ui_in[5]
+GP7   ui_in[6]
+GP8   ui_in[7]
+GP9   uio[0]
+GP10  uo_out[0]
+GP11  uo_out[1]
+GP12  uo_out[2]
+GP13  uo_out[3]
+GP14  uo_out[4]
+GP15  uo_out[5]
+GP16  uo_out[6]
+GP17  uo_out[7]
+GP18  uio[1]
+GP19  uio[2]
+GP20  uio[3]
+GP21  uio[4]
+GP22  uio[5]
+GP26  uio[6]
+GP27  uio[7]
+GP28  rst_n
+WIRING: PASS, all 26 signals on the expected GPIOs
+19:24  wiring       PASS  5 s
+== wiring, 23 December 2026, 19:51:24
+loading pinid.fs  sha256 bdd305635224c117374104047582ee45ca5887b03f8cbf6a0fdf1593a8c048ae
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/pinid.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [=======================                           ] 44.16%
+
+Load SRAM: [=============================================     ] 88.33%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+GPIO  signal
+GP0   clk
+GP1   ui_in[0]
+GP2   ui_in[1]
+GP3   ui_in[2]
+GP4   ui_in[3]
+GP5   ui_in[4]
+GP6   ui_in[5]
+GP7   ui_in[6]
+GP8   ui_in[7]
+GP9   uio[0]
+GP10  uo_out[0]
+GP11  uo_out[1]
+GP12  uo_out[2]
+GP13  uo_out[3]
+GP14  uo_out[4]
+GP15  uo_out[5]
+GP16  uo_out[6]
+GP17  uo_out[7]
+GP18  uio[1]
+GP19  uio[2]
+GP20  uio[3]
+GP21  uio[4]
+GP22  uio[5]
+GP26  uio[6]
+GP27  uio[7]
+GP28  rst_n
+WIRING: PASS, all 26 signals on the expected GPIOs
+19:51  wiring       PASS  5 s
+== wiring, 23 December 2026, 20:00:04
+loading pinid.fs  sha256 bdd305635224c117374104047582ee45ca5887b03f8cbf6a0fdf1593a8c048ae
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/pinid.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [=======================                           ] 44.16%
+
+Load SRAM: [=============================================     ] 88.33%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+GPIO  signal
+GP0   clk
+GP1   ui_in[0]
+GP2   ui_in[1]
+GP3   ui_in[2]
+GP4   ui_in[3]
+GP5   ui_in[4]
+GP6   ui_in[5]
+GP7   ui_in[6]
+GP8   ui_in[7]
+GP9   uio[0]
+GP10  uo_out[0]
+GP11  uo_out[1]
+GP12  uo_out[2]
+GP13  uo_out[3]
+GP14  uo_out[4]
+GP15  uo_out[5]
+GP16  uo_out[6]
+GP17  uo_out[7]
+GP18  uio[1]
+GP19  uio[2]
+GP20  uio[3]
+GP21  uio[4]
+GP22  uio[5]
+GP26  uio[6]
+GP27  uio[7]
+GP28  rst_n
+WIRING: PASS, all 26 signals on the expected GPIOs
+20:00  wiring       PASS  5 s
+== wiring, 23 December 2026, 20:55:12
+loading pinid.fs  sha256 bdd305635224c117374104047582ee45ca5887b03f8cbf6a0fdf1593a8c048ae
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/pinid.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [=======================                           ] 44.16%
+
+Load SRAM: [=============================================     ] 88.33%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+GPIO  signal
+GP0   clk
+GP1   ui_in[0]
+GP2   ui_in[1]
+GP3   ui_in[2]
+GP4   ui_in[3]
+GP5   ui_in[4]
+GP6   ui_in[5]
+GP7   ui_in[6]
+GP8   ui_in[7]
+GP9   uio[0]
+GP10  uo_out[0]
+GP11  uo_out[1]
+GP12  uo_out[2]
+GP13  uo_out[3]
+GP14  uo_out[4]
+GP15  uo_out[5]
+GP16  uo_out[6]
+GP17  uo_out[7]
+GP18  uio[1]
+GP19  (garbled)
+GP20  (garbled)
+GP21  uio[4]
+GP22  uio[5]
+GP26  (garbled)
+GP27  (garbled)
+GP28  rst_n
+WIRING: 4 PROBLEM(S)
+  - uio[2] (expected on GP19) not found; GP19 toggles but decodes to nothing: bridged to another wire
+  - uio[3] (expected on GP20) not found; GP20 toggles but decodes to nothing: bridged to another wire
+  - uio[6] (expected on GP26) not found; GP26 toggles but decodes to nothing: bridged to another wire
+  - uio[7] (expected on GP27) not found; GP27 toggles but decodes to nothing: bridged to another wire
+20:55  wiring       FAIL  5 s
+== wiring, 23 December 2026, 21:09:50
+loading pinid.fs  sha256 bdd305635224c117374104047582ee45ca5887b03f8cbf6a0fdf1593a8c048ae
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/pinid.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [=======================                           ] 44.16%
+
+Load SRAM: [=============================================     ] 88.33%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+GPIO  signal
+GP0   clk
+GP1   ui_in[0]
+GP2   ui_in[1]
+GP3   ui_in[2]
+GP4   ui_in[3]
+GP5   ui_in[4]
+GP6   ui_in[5]
+GP7   ui_in[6]
+GP8   ui_in[7]
+GP9   uio[0]
+GP10  uo_out[0]
+GP11  uo_out[1]
+GP12  uo_out[2]
+GP13  uo_out[3]
+GP14  uo_out[4]
+GP15  uo_out[5]
+GP16  uo_out[6]
+GP17  uo_out[7]
+GP18  uio[1]
+GP19  uio[2]
+GP20  uio[3]
+GP21  uio[4]
+GP22  uio[5]
+GP26  uio[6]
+GP27  uio[7]
+GP28  rst_n
+WIRING: PASS, all 26 signals on the expected GPIOs
+21:09  wiring       PASS  5 s
+== wiring, 23 December 2026, 21:16:05
+loading pinid.fs  sha256 bdd305635224c117374104047582ee45ca5887b03f8cbf6a0fdf1593a8c048ae
+Jtag frequency : requested 6.00MHz    -> real 6.00MHz   
+Parse file Parse <bench>/fs/pinid.fs: 
+Done
+DONE
+Erase SRAM Load SRAM 
+Load SRAM: [=======================                           ] 44.16%
+
+Load SRAM: [=============================================     ] 88.33%
+
+Load SRAM: [==================================================] 100.00%
+
+Done
+DONE
+loaded
+GPIO  signal
+GP0   clk
+GP1   ui_in[0]
+GP2   ui_in[1]
+GP3   ui_in[2]
+GP4   ui_in[3]
+GP5   ui_in[4]
+GP6   ui_in[5]
+GP7   ui_in[6]
+GP8   ui_in[7]
+GP9   uio[0]
+GP10  uo_out[0]
+GP11  uo_out[1]
+GP12  uo_out[2]
+GP13  uo_out[3]
+GP14  uo_out[4]
+GP15  uo_out[5]
+GP16  uo_out[6]
+GP17  uo_out[7]
+GP18  uio[1]
+GP19  uio[2]
+GP20  uio[3]
+GP21  uio[4]
+GP22  uio[5]
+GP26  uio[6]
+GP27  uio[7]
+GP28  rst_n
+WIRING: PASS, all 26 signals on the expected GPIOs
+21:16  wiring       PASS  6 s
