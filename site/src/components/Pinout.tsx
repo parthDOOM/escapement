@@ -49,7 +49,6 @@ export default function Pinout() {
       <div className="arch-key">
         {Object.values(KIND).map(([v, n]) => <span key={n}><i style={{ background: `var(${v})` }} />{n}</span>)}
       </div>
-      <figcaption>Select a pin for details.</figcaption>
     </figure>
   );
 }

@@ -166,7 +166,7 @@ export function History() {
           );
         })}
       </div>
-      <figcaption>Select a version for its fabrication layout figures. The vertical axis starts at 22,000 cells.{" "}
+      <figcaption>The vertical axis starts at 22,000 cells.{" "}
         <a href="https://github.com/parthDOOM/escapement/blob/master/asic/reports/area.csv">Layout run log</a></figcaption>
     </figure>
   );

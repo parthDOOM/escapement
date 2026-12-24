@@ -113,7 +113,6 @@ function Page({ d }: { d: Fpga }) {
           <figure className="panel photo">
             <img src="../img/bench-setup.jpg" width={1400} height={963}
               alt="The FPGA bench" />
-            <figcaption><a href="#path">Pin schematic</a></figcaption>
           </figure>
         </div>
         <div className="wrap">
