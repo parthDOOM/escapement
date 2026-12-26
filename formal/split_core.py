@@ -41,7 +41,7 @@ import sys
 import time
 from pathlib import Path
 
-from fcache import Cache, group_id, history, history_limit, run_tasks, solve_secs, task_key
+from fcache import Cache, group_id, history, history_limit, run_tasks, share, solve_secs, task_key
 
 HERE = Path(__file__).resolve().parent
 # ABC's pdr, as sby runs it (`pdr -v -l`), keeps an "anytime" schedule: each output gets a
@@ -64,8 +64,15 @@ ENGINES = {"faulted": "aiger rIC3 -e ic3", "R2": "aiger rIC3 -e ic3"}
 # as the isa tasks are: each of those is proved by its own task of this run, none of them with this
 # group assumed, so together they hold in every reachable state. The file adds the facts esc_core.v
 # does not assert, before endmodule in the task's copy of the core, and they are proved with the group.
-LEMMAS = {"R1": "esc_core_R1.vh"}
+# (a tag that ends a line, or a lemma-group's name)
+LEMMAS = {"R1": "esc_core_R1.vh", "book": "esc_core_book.vh", "ffrec": "esc_core_ffrec.vh"}
+# (Two such groups must not assume each other: at one step each would hold only because the other is assumed. So the
+# assertions of the other groups with lemmas are left out of each one's task, not assumed.)
 LEMMA_ENGINE, LEMMA_DEPTH = "smtbmc yices", 4
+# Groups proved in one task with another, since they need its facts at the same step and it needs theirs: what the line
+# unit is asked (lineio) and a lead's refused CONFIG (cut_lead) follow from the pair's registers (book). Alone, PDR was
+# still searching for each after 4 h.
+JOIN = {"lineio": "book", "cut_lead": "book"}
 SBY = HERE / "esc_core.sby"
 OUT = HERE / "esc_core_split.sby"
 
@@ -157,6 +164,7 @@ def main():
                          "time as its limit (at least --floor, at most --timeout)")
     ap.add_argument("--slow", type=float, default=10, help="the --history factor (default 10)")
     ap.add_argument("--floor", type=int, default=600, help="the least --history limit (default 600 s)")
+    ap.add_argument("--shard", metavar="K/N", help="only the K-th of N shares, dealt by costs.json (fcache.share)")
     ap.add_argument("only", nargs="*", metavar="TASK", help="run only these tasks")
     a = ap.parse_args()
 
@@ -170,25 +178,31 @@ def main():
     tasks = {}                        # task name -> [(file, line), ...]
     for f, ln in groups:
         m = re.search(r"lemma-group:\s*(\w+)", src[f][ln - 1])
-        tasks.setdefault(m.group(1) if m else f"{Path(f).stem}_{ln}", []).append((f, ln))
+        n = m.group(1) if m else f"{Path(f).stem}_{ln}"
+        tasks.setdefault(JOIN.get(n, n), []).append((f, ln))
     unknown = set(a.only) - set(tasks)
     if unknown:
         sys.exit(f"no such task: {' '.join(sorted(unknown))} (tasks: {' '.join(tasks)})")
-    names = a.only or list(tasks)
-
     def text_of(n):
         (f, ln), more = tasks[n][0], len(tasks[n]) - 1
         return src[f][ln - 1].strip() if not more else f"group {n}: {f}:{ln} and {more} more"
+    names = share(a.only or list(tasks), a.shard, "core", lambda n: group_id(n, text_of(n)))
+
     past = history(a.history) if a.history else {}
     prev = {n: past.get(group_id(n, text_of(n))) for n in names}
     limit = {n: history_limit(prev[n], a.slow, a.timeout, a.floor) for n in names}
+    def lemma_tag(n):
+        tag = re.search(r"//\s*(\w+)\s*$", src[tasks[n][0][0]][tasks[n][0][1] - 1])
+        return n if n in LEMMAS else tag and tag.group(1) in LEMMAS and tag.group(1)
+    with_lem = [n for n in tasks if lemma_tag(n)]
     # a task with lemmas reads its own copy of the core, and only it assumes the other groups
     lem = {}
     for n in names:
         tag = re.search(r"//\s*(\w+)\s*$", src[tasks[n][0][0]][tasks[n][0][1] - 1])
-        if tag and tag.group(1) in LEMMAS:
-            text, added = with_lemmas(raw["esc_core.v"].decode(), tag.group(1))
-            copy = HERE / f"esc_core_split_{tag.group(1)}.v"
+        tag = n if n in LEMMAS else tag and tag.group(1)
+        if tag in LEMMAS:
+            text, added = with_lemmas(raw["esc_core.v"].decode(), tag)
+            copy = HERE / f"esc_core_split_{tag}.v"
             copy.write_text(text, encoding="utf-8", newline="\n")
             lem[n] = (copy.name, added)
             files.append(copy.name)
@@ -200,6 +214,8 @@ def main():
             "[engines]", *[f"{n}: {eng[n]}" for n in names], "", "[script]"]
     for s in script:
         body.append(f"~with_lemmas: {s}" if lem else s)
+        if s.startswith(("flatten t:esc_cg", "opt_clean")):          # the clock gates, here too
+            body += [f"{n}: {s}" for n in lem]
         if s.startswith("read"):         # from any starting tick, as the isa tasks
             body += [f"{n}: " + s.replace("esc_core.v", lem[n][0]).replace("-DESC_CORE_PDR", "-DFORMAL_ANYNOW") for n in lem]
         if s.startswith("prep"):
@@ -208,6 +224,8 @@ def main():
                 at = [(own if f == "esc_core.v" else f, ln) for f, ln in tasks[n]] + [(own, ln) for ln in added]
                 keep = " ".join(f"n:$assert${f}:{ln}$*" for f, ln in at)
                 body += [f"{n}: {s}"] if n in lem else []
+                if n in lem:
+                    body += [f"{n}: chformal -assert -remove n:$assert${own if f == 'esc_core.v' else f}:{ln}$*" for g in with_lem if g != n for f, ln in tasks[g]]
                 body.append(f"{n}: chformal {'-assert2assume' if n in lem else '-assert -remove'} n:$assert$* {keep}"
                             f"{' %u' * (len(at) - 1)} %d")
     body += ["", "[files]", *files, ""]

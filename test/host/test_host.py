@@ -18,6 +18,7 @@ class Pulses:
         self.start = self.stop = 0
         self.irq_clear, self.push, self.pop = [], [], []
         self.ctx_stop, self.ctx_start = [], []             # v1.7 (S3)
+        self.ctx_swap = []                                 # 4.0: (strobe, {cancel, n})
         cocotb.start_soon(self._watch())
 
     async def _watch(self):
@@ -40,6 +41,8 @@ class Pulses:
                 self.ctx_stop.append(int(d.ctx_stop.value))
             if int(d.ctx_start.value):
                 self.ctx_start.append(int(d.ctx_start.value))
+            if int(d.ctx_swap.value):
+                self.ctx_swap.append((int(d.ctx_swap.value), int(d.swap_v.value)))
 
 
 async def setup(dut, half=8, jitter=0, seed=1):
@@ -64,7 +67,7 @@ async def test_status_and_identity(dut):
     dut.mbx_rx_full.value = 0b0011
     dut.mbx_tx_empty.value = 0b1010
     s = await host.status()
-    assert s["version"] == 11 and not s["host_err"] and not s["running"]
+    assert s["version"] == 12 and not s["host_err"] and not s["running"]
     assert s["irq"] and s["ctx_state"] == 0b10011100
     assert s["rx_full"] == 0b0011 and s["tx_empty"] == 0b1010 and s["irq_pending"] == 0b0101
     dut.running.value = 1
@@ -308,6 +311,29 @@ async def test_ctx_stop_and_start(dut):
 
 
 @cocotb.test()
+async def test_ctx_swap(dut):
+    """4.0: CTX_SWAP strobes its pair with {cancel, n} during a run; it is refused while stopped and for a pair
+    that has no understudy: not configured, or with a context off (host error, no strobe)."""
+    host, _, pulses = await setup(dut)
+    want = []
+    for under in range(4):
+        for enable in (0b1111, 0b1011, 0b1110, 0b0011, 0b1101, 0b0111):
+            dut.running.value = 0
+            await host.write_cfg(enable, 0, 0, 0, 0, 0, 0, 0, 0, under)
+            for run in (0, 1):
+                dut.running.value = run
+                for p in (0, 1):
+                    n, cancel = (enable + under + p) & 15, bool(enable & 1)
+                    await host.ctx_swap(p, n, cancel)
+                    ok = run and under >> p & 1 and enable >> 2 * p & 3 == 3
+                    assert (await host.status())["host_err"] == (not ok), (under, enable, run, p)
+                    if ok:
+                        want.append((1 << p, cancel << 4 | n))
+                    await host.clear_err()
+    assert pulses.ctx_swap == want and len(want) > 8
+
+
+@cocotb.test()
 async def test_ctx_start_refusal_for_every_context_and_state(dut):
     """v1.7 (S3): CTX_START's rule per context, each of the four in each state: refused while
     RUNNING (state 1), strobed while IDLE (0), HALTED (2) or FAULTED (3), with every context
@@ -372,7 +398,7 @@ async def test_unknown_command_and_aborted_frame(dut):
     await spi.xfer(bytes((0x10, 9, 0xDE, 0xAD, 0xBE, 0xEF)), abort_after_bits=8 * 4 + 3)
     assert await host.read_imem(9, 1) == [0x0BADF00D]
     s = await host.status()
-    assert s["version"] == 11 and not s["host_err"] and pulses.start == 0
+    assert s["version"] == 12 and not s["host_err"] and pulses.start == 0
 
 
 @cocotb.test()
@@ -456,18 +482,20 @@ async def test_tape_read_stale_first_word(dut):
 async def test_reset_clears_config_and_keeps_memories(dut):
     """sec. 9: a reset clears the configuration, fires no strobe, starts nothing, and writes
     no memory word: the program store and the tape keep what was loaded before it."""
-    host, _, pulses = await setup(dut)
+    host, spi, pulses = await setup(dut)
     imem = [(0x9E3779B9 * (i + 3)) & 0xFFFFFFFF for i in range(8)]
     tape = [(0x85EBCA6B * (i + 5)) & 0xFFFFFFFF for i in range(8)]
     await host.write_imem(0, imem)
     await host.write_tape(0, tape)
-    await host.write_cfg(0b1111, 0x44332211, 0x1FFF, 0x3FFFFFF, 0xFF, 0b1111, 0b1111)
+    await spi.xfer(bytes((0x12,)) + bytes((0xFF,) * 15))           # every configuration bit set
+    config = ("ctx_enable", "entry_pcs", "pin_owned", "pin_owner", "pin_od", "ctx_bank", "ctx_pair", "ctx_page", "ctx_span", "ctx_under")
+    assert all(int(getattr(dut, s).value) for s in config)
     seen = (pulses.start, pulses.stop, len(pulses.irq_clear), len(pulses.push), len(pulses.pop))
     dut.rst_n.value = 0
     await ClockCycles(dut.clk, 3)
     dut.rst_n.value = 1
     await ClockCycles(dut.clk, 8)
-    for s in ("ctx_enable", "entry_pcs", "pin_owned", "pin_owner", "pin_od", "ctx_bank", "ctx_pair"):
+    for s in config:
         assert int(getattr(dut, s).value) == 0, s
     assert (pulses.start, pulses.stop, len(pulses.irq_clear), len(pulses.push), len(pulses.pop)) == seen
     s = await host.status()
@@ -622,17 +650,7 @@ async def test_sram_macro_ties(dut):
     it. (exclusion audit 3.4, 12-01: escapement_sram_const_6c8bc178 and escapement_sram_big_const_1c5ab090
     survived every suite and were excluded.)"""
     await setup(dut)
-    macros = {"tape": dut.u_tape.sram}
-    for name in ("g_whole.u0", "g_half.u_h0", "g_half.u_h1", "g_pages.u_p0", "g_pages.u_p1",
-                 "g_pages.u_p2", "g_pages.u_p3", "g_one.u0"):
-        h = dut.u_sram
-        try:
-            for part in name.split("."):
-                h = getattr(h, part)
-            macros[f"store {name}"] = h.sram
-        except AttributeError:
-            continue
-    assert len(macros) >= 2, macros                    # the tape and at least one store macro
+    macros = {"tape": dut.u_tape.sram, "store": dut.u_sram.sram}
     for name, m in macros.items():
         assert int(m.A_DLY.value) == 1, f"{name}: A_DLY must be tied high"
         assert int(m.A_BIST_EN.value) == 0, f"{name}: the BIST port must be off"

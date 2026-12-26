@@ -117,7 +117,7 @@ module esc_line_rx_ref (
     wire [2:0]  cells    = ext ? w3[2:0] : 3'd0;
     wire [15:0] poly_hi  = w4[15:0];
     wire [1:0]  rxs_f    = ext ? w4[22:21] : 2'd0;
-    wire [1:0]  rxs      = (rxs_f == 2'd3) ? 2'd0 : rxs_f;  // 3 acts as 0
+    wire [1:0]  rxs      = (rxs_f == 2'd3) ? 2'd0 : rxs_f;  // 3 is a bit timer too (fast_rx below)
     wire        both     = ext ? w4[24] : 1'b0;
     wire        long_f   = ext ? w4[25] : 1'b0;
 
@@ -181,9 +181,9 @@ module esc_line_rx_ref (
                   : (n == C_OK && bad_eop) ? C_VIOL : n;
     endfunction
 
-    // Two cells may use the cell decoder or the four-tick NRZI bit timer.
-    wire fast_rx = rxs_f == 2'd3 && cells == 3'd1 && diff && w0[10] && !w3[19]
-                && w1 == 32'h00200002;
+    // Two cells may use the cell decoder or full speed's bit timer (whose settings a valid
+    // configuration has).
+    wire fast_rx = rxs_f == 2'd3;
     wire recv_now = cells != 3'd0 && !(cells == 3'd1 && rxs == 2'd1) && !fast_rx;
 
     // ---- the state ----
@@ -266,8 +266,10 @@ module esc_line_rx_ref (
             // model stopped comparing them here.
             rx <= 0; act <= 0; pend <= 0; fin <= 0; sw <= 0;
         end else if (other_job) begin
-            own <= 0; own_crc <= 0;
+            // (it may end a reception in its first tick, before any access: a pair's request comes a tick late, 9.1)
+            own <= 0; own_crc <= 0; rx <= 0; act <= 0;
         end else if (recv) begin
+            rx <= 0; act <= 0;
             ra <= v[7:0]; rlim <= v[12:8];
             // The specification starts the job's status at t0 (or here, for
             // the immediate end); in ARM the status is not checked.

@@ -293,8 +293,6 @@ def test_historic_jtag_reanchor_bug_is_refuted():
 @pytest.mark.parametrize("src,kind", [
     (".entry 0, s\n.own 0, 0\ns: ADDT 5\n EMIT 1, 1, 1\n HALT\n", "PAST"),          # deadline 5, EMIT commits at 7
     (".entry 0, s\n.own 0, 0\ns: ADDT 40\n EMIT 1, 1, 1\n EMIT 1, 0, 1\n HALT\n", "ORDER"),
-    (".entry 0, s\ns: ADDT 40\n EXPECT 1, 1, HOLD, 20\n ADDT 10\n EXPECT 1, 1, HOLD, 5\n HALT\n",
-     "OVERLAP"),
 ])
 def test_obvious_violations_are_found(src, kind):
     c = certify(assemble(src))[0]
@@ -589,7 +587,7 @@ def test_random_programs_checked_implies_no_admit_fault():
 
 
 def test_usb_hid_replies_are_certified_exact_and_on_time():
-    """Every reply's deadline is the end of the host's packet + 72, on time on every path
+    """Every reply's deadline is the end of the host's packet + 96, on time on every path
     where the host keeps to USB timing; every GETL waiting on a reception starts waiting
     well before the shortest packet the firmware answers (eight SYNC and 24 token bits
     at the host's +500 ppm limit, then a 670 ns EOP, at least 528 ticks) could end."""
@@ -597,7 +595,7 @@ def test_usb_hid_replies_are_certified_exact_and_on_time():
     image = assemble_file(FW / "usb_hid.asm")
     c = certify(image)[0]
     assert c.status == "CHECKED" and c.replies_on_time, str(c)
-    assert len(c.sends) == 3 and all(x.turn == (72, 72) for x in c.sends.values()), str(c)
+    assert len(c.sends) == 4 and all(x.turn == (96, 96) for x in c.sends.values()), str(c)
     assert min(x.lead for x in c.sends.values()) >= 4
     assert c.getls and max(c.getls.values()) < 528, str(c)
     # falsifiable: on the ISS, every SEND commits at least its certified lead early
@@ -614,8 +612,8 @@ def test_usb_hid_replies_are_certified_exact_and_on_time():
 
 def test_a_short_turnaround_is_reported_as_a_possible_drop():
     src = (FW / "usb_hid.asm").read_text()
-    assert src.count(".equ TURN, 4 * P + 8") == 1
-    src = src.replace(".equ TURN, 4 * P + 8", ".equ TURN, 3 * P")
+    assert src.count(".equ TURN, 6 * P") == 1
+    src = src.replace(".equ TURN, 6 * P", ".equ TURN, 4 * P")
     c = certify(assemble(src, base_dir=FW))[0]
     assert c.status == "CHECKED" and not c.replies_on_time, str(c)
 
@@ -1332,10 +1330,6 @@ STALE = OWN2 + "main:\n ADDT 100\n WAITT\n POP r0\n RDTIME r1\n{} SETT r1\n ADDT
     # wait then lasts up to the step, which the bound must allow for
     (OWN2 + "main:\n RDTIME r1\n SETT r1\n POP r0\n RDTIME r2\n ADDT 100\n WAITT\n SETT r2\n ADDT 60\n"
      " EMIT 1, 1, 1\n HALT\n", 2 * HALF - 396, True),
-    # the end of the last EXPECT window is forgotten long before it could come round (until
-    # version 3.4.1 the second EXPECT faulted ADMIT/OVERLAP)
-    (OWN2 + "main:\n RDTIME r0\n SETT r0\n ADDT 40\n EXPECT 1, 1, HOLD, 0\n POP r1\n RDTIME r0\n SETT r0\n"
-     " ADDT 40\n EXPECT 1, 1, HOLD, 0\n HALT\n", HALF + 400, False),
 ])
 def test_a_host_that_is_silent_for_2_31_ticks(src, ticks, fault):
     assert not after_idle(src, 4000).ff.valid                     # an ordinary pause is harmless

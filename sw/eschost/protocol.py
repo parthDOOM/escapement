@@ -6,15 +6,17 @@
 # frame and returns the MISO bytes. Host (sync) and AsyncHost (async transports, e.g.
 # cocotb) both execute the same plans, so there is one encoding of the protocol.
 
-VERSION = 0xB                 # the version the chip reports (docs/12), which this host speaks
+VERSION = 0xC                 # the version the chip reports (docs/12), which this host speaks
 STATUS, WRITE_IMEM, READ_IMEM, WRITE_CFG = 0x00, 0x10, 0x11, 0x12
 WRITE_TAPE, READ_TAPE, TAPE_ACK = 0x13, 0x14, 0x15
 START, STOP, READ_DBG, MBX_PUSH, MBX_POP = 0x20, 0x21, 0x30, 0x40, 0x41
 CTX_STOP, CTX_START = 0x22, 0x23    # live reload of one context
 IMEM_PAGE = 0x24                    # the program-store page WRITE/READ_IMEM use
+CTX_SWAP = 0x25                     # the other context of a pair with an understudy drives (4.0)
 PAIR_VERSION = 0x9                  # the first with pair mode: WRITE_CFG byte 10 bits 7:4
 PAGES_VERSION = 0xA                 # the first protocol version with pages
 SPAN_VERSION = 0xB                  # the first with span (3.1): WRITE_CFG byte 15
+UNDER_VERSION = 0xC                 # the first with understudies (4.0): byte 15 bits 5:4
 IRQ_CLEAR, CLEAR_ERR = 0x50, 0x51
 
 
@@ -63,6 +65,32 @@ def check_span(image, st):
     if getattr(image, "ctx_span_mask", 0) and st["version"] < SPAN_VERSION:
         raise OSError("image uses span, chip reports protocol version %d (needs %d)"
                       % (st["version"], SPAN_VERSION))
+
+
+def check_under(image, st):
+    """An image with an understudy needs a chip that has them (protocol version 12, machine 4.0); on
+    an older chip both contexts would run, and only the lead owns the pins."""
+    if getattr(image, "ctx_under_mask", 0) and st["version"] < UNDER_VERSION:
+        raise OSError("image has an understudy, chip reports protocol version %d (needs %d)"
+                      % (st["version"], UNDER_VERSION))
+
+
+def parse_pair(word, p):
+    """READ_DBG select 28 for pair p (contexts 2p and 2p + 1): the context that drives its pins, the
+    ones live, whether their pin levels have differed since the flag was cleared, and whether a swap waits."""
+    b = word >> 4 * p & 0xF
+    return {"driver": 2 * p + (b & 1), "live": [k for k in (0, 1) if b >> 1 + k & 1], "differ": bool(b & 8),
+            "swapping": bool(word >> 8 + p & 1)}
+
+
+def swap_n(quiet):
+    """CTX_SWAP's n for a window of at least `quiet` ticks: 2^(n + 4), 16 to 524,288."""
+    n = 0
+    while (16 << n) < quiet:
+        n += 1
+    if n > 15:
+        raise ValueError("a swap waits for at most 524288 quiet ticks")
+    return n
 
 
 def plan_status():
@@ -124,7 +152,7 @@ def stream_chunks(base, lim, rptr, ptr):
 
 
 def plan_write_cfg(ctx_enable, entry_pcs, pin_owned, pin_owner, pin_od, ctx_bank=0, ctx_pair=0,
-                   ctx_page=None, ctx_span=None):
+                   ctx_page=None, ctx_span=None, ctx_under=0):
     # Always include the 13 configuration bytes through bank B: a version-6 chip ignores bytes after
     # the ninth, and from version 7 on no chip keeps a previous program's bank B settings.
     # Byte 10 bits 7:4 are the pair-mode contexts (ignored below version 9). Byte 14, the contexts'
@@ -140,7 +168,7 @@ def plan_write_cfg(ctx_enable, entry_pcs, pin_owned, pin_owner, pin_od, ctx_bank
     if ctx_page is not None:
         frame += bytes((ctx_page & 0xFF,))
         if ctx_span is not None:
-            frame += bytes((ctx_span & 0xF,))
+            frame += bytes((ctx_span & 0xF | (ctx_under & 3) << 4,))    # (4.0: understudies)
     return frame, _st
 
 
@@ -166,6 +194,11 @@ def plan_ctx_stop(mask):
 def plan_ctx_start(mask):
     # Restart these contexts at their first slot (each enabled and not RUNNING)
     return bytes((CTX_START, mask & 0xF)), _st
+
+
+def plan_ctx_swap(p, n, cancel=False):
+    # The other context of pair p drives after 2^(n + 4) ticks in which neither completes an instruction
+    return bytes((CTX_SWAP, (32 if cancel else 0) | (p & 1) << 4 | (n & 15))), _st
 
 
 def plan_read_dbg(ctx, sel):
@@ -234,6 +267,7 @@ PLANS = {
     "irq_clear": plan_irq_clear, "clear_err": plan_clear_err,
     "write_tape": plan_write_tape, "read_tape": plan_read_tape,
     "tape_ack": plan_tape_ack, "ctx_stop": plan_ctx_stop, "ctx_start": plan_ctx_start,
+    "ctx_swap": plan_ctx_swap,
     "imem_page": plan_imem_page,
     "tripwires": plan_tripwires,                                  # debug select 27
 }
@@ -304,6 +338,7 @@ class Host:
         check_pair(image, st)
         check_pages(image, st)
         check_span(image, st)
+        check_under(image, st)
         n = 0
         for page, base, words in page_loads(image):
             if page is not None or st["version"] >= PAGES_VERSION:
@@ -330,7 +365,7 @@ class Host:
                        getattr(image, "ctx_page_packed", 0) if st["version"] >= PAGES_VERSION
                        else None,
                        getattr(image, "ctx_span_mask", 0) if st["version"] >= SPAN_VERSION
-                       else None)
+                       else None, getattr(image, "ctx_under_mask", 0))
         return n
 
     def reload(self, ctx, runs, paged=False):
@@ -366,6 +401,51 @@ class Host:
         self.ctx_start(1 << ctx)
         if self.clear_err()["host_err"]:
             raise OSError("reload of context %d: the chip reported a host error" % ctx)
+
+    # A pair with an understudy (4.0, docs/11 9.1). To replace a running program without a gap: plan
+    # it (eschost.live.plan_update), `reload` the context that does not drive, let it watch the
+    # traffic, `pair_watch` and look for `differ`, then `pair_swap`. Reload the other one the same way
+    # and swap back, and the lead drives again.
+    def pair_state(self, p):
+        return parse_pair(self.read_dbg(0, 28), p)
+
+    def pair_watch(self, p):
+        """Clear the difference flag: from now on it says whether the two copies differ."""
+        self.irq_clear(2 << 2 * p)
+
+    def pair_swap(self, p, quiet, tries=1000):
+        """Hand pair p's pins and tape to the context that does not drive, once neither has completed an
+        instruction for `quiet` ticks; both go on running. Take `quiet` longer than the program ever waits
+        inside a transfer, and no transfer is split between the two. Returns the context that drives now;
+        after `tries` reads without a quiet moment the swap is taken back (OSError)."""
+        st = self.pair_state(p)
+        if len(st["live"]) != 2:
+            raise OSError("pair %d has no second context running" % p)
+        self.ctx_swap(p, swap_n(quiet))
+        for _ in range(tries):
+            now = self.pair_state(p)
+            if not now["swapping"]:
+                break
+        else:
+            self.ctx_swap(p, 0, True)
+            now = self.pair_state(p)
+            if now["driver"] == st["driver"]:
+                raise OSError("pair %d was never quiet for %d ticks" % (p, quiet))
+        if now["driver"] == st["driver"]:
+            raise OSError("pair %d did not swap: a context ended, or a host error" % p)
+        return now["driver"]
+
+    def pair_switch(self, p):
+        """Hand pair p's pins to the context that does not drive at once, by stopping the one that does
+        (`pair_swap` waits for a quiet moment instead). Returns the context that drives now."""
+        st = self.pair_state(p)
+        if len(st["live"]) != 2:
+            raise OSError("pair %d has no second context running" % p)
+        self.ctx_stop(1 << st["driver"])
+        now = self.pair_state(p)
+        if now["driver"] == st["driver"]:
+            raise OSError("pair %d did not switch" % p)
+        return now["driver"]
 
     def stream_poll(self, base, lim, rptr, retries=3):
         """One round of streaming capture: read the capture status, every record
@@ -408,6 +488,7 @@ class AsyncHost:
         check_pair(image, st)
         check_pages(image, st)
         check_span(image, st)
+        check_under(image, st)
         n = 0
         for page, base, words in page_loads(image):
             if page is not None or st["version"] >= PAGES_VERSION:
@@ -433,7 +514,8 @@ class AsyncHost:
                              getattr(image, "ctx_page_packed", 0)
                              if st["version"] >= PAGES_VERSION else None,
                              getattr(image, "ctx_span_mask", 0)
-                             if st["version"] >= SPAN_VERSION else None)
+                             if st["version"] >= SPAN_VERSION else None,
+                             getattr(image, "ctx_under_mask", 0))
         return n
 
     async def reload(self, ctx, runs, paged=False):

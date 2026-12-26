@@ -112,7 +112,7 @@ def test_a_state_limit_sends_the_rest_one_by_one(monkeypatch):
     assert all(c.status == "CHECKED" for k in range(lo, hi + 1) for c in certify(band.build("lin_tx", k)))
 
 
-SEEDS = int(os.environ.get("ESCERT_BAND_SEEDS", "150"))
+SEEDS = int(os.environ.get("ESCERT_BAND_SEEDS", "250"))
 
 
 def _with_imm(word: int, v: int) -> int:
@@ -159,8 +159,7 @@ def test_random_programs_band_checked_implies_no_admit_fault():
                 assert not m.admit_faults(c.ctx), (seed, trial, str(c), m.admit_faults(c.ctx))
                 if m.ctx[c.ctx].min_lead != 0xFFFF:
                     assert m.ctx[c.ctx].min_lead >= c.min_lead, (seed, trial, str(c), m.ctx[c.ctx].min_lead)
-    # not vacuous (150 seeds: 26 proved; ADDI widened in 22, MOVI 20, MOVHI 19, CMPI 15.
-    # 1,000 seeds: 168 proved; 127, 110, 111, 78)
+    # not vacuous (with six registers, 150 seeds: 25 proved; ADDI widened in 18, MOVI 17, MOVHI 15, CMPI 9: hence 250)
     assert proved > 20 and min(widened.values()) > 10, (proved, widened)
 
 

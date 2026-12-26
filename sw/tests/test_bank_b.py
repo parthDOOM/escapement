@@ -121,20 +121,17 @@ s:  ADDT 10
     assert m.outputs_b() == 0x1F                     # stop releases (§9)
 
 
-def test_expect_and_sample_on_bank_b():
+def test_sample_on_bank_b():
     # ib bit 2 rises at t = 30; sync sees it during 32
     m = run(""".bank 0
 .entry 0, s
 s:  ADDT 25                 ; c3
-    EXPECT 0x04, 0x04, ARRIVE, 20   ; c7: window ticks 25..45: arrives at 32, pass
-    ADDT 15                 ; c11: tmr = 40
-    SAMPLE 2, LSB           ; c15: d = 40: shifts sync[2] during 40 = 1 into ish[31]
-    GETI r1                 ; c19 W ... completes once the SAMPLE retired
-    GETX r2
+    ADDT 15                 ; c7: tmr = 40
+    SAMPLE 2, LSB           ; c11: d = 40: shifts sync[2] during 40 = 1 into ish[31]
+    GETI r1                 ; c15 W ... completes once the SAMPLE retired
     HALT
 """, board_b=lambda t, o: 0b00100 if t >= 30 else 0)
     assert m.ctx[0].r[1] == 1 << 31
-    assert m.ctx[0].r[2] >> 16 & 0xFF == 1                 # pass_count 1
 
 
 def test_capture_watches_bank_b():

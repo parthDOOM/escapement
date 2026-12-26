@@ -29,6 +29,9 @@ cover: smtbmc yices
 [script]
 read -formal -DFORMAL -DESC_CTX_ENV esc_greg.v esc_ctx.v esc_ctx_env.v
 prep -top esc_ctx_env
+# (the clock gates' module, clk passed through in these builds: the solver wants to see clk itself)
+flatten t:esc_cg
+opt_clean
 pdr: setundef -undriven -anyseq
 pdr: techmap
 pdr: opt -fast

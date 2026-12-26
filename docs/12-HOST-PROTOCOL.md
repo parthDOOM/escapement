@@ -2,7 +2,7 @@
 
 The SPI command set between a host and Escapement is implemented by `src/escapement_host.v` and driven by
 `sw/eschost` (from a PC, and in the cocotb test benches) and by the MicroPython host for
-an RP2350 or a Raspberry Pi Pico (`sw/rp2350`). The chip reports **protocol version 11**.
+an RP2350 or a Raspberry Pi Pico (`sw/rp2350`). The chip reports **protocol version 12**.
 
 The link is deliberately plain: SPI mode 0 on four pins, sampled with the chip's own
 clock, so the design has a single clock domain. Every response begins with a status byte,
@@ -13,8 +13,9 @@ frame it sends.
 changes nothing an older host sends. A host reads the version from the status byte, and
 `sw/eschost` refuses to load an image that needs a newer chip: a paired image onto a chip
 below version 9, which would run it unpaired at half its rate, a paged image onto a
-chip below version 10, and a spanning image onto a chip below version 11, where the
-spanning context would fault at the end of its own page. The host sends the 13 base and
+chip below version 10, a spanning image onto a chip below version 11, where the
+spanning context would fault at the end of its own page, and an image with an understudy onto a
+chip below version 12. The host sends the 13 base and
 bank B configuration bytes on every chip. Older chips ignore the bytes and bits they do
 not implement. The host appends the page and span bytes only on versions that support
 them.
@@ -28,6 +29,7 @@ them.
 | 9 | 1.7 | WRITE_CFG byte 10 bits 7:4 set pair mode ([11-SEMANTICS](11-SEMANTICS.md) §3); live reload: CTX_STOP and CTX_START (0x22, 0x23) and WRITE_IMEM during a run (below) |
 | 10 | 2 and 3 | Program pages: WRITE_CFG byte 14 sets each context's page, and IMEM_PAGE (0x24) selects the page that WRITE_IMEM and READ_IMEM address ([11-SEMANTICS](11-SEMANTICS.md) §3). Version 3's additions (the monitor, the receive strobes) are used from firmware and need no command |
 | 11 | 3.1 | Span: WRITE_CFG byte 15 bits 3:0 let a context whose partner is off also fetch from the partner's page, for a 512-word program ([11-SEMANTICS](11-SEMANTICS.md) §3). READ_DBG select 7 gains PC[8] and lr[8], select 14 the faulting PC's bit 8 |
+| 12 | 4.0 | Understudies: WRITE_CFG byte 15 bits 5:4 make context 1 or 3 repeat context 0 or 2 and take over its pins ([11-SEMANTICS](11-SEMANTICS.md) §9.1). READ_DBG select 28 shows who drives, and CTX_SWAP (0x25) changes it. The mailboxes and IRQ of the pair are those of context 0 or 2, and IRQ_CLEAR of context 1 or 3 clears its difference flag |
 
 ## Physical layer
 
@@ -68,7 +70,7 @@ is the status byte**:
 | 6 | IRQ pending on any context |
 | 5 | first-fault register valid |
 | 4 | host error (sticky; see CLEAR_ERR) |
-| 3:0 | protocol version: `0xB` (the table above lists earlier values) |
+| 3:0 | protocol version: `0xC` (the table above lists earlier values) |
 
 Raising CS_n ends the frame at any point; a partial word is discarded. Bytes after the
 end of a command's payload are ignored (response 0x00). An unknown command sets host
@@ -94,7 +96,7 @@ Transferred words are big-endian. The host can send any value for a dummy byte.
 | 0x00 | STATUS | 3 × dummy | ctx_state, {rx_full[3:0], tx_empty[3:0]}, irq_pending[3:0] | |
 | 0x10 | WRITE_IMEM | addr, then words (4 bytes each) | zeros | Writes addr, addr+1, … in the host's page (v2, IMEM_PAGE; the address wraps inside the page). While stopped as in v1.6; during a run (v1.7) each word is written in a free fetch slot (live reload, below) |
 | 0x11 | READ_IMEM | addr, dummy, then 4 dummy bytes per word | words from addr, addr+1, … in the host's page (v2) | Readback verification of a loaded image; while stopped (during a run the words read are undefined, and host error is not set) |
-| 0x12 | WRITE_CFG | ctx_enable, entry0, entry1, entry2, entry3, pin_owned[7:0], pin_owner[15:8], pin_owner[7:0], pin_od, then optionally ctx_bank (bits 3:0) and ctx_pair (bits 7:4, v1.7), pin_owned[12:8], pin_owner[25:24], pin_owner[23:16], then optionally (v2) ctx_page (bits 2k+1:2k: context k's page), then optionally (3.1) ctx_span (bits 3:0) | zeros | 9, 13, 14 or 15 bytes; only while stopped (during a run: host error at the command byte, nothing written). Each byte is stored as it arrives, so a frame of another length writes the bytes it delivers and leaves the rest. Takes effect at the next START. Bytes 10–13 (v1.2) configure bank B, and byte 10's high nibble pair mode (v1.7); a 9-byte frame leaves them unchanged (0 after reset), a v1.1 chip ignores them, and a v1.2 to v1.6 chip ignores byte 10 bits 7:4. Byte 14 (v2): a shorter frame leaves it unchanged (0 after reset: every context on page 0), and an older chip ignores it. Byte 15 (3.1): context k spans if bit k is set and context k ^ 2 is not enabled; a shorter frame leaves it unchanged (0 after reset), and an older chip ignores it |
+| 0x12 | WRITE_CFG | ctx_enable, entry0, entry1, entry2, entry3, pin_owned[7:0], pin_owner[15:8], pin_owner[7:0], pin_od, then optionally ctx_bank (bits 3:0) and ctx_pair (bits 7:4, v1.7), pin_owned[12:8], pin_owner[25:24], pin_owner[23:16], then optionally (v2) ctx_page (bits 2k+1:2k: context k's page), then optionally (3.1) ctx_span (bits 3:0) and ctx_under (bits 5:4, 4.0) | zeros | 9, 13, 14 or 15 bytes; only while stopped (during a run: host error at the command byte, nothing written). Each byte is stored as it arrives, so a frame of another length writes the bytes it delivers and leaves the rest. Takes effect at the next START. Bytes 10–13 (v1.2) configure bank B, and byte 10's high nibble pair mode (v1.7); a 9-byte frame leaves them unchanged (0 after reset), a v1.1 chip ignores them, and a v1.2 to v1.6 chip ignores byte 10 bits 7:4. Byte 14 (v2): a shorter frame leaves it unchanged (0 after reset: every context on page 0), and an older chip ignores it. Byte 15 (3.1): context k spans if bit k is set and context k ^ 2 is not enabled; a shorter frame leaves it unchanged (0 after reset), and an older chip ignores it. Its bits 5:4 (4.0): pair p has an understudy if bit 4 + p is set and contexts 2p and 2p + 1 are both enabled; an older chip ignores them |
 | 0x13 | WRITE_TAPE | addr, then words (4 bytes each) | zeros | As WRITE_IMEM, into the tape; only while stopped. While running, sets host error at the command byte and drops the frame at the first refused word |
 | 0x14 | READ_TAPE | addr, dummy, then 4 dummy bytes per word | words from addr, addr+1, … | As READ_IMEM, from the tape, at any time (v1.3; below) |
 | 0x15 | TAPE_ACK | rptr | zeros | v1.3: the host has read the capture records before `rptr`; sets the capture unit's `rptr` at the end of the byte ([11-SEMANTICS](11-SEMANTICS.md) §6.5). Allowed while running or stopped |
@@ -103,6 +105,7 @@ Transferred words are big-endian. The host can send any value for a dummy byte.
 | 0x22 | CTX_STOP | ctx mask (bits 3:0) | zeros | v1.7: stops the masked contexts at the end of the mask byte; during a run only, else host error |
 | 0x23 | CTX_START | ctx mask (bits 3:0) | zeros | v1.7: restarts the masked contexts from their entry points; during a run only, and each masked context enabled and not RUNNING, else host error and none starts |
 | 0x24 | IMEM_PAGE | page (bits 1:0) | zeros | v2: the program-store page the following WRITE_IMEM and READ_IMEM address (0 after reset). Running or stopped; while a live word waits, host error and no change (as for a new address) |
+| 0x25 | CTX_SWAP | pair (bit 4), cancel (bit 5), n (bits 3:0) | zeros | 4.0: the other context of the pair drives after 2^(n + 4) ticks in which neither completes an instruction (below); with cancel, a swap that waits is taken back. During a run only, and of a pair with an understudy, else host error. Bits 7:6 are ignored |
 | 0x30 | READ_DBG | {1'b0, sel[4], ctx[1:0], sel[3:0]}, dummy, 4 dummy | dbg_rdata (4 bytes) | Bit 7 of the select byte is ignored. The select is taken at the end of the select byte and the word at the end of the dummy byte; the map is in 11-SEMANTICS §10 (sel 16 digest, 17 capture status, 18 capture config, 19 overflow tick, 20 capture `rptr`; v1.4: 21 line unit status, 25 its end tick, 26 its owner and mode; v2: 27 the proof tripwires). Selects 0–8 read during a run show the context's registers as of its last commit slot, at most four cycles old |
 | 0x40 | MBX_PUSH | ctx, 4-byte word | zeros | Push to that context's RX mailbox; host error if full (word dropped) |
 | 0x41 | MBX_POP | ctx, dummy, 4 dummy | valid (0x01 or 0x00), word (4 bytes) | Takes the TX mailbox head as it is at the end of the ctx byte and pops it if the mailbox is nonempty; after valid 0x00 the word is undefined |
@@ -141,7 +144,7 @@ One context `k` gets a new program while the others continue. Start with a runni
 and a clear host error flag.
 
 1. CTX_STOP with bit `k`. When the core consumes the stop strobe, it discards `k`'s commit
-   for that edge, clears its FIFO and checker, releases its pins and ends any line
+   for that edge, clears its FIFO, releases its pins and ends any line
    unit job it owns. No fault or IRQ is recorded. Check host error before sending writes.
 2. WRITE_IMEM of the changed words. On chips that support pages, select the destination
    and check host error before writing. Use page 0 for a single-page image.
@@ -189,6 +192,25 @@ pages of a spanning one, 3.1). `sw/eschost` checks both before sending anything.
   not follow, in its context, one that can arm a capture, and none takes the line unit or the monitor
   after another context's program that could have.
 
+**An update without a gap (4.0).** A program with an understudy in a page of its own can be replaced while its
+device stays on the bus. Read select 28 for the driver; plan the new program for the other context
+(`eschost.live.plan_update`) and reload that one as above, while the driver goes on. Let it watch whole transactions,
+clear the difference flag, and look at it again after more traffic: a new build of the same behaviour shows none. Then CTX_SWAP
+(`Host.pair_swap`) hands over the pins and the tape once both contexts have waited for 2^(n + 4) ticks, and both go on running. Reload the
+old one the same way and swap back, so that the lead drives a pair in step again.
+
+The swap falls between two events, so a word that the program reads, changes and writes back is counted by one context.
+With 2^(n + 4) ticks longer than any wait inside a transfer, a whole transfer belongs to one build, which matters when
+the new one stores other words or at other times than the old. The new build must be able to read what the old one left on the tape, and the
+tape is not converted. A program that only asks for work in a loop (its mailbox, its pins) counts as waiting. One that stores, drives or uses a unit in every window is
+never quiet: `pair_swap` then takes the swap back and reports it. CTX_STOP of the driver (`Host.pair_switch`) changes over at once, wherever the two are, and a store at that moment may be lost or made
+twice ([11-SEMANTICS](11-SEMANTICS.md) §9.1).
+
+A pair may use the line unit (`eschost.live.with_understudy` refuses only the capture unit and the monitor). While the old copy drives, what the new one asks of the
+unit changes nothing, so the new one can start at any time, in the middle of a packet too; it sees the unit as the old copy keeps it, and the difference flag shows until the two agree. So: reload,
+clear the flag, watch it over at least two whole messages; if it is set, restart the new copy and watch again; if it stays clear, swap. The unit keeps the
+configuration of the copy that drives, so both builds must use the same configuration words.
+
 The module's docstring gives the reasons. `Host.reload` then performs the sequence using
 CLEAR_ERR for the stage checks. CLEAR_ERR returns the status before clearing the flag. READ_IMEM
 can verify the words after the next STOP. The execution digest folds every commit, so it depends
@@ -196,7 +218,7 @@ on when the reload happened.
 
 ## Typical session
 
-1. STATUS, and check the version: 0xB runs every image; an older chip runs an image
+1. STATUS, and check the version: 0xC runs every image; an older chip runs an image
    that does not use what came after it (the table at the top).
 2. STOP.
 3. WRITE_IMEM with the image, then READ_IMEM to compare. On chips that support pages,
@@ -205,7 +227,7 @@ on when the reload happened.
    undefined).
 4. WRITE_CFG.
 5. START.
-6. During the run: MBX_PUSH/POP, READ_DBG for telemetry and checker status, and
+6. During the run: MBX_PUSH/POP, READ_DBG for telemetry, and
    IRQ_CLEAR when IRQ asserts.
 7. STOP. Then READ_TAPE for capture records (or stream them during step 6; above), and
    READ_DBG sel 16 for the execution

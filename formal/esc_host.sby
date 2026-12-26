@@ -22,6 +22,9 @@ tape: abc pdr
 tape: read -define ESC_TAPE_CHECK
 read -formal -DFORMAL esc_greg.v escapement_host.v esc_host_env.v
 prep -top esc_host_env
+# (the clock gates' module, clk passed through in these builds: the solver wants to see clk itself)
+flatten t:esc_cg
+opt_clean
 prove: async2sync
 tape: async2sync
 prove: setundef -undriven -anyseq

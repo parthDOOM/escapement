@@ -13,12 +13,10 @@ the instructions are in [02-ISA](02-ISA.md#bus-timing-monitor), and the RTL is
 
 ## Why a separate unit
 
-The chip already has a way to check inputs: the EXPECT event, which asks that the inputs
-hold a level, or arrive at it, within a window after one of the program's own deadlines.
-EXPECT answers the question "did the other side respond to my edge in time?". It cannot
-answer a question about two edges that both come from outside, such as an I2C target's
-data setup time against a clock that the controller generates, and it only watches while
-a program has a window open.
+A program can check another device's answer to its own edge: it waits with WAITP, which gives up at
+`tmr`. That cannot answer a question about two edges that both come from outside, such as an I2C target's
+data setup time against a clock that the controller generates, and the program does nothing else
+while it waits.
 
 The monitor is passive, so it drives nothing and needs no
 pins of its own; continuous, so it watches every tick of a run without the program doing

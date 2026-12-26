@@ -1,5 +1,5 @@
-# Escapement ISA 3.1 — machine-readable encoding, as docs/11-SEMANTICS.md version 3.1 left it;
-# later versions (3.2 to 3.4.1) changed no encoding.
+# Escapement ISA 4.0 — machine-readable encoding. 4.0 removed EXPECT (0x2B) and GETX (0x33); every
+# other encoding is as version 3.1 left it.
 # Single source for the assembler, documentation tables and RTL decoder constants.
 # Execution SEMANTICS are normative only in docs/11-SEMANTICS.md and must never be
 # generated from this file (independent ISS/RTL verification, docs/04-VERIFICATION.md).
@@ -8,34 +8,34 @@
 # format is reserved and must be zero; a nonzero reserved bit or an unlisted opcode is
 # ILLEGAL. 0x00000000 and 0xFFFFFFFF are ILLEGAL by construction (opcodes 0x00, 0xFF).
 
-version: "3.1"
+version: "4.0"
 word_bits: 32
 imem_words: 256            # one page; a spanning context (3.1) addresses 512, two pages
 tape_words: 256
 contexts: 4
-registers: [r0, r1, r2, r3]
+registers: [r0, r1, r2, r3, r4, r5]      # a register field of 6 or 7 is ILLEGAL
 
-# Field positions are [msb, lsb] within the 32-bit word.
+# Field positions are [msb, lsb] within the 32-bit word; a register's third bit, where given,
+# is its number's bit 2 (0 for r0 to r3, whose words are those of the versions before).
 formats:
   N:   {}                                                   # no operands
   I8:  {code: [7, 0]}
-  R:   {rd: [23, 22], rs: [21, 20]}
-  RD:  {rd: [23, 22]}
-  RS:  {rs: [21, 20]}
-  I16: {rd: [23, 22], imm: [15, 0]}
-  SH:  {rd: [23, 22], n: [4, 0]}
+  R:   {rd: [23, 22, 19], rs: [21, 20, 18]}
+  RD:  {rd: [23, 22, 19]}
+  RS:  {rs: [21, 20, 18]}
+  I16: {rd: [23, 22, 19], imm: [15, 0]}
+  SH:  {rd: [23, 22, 19], n: [4, 0]}
   B:   {target: [8, 0]}                                 # bit 8 (3.1): ILLEGAL unless the context spans
   L16: {imm: [15, 0]}
   T24: {imm: [23, 0]}
   P:   {mask: [23, 16], value: [15, 8], oe: [7, 0]}
-  PR:  {mask: [23, 16], rs: [15, 14], oe: [7, 0]}
+  PR:  {mask: [23, 16], rs: [15, 14, 13], oe: [7, 0]}
   PX:  {mask: [23, 16], dir: [15, 15], oe: [7, 0]}
-  PE:  {mask: [23, 16], level: [15, 8], mode: [7, 7], window: [6, 0]}
   PS:  {pin: [18, 16], dir: [15, 15]}
   PW:  {mask: [23, 16], value: [15, 8]}
-  TM:  {ra: [23, 22], rb: [21, 20], imm: [7, 0]}       # tape word a = (R[rb][7:0] + imm) mod 256
+  TM:  {ra: [23, 22, 19], rb: [21, 20, 18], imm: [7, 0]}       # tape word a = (R[rb][7:0] + imm) mod 256
 
-# dir: 0 = LSB-first, 1 = MSB-first.  mode: 0 = HOLD, 1 = ARRIVE.
+# dir: 0 = LSB-first, 1 = MSB-first.
 opcodes:
   NOP:     {op: 0x01, format: N}
   HALT:    {op: 0x02, format: N,   wait_class: true}
@@ -73,13 +73,11 @@ opcodes:
   EMIT:    {op: 0x28, format: P,   wait_class: true}
   EMITR:   {op: 0x29, format: PR,  wait_class: true}
   EMITX:   {op: 0x2A, format: PX,  wait_class: true}
-  EXPECT:  {op: 0x2B, format: PE,  wait_class: true}
   SAMPLE:  {op: 0x2C, format: PS,  wait_class: true}
   SEND:    {op: 0x2D, format: RS,  wait_class: true}   # v1.4 line unit packet (event)
   GETP:    {op: 0x30, format: RD}
   WAITP:   {op: 0x31, format: PW,  wait_class: true}
   GETI:    {op: 0x32, format: RD,  wait_class: true}   # v1.1: waits for in-flight SAMPLEs
-  GETX:    {op: 0x33, format: RD}
   LDT:     {op: 0x34, format: TM,  wait_class: true}   # v1.1 tape load (waits since v1.4, sec. 7.6)
   STT:     {op: 0x35, format: TM,  wait_class: true}   # v1.1 tape store (waits since v1.4, sec. 7.6)
   CAPT:    {op: 0x36, format: RS}                      # v1.1 capture configure
@@ -100,16 +98,14 @@ fault_causes:
   LATE_HEAD: 4
 
 admit_subcodes:
-  MASK: 1      # DRIVE/EXPECT with mask == 0
+  MASK: 1      # DRIVE with mask == 0
   OWNER: 2     # DRIVE mask selects a pin this context does not own; since v1.4 also the line
                # unit (SEND, LINE, GETL by a non-owner, a CONFIG's pins) and since v3 the monitor (MON)
   PAST: 3      # deadline not in (now, now + 2^31)
   ORDER: 4     # deadline not after the FIFO tail
-  OVERLAP: 5   # EXPECT window starts at or before the end of the previous EXPECT window
-  CONFIG: 6    # v1.4: invalid line unit configuration
+  CONFIG: 6    # v1.4: invalid line unit configuration (5 was EXPECT's OVERLAP, until 4.0)
 
 event_kinds:
   LINE: 0      # v1.4
   DRIVE: 1
-  EXPECT: 2
-  SAMPLE: 3
+  SAMPLE: 3    # (2 was EXPECT, until 4.0)

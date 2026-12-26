@@ -2,7 +2,7 @@
 """Run SymbiYosys tasks, optionally skipping the ones whose inputs have not changed since
 they last passed.
 
-    python3 fcache.py [--skip] FILE.sby[:TASK] ...                              (from formal/)
+    python3 fcache.py [--skip] [--jobs N] [--shard K/N] FILE.sby[:TASK] ...     (from formal/)
 
 Each task is keyed on a hash of everything it reads: its .sby file, every file in the
 file's [files] section (the RTL and the formal harness), and the Yosys build. A task that
@@ -14,8 +14,11 @@ failed, timed out or never ran always runs.
 Without --skip every task runs, and the passes are still recorded, so a full run leaves the
 cache warm for the iterations after it. Release campaigns never use --skip.
 
-FILE.sby alone runs every task the file declares, one at a time; FILE.sby:TASK runs one.
-split_core.py and split_bmc.py use the same key per assertion group (their --skip).
+FILE.sby alone runs every task the file declares; FILE.sby:TASK runs one. --jobs runs that many
+side by side (default 1). --shard K/N runs the K-th of N shares of the tasks, dealt by the
+seconds each took in CI (costs.json), so that CI can spread them over several machines.
+split_core.py and split_bmc.py use the same key per assertion group (their --skip) and the
+same shares (their --shard).
 """
 import argparse
 import functools
@@ -30,6 +33,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / ".fcache.json"
+# {"core" | "bmc" | "proof": {group_id or FILE.sby:TASK: seconds on a CI machine}} (version 4's runs,
+# 2026-12-26): used only to deal shares, never as a limit
+COSTS = HERE / "costs.json"
 
 
 def sby_sections(text):
@@ -138,6 +144,27 @@ def run_tasks(sby, tasks, jobs, cwd=HERE):
         list(pool.map(one, tasks))
 
 
+def share(names, spec, kind, key=lambda n: n):
+    """Share K of N (`spec` is "K/N", K from 1; None: all of them) of `names`: the longest first to
+    the least-loaded share. One without a recorded time counts as the longest. The deal depends
+    on the names and costs.json alone, so the N shares hold every name exactly once."""
+    if not spec:
+        return list(names)
+    k, n = (int(x) for x in spec.split("/"))
+    if not 1 <= k <= n:
+        sys.exit(f"--shard {spec}: K is 1 to N")
+    cost = json.loads(COSTS.read_text()).get(kind, {}) if COSTS.exists() else {}
+    est = {x: cost.get(key(x), max(cost.values(), default=1)) for x in names}
+    load, mine = [0] * n, []
+    for x in sorted(names, key=lambda x: (-est[x], x)):
+        i = load.index(min(load))
+        load[i] += est[x]
+        if i == k - 1:
+            mine.append(x)
+    print(f"share {spec}: {len(mine)} of {len(names)}, about {load[k - 1] // 60} min of proofs", flush=True)
+    return mine
+
+
 class Cache:
     def __init__(self, path=CACHE):
         self.path = Path(path)
@@ -159,6 +186,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--skip", action="store_true",
                     help="skip a task whose inputs match its last PASS (never in a release campaign)")
+    ap.add_argument("--jobs", type=int, default=1, help="tasks side by side (default 1)")
+    ap.add_argument("--shard", metavar="K/N", help="only the K-th of N shares, dealt by costs.json")
     ap.add_argument("targets", nargs="+", metavar="FILE.sby[:TASK]")
     a = ap.parse_args()
 
@@ -167,26 +196,40 @@ def main():
         sby, _, task = t.partition(":")
         runs += [(sby, task)] if task else [(sby, n) for n in sby_tasks(sby)]
 
-    cache, worst = Cache(), 0
-    for sby, task in runs:
-        name = f"{sby}:{task}" if task else sby
-        key = task_key(sby, task)
+    name_of = {f"{sby}:{task}" if task else sby: (sby, task) for sby, task in runs}
+    cache, worst, todo = Cache(), 0, []
+    for name in share(list(name_of), a.shard, "proof"):
+        key = task_key(*name_of[name])
         when = cache.passed(name, key) if a.skip else None
         if when:
             print(f"SKIP     {name:24s} unchanged since its PASS of {when}", flush=True)
             continue
+        todo.append((name, key))
+
+    def one(name):                       # (a work directory each: see run_tasks)
+        sby, task = name_of[name]
         t0 = time.time()
-        r = subprocess.run(["sby", "-f", sby] + ([task] if task else []), cwd=HERE,
-                           capture_output=True, text=True)
-        done = re.findall(r"DONE \((\w+)", r.stdout)
-        status = done[-1] if done else "ERROR"
-        if r.returncode == 0 and status == "PASS":
-            cache.record(name, key)
-        else:
-            worst = 1
-            print(r.stdout[-3000:], end="")
-        print(f"{status:8s} {name:24s} {time.time() - t0:6.0f} s", flush=True)
+        r = subprocess.run(["sby", "-f", "-d", f"{sby[:-4]}_{task}" if task else sby[:-4], sby] + ([task] if task else []),
+                           cwd=HERE, capture_output=True, text=True)
+        return r, time.time() - t0
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
+        for (name, key), (r, secs) in zip(todo, pool.map(one, [n for n, _ in todo])):
+            worst |= report(cache, name, key, r, secs)
     return worst
+
+
+def report(cache, name, key, r, secs):
+    """Prints a finished task's line, and its log if it did not pass; records a pass. 1 if it did not."""
+    done = re.findall(r"DONE \((\w+)", r.stdout)
+    status = done[-1] if done else "ERROR"
+    ok = r.returncode == 0 and status == "PASS"
+    if ok:
+        cache.record(name, key)
+    else:
+        print(r.stdout[-3000:], end="")
+    print(f"{status:8s} {name:24s} {secs:6.0f} s", flush=True)
+    return int(not ok)
 
 
 if __name__ == "__main__":

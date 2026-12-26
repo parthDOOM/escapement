@@ -1,0 +1,63 @@
+# Nothing its lead does reaches an understudy (4.0, docs/11-SEMANTICS.md 9.1): esc_ni_env.v with ESC_NI_UNDER.
+# Two cores with the same inputs on everything the understudy j sees, the host's words for the pair among them, and
+# the lead's program, stops, restarts and faults free in each: j's state, commits and its copy of the pins are the
+# same in both. With esc_under.sby (until a stop, the understudy is the lead a cycle ago, and the pins are its copy of
+# them) this gives docs/11's claim: the pins after the lead stops are the pins of the run in which it does not.
+# kind: k-induction, the counted proof    base: bmc3 from reset, a quick check of the invariant
+# lu: kind with the pair's line unit (ESC_NI_UNITS, esc_ni_units.sby): j may use it, and while the lead drives it
+#   asks what j asks; the unit, what j sees of it, and j are the same in both copies until j itself ends
+# lubase: the same from reset    lutooth: lu without that condition on the lead: must FAIL
+[tasks]
+kind
+base
+lu units
+lubase units
+lutooth units
+
+[options]
+kind: mode prove
+kind: depth 1
+base: mode bmc
+base: depth 10
+lu: mode prove
+lu: depth 1
+lubase: mode bmc
+lubase: depth 10
+lutooth: mode prove
+lutooth: depth 1
+
+[engines]
+kind: smtbmc yices
+base: abc bmc3
+lu: smtbmc boolector
+lubase: abc bmc3
+lutooth: smtbmc boolector
+
+[script]
+units: read -define ESC_NI_UNITS
+lutooth: read -define ESC_NI_UNDER_TOOTH
+read -formal -DFORMAL -DESC_NI -DESC_NI_IND -DESC_NI_UNDER esc_greg.v esc_ctx.v esc_pins.v esc_cap.v esc_mon.v esc_line.v esc_core.v esc_ni_env.v
+prep -top esc_ni_env
+# (the clock gates' module, clk passed through in these builds: the solver wants to see clk itself)
+flatten t:esc_cg
+opt_clean
+chformal -assert2assume esc_core esc_ctx esc_cap esc_line esc_lpair esc_greg esc_lreg
+flatten
+units: script ni_units.ys
+memory_nordff
+opt -full
+techmap
+opt -fast
+setundef -anyseq
+
+[files]
+../src/esc_greg.v
+../src/esc_ctx.v
+../src/esc_pins.v
+../src/esc_cap.v
+../src/esc_mon.v
+../src/esc_line.v
+../src/esc_core.v
+esc_ni_env.v
+ni_units.vh
+ni_units.ys

@@ -16,6 +16,7 @@ module tb_core ();
   reg  [3:0]  ctx_pair = 4'd0;
   reg  [7:0]  ctx_page = 8'd0;     // v2: page 0 here; pages are in the cosim
   reg  [3:0]  ctx_span = 4'd0;     // 3.1: span is in the cosim
+  reg  [1:0]  ctx_under = 2'd0;    // 4.0: understudies too
   reg  [4:0]  ib_in = 5'd0;
   reg  [12:0] pin_h = 13'd0;           // v3: the falling-edge sample (project.v), driven here
   reg  [25:0] pin_owner = 26'd0;
@@ -62,13 +63,15 @@ module tb_core ();
 
   // v1.7 (S3): live-reload strobes, driven by tests (0 otherwise)
   reg  [3:0] ctx_stop = 4'd0, ctx_start = 4'd0;
+  reg  [1:0] ctx_swap = 2'd0;               // 4.0
+  reg  [4:0] swap_v = 5'd0;
   wire       imem_free;
   esc_core u_core (
       .clk(clk), .rst_n(rst_n), .start(start), .stop(stop),
-      .ctx_stop(ctx_stop), .ctx_start(ctx_start), .imem_free(imem_free),
+      .ctx_stop(ctx_stop), .ctx_start(ctx_start), .ctx_swap(ctx_swap), .swap_v(swap_v), .imem_free(imem_free),
       .ctx_enable(ctx_enable), .entry_pcs(entry_pcs), .pin_owned(pin_owned),
       .pin_owner(pin_owner), .pin_od(pin_od), .ctx_bank(ctx_bank), .ctx_pair(ctx_pair),
-      .ctx_page(ctx_page), .ctx_span(ctx_span), .imem_addr(imem_addr), .imem_re(imem_re), .imem_rdata(imem_rdata),
+      .ctx_page(ctx_page), .ctx_span(ctx_span), .ctx_under(ctx_under), .imem_addr(imem_addr), .imem_re(imem_re), .imem_rdata(imem_rdata),
       .imem_wr(ld_we & running), .imem_wpage(2'd0),   // v3.2: the bench loads while stopped
       .uio_in(uio_in), .uio_out(uio_out), .uio_oe(uio_oe), .ib_in(ib_in), .pin_h(pin_h), .ob_out(ob_out),
       .running(running), .ctx_state(ctx_state),

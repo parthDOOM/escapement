@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CORE_SUBS = ["esc_greg.v", "esc_ctx.v", "esc_cap.v", "esc_mon.v", "esc_line.v"]
+CORE_SUBS = ["esc_greg.v", "esc_ctx.v", "esc_pins.v", "esc_cap.v", "esc_mon.v", "esc_line.v"]
 # unit -> (mutated file, module, other sources, defines)
 UNITS = {
     "line": ("esc_line.v", "esc_line", ["esc_greg.v"], "-DESC_NO_CG"),
@@ -28,6 +28,8 @@ UNITS = {
     "host_stale": ("escapement_host.v", "escapement_host", ["esc_greg.v"],
                    "-DESC_NO_CG -DESC_HOST_CHECK -DXM_STALE"),
     "core": ("esc_core.v", "esc_core", CORE_SUBS, "-DESC_NO_CG"),
+    # a mutant in esc_line.v (the line unit, or esc_lpair around it) seen from the core
+    "corel": ("esc_line.v", "esc_core", CORE_SUBS, "-DESC_NO_CG"),
     # escapement_host_const_4f254f37 (the host's dbg_ctx reset value) seen from the core: both
     # cores the original (MUTANT_ID none), the second's dbg_sel_ctx 1 until the host loads its selects
     "core_dbgctx": ("esc_core.v", "esc_core", CORE_SUBS, "-DESC_NO_CG -DXM_DBGCTX"),
@@ -62,6 +64,14 @@ def main():
         assert lines[m.line - 1] == m.old, "the mutant's line moved"
         lines[m.line - 1] = m.new
         new_text = "\n".join(lines)
+    if a.unit == "corel":          # the mutant core: the original one on the mutant's unit
+        core = (tree / "src" / "esc_core.v").read_text()
+        for m in ("esc_line", "esc_lpair"):
+            new_text = re.sub(rf"\b{m}\b", f"{m}_m", new_text)
+            core = re.sub(rf"\b{m}\b", f"{m}_m", core)
+        new_text, f, others = core + "\n" + new_text, "esc_core.v", others
+    elif f == "esc_line.v":        # the unit alone: without the pair's logic, which is also in its file
+        new_text = re.sub(r"(?ms)^module esc_lpair\b.*?^endmodule\n", "", new_text)
     assert len(re.findall(rf"\bmodule\s+{mod}\b", new_text)) == 1
     new_text = re.sub(rf"\bmodule\s+{mod}\b", f"module {mod}_m", new_text)
     if out.exists():
@@ -88,6 +98,8 @@ depth {a.depth}
 read_verilog {defs} {srcs}
 read -formal {defs} {tmpl.name}
 prep -top {mod}_xm
+flatten t:esc_cg
+opt_clean
 
 [files]
 {files}

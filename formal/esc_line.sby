@@ -7,7 +7,8 @@
 # the hunt, stored bits and tape writes, CRC and end cause) bind reference models written from
 # docs/11 sec. 6.6 alone; T4-T6's model is formal/esc_line_rx_ref.v.
 #   kind : UNBOUNDED, by k-induction (minutes)
-#   bmc  : bounded from reset (the check that a weakened copy fails, docs/04)
+#   bmc  : bounded from reset (the check that a weakened copy fails, docs/04), 32 steps: every planted
+#          bug is caught by step 26, and 40 steps take a GitHub runner seven hours with the pair's logic
 # Run: sby -f esc_line.sby kind | bmc
 [tasks]
 kind
@@ -17,17 +18,20 @@ bmc
 kind: mode prove
 kind: depth 16
 bmc: mode bmc
-bmc: depth 40
+bmc: depth 32
 
 [engines]
-# kind: yices; bmc: boolector, as split_bmc.py uses for the core (the T2/T3 models made
-# yices crawl past step 36 of 40, 2026-11-29)
-kind: smtbmc yices
-bmc: smtbmc boolector
+# bitwuzla for both (4.0, with txs in the model): kind takes 35 s (boolector 2 minutes, yices
+# 20), and bmc 80 on a GitHub runner
+kind: smtbmc bitwuzla
+bmc: smtbmc bitwuzla
 
 [script]
 read -formal -DFORMAL -DESC_LINE_CHECK esc_greg.v esc_line_rx_ref.v esc_line_job_ref.v esc_line.v esc_line_env.v
 prep -top esc_line_env
+# (the clock gates' module, clk passed through in these builds: the solver wants to see clk itself)
+flatten t:esc_cg
+opt_clean
 
 [files]
 ../src/esc_line.v

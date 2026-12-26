@@ -12,7 +12,7 @@ defined in [11-SEMANTICS](11-SEMANTICS.md) §7, and the machine it runs on is de
 
 A program runs in one of four **contexts**. Each context has:
 
-- four 32-bit general registers, `r0` to `r3`;
+- six 32-bit general registers, `r0` to `r5`;
 - a 32-bit shift register `sh`, from which EMITX sends bits and into which data can be
   loaded with LDSH;
 - a 16-bit loop counter `lc`, used by DJNZ;
@@ -60,20 +60,23 @@ Program SRAM powers up undefined. The host must load the program before starting
 | --- | --- |
 | N | none |
 | I8 | `[7:0] code` |
-| R | `[23:22] rd`, `[21:20] rs` |
-| RD / RS | `[23:22] rd` / `[21:20] rs` |
-| I16 | `[23:22] rd`, `[15:0] imm` |
-| SH | `[23:22] rd`, `[4:0] n` |
+| R | `[19], [23:22] rd`, `[18], [21:20] rs` |
+| RD / RS | `[19], [23:22] rd` / `[18], [21:20] rs` |
+| I16 | `[19], [23:22] rd`, `[15:0] imm` |
+| SH | `[19], [23:22] rd`, `[4:0] n` |
 | B | `[8:0] target` (a word address in the context's page; bit 8, the partner's page, only when the context spans, and ILLEGAL otherwise) |
 | L16 | `[15:0] imm` |
 | T24 | `[23:0] imm` (unsigned ticks) |
 | P | `[23:16] mask`, `[15:8] value`, `[7:0] oe` |
-| PR | `[23:16] mask`, `[15:14] rs`, `[7:0] oe` |
+| PR | `[23:16] mask`, `[13], [15:14] rs`, `[7:0] oe` |
 | PX | `[23:16] mask`, `[15] dir`, `[7:0] oe` |
 | PE | `[23:16] mask`, `[15:8] level`, `[7] mode`, `[6:0] window` |
 | PS | `[18:16] pin`, `[15] dir` |
 | PW | `[23:16] mask`, `[15:8] value` |
-| TM | `[23:22] ra`, `[21:20] rb`, `[7:0] imm` |
+| TM | `[19], [23:22] ra`, `[18], [21:20] rb`, `[7:0] imm` |
+
+A register field is three bits, the first apart from the other two, so the words of `r0` to `r3` are those of every earlier
+version. The numbers 6 and 7 name no register, and a word that uses one faults as ILLEGAL.
 
 `dir` is 0 for least significant bit first and 1 for most significant bit first; the
 assembler accepts the names `LSB` and `MSB`. `mode` is 0 for HOLD and 1 for ARRIVE.
@@ -118,7 +121,7 @@ high half.
 | 1F | `CALL t` | B | link = PC + 1, PC = t |
 | 04 | `RET` | N | PC = link |
 | 03 | `IRQ code` | I8 | raise a host interrupt with an 8-bit code; it stays raised until the host clears it |
-| 02 | `HALT` **W** | N | stop once the context's event queue is empty, its checker idle and any line unit job it owns finished; the pins keep their last state |
+| 02 | `HALT` **W** | N | stop once the context's event queue is empty and any line unit job it owns finished; the pins keep their last state |
 
 ### Time and input
 
@@ -132,7 +135,6 @@ high half.
 | 30 | `GETP rd` | RD | rd = the context's eight synchronised input pins (Z) |
 | 31 | `WAITP mask, value` **W** | PW | complete when the masked inputs equal `value` (Z = 1), or at tick `tmr` (Z = 0); a match wins a tie |
 | 32 | `GETI rd` **W** | RD | wait until no SAMPLE is still queued, then rd = ish and ish = 0 (Z) |
-| 33 | `GETX rd` | RD | rd = the checker's status: fail count, pass count, active, failed since start (Z) |
 
 WAITP with a deadline is the usual way to wait for an input with a timeout: Z tells the
 program which of the two happened.
@@ -147,7 +149,6 @@ context's queue (four entries) is full.
 | 28 | `EMIT mask, value, oe` **W** | P | DRIVE: set the value and output enable of the masked pins |
 | 29 | `EMITR mask, rs, oe` **W** | PR | DRIVE with the value taken from rs[7:0] |
 | 2A | `EMITX mask, dir, oe` **W** | PX | DRIVE every masked pin with the next bit shifted out of `sh`; C = that bit |
-| 2B | `EXPECT mask, level, mode, window` **W** | PE | EXPECT: the masked inputs must HOLD `level` for `window` ticks, or ARRIVE at it within `window` ticks |
 | 2C | `SAMPLE pin, dir` **W** | PS | SAMPLE: shift that input bit into `ish` |
 | 2D | `SEND rs` **W** | RS | LINE: the line unit starts a packet, described by rs[23:0], and with the extended configuration rs[29:24]; Z = 1, or Z = 0 if it was dropped as late (below) |
 
@@ -179,7 +180,7 @@ sees them wait.
 The line unit does the per-bit work of packet protocols between the tape and the pins:
 NRZI, bit stuffing, symbol coding, CRCs of up to 32 bits, and on receive a choice of
 strobe (a recovered clock, with a four-tick timer for full-speed USB since 3.4.1, a cell
-decoder for Manchester codes, or an external clock).
+decoder for Manchester codes, or an external clock). A transmit can also follow an external clock (4.0).
 [19-LINE-UNIT](19-LINE-UNIT.md) explains it. There is one line unit, and the first context
 whose CONFIG commits in a run owns it; another context that uses it faults ADMIT/OWNER.
 
@@ -228,8 +229,7 @@ and is allowed to happen at all:
 - its mask is not empty, and a DRIVE masks only pins the context owns and the line unit
   has not claimed;
 - its deadline is strictly after the tick on which it commits, and strictly after the
-  deadline of the event before it in the queue, both within half the 32-bit tick range;
-- an EXPECT's window does not overlap the context's previous EXPECT window.
+  deadline of the event before it in the queue, both within half the 32-bit tick range.
 
 An event that fails a check is never applied late. Instead the context faults, and the
 fault's subcode says which check failed. The one exception is a SEND whose deadline has
@@ -242,7 +242,7 @@ either on time or not sent at all.
 | --- | --- |
 | ILLEGAL (1) | an opcode that does not exist, or a nonzero reserved bit |
 | PC_RANGE (2) | sequential execution, or a CALL's return address, past word 255 of the page (past word 511 for a spanning context) |
-| ADMIT (3) | an event or unit request refused; subcodes MASK (1), OWNER (2), PAST (3), ORDER (4), OVERLAP (5), CONFIG (6, an invalid line unit configuration) |
+| ADMIT (3) | an event or unit request refused; subcodes MASK (1), OWNER (2), PAST (3), ORDER (4), CONFIG (6, an invalid line unit configuration) |
 | LATE_HEAD (4) | an event at the head of the queue found past its deadline; unreachable, and proved so |
 
 A fault empties the context's queue, releases its pins and stops it. The first fault in a

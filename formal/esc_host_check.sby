@@ -1,6 +1,6 @@
 # X1..X10: the host interface against the reference model of docs/12, written from the
 # spec alone (formal/esc_host_ref.v, formal/esc_host_check.v; docs/04 "The host interface").
-#   kind         every X property, unbounded: k-induction with the lemmas XL1..XL16
+#   kind         every X property, unbounded: k-induction with the lemmas XL1..XL17
 #                (formal/esc_host_lemmas.vh), smtbmc yices
 #   prove        the same, unbounded, by abc pdr (no lemmas needed, slower)
 #   bmc          the same, bounded (boolector), at the spec's SCK timing
@@ -9,13 +9,19 @@
 #   (The model's two findings are fixed (D-82): the RTL refuses a refused command's whole
 #   frame, and docs/12 states READ_DBG's capture point. The model's parameters keep the old
 #   readings: -DH_REF=1 is the RTL before the fix, -DH_DBG=0 the earlier text of docs/12.)
+#   kind_open    kind again with the frame engine's clock gate held open. kind and kind_open
+#                hold both builds to the same model for every input, so a trace of one that
+#                reaches a strobe is a trace of the other. The two cover tasks use the open
+#                build: with the gate in place the solver has to settle at every step whether
+#                it was open, and 34 seconds become more than 90 minutes.
 #   cover        reachability of every strobe and write (fast SCK)
 #   cover_spec   reachability at the spec's SCK timing: a start, and a MISO bit compared
 #   x1 .. x10    one X property alone, by abc pdr, for formal/teeth.sh (the h-* teeth): SCK
 #                half-periods of 1 cycle (2 for x1; X1's window opens at 1 as well)
-# Run: sby -f esc_host_check.sby kind | prove | bmc | fast | cover | cover_spec
+# Run: sby -f esc_host_check.sby kind | kind_open | prove | bmc | fast | cover | cover_spec
 [tasks]
 kind
+kind_open
 prove
 bmc
 fast
@@ -35,6 +41,8 @@ x10
 [options]
 kind: mode prove
 kind: depth 3
+kind_open: mode prove
+kind_open: depth 3
 prove: mode prove
 bmc: mode bmc
 bmc: depth 240
@@ -57,6 +65,7 @@ x10: mode prove
 
 [engines]
 kind: smtbmc yices
+kind_open: smtbmc yices
 prove: abc pdr
 bmc: smtbmc boolector
 fast: smtbmc boolector
@@ -75,6 +84,7 @@ x10: abc pdr
 
 [script]
 kind:       read -formal -DFORMAL -DESC_HOST_CHECK esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
+kind_open:  read -formal -DFORMAL -DESC_HOST_CHECK esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
 prove:      read -formal -DFORMAL -DESC_HOST_CHECK esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
 bmc:        read -formal -DFORMAL -DESC_HOST_CHECK esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
 cover:      read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
@@ -91,6 +101,18 @@ x9:         read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapem
 x10:        read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
 fast:       read -formal -DFORMAL -DESC_HOST_CHECK -DH_HALF=1 esc_greg.v escapement_host.v esc_host_ref.v esc_host_check.v
 prep -top esc_host_check
+kind_open: delete escapement_host/c:cg_fe
+kind_open: connect -set gc_fe clk escapement_host
+kind_open: connect -set ge_fe 1'b1 escapement_host
+cover: delete escapement_host/c:cg_fe
+cover: connect -set gc_fe clk escapement_host
+cover: connect -set ge_fe 1'b1 escapement_host
+cover_spec: delete escapement_host/c:cg_fe
+cover_spec: connect -set gc_fe clk escapement_host
+cover_spec: connect -set ge_fe 1'b1 escapement_host
+# (the clock gates' module, clk passed through in these builds: the solver wants to see clk itself)
+flatten t:esc_cg
+opt_clean
 x1: chformal -assert -remove t:$check c:X1 %d
 x2: chformal -assert -remove t:$check c:X2* %d
 x3: chformal -assert -remove t:$check c:X3* %d

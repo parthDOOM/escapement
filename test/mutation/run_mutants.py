@@ -9,8 +9,7 @@ against the copy, cheapest first, and the first that fails kills it:
     esc_*.v            cosim (ISS lockstep), rtl_unit, chip tests, pin tests
     escapement_host.v  host, chip tests, pin tests
     escapement_sram.v  host, cosim, chip tests
-    escapement_pstore.v  host, cosim, chip tests (v2)
-    escapement_sram_big.v  host, cosim, chip tests (v2: the 512x32 / 1024x32 store builds)
+    escapement_sram_big.v  host, cosim, chip tests (the program store)
     project.v          chip tests, pin tests
 
 A suite that hangs past its time limit counts as a kill. A mutant that no suite kills is
@@ -57,23 +56,23 @@ MUTANTS = {
     "dg_no_pins": ("esc_core.v", "{uio_oe, uio_out, 3'd0, ob_low, 8'd0} ^ dg_cw", "dg_cw",
                    "pin state not folded into the digest"),
     # ---- v1.2 pin bank B (sec. 5)
-    "b_drive_shifted": ("esc_core.v", "to_phys = bank ? {v[4:0], 8'd0} : {5'd0, v};",
+    "b_drive_shifted": ("esc_pins.v", "to_phys = bank ? {v[4:0], 8'd0} : {5'd0, v};",
                         "to_phys = bank ? {v[3:0], 9'd0} : {5'd0, v};",
                         "a bank B DRIVE lands one pin off"),
-    "b_released_low": ("esc_core.v", "assign ob_out  = pin_val[12:8] | ~pin_oe[12:8];",
+    "b_released_low": ("esc_pins.v", "assign ob_out  = pin_val[12:8] | ~pin_oe[12:8];",
                        "assign ob_out  = pin_val[12:8] & pin_oe[12:8];",
                        "a released bank B output is low (selects an SPI device at reset)"),
-    "b_view_bank_a": ("esc_core.v", "assign vsync[8*go +: 8]    = ctx_bank[go] ? {3'd0, s2[12:8]} : s2[7:0];",
-                      "assign vsync[8*go +: 8]    = s2[7:0];",
+    "b_view_bank_a": ("esc_pins.v", "to_logical(ctx_bank[k], is_u[k] ? s3 : psync);",
+                      "to_logical(1'b0, is_u[k] ? s3 : psync);",
                       "a bank B context reads bank A's inputs"),
-    "b_owner_bank_a": ("esc_core.v",
-                       "assign owned_by[8*go +: 8] = ctx_bank[go] ? {3'd0, pown[13*go + 8 +: 5]} : pown[13*go +: 8];",
-                       "assign owned_by[8*go +: 8] = pown[13*go +: 8];",
+    "b_owner_bank_a": ("esc_pins.v",
+                       "to_logical(ctx_bank[k], pown[13*k +: 13]);",
+                       "to_logical(1'b0, pown[13*k +: 13]);",
                        "bank B ownership checked against bank A pins"),
-    "b_fault_keeps_pins": ("esc_core.v", "if (fault_k[pk] | cs_k[pk] | rs_k[pk]) oe_n = oe_n & ~pown[13*pk +: 13];",
-                           "if (fault_k[pk] | cs_k[pk] | rs_k[pk]) oe_n = oe_n & ~{5'd0, pown[13*pk +: 8]};",
+    "b_fault_keeps_pins": ("esc_pins.v", "= pown[13*k +: 13] & {13{dead_k[k] | rs_k[k] | (lu_pair",
+                           "= {5'd0, pown[13*k +: 8]} & {13{dead_k[k] | rs_k[k] | (lu_pair",
                            "a fault does not release the context's bank B pins"),
-    "b_sync_missing": ("esc_core.v", "s1 <= {ib_in, uio_in};", "s1 <= {5'd0, uio_in};",
+    "b_sync_missing": ("esc_pins.v", "s1 <= {ib_in, uio_in};", "s1 <= {5'd0, uio_in};",
                        "bank B inputs never reach the synchronisers"),
     "b_digest_blind": ("esc_core.v", "{ob_low, uio_oe, uio_out} != dg_prev", "{5'd0, uio_oe, uio_out} != dg_prev",
                        "a bank B output change alone is not an active digest edge"),
@@ -83,9 +82,9 @@ MUTANTS = {
     # ---- v1.1 tape port and LDT/STT (sec. 7.6)
     "tape_no_imm": ("esc_core.v", "tp_busy ? (opb[7:0] + f_imm16[7:0])", "tp_busy ? opb[7:0]",
                     "tape address ignores imm8"),
-    "stt_ignores_outcome": ("esc_core.v", "(cm_ok & d_op[I_STT])", "(commit_valid & d_op[I_STT])",
+    "stt_ignores_outcome": ("esc_core.v", "(cm_ok & d_op[I_STT] & ~stt_mute)", "(commit_valid & d_op[I_STT] & ~stt_mute)",
                             "STT writes even when it faults (ILLEGAL/PC_RANGE)"),
-    "ldt_no_forward": ("esc_core.v", "(ld_v && ld_rd == 2'd0) ? tape_rdata : ", "",
+    "ldt_no_forward": ("esc_core.v", "(ld_v && ld_rd == 3'd0) ? tape_rdata : ", "",
                        "observation record of LDT r0 shows the stale value"),
     "ldt_wrong_ctx": ("esc_core.v", ".ld_we       (ld_v & (ld_ctx == gk[1:0]) & ~start)",
                       ".ld_we       (ld_v & (cctx == gk[1:0]) & ~start)",
@@ -125,13 +124,13 @@ MUTANTS = {
     "st_rptr_hidden": ("esc_core.v", "5'd20: dbg_rdata = {24'd0, cap_rptr};",
                        "5'd20: dbg_rdata = 32'd0;", "sel 20 does not show rptr"),
     # ---- D-29 clock-gated banks: an enable that misses one condition holds a stale value
-    "cg_r0_no_ldt": ("esc_ctx.v", "en_r0 = st | (live & ((rdw & (w_rd_idx == 2'd0)) | ldk0));",
-                     "en_r0 = st | (live & ((rdw & (w_rd_idx == 2'd0))));",
+    "cg_r0_no_ldt": ("esc_ctx.v", "en_r0 = st | (upd & ((rdw & (w_rd_idx == 3'd0)) | ldk0));",
+                     "en_r0 = st | (upd & ((rdw & (w_rd_idx == 3'd0))));",
                      "r0 bank not clocked by a deferred LDT write"),
-    "cg_tmr_no_start": ("esc_ctx.v", "en_tmr = st | (live & cm_ok & w_tmr_we);",
-                        "en_tmr = live & cm_ok & w_tmr_we;", "START does not clear tmr"),
-    "cg_ish_no_geti": ("esc_ctx.v", ".en(st | (live & (sample_ret | (cm_ok & w_geti)))),",
-                       ".en(st | (live & sample_ret)),", "GETI does not clear ish"),
+    "cg_tmr_no_start": ("esc_ctx.v", "en_tmr = st | (upd & cm_ok & w_tmr_we);",
+                        "en_tmr = upd & cm_ok & w_tmr_we;", "START does not clear tmr"),
+    "cg_ish_no_geti": ("esc_ctx.v", ".en(st | (upd & (sample_ret | (cm_ok & w_geti)))),",
+                       ".en(st | (upd & sample_ret)),", "GETI does not clear ish"),
     # ---- v1.4 D-40 latch banks: the shared write-data registers and each bank's input
     "lr_wr_no_tx": ("esc_core.v", "w_sh_we ? w_sh : w_tx_push ? opb : w_rd_data",
                     "w_sh_we ? w_sh : w_rd_data", "a TX mailbox word latches the register write data"),
@@ -140,16 +139,14 @@ MUTANTS = {
     "lr_wr_no_start": ("esc_core.v", ".d((start | rs_any) ? 32'd0 : w_sh_we ? w_sh", ".d(rs_any ? 32'd0 : w_sh_we ? w_sh",
                        "START latches stale write data into r0-r3 and SH"),
     "lr_tmr_no_start": ("esc_core.v", ".d(start ? 32'd0 : rs_any ? rs_tmr : w_tmr), .q(q_tmr)", ".d(rs_any ? rs_tmr : w_tmr), .q(q_tmr)",
-                        "START latches a stale timer into tmr and lee"),
-    "lr_ent_late": ("esc_core.v", ".en(commit_valid & w_push),", ".en(commit_valid & w_push & ~w_exp_admit),",
-                    "an EXPECT's FIFO entry latches the previous entry"),
+                        "START latches a stale timer into tmr"),
+    "lr_ent_late": ("esc_core.v", ".en(commit_valid & w_push),", ".en(commit_valid & w_push & ~d_op[I_SAMPLE]),",
+                    "a SAMPLE's FIFO entry latches the previous entry"),
     "lr_ld_wrong_ctx": ("esc_core.v", "q_ldk  <= (ld_v & ~start) ? (4'd1 << ld_ctx) : 4'd0;",
                         "q_ldk  <= (ld_v & ~start) ? (4'd1 << cctx) : 4'd0;",
                         "a deferred LDT write latches the commit data in its context"),
     "lr_dq_swapped": ("esc_ctx.v", "wire [31:0] dq_r = q_ld_we ? q_ld : q_wr;",
                       "wire [31:0] dq_r = q_ld_we ? q_wr : q_ld;", "register latches take the other port's data"),
-    "lr_lee_from_wr": ("esc_ctx.v", ".d(d_lee), .dq(q_tmr), .q(o_lee)", ".d(d_lee), .dq(q_wr), .q(o_lee)",
-                       "lee latches the register write data"),
     "lr_rx_from_wr": ("esc_ctx.v", ".d(h_rx_data), .dq(h_rx_data), .q(rx1)", ".d(h_rx_data), .dq(q_wr), .q(rx1)",
                       "an RX mailbox slot latches the commit data instead of the host's word"),
     "lr_w0_from_rdata": ("esc_line.v", ".dq({buf_q[31:24], buf_q[19:12]}), .q({w0[28:21], w0[19:12]})",
@@ -181,7 +178,7 @@ MUTANTS = {
     "retire_not_suppressed": ("esc_ctx.v", "wire       ret_ok     = due & ~kill;",
                               "wire       ret_ok     = due;", "retirement at a fault edge"),
     # ---- v1.5 tests decided one cycle early
-    "due_one_late": ("esc_ctx.v", "wire [31:0] n_diff  = now_n - n_dl;", "wire [31:0] n_diff  = now - n_dl;",
+    "due_one_late": ("esc_ctx.v", "wire [31:0] n_diff  = now_n - n_dl;", "wire [31:0] n_diff  = now_n - 32'd1 - n_dl;",
                      "every event retires one tick after its deadline"),
     "due_wrong_head": ("esc_ctx.v", "case (head + {1'b0, due})\n      2'd0:    n_dl",
                        "case (head)\n      2'd0:    n_dl",
@@ -190,7 +187,7 @@ MUTANTS = {
                         "an event pushed into an empty FIFO with lead 1 never retires"),
     "pre_wrong_ctx": ("esc_core.v", "nq <= own(sq + 2'd2, pair_on);", "nq <= own(sq + 2'd1, pair_on);",
                       "admission tests computed for the context committing now, not next"),
-    "pre_lead_now": ("esc_core.v", "wire [31:0] nd_now  = n_tmr - now_n;", "wire [31:0] nd_now  = n_tmr - now;",
+    "pre_lead_now": ("esc_core.v", "wire [31:0] nd_now  = n_tmr - (is_u[nq_e] ? now : now_n);", "wire [31:0] nd_now  = n_tmr - now;",
                      "admission tests one tick stale"),
     # v1.5 boundaries: the half-range horizon, the 2^32 wrap, lead saturation, equal
     # deadlines, the context whose state is read, a FIFO emptied or killed at a retirement.
@@ -217,15 +214,9 @@ MUTANTS = {
     "admit_tail_equal": ("esc_core.v", "ahd_tail_n = (nd_tail != 32'd0) & ~nd_tail[31];",
         "ahd_tail_n = ~nd_tail[31];",
         "a deadline equal to the FIFO tail admitted"),
-    "expect_lee_equal": ("esc_core.v", "ahd_lee_n  = (nd_lee != 32'd0) & ~nd_lee[31];",
-        "ahd_lee_n  = ~nd_lee[31];",
-        "an EXPECT deadline equal to the open window's end admitted"),
     "pre_tail_ctx": ("esc_core.v", "wire [31:0] nd_tail = n_tmr - c_tail[32*nq_e +: 32];",
         "wire [31:0] nd_tail = n_tmr - c_tail[32*cq +: 32];",
         "admission compares with the FIFO tail of the context committing now"),
-    "pre_lee_ctx": ("esc_core.v", "wire [31:0] nd_lee  = n_tmr - c_lee[32*nq_e +: 32];",
-        "wire [31:0] nd_lee  = n_tmr - c_lee[32*cq +: 32];",
-        "EXPECT window end of the context committing now"),
     "due_keep_stale": ("esc_ctx.v", "wire        n_keep  = (o_cnt_after != 3'd0);",
         "wire        n_keep  = (o_cnt != 3'd0);",
         "the next head test ignores a retirement that empties the FIFO"),
@@ -677,6 +668,36 @@ EXCLUDED = {
     "esc_line_const_076b9a52": "PROVED (exclusion audit, 2026-12-01, formal/xaudit/xaudit.sh line <id>, 19 s): the "
                                "line unit equals this mutant (prt resets to 1) at every output the "
                                "core reads, in esc_line_env.v's environment",
+    # version 4 campaign (lab run 51803896646, 2026-12-25), on lines version 4 wrote or changed. Eleven other survivors were test
+    # gaps, closed by test_v4_swap_calm, test_v4_pair_line_unit, test_v4_full_speed_settings, test_v4_registers_6_and_7
+    # (test/cosim) and test_reset_clears_config_and_keeps_memories (test/host)
+    "esc_core_const_fecd4ac3": "PROVED (2026-12-26, formal/xaudit/xaudit.sh core <id> lscorr, 301 s; `none` PROVED beside it): the "
+                               "core equals this mutant at every output the chip reads (esc_core_xm.v)",
+    "esc_core_const_4a2ff721": "PROVED (2026-12-26, formal/xaudit/xaudit.sh core <id> lscorr, 318 s): as esc_core_const_fecd4ac3",
+    "esc_core_const_25e7f5b8": "PROVED (2026-12-26, formal/xaudit/xaudit.sh core <id> lscorr, 335 s): as esc_core_const_fecd4ac3",
+    "esc_core_rel_113a0971": "PROVED (2026-12-26): ff_cm reaches only the first-fault record, and the record's own proof "
+                             "(formal/split_core.py ffrec: what section 8 calls for, at every edge) passes on this mutant",
+    "esc_core_bit_96024351": "PROVED (2026-12-26): the tape proof (Y1-Y9) (formal/esc_core.sby tape, k-induction) passes on this "
+                             "mutant, as on esc_core_bit_e2dd9694: the extra read changes only the macro's read register",
+    "esc_core_const_3582eab4": "cq reloads from dbg_sel_ctx at every edge while stopped, so its reset value lives one cycle (as "
+                               "esc_core_const_e2fc5716)",
+    "esc_core_const_375a2ddd": "the tripwire's mask names one pin more, so tw_flt is at most the original's, which is never set "
+                               "(proved: esc_core.sby tw)",
+    "esc_core_bit_0a9ff6c4": "the tripwire's mask is applied in more cases, so tw_flt is at most the original's, which is never set "
+                             "(proved: esc_core.sby tw)",
+    "escapement_host_const_7081ab1c": "ctx_start at reset lasts one cycle, in which ctx_enable is 0 (the same reset), and the core takes "
+                                      "a restart of an enabled context only (rs_want)",
+    "escapement_host_const_961cb771": "as escapement_host_const_4f254f37: dbg_ctx's reset value shows only in the word that 11-SEMANTICS "
+                                      "sec. 10 leaves undefined",
+    "esc_ctx_const_1b7ca694": "as esc_ctx_const_8ab6a6d1: head's reset value lives until START sets it, and with the FIFO empty every "
+                              "read of a slot is gated off by the count",
+    "esc_line_bit_72873718": "PROVED (2026-12-26): the kept state also loads in cycles that are not the lead's commit, and the understudy "
+                             "reads it only in the cycle after one: the proof that what it sees is what its lead saw a cycle before "
+                             "(formal/split_core.py book) passes on this mutant, and fails if the state is not kept while busy",
+    "esc_pins_bit_43ebd775": "PROVED (2026-12-26) in two halves: with the mutant planted the pin registers' enables still open in every "
+                             "cycle in which a value moves (formal/esc_gate.sby, 12 s), and a stopped chip still drives nothing "
+                             "(formal/split_core.py faulted, 4,957 s; 4,595 s without it). A gate left shut and a planted drive after a stop "
+                             "each fail their half",
 }
 
 
@@ -713,11 +734,11 @@ PIPELINE = {
     "esc_line.v": ["line", "cosim", "unit", "chip", "pins"],
     "escapement_host.v": ["host", "chip", "pins"],
     "escapement_sram.v": ["host", "cosim", "chip"],
-    "escapement_pstore.v": ["host", "cosim", "chip"],
     "escapement_sram_big.v": ["host", "cosim", "chip"],
     "project.v": ["chip", "pins"],
     # v3 (2026-11-15): the monitor's own lockstep suite first; without it the campaign ran only the
     # core's suites on esc_mon.v, and nine of its mutants survived them
+    "esc_pins.v": ["cosim", "unit", "chip", "pins"],
     "esc_mon.v": ["mon", "cosim", "unit", "chip", "pins"],
 }
 CORE_PIPELINE = ["cosim", "unit", "chip", "pins"]
@@ -897,8 +918,8 @@ CANARY = {   # suite -> (file, old, new): a fault that suite must catch
     "mon": ("esc_mon.v", "assign rdata = rsel ? rec : counts;", "assign rdata = rsel ? counts : rec;"),
     "cosim": ("esc_core.v", "w_rd_data = {16'd0, f_imm16};", "w_rd_data = {16'd0, ~f_imm16};"),
     "unit": ("esc_core.v", "w_rd_data = {16'd0, f_imm16};", "w_rd_data = {16'd0, ~f_imm16};"),
-    "host": ("escapement_host.v", "localparam [3:0] VERSION = (PAGES > 1) ? 4'hB", "localparam [3:0] VERSION = (PAGES > 1) ? 4'h8"),
-    "chip": ("escapement_host.v", "localparam [3:0] VERSION = (PAGES > 1) ? 4'hB", "localparam [3:0] VERSION = (PAGES > 1) ? 4'h8"),
+    "host": ("escapement_host.v", "localparam [3:0] VERSION = 4'hC", "localparam [3:0] VERSION = 4'h8"),
+    "chip": ("escapement_host.v", "localparam [3:0] VERSION = 4'hC", "localparam [3:0] VERSION = 4'h8"),
     "pins": ("project.v", "assign uo_out = {ob_out, running, |irq_pending | fault_valid, miso};",
              "assign uo_out = {ob_out, running, |irq_pending | fault_valid, ~miso};"),
 }

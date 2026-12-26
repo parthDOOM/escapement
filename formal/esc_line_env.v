@@ -55,6 +55,13 @@ module esc_line_env (
     end
   end
 
+  // 9.1: pair p has an understudy. The unit then hears the lead's requests an edge late, in the understudy's
+  // cycle, names the lead as its owner, and uses the tape port in a cycle booked in the one before (esc_lpair)
+  (* anyconst *) reg [1:0] und;
+  wire        port_nx;
+  reg         acc_q;
+  wire        pair = owned & und[owner[1]];
+  always @(posedge clk or negedge rst_n) if (!rst_n) acc_q <= 1'b0; else acc_q <= pair & port_nx & ~start & ~stop;
   wire        owned, conf, engaged, cxl, busy, flt_owner, flt_config, send_rd;
   wire        port, port_we, drv_oe;
   wire [1:0]  owner;
@@ -70,7 +77,7 @@ module esc_line_env (
       .clk(clk), .rst_n(rst_n), .start(start), .now(now[1:0]), .view(view), .owns(owns),
       .op_send(op_send), .op_off(op_off), .op_recv(op_recv), .op_crc(op_crc),
       .op_cfg(op_cfg), .op_ctx(op_ctx), .op_v(op_v), .line_ret(line_ret),
-      .halt_done(halt_done), .kill(kill), .rdata(rdata),
+      .halt_done(halt_done), .kill(kill), .pair(pair), .acc_q(acc_q), .port_nx(port_nx), .raw_o(), .rdata(rdata),
       .owned(owned), .owner(owner), .conf(conf), .claimed(claimed), .engaged(engaged),
       .cxl(cxl), .busy(busy), .status(status), .e_ld(e_ld), .aux_sel(2'd0), .aux_in(32'd0), .mode(mode), .flt_owner(flt_owner),
       .flt_config(flt_config), .send_rd(send_rd), .port(port), .port_we(port_we),
@@ -78,6 +85,8 @@ module esc_line_env (
       .drv_val(drv_val), .drv_oe(drv_oe));
 
   wire anyop = op_send | op_off | op_recv | op_crc | op_cfg;
+  reg [2:0] f_mdq;                             // the unit's mode in the cycle before
+  always @(posedge clk) f_mdq <= mode;
   reg f_past_valid = 1'b0;                     // the chip starts in reset, as in esc_core
   always @(posedge clk) f_past_valid <= 1'b1;
   always @(*) begin
@@ -86,11 +95,13 @@ module esc_line_env (
     assume ({2'd0, op_send} + op_off + op_recv + op_crc + op_cfg <= 3'd1);
     if (anyop) begin
       assume (run && !start && !stop && !(fault & run));
-      assume (now[0] != op_ctx[0]);          // v1.7: its own or its partner's commit cycle
+      if (und[op_ctx[1]]) assume (!op_ctx[0] && !now[0]);    // the understudy's commit cycle, for its lead
+      else assume (now[0] != op_ctx[0]);     // v1.7: its own or its partner's commit cycle
       if (op_cfg) assume (!owned || op_ctx == owner);
       else assume (owned && op_ctx == owner);
     end
-    if (op_send | op_recv | op_crc | op_cfg) assume (!engaged);
+    // (a pair's op was checked a tick ago: an armed RECV may have begun to receive at the edge between)
+    if (op_send | op_recv | op_crc | op_cfg) assume (!engaged || (und[op_ctx[1]] && mode == 3'd5 && f_mdq == 3'd4));
     if (op_recv | op_crc) assume (conf);
     if (op_send) assume (claimed != 8'd0 && !cxl);
   end

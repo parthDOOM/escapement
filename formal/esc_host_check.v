@@ -12,7 +12,7 @@
  *   X6  tape_ack and its rptr             X7  program-store writes: enable, address, data
  *   X8  tape writes: enable, address, data
  *   X9  the configuration, at the start edge and through a run
- *   X10 the live-word wait (imem_wpend)
+ *   X10 the live-word wait (imem_wpend)   X11 ctx_swap and its value (4.0)
  * The environment is the host timing of docs/12 ("Physical layer"), and nothing else on
  * the pins: MOSI is free in every cycle (both sides sample it through the same two flops),
  * SCK is free while CS_n is high. The run flag is the core's, formed from the host's own
@@ -62,6 +62,8 @@ module esc_host_check (
   // ---------------------------------------------------------------- the RTL
   wire        miso, imem_wpend;
   wire [3:0]  ctx_enable, ctx_bank, ctx_pair, ctx_span, irq_clear, ctx_stop, ctx_start;
+  wire [1:0]  ctx_under, ctx_swap, m_ctx_swap;
+  wire [4:0]  swap_v, m_swap_v;
   wire [31:0] entry_pcs, mem_wdata;
   wire [12:0] pin_owned;
   wire [25:0] pin_owner;
@@ -87,8 +89,8 @@ module esc_host_check (
       .clk(clk), .rst_n(rst_n), .cs_n_pin(cs_n_pin), .sck_pin(sck_pin), .mosi_pin(mosi_pin),
       .miso(miso), .start(start), .stop(stop), .ctx_enable(ctx_enable), .entry_pcs(entry_pcs),
       .pin_owned(pin_owned), .pin_owner(pin_owner), .pin_od(pin_od), .ctx_bank(ctx_bank),
-      .ctx_pair(ctx_pair), .ctx_page(ctx_page), .ctx_span(ctx_span),
-      .irq_clear(irq_clear), .ctx_stop(ctx_stop), .ctx_start(ctx_start),
+      .ctx_pair(ctx_pair), .ctx_page(ctx_page), .ctx_span(ctx_span), .ctx_under(ctx_under),
+      .irq_clear(irq_clear), .ctx_stop(ctx_stop), .ctx_start(ctx_start), .ctx_swap(ctx_swap), .swap_v(swap_v),
       .imem_wpend(imem_wpend), .imem_wgnt(imem_wgnt),
       .running(run), .ctx_state(ctx_state), .irq_pending(irq_pending),
       .fault_valid(fault_valid), .mem_we(mem_we), .mem_addr(mem_addr), .mem_page(mem_page),
@@ -107,6 +109,7 @@ module esc_host_check (
   wire [31:0] m_rx_data;
   wire [7:0]  m_tape_ack_v;
   wire [3:0]  m_ctx_enable, m_ctx_bank, m_ctx_pair, m_ctx_span;
+  wire [1:0]  m_ctx_under;
   wire [31:0] m_entry_pcs;
   wire [12:0] m_pin_owned;
   wire [25:0] m_pin_owner;
@@ -125,12 +128,12 @@ module esc_host_check (
       .running(run), .ctx_state(ctx_state), .irq_pending(irq_pending),
       .fault_valid(fault_valid), .rx_full(mbx_rx_full), .tx_empty(mbx_tx_empty),
       .tx_data(mbx_tx_data), .slot_free(slot_free), .tape_busy(tape_busy),
-      .start(m_start), .stop(m_stop), .ctx_stop(m_ctx_stop), .ctx_start(m_ctx_start),
+      .start(m_start), .stop(m_stop), .ctx_stop(m_ctx_stop), .ctx_start(m_ctx_start), .ctx_swap(m_ctx_swap), .swap_v(m_swap_v),
       .irq_clear(m_irq_clear), .rx_push(m_rx_push), .rx_data(m_rx_data), .tx_pop(m_tx_pop),
       .tape_ack(m_tape_ack), .tape_ack_v(m_tape_ack_v),
       .ctx_enable(m_ctx_enable), .entry_pcs(m_entry_pcs), .pin_owned(m_pin_owned),
       .pin_owner(m_pin_owner), .pin_od(m_pin_od), .ctx_bank(m_ctx_bank),
-      .ctx_pair(m_ctx_pair), .ctx_page(m_ctx_page), .ctx_span(m_ctx_span),
+      .ctx_pair(m_ctx_pair), .ctx_page(m_ctx_page), .ctx_span(m_ctx_span), .ctx_under(m_ctx_under),
       .imem_we(m_imem_we), .imem_waddr(m_imem_waddr), .imem_wdata(m_imem_wdata),
       .imem_waddr_def(m_imem_waddr_def), .imem_re(m_imem_re), .imem_raddr(m_imem_raddr),
       .imem_rdata(m_imem_rdata),
@@ -141,7 +144,7 @@ module esc_host_check (
       .rtl_st(rtl_st),
       .rtl_ctx_enable(ctx_enable), .rtl_entry_pcs(entry_pcs), .rtl_pin_owned(pin_owned),
       .rtl_pin_owner(pin_owner), .rtl_pin_od(pin_od), .rtl_ctx_bank(ctx_bank),
-      .rtl_ctx_pair(ctx_pair), .rtl_ctx_page(ctx_page), .rtl_ctx_span(ctx_span),
+      .rtl_ctx_pair(ctx_pair), .rtl_ctx_page(ctx_page), .rtl_ctx_span(ctx_span), .rtl_ctx_under(ctx_under),
       .h_run(run), .h_wpend(imem_wpend), .h_mem_we(mem_we),
       .h_mem_space(mem_space), .h_mem_page(mem_page), .h_mem_addr(mem_addr),
       .h_mem_wdata(mem_wdata), .h_tape_req(tape_req), .h_dbg_sel(dbg_sel),
@@ -227,6 +230,9 @@ module esc_host_check (
     // X3 CTX_STOP / CTX_START strobes
     X3a: assert (ctx_stop == m_ctx_stop);
     X3b: assert (ctx_start == m_ctx_start);
+    // X11 CTX_SWAP
+    X11a: assert (ctx_swap == m_ctx_swap);
+    if (ctx_swap != 2'd0) X11b: assert (swap_v == m_swap_v);
     // X4 IRQ_CLEAR
     X4: assert (irq_clear == m_irq_clear);
     // X5 MBX_PUSH (strobe and word) and MBX_POP
@@ -256,7 +262,7 @@ module esc_host_check (
                    pin_owned[12:8] == m_pin_owned[12:8] &&
                    pin_owner[25:16] == m_pin_owner[25:16]);
       X9c: assert (ctx_page == m_ctx_page);
-      X9d: assert (ctx_span == m_ctx_span);
+      X9d: assert (ctx_span == m_ctx_span && ctx_under == m_ctx_under);
     end
     // X10 the live word waits exactly as long as the model's (during a run; a stopped word
     // is written at once, by mem_we). (The host error flag is seen through the status byte,
@@ -275,6 +281,7 @@ module esc_host_check (
     cover (rx_push != 4'd0);
     cover (tx_pop != 4'd0);
     cover (ctx_start != 4'd0);
+    // (ctx_swap needs a WRITE_CFG of 16 bytes and a START before it, past this depth: test/host test_ctx_swap)
     cover (m_imem_we && run);                 // a live write
     cover (m_imem_we && !run);                // a stopped write
     cover (m_tape_we);

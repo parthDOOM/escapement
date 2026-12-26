@@ -128,6 +128,7 @@ module esc_tape_ref (
     input  wire        f_stt,
     input  wire        f_complete,   // outcome COMPLETE
     input  wire        f_wait,       // outcome WAIT
+    input  wire        f_mute,     // 4.0, s.9.1: "An STT of the context that is not the driver after its commit edge writes nothing"
     input  wire [7:0]  f_addr,       // (R[rb][7:0] + imm8) mod 256, during cycle t
     input  wire [31:0] f_wdata,      // R[ra] during cycle t
 
@@ -146,6 +147,12 @@ module esc_tape_ref (
     // reads nothing.)"
     input  wire        l_crd,
     input  wire [7:0]  l_caddr,      // v[7:0]
+    // s.9.1: a pair with an understudy owns the unit together, and the unit's cycles are the understudy's: its
+    // accesses, and the word read for a request, the lead's of the cycle before (l_late) or the understudy's own.
+    // The lead WAITs in the cycle before one of the unit's, the understudy in the unit's (f_pwait)
+    input  wire        l_pair,
+    input  wire        l_late,
+    input  wire        f_pwait,
     // M2 (Phase 2): the slot rule. s.6.6 "The LU uses the tape port only in its owner's
     // commit cycles: SEND and RECV words in the cycles u with u mod 4 == (owner + 3) mod 4"
     input  wire        l_ocyc,       // cycle t is a commit cycle of the owner (s.3 slots)
@@ -193,7 +200,7 @@ module esc_tape_ref (
     wire l_acc_eff = l_acc && !stop && !start;
     wire f_mem   = f_commit && (f_ldt || f_stt);               // s.6.5 "whatever its outcome"
     wire f_rd    = f_commit && f_ldt && f_complete;            // s.7.6 + s.3 (no effect else)
-    wire f_wr    = f_commit && f_stt && f_complete;
+    wire f_wr    = f_commit && f_stt && f_complete && !f_mute;
     // s.6.5: busy if LDT/STT commit, host write, or the LU makes it busy (s.6.6: SEND/LINE
     // commit cycle, or a scheduled access).
     assign busy65 = f_mem || h_we || l_cmd || l_acc;
@@ -210,6 +217,7 @@ module esc_tape_ref (
     assign busy10 = f_mem || l_cmd || l_acc || drain;
     wire l_wr = l_acc_eff && l_we;
     wire l_rd = (l_acc_eff && !l_we) || l_crd;
+    wire f_own = l_owned && (f_ctx == l_owner || (l_pair && f_ctx == {l_owner[1], 1'b1}));
     wire [7:0] l_raddr = l_crd ? l_caddr : l_addr;
     // s.12: a host read only in a cycle with tape_busy low.
     wire h_rd = h_re;
@@ -278,8 +286,8 @@ module esc_tape_ref (
         // LDT/STT WAIT only there
         // M6: or FAULT ILLEGAL (s.7: "even for a wait-class opcode that would otherwise WAIT");
         // either way it does not complete, so it makes no access
-        if (f_mem && l_acc)  Y4_fwwait: assert (!f_complete && l_owned && f_ctx == l_owner);
-        if (f_mem && f_wait) Y4_fwonly: assert (l_acc && l_owned && f_ctx == l_owner);
+        if (f_mem && l_acc)  Y4_fwwait: assert (!f_complete && f_own);
+        if (f_mem && f_wait) Y4_fwonly: assert ((l_acc && f_own) || f_pwait);
         // host: writes only while stopped (12), and reads only where tape_busy is low
         if (h_we)            Y4_hstop:  assert (!run);
         if (h_rd)            Y4_hfree:  assert (!busy10 && !p_busy);
@@ -292,7 +300,7 @@ module esc_tape_ref (
         if (l_acc)           Y6_owner: assert (run && l_owned && l_ocyc);
         if (l_acc && l_txrx) Y6_srcyc: assert (l_sr_cyc);
         // M4: a CONFIG with no owner takes the unit at E_c (s.7.7), so it may be unowned here
-        if (l_crd)           Y6_crd:   assert (run && f_commit && (!l_owned || f_ctx == l_owner));
+        if (l_crd)           Y6_crd:   assert (run && (l_late || (f_commit && (!l_owned || f_own))));
     end
 
     // Y5: tape_busy is the s.10 set, no more and no less.

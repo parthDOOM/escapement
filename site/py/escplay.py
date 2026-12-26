@@ -757,9 +757,9 @@ class PlayMachine(Machine):
             elif head is not None and head.deadline == (tick & M32):
                 # A due head retires unless this edge stopped, restarted or faulted the context.
                 row = pending.pop(head.deadline)
-                row[9] = True
+                row[7] = True
                 if head.kind == DRIVE:
-                    row[10] = head.mask & ~(line_mask if k == line_owner else 0)
+                    row[8] = head.mask & ~(line_mask if k == line_owner else 0)
         return idle
 
     def _record_commit(self, cm, t):
@@ -769,8 +769,7 @@ class PlayMachine(Machine):
             rec["cause"], rec["subcode"] = cm.cause, cm.subcode
         if cm.outcome == "C" and cm.append is not None:
             e = cm.append
-            row = [e.kind, e.deadline, e.mask, e.value, e.oe, e.level, e.window, cm.lead,
-                   e.pin, False, 0]
+            row = [e.kind, e.deadline, e.mask, e.value, e.oe, cm.lead, e.pin, False, 0]
             rec["ev"] = row
             self._queued_events[cm.k][e.deadline] = row
 

@@ -14,7 +14,7 @@ W=${XAUDIT_RUNS:-/tmp/xaudit_runs}/deadcore-$NAME
 rm -rf "$W"; mkdir -p "$W"
 t0=$(date +%s)
 python3 "$HERE/deadval.py" "$ROOT/src/esc_core.v" "$W/esc_core.v" "$REG" "$LINE" "$VALUE" "$READ" $EXTRA > "$W/shadow.txt" || { echo "$NAME deadcore $REG TOOL-FAIL"; cat "$W/shadow.txt"; exit 1; }
-for f in esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v; do cp "$ROOT/src/$f" "$W/"; done
+for f in esc_greg.v esc_ctx.v esc_pins.v esc_cap.v esc_mon.v esc_line.v; do cp "$ROOT/src/$f" "$W/"; done
 cat > "$W/d.sby" <<EOF
 [options]
 mode ${XA_MODE:-prove}
@@ -24,13 +24,14 @@ depth $DEPTH
 smtbmc yices
 
 [script]
-read -formal -DFORMAL ${XA_DEFS--DFORMAL_ANYNOW} -DXA_DEAD esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v
+read -formal -DFORMAL ${XA_DEFS--DFORMAL_ANYNOW} -DXA_DEAD esc_greg.v esc_ctx.v esc_pins.v esc_cap.v esc_mon.v esc_line.v esc_core.v
 prep -top esc_core
 chformal -assert2assume */t:\$assert */t:\$check %u */a:src=xa_dead.vh* %d
 
 [files]
 esc_greg.v
 esc_ctx.v
+esc_pins.v
 esc_cap.v
 esc_mon.v
 esc_line.v

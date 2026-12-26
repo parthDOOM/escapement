@@ -51,7 +51,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     run.contexts.forEach((c) => (bank[c.ctx] = c.bank));
     const byDeadline = new Map<number, number[]>();
     run.commits.forEach((c, i) => {
-      if (c[3] === "C" && isEv(c[4]) && c[4][0] === 1 && c[4][9]) {
+      if (c[3] === "C" && isEv(c[4]) && c[4][0] === 1 && c[4][7]) {
         const d = c[4][1];
         const l = byDeadline.get(d);
         if (l) l.push(i);
@@ -75,8 +75,8 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     if (ev[0] === 0) return []; // a line-unit start has no one pin-level change
     const b = idx.bank[ctx];
     const out: number[] = [];
-    const mask = ev[0] === 1 ? ev[10] ?? 0 : ev[2];
-    const want = ev[0] === 3 ? [ev[8]] : [0, 1, 2, 3, 4, 5, 6, 7].filter((p) => (mask >> p) & 1);
+    const mask = ev[0] === 1 ? ev[8] ?? 0 : ev[2];
+    const want = ev[0] === 3 ? [ev[6]] : [0, 1, 2, 3, 4, 5, 6, 7].filter((p) => (mask >> p) & 1);
     for (const p of want) {
       const name = b === "B" ? "B" + p : "uio" + p;
       const r = run.signals.findIndex((s) => s.pin === name);
@@ -213,11 +213,11 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
 
     // event arrows: every visible one when zoomed in, the selected one always. A DRIVE
     // ends in a filled dot where the pin changes and a ring where it was already at that
-    // level; EXPECT (a check over a window) and SAMPLE (one input bit) are dashed.
+    // level; SAMPLE (one input bit) is dashed.
     const arrow = (i: number, strong: boolean) => {
       const cm = run.commits[i];
       const ev = cm[4];
-      if (!isEv(ev) || !ev[9]) return;
+      if (!isEv(ev) || !ev[7]) return;
       const li = laneOf.get(cm[1]);
       if (li == null) return;
       const x0 = sx(cm[0] + 1), y0 = laneY(li) + 2;
@@ -247,9 +247,6 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
           else { g.fillStyle = css("--bg"); g.fill(); g.stroke(); g.fillStyle = col; }
         } else {
           g.strokeRect(xd - R, y1 - R, 2 * R, 2 * R);
-          if (ev[0] === 2 && ev[6] > 0) {           // the EXPECT window
-            g.beginPath(); g.moveTo(xd, yHi - 3); g.lineTo(sx(ev[1] + 1 + ev[6]), yHi - 3); g.stroke();
-          }
         }
       }
       g.globalAlpha = 1; g.lineWidth = 1;
@@ -362,7 +359,7 @@ export default function WaveView({ run, view, setView, selected, onSelect, hitPc
     let s = `tick ${t}, ctx ${k}, pc ${pc}: ${text.get(pc) || ""}`;
     if (o === "W") s += ", waits";
     if (o === "F" && x) s += `, FAULT ${x[0]} ${x[1]}`;
-    if (o === "C" && isEv(x)) s += ` → ${EVENT_KIND[x[0]]} ${x[9] ? "retired at" : "scheduled for"} the end of tick ${x[1]}, lead ${x[7]}`;
+    if (o === "C" && isEv(x)) s += ` → ${EVENT_KIND[x[0]]} ${x[7] ? "retired at" : "scheduled for"} the end of tick ${x[1]}, lead ${x[5]}`;
     return s;
   };
   const hv = hover?.i != null ? run.commits[hover.i] : null;

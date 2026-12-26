@@ -39,11 +39,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"run cycles: {len(m.pins)} (last t = {last_t}), {dt:.2f} s")
     print(f"commits: {len(m.commits)} (C {counts['C']}, W {counts['W']}, F {counts['F']})")
     for k, c in enumerate(fin["contexts"]):
-        ch = c["checker"]
         print(f"ctx{k}: {c['state']:8s} pc={c['pc']:3d} r0={c['r0']:#010x} r1={c['r1']:#010x} "
               f"r2={c['r2']:#010x} r3={c['r3']:#010x} tmr={c['tmr']} min_lead={c['min_lead']} "
               f"max_occ={c['max_occupancy']} wait_full={c['wait_full']} "
-              f"pass={ch['pass_count']} fail={ch['fail_count']} irq={c['irq_pending']}:{c['irq_code']}")
+              f"irq={c['irq_pending']}:{c['irq_code']}")
     ff = fin["first_fault"]
     if ff["valid"]:
         print(f"first fault: cause={ff['cause']} subcode={ff['subcode']} ctx={ff['ctx']} "

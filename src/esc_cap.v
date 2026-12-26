@@ -51,11 +51,10 @@ module esc_cap (
 );
   reg       en, snap, ovf, full, wrapped;
   reg [1:0] n;
-  // v3.2: everything below that is not a flag is a clock-gated bank (esc_greg, D-74): the
+  // Everything below that is not a flag is a clock-gated bank (esc_greg, D-74): the
   // configuration, the pointers, the two staged records, the edge detector and the overflow
-  // tick. Each enable is exactly the condition under which the always block assigned the
-  // bank (start, then the drain, then generation, then a CAPT), and each d what it assigned,
-  // so the unit is unchanged; with no capture armed none of them sees the clock.
+  // tick. Each enable is exactly the condition under which the bank changes (start, then the
+  // drain, then generation, then a CAPT); with no capture armed none of them sees the clock.
   wire       ring, stream, bank;
   wire [7:0] mask, base, lim, ptr, prev;
   wire [31:0] st0, st1;

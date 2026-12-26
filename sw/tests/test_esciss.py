@@ -18,7 +18,7 @@ from esciss import Machine, ahead, reached, shift_in
 ROOT = Path(__file__).resolve().parents[2]
 
 ILLEGAL, PC_RANGE, ADMIT, LATE_HEAD = 1, 2, 3, 4          # isa.yaml fault_causes
-MASK, OWNER, PAST, ORDER, OVERLAP = 1, 2, 3, 4, 5         # isa.yaml admit_subcodes
+MASK, OWNER, PAST, ORDER = 1, 2, 3, 4         # isa.yaml admit_subcodes
 IDLE, RUNNING, HALTED, FAULTED = 0, 1, 2, 3                # §10 sel 7
 
 
@@ -244,7 +244,6 @@ def admit_fault(src, tick, sub, pc):
 
 def test_admit_mask_drive_and_expect():
     admit_fault(".entry 0, s\n.own 0, 0\ns: ADDT 10\nEMIT 0x00, 0x00, 0x00\n", 7, MASK, 1)
-    admit_fault(".entry 0, s\ns: ADDT 10\nEXPECT 0x00, 0x00, HOLD, 0\n", 7, MASK, 1)
     # step 2 precedes step 4: tmr = 0 (past) at c=3 still reports MASK
     admit_fault(".entry 0, s\ns: EMIT 0x00, 0x00, 0x00\n", 3, MASK, 0)
 
@@ -258,9 +257,9 @@ def test_admit_owner():
     admit_fault(".entry 0, s\ns: EMIT 0x02, 0, 0x02\n", 3, OWNER, 0)
 
 
-def test_expect_and_sample_need_no_ownership():
-    # EXPECT d 20 at c7, SAMPLE d 21 at c15 (both ahead of c); pin 7 owned by nobody.
-    m = run(".entry 0, s\ns: ADDT 20\nEXPECT 0x80, 0x00, ARRIVE, 0\nADDT 1\nSAMPLE 7, LSB\nHALT\n")
+def test_sample_needs_no_ownership():
+    # SAMPLE d 20 at c7 and d 21 at c15 (both ahead of c); pin 7 owned by nobody.
+    m = run(".entry 0, s\ns: ADDT 20\nSAMPLE 7, MSB\nADDT 1\nSAMPLE 7, LSB\nHALT\n")
     assert at(m, 7)["outcome"] == "C" and at(m, 15)["outcome"] == "C"
     assert m.dbg_read(0, 14) == 0           # no fault
 
@@ -299,19 +298,11 @@ def test_admit_order():
                 "EMIT 1, 0, 1\n", 19, ORDER, 4)
 
 
-def test_admit_overlap():
-    # first EXPECT d=20 w=5 -> last_expect_end = 25. Second d=25: ORDER passes
-    # (ahead(25,20)), OVERLAP fails (ahead(25,25) false).
-    admit_fault(".entry 0, s\ns: ADDT 20\nEXPECT 0x01, 0x00, HOLD, 5\nADDT 5\n"
-                "EXPECT 0x01, 0x00, HOLD, 0\n", 15, OVERLAP, 3)
-    # d = 26 is admitted
-    m = run(".entry 0, s\ns: ADDT 20\nEXPECT 0x01, 0x00, HOLD, 5\nADDT 6\n"
-            "EXPECT 0x01, 0x00, HOLD, 0\nHALT\n")
-    assert at(m, 15)["outcome"] == "C" and m.dbg_read(0, 14) == 0
-    # OVERLAP uses last_expect_end even after the first EXPECT has retired and its checker
-    # has stopped: d=8, w=100 -> end 108; second EXPECT at c=19 with d=58 (FIFO empty).
-    admit_fault(".entry 0, s\ns: ADDT 8\nEXPECT 0x01, 0x00, HOLD, 100\nADDT 50\nNOP\n"
-                "EXPECT 0x01, 0x00, HOLD, 0\n", 19, OVERLAP, 4)
+@pytest.mark.parametrize("op", [0x2B, 0x33])
+def test_the_opcodes_of_expect_and_getx_are_illegal(op):
+    # both instructions existed until version 4.0
+    m = run(f".entry 0, s\ns: ADDT 20\n.word {op << 24 | 0x010100}\n")
+    assert at(m, 7)["outcome"] == "F" and m.dbg_read(0, 14) == ff(ILLEGAL, 0, 0, 1)
 
 
 FULL = """
@@ -757,89 +748,6 @@ def test_geti_waits_for_inflight_sample():
     assert m.dbg_read(0, 8) == 0
 
 
-# --------------------------------------------------------------------------- EXPECT / GETX
-
-
-GETX3 = """
-.entry 0, s
-s: ADDT 20
-   EXPECT 0x08, 0x08, {mode}, {w}   ; c7 d 20
-   NOP
-   NOP
-   GETX r0                          ; c19
-   GETX r1                          ; c23
-   GETX r2                          ; c27
-   HALT
-"""
-
-
-def getx(fail, passed, active, failed):
-    return (fail << 24) | (passed << 16) | (active << 1) | failed
-
-
-def test_expect_hold_pass():
-    # sync[3] = 1 for every tick >= 1 -> ticks 20..23 all match -> pass at E_23.
-    m = run(GETX3.format(mode="HOLD", w=3), board=const(0x08))
-    assert (at(m, 19)["post"]["r0"], at(m, 19)["post"]["z"]) == (0, 1)    # not started
-    assert at(m, 23)["post"]["r1"] == getx(0, 0, 1, 0)   # active during cycle 23 (stops at E_23)
-    assert at(m, 27)["post"]["r2"] == getx(0, 1, 0, 0)
-    assert m.dbg_read(0, 10) == (1 << 16) | (1 << 8)     # pass 1, max_occupancy 1
-
-
-def test_expect_hold_fail():
-    # board 0x18 except 0x10 in cycle 19 -> sync(21) = 0x10: bit 3 low -> fail at u = 21.
-    m = run(GETX3.format(mode="HOLD", w=3), board=lambda t, o, oe: 0x10 if t == 19 else 0x18)
-    assert at(m, 19)["post"]["r0"] == 0
-    assert at(m, 23)["post"]["r1"] == getx(1, 0, 0, 1)
-    assert m.dbg_read(0, 11) == 21
-    assert m.dbg_read(0, 12) == (0x08 << 16) | (0x08 << 8) | 0x10
-    assert state(m, 0) == HALTED and m.dbg_read(0, 14) == 0      # a fail never faults
-
-
-def test_expect_arrive_pass():
-    # bit 3 rises in uio_in at cycle 23 -> sync from 25 -> ARRIVE (d 20, w 10) passes at E_25.
-    m = run(GETX3.format(mode="ARRIVE", w=10), board=lambda t, o, oe: 0x08 if t >= 23 else 0)
-    assert at(m, 23)["post"]["r1"] == getx(0, 0, 1, 0)
-    assert at(m, 27)["post"]["r2"] == getx(0, 1, 0, 0)
-
-
-def test_expect_arrive_fail():
-    # never arrives: ticks 20..23 no match -> fail at u = d+w = 23
-    m = run(GETX3.format(mode="ARRIVE", w=3), board=const(0x00))
-    assert at(m, 23)["post"]["r1"] == getx(0, 0, 1, 0)
-    assert at(m, 27)["post"]["r2"] == getx(1, 0, 0, 1)
-    assert m.dbg_read(0, 11) == 23
-    assert m.dbg_read(0, 12) == (0x08 << 16) | (0x08 << 8) | 0x00
-
-
-def test_first_fail_record_kept_and_counts():
-    src = """
-    .entry 0, s
-    s: ADDT 20
-       EXPECT 0x08, 0x08, HOLD, 0   ; c7  d 20, end 20
-       ADDT 10
-       EXPECT 0x08, 0x08, HOLD, 0   ; c15 d 30 (ahead of last end 20)
-       NOP                          ; c19 (first EXPECT fails at E_20, after this)
-       GETX r0                      ; c23: one fail so far
-       NOP                          ; c27
-       GETX r1                      ; c31: second EXPECT failed at E_30 -> two fails
-       HALT
-    """
-    # board uio_in(t) = t & 0xF7 (bit 3 always 0): sync(20) = 18 = 0x12, sync(30) = 28&0xF7 = 0x14
-    m = run(src, board=lambda t, o, oe: t & 0xF7)
-    assert at(m, 23)["post"]["r0"] == getx(1, 0, 0, 1)
-    assert at(m, 31)["post"]["r1"] == getx(2, 0, 0, 1)
-    assert m.dbg_read(0, 11) == 20                                   # first fail kept
-    assert m.dbg_read(0, 12) == (0x08 << 16) | (0x08 << 8) | 0x12
-
-
-def test_expect_level_outside_mask_never_matches():
-    # m = ((sync & mask) == level); level bit 4 outside mask 0x08 -> never m.
-    # HOLD fails at d; board 0xFF.
-    m = run(".entry 0, s\ns: ADDT 20\nEXPECT 0x08, 0x18, HOLD, 2\nHALT\n", board=const(0xFF))
-    assert m.dbg_read(0, 10) >> 24 == 1 and m.dbg_read(0, 11) == 20
-
-
 # --------------------------------------------------------------------------- HALT
 
 
@@ -857,23 +765,6 @@ def test_halt_deadline_at_commit_tick():
     # d = 31 retires at E_31; "FIFO after retirement at E_c" is empty -> HALT C at 31
     m = run(".entry 0, s\n.own 0, 0\ns: ADDT 31\nEMIT 1, 1, 1\nHALT\n")
     assert at(m, 27)["outcome"] == "W" and at(m, 31)["outcome"] == "C"
-
-
-def test_halt_waits_for_checker():
-    # HOLD d 20 w 7, all match: active after E_20..E_26, passes at E_27.
-    m = run(".entry 0, s\ns: ADDT 20\nEXPECT 0x08, 0x08, HOLD, 7\nHALT\n", board=const(0x08))
-    hs = [(c["t"], c["outcome"]) for c in m.commits if c["pc"] == 2]
-    assert hs == [(11, "W"), (15, "W"), (19, "W"), (23, "W"), (27, "C")]
-    assert m.dbg_read(0, 10) >> 16 & 0xFF == 1
-
-
-@pytest.mark.parametrize("w,expected", [
-    (0, [(11, "W"), (15, "W"), (19, "W"), (23, "C")]),   # starts and stops at E_23
-    (1, [(11, "W"), (15, "W"), (19, "W"), (23, "W"), (27, "C")]),  # active after E_23
-])
-def test_halt_expect_retiring_at_commit_edge(w, expected):
-    m = run(f".entry 0, s\ns: ADDT 23\nEXPECT 0x08, 0x08, HOLD, {w}\nHALT\n", board=const(0x08))
-    assert [(c["t"], c["outcome"]) for c in m.commits if c["pc"] == 2] == expected
 
 
 # --------------------------------------------------------------------------- §8 faults
@@ -929,14 +820,15 @@ def test_fault_effects():
     assert m.dbg_read(3, 14) == ff(ILLEGAL, 0, 0, 5)      # 14/15 ignore dbg_sel_ctx
     assert m.dbg_read(2, 15) == 23
     assert (m.dbg_read(0, 10) >> 4) & 7 == 0              # FIFO flushed
+    assert m.dbg_read(0, 11) == m.dbg_read(0, 12) == 0    # selects without a source
 
 
-def test_admit_fault_flushes_due_entry_and_deactivates_checker():
+def test_admit_fault_flushes_due_entry():
     src = """
     .entry 0, s
     .own 0, 0
     s: ADDT 30
-       EXPECT 0x08, 0x08, HOLD, 100   ; c7  d 30, window to 130
+       SAMPLE 3, LSB                  ; c7  d 30
        ADDT 1
        EMIT 1, 1, 1                   ; c15 d 31
        NOP                            ; c19
@@ -948,8 +840,8 @@ def test_admit_fault_flushes_due_entry_and_deactivates_checker():
     assert at(m, 31)["outcome"] == "F"
     assert m.dbg_read(0, 14) == ff(ADMIT, MASK, 0, 7)
     assert all(pin(m, t) == (0, 0) for t in range(len(m.pins)))   # DRIVE never retired
-    assert (m.dbg_read(0, 10) >> 1) & 1 == 0                   # checker deactivated
-    assert m.dbg_read(0, 10) >> 16 == 0                         # no pass/fail recorded
+    assert m.dbg_read(0, 8) == 1 << 31                         # the SAMPLE before it did
+    assert m.dbg_read(0, 10) == 2 << 8                         # FIFO empty, max_occupancy 2
     assert m.pins[-1]["t"] == 32                                # idle during 32
 
 
@@ -982,21 +874,6 @@ def test_late_head_at_its_commit_edge_faults_the_commit():
     assert c["outcome"] == "F" and c["post"]["r1"] == 0 and c["post"]["pc"] == 0
     assert state(m, 0) == FAULTED
     assert m.dbg_read(0, 14) == ff(LATE_HEAD, 0, 0, 0) and m.dbg_read(0, 15) == 3
-
-
-@pytest.mark.parametrize("late", [False, True])
-def test_late_head_cancels_the_checker_evaluation(late):
-    """§8 (v1.0.2): a fault deactivates the checker without evaluating that tick, a LATE_HEAD
-    included. The control (no late head) counts the HOLD's failure at the same edge."""
-    m = Machine(assemble(".entry 0, s\n.own 0, 0\ns: WAITT\nJMP 0\n"))
-    m.run(2, stop_when_idle=False)              # pin 0 reads 1 (pull-up) during cycle 2
-    ch = m.ctx[0].chk
-    ch.active, ch.mask, ch.level, ch.mode, ch.end = True, 1, 0, 0, 100   # HOLD pin 0 low
-    if late:
-        _stale_head(m, 0, 1)
-    m.run(1, stop_when_idle=False)              # E_2
-    assert (m.dbg_read(0, 10) >> 1) & 1 == 0                   # inactive either way
-    assert m.dbg_read(0, 10) >> 24 == (0 if late else 1)       # failed only if evaluated
 
 
 def test_late_head_is_recorded_only_if_no_commit_faults():
@@ -1157,19 +1034,6 @@ def test_host_irq_clear_and_status_ports():
     m2.run(10)
     m2.host_irq_clear(0b0001)               # takes effect at the next edge only
     assert m2.irq_pending == 1
-
-
-def test_checker_cancelled_at_fault_edge_v102():
-    # Spec v1.0.2 §8: a fault at E_c cancels the checker's evaluation of tick c (the
-    # earlier reading, SPEC-Q 4, recorded it; the RTL author read it the other way).
-    # HOLD d 20 w 100; board bit 3 low only in cycle 21 -> sync(23) mismatch; the context
-    # executes an ILLEGAL word (PC 5) committing at 23: the fault cancels tick 23's
-    # evaluation, so no fail is recorded.
-    src = ".entry 0, s\ns: ADDT 20\nEXPECT 0x08, 0x08, HOLD, 100\nNOP\nNOP\nNOP\n.word 0\n"
-    m = run(src, board=lambda t, o, oe: 0x00 if t == 21 else 0x08)
-    assert at(m, 23)["outcome"] == "F" and m.dbg_read(0, 14) == ff(ILLEGAL, 0, 0, 5)
-    assert m.dbg_read(0, 10) == (1 << 8)                     # max_occ 1; no fail, inactive
-    assert m.dbg_read(0, 11) == 0                            # no first_fail record
 
 
 # --------------------------------------------------------------------------- 7.3: the timer-passed flag

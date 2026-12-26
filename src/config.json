@@ -29,7 +29,8 @@
   "//": "failed setup at the slow corner by 0.42 ns (a tape read).",
   "//": "3.4.1 (12-16): 61.9. The release RTL at 61.7 hit it again in CTS (ctx3 g_lee, A unconnected);",
   "//": "at 61.9 all 128 clock gates keep their clock input (docs/03, v3.4.1 layout).",
-  "PL_TARGET_DENSITY_PCT": 61.9,
+  "//": "4.0 (12-25): 70. Screens at 60, 62, 65, 70 and 74 to global routing: 70 had the shortest wires and no overflow.",
+  "PL_TARGET_DENSITY_PCT": 70,
   "//": "v2 (8x4, 11-12): timing-driven global placement. Without it the core's commit cone",
   "//": "spreads over ~700 um and its paths ping-pong across it (m1c: setup -0.89 ns, then the",
   "//": "post-GRT repair's churn congests the re-route and breaks hold); with it +2.16 ns (m1ctd).",
@@ -64,7 +65,9 @@
   "//": "-0.098 ns fast (m1ctd); every one has >= 8.7 ns of setup slack. At 0.3: +0.200 (m1cth).",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
   "RUN_POST_GRT_RESIZER_TIMING": 1,
-  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.3,
+  "//": "4.0 (12-25): 0.2 after global routing. With the clock trunks routed straight (GRT_ADJUSTMENT below), 0.2 leaves",
+  "//": "+0.095 ns at the fast corner after detailed routing, with about half the delay cells of 0.3.",
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.2,
 
   "//": "Setup margins 1 ns after placement, 2 ns after global routing (default 0.025), D-40.",
   "//": "v14g met timing before detailed routing, but its detours put minimum-size gates on",
@@ -80,7 +83,9 @@
   "//": "swaps and cloning stay, and the post-GRT repair still rebuffers (D-77, docs/24).",
   "PL_RESIZER_SETUP_SLACK_MARGIN": 2.5,
   "PL_RESIZER_SETUP_BUFFERING": false,
-  "GRT_RESIZER_SETUP_SLACK_MARGIN": 3.0,
+  "//": "4.0 (12-25): 5 ns after global routing. Hold repair keeps this margin too: at 3 it put 13 delay cells on one path,",
+  "//": "which ended at 20.86 ns at the slow corner; at 5 the layout holds to 16.3 ns.",
+  "GRT_RESIZER_SETUP_SLACK_MARGIN": 5.0,
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
@@ -99,7 +104,7 @@
   "//": "bottom-left, FS (pins up, towards the logic): the line unit sits by it (x 83-523), next to",
   "//": "the core, instead of the die's free east end, where it landed in every earlier 8x4 run",
   "//": "(9-12 ns of buffering on the core <-> line-unit paths). The program store, one 1024x32",
-  "//": "(store build 1), bottom-right at x = 12 + 19 x VPITCH(67.44) = 1293.36, FS; two 512x32 or",
+  "//": "macro, bottom-right at x = 12 + 19 x VPITCH(67.44) = 1293.36, FS; two 512x32 or",
   "//": "the two-macro tree in this shape congest (GRT overflow 2,100-6,200), this routes at 0.",
   "//": "Macros flush to the core edge (no stranded strip); x on the stripe phase (pdn_cfg.tcl).",
   "//": "TT's signal pins are at the top-left (x 30-191), clear of every macro.",
@@ -134,7 +139,7 @@
     },
     "RM_IHPSG13_1P_1024x32_c2_bm_bist": {
       "instances": {
-        "u_sram.g_whole.u0.sram": {
+        "u_sram.sram": {
           "location": [1293.36, 3.78],
           "orientation": "FS"
         }
@@ -153,8 +158,8 @@
 
   "//": "Both macro supplies (periphery VDD!, array VDDARRAY!) go to the single TT VPWR rail.",
   "PDN_MACRO_CONNECTIONS": [
-    "u_sram.g_whole.u0.sram VPWR VGND VDD! VSS!",
-    "u_sram.g_whole.u0.sram VPWR VGND VDDARRAY! VSS!",
+    "u_sram.sram VPWR VGND VDD! VSS!",
+    "u_sram.sram VPWR VGND VDDARRAY! VSS!",
     "u_tape.sram VPWR VGND VDD! VSS!",
     "u_tape.sram VPWR VGND VDDARRAY! VSS!"
   ],
@@ -223,11 +228,16 @@
   "//": "routed to about 1 mm, missed the slow-corner slew limit at both ends (2.84 ns against 2.51);",
   "//": "145 and 200 um both cleared it, 200 with fewer repair buffers (13,632 against 15,970) and",
   "//": "more fast-corner hold slack (+0.134 against +0.050 ns) (docs/03, v3.4.1 layout).",
-  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 200,
+  "//": "4.0 (12-25): 250 um, the limit before global routing. At 200 the step split 2,700 nets the first repair had left within",
+  "//": "250, and the cells it added crowded the middle of the die.",
+  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 250,
   "//": "Electrical rules (11-21, D): global routing derates every layer 20% (PDK default 30%): Metal3 ran at",
   "//": "67-70% of the derated capacity with no overflow, and the incremental re-routes after",
   "//": "repair detoured around busy edges. Density 61.9 (60, 61 and, for 3.4.1, 61.7 hit OpenROAD #9816, D-45).",
-  "GRT_ADJUSTMENT": 0.2,
+  "//": "4.0 (12-25): 10%. At 20% the clock trunks took detours of up to four times their span, the clock's arrival spread to",
+  "//": "1.23 ns and hold repair added 3,800 delay cells; at 10% there was no such detour, and detailed routing ended with no violation.",
+  "GRT_ADJUSTMENT": 0.1,
+  "DRT_ANTENNA_REPAIR_ITERS": 15,
   "//": "Electrical rules (11-21, C): 40% (was 30). The tape SRAM's A_DIN pins were at 78-137% of their",
   "//": "0.595 ns slow limit in v3.0; pin-level limits in the PnR SDC are not possible",
   "//": "(OpenSTA: set_max_transition takes no pins), so the last repair keeps more margin.",
@@ -255,8 +265,14 @@
   "CTS_APPLY_NDR": "none",
   "//": "v2 (ttihp27a, 11-09): the clock tree from buf_8/4/2/1 with a buf_8 root. The shuttle's",
   "//": "default list met setup but left 27 shorts (lab Run 2); this list routes clean (G0 trial 3).",
-  "CTS_CLK_BUFFERS": ["sg13cmos5l_buf_8", "sg13cmos5l_buf_4", "sg13cmos5l_buf_2", "sg13cmos5l_buf_1"],
-  "CTS_ROOT_BUFFER": "sg13cmos5l_buf_8",
+  "//": "4.0 (12-25): no buf_8, and register clusters of up to 32 within 100 um. A cell-by-cell power",
+  "//": "report put 59% of a stopped chip's power in the buffers of the always-on tree, and a bank of 32",
+  "//": "registers had nine clock buffers, nearly all buf_8. After CTS and its timing repair, real",
+  "//": "activity, 25 MHz: stopped 0.891 -> 0.694 mW, sending UART 1.480 -> 1.248 mW, cell area -2.5%.",
+  "CTS_CLK_BUFFERS": ["sg13cmos5l_buf_4", "sg13cmos5l_buf_2", "sg13cmos5l_buf_1"],
+  "CTS_ROOT_BUFFER": "sg13cmos5l_buf_4",
+  "CTS_SINK_CLUSTERING_SIZE": 32,
+  "CTS_SINK_CLUSTERING_MAX_DIAMETER": 100,
   "//": "v3 (11-14): TritonCTS takes every clock-gate and2 (esc_icg) and the SRAM clock pins as",
   "//": "MACRO sinks, a tree of their own, and by default clusters them in groups of up to 4 within",
   "//": "833 um (CTS-0029): one buffer fed gates hundreds of um apart, so the gated banks' latency",

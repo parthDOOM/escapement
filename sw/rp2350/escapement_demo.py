@@ -140,7 +140,7 @@ def key_reports(text):
     return out
 
 
-def type_text(b, text, ctx=1):
+def type_text(b, text, ctx=0):
     """Type `text` through firmware/usb_hid.asm, already running: each report goes into
     context `ctx`'s mailbox as two words (bytes 0-3, 4-7, little-endian) as it has room."""
     h = b.host

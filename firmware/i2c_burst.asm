@@ -147,7 +147,8 @@ stream:
     JZ    stop
 sword:
     POP   r0                 ; the next word, when the host sends it (SCL held low meanwhile)
-    STT   r0, r3, STW
+    MOVI  r1, 0              ; (a fixed address: the certificate of a program beside it needs to know the word)
+    STT   r0, r1, STW
     SHR   r0, 24
     CALL  write_byte
     JNZ   snack

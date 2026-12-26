@@ -136,9 +136,8 @@ export default function App() {
               <div className="prose">
                 <h3>Timed events</h3>
                 <p>UART and I²C use the same timing machinery:
-                  <strong> DRIVE</strong> sets pins, <strong>EXPECT</strong> checks that an input holds a level or
-                  arrives at it within a window of up to 127 ticks, and <strong>SAMPLE</strong> captures one input bit.
-                  Firmware lives in four 256-word program pages. A fourth event, <strong>LINE</strong>, starts
+                  <strong> DRIVE</strong> sets pins and <strong>SAMPLE</strong> captures one input bit.
+                  Firmware lives in four 256-word program pages. A third event, <strong>LINE</strong>, starts
                   transmission through the line unit.</p>
               </div>
               <div className="prose">
@@ -341,7 +340,7 @@ export default function App() {
                 <p>Two models that agree can still share a misreading of the specification, so a third reading checks
                   both: a checker of every instruction, written from the specification alone, proved against the RTL
                   at every commit and also run inside the co-simulation. It found one such misreading, in the
-                  specification itself: GETM sets the Z flag in both models, from the value it reads, as GETP, GETI, GETX and GETC do, but
+                  specification itself: GETM sets the Z flag in both models, from the value it reads, as GETP, GETI and GETC do, but
                   its row listed no flag. The row now says Z.</p>
                 <p>A 32-bit <strong>execution digest</strong> folds commit records, general-purpose register writes
                   and sampled pin output changes into one word. The host can read it over SPI and compare it with the
@@ -415,8 +414,8 @@ export default function App() {
                   configuration: which contexts run, where each starts, which pins each owns.</p></li>
                 <li><p><strong>Run.</strong> START begins all contexts on the same tick. Each talks to the host through
                   its own two-word mailboxes, for example the bytes a UART should send.</p></li>
-                <li><p><strong>Watch.</strong> While it runs, read any context's registers, queue telemetry and checker
-                  results, or let the capture unit record every edge into the tape.</p></li>
+                <li><p><strong>Watch.</strong> While it runs, read any context's registers and queue telemetry,
+                  or let the capture unit record every edge into the tape.</p></li>
                 <li><p><strong>Check.</strong> After STOP, read the execution digest and compare it with the simulator's
                   prediction for the same program and inputs.</p></li>
               </ol>

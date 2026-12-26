@@ -4,17 +4,12 @@
  * v1.2: bank B pins ib_in / ob_out and the ctx_bank configuration.
  * v1.3: a host tape reader (hrd_*) that gets the port in every cycle the core leaves
  * free, as in project.v, and TAPE_ACK.
- * v2: the program store of four pages (escapement_pstore), a 10-bit load address
+ * v2: the program store of four pages (escapement_sram1024), a 10-bit load address
  * ({page, word}; the tape uses its low 8 bits) and ctx_page.
  * Written from the port list in docs/11-SEMANTICS.md §10 only.
  * SPDX-License-Identifier: Apache-2.0
  */
 `default_nettype none
-`ifndef ESC_STORE_MACROS
-  // test/sim.mk sets it from src/project.v STORE_MACROS (the shipped store build); unset, this
-  // names an undefined identifier, so the bench does not build on the wrong store.
-  `define ESC_STORE_MACROS ESC_STORE_MACROS_not_set_by_test_sim_mk
-`endif
 `timescale 1ns / 1ps
 
 module esc_tb (
@@ -31,6 +26,7 @@ module esc_tb (
     input  wire [3:0]   ctx_pair,      // v1.7
     input  wire [7:0]   ctx_page,      // v2
     input  wire [3:0]   ctx_span,      // 3.1
+    input  wire [1:0]   ctx_under,     // 4.0
     // program load (only while not running)
     input  wire         load_we,
     input  wire         load_space,
@@ -74,7 +70,7 @@ module esc_tb (
     output wire [31:0]  dbg_post_r0,
     output wire [31:0]  dbg_post_r1,
     output wire [31:0]  dbg_post_r2,
-    output wire [31:0]  dbg_post_r3,
+    output wire [31:0]  dbg_post_r3, dbg_post_r4, dbg_post_r5,
     output wire [31:0]  dbg_post_sh,
     output wire [15:0]  dbg_post_lc,
     output wire [31:0]  dbg_post_tmr,
@@ -96,7 +92,7 @@ module esc_tb (
   wire        imem_re;
   wire [31:0] imem_rdata;
 
-  escapement_pstore #(.MACROS(`ESC_STORE_MACROS)) u_sram (
+  escapement_sram1024 u_sram (
       .clk  (clk),
       .rst_n(rst_n),
       .addr ((load_we & ~load_space) ? load_addr : imem_addr),
@@ -123,13 +119,15 @@ module esc_tb (
 
   // v1.7 (S3): live-reload strobes, driven by tests (0 otherwise)
   reg  [3:0] ctx_stop = 4'd0, ctx_start = 4'd0;
+  reg  [1:0] ctx_swap = 2'd0;               // 4.0
+  reg  [4:0] swap_v = 5'd0;
   wire       imem_free;
   esc_core u_core (
       .clk(clk), .rst_n(rst_n), .start(start), .stop(stop),
-      .ctx_stop(ctx_stop), .ctx_start(ctx_start), .imem_free(imem_free),
+      .ctx_stop(ctx_stop), .ctx_start(ctx_start), .ctx_swap(ctx_swap), .swap_v(swap_v), .imem_free(imem_free),
       .ctx_enable(ctx_enable), .entry_pcs(entry_pcs),
       .pin_owned(pin_owned), .pin_owner(pin_owner), .pin_od(pin_od), .ctx_bank(ctx_bank), .ctx_pair(ctx_pair),
-      .ctx_page(ctx_page), .ctx_span(ctx_span), .imem_addr(imem_addr), .imem_re(imem_re), .imem_rdata(imem_rdata),
+      .ctx_page(ctx_page), .ctx_span(ctx_span), .ctx_under(ctx_under), .imem_addr(imem_addr), .imem_re(imem_re), .imem_rdata(imem_rdata),
       .imem_wr(load_we & ~load_space & running), .imem_wpage(load_addr[9:8]),   // v3.2: a live write
       .uio_in(uio_in), .uio_out(uio_out), .uio_oe(uio_oe), .ib_in(ib_in), .pin_h(pin_h), .ob_out(ob_out),
       .running(running), .ctx_state(ctx_state),
@@ -140,7 +138,7 @@ module esc_tb (
       .dbg_commit_pc(dbg_commit_pc), .dbg_commit_insn(dbg_commit_insn),
       .dbg_commit_outcome(dbg_commit_outcome),
       .dbg_post_r0(dbg_post_r0), .dbg_post_r1(dbg_post_r1),
-      .dbg_post_r2(dbg_post_r2), .dbg_post_r3(dbg_post_r3),
+      .dbg_post_r2(dbg_post_r2), .dbg_post_r3(dbg_post_r3), .dbg_post_r4(dbg_post_r4), .dbg_post_r5(dbg_post_r5),
       .dbg_post_sh(dbg_post_sh), .dbg_post_lc(dbg_post_lc), .dbg_post_tmr(dbg_post_tmr),
       .dbg_post_z(dbg_post_z), .dbg_post_c(dbg_post_c), .dbg_post_pc(dbg_post_pc),
       .dbg_sel_ctx(dbg_sel_ctx), .dbg_sel(dbg_sel), .dbg_rdata(dbg_rdata),

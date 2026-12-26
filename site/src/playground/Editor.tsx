@@ -24,7 +24,7 @@ const asm = (mnemonics: ReadonlySet<string>) => StreamLanguage.define({
       const w = m[0].toUpperCase();
       if (mnemonics.has(w)) return "keyword";
       if (/^R[0-3]$/.test(w)) return "variableName.special";
-      if (["LSB", "MSB", "HOLD", "ARRIVE"].includes(w)) return "atom";
+      if (["LSB", "MSB"].includes(w)) return "atom";
       return "variableName";
     }
     stream.next();

@@ -71,7 +71,7 @@ case $target in
     ;;
   chip)
     cd "$R"
-    SRC="src/project.v src/escapement_host.v src/escapement_pstore.v src/esc_core.v src/esc_ctx.v src/esc_cap.v src/esc_mon.v src/esc_line.v
+    SRC="src/project.v src/escapement_host.v src/esc_core.v src/esc_ctx.v src/esc_pins.v src/esc_cap.v src/esc_mon.v src/esc_line.v
          src/esc_greg.v fpga/escapement_sram_fpga.v fpga/escapement_board.v"
     SRC=$(echo $SRC)
     cp "$H/tangprimer25k.cst" "$W/chip.cst"
@@ -82,16 +82,24 @@ case $target in
     # own DFFN* cells, which the GW5A-25 has: their clock stays on the global network and
     # nextpnr times the sampler's half-cycle path into the core (negedge -> posedge).
     NEG='t:$_DFF_N* t:$_DFFE_N*'
+    # Without the wide multiplexers (MUX2_LUT5 to MUX2_LUT8): each ties 2 to 16 LUTs into a fixed group, and with
+    # them the version 4 chip took 74 % of the LUTs and found no legal placement.
+    SYN="synth_gowin -nowidelut -family gw5a -top escapement_board"
+    # The LUT mapper: synth_gowin's own step uses the GW1N's delays, two to three times the GW5A's, and ends with 28 LUTs
+    # in series on the slowest path. This one reads the GW5A's (gw5a.lut, gw5a_cells.v), rebalances the logic for depth
+    # before mapping (&if -g, &synch2), and keeps the area down where there is slack (-D, in ps): 19 LUTs in series.
+    MAP='sort; read_verilog -overwrite -specify -lib fpga/tangprimer25k/gw5a_cells.v; read_verilog -icells -lib -specify +/abc9_model.v; abc9 -lut fpga/tangprimer25k/gw5a.lut -W 450 -script +&scorr;&sweep;&dc2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-W,450,-C,32,-D,17200,-A,4,-F,3,-v;&mfs;&ps,-l; clean'
+    PNR="--seed 3 --router router2 --router2-alt-weights --placer-heap-beta 0.8"                      # nextpnr's result depends on the seed: this one met every check below
     yosys -q -l "$W/synth.log" \
-      -p "read_verilog -DESC_NO_CG $SRC; synth_gowin -family gw5a -top escapement_board -run :map_ffs;
+      -p "read_verilog -DESC_NO_CG $SRC; $SYN -run :map_ffs;
           dfflegalize -cell \$_DFF_?P?_ r -cell \$_DFFE_?P?P_ r $NEG; techmap -map +/gowin/cells_map.v $NEG;
-          synth_gowin -family gw5a -top escapement_board -run map_ffs: -json $W/synth.json"
+          $SYN -run map_ffs:map_luts; $MAP; $SYN -run map_cells: -json $W/synth.json"
     # --timing-allow-fail only because nextpnr flags hold at every block RAM address pin, even
     # for a lone register feeding a RAM on a fully global clock (nextpnr-0.11.1-47 on GW5A-25A:
     # 40 flags with the clock on L3 and on E2). The checks below replace it: clock routed by the
     # global router, measured skew, setup at 25 MHz, and no other hold flag.
-    CLKSKEW_OUT="$W/clkskew.txt" nextpnr-himbaechel -q -l "$W/pnr.log" --json "$W/synth.json" --write "$W/pnr.json" \
-      $DEV --vopt cst="$W/chip.cst" --freq 25 --timing-allow-fail --post-route "$H/clkskew.py"
+    HALF_OUT="$W/half.txt" CLKSKEW_OUT="$W/clkskew.txt" nextpnr-himbaechel -q -l "$W/pnr.log" --json "$W/synth.json" --write "$W/pnr.json" \
+      $DEV $PNR --vopt cst="$W/chip.cst" --freq 25 --timing-allow-fail --post-route "$H/clkskew.py"
     P="$W/pnr.log"; bad=0
     grep -q "'chip.clk' net was routed" "$P" || { echo "CHECK FAIL: chip.clk not routed by the global router"; bad=1; }
     if grep -q "Failed to route net 'chip.clk'" "$P"; then echo "CHECK FAIL: chip.clk fell back to general routing"; bad=1; fi
@@ -102,8 +110,13 @@ case $target in
     nhold=$(grep -o "^Info: [0-9]* Hold/min time violations" "$P" | grep -o "[0-9]\+" || echo 0)
     other=$(grep -E "^Info: +hold " "$P" | grep -v -E "\.mem\.0\.0\.AD[AB]?[0-9]+$" || true)
     [ -z "$other" ] || { echo "CHECK FAIL: hold flag outside block RAM address pins:"; echo "$other"; bad=1; }
+    mhz=$(grep "Max frequency for clock 'chip.clk'" "$P" | tail -1 | grep -oE '[0-9.]+ MHz \(' | cut -d' ' -f1)
+    read -r nhalf half _ < "$W/half.txt"
+    # the full-speed USB bench runs the image at 48 MHz: 50 MHz, and half of that period for the sampler, are the limits
+    awk -v m="$mhz" 'BEGIN { exit !(m >= 50) }' || { echo "CHECK FAIL: $mhz MHz < 50 MHz"; bad=1; }
+    awk -v n="$nhalf" -v h="$half" 'BEGIN { exit !(n == 13 && h < 10) }' || { echo "CHECK FAIL: half-tick sampler, $nhalf paths, longest $half ns of 10"; bad=1; }
     [ $bad = 0 ] || exit 1
-    echo "checks: clock global, skew $skew ns, setup PASS at 25 MHz, $nhold hold flags (block RAM address pins only)"
+    echo "checks: $mhz MHz, half-tick sampler $half ns of 10, clock global, skew $skew ns, $nhold hold flags (block RAM address pins only)"
     gowin_pack -d GW5A-25A -o "$W/chip.fs" "$W/pnr.json"
     cp "$W/clkskew.txt" "$O/"
     ;;
@@ -112,10 +125,11 @@ esac
 {
   echo "target: $target"
   echo "built: $(date -Is)"
+  [ "$target" != chip ] || { echo "mapping: $MAP"; echo "synthesis: $SYN"; }
   echo "tools: $(yosys -V | head -1); $(nextpnr-himbaechel --version 2>&1 | head -1)"
   if [ "$target" = chip ]; then
     repo_line sources src fpga/escapement_board.v fpga/escapement_sram_fpga.v
-    (cd "$R" && sha256sum $SRC)
+    (cd "$R" && sha256sum $SRC fpga/tangprimer25k/gw5a.lut fpga/tangprimer25k/gw5a_cells.v)
   else
     sha256sum "$H/pinid.v"
   fi

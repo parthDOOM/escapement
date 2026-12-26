@@ -1,8 +1,6 @@
 /*
- * escapement_sram_fpga.v - escapement_sram (and, v2, escapement_sram512 / escapement_sram1024
- * of src/escapement_sram_big.v) for an FPGA: the same module names and ports, an inferred
- * block RAM in place of each IHP SRAM macro. The program store build (src/project.v
- * STORE_MACROS; v2: 1, one 1024x32) picks which one escapement_pstore uses.
+ * escapement_sram_fpga.v - escapement_sram and escapement_sram1024 (src/escapement_sram_big.v) for an
+ * FPGA: the same module names and ports, an inferred block RAM in place of each IHP SRAM macro.
  *
  * Copyright (c) 2026 Escapement contributors
  * SPDX-License-Identifier: Apache-2.0
@@ -26,28 +24,6 @@ module escapement_sram (
   integer i;
   initial begin
     for (i = 0; i < 256; i = i + 1) mem[i] = 32'd0;
-    rdata = 32'd0;
-  end
-  always @(posedge clk) begin
-    if (rst_n && we)
-      mem[addr] <= wdata;
-    else if (rst_n && re)
-      rdata <= mem[addr];
-  end
-endmodule
-module escapement_sram512 (
-    input  wire        clk,
-    input  wire        rst_n,
-    input  wire [8:0]  addr,
-    input  wire        re,
-    input  wire        we,
-    input  wire [31:0] wdata,
-    output reg  [31:0] rdata
-);
-  reg [31:0] mem [0:511];
-  integer i;
-  initial begin
-    for (i = 0; i < 512; i = i + 1) mem[i] = 32'd0;
     rdata = 32'd0;
   end
   always @(posedge clk) begin

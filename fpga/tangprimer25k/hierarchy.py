@@ -13,7 +13,7 @@ mods = {k: v for k, v in allmods.items()
 
 def base(name):
     """The module's own name. yosys names a parametrised copy '$paramod\\esc_core\\TRIPWIRES=...'
-    (the parameters after the name) or, when they are long, '$paramod$<hash>\\escapement_pstore'."""
+    (the parameters after the name) or, when they are long, '$paramod$<hash>\\esc_core'."""
     m = re.match(r"^\$paramod(?:\$[0-9a-f]+)?\\([^\\]+)", name)
     return m.group(1) if m else name
 

@@ -173,6 +173,15 @@ With the default tape layout, the frame buffer ends before the line-unit configu
 Keep these regions separate when overriding `FB` or `TB` so the certifier can establish
 that the configuration stays constant.
 
+## Sending on another device's clock
+
+A device that answers on its controller's clock cannot use its own bit period. With `txs` (W4 bit 26, version 4.0) and
+no `diff`, `n` is an input: the packet's first boundary is still the SEND's deadline, and each boundary after it comes from
+a rising edge of `n`, or a falling one with `rxpol`. A pin changes four ticks after the clock edge reaches the chip's pins,
+two of them in the synchroniser. While the clock stands still the packet waits, and only OFF, a stop or a fault ends it
+early. `abort` has no effect, because the next boundary may come before the line could be read back
+([§6.6](11-SEMANTICS.md#66-line-unit-v14-one-global), D-91).
+
 ## Receiving: three strobes
 
 When to sample each bit depends on the protocol, so the unit offers three **strobe sources**, chosen by W4's
@@ -185,11 +194,11 @@ falling ones (`fall`, which CAN needs), and the bit is sampled S ticks after eac
 restart. This suits signals with frequent edges, where the timer never drifts far from
 the sender's clock: UART-like lines, USB with its bit stuffing, CAN with its stuff bits.
 
-The four-tick NRZI configuration (`rxs` = 3) uses two two-tick cells per transmitted bit
-and a four-tick receive timer. At 48 MHz that is 12 Mb/s. The receiver uses both pins to
+**Full-speed USB** (`rxs` = 3) sends a bit as two cells of two ticks and receives with a
+four-tick timer: 12 Mb/s at 48 MHz. The receiver uses both pins to
 ignore a one-tick SE0 or SE1 during a differential transition. It checks the return to J
-when SE0 ends. The [configuration and sampling rules](11-SEMANTICS.md#recv-and-reception)
-give the required settings.
+when SE0 ends. A CONFIG that asks for it with other settings than full speed's faults
+([the configuration and sampling rules](11-SEMANTICS.md#recv-and-reception)).
 
 **A cell decoder** (`rxs` = 1) for two-cell codes such as 802.3 Manchester, where every
 bit has a transition in its middle and may have one at its boundary too. The decoder

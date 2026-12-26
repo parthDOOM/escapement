@@ -90,11 +90,11 @@ def test_a_forged_or_malformed_certificate_is_refused(images):
     missing = copy.deepcopy(cert)
     del missing["contexts"]["0"][max(states, key=int)]
     refused(image, missing)
-    for bad in ({"lr": [], "lead": [5, 1], "regs": [None] * 4, "events": []},
-                {"lr": [], "lead": None, "regs": [None] * 3, "events": []},
-                {"lr": [], "lead": [1e999, 1e999], "regs": [None] * 4, "events": []},
-                {"lr": [], "lead": None, "regs": [None] * 4, "events": [[["DRIVE"], -1, 5, 7]]},
-                {"lr": [], "lead": None, "regs": [None] * 4, "events": [[[], -1, 5, 0]]},
+    for bad in ({"lr": [], "lead": [5, 1], "regs": [None] * 6, "events": []},
+                {"lr": [], "lead": None, "regs": [None] * 5, "events": []},
+                {"lr": [], "lead": [1e999, 1e999], "regs": [None] * 6, "events": []},
+                {"lr": [], "lead": None, "regs": [None] * 6, "events": [[["DRIVE"], -1, 5, 7]]},
+                {"lr": [], "lead": None, "regs": [None] * 6, "events": [[[], -1, 5, 0]]},
                 {"lr": "x"}, [1, 2], None, 5):
         for states_there in ([bad], bad):
             broken = copy.deepcopy(cert)

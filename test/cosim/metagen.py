@@ -63,14 +63,14 @@ def _conf(rng) -> str:
     return _li(3, 3 << 28 | (0x80 + 8 * rng.randrange(len(_CFGS)))) + " LINE r3\n"
 
 
-KINDS = ("emit expect sample send recv crc off getl mon capt waitp tape exwait reply shift lc cancel "
+KINDS = ("emit sample send recv crc off getl mon capt waitp tape reply shift lc cancel "
          "late mbx").split()
 
 
 def piece(rng, n: int, pop: bool = False) -> str:
     """One piece of a program. It takes its time anew and leaves no register in use. With `pop` a
     wait for the host may stand at each place where the program itself holds no tick: before it
-    takes the time, and where only the chip holds one (the end of an EXPECT window or a job)."""
+    takes the time, and where only the chip holds one (the end of a job)."""
     def host() -> str:
         return " POP r1\n" if pop and rng.random() < 0.5 else ""
 
@@ -79,13 +79,6 @@ def piece(rng, n: int, pop: bool = False) -> str:
     if k == "emit":
         s += _sync(rng) + "".join(f" EMIT 1, {rng.randrange(2)}, 1\n ADDT {rng.randrange(4, 40)}\n"
                                   for _ in range(rng.randrange(1, 7))) + " WAITT\n"
-    elif k == "expect":
-        s += (_sync(rng) + f" EXPECT {rng.choice([4, 1, 2])}, {rng.choice([0, 4, 1])}, "
-              f"{rng.choice(['HOLD', 'ARRIVE'])}, {rng.randrange(128)}\n ADDT {rng.randrange(130, 200)}\n WAITT\n")
-    elif k == "exwait":
-        s += _sync(rng) + f" EXPECT 4, 4, ARRIVE, {rng.randrange(128)}\n"
-        s += " ADDT 200\n WAITT\n" if rng.random() < 0.5 else ""
-        s += host()
     elif k == "sample":
         s += _sync(rng) + "".join(f" SAMPLE {rng.choice([2, 0])}, {rng.choice(['LSB', 'MSB'])}\n ADDT 9\n"
                                   for _ in range(rng.randrange(1, 5))) + host() + " GETI r0\n PUSH r0\n"
@@ -178,7 +171,7 @@ class IdleRun:
             if x.tx:
                 m.host_tx_pop(0)
                 self._at(t, "pop")
-            wait = (op_name(m.imem[x.pc]) == "POP" and not x.rx and not x.fifo and not x.chk.active
+            wait = (op_name(m.imem[x.pc]) == "POP" and not x.rx and not x.fifo
                     and not m.lu.busy())
             q = q + 4 if wait else 0
             if steps:
@@ -241,7 +234,7 @@ def restart(seed: int) -> tuple:
     rng = random.Random(seed)
     first = HEAD + "main:\n" + "".join(piece(rng, i) for i in range(rng.randrange(1, 6)))
     first += rng.choice([" HALT\n", " HALT\n", " EMIT 0, 0, 0\n", "w: JMP w\n"])
-    look = rng.choice(["", "", " GETC r0\n", " GETM r0, 0\n", " GETX r0\n", " GETI r0\n",
+    look = rng.choice(["", "", " GETC r0\n", " GETM r0, 0\n", " GETI r0\n",
                        " GETM r0, 3\n PUSH r0\n GETM r0, 4\n", " GETL r0\n"])
     then = (HEAD + "main:\n" + look + "".join(piece(rng, i) for i in range(rng.randrange(1, 6)))
             + " LDLC 600\nzz: DJNZ zz\n MOVI r0, 0x60\n"

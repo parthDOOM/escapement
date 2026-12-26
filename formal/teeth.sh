@@ -24,7 +24,7 @@
 #   t6-off       3.4.1 T6: LINE OFF sets the status cause to VIOL                  esc_line.sby bmc
 #   t9-kill      3.4.1 T8/T9: a fault or stop clears crc                          esc_line.sby bmc
 #   l4-cancel    L4: an OFF in PEND forgets that the SEND's LINE entry is still queued  esc_line.sby bmc
-#   e4-ret       E4: an EXPECT or SAMPLE that retires counts as a LINE entry        esc_ctx.sby kind
+#   e4-ret       E4: a SAMPLE that retires counts as a LINE entry                  esc_ctx.sby kind
 #   s5-pins, s5-line, s5-mon  S5: a context restart leaves the context's pins driven, its line
 #                unit configured, its bus monitor owned                        split_bmc.py faulted, restart
 #   i-send-cxl   a SEND does not wait for a cancelled SEND's entry                 esc_core.sby isa
@@ -32,7 +32,6 @@
 #                the line unit or the monitor                                  esc_core.sby isa_hand
 #   i-tpast      7.3: WAITT, WAITP and GETL forget that the timer has passed        esc_core.sby isa
 #   i-tkeep      7.3: a GETL's tick, or a small step from a tick long past, not kept passed  esc_core.sby isa
-#   i-lee-old    6.2 step 6: the end of an old EXPECT window is never forgotten        esc_core.sby isa
 #   t7-read      T7: a CONFIG reads W2 a cycle early (c+7, not c+8)               esc_line.sby bmc
 #   t8-idle      T8: a CONFIG's completion drives the claimed pins with oe = 1, ignoring idle_drive  esc_line.sby bmc
 #   t9-wire      T9: the CRC job's wire-flag result taken from the CRC before its last bit  esc_line.sby bmc
@@ -98,9 +97,22 @@
 #   mh-start     3.4.1 M15: the record's tick reloaded at a start              esc_core.sby monh_bmc
 #   mh-clr       3.4.1 M15: the record's tick reloaded at a MON clear          esc_core.sby monh_bmc
 #   c-cm .. c-fi D-75: a gated context bank's enable misses a term            esc_ctx.sby kind
-#   e-hold .. e-geti  3.4.1 E1-E3: HOLD passes at its first match, ARRIVE fails at its first
-#                miss, a SAMPLE's bit order swapped, the first-fail record overwritten, GETI
-#                not clearing ish                                           esc_ctx.sby kind
+#   c-hq         4.0: the head's copy is not reloaded at a retirement         esc_ctx.sby kind
+#   c-st         4.0: a slot's state bank misses the host's mailbox pop          esc_ctx.sby kind
+#   g-now .. g-hsmp  4.0: a gated bank of the core (counter, pins, digest's copy, understudy, commit
+#                record, half-tick samples) misses a term or opens on a wrong one  esc_gate.sby kind
+#   pn-late .. pn-view  4.0: the pin registers against sec. 5 and 9.1: the lead's pins a tick early, the
+#                driver changing to a context that is not live, levels left out of the difference flag, a
+#                claimed pin driven, a pin moving after the stop, an understudy's inputs of this cycle
+#                esc_pins.sby bmc
+#   y-lead, y-mute  4.0 Y10: which STT of a pair with an understudy is written   esc_core.sby tape
+#   y-busy, y-win  4.0 Y11: a swap in the middle of an event                      esc_core.sby tape
+#   h-swap       4.0 X11: CTX_SWAP taken for a pair without an understudy        esc_host_check.sby x1
+#   un-now .. un-pads  4.0: an understudy that does not keep step, or pads that show it   esc_under.sby kind2
+#   nu-drive, nu-end   4.0: the lead's DRIVE or its end reaches the understudy's pins   esc_under_ni.sby kind
+#   tx-pol .. tx-w4    4.0 T1, T2, T8, L2: a transmit on a peer's clock          esc_line.sby kind
+#   l-fs         4.0 T8: rxs = 3 taken with other settings than full speed's       esc_line.sby kind
+#   e-dir, e-geti  3.4.1 E1: a SAMPLE's bit order swapped, GETI not clearing ish  esc_ctx.sby kind
 #   d-x, d-f     D-76: a pipeline bank loads on the wrong stage's valid bit   esc_core.sby ahead
 #   y-prio       Y3: the port's address mux puts an LDT/STT before the line unit   esc_core.sby tape_bmc
 #   y-drop       Y3/Y4: a drain does not wait for an LDT/STT (its record is lost)   esc_core.sby tape_bmc
@@ -115,12 +127,12 @@
 #                unlisted opcode legal, and a reserved R bit ignored  esc_core.sby isa
 #   i-ff-tick   ISA: a first-fault timestamp off by one  esc_core.sby isa_ff_tick_bmc
 #   i-rdtime .. i-grid  ISA tier 2: RDTIME's tick, SETT's source, ADDT sign-extended, WAITT not
-#                done at tmr, HALT ignoring each of its three conditions, HALT's PC, the paired
+#                done at tmr, HALT ignoring each of its two conditions, HALT's PC, the paired
 #                HALT's 2-tick retry  esc_core.sby isa
-#   i-full .. i-minlead  ISA tier 3: the full test off by one, EXPECT's zero mask, a claimed pin
-#                driven, ORDER skipped for a single entry, OVERLAP before any EXPECT, PAST's
-#                subcode, EMITX's C and shift, EMITR's byte, a DRIVE's oe bit 0, last_expect_end
-#                without the window, a dropped SEND's Z, wait_full and min_lead  esc_core.sby isa
+#   i-full .. i-minlead  ISA tier 3: the full test off by one, a mask of 1 refused as empty, a
+#                claimed pin driven, ORDER skipped for a single entry, PAST's subcode, EMITX's C
+#                and shift, EMITR's byte, a DRIVE's oe bit 0, a dropped SEND's Z, wait_full and
+#                min_lead  esc_core.sby isa
 #   dg-poly .. dg-rd16  D: the execution digest against sec. 10.1 (formal/esc_digest_check.v): a
 #                wrong polynomial tap, a fold at the stop edge, a field dropped (the LDT value,
 #                the outcome), oe and out swapped, pc[8] dropped (span), bank B folded raw
@@ -132,7 +144,7 @@
 #
 # TEETH_SHARD=K/N (with no names): every N-th tooth, from the K-th, in the order this file
 # lists them (the plain teeth, then the ISA and digest ones, then the scripted ones below).
-# CI runs the teeth as two shards side by side (.github/workflows/formal.yaml).
+# CI runs the teeth as six shards side by side (.github/workflows/formal.yaml).
 set -u
 cd "$(dirname "$0")/.."
 REPO=$PWD
@@ -172,7 +184,7 @@ tooth() {
 }
 SEL="${*:-}"
 all_teeth() {             # every tooth in this file, by name
-  grep -oE '^(tooth|isa_tooth|dg_tooth|ff_tooth|s5_tooth) +[a-z0-9-]+' "$REPO/formal/teeth.sh" | awk '{print $2}'
+  grep -oE '^(tooth|y10_tooth|ind_tooth|isa_tooth|dg_tooth|ff_tooth|s5_tooth) +[a-z0-9-]+' "$REPO/formal/teeth.sh" | awk '{print $2}'
   grep -oE '\*" [a-z0-9-]+ "\*' "$REPO/formal/teeth.sh" | tr -d '*" '
 }
 for t in $SEL; do         # a name that is no tooth would run nothing and "bite"
@@ -188,7 +200,7 @@ fi
 tooth l2-late   esc_line.v 's/dq_go <= tb_n;/dq_go <= tb_hit;/' 'dq_go <= tb_hit;' esc_line.sby bmc 3600
 tooth l2-cell   esc_line.v "s/levels(sk, lv, cel + 3'd1, c_p0/levels(sk, lv, cel, c_p0/" 'levels(sk, lv, cel, c_p0' esc_line.sby bmc 3600
 tooth l2-prefix esc_line.v '/pbx_v *=/s/(c_lsb ? c_pre\[0\] : c_pre\[7\])$/(c_lsb ? c_pre[7] : c_pre[0])/' 'c_pre\[7\] : c_pre\[0\])$' esc_line.sby bmc 3600
-tooth t1-reload esc_line.v "/if (tx_cb) begin/,+1 s/el <= 12'd1; ext <= 1'b0; acc <= acc_nx;/el <= 12'd2; ext <= 1'b0; acc <= acc_nx;/" "el <= 12'd2; ext <= 1'b0; acc <= acc_nx;" esc_line.sby bmc 3600
+tooth t1-reload esc_line.v "/if (tx_cb) begin/,+1 s/el <= 12'd1; xtick <= 1'b0; acc <= acc_nx;/el <= 12'd2; xtick <= 1'b0; acc <= acc_nx;/" "el <= 12'd2; xtick <= 1'b0; acc <= acc_nx;" esc_line.sby bmc 3600
 tooth t1-alpha  esc_line.v "s/acc <= tx_start ? acc_go : acc_nx;/acc <= tx_start ? acc_go + 9'd128 : acc_nx;/" "acc_go + 9'd128" esc_line.sby bmc 3600
 tooth t2-stuff  esc_line.v "s/wire sb  = c_any \& ~rb;/wire sb  = c_any \& rb;/" "wire sb  = c_any & rb;" esc_line.sby bmc 3600
 tooth t2-crc    esc_line.v "s/wire        b_crc  = crcx\[~pos\[4:0\]\];/wire        b_crc  = crcx[pos[4:0]];/" "b_crc  = crcx\[pos\[4:0\]\];" esc_line.sby bmc 3600
@@ -217,13 +229,14 @@ tooth f-hist0   esc_line.v "s/pair_old <= op_recv ? pair_raw : pair_prev;/pair_o
 tooth f-se0end  esc_line.v "s/wire        e_eop  = (rx_go \& eopw \& (~se0 |/wire        e_eop  = (rx_go \& eopw \& (~rx_se0 |/" "eopw & (~rx_se0 |" esc_line.sby bmc 3600
 tooth f-eopj    esc_line.v "s/wire        bad_eop = fast_rx \& (~x | view\[c_n\]);/wire        bad_eop = 1'b0;/" "bad_eop = 1'b0;" esc_line.sby bmc 3600
 tooth cfg-sel   esc_line.v "s/sel <= 4'd1 << op_ctx;/sel <= 4'd1;/" "sel <= 4'd1; end" esc_line.sby bmc 3600
-tooth cfg-early esc_line.v "s/    else if (!lu_hold) {own_bad_q, v_norm_q, v_ext_q, w3x_q} <=/    else if (!lu_hold \&\& el == 12'd0) {own_bad_q, v_norm_q, v_ext_q, w3x_q} <=/" "!lu_hold && el == 12'd0) {own_bad_q" esc_line.sby bmc 3600
+tooth cfg-early esc_line.v "s/    else if (!lu_hold) {own_bad_q, v_norm_q, v_ext_q, v_fs_q, w3x_q} <=/    else if (!lu_hold \&\& el == 12'd0) {own_bad_q, v_norm_q, v_ext_q, v_fs_q, w3x_q} <=/" "!lu_hold && el == 12'd0) {own_bad_q" esc_line.sby bmc 3600
 tooth ni-stop   esc_core.v 's/& ~ctx_stop\[cctx\];/\& ~(|ctx_stop);/' '& ~(|ctx_stop);' esc_ni_ind.sby base 10800
 tooth c6-grant  project.v 's/assign     imem_wgnt = imem_wpend & (core_imem_free | ~running);/assign     imem_wgnt = imem_wpend;/' 'imem_wgnt = imem_wpend;' esc_top.sby prove 600
 tooth c6-page   escapement_host.v "s/C_IMEM_PAGE: if (idx == 5'd1 \&\& wslot) mem_page <= rx_byte\[1:0\];/C_IMEM_PAGE: if (idx == 5'd1) mem_page <= rx_byte[1:0];/" "C_IMEM_PAGE: if (idx == 5'd1) mem_page <= rx_byte" esc_host.sby prove 1800
 # X1..X10 (formal/esc_host_check.sby): one tooth per command class; each runs the task
 # that keeps only its own X property (x1 .. x10), so a bite is that property failing.
 tooth h-status  escapement_host.v "s/wire \[7:0\] status = {running, |irq_pending, fault_valid, host_err, VERSION};/wire [7:0] status = {running, fault_valid, |irq_pending, host_err, VERSION};/" "{running, fault_valid, |irq_pending" esc_host_check.sby x1 1800
+tooth h-swap    escapement_host.v 's/running \&\& ctx_under\[rx_byte\[4\]\] \&\& ctx_enable/running \&\& ctx_enable/' 'running && ctx_enable\[{rx_byte\[4\]' esc_host_check.sby x1 1800
 tooth h-err     escapement_host.v "s/default: begin host_err <= 1'b1; cmd <= C_IGNORE; end/default: begin cmd <= C_IGNORE; end/" "default: begin cmd <= C_IGNORE; end" esc_host_check.sby x1 1800
 tooth h-read    escapement_host.v "s/wire       stale = (cmd == C_READ_TAPE) \& (tape_req | gnt_d);/wire       stale = (cmd == C_READ_TAPE) \& tape_req;/" "stale = (cmd == C_READ_TAPE) & tape_req;" esc_host_check.sby x1 1800
 tooth h-dbg     escapement_host.v "s/dbg_sel <= {rx_byte\[6\], rx_byte\[3:0\]};/dbg_sel <= {1'b0, rx_byte[3:0]};/" "dbg_sel <= {1'b0, rx_byte" esc_host_check.sby x1 1800
@@ -231,7 +244,7 @@ tooth h-start   escapement_host.v "s/C_START: if (running) host_err <= 1'b1; els
 tooth h-cstart  escapement_host.v "s/if (running \&\& (rx_byte\[3:0\] \& (~ctx_enable | ctx_run)) == 4'd0)/if (running \&\& (rx_byte[3:0] \& ~ctx_enable) == 4'd0)/" "(rx_byte\[3:0\] & ~ctx_enable) == 4'd0)" esc_host_check.sby x3 1800
 tooth h-irq     escapement_host.v "s/C_IRQ_CLEAR: if (idx == 5'd1) irq_clear <= rx_byte\[3:0\];/C_IRQ_CLEAR: if (idx == 5'd1) irq_clear <= rx_byte[7:4];/" "irq_clear <= rx_byte\[7:4\];" esc_host_check.sby x4 1800
 tooth h-mbx     escapement_host.v "s/if (idx == 5'd1 \&\& !mbx_tx_empty\[rx_byte\[1:0\]\]) mbx_tx_pop/if (idx == 5'd1) mbx_tx_pop/" "if (idx == 5'd1) mbx_tx_pop" esc_host_check.sby x5 1800
-tooth h-ack     escapement_host.v "s/C_TAPE_ACK: if (idx == 5'd1) tape_ack_v <= rx_byte;/C_TAPE_ACK: if (idx == 5'd1) tape_ack_v <= ~rx_byte;/" "tape_ack_v <= ~rx_byte;" esc_host_check.sby x6 1800
+tooth h-ack     escapement_host.v "s/C_TAPE_ACK, C_CTX_SWAP: if (idx == 5'd1) tape_ack_v <= rx_byte;/C_TAPE_ACK, C_CTX_SWAP: if (idx == 5'd1) tape_ack_v <= ~rx_byte;/" "tape_ack_v <= ~rx_byte;" esc_host_check.sby x6 1800
 tooth h-wimem   escapement_host.v "s/if (mem_we) mem_addr <= mem_addr + 8'd1;/if (mem_we) mem_addr <= mem_addr + 8'd2;/" "if (mem_we) mem_addr <= mem_addr + 8'd2;" esc_host_check.sby x7 1800
 tooth h-page    escapement_host.v "s/C_IMEM_PAGE: if (idx == 5'd1 \&\& wslot) mem_page <= rx_byte\[1:0\];/C_IMEM_PAGE: if (idx == 5'd1 \&\& wslot) mem_page <= ~rx_byte[1:0];/" "mem_page <= ~rx_byte" esc_host_check.sby x7 1800
 tooth h-wtape   escapement_host.v "s/if (!running) mem_we <= 1'b1;/if (!running \&\& cmd != C_WRITE_TAPE) mem_we <= 1'b1;/" "if (!running && cmd != C_WRITE_TAPE) mem_we" esc_host_check.sby x8 1800
@@ -272,7 +285,7 @@ tooth m13-body  esc_mon.v 's/g_rec (\.clk(clk), \.rst_n(rst_n), \.en(rec_load),/
 tooth p-guard   esc_core.v 's/cm_wait & cm_sel\[gk\] & ~(wr_hit\[gk\] | wq0\[gk\] | wq1\[gk\]);/cm_wait \& cm_sel[gk] \& ~(wr_hit[gk] | wq0[gk]);/' 'cm_sel\[gk\] & ~(wr_hit\[gk\] | wq0\[gk\]);' esc_core.sby park_bmc 3600
 tooth e-stage   esc_core.v 's/if (p1v) nq_e <= own(sq + 2.d2, pair_on);/if (p2v) nq_e <= own(sq + 2'"'"'d2, pair_on);/' 'if (p2v) nq_e <= own' esc_core.sby ahead 3600
 # M: the two lines where the core hands the bus monitor its run and keeps the record's tick
-tooth mh-stop   esc_core.v 's/\.run(run \& ~stop_q), \.psync(s2),/.run(run), .psync(s2),/' '\.run(run), \.psync(s2),' esc_core.sby monh 3600
+tooth mh-stop   esc_core.v 's/\.run(run \& ~stop_q), \.psync(psync),/.run(run), .psync(psync),/' '\.run(run), \.psync(psync),' esc_core.sby monh 3600
 tooth mh-late   esc_core.v 's/^  esc_greg #(32) g_mtk (.clk(clk), .rst_n(rst_n), .en(mon_rec_load), .d(now), .q(mon_tick));/  reg mh_rl; always @(posedge clk) mh_rl <= mon_rec_load; esc_greg #(32) g_mtk (.clk(clk), .rst_n(rst_n), .en(mh_rl), .d(now), .q(mon_tick));/' '\.en(mh_rl), \.d(now)' esc_core.sby monh_bmc 3600
 tooth mh-hold   esc_core.v 's/\.en(mon_rec_load), \.d(now), \.q(mon_tick)/.en(mon_rec_load | mon_irq), .d(now), .q(mon_tick)/' 'en(mon_rec_load | mon_irq)' esc_core.sby monh_bmc 3600
 # 3.4.1 (review): "start and clear do not change it" (sec. 6.7 Reads) for the core's own tick
@@ -280,22 +293,36 @@ tooth mh-hold   esc_core.v 's/\.en(mon_rec_load), \.d(now), \.q(mon_tick)/.en(mo
 tooth mh-start  esc_core.v 's/\.en(mon_rec_load), \.d(now), \.q(mon_tick)/.en(mon_rec_load | start), .d(now), .q(mon_tick)/' 'en(mon_rec_load | start)' esc_core.sby monh_bmc 3600
 tooth mh-clr    esc_core.v 's/\.en(mon_rec_load), \.d(now), \.q(mon_tick)/.en(mon_rec_load | (cm_ok \& d_op[I_MON] \& opb[31])), .d(now), .q(mon_tick)/' 'en(mon_rec_load | (cm_ok & d_op\[I_MON\] & opb\[31\]))' esc_core.sby monh_bmc 3600
 # D-75: each gated bank of esc_ctx loses one term of its enable; the shadow proof must fail
-tooth c-cm      esc_ctx.v 's/wire en_cm = start_i | cm_ok | lee_old;/wire en_cm = cm_ok | lee_old;/' 'wire en_cm = cm_ok | lee_old;' esc_ctx.sby kind 600
+tooth c-cm      esc_ctx.v 's/wire en_cm = start_i | cm_ok;/wire en_cm = cm_ok;/' 'wire en_cm = cm_ok;' esc_ctx.sby kind 600
 tooth c-wf      esc_ctx.v 's/wire en_wf = start_i | cm_waitfull;/wire en_wf = cm_waitfull;/' 'wire en_wf = cm_waitfull;' esc_ctx.sby kind 600
-tooth c-ck      esc_ctx.v 's/wire en_ck = start_i | o_act | due_q;/wire en_ck = start_i | o_act;/' 'wire en_ck = start_i | o_act;' esc_ctx.sby kind 600
 # D-76: a pipeline bank loads on the wrong stage's valid bit; ahead_s2a-c must fail
-tooth d-x       esc_core.v 's/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p2v};/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p1v};/' '= {f_valid, p1v, p1v};' esc_core.sby ahead 3600
-tooth d-f       esc_core.v 's/assign {ge_p1, ge_p2, ge_p3} = {f_valid, p1v, p2v};/assign {ge_p1, ge_p2, ge_p3} = {p1v, p1v, p2v};/' '= {p1v, p1v, p2v};' esc_core.sby ahead 3600
+tooth d-x       esc_core.v 's/cg_p3 (\.clk(clk), \.en(p2v), /cg_p3 (.clk(clk), .en(p1v), /' 'cg_p3 (.clk(clk), .en(p1v)' esc_core.sby ahead 3600
+tooth d-f       esc_core.v 's/cg_p1 (\.clk(clk), \.en(f_valid)/cg_p1 (.clk(clk), .en(p1v)/' 'cg_p1 (.clk(clk), .en(p1v)' esc_core.sby ahead 3600
 tooth c-fi      esc_ctx.v 's/| (o_cnt != 3.d0) | push;/| (o_cnt != 3'"'"'d0);/' "| (o_cnt != 3'd0);" esc_ctx.sby kind 600
-# E1-E3 (3.4.1, review): a SAMPLE's retirement and the expectation checker against the model of
-# sec. 6.3 and 6.4 (esc_ctx.v under ESC_CTX_ENV). Each passed esc_ctx.sby kind before E1-E3 (2026-12-13).
-tooth e-hold    esc_ctx.v 's/wire       ck_pass  = eval_en \& (e_mode ? m : (m \& e_last));/wire       ck_pass  = eval_en \& m;/' 'wire       ck_pass  = eval_en & m;' esc_ctx.sby kind 600
-tooth e-arrive  esc_ctx.v 's/wire       ck_fail  = eval_en \& (e_mode ? (~m \& e_last) : ~m);/wire       ck_fail  = eval_en \& ~m;/' 'wire       ck_fail  = eval_en & ~m;' esc_ctx.sby kind 600
+tooth c-hq      esc_ctx.v 's/(~kill \& (push | due))/(~kill \& push)/' '(~kill & push)' esc_ctx.sby kind 600
+# 4.0 (docs/15): each newly gated bank loses one term of its enable, or loads on a wrong one
+tooth c-st      esc_ctx.v 's/wire en_st = start_i | stop_i | fault | h_irq_clear | rx_pushed | tx_popped/wire en_st = start_i | stop_i | fault | h_irq_clear | rx_pushed/' 'fault | h_irq_clear | rx_pushed$' esc_ctx.sby kind 600
+tooth g-now     esc_core.v 's/\.en(start | (run \& ~stop \& (\&now\[3:0\])))/.en(start | (run \& ~stop \& (now[3:0] == 4'"'"'d14)))/' "(now\[3:0\] == 4'd14)" esc_gate.sby kind 600
+tooth g-pin     esc_pins.v 's/(run \& ((|c_drv) | (|dead_k) |/(run \& ((|c_drv) |/' '(run & ((|c_drv) | (|rs_k)' esc_gate.sby kind 600
+# 4.0: the pin registers and the driver's rules against the model of sec. 5 and 9.1 (formal/esc_pins_env.v)
+tooth pn-late esc_pins.v 's/((val_n \& ~shared) | (un_val \& by_u) | (k_val \& ~by_u))/((val_n \& ~shared) | (un_val \& by_u) | (val_n \& shared \& ~by_u))/' 'val_n & shared & ~by_u' esc_pins.sby bmc 600
+tooth pn-drv    esc_pins.v 's/(l\[d\] | ~l\[~d\] ? d : ~d)/(l[d] ? d : ~d)/' '(l\[d\] ? d' esc_pins.sby bmc 600
+tooth pn-swap   esc_pins.v 's/wire       d = drv\[p\] ^ sw_go\[p\];/wire       d = drv[p];/' 'd = drv\[p\];' esc_pins.sby bmc 600
+tooth pn-both   esc_pins.v 's/und\[p\] \& ~rs_both\[p\] \&/und[p] \&/' 'drv_n\[p\] = und\[p\] & (l' esc_pins.sby bmc 600
+tooth pn-dif esc_pins.v 's/((k_oe ^ un_oe) | (k_oe \& un_oe \& (k_val ^ un_val)))/(k_oe ^ un_oe)/' 'unlike = (k_oe ^ un_oe) &' esc_pins.sby bmc 600
+tooth pn-claim esc_pins.v 's/~(lu_sel\[k\] ? lu_claimed | (is_u\[k\] ? lu_claim_u : 8.d0) : 8.d0)/8'"'"'hFF/' "& 8'hFF" esc_pins.sby bmc 600
+tooth pn-stop   esc_pins.v 's/stop | (run \& ((|c_drv)/stop | (((|c_drv)/' 'stop | (((|c_drv)' esc_pins.sby bmc 600
+tooth pn-view   esc_pins.v 's/is_u\[k\] ? s3 : psync)/psync)/' 'to_logical(ctx_bank\[k\], psync)' esc_pins.sby bmc 600
+tooth g-dgp     esc_core.v 's/\.en(start | (run \& ~stop \& dg_mv))/.en(start | (run \& dg_mv))/' 'start | (run & dg_mv)' esc_gate.sby kind 600
+tooth g-und     esc_pins.v 's/) g_und (\.clk(clk), \.rst_n(rst_n), \.en(start | (|und))/) g_und (.clk(clk), .rst_n(rst_n), .en(start | und[0])/' 'en(start | und\[0\])' esc_gate.sby kind 600
+tooth g-obs     esc_core.v 's/) g_obs (\.clk(clk), \.rst_n(rst_n), \.en(commit_valid)/) g_obs (.clk(clk), .rst_n(rst_n), .en(cm_ok)/' 'en(cm_ok), .d({cctx' esc_gate.sby kind 600
+tooth g-hsmp    esc_pins.v 's/) g_hsmp (\.clk(clk), \.rst_n(rst_n), \.en(lu_owned)/) g_hsmp (.clk(clk), .rst_n(rst_n), .en(lu_busy)/' 'en(lu_busy), .d({pin_h' esc_gate.sby kind 600
+# E1 (3.4.1, review): a SAMPLE's retirement and GETI against the model of sec. 6.3 (esc_ctx.v
+# under ESC_CTX_ENV). Each passed esc_ctx.sby kind before E1 (2026-12-13).
 tooth e-dir     esc_ctx.v 's/h_pl\[15\] ? {ish_base\[30:0\], s_bit}    \/\/ MSB-first/~h_pl[15] ? {ish_base[30:0], s_bit}    \/\/ MSB-first/' '~h_pl\[15\] ? {ish_base\[30:0\], s_bit}' esc_ctx.sby kind 600
-tooth e-rec     esc_ctx.v 's/\.en(st | (live \& ~kill \& ck_fail \& ~o_failed)),/.en(st | (live \& ~kill \& ck_fail)),/' '\.en(st | (live & ~kill & ck_fail)),' esc_ctx.sby kind 600
 tooth e-geti    esc_ctx.v 's/wire \[31:0\] ish_base  = (cm_ok \& w_geti) ? 32.d0 : o_ish;/wire [31:0] ish_base  = o_ish;/' 'wire \[31:0\] ish_base  = o_ish;' esc_ctx.sby kind 600
 # Y1-Y9: the tape memory path (esc_core.sby tape_bmc, formal/esc_tape_ref.v; esc_host.sby tape)
-tooth y-prio    esc_core.v 's/assign tape_addr  = lu_port ? lu_paddr : lu_cmc ? opb\[7:0\]/assign tape_addr  = tp_busy ? (opb[7:0] + f_imm16[7:0]) : lu_port ? lu_paddr : lu_cmc ? opb[7:0]/' 'tape_addr  = tp_busy ?' esc_core.sby tape_bmc 3600
+tooth y-prio esc_core.v 's/assign tape_addr  = lu_port ? lu_paddr :/assign tape_addr  = tp_busy ? (opb[7:0] + f_imm16[7:0]) : lu_port ? lu_paddr :/' 'tape_addr  = tp_busy ?' esc_core.sby tape_bmc 3600
 tooth y-drop    esc_core.v 's/\.busy(tp_busy | lu_tb | tape_host_we)/.busy(lu_tb | tape_host_we)/' '.busy(lu_tb | tape_host_we)' esc_core.sby tape_bmc 3600
 tooth y-late    escapement_host.v 's/esc_greg #(32) g_tdata (.clk(clk), .rst_n(rst_n), .en(gnt_d)/esc_greg #(32) g_tdata (.clk(clk), .rst_n(rst_n), .en(tape_gnt)/' '.en(tape_gnt), .d(mem_rdata)' esc_host.sby tape 1800
 tooth y-hdrain  esc_core.v 's/\.busy(tp_busy | lu_tb | tape_host_we)/.busy(tp_busy | lu_tb)/' '.busy(tp_busy | lu_tb)' esc_core.sby tape_bmc 3600
@@ -312,30 +339,32 @@ tooth y-edge    esc_core.v 's/assign tape_busy  = tp_busy | lu_tb | cap_drain;/a
 s5_tooth() {
   if [ -n "$SEL" ] && ! [[ " $SEL " == *" $1 "* ]]; then return; fi
   local d="$W/$1" n s; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
-  sed -i "$2" "$d/src/esc_core.v"; n=$(grep -c -- "$3" "$d/src/esc_core.v")
+  sed -i "$2" "$d/src/${6:-esc_core.v}"; n=$(grep -c -- "$3" "$d/src/${6:-esc_core.v}")
   if [ "$n" != 1 ]; then echo "NO-BITE $1 the edit applied $n times (expected once)"; fail=1; return; fi
   s=$(date +%s)
   (cd "$d/formal" && timeout 3600 python3 split_bmc.py --jobs 1 --depth "$5" "$4") > "$d/split.log" 2>&1
-  if grep -qE "^FAIL .*group $4" "$d/split.log"; then
+  if grep -qE "^FAIL " "$d/split.log"; then
     printf "BITES   %-10s the %s group FAILS in %ss\n" "$1" "$4" $(( $(date +%s) - s ))
   else
     printf "NO-BITE %-10s the %s group did not fail\n" "$1" "$4"; cat "$d/split.log"; fail=1
   fi
 }
-s5_tooth s5-pins 's/if (fault_k\[pk\] | cs_k\[pk\] | rs_k\[pk\]) oe_n/if (fault_k[pk] | cs_k[pk]) oe_n/' 'if (fault_k\[pk\] | cs_k\[pk\]) oe_n' faulted 14
-s5_tooth s5-line 's/lu_rst = start | (|(rs_k \& lu_sel));/lu_rst = start;                     /' 'lu_rst = start;' restart 24
+s5_tooth s5-pins 's/{13{dead_k\[k\] | rs_k\[k\] | /{13{dead_k[k] | /' '{13{dead_k\[k\] | (lu_pair' faulted 14 esc_pins.v
+s5_tooth s5-ops 's/assign ops     = ev_use ? ev_ops : (ops_c \& {5{c_use}});/assign ops     = ev_use ? ev_ops : ops_c;/' 'ev_use ? ev_ops : ops_c;' lineio 10 esc_line.v
+s5_tooth s5-cut 's/wire cfg_cut      = lu_pair \& lu_cfgf \& lu_mine;/wire cfg_cut      = lu_pair \& lu_cfgf;/' 'cfg_cut      = lu_pair & lu_cfgf;' cut_lead 20
+s5_tooth s5-line 's/lu_rst = start | ((|(rs_k \& lu_sel)) \& ~lu_on);/lu_rst = start;/' 'lu_rst = start;' restart 24
 s5_tooth s5-mon  's/mon_rst = start | (|(rs_k \& mon_sel));/mon_rst = start;                      /' 'mon_rst = start;' restart 14
 s5_tooth s5-capt 's/cap_rst = start | (|(rs_k \& cap_sel));/cap_rst = start;                      /' 'cap_rst = start;' restart 14
 
-# bmc-s3: the bounded check's own tooth (split_bmc.py at depth 8): the two v1.7 S3 bugs of 2026-11-10
-# put back (d_lee loaded with 0 at a restart; CTX_START taken for a disabled or running context)
-# must fail in the D-40 lee group of esc_ctx and the restart-edge group of esc_core.
+# bmc-s3: the bounded check's own tooth (split_bmc.py at depth 8): two v1.7 S3 bugs like those of
+# 2026-11-10 (d_tmr loaded with 0 at a restart; CTX_START taken for a disabled or running context)
+# must fail in the D-40 tmr group of esc_ctx and the restart-edge group of esc_core.
 if [ -z "$SEL" ] || [[ " $SEL " == *" bmc-s3 "* ]]; then
   d="$W/bmc-s3"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
-  sed -i "s/d_lee = st ? start_tmr : w_lee;/d_lee = st ? 32'd0 : w_lee;/" "$d/src/esc_ctx.v"
+  sed -i "s/d_tmr = st ? start_tmr : w_tmr;/d_tmr = st ? 32'd0 : w_tmr;/" "$d/src/esc_ctx.v"
   sed -i 's/wire \[3:0\]  rs_want = rs_pend | (ctx_start & ctx_enable & ~c_runv);/wire [3:0]  rs_want = rs_pend | ctx_start;/' "$d/src/esc_core.v"
-  n1=$(grep -c "d_lee = st ? 32'd0 : w_lee;" "$d/src/esc_ctx.v"); n2=$(grep -c 'rs_want = rs_pend | ctx_start;' "$d/src/esc_core.v")
-  l1=$(grep -n 'if ($past(en_lee))  *assert' "$d/src/esc_ctx.v" | cut -d: -f1)
+  n1=$(grep -c "d_tmr = st ? 32'd0 : w_tmr;" "$d/src/esc_ctx.v"); n2=$(grep -c 'rs_want = rs_pend | ctx_start;' "$d/src/esc_core.v")
+  l1=$(grep -n 'if ($past(en_tmr))  *assert' "$d/src/esc_ctx.v" | cut -d: -f1)
   l2=$(grep -n 'assert (!rs_any || !commit_valid)' "$d/src/esc_core.v" | cut -d: -f1)
   if [ "$n1$n2" != 11 ] || [ -z "$l1" ] || [ -z "$l2" ]; then
     echo "NO-BITE bmc-s3     the edits applied $n1 and $n2 times (expected once each)"; fail=1
@@ -401,8 +430,8 @@ fi
 # Measured 2026-11-29: fails at step 7 in 5 s.
 if [ -z "$SEL" ] || [[ " $SEL " == *" r1-bankb "* ]]; then
   d="$W/r1-bankb"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
-  sed -i "s/to_phys = bank ? {v\[4:0\], 8'd0} : {5'd0, v};/to_phys = bank ? {v[5:1], 8'd0} : {5'd0, v};/" "$d/src/esc_core.v"
-  n=$(grep -c "{v\[5:1\], 8'd0}" "$d/src/esc_core.v")
+  sed -i "s/to_phys = bank ? {v\[4:0\], 8'd0} : {5'd0, v};/to_phys = bank ? {v[5:1], 8'd0} : {5'd0, v};/" "$d/src/esc_pins.v"
+  n=$(grep -c "{v\[5:1\], 8'd0}" "$d/src/esc_pins.v")
   l=$(grep -n '// R1$' "$d/src/esc_core.v" | cut -d: -f1)
   if [ "$n" != 1 ] || [ -z "$l" ]; then
     echo "NO-BITE r1-bankb   the edit applied $n times (expected once), assertion line '$l'"; fail=1
@@ -423,8 +452,8 @@ fi
 # Measured 2026-11-29: fails at step 19 in 270 s.
 if [ -z "$SEL" ] || [[ " $SEL " == *" r2-send "* ]]; then
   d="$W/r2-send"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
-  sed -i 's/end else if (lu_claimed == 8.d0 || !lu_mine) begin   \/\/ unconfigured or no tx_pins/end else if (lu_claimed == 8'"'"'d0) begin   \/\/ unconfigured or no tx_pins/' "$d/src/esc_core.v"
-  n=$(grep -c "else if (lu_claimed == 8'd0) begin   // unconfigured" "$d/src/esc_core.v")
+  sed -i 's/end else if (lv_claim == 8.d0 || !lu_mine) begin   \/\/ unconfigured or no tx_pins/end else if (lv_claim == 8'"'"'d0) begin   \/\/ unconfigured or no tx_pins/' "$d/src/esc_core.v"
+  n=$(grep -c "else if (lv_claim == 8'd0) begin   // unconfigured" "$d/src/esc_core.v")
   l=$(grep -n '// R2$' "$d/src/esc_core.v" | cut -d: -f1)
   if [ "$n" != 1 ] || [ -z "$l" ]; then
     echo "NO-BITE r2-send    the edit applied $n times (expected once), assertion line '$l'"; fail=1
@@ -462,10 +491,8 @@ ff_tooth() {   # name sed-expr pattern
     printf "NO-BITE %-10s the ffrec group did not fail\n" "$1"; cat "$d/split.log"; fail=1
   fi
 }
-ff_tooth ff-stop 's/wire        lu_cfgk = lu_cfgf & ((cs_k & lu_sel) == 4.d0);/wire        lu_cfgk = lu_cfgf;/' \
-  'wire        lu_cfgk = lu_cfgf;'
-ff_tooth ff-low 's/(lu_cfgk & (lu_owner < cctx));/(lu_cfgk \& (lu_owner > cctx));/' \
-  '(lu_cfgk & (lu_owner > cctx))'
+ff_tooth ff-stop 's/{4{lu_cfgf}} & lu_sel & ~cs_k & /{4{lu_cfgf}} \& lu_sel \& /' '{4{lu_cfgf}} & lu_sel & (live'
+ff_tooth ff-low 's/(lu_cfgk & (lu_ffc < cctx));/(lu_cfgk \& (lu_ffc > cctx));/' '(lu_cfgk & (lu_ffc > cctx))'
 
 # m-own-mon: monitor ownership (split_bmc.py at depth 12): with the MON owner check gone, a
 # second context's MON completes, and the monown assertion on the MON commit fails.
@@ -605,6 +632,91 @@ if [ -z "$SEL" ] || [[ " $SEL " == *" ni-units "* ]]; then
   fi
 fi
 
+# y-lead, y-mute: which STT of a pair with an understudy is written (Y10, sec. 9.1). y-lead: the driver's
+# stop does not count as its end, so the understudy's store at that edge is lost; y-mute: both contexts write. The first
+# such edge is past tape_bmc's depth, so they are scored as the ISA teeth are, on the induction.
+# y-busy, y-win: a swap that does not see the pair's instructions, or takes a window already begun (Y11).
+# y10_tooth NAME SED PLANTED_REGEX [WANT, default Y10_once]
+y10_tooth() {
+  local name=$1 expr=$2 pat=$3 want=${4:-Y10_once} d="$W/$1"
+  if [ -n "$SEL" ] && ! [[ " $SEL " == *" $name "* ]]; then return; fi
+  mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
+  local before after
+  before=$(grep -c -- "$pat" "$d/src/esc_core.v"); sed -i "$expr" "$d/src/esc_core.v"
+  after=$(grep -c -- "$pat" "$d/src/esc_core.v")
+  if [ $((after - before)) -ne 1 ]; then
+    printf "NO-BITE %-10s the edit applied %d times (expected once): %s\n" "$name" $((after - before)) "$expr"
+    fail=1; return
+  fi
+  local s; s=$(date +%s)
+  (cd "$d/formal" && timeout 3600 sby -f esc_core.sby tape) > "$d/sby.log" 2>&1
+  local done; done=$(grep -E 'DONE \(' "$d/sby.log" | tail -1 | sed 's/.*DONE/DONE/')
+  if [[ "$done" != "DONE (PASS"* ]] && grep -q "failed assertion esc_core\.$want" "$d/sby.log"; then
+    printf "BITES   %-10s %s in %ss: induction fails on $want\n" "$name" "$done" $(( $(date +%s) - s ))
+  else
+    printf "NO-BITE %-10s %s in %ss ($want did not fail)\n" "$name" "${done:-no verdict}" $(( $(date +%s) - s ))
+    tail -5 "$d/sby.log"; fail=1
+  fi
+}
+y10_tooth y-lead "s/ends_k = cs_k | c_late;/ends_k = c_late;/" 'ends_k = c_late;'
+y10_tooth y-mute "s/stt_mute = und\[cctx\[1\]\] & (drv/stt_mute = 1'b0 \& (drv/" "stt_mute = 1'b0"
+y10_tooth y-busy "s/wire act = cm_ok & (cctx\[1\] == gk\[0\]) &/wire act = cm_ok \& (cctx == {gk[0], 1'b0}) \&/" "cctx == {gk\[0\], 1'b0}" Y11_
+y10_tooth y-win  "s/sw_b_n\[gk\]          = ctx_swap\[gk\] | (/sw_b_n[gk]          = (/" 'sw_b_n\[gk\]          = (' Y11_
+
+# The understudy's two proofs and the line unit's peer clock (4.0). A bug shows only once a context runs or a
+# packet is under way, past the base case, so these are scored on the induction, as the ISA teeth are.
+# un-*: the understudy reads this tick or this cycle's inputs, takes a host word with its lead, owns only its
+# own pins, or the pads take the lead's new levels (esc_under.sby kind2). nu-*: a DRIVE or the end of the lead
+# reaches the understudy's copy of the pins (esc_under_ni.sby kind). tx-*: a transmit on a peer's clock (T1, T2,
+# T8, L2). l-fs: rxs = 3 taken with other settings than full-speed USB's (T8).
+# (un-now is caught where the tick's connection is proved: esc_under.sby assumes each context's own invariants.)
+# ind_tooth NAME FILE SED PLANTED_REGEX SBY TASK WANT
+ind_tooth() {
+  local name=$1 file=$2 expr=$3 pat=$4 sby=$5 task=$6 want=$7 d="$W/$1"
+  if [ -n "$SEL" ] && ! [[ " $SEL " == *" $name "* ]]; then return; fi
+  mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
+  local before after
+  before=$(grep -c -- "$pat" "$d/src/$file"); sed -i "$expr" "$d/src/$file"
+  after=$(grep -c -- "$pat" "$d/src/$file")
+  if [ $((after - before)) -ne 1 ]; then
+    printf "NO-BITE %-10s the edit applied %d times (expected once): %s\n" "$name" $((after - before)) "$expr"
+    fail=1; return
+  fi
+  local s; s=$(date +%s)
+  (cd "$d/formal" && timeout 3600 sby -f "$sby" "$task") > "$d/sby.log" 2>&1
+  local done; done=$(grep -E 'DONE \(' "$d/sby.log" | tail -1 | sed 's/.*DONE/DONE/')
+  local got; got=$(grep -oE 'failed assertion .* at ' "$d/sby.log" | sed 's/failed assertion //; s/ at $//' | sort -u)
+  # (sby may call an induction that failed with a trace ERROR: the basecase must have passed, or have failed itself)
+  if [[ -n "$done" && "$done" != "DONE (PASS"* ]] && printf '%s\n' "$got" | grep -qE "$want" \
+     && grep -qE 'returned (pass|FAIL) for basecase' "$d/sby.log"; then
+    printf "BITES   %-10s %s in %ss: fails on %s\n" "$name" "$done" $(( $(date +%s) - s )) "$(echo $got | cut -c1-120)"
+  else
+    printf "NO-BITE %-10s %s in %ss (failed: %s; wanted %s)\n" "$name" "${done:-no verdict}" \
+      $(( $(date +%s) - s )) "$(echo ${got:-none})" "$want"
+    tail -5 "$d/sby.log"; fail=1
+  fi
+}
+ind_tooth un-now    esc_core.v "s/(is_u\[gk\] ? now : now_n)/(now_n)/" "\.now_n  *(now_n)" esc_core.sby ahead 'ahead_b0n'
+ind_tooth un-lead   esc_core.v "s/n_tmr - (is_u\[nq_e\] ? now : now_n);/n_tmr - now_n;/" "n_tmr - now_n;" esc_under.sby kind2 'esc_under_env\.u'
+ind_tooth un-rdtime esc_core.v "s/w_rd_data = is_u\[cctx\] ? now_m : now; end/w_rd_data = now; end/" "w_rd_data = now; end" esc_under.sby kind2 'esc_under_env\.u'
+ind_tooth un-sync   esc_pins.v "s/is_u\[k\] ? s3 : psync/psync/" "to_logical(ctx_bank\[k\], psync)" esc_under.sby kind2 'esc_under_env\.u'
+ind_tooth un-push   esc_core.v "s/{un ? hd_push\[gk\] : mbx_rx_push/{un ? push : mbx_rx_push/" "{un ? push : mbx_rx_push" esc_under.sby kind2 'esc_under_env\.u'
+ind_tooth un-own    esc_pins.v "s/((pin_owner\[2\*p\] == k\[0\]) | und\[k\[1\]\])/(pin_owner[2*p] == k[0])/" "& (pin_owner\[2\*p\] == k\[0\])" esc_under.sby kind2 'esc_under_env\.u'
+ind_tooth un-pads   esc_pins.v "s/(un_val & by_u) | (k_val & ~by_u)/(un_val \& by_u) | (val_n \& shared \& ~by_u)/" "(val_n & shared & ~by_u)" esc_under.sby kind2 'esc_under_env\.u'
+ind_tooth nu-drive  esc_pins.v "s/\.drive(c_drv & is_u)/.drive(c_drv)/" "\.drive(c_drv)" esc_under_ni.sby kind 'esc_ni_env'
+ind_tooth nu-end esc_pins.v "s/\.release_m(offs(off, is_u) | ur)/.release_m(offs(off, 4'hF) | ur)/" "offs(off, 4'hF)" esc_under_ni.sby kind 'esc_ni_env'
+ind_tooth tx-pol    esc_line.v "s/c_txs & (c_rxpol ? (nt/c_txs \& (!c_rxpol ? (nt/" "(!c_rxpol ? (nt" esc_line.sby kind 'esc_line'
+ind_tooth tx-both   esc_line.v "s/(c_rxpol ? (nt & ~view\[c_n\]) : (~nt & view\[c_n\]))/(nt ^ view[c_n])/" "(nt ^ view\[c_n\])" esc_line.sby kind 'esc_line'
+ind_tooth tx-pin    esc_line.v "s/(~nt & view\[c_n\]))/(~nt \& view[c_r]))/" "(~nt & view\[c_r\]))" esc_line.sby kind 'esc_line'
+ind_tooth tx-timer  esc_line.v "s/(c_txs & (mode == TX)) ? txk$/(c_txs \& (mode == TX)) ? (txk | (el == c_P))/" "(txk | (el == c_P))" esc_line.sby kind 'esc_line'
+ind_tooth tx-abort  esc_line.v "s/(c_cells == 3'd0) & ~c_txs;/(c_cells == 3'd0);/" "mon <= c_abort & ~c_diff & (c_cells == 3'd0);" esc_line.sby kind 'esc_line'
+ind_tooth tx-frac   esc_line.v "s/acc\[8\] & ~c_txs;/acc[8];/" "(el == c_P) & acc\[8\];" esc_line.sby kind 'esc_line'
+ind_tooth tx-diff   esc_line.v "s/c_ext & w4\[26\] & ~c_diff;/c_ext \& w4[26];/" "c_ext & w4\[26\];" esc_line.sby kind 'esc_line'
+ind_tooth tx-early  esc_line.v "s/anyop ? tb_hit : c_txs ? tk_n : ~tb_hit/anyop ? tb_hit : ~tb_hit/" "anyop ? tb_hit : ~tb_hit" esc_line.sby kind 'esc_line'
+ind_tooth tx-lost   esc_line.v "s/(anyop & txk) | tk_n; end/tk_n \& el[0]; end/" "txk <= tk_n & el\[0\]; end" esc_line.sby kind 'esc_line'
+ind_tooth tx-w4     esc_line.v "s/\.d(rdata\[26:0\])/.d({1'b0, rdata[25:0]})/" "{1'b0, rdata\[25:0\]}" esc_line.sby kind 'esc_line'
+ind_tooth l-fs      esc_line.v "s/~(n_valid_p & (~n_fs | v_fs_q))/~(n_valid_p)/" "& ~(n_valid_p);" esc_line.sby kind 'esc_line'
+
 # The ISA checker's teeth (esc_core.sby isa): each plants a wrong result for one instruction in the
 # execute stage. The induction's base case (4 steps) ends before the first commit, so, as for
 # m-own-read, a tooth bites when the proof does not pass and induction fails on an assertion
@@ -649,24 +761,24 @@ isa_tooth i-ret-pc  "s/          w_pc = cs_lr;/          w_pc = cs_lr + 9'd1;/" 
 isa_tooth i-sub-c   "/d_op\[I_SUB\]: begin/,/end/s/w_c = ~sum\[32\];/w_c = sum[32];/" 'w_c = sum\[32\];' 'isa_(sub_)?c'
 # (CMP's Z from the written data would be no bug: w_rd_data defaults to the adder's sum)
 isa_tooth i-cmp-z   "s/z_src  = 3'd2;/z_src  = 3'd0;/" "z_src  = 3'd0;" 'isa_(cmp_)?z'
-isa_tooth i-movhi   "s/w_rd_data = {f_imm16, opa\[15:0\]};/w_rd_data = {f_imm16, 16'd0};/" "w_rd_data = {f_imm16, 16'd0};" 'isa_(movhi_)?(rd|r[0-3]|z)'
-isa_tooth i-and     "s/w_rd_data = opa & opb;/w_rd_data = opa \& ~opb;/" 'w_rd_data = opa & ~opb;' 'isa_(and_)?(rd|r[0-3]|z)'
-isa_tooth i-imm     "s/alu_b   = is_immb ? {16'd0, f_imm16} : opb;/alu_b   = is_immb ? {{16{f_imm16[15]}}, f_imm16} : opb;/" '{{16{f_imm16\[15\]}}, f_imm16}' 'isa_(addi_|cmpi_)?(rd|r[0-3]|c|z)'
+isa_tooth i-movhi   "s/w_rd_data = {f_imm16, opa\[15:0\]};/w_rd_data = {f_imm16, 16'd0};/" "w_rd_data = {f_imm16, 16'd0};" 'isa_(movhi_)?(rd|r[0-5]|z)'
+isa_tooth i-and     "s/w_rd_data = opa & opb;/w_rd_data = opa \& ~opb;/" 'w_rd_data = opa & ~opb;' 'isa_(and_)?(rd|r[0-5]|z)'
+isa_tooth i-imm     "s/alu_b   = is_immb ? {16'd0, f_imm16} : opb;/alu_b   = is_immb ? {{16{f_imm16[15]}}, f_imm16} : opb;/" '{{16{f_imm16\[15\]}}, f_imm16}' 'isa_(addi_|cmpi_)?(rd|r[0-5]|c|z)'
 isa_tooth i-shl-c   "s/w_c_we  = 1'b1; w_c = shl_t\[32\];/w_c_we  = 1'b1; w_c = is_shr ? shl_t[32] : shl_t[31];/" 'is_shr ? shl_t\[32\] : shl_t\[31\]' 'isa_(shl_)?c'
 isa_tooth i-ldsh    "s/d_op\[I_LDSH\]: begin w_sh_we = 1'b1; w_sh = opb; end/d_op[I_LDSH]: begin w_sh_we = 1'b1; w_sh = opa; end/" 'w_sh = opa; end' 'isa_(ldsh_)?sh'
 isa_tooth i-jnc     "s/d_op\[I_JNC\]: if (!cs_c)/d_op[I_JNC]: if (cs_c)/" 'd_op\[I_JNC\]: if (cs_c)' 'isa_(jnc_)?(pc|out|state)'
 isa_tooth i-ldlc    "s/d_op\[I_LDLC\]: begin w_lc_we = 1'b1; w_lc = f_imm16; end/d_op[I_LDLC]: begin w_lc_we = 1'b1; w_lc = {f_imm16[15:1], 1'b0}; end/" 'w_lc = {f_imm16\[15:1\], 1.b0}' 'isa_(ldlc_)?lc'
 isa_tooth i-irq     "s/\.w_irq_code  (insn\[7:0\])/.w_irq_code  (insn[8:1])/" '\.w_irq_code  (insn\[8:1\])' 'isa_[a-z0-9_]*irq[a-z0-9_]*'
 isa_tooth i-unlisted "s/illegal_of = ~(|onehot(w\[31:24\]))/illegal_of = (~(|onehot(w[31:24])) \& (w[31:24] != 8'h05))/" "w\[31:24\] != 8'h05" 'isa_[a-z0-9_]*(out|state|ff[a-z0-9_]*)'
-isa_tooth i-rsv     "s/RSV_R = 24'h0FFFFF,/RSV_R = 24'h0FFFFE,/" "RSV_R = 24'h0FFFFE," 'isa_[a-z0-9_]*(out|state|ff[a-z0-9_]*)'
+isa_tooth i-rsv "s/RSV_R = 24'h03FFFF,/RSV_R = 24'h03FFFE,/" "RSV_R = 24'h03FFFE," 'isa_[a-z0-9_]*(out|state|ff[a-z0-9_]*)'
 tooth i-ff-tick esc_core.v "s/ff_cm   ? {f_cause, f_sub, cctx, cs_pc, now} :/ff_cm   ? {f_cause, f_sub, cctx, cs_pc, now + 32'd1} :/" 'cs_pc, now + 32.d1}' esc_core.sby isa_ff_tick_bmc 300
 
 # tier 2: time, HALT, WAIT and the retry grid. reached() itself is registered and pinned by
 # the ahead lemma B2, which the isa task assumes, so a bug there would contradict an
 # assumption rather than show; the teeth sit at the commit, after it.
-isa_tooth i-rdtime  "s/d_op\[I_RDTIME\]: begin w_rd_we = 1'b1; w_rd_data = now; end/d_op[I_RDTIME]: begin w_rd_we = 1'b1; w_rd_data = now + 32'd1; end/" 'w_rd_data = now + 32.d1; end' 'isa_(rdtime_)?(rd|r[0-3])'
+isa_tooth i-rdtime  "s/d_op\[I_RDTIME\]: begin w_rd_we = 1'b1; w_rd_data = is_u\[cctx\] ? now_m : now; end/d_op[I_RDTIME]: begin w_rd_we = 1'b1; w_rd_data = now + 32'd1; end/" 'w_rd_data = now + 32.d1; end' 'isa_(rdtime_)?(rd|r[0-5])'
 isa_tooth i-sett    "s/d_op\[I_SETT\]:   begin w_tmr_we = 1'b1; w_tmr = opb; end/d_op[I_SETT]:   begin w_tmr_we = 1'b1; w_tmr = opa; end/" 'w_tmr = opa; end' 'isa_(sett_)?tmr'
-isa_tooth i-addt    "s/t_add  = d_op\[I_ADDT\]  ? {8'd0, f_imm24} :/t_add  = d_op[I_ADDT]  ? {{8{f_imm24[23]}}, f_imm24} :/" '{{8{f_imm24\[23\]}}, f_imm24}' 'isa_(addt_)?tmr'
+isa_tooth i-addt    "s/t_add  = d_op\[I_ADDT\] ? {8'd0, f_imm24} :/t_add  = d_op[I_ADDT] ? {{8{f_imm24[23]}}, f_imm24} :/" '{{8{f_imm24\[23\]}}, f_imm24}' 'isa_(addt_)?tmr'
 isa_tooth i-waitt   "s/d_op\[I_WAITT\]:  if (!t_rch) outcome = OC_W;/d_op[I_WAITT]:  if (!t_rch || cs_tmr == now) outcome = OC_W;/" 'if (!t_rch || cs_tmr == now)' 'isa_(waitt_)?(out|pc|state)'
 # i-halt-q: HALT halts with events still queued. The isa task cannot see it, by design: it
 # assumes the design's proved invariants, and this bug breaks one, H3 (esc_ctx.v: a context
@@ -675,8 +787,8 @@ isa_tooth i-waitt   "s/d_op\[I_WAITT\]:  if (!t_rch) outcome = OC_W;/d_op[I_WAIT
 # must bite that invariant's own proof; the isa pass then covers everything else.
 if [ -z "$SEL" ] || [[ " $SEL " == *" i-halt-q "* ]]; then
   d="$W/i-halt-q"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
-  sed -i "s/if (cs_cnta == 3'd0 \&\& !cs_acta \&\& !(lu_mine \&\& lu_engaged)) w_halt = 1'b1;/if (!cs_acta \&\& !(lu_mine \&\& lu_engaged)) w_halt = 1'b1;/" "$d/src/esc_core.v"
-  n=$(grep -c 'if (!cs_acta && !(lu_mine && lu_engaged)) w_halt' "$d/src/esc_core.v")
+  sed -i "s/if (cs_cnta == 3'd0 \&\& !(lu_mine \&\& lv_eng)) w_halt = 1'b1;/if (!(lu_mine \&\& lv_eng)) w_halt = 1'b1;/" "$d/src/esc_core.v"
+  n=$(grep -c 'if (!(lu_mine && lv_eng)) w_halt' "$d/src/esc_core.v")
   l=$(grep -n 'if (o_state != ST_RUN) assert (o_cnt == 3.d0);' "$d/src/esc_ctx.v" | cut -d: -f1)
   if [ "$n" != 1 ] || [ -z "$l" ]; then
     echo "NO-BITE i-halt-q   the edit applied $n times (expected once), H3 line '$l'"; fail=1
@@ -691,102 +803,74 @@ if [ -z "$SEL" ] || [[ " $SEL " == *" i-halt-q "* ]]; then
     fi
   fi
 fi
-isa_tooth i-halt-ck "s/if (cs_cnta == 3'd0 \&\& !cs_acta \&\& !(lu_mine \&\& lu_engaged)) w_halt = 1'b1;/if (cs_cnta == 3'd0 \&\& !(lu_mine \&\& lu_engaged)) w_halt = 1'b1;/" "if (cs_cnta == 3'd0 && !(lu_mine" 'isa_(halt_)?(out|state|pc)'
-isa_tooth i-halt-lu "s/if (cs_cnta == 3'd0 \&\& !cs_acta \&\& !(lu_mine \&\& lu_engaged)) w_halt = 1'b1;/if (cs_cnta == 3'd0 \&\& !cs_acta) w_halt = 1'b1;/" "if (cs_cnta == 3'd0 && !cs_acta) w_halt" 'isa_(halt_)?(out|state|pc)'
+isa_tooth i-halt-lu "s/if (cs_cnta == 3'd0 \&\& !(lu_mine \&\& lv_eng)) w_halt = 1'b1;/if (cs_cnta == 3'd0) w_halt = 1'b1;/" "if (cs_cnta == 3'd0) w_halt" 'isa_(halt_)?(out|state|pc)'
 isa_tooth i-halt-pc "s/          w_pc = cs_pc;/          w_pc = pc_inc;/" '          w_pc = pc_inc;' 'isa_(halt_)?pc'
 # the grid: a paired context's next fetch after HALT is PC+1 instead of the HALT, so a waiting
 # paired HALT is retried at c+4, not c+2
 isa_tooth i-grid    "s/wire        x_stay  = d_op_n\[I_HALT\];/wire        x_stay  = 1'b0;/" "x_stay  = 1'b0;" 'isa_retry_(at|gap|cnt)[0-3]' isa_grid
 
 # tier 3: the event instructions, admission (6.2), the FIFO across the edge and telemetry (7.4).
-# The admission tests ahd_now, ahd_tail and ahd_lee are registered and pinned by the ahead
+# The admission tests ahd_now and ahd_tail are registered and pinned by the ahead
 # lemmas, which the isa task assumes, so these teeth sit where the commit uses them.
-isa_tooth i-full    "/d_op\[I_EMIT\], d_op\[I_EMITR\]/,/end else if/s/if (cs_cnta == 3'd4) begin/if (cs_cnta >= 3'd3) begin/" "if (cs_cnta >= 3'd3) begin" 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|lee|eseen|tel_[a-z_]+)'
-isa_tooth i-mask    "s/ev_kind != K_SAMPLE \&\& f_mask == 8'd0/ev_kind == K_DRIVE \&\& f_mask == 8'd0/" "ev_kind == K_DRIVE && f_mask == 8'd0" 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|lee|eseen|tel_[a-z_]+)'
-isa_tooth i-claimed "s/(f_mask \& ~(owned_c \& ~claimed_c))/(f_mask \& ~owned_c)/" '(f_mask & ~owned_c)' 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|lee|eseen|tel_[a-z_]+)'
-isa_tooth i-order   "/d_op\[I_EMIT\], d_op\[I_EMITR\]/,/w_push      = 1'b1;/s/end else if (cs_cnta != 3'd0 \&\& !ahd_tail) begin/end else if (cs_cnta > 3'd1 \&\& !ahd_tail) begin/" "cs_cnta > 3'd1 && !ahd_tail" 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|lee|eseen|tel_[a-z_]+)'
-isa_tooth i-overlap "s/ev_kind == K_EXPECT \&\& cs_eseen \&\& !ahd_lee/ev_kind == K_EXPECT \&\& !ahd_lee/" "ev_kind == K_EXPECT && !ahd_lee) begin" 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|lee|eseen|tel_[a-z_]+)'
+isa_tooth i-full    "/d_op\[I_EMIT\], d_op\[I_EMITR\]/,/end else if/s/if (cs_cnta == 3'd4) begin/if (cs_cnta >= 3'd3) begin/" "if (cs_cnta >= 3'd3) begin" 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|tel_[a-z_]+)'
+isa_tooth i-mask    "s/ev_kind == K_DRIVE \&\& f_mask == 8'd0/ev_kind == K_DRIVE \&\& f_mask[7:1] == 7'd0/" "f_mask\[7:1\] == 7'd0" 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|tel_[a-z_]+)'
+isa_tooth i-claimed "s/(f_mask \& ~(owned_c \& ~claimed_c))/(f_mask \& ~owned_c)/" '(f_mask & ~owned_c)' 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|tel_[a-z_]+)'
+isa_tooth i-order   "/d_op\[I_EMIT\], d_op\[I_EMITR\]/,/w_push = 1'b1;/s/end else if (cs_cnta != 3'd0 \&\& !ahd_tail) begin/end else if (cs_cnta > 3'd1 \&\& !ahd_tail) begin/" "cs_cnta > 3'd1 && !ahd_tail" 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|tel_[a-z_]+)'
 isa_tooth i-psub    "s/f_sub = AS_PAST;/f_sub = AS_ORDER;/" "f_sub = AS_ORDER;" 'isa_ff_sub'
 isa_tooth i-emitx-c "s/w_c     = x_bit;/w_c     = ~x_bit;/" "w_c     = ~x_bit;" 'isa_c'
 isa_tooth i-emitx-sh "s/w_sh    = f_dir ? {cs_sh\[30:0\], 1'b0} : {1'b0, cs_sh\[31:1\]};/w_sh    = f_dir ? {cs_sh[30:0], 1'b1} : {1'b0, cs_sh[31:1]};/" "{cs_sh\[30:0\], 1'b1}" 'isa_sh'
 isa_tooth i-emitr   "s/d_op\[I_EMITR\] ? opb\[7:0\] :/d_op[I_EMITR] ? opb[15:8] :/" 'd_op\[I_EMITR\] ? opb\[15:8\] :' 'isa_q[0-3]'
 isa_tooth i-entry   "s/{ev_kind, cs_tmr, f_mask, ev_val, insn\[7:0\]}/{ev_kind, cs_tmr, f_mask, ev_val, insn[7:1], 1'b0}/" "insn\[7:1\], 1'b0}" 'isa_q[0-3]'
-# i-lee: an admitted EXPECT records lee = d instead of d + window. lee shares tmr's write
-# register (D-40), and esc_ctx.v asserts that the register holds what lee takes; the isa task
-# assumes that check, which with this bug can hold only when the window is 0, where d and
-# d + window agree. So, like i-halt-q, it is scored where that check is proved: its own group,
-# bounded from reset (split_bmc.py at depth 12). Measured 2026-11-27: fails at step 7 in 4 s; the
-# isa task with the bug passed in 2572 s, as expected.
-if [ -z "$SEL" ] || [[ " $SEL " == *" i-lee "* ]]; then
-  d="$W/i-lee"; mkdir -p "$d"; cp -r "$REPO/src" "$REPO/formal" "$d/"
-  sed -i "s/\.w_lee       (t_sum)/.w_lee       (cs_tmr)/" "$d/src/esc_core.v"
-  n=$(grep -c '\.w_lee       (cs_tmr)' "$d/src/esc_core.v")
-  l=$(grep -n 'if ($past(en_lee)) assert (q_tmr == $past(d_lee));' "$d/src/esc_ctx.v" | cut -d: -f1)
-  if [ "$n" != 1 ] || [ -z "$l" ]; then
-    echo "NO-BITE i-lee      the edit applied $n times (expected once), D-40 line '$l'"; fail=1
-  else
-    s=$(date +%s)
-    (cd "$d/formal" && timeout 3600 python3 split_bmc.py --depth 12 "esc_ctx_$l") > "$d/split.log" 2>&1
-    if grep -qE "^FAIL .*FAILED esc_ctx.v:$l\." "$d/split.log"; then
-      printf "BITES   %-10s FAIL in %ss: D-40 lee check fails (%s)\n" i-lee $(( $(date +%s) - s )) \
-        "$(grep -E '^FAIL' "$d/split.log" | sed -E 's/ +/ /g; s/^FAIL [0-9]+ s //' | cut -c1-60)"
-    else
-      printf "NO-BITE %-10s esc_ctx.v:%s (D-40 lee) did not fail\n" i-lee "$l"; cat "$d/split.log"; fail=1
-    fi
-  fi
-fi
 isa_tooth i-send-z  "/d_op\[I_SEND\]: begin/,/w_push = 1'b1;/s/z_src = 3'd4; w_z = 1'b0;/z_src = 3'd4; w_z = 1'b1;/" "w_z = 1'b1;" 'isa_z'
 isa_tooth i-wfull   "s/else if (cm_waitfull \&\& o_wait_full != 16'hFFFF) o_wait_full <= o_wait_full + 16'd1;/else if (cm_waitfull) o_wait_full <= o_wait_full + 16'd1;/" "else if (cm_waitfull) o_wait_full" 'isa_tel_wait_full' isa esc_ctx.v
 isa_tooth i-minlead "s/if (w_lead16 < o_min_lead) o_min_lead <= w_lead16;/if (w_lead16 < o_min_lead) o_min_lead <= w_lead16 + 16'd1;/" "o_min_lead <= w_lead16 + 16'd1;" 'isa_tel_min_lead' isa esc_ctx.v
 
 # tier 4: input (7.3), mailboxes (7.5), tape and capture (7.6), line unit (7.7), monitor (7.8):
 # each instruction's effect on the context and its hand-off to the unit it uses
-isa_tooth i-getp     "s/w_rd_data = {24'd0, sync}; z_src/w_rd_data = {24'd0, sync[7:1], 1'b0}; z_src/" "sync\[7:1\], 1'b0}" 'isa_(rd|r[0-3]|z)'
+isa_tooth i-getp     "s/w_rd_data = {24'd0, sync}; z_src/w_rd_data = {24'd0, sync[7:1], 1'b0}; z_src/" "sync\[7:1\], 1'b0}" 'isa_(rd|r[0-5]|z)'
 isa_tooth i-waitp    "s/if (p_match)      begin z_src = 3'd4; w_z = 1'b1; end/if (p_match)      begin z_src = 3'd4; w_z = 1'b0; end/" "if (p_match)      begin z_src = 3'd4; w_z = 1'b0;" 'isa_z'
-isa_tooth i-geti     "s/if (cs_hsmp) outcome = OC_W;/if (1'b0) outcome = OC_W;/" "if (1'b0) outcome = OC_W;" 'isa_(out|state|pc|rd|r[0-3]|z|ish)'
-isa_tooth i-getx     "s/w_rd_data = {cs_fail, cs_pass, 14'd0, cs_act, cs_failed};/w_rd_data = {cs_pass, cs_fail, 14'd0, cs_act, cs_failed};/" "{cs_pass, cs_fail, 14'd0" 'isa_(rd|r[0-3])'
-isa_tooth i-pop-wait "s/if (cs_rxe) outcome = OC_W;/if (1'b0) outcome = OC_W;/" "if (1'b0) outcome = OC_W;" 'isa_(out|state|pc|rd|r[0-3]|z|mbx_[a-z0-9_]+)'
+isa_tooth i-geti     "s/if (cs_hsmp) outcome = OC_W;/if (1'b0) outcome = OC_W;/" "if (1'b0) outcome = OC_W;" 'isa_(out|state|pc|rd|r[0-5]|z|ish)'
+isa_tooth i-pop-wait "s/if (cs_rxe) outcome = OC_W;/if (1'b0) outcome = OC_W;/" "if (1'b0) outcome = OC_W;" 'isa_(out|state|pc|rd|r[0-5]|z|mbx_[a-z0-9_]+)'
 isa_tooth i-pop-keep "s/w_rd_data = cs_rxh; w_rx_pop = 1'b1;/w_rd_data = cs_rxh; w_rx_pop = 1'b0;/" "w_rd_data = cs_rxh; w_rx_pop = 1'b0;" 'isa_mbx_[a-z0-9_]+'
 isa_tooth i-push     "s/if (cs_txf) outcome = OC_W;/if (1'b0) outcome = OC_W;/" "if (1'b0) outcome = OC_W;" 'isa_(out|state|pc|mbx_[a-z0-9_]+)'
 isa_tooth i-rxready  "s/w_z = cs_rxe; end/w_z = ~cs_rxe; end/" "w_z = ~cs_rxe;" 'isa_z'
 isa_tooth i-txready  "s/w_z = cs_txf; end/w_z = ~cs_txf; end/" "w_z = ~cs_txf;" 'isa_z'
 isa_tooth i-tape-a   "s/tp_busy ? (opb\[7:0\] + f_imm16\[7:0\])/tp_busy ? (opb[7:0] + f_imm16[7:0] + 8'd1)/" "f_imm16\[7:0\] + 8'd1)" 'isa_tape_[a-z]+'
 isa_tooth i-stt-d    "s/tp_busy ? opa : cap_head;/tp_busy ? opb : cap_head;/" "tp_busy ? opb : cap_head;" 'isa_tape_[a-z]+'
-isa_tooth i-tape-w   "s/d_op\[I_LDT\], d_op\[I_STT\]: if (lu_port) outcome = OC_W;/d_op[I_LDT], d_op[I_STT]: if (1'b0) outcome = OC_W;/" "d_op\[I_STT\]: if (1'b0)" 'isa_(out|state|pc|rd|r[0-3]|tape_[a-z]+)'
+isa_tooth i-tape-w "s/d_op\[I_LDT\], d_op\[I_STT\]: if (lv_port) outcome = OC_W;/d_op[I_LDT], d_op[I_STT]: if (1'b0) outcome = OC_W;/" "d_op\[I_STT\]: if (1'b0)" 'isa_(out|state|pc|rd|r[0-5]|tape_[a-z]+)'
 isa_tooth i-capt     "s/\.capt_v(opb)/.capt_v(opa)/" "\.capt_v(opa)" 'isa_capt_[a-z0-9_]+'
 isa_tooth i-getc     "s/w_rd_data = cap_status; z_src = 3'd1;/w_rd_data = cap_status; z_src = 3'd0;/" "cap_status; z_src = 3'd0;" 'isa_z'
 isa_tooth i-line-ill "s/if (l_op > 4'd3) begin/if (l_op > 4'd4) begin/" "if (l_op > 4'd4) begin" 'isa_(out|state|pc|ff_[a-z]+)'
 isa_tooth i-line-own "s/(l_op == 4'd3) ? (lu_owned \&\& !lu_mine)/(l_op == 4'd3) ? 1'b0/" "(l_op == 4'd3) ? 1'b0" 'isa_(out|state|pc|ff_[a-z]+|lu_owne[rd])'
-isa_tooth i-send-cxl "s/end else if (lu_engaged || lu_cxl) begin/end else if (lu_engaged) begin/" "end else if (lu_engaged) begin" 'isa_(out|state|pc|q_cnt|z)'
+isa_tooth i-send-cxl "s/end else if (lv_eng || lv_cxl) begin/end else if (lv_eng) begin/" "end else if (lv_eng) begin" 'isa_(out|state|pc|q_cnt|z)'
 isa_tooth i-tpast    "s/wire        t_rch   = rch_tmr | t_past; /wire        t_rch   = rch_tmr;          /" "t_rch   = rch_tmr;" 'isa_(out|state|pc|z|tpast)'
 isa_tooth i-tkeep    "s/(w_tmr_we \& cm_ok) ? t_keep : t_rch;/(w_tmr_we \& cm_ok) ? 1'b0 : t_rch;/" "(w_tmr_we & cm_ok) ? 1'b0 : t_rch;" 'isa_tpast'
-isa_tooth i-lee-old  "s/if (lee_old) o_exp_seen <= 1'b0; /if (1'b0) o_exp_seen <= 1'b0;    /" "if (1'b0) o_exp_seen <= 1'b0;" 'isa_eseen' isa esc_ctx.v
-isa_tooth i-line-w   "s/end else if (l_op != 4'd0 \&\& lu_engaged) begin/end else if (l_op > 4'd1 \&\& lu_engaged) begin/" "l_op > 4'd1 && lu_engaged" 'isa_(out|state|pc)'
-isa_tooth i-getl-z   "s/z_src = 3'd4; w_z = ~lu_busy;/z_src = 3'd4; w_z = lu_busy;/" "w_z = lu_busy;" 'isa_z'
+isa_tooth i-line-w "s/end else if (l_op != 4'd0 \&\& lv_eng) begin/end else if (l_op > 4'd1 \&\& lv_eng) begin/" "l_op > 4'd1 && lv_eng" 'isa_(out|state|pc)'
+isa_tooth i-getl-z "s/z_src = 3'd4; w_z = ~lv_busy;/z_src = 3'd4; w_z = lv_busy;/" "w_z = lv_busy;" 'isa_z'
 isa_tooth i-getl-t   "s/w_tmr_we = 1'b1; w_tmr = lu_e; end/w_tmr_we = 1'b1; w_tmr = lu_e + 32'd1; end/" "w_tmr = lu_e + 32'd1" 'isa_tmr'
-isa_tooth i-getm-own "s/(f_imm16\[15:1\] == 15'd0 \&\& mon_sel\[cctx\]) ? lu_getm/(f_imm16[15:1] == 15'd0) ? lu_getm/" "(f_imm16\[15:1\] == 15'd0) ? lu_getm" 'isa_(rd|r[0-3]|z)'
-isa_tooth i-getm-lu  "s/\&\& lu_owned \&\& lu_owner == cctx)/\&\& lu_owned)/" "f_imm16 == 16'd4) && lu_owned)" 'isa_(rd|r[0-3]|z)'
+isa_tooth i-getm-own "s/(f_imm16\[15:1\] == 15'd0 \&\& mon_sel\[cctx\]) ? lu_getm/(f_imm16[15:1] == 15'd0) ? lu_getm/" "(f_imm16\[15:1\] == 15'd0) ? lu_getm" 'isa_(rd|r[0-5]|z)'
+isa_tooth i-getm-lu "s/f_imm16 == 16'd4) \&\& lu_mine)/f_imm16 == 16'd4) \&\& lu_owned)/" "f_imm16 == 16'd4) && lu_owned)" 'isa_(rd|r[0-5]|z)'
 isa_tooth i-mon-own  "s/mon_sel <= 4'd1 << cctx;/mon_sel <= 4'd1;/" "mon_sel <= 4'd1;" 'isa_(mon_owner|out|state|pc|ff_[a-z]+)'
 
 # and one for each instruction the teeth above leave without one of its own, so every one
-# of the 55 has a planted bug its proof must catch
-isa_tooth i-mov      "s/d_op\[I_MOV\]:   begin w_rd_we = 1'b1; w_rd_data = opb;/d_op[I_MOV]:   begin w_rd_we = 1'b1; w_rd_data = opa;/" "d_op\[I_MOV\]:   begin w_rd_we = 1'b1; w_rd_data = opa;" 'isa_(rd|r[0-3]|z)'
-isa_tooth i-movi     "s/w_rd_data = {16'd0, f_imm16};/w_rd_data = {f_imm16, 16'd0};/" "w_rd_data = {f_imm16, 16'd0};" 'isa_(rd|r[0-3]|z)'
-isa_tooth i-or       "s/w_rd_data = opa | opb; z_src/w_rd_data = opa ^ opb; z_src/" "d_op\[I_OR\]:  begin w_rd_we = 1'b1; w_rd_data = opa ^ opb;" 'isa_(rd|r[0-3]|z)'
-isa_tooth i-xor      "s/d_op\[I_XOR\]: begin w_rd_we = 1'b1; w_rd_data = opa ^ opb;/d_op[I_XOR]: begin w_rd_we = 1'b1; w_rd_data = opa | opb;/" "d_op\[I_XOR\]: begin w_rd_we = 1'b1; w_rd_data = opa | opb;" 'isa_(rd|r[0-3]|z)'
+# of the 53 has a planted bug its proof must catch
+isa_tooth i-mov      "s/d_op\[I_MOV\]:   begin w_rd_we = 1'b1; w_rd_data = opb;/d_op[I_MOV]:   begin w_rd_we = 1'b1; w_rd_data = opa;/" "d_op\[I_MOV\]:   begin w_rd_we = 1'b1; w_rd_data = opa;" 'isa_(rd|r[0-5]|z)'
+isa_tooth i-movi     "s/w_rd_data = {16'd0, f_imm16};/w_rd_data = {f_imm16, 16'd0};/" "w_rd_data = {f_imm16, 16'd0};" 'isa_(rd|r[0-5]|z)'
+isa_tooth i-or       "s/w_rd_data = opa | opb; z_src/w_rd_data = opa ^ opb; z_src/" "d_op\[I_OR\]:  begin w_rd_we = 1'b1; w_rd_data = opa ^ opb;" 'isa_(rd|r[0-5]|z)'
+isa_tooth i-xor      "s/d_op\[I_XOR\]: begin w_rd_we = 1'b1; w_rd_data = opa ^ opb;/d_op[I_XOR]: begin w_rd_we = 1'b1; w_rd_data = opa | opb;/" "d_op\[I_XOR\]: begin w_rd_we = 1'b1; w_rd_data = opa | opb;" 'isa_(rd|r[0-5]|z)'
 isa_tooth i-tsti     "s/d_op\[I_TSTI\]: z_src = 3'd3;/d_op[I_TSTI]: z_src = 3'd2;/" "d_op\[I_TSTI\]: z_src = 3'd2;" 'isa_z'
-isa_tooth i-stsh     "s/d_op\[I_STSH\]: begin w_rd_we = 1'b1; w_rd_data = cs_sh; end/d_op[I_STSH]: begin w_rd_we = 1'b1; w_rd_data = ~cs_sh; end/" "w_rd_data = ~cs_sh; end" 'isa_(rd|r[0-3])'
+isa_tooth i-stsh     "s/d_op\[I_STSH\]: begin w_rd_we = 1'b1; w_rd_data = cs_sh; end/d_op[I_STSH]: begin w_rd_we = 1'b1; w_rd_data = ~cs_sh; end/" "w_rd_data = ~cs_sh; end" 'isa_(rd|r[0-5])'
 isa_tooth i-nop      "s/d_op\[I_NOP\]: ;/d_op[I_NOP]: begin z_src = 3'd4; w_z = 1'b1; end/" "d_op\[I_NOP\]: begin z_src = 3'd4; w_z = 1'b1; end" 'isa_z'
 # what a commit hands the line unit and the monitor: with the first two planted, every task passed
 # until the isa_hand_* assertions (23 December 2026)
-isa_tooth i-hand-luv "s/wire \[29:0\] lu_opv = opb\[29:0\];/wire [29:0] lu_opv = {opb[29:1], ~opb[0]};/" "lu_opv = {opb\[29:1\], ~opb\[0\]};" 'isa_hand_luv' isa_hand
+isa_tooth i-hand-luv "s/assign opv     = ev_sel ? ev_v : opv_c;/assign opv     = ev_sel ? ev_v : {opv_c[29:1], ~opv_c[0]};/" "{opv_c\[29:1\], ~opv_c\[0\]}" 'isa_hand_luv' isa_hand esc_line.v
 isa_tooth i-hand-mon "s/mon_opa = opa, mon_opb = opb;/mon_opa = opb, mon_opb = opa;/" "mon_opa = opb, mon_opb = opa;" 'isa_hand_monv' isa_hand
 isa_tooth i-hand-lu  "s/lu_cm \& (l_op == 4'd2), lu_cm \& (l_op == 4'd1),/lu_cm \& (l_op == 4'd1), lu_cm \& (l_op == 4'd2),/" "lu_cm & (l_op == 4'd1), lu_cm & (l_op == 4'd2)," 'isa_hand_lu' isa_hand
 isa_tooth i-jmp      "s/d_op\[I_JMP\]: begin seq = 1'b0; w_pc = f_tgt; end/d_op[I_JMP]: begin seq = 1'b0; w_pc = f_tgt + 9'd1; end/" "w_pc = f_tgt + 9'd1; end" 'isa_(pc|out|state)'
 isa_tooth i-jnz      "s/d_op\[I_JNZ\]: if (!cs_z) begin/d_op[I_JNZ]: if (cs_z) begin/" "d_op\[I_JNZ\]: if (cs_z) begin" 'isa_(pc|out|state)'
 isa_tooth i-jc       "s/d_op\[I_JC\]:  if (cs_c)  begin/d_op[I_JC]:  if (cs_z)  begin/" "d_op\[I_JC\]:  if (cs_z)  begin" 'isa_(pc|out|state)'
-isa_tooth i-addtr    "s/d_op\[I_ADDTR\] ? opb : {25'd0, f_win};/d_op[I_ADDTR] ? opa : {25'd0, f_win};/" "d_op\[I_ADDTR\] ? opa :" 'isa_tmr'
-isa_tooth i-sample   "s/end else if (ev_kind != K_SAMPLE \&\& f_mask == 8'd0) begin/end else if (f_mask == 8'd0) begin/" "end else if (f_mask == 8'd0) begin" 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|tel_[a-z_]+)'
+isa_tooth i-addtr    "s/{8'd0, f_imm24} : opb;/{8'd0, f_imm24} : opa;/" "{8'd0, f_imm24} : opa;" 'isa_tmr'
+isa_tooth i-sample   "s/end else if (ev_kind == K_DRIVE \&\& f_mask == 8'd0) begin/end else if (f_mask == 8'd0) begin/" "end else if (f_mask == 8'd0) begin" 'isa_(out|state|pc|q_cnt|q[0-3]|ff_[a-z]+|tel_[a-z_]+)'
 
 # D: the digest teeth, scored on the bounded run from reset (dg_bmc, depth 12): each bites when
 # that run FAILS, a real trace from reset, on a dg_* assertion matching WANT. The unmutated design
@@ -819,17 +903,38 @@ dg_tooth() {
   fi
 }
 dg_tooth dg-poly   "s/DG_POLY = 32'h04C11DB7;/DG_POLY = 32'h04C11DB6;/" "DG_POLY = 32'h04C11DB6;" 'dg_(eq|rd16)'
-dg_tooth dg-stop   "/dg <= 32'hFFFF_FFFF; dg_prev <= 21'd0;/,/if (dg_act) dg <= dg_n;/ s/end else if (run \&\& !stop) begin/end else if (run) begin/" "end else if (run) begin" 'dg_(eq|rd16)'
+dg_tooth dg-stop   "/^        dg <= 32'hFFFF_FFFF;/,/if (dg_act) dg <= dg_n;/ s/end else if (run \&\& !stop) begin/end else if (run) begin/" "end else if (run) begin" 'dg_(eq|rd16)'
 dg_tooth dg-ldt    "s/ ^ (ld_v ? tape_rdata : 32'd0);/;/" "w_rd_data : 32'd0);$" 'dg_(eq|rd16)'
 dg_tooth dg-oc     "s/{16'd0, outcome, cctx, 3'd0, cs_pc}/{18'd0, cctx, 3'd0, cs_pc}/" "{18'd0, cctx, 3'd0, cs_pc}" 'dg_(eq|rd16)'
 dg_tooth dg-order  "s/{uio_oe, uio_out, 3'd0, ob_low, 8'd0}/{uio_out, uio_oe, 3'd0, ob_low, 8'd0}/" "{uio_out, uio_oe, 3'd0, ob_low, 8'd0}" 'dg_eq'
 dg_tooth dg-span   "s/{16'd0, outcome, cctx, 3'd0, cs_pc}/{16'd0, outcome, cctx, 4'd0, cs_pc[7:0]}/" "cctx, 4'd0, cs_pc\[7:0\]}" 'dg_(eq|rd16)'
 dg_tooth dg-bankb  "s/wire \[4:0\]  ob_low = ~ob_out;/wire [4:0]  ob_low = ob_out;/" "ob_low = ob_out;" 'dg_(eq|l_prev)'
-dg_tooth dg-act16  "s/({ob_low, uio_oe, uio_out} != dg_prev)/({uio_oe, uio_out} != dg_prev[15:0])/" "!= dg_prev\[15:0\])" 'dg_(eq|rd16)'
-dg_tooth dg-start0 "/^      if (start) begin$/{n;s/dg <= 32'hFFFF_FFFF; dg_prev <= 21'd0;/dg <= 32'hFFFF_FFFF;/}" "dg <= 32'hFFFF_FFFF;$" 'dg_l_prev'
+dg_tooth dg-act16  "s/({ob_low, uio_oe, uio_out} != dg_prev)/({uio_oe, uio_out} != dg_prev[15:0])/" "!= dg_prev\[15:0\])" 'dg_(eq|rd16|l_prev)'
+dg_tooth dg-start0 "s/\.en(start | (run \& ~stop \& dg_mv))/.en(run \& ~stop \& ~start \& dg_mv)/" "en(run & ~stop & ~start & dg_mv)" 'dg_l_prev'
 dg_tooth dg-act    "s/if (dg_act) dg <= dg_n;/if (1'b1) dg <= dg_n;/" "if (1'b1) dg <= dg_n;" 'dg_(eq|rd16)'
 dg_tooth dg-rd16   "s/5'd16: dbg_rdata = dg;/5'd16: dbg_rdata = dg_n;/" "dbg_rdata = dg_n;" 'dg_rd16'
-dg_tooth dg-rst    "/^    if (!rst_n) begin$/{n;s/dg <= 32'hFFFF_FFFF; dg_prev <= 21'd0;/dg <= 32'd0; dg_prev <= 21'd0;/}" "dg <= 32'd0; dg_prev" 'dg_(eq|rd16|pre)'
+dg_tooth dg-rst    "/^    if (!rst_n) begin$/{n;s/dg <= 32'hFFFF_FFFF;/dg <= 32'd0;/}" "dg <= 32'd0;" 'dg_(eq|rd16|pre)'
+
+# ---- 9.1, the line unit of a pair with an understudy. lp-*: the understudy sees the unit in its own cycle instead of its
+# lead's; a lead's request with the operand of whoever commits next, or taken when nobody of the pair goes on, or thrown
+# away; the booked cycle kept over a stop; a refused CONFIG that marks a context the host had stopped, or names it; the pair's
+# pins let go with its first context; a context's own slots lent to one of the two alone. lpn-*: the difference flag blind to
+# an operand (then the lead may ask the unit for what the understudy does not). r6-*: a register that does not exist, or the
+# third bit of a register's number, dropped.
+isa_tooth lp-busy  "s/lv_busy   = lu_cu ? lub_u : lu_busy;/lv_busy   = lu_busy;/" "lv_busy   = lu_busy;" 'isa_(out|state|pc|z|rd|r[0-5]|tmr|tpast)'
+isa_tooth lp-eng   "s/lv_eng    = lu_cu ? lue_u : lu_engaged;/lv_eng    = lu_engaged;/" "lv_eng    = lu_engaged;" 'isa_(out|state|pc|q_cnt|z)'
+isa_tooth lp-opv   "s/assign opv     = ev_sel ? ev_v : opv_c;/assign opv     = opv_c;/" "assign opv     = opv_c;" 'isa_hand_luv' isa_hand esc_line.v
+isa_tooth lp-surv  "s/assign ev_use  = ev_sel \& surv\[ev_p\] \& ~halt;/assign ev_use  = ev_sel;/" "assign ev_use  = ev_sel;" 'isa_hand_lu' isa_hand esc_line.v
+isa_tooth lp-lost  "s/wire   ev_sel  = ev_op \& ~drv_n\[ev_p\];/wire   ev_sel  = 1'b0;/" "ev_sel  = 1'b0;" 'isa_hand_luv?' isa_hand esc_line.v
+ff_tooth  lp-ff    's/lu_owner\[0\] | (lu_pair & ~lu_cfgd\[lu_owner\])/lu_owner[0]/' 'lu_ffc  = {lu_owner[1], lu_owner[0]};'
+tooth lp-pins esc_pins.v 's/ | (lu_pair \& ~lu_on \& lu_sel\[k\])}}/}}/' '{13{dead_k\[k\] | rs_k\[k\]}}' esc_pins.sby bmc 3600
+tooth lp-keep esc_pins.v "s/\& ~(lu_pair \& lu_on \& lu_sel\[k\] ? to_phys(lu_bank, lu_claimed) : 13'd0);/;/" '^ *;$' esc_pins.sby bmc 3600
+tooth lp-both esc_pins.v "s/wire \[12:0\] un_val = (uc_val \& ~ul) | (lv \& ul)/wire [12:0] un_val = uc_val/" 'un_val = uc_val' esc_pins.sby bmc 3600
+tooth lp-lent esc_core.v 's/ \& {lent\[3\] ~^ lent\[2\], lent\[1\] ~^ lent\[0\]};/;/' '&ctx_enable\[1:0\]};' esc_core.sby ahead 3600
+ind_tooth lpn-ask esc_line.v "s/ | ((|ku) \& (ev_v != opv_c))$//" "((ev_ops \& {5{e}}) != ku)$" esc_under_ni.sby lu 'esc_ni_env'
+isa_tooth r6-six   "s/ | noreg_of(onehot(w\[31:24\]), {w\[23\], w\[21\], w\[19\], w\[18\], w\[15\], w\[13\]});/;/" "rsv_of(onehot(w\[31:24\]))));$" 'isa_[a-z0-9_]*(out|state|tape_none|ff[a-z0-9_]*)'
+isa_tooth r6-rd    "s/  wire \[2:0\]  f_rd    = {insn\[19\], insn\[23:22\]};/  wire [2:0]  f_rd    = {1'b0, insn[23:22]};/" "f_rd    = {1'b0," 'isa_(rd|r[0-5])'
+tooth r6-rs esc_core.v "s/{p2_insn\[18\], p2_insn\[21:20\]}/{1'b0, p2_insn[21:20]}/" "{1'b0, p2_insn\[21:20\]}" esc_core.sby ahead 3600
 
 [ $fail = 0 ] && echo "every tooth bites" || echo "a tooth did not bite: the proof it stands for cannot be trusted"
 exit $fail

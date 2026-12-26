@@ -27,7 +27,12 @@ from escasm import assemble  # noqa: E402
 C, W, F = 0, 1, 2
 IDLE, RUN, HALTED, FAULTED = 0, 1, 2, 3
 ILLEGAL, PC_RANGE, ADMIT, LATE_HEAD = 1, 2, 3, 4
-MASK, OWNER, PAST, ORDER, OVERLAP = 1, 2, 3, 4, 5
+MASK, OWNER, PAST, ORDER = 1, 2, 3, 4
+
+
+def set_now(core, v: int) -> None:
+    """Move the tick counter: its low four bits and the bank of the rest (g_now, clocked when they turn over)."""
+    core.now_lo.value, core.g_now.q.value = v & 15, v >> 4 & 0xFFFFFFF
 
 
 def ff_word(cause, sub, ctx, pc):
@@ -270,7 +275,6 @@ async def test_admit_subcodes(dut):
     cases = [
         # (name, src, fault tick, pc, sub)   tick = 4*pc + 3 for ctx 0
         ("mask-drive", "ADDT 10\nEMIT 0, 0, 0", 7, 1, MASK),
-        ("mask-expect", "ADDT 10\nEXPECT 0, 0, HOLD, 0", 7, 1, MASK),
         ("owner-other", ".own 0, 1\nADDT 10\nEMIT 1, 1, 1", 7, 1, OWNER),
         ("owner-unowned", ".own 0, 0\nADDT 10\nEMIT 3, 3, 3", 7, 1, OWNER),
         # OWNER is checked before PAST: tmr = 0 is also in the past at tick 3
@@ -286,12 +290,6 @@ async def test_admit_subcodes(dut):
         # PAST before ORDER: SETT r0 makes d = 0, which is both past and not after the tail
         ("past-before-order", ".own 0, 0\nADDT 20\nEMIT 1, 1, 1\nSETT r0\nEMIT 1, 0, 1",
          15, 3, PAST),
-        # first EXPECT d=20 w=5 -> last_expect_end 25; second d=25: not ahead(25, 25)
-        ("overlap", "ADDT 20\nEXPECT 1, 0, HOLD, 5\nADDT 5\nEXPECT 1, 0, HOLD, 0",
-         15, 3, OVERLAP),
-        # ORDER is checked before OVERLAP: second EXPECT d = 20 == tail
-        ("order-before-overlap", "ADDT 20\nEXPECT 1, 0, HOLD, 5\nEXPECT 1, 0, HOLD, 0",
-         11, 2, ORDER),
     ]
     for name, src, tick, pc, sub in cases:
         await env.load_and_start(".entry 0, s\ns:\n" + src)
@@ -312,10 +310,8 @@ async def test_admit_subcodes(dut):
         # d = c + 2^31 - 1 (c = 15, d = 0x8000000E): admitted, lead saturates to 0xFFFF
         ("half-minus-1", ".own 0, 0\nMOVI r0, 14\nMOVHI r0, 0x8000\nSETT r0\nEMIT 1, 1, 1\nHALT",
          0xFFFF),
-        # second EXPECT starts at 26 = last end 25 + 1; leads 20-7 = 13, 26-15 = 11
-        ("overlap-ok", "ADDT 20\nEXPECT 1, 0, HOLD, 5\nADDT 6\nEXPECT 1, 0, HOLD, 0\nHALT", 11),
-        # SAMPLE needs no mask/ownership; EXPECT needs no ownership; leads 10-7, 20-15
-        ("sample-expect-noown", "ADDT 10\nSAMPLE 0, LSB\nADDT 10\nEXPECT 0x80, 0x00, HOLD, 0\nHALT", 3),
+        # SAMPLE needs no mask/ownership; leads 10-7, 20-15
+        ("sample-noown", "ADDT 10\nSAMPLE 0, LSB\nADDT 10\nSAMPLE 7, LSB\nHALT", 3),
     ]
     for name, src, minlead in admitted:
         await env.load_and_start(".entry 0, s\ns:\n" + src)
@@ -481,7 +477,7 @@ async def test_a_passed_timer_stays_passed(dut):
         await env.load_and_start(f".entry 0, s\n.own 0, 0\ns: ADDT 12\nWAITT\nPOP r0\n{then}\nPUSH r0\nHALT")
         await env.run(60)
         await FallingEdge(dut.clk)
-        dut.u_core.now.value = int(dut.u_core.now.value) + (1 << 31) + 400
+        set_now(dut.u_core, int(dut.u_core.now.value) + (1 << 31) + 400)
         dut.mbx_rx_data.value = 7
         dut.mbx_rx_push.value = 1
         await FallingEdge(dut.clk)
@@ -492,36 +488,6 @@ async def test_a_passed_timer_stays_passed(dut):
             assert int(dut.u_core.ff_valid.value) and (int(dut.u_core.ff_cause.value), int(dut.u_core.ff_sub.value)) == (3, 3)
         else:
             assert (state == 2) == done, (then, state)         # HALTED, or still RUNNING
-
-
-@cocotb.test()
-async def test_an_old_expect_window_is_forgotten(dut):
-    """Sec. 6.2 step 6: the end of the last EXPECT's window, compared over half the 32-bit range,
-    is ahead again 2^31 ticks later. `now` is moved on in steps while the context waits in a POP;
-    the EXPECT behind it, at a new deadline, is admitted however long the wait was (until version
-    3.4.1 it faulted ADMIT/OVERLAP from 2^31 to 2^32 ticks on), and one inside a window still faults."""
-    env = await new_env(dut)
-    prog = (".entry 0, s\ns: ADDT 20\nEXPECT 1, 0, ARRIVE, 9\nPOP r0\nRDTIME r0\nSETT r0\nADDT 40\n"
-            "EXPECT 1, 0, ARRIVE, 9\n{then}WAITT\nHALT")
-    for steps in range(1, 10):
-        for then in ("ADDT 10\n", "ADDT 9\nEXPECT 1, 0, ARRIVE, 9\n"):
-            await env.load_and_start(prog.format(then=then))
-            await env.run(60)
-            for _ in range(steps):
-                await FallingEdge(dut.clk)
-                dut.u_core.now.value = (int(dut.u_core.now.value) + (1 << 29)) & 0xFFFFFFFF
-                await env.run(12, full=False)
-            await FallingEdge(dut.clk)
-            dut.mbx_rx_data.value = 7
-            dut.mbx_rx_push.value = 1
-            await FallingEdge(dut.clk)
-            dut.mbx_rx_push.value = 0
-            await env.run(90, full=False)
-            state, fault = int(dut.u_core.c_state.value) & 3, int(dut.u_core.ff_valid.value)
-            if "EXPECT" in then:
-                assert state == 3 and int(dut.u_core.ff_sub.value) == 5, (steps, state)
-            else:
-                assert state == 2 and not fault, (steps, state, fault)
 
 
 @cocotb.test()
@@ -656,7 +622,7 @@ async def test_pc_range(dut):
 async def test_illegal(dut):
     env = await new_env(dut)
     for words in ([0x00000000, 0x01000001, 0xFFFFFFFF, 0x05000000],
-                  [0x08080000, 0x2C080000, 0x29000100, 0x31000001]):
+                  [0x08880000, 0x2C080000, 0x29000100, 0x31000001]):
         # ctx k at pc k -> fetch k, commit k+3
         src = "\n".join(f".entry {k}, w{k}" for k in range(4)) + "\n" + \
               "\n".join(f"w{k}: .word {w:#x}" for k, w in enumerate(words))
@@ -698,9 +664,9 @@ async def test_reserved_bits_decode(dut):
 
 @cocotb.test()
 async def test_reserved_bits_fault(dut):
-    """End to end: every word the ISS calls ILLEGAL because of one reserved bit (905, over
-    the 55 opcodes; v3 MON and GETM add 20 and 6) and every unknown opcode (201) faults ILLEGAL at its first commit, four
-    contexts at a time. Words that differ only in a reserved bit are otherwise never run:
+    """End to end: every word the ISS calls ILLEGAL because of one reserved bit (840, over
+    the 53 opcodes), every register field that names r6 (43) and every unknown opcode (203) faults
+    ILLEGAL at its first commit, four contexts at a time. Words that differ only in a reserved bit are otherwise never run:
     the random programs draw raw words uniformly, about one in 256 per opcode."""
     from esciss.decode import ISA
     # 3.1: a format B target's bit 8 decodes (the field is [8:0]) but faults ILLEGAL in a
@@ -708,7 +674,12 @@ async def test_reserved_bits_fault(dut):
     words = [(op << 24) | (1 << b) for op in sorted(ISA.by_op) for b in range(24)
              if _iss_illegal((op << 24) | (1 << b)) or (ISA.by_op[op].format == "B" and b == 8)]
     words += [op << 24 for op in range(256) if op not in ISA.by_op]
-    assert len(words) == 905 + 201
+    # r6: a field's third bit and the upper of its other two; each alone names a register
+    r6 = [(op << 24) | (1 << a) | (1 << b) for op in sorted(ISA.by_op) for a, b in ((23, 19), (21, 18), (15, 13))
+          if _iss_illegal((op << 24) | (1 << a) | (1 << b))
+          and not (_iss_illegal((op << 24) | (1 << a)) or _iss_illegal((op << 24) | (1 << b)))]
+    assert len(words) == 840 + 203 and len(r6) == 43
+    words += r6
     env = await new_env(dut)
     d = env.dut
     # configuration of four contexts at pc 0-3, from the assembler
@@ -901,83 +872,6 @@ async def test_geti_ignores_retired_sample(dut):
 
 
 # --------------------------------------------------------------------------- sec. 6.4
-@cocotb.test()
-async def test_expect_checker(dut):
-    env = await new_env(dut)
-    src = """
-    .entry 0, s
-    s: ADDT 30                       ; 0 t3
-       EXPECT 0x01, 0x01, HOLD, 3    ; 1 t7  d 30: ticks 30..33          -> pass at 33
-       ADDT 10                       ; 2 t11
-       EXPECT 0x01, 0x01, HOLD, 4    ; 3 t15 d 40: 40..44, sync[0]=0 at 42 -> fail at 42
-       ADDT 10                       ; 4 t19
-       EXPECT 0x03, 0x02, ARRIVE, 5  ; 5 t23 d 50: 50..55, (sync&3)==2 at 53 -> pass at 53
-       ADDT 10                       ; 6 t27
-       EXPECT 0x01, 0x01, ARRIVE, 2  ; 7 t31 d 60: 60..62 never         -> fail at 62
-       GETX r0                       ; 8 t35 pass 1, fail 0, inactive
-       HALT                          ; 9 t39..t59 W (60 queued), t63 C
-    """
-
-    # sync(u): <=41: 0x01, 42..49: 0x04, 50..52: 0x01, >=53: 0x02; ext(t) = sync(t+2)
-    def sync_at(u):
-        if u <= 41:
-            return 0x01
-        if u <= 49:
-            return 0x04
-        if u <= 52:
-            return 0x01
-        return 0x02
-
-    def stim(t):
-        dut.ext.value = sync_at(t + 2)
-
-    await env.load_and_start(src, ext=0x01)
-    await env.run(70, stim=stim, sels=[(10, 0)])
-    tr = env.trace
-
-    def s10(t):
-        return tr[t]["sel"][(10, 0)]
-
-    def act(t):
-        return (s10(t) >> 1) & 1
-
-    # active = between start (E_d) and stop (E_u): during d+1 .. u
-    active = set(range(31, 34)) | set(range(41, 43)) | set(range(51, 54)) | set(range(61, 63))
-    for t in range(70):
-        assert act(t) == (1 if t in active else 0), (t, hex(s10(t)))
-    # counts: pass from 34 and 54, fail from 43 and 63
-    for t in range(70):
-        p = (t >= 34) + (t >= 54)
-        f = (t >= 43) + (t >= 63)
-        assert (s10(t) >> 16) & 0xFF == p and s10(t) >> 24 == f, (t, hex(s10(t)))
-        assert s10(t) & 1 == (1 if t >= 43 else 0)
-    assert env.commit_at(35)["r0"] == 0x00010000
-    assert env.commit_at(59)["oc"] == W and env.commit_at(63)["oc"] == C
-    # final: fail 2, pass 2, max_occ 3 (t23: Q {30, 40}), count 0, inactive, failed
-    assert await env.rd(10) == 0x02020301
-    assert await env.rd(11) == 42
-    assert await env.rd(12) == (0x01 << 16) | (0x01 << 8) | 0x04
-
-
-@cocotb.test()
-async def test_halt_waits_checker(dut):
-    env = await new_env(dut)
-    src = ".entry 0, s\ns: ADDT 10\nEXPECT 1, 1, HOLD, 17\nHALT"
-    # sync[0] = 1 throughout: window 10..27 passes at E_27 -> not active after E_27
-    await env.load_and_start(src, ext=0x01)
-    await env.run(34)
-    assert env.commit_summary() == [(3, 0, 0, C), (7, 0, 1, C)] + \
-        [(t, 0, 2, W) for t in (11, 15, 19, 23)] + [(27, 0, 2, C)]
-    assert await env.rd(10) == (1 << 16) | (1 << 8)
-    # sync[0] = 0: HOLD fails at tick 10, so HALT completes at its first slot (11)
-    await env.load_and_start(src, ext=0x00)
-    await env.run(16)
-    assert env.commit_summary() == [(3, 0, 0, C), (7, 0, 1, C), (11, 0, 2, C)]
-    assert await env.rd(10) == (1 << 24) | (1 << 8) | 1
-    assert await env.rd(11) == 10
-    assert await env.rd(12) == (1 << 16) | (1 << 8) | 0
-
-
 # --------------------------------------------------------------------------- sec. 8
 @cocotb.test()
 async def test_fault_flush_release(dut):
@@ -1041,7 +935,7 @@ async def test_stop(dut):
     .entry 3, m
     .own 0, 0
     a: ADDT 20                  ; 0 t3
-       EXPECT 2, 0, HOLD, 100   ; 1 t7  d 20 (active 21..)
+       SAMPLE 1, LSB            ; 1 t7  d 20
        ADDT 1                   ; 2 t11
        EMIT 1, 1, 1             ; 3 t15 d 21
        ADDT 9                   ; 4 t19
@@ -1064,8 +958,7 @@ async def test_stop(dut):
     # and stays so: nothing left over from the stop edge (a late flag, say) faults it
     assert all(tr[t]["state"] == (HALTED << 6) | (HALTED) for t in range(31, 50))
     assert all(tr[t]["fv"] == 0 for t in range(50)) and await env.rd(14) == 0
-    assert (tr[30]["sel"][(10, 0)] >> 1) & 1 == 1
-    # after stop: count 0, inactive, no pass/fail; max_occ 2 (t15: Q {20})
+    # after stop: count 0; max_occ 2 (t15: Q {20})
     assert all(tr[t]["sel"][(10, 0)] == (2 << 8) for t in range(31, 50))
     assert tr[49]["imem"] is not None
 
@@ -1218,28 +1111,6 @@ async def test_start_reinitialises_context(dut):
     await env.run(8)
     c = env.commit_at(3)
     assert (c["r0"], c["r1"], c["r2"], c["r3"], c["sh"], c["tmr"]) == (0, 0, 0, 0, 0, 0), c
-
-
-@cocotb.test()
-async def test_start_clears_expect_seen(dut):
-    """sec. 9 Start clears exp_seen, so a run's first EXPECT is never compared with the end of
-    an earlier window: lee then holds only the start timer (0 here), not a window. This EXPECT's
-    deadline is 0x80000000: less than 2^31 ahead of its commit tick, so it is ahead (sec. 6.2),
-    and exactly 2^31 past lee, so a START that left exp_seen set would refuse it for OVERLAP.
-    (Otherwise that takes a first EXPECT more than 2^31 ticks into a run, 86 s at 25 MHz.)"""
-    env = await new_env(dut)
-    await env.load_and_start("""
-    .entry 0, s
-    s: MOVI r0, 1                     ; 0 t3
-       SHL r0, 31                     ; 1 t7   r0 = 0x80000000
-       SETT r0                        ; 2 t11  tmr = 0x80000000
-       EXPECT 0x01, 0x01, HOLD, 0     ; 3 t15  d - (c + 1) = 0x7FFFFFF0: ahead
-       HALT                           ; 4 t19  W: the EXPECT stays queued
-    """)
-    await env.run(24)
-    c = env.commit_at(15)
-    assert c["oc"] == C, ("the run's first EXPECT was refused", env.commit_summary())
-    assert not any(r["fv"] for r in env.trace), "a fault was recorded"
 
 
 # --------------------------------------------------------------------------- sec. 9 Reset
@@ -1635,34 +1506,9 @@ async def test_fault_suppresses_same_edge(dut):
 
 
 @cocotb.test()
-async def test_checker_at_kill_edge(dut):
-    """Spec question Q2 (see src/ESC_CORE_SPEC_QUESTIONS.md): a fault or stop at E_u
-    deactivates the checker WITHOUT evaluating tick u (no pass/fail, no first_fail)."""
+async def test_start_wins_over_stop(dut):
+    """start and stop in the same cycle: start wins (Q5)"""
     env = await new_env(dut)
-    # EXPECT d 10, HOLD, window 5 (ticks 10..15). sync[0] = 0 only at tick 11
-    # (ext 0 only in cycle 9).  The context faults (ILLEGAL) at E_11.
-    def stim(t):
-        dut.ext.value = 0 if t == 9 else 1
-
-    await env.load_and_start(".entry 0, s\ns: ADDT 10\nEXPECT 1, 1, HOLD, 5\n.word 0", ext=1)
-    await env.run(20, stim=stim)
-    assert env.commit_at(11)["oc"] == F
-    assert await env.rd(10) == (1 << 8)          # max_occ 1; no fail, not active, not failed
-    assert await env.rd(11) == 0
-    # control: without the fault the same input fails at tick 11
-    await env.load_and_start(".entry 0, s\ns: ADDT 10\nEXPECT 1, 1, HOLD, 5\nNOP\nHALT", ext=1)
-    await env.run(20, stim=stim)
-    assert await env.rd(10) == (1 << 24) | (1 << 8) | 1 and await env.rd(11) == 11
-
-    # stop during the last tick of a passing HOLD window (10..15, stop in cycle 15): no pass
-    def stim_stop(t):
-        dut.stop.value = 1 if t == 15 else 0
-
-    await env.load_and_start(".entry 0, s\ns: ADDT 10\nEXPECT 1, 1, HOLD, 5\nl: JMP l", ext=1)
-    await env.run(20, stim=stim_stop)
-    assert await env.rd(10) == (1 << 8)
-
-    # start and stop in the same cycle: start wins (Q5)
     await env.load_and_start(".entry 0, s\ns: NOP\nHALT")
     d = dut
     d.start.value = 1

@@ -1,0 +1,5 @@
+# GW5A table delays (ps, fastest input first) as nextpnr times them; the fifth input is a MUX2_LUT5 select
+1 1 370
+2 1 370 460
+3 1 370 460 570
+4 1 370 460 570 570

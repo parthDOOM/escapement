@@ -27,16 +27,6 @@
  */
 `default_nettype none
 
-// as esc_greg: plain enable flip-flops for the logic proofs and with ESC_NO_CG
-`ifdef FORMAL
-`ifndef ESC_CG_FORMAL
-`define ESC_LINE_PLAIN
-`endif
-`endif
-`ifdef ESC_NO_CG
-`define ESC_LINE_PLAIN
-`endif
-
 module esc_line (
     input  wire        clk,
     input  wire        rst_n,
@@ -56,6 +46,8 @@ module esc_line (
     input  wire        line_ret,       // the owner's LINE entry retires at this edge
     input  wire        halt_done,      // the owner's HALT completes at this edge
     input  wire        kill,           // the owner faults, or stop, at this edge: as OFF
+    input  wire        pair,           // the owner's pair has an understudy: its cycle is the next one (9.1)
+    input  wire        acc_q,          // ... and the port was booked for this cycle in the one before
     input  wire [31:0] rdata,          // tape data of the unit's read in the previous cycle
     // state during this cycle
     output reg         owned,
@@ -72,6 +64,7 @@ module esc_line (
     output wire [31:0] status,
     input  wire [1:0]  aux_sel,        // GETM's read chain: 0x aux_in (the monitor's word),
     input  wire [31:0] aux_in,         //   2 the whole bit count, 3 the CRC register: one word
+    output wire [45:0] raw_o,          // {count, CRC register}
     output wire [31:0] aux_o,          //   to the core's write-back mux for every GETM
     output wire        e_ld,           // e (the end tick, = now) is taken at this edge; the
                                        //   core keeps it beside now (32 bits fewer each way)
@@ -81,6 +74,7 @@ module esc_line (
     output wire        send_rd,        // a SEND with operand op_v reads stream word 0
     // a scheduled tape access in this cycle (the commit-cycle reads of SEND, CRC and
     // CONFIG use the committing instruction's address, R[rs][7:0])
+    output wire        port_nx,        // booked for the next cycle (used for a pair only)
     output wire        port,
     output wire        port_we,
     output wire [7:0]  port_addr,
@@ -90,10 +84,8 @@ module esc_line (
     output reg  [7:0]  drv_m,          // val <= drv_val, oe <= drv_oe
     output reg  [7:0]  drv_val,
     output reg         drv_oe
-`ifdef ESC_NI
-    , output wire [11:0] f_el           // formal only (esc_ni_ind.sby): the tick counter
-`elsif ESC_TAPE_CHECK
-    , output wire [11:0] f_el           // formal only (esc_core.sby tape, Y1-Y9): the same
+`ifdef FORMAL
+    , output wire [11:0] f_el           // formal only: the tick counter (esc_core.sby, esc_ni_ind.sby)
 `endif
 `ifdef ESC_ISA_CHECK
     , output wire [45:0] f_aux          // verification only (esc_isa_check.v): {crc, count}
@@ -109,7 +101,7 @@ module esc_line (
   wire [31:0] w1;                          //   W1, W2[25:0], and with ext W3[28:0],
   wire [25:0] w2;                          //   W4[20:0] (the bits section 6.6 defines)
   wire [28:0] w3;
-  wire [25:0] w4;
+  wire [26:0] w4;
   wire [29:0] cmd;                         // SEND command, RECV/CRC/CONFIG operand
   reg  [31:0] buf_q;                       // stream word
   reg  [31:0] nxt_q;                       // ext transmit: the next stream word;
@@ -121,13 +113,11 @@ module esc_line (
   reg  [2:0]  job, cause;
   reg  [13:0] count;                       // 14 bits (8,192 = a full long buffer)
   reg  [11:0] el;                          // tick counter (see header)
-`ifdef ESC_NI
-  assign f_el = el;
-`elsif ESC_TAPE_CHECK
+`ifdef FORMAL
   assign f_el = el;
 `endif
   reg  [8:0]  acc;                         // alpha + P_frac of the current bit; [8] = carry
-  reg         ext;                         // the current bit is P_int + 1 long: one more tick
+  reg         xtick;                         // the current bit is P_int + 1 long: one more tick
   reg  [3:0]  rn;                          // stuffing run; idle bit times in ARM
   reg         rb;                          // the run's bit (any = 1)
   reg  [8:0]  kc;                          // TX: monitored bits; RX: ticks since t0 (to 255)
@@ -142,7 +132,7 @@ module esc_line (
   reg         reqn;                        // ... a TX read for the next-word buffer (ext)
   reg         fin;                         // RX: ended; a last word waits for its write
   reg         prt;                         // RX, ended: a part word waits in buf_q behind the
-                                           //   word in nxt_q, and is written after it (v3.4)
+                                           //   word in nxt_q, and is written after it
   reg         eopw;                        // RX: waiting for the end of SE0
   reg         hunt, dec, stor;             // RX: in sync hunt; decoded a bit; storing
   reg         nkp, pb;                     // RX: n in the previous cycle; the last bit
@@ -183,6 +173,9 @@ module esc_line (
   wire        c_rxpol = c_ext & w4[23];
   wire        c_both  = c_ext & w4[24];   // with the cell decoder: el, P and S in half ticks
   wire        c_long  = c_ext & w4[25];
+  // A transmit's boundaries after its first follow the edges of n (an input: no diff),
+  // rising, or falling with rxpol
+  wire        c_txs   = c_ext & w4[26] & ~c_diff;
 
   function [7:0] dec8(input [2:0] i);
     dec8 = 8'd1 << i;
@@ -225,16 +218,23 @@ module esc_line (
   assign status  = {busy, job, cause, count[8:0], crc[31:16]};
   // A long receive counts to 8,192 bits and CRC-32 needs all 32 bits; the status word
   // has room for neither, so the owner reads them whole with GETM 3 and 4
+  assign raw_o = {count, crc};
   assign aux_o = !aux_sel[1] ? aux_in : aux_sel[0] ? crc : {18'd0, count};
 
-  wire own_cyc = owned & (now[1:0] == owner - 2'd1);     // the owner's commit cycles
+  wire own_k   = owned & (now[1:0] == owner - 2'd1);     // the owner's commit cycles
+  wire own_cyc = pair ? acc_q : own_k;                   // ... or its understudy's, one later
   wire x   = c_diff ? view[c_d] : view[c_r];             // line level
   wire se0 = c_diff & ~view[c_d] & ~view[c_n];
   wire anyop = op_send | op_off | op_recv | op_crc | op_cfg;
-  wire live  = ~start & ~kill & ~anyop;                  // mode handlers run at this edge
+  wire step  = ~start & ~kill & ~anyop;                  // mode handlers run at this edge
 
   wire [11:0] el_inc = el + 12'd1;
-  wire tb_hit = ((el == c_P) & ~acc[8]) | ext;           // the next timed boundary is now
+  // With txs the peer's edge, seen in cycle s (n against the cycle before, nt), makes E_(s+1) a
+  // boundary: registered, so that the pin writes are known a cycle ahead as with the timer
+  reg         nt, txk;
+  wire        tk_n  = (mode == TX) & c_txs & (c_rxpol ? (nt & ~view[c_n]) : (~nt & view[c_n]));
+  wire tb_hit = (c_txs & (mode == TX)) ? txk
+              : ((el == c_P) & ~acc[8]) | xtick;           // the next timed boundary is now
   wire [8:0]  acc_go = {1'b0, c_F};                      // a bit starting with alpha = 0
   wire [8:0]  acc_nx = {1'b0, acc[7:0]} + {1'b0, c_F};   // ... after a timed boundary
 
@@ -277,10 +277,13 @@ module esc_line (
   // pin compare off the paths from completion to fault, release and kill.
   wire        own_bad = n_tx & (~owns[n_d] | (n_diff & (~owns[n_n] | (n_d == n_n))));
   wire        v_norm  = (w1[11:0] >= 12'd8) & (w1[31:20] >= 12'd4) & (w1[31:20] < w1[11:0]);
-  reg         own_bad_q, v_norm_q, v_ext_q, w3x_q;
+  // full speed's own settings: diff, nrzi, two cells of two ticks, no clock pattern
+  wire        n_fs    = cfg_x & (rdata[22:21] == 2'd3);
+  wire        v_fs    = n_diff & buf_q[10] & (w1 == 32'h0020_0002) & (w3[2:0] == 3'd1) & ~w3[19];
+  reg         own_bad_q, v_norm_q, v_ext_q, v_fs_q, w3x_q;
   wire        n_valid_p = (cfg_x & w3x_q) ? v_ext_q : v_norm_q;
   assign flt_owner  = cfg_done & own_bad_q;
-  assign flt_config = cfg_done & ~flt_owner & ~n_valid_p;
+  assign flt_config = cfg_done & ~flt_owner & ~(n_valid_p & (~n_fs | v_fs_q));
   wire [31:0] n_m    = pfx(cfg_x ? {rdata[15:0], w2[15:0]} : {rdata[15:0], 16'd0});
   wire        n_init = cfg_x ? w2[16] : rdata[16];
   // the new configuration's idle levels: d = L (0 with ilow), n = not L, or cidle with clk
@@ -360,11 +363,10 @@ module esc_line (
 
   // ------------------------------------------------------------------ receive
   wire        arm_on = (mode == ARM);
-  wire        cel_rx = (c_rxs == 2'd1), clk_rx = (c_rxs == 2'd2);   // v3 receive strobes
-  // Two integral TX cells form one four-tick RX bit. Keep the TX period and
-  // tape service rules separate from this receive timer.
-  wire        fast_rx = (c_rxs == 2'd3) & (c_cells == 3'd1) & c_diff & c_nrzi & ~c_clk
-                      & (c_P == 12'd2) & (c_F == 8'd0) & (c_S == 12'd2);
+  wire        cel_rx = (c_rxs == 2'd1), clk_rx = (c_rxs == 2'd2);   // receive strobes
+  // Full-speed USB (rxs 3): four ticks a bit, sent as two cells of two ticks. A CONFIG with any
+  // other settings is invalid (n_fs below), so this mode's receive period and samples are fixed.
+  wire        fast_rx = (c_rxs == 2'd3);
   wire [11:0] rx_P    = fast_rx ? 12'd4 : c_P;
   wire        rx_bnd  = fast_rx ? (el == 12'd4) : tb_hit;
   // An isolated SE0 or SE1 during a crossover is not a differential symbol.
@@ -393,7 +395,7 @@ module esc_line (
   wire        e1     = c_both & (xh != xp);                    // an edge in the first half
   wire        e2     = c_both ? (x != xh) : (x != xp);         // ... in the second, or the only
   // (13 bits: el can be 4,095, from S at t0, or 4,094 with both, and el + 1 or + 2 must
-  // not wrap; 2026-11-29, found by the receive proof T3)
+  // not wrap)
   wire [12:0] t_edge = {1'b0, el} + ((e1 | ~c_both) ? 13'd1 : 13'd2);  // since the last mid-bit edge
   wire        c_acc  = cel_rx & (e1 | e2) & (t_edge >= {1'b0, c_S});
   wire        lvl    = e1 ? xh : x;                            // the level after the edge
@@ -427,15 +429,15 @@ module esc_line (
   // wa_q, and buf_q starts the next word. The write in the owner's slot takes nxt_q, so a bit
   // that arrives first (the cell decoder and the external clock can strobe every 2 ticks)
   // lands in the next word. The next completed word needs 32 more bits, so it never meets an
-  // unwritten one. The end can (v3.4, D-80, found by T5/T6): a receive may end within three
+  // unwritten one. The end can (D-80): a receive may end within three
   // ticks of a word's last bit, before the owner's slot writes it (rx_wt). Then the unit stays
   // in RX (fin) until that write, and a part word stays in buf_q (prt) and is handed over at
   // that write, to the next tape word, and written in the owner's next slot.
   wire        rx_wt  = req & ~rx_wr;                           // a word still waits after this cycle
   wire [4:0]  bidx   = count[4:0] ^ {5{~c_lsb}};
   wire [31:0] buf_b  = s_store ? ((buf_q & ~(32'd1 << bidx)) | ({31'd0, db} << bidx)) : buf_q;
-  wire        rx_hand = live & rx_go & ((s_store & (cnt1[4:0] == 5'd0)) | (rx_fin & rx_lastw & ~rx_wt));
-  wire        rx_part = live & rx_wr & prt;                    // the part word follows (v3.4)
+  wire        rx_hand = step & rx_go & ((s_store & (cnt1[4:0] == 5'd0)) | (rx_fin & rx_lastw & ~rx_wt));
+  wire        rx_part = step & rx_wr & prt;                    // the part word follows
   // the tape index of the word holding the last stored bit, (count - 1) / 32 after this edge
   wire [13:0] n_aft  = s_store ? cnt1 : count;
   wire [8:0]  rx_wi9 = n_aft[13:5] - {8'd0, n_aft[4:0] == 5'd0};
@@ -444,6 +446,9 @@ module esc_line (
   // ------------------------------------------------------------------ tape port
   assign port       = cfg_rd | crc_rd | tx_rd | rx_wr;
   assign port_we    = rx_wr;
+  assign port_nx    = (cfg_on & ((el == 12'd2) | (el == 12'd6) | (w2[25] & ((el == 12'd10) | (el == 12'd14)))))
+                    | (crc_on & (el[4:0] == 5'd30) & (el[7:0] + 8'd2 < nbits))
+                    | (((mode == TX) | rx_on) & req & own_k);
   // CONFIG words 1..4 at el = 3, 7, 11, 15; a TX read: the word of pos, or with ext the one
   // after it (requested mid-word, while pos is still in the current word)
   wire [7:0] off    = cfg_on ? {6'd0, el[3:2]} + 8'd1 : crc_on ? {5'd0, el_inc[7:5]}
@@ -455,10 +460,10 @@ module esc_line (
   wire rd_commit = op_cfg | (op_crc & (op_v[15:8] != 8'd0)) | (op_send & send_rd);
 
   // ------------------------------------------------------------------ banks
-  wire tx_endev = live & tx_bnd & t_end;
+  wire tx_endev = step & tx_bnd & t_end;
   // The cell decoder and the four-tick bit timer can also receive with two cells.
   wire rx_none = op_recv & (c_cells != 3'd0) & ~(cel_rx & (c_cells == 3'd1)) & ~fast_rx;
-  wire e_ev = (live & (cfg_done | crc_last | tx_endev | rx_fin))
+  wire e_ev = (step & (cfg_done | crc_last | tx_endev | rx_fin))
             | (~start & ~kill & ((op_crc & (op_v[15:8] == 8'd0)) | rx_none));
   assign e_ld = e_ev;                    // (the core: e <= start ? 0 : now, enabled by start | e_ld)
   // W0 is a latch bank (D-40): the buffer holds still at the CONFIG's last edge, so it is
@@ -476,7 +481,7 @@ module esc_line (
                        .d(rdata[25:0]), .q(w2));
   esc_greg #(29) g_w3 (.clk(clk), .rst_n(rst_n), .en(cfg_on & ld & (el == 12'd12)),
                        .d(rdata[28:0]), .q(w3));
-  esc_greg #(26) g_w4 (.clk(clk), .rst_n(rst_n), .en(cfg_x), .d(rdata[25:0]), .q(w4));
+  esc_greg #(27) g_w4 (.clk(clk), .rst_n(rst_n), .en(cfg_x), .d(rdata[26:0]), .q(w4));
   esc_greg #(30) g_cmd (.clk(clk), .rst_n(rst_n),
                         .en(op_send | op_recv | op_crc | op_cfg), .d(op_v), .q(cmd));
 
@@ -500,7 +505,7 @@ module esc_line (
     end
   endfunction
   // (an op holds el and ext, so a boundary due under one comes in the cycle after)
-  wire       tb_n   = (mode == TX) & (anyop ? tb_hit : ~tb_hit
+  wire       tb_n   = (mode == TX) & (anyop ? tb_hit : c_txs ? tk_n : ~tb_hit
                     & (((el_inc == c_P) & ~acc[8]) | ((el == c_P) & acc[8])));
   wire       abt_n  = abt | (tx_mon & (view[c_r] != lv));
   wire       lb_n   = due ? sb : pb_c;
@@ -548,6 +553,11 @@ module esc_line (
     end
   end
 `ifdef ESC_LINE_CHECK
+  // cycles from this one to the unit's next tape cycle: the owner's slot, or for a pair the one after a slot of
+  // the lead's in which the access was booked
+  wire [2:0] f_wait = pair ? (acc_q ? 3'd0 : {1'b0, owner - 2'd1 - now[1:0]} + 3'd1) : {1'b0, owner - 2'd1 - now[1:0]};
+  always @(*) if (rst_n && pair && port) booked: assert (acc_q);
+  always @(*) if (rst_n && acc_q && mode != IDLE) book_slot: assert (pair && (now[0] == owner[0]));
   // The registered values and the lemmas they need are proved by k-induction in
   // formal/esc_line.sby (esc_line_env.v), from the input rules esc_core proves (its
   // LI assertions); esc_core's proofs leave them out (D-44).
@@ -568,14 +578,9 @@ module esc_line (
   // Idle with nothing arriving, no register below can change, so they share one clock
   // gate (D-29: a bank that is not written does not see the clock).
   wire lu_en = busy | anyop | start | kill | ld;
-`ifdef ESC_LINE_PLAIN
-  wire lclk = clk;
-  wire lu_hold = ~lu_en;
-`else
-  wire lclk;
-  esc_icg icg_lu (.clk(clk), .en(lu_en), .gclk(lclk));
-  wire lu_hold = 1'b0;
-`endif
+  wire lclk, lge;
+  wire lu_hold = ~lge;
+  esc_cg cg_lu (.clk(clk), .en(lu_en), .gclk(lclk), .ge(lge));
   // A cancelled SEND leaves its LINE entry in the owner's FIFO (section 6.6, OFF). Nothing in
   // the entry says which packet it was for, so the next SEND waits until it has retired. There
   // is at most one (a SEND waits while the unit is engaged, and while cxl). A fault or a stop
@@ -585,6 +590,12 @@ module esc_line (
     if (!rst_n)                        cxl <= 1'b0;
     else if (start | kill | line_ret)  cxl <= 1'b0;
     else if (op_off & (mode == PEND))  cxl <= 1'b1;
+
+  // The peer's clock for a transmit (tk_n above). An op in the same cycle holds a due boundary, as it
+  // holds el; only OFF can meet a transmit, and it ends it.
+  always @(posedge lclk or negedge rst_n)
+    if (!rst_n)        begin nt <= 1'b0; txk <= 1'b0; end
+    else if (!lu_hold) begin nt <= view[c_n]; txk <= (anyop & txk) | tk_n; end
 
   // The next stream word loads outside the start/kill/op priority below, from
   // flip-flops only (mode, ld, ldn): a start never finds the unit in PEND or TX (a stop
@@ -598,15 +609,15 @@ module esc_line (
     else if (!lu_hold && rx_part) nxt_q <= buf_q;
   end
   always @(posedge lclk or negedge rst_n)
-    if (!rst_n)        {own_bad_q, v_norm_q, v_ext_q, w3x_q} <= 4'd0;
-    else if (!lu_hold) {own_bad_q, v_norm_q, v_ext_q, w3x_q} <=
-                         {own_bad, v_norm, w1[11:0] >= 12'd2, w3[2:0] != 3'd0};
+    if (!rst_n)        {own_bad_q, v_norm_q, v_ext_q, v_fs_q, w3x_q} <= 5'd0;
+    else if (!lu_hold) {own_bad_q, v_norm_q, v_ext_q, v_fs_q, w3x_q} <=
+                         {own_bad, v_norm, w1[11:0] >= 12'd2, v_fs, w3[2:0] != 3'd0};
   always @(posedge lclk or negedge rst_n) begin
     if (!rst_n) begin
       owned <= 1'b0; owner <= 2'd0; sel <= 4'd0; conf <= 1'b0; mode <= IDLE;
       buf_q <= 32'd0; ld <= 1'b0; ldn <= 1'b0; crc <= 32'd0;
       job <= 3'd0; cause <= 3'd0; count <= 14'd0;
-      el <= 12'd0; acc <= 9'd0; ext <= 1'b0; rn <= 4'd0; rb <= 1'b0; kc <= 9'd0;
+      el <= 12'd0; acc <= 9'd0; xtick <= 1'b0; rn <= 4'd0; rb <= 1'b0; kc <= 9'd0;
       pos <= 13'd0; cel <= 3'd0; sk <= 2'd0; seg <= 3'd0; lv <= 1'b1; xp <= 1'b1;
       req <= 1'b0; reqn <= 1'b0; fin <= 1'b0; prt <= 1'b0;
       eopw <= 1'b0; hunt <= 1'b0; dec <= 1'b0; stor <= 1'b0; noted <= 2'd0;
@@ -684,12 +695,12 @@ module esc_line (
         if (tx_start) begin
           mode <= TX; job <= 3'd4; cause <= OK; count <= 14'd0; crc <= crc_start;
         end
-        if (tx_cb) begin                                 // v1.6: the next cell
-          el <= 12'd1; ext <= 1'b0; acc <= acc_nx;
+        if (tx_cb) begin                                 // the next cell
+          el <= 12'd1; xtick <= 1'b0; acc <= acc_nx;
           cel <= cel + 3'd1;
         end
         if (tx_bnd) begin
-          el <= 12'd1; ext <= 1'b0;
+          el <= 12'd1; xtick <= 1'b0;
           acc <= tx_start ? acc_go : acc_nx;
           cel <= 3'd0; sk <= k_s;
           if (t_end) begin
@@ -699,7 +710,7 @@ module esc_line (
           end else if (t_line) begin
             {rn, rb} <= push(rn, rb, lb, c_any);
             lv <= lv_nx;
-            mon <= c_abort & ~c_diff & (c_cells == 3'd0);
+            mon <= c_abort & ~c_diff & (c_cells == 3'd0) & ~c_txs;
             if (t_pkt) begin
               if (s_last) begin seg <= eseg + 3'd1; pos <= 13'd0; end
               else pos <= pos + 13'd1;
@@ -707,7 +718,7 @@ module esc_line (
                 crc <= crc_nx(tx_start ? crc_start : crc, pbit, c_poly);
                 if (!c_ext && pos[4:0] == 5'd31 && !s_last) req <= 1'b1;
                 // ext: the next word is fetched mid-word, and used from bit 0 on
-                // (14 bits: for nb of 8,176 or more, pos + 17 reaches 8,192; 2026-11-29, T2)
+                // (14 bits: for nb of 8,176 or more, pos + 17 reaches 8,192)
                 if (c_ext && pos[4:0] == 5'd15 && {1'b0, pos} + 14'd17 < {1'b0, nb}) begin
                   req <= 1'b1; reqn <= 1'b1;
                 end
@@ -720,13 +731,12 @@ module esc_line (
           end
         end else if (mode == TX && !tx_cb) begin
           el <= el_inc;
-          ext <= (el == c_P) & acc[8];
+          xtick <= (el == c_P) & acc[8] & ~c_txs;
         end
         if (tx_mon) begin
           mon <= 1'b0;
           if (view[c_r] != lv) abt <= 1'b1;
-          // (3.4.1: saturating, for the count min(k, 511) of sec. 6.6; it wrapped at 512, so
-          // a mismatch at line bit 512 or later reported k mod 512. Found in review, D-85)
+          // (saturating: the count is min(k, 511), sec. 6.6; D-85)
           else if (kc != 9'h1FF) kc <= kc + 9'd1;
         end
         if (tx_rd) begin req <= 1'b0; reqn <= 1'b0; end
@@ -734,7 +744,7 @@ module esc_line (
         if (arm_on && !halt_done) begin
           if (arm_go) begin
             mode <= RX; job <= 3'd1; cause <= OK; count <= 14'd0; crc <= crc_start;
-            el <= cel_rx ? c_S : 12'd1; acc <= acc_go; ext <= 1'b0; xp <= rx_x; lv <= 1'b1;
+            el <= cel_rx ? c_S : 12'd1; acc <= acc_go; xtick <= 1'b0; xp <= rx_x; lv <= 1'b1;
             nkp <= view[c_n]; pb <= 1'b0;
             rn <= 4'd0; rb <= 1'b0; hunt <= c_skip; dec <= 1'b0; stor <= 1'b1;
             noted <= 2'd0; eopw <= 1'b0; fin <= 1'b0; prt <= 1'b0; req <= 1'b0; buf_q <= 32'd0;
@@ -748,10 +758,10 @@ module esc_line (
         end
         // ---------------------------------------------------------- RX
         if (rx_wr) begin
-          if (prt) begin                               // v3.4: the part word, next
+          if (prt) begin                               // the part word, next
             prt <= 1'b0; wa_q <= wa_q + 8'd1;
           end else begin
-            req <= 1'b0;                               // (v3: buf_q was cleared at the handover)
+            req <= 1'b0;                               // (buf_q was cleared at the handover)
             if (fin) begin mode <= IDLE; fin <= 1'b0; end
           end
         end
@@ -765,11 +775,11 @@ module esc_line (
             else if (k_ev) el <= 12'd0;
             else if (el < 12'hFFD) el <= el + ((cel_rx & c_both) ? 12'd2 : 12'd1);
           end else if (rs | rx_bnd) begin
-            el <= 12'd1; ext <= 1'b0;
+            el <= 12'd1; xtick <= 1'b0;
             acc <= rs ? acc_go : acc_nx;
           end else begin
             el <= el_inc;
-            ext <= (el == rx_P) & acc[8];
+            xtick <= (el == rx_P) & acc[8];
           end
           if (rx_smp && rx_se0) begin eopw <= 1'b1; el <= 12'd1; end
           if (s_dec) begin
@@ -792,7 +802,7 @@ module esc_line (
             if (f_viol)      begin cause <= VIOL; count <= count; end
             else if (f_full) begin cause <= FULL; count <= cnt1; end
             else             begin cause <= eop_cause; count <= eop_count; end
-            // the last word, or (v3.4) a word still waiting, then a part word after it
+            // the last word, or a word still waiting, then a part word after it
             if (rx_lastw | rx_wt) begin req <= 1'b1; fin <= 1'b1; prt <= rx_lastw & rx_wt; end
             else mode <= IDLE;
           end
@@ -809,19 +819,30 @@ module esc_line (
   // The transmit timer, as lemmas for the registered writes: a valid configuration has
   // P >= 2 (n_valid); a cell runs el = 1..P, and one tick more (ext) when it carries.
   always @(*) if (rst_n && (conf || mode != IDLE)) assert (owned);
+  // view_h's two registers in the core are clocked only while the unit has an owner (docs/15), so
+  // they are fresh from the second edge on; a configuration in force, which every read of them needs, is older
+  reg [1:0] f_ownq;
+  always @(posedge clk or negedge rst_n) if (!rst_n) f_ownq <= 2'd0; else f_ownq <= {f_ownq[0], owned};
+  always @(*) if (rst_n) begin
+    if (conf || mode == ARM || mode == RX) fresh_h: assert (f_ownq == 2'b11);
+    if (mode == CFG && el >= 12'd2) fresh_cfg: assert (f_ownq == 2'b11);
+  end
   always @(*) if (rst_n && conf && mode != CFG)
     assert ((c_cells != 3'd0) ? (c_P >= 12'd2) : (c_P >= 12'd8 && c_S >= 12'd4 && c_S < c_P));
+  always @(*) if (rst_n && conf && mode != CFG && fast_rx)
+    assert (c_diff && c_nrzi && w1 == 32'h0020_0002 && c_cells == 3'd1 && !c_clk);
   // a word read for the stream (not the next-word buffer) arrives while its bit 0 is next
   always @(*) if (rst_n && mode == TX && ld && !ldn) assert (pos[4:0] == 5'd0);
   // (a read without ext, requested at a boundary, is served at the owner's next commit
   // cycle, within 4 cycles, so before the next boundary: P >= 8 without cells)
   always @(*) if (rst_n && mode == TX && req && !reqn)
     assert (!c_ext && es_c == 3'd2 && pos[4:0] == 5'd0
-            && {1'b0, el} + {11'd0, owner - 2'd1 - now[1:0]} <= 13'd4);
-  always @(*) if (rst_n && (mode == PEND || mode == TX)) assert (conf);
+            && {1'b0, el} + {10'd0, f_wait} <= (pair ? 13'd5 : 13'd4));
+  always @(*) if (rst_n && (mode == PEND || mode == TX || mode == ARM || mode == RX)) assert (conf);
   // (el is 12 bits: with P = 4095 the extra tick has el = 0)
   always @(*) if (rst_n && mode == TX)
-    assert (ext ? (el == c_P + 12'd1 && acc[8]) : (el >= 12'd1 && el <= c_P));
+    if (!c_txs) assert (xtick ? (el == c_P + 12'd1 && acc[8]) : (el >= 12'd1 && el <= c_P));
+    else        assert (!xtick);
   // ... and for the first boundary: until it, a packet keeps the state its SEND set, and
   // the segment and bit registered at the SEND equal their definitions on that state.
   always @(*) if (rst_n && mode == PEND) begin
@@ -830,7 +851,7 @@ module esc_line (
     assert (es0_q == es0);
     if (es0_q != 3'd2) assert (pbx_q == pb0);
   end
-  // T1 (2026-11-29): every timed transmit boundary falls on the tick section 6.6 gives it, and on
+  // T1: every timed transmit boundary falls on the tick section 6.6 gives it, and on
   // no other. A reference model that knows only the specification: the job's first boundary
   // is the edge its LINE entry retires at (tx_start, tick d) with alpha = 0, and a boundary B
   // with alpha is followed by B + P_int + carry, carry = (alpha + P_frac >= 256), with alpha
@@ -842,7 +863,17 @@ module esc_line (
   reg  [7:0]  f_al;                   // the next boundary's alpha
   reg         f_on;                   // a transmit job the model follows
   wire [8:0]  f_sum = {1'b0, f_al} + {1'b0, c_F};
-  wire        f_bd  = f_on & (f_t == f_nb);
+  // With txs (section 6.6, "A transmit on another device's clock"): a cycle after d, in TX, in which n
+  // is 1 and was 0 the cycle before (or 0 and was 1, with rxpol) makes the edge after it a boundary
+  wire        f_txs = w2[25] & w4[26] & ~w0[9];
+  reg         f_n, f_k;               // n in the cycle before; a clock edge in the cycle before
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) begin f_n <= 1'b0; f_k <= 1'b0; end
+    else begin
+      f_n <= view[w0[5:3]];
+      f_k <= f_on & (mode == TX) & (view[w0[5:3]] != f_n) & (f_n == w4[23]);
+    end
+  wire        f_bd  = f_on & (f_txs ? f_k : (f_t == f_nb));
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin
       f_t <= 32'd0; f_nb <= 32'd0; f_al <= 8'd0; f_on <= 1'b0;
@@ -861,11 +892,14 @@ module esc_line (
     if (!start && !kill && !anyop) assert (tb_hit == f_bd);                      // T1
     // the unit's timer against the model: el counts 1 .. P_int + carry, carry in acc[8]
     assert (f_al == acc[7:0]);
-    assert (f_nb - f_t == {20'd0, c_P} + {31'd0, acc[8]}
-                          - (ext ? {20'd0, c_P} + 32'd1 : {20'd0, el}));
+    if (!f_txs) assert (f_nb - f_t == {20'd0, c_P} + {31'd0, acc[8]}
+                                      - (xtick ? {20'd0, c_P} + 32'd1 : {20'd0, el}));
+    assert (nt == f_n && (!f_txs || txk == f_k));
+    assert (!(txk && tk_n));                    // two edges of one polarity are two cycles apart
+    if (f_txs) assert (!mon);                   // (abort has no effect on a peer's clock)
   end
 
-  // T2 (2026-11-29): what a packet puts on the pins, against a reference model written from
+  // T2: what a packet puts on the pins, against a reference model written from
   // section 6.6 alone. The model reads the configuration fields straight from W0 to W4 as
   // the specification's table lists them, numbers the packet bits (the prefix prep + 1
   // times, the header, the nb stream bits, the CRC) and works out bit p from p, keeps its
@@ -921,7 +955,7 @@ module esc_line (
   reg  [2:0]  g_cel;                  // cell of the current symbol
   reg  [1:0]  g_sk;                   // the current symbol: 0 a line bit, 1 SE0, 2 L = 1
   reg         g_abt, g_mon;           // a monitor mismatch seen; the monitor armed
-  reg  [14:0] g_mk;                   // (3.4.1) line bits the monitor matched: the k of a mismatch
+  reg  [14:0] g_mk;                   // line bits the monitor matched: the k of a mismatch
                                       //   (saturating, far above any packet's line bit count)
   reg  [31:0] g_B;                    // the last boundary's tick
   reg         g_on;                   // a packet the model follows (SEND to its end)
@@ -1016,7 +1050,7 @@ module esc_line (
             if (g_end) g_on <= 1'b0;
             else if (g_isl) begin
               g_run <= g_runn; g_rb <= g_rbn; g_L <= g_Ln; g_sk <= 2'd0;
-              g_mon <= g_abort & ~g_diff & (g_cells == 3'd0);
+              g_mon <= g_abort & ~g_diff & (g_cells == 3'd0) & ~f_txs;
               if (!g_due) begin
                 g_p <= g_p + 14'd1;
                 if (g_p >= g_s1 && g_p < g_s2)      // crc <= (crc << 1) ^ ((crc[31] ^ b) ? poly32 : 0)
@@ -1041,7 +1075,7 @@ module esc_line (
     end
     if ((mode == TX || mode == PEND) && !g_bnd) assert (drv_m == 8'd0 && rel_m == 8'd0);
   end
-  // T2 (3.4.1): a mismatch ends the job with count = min(k, 511), k the mismatched line bit,
+  // T2: a mismatch ends the job with count = min(k, 511), k the mismatched line bit,
   // which is the number of line bits the monitor matched before it (the unit writes kc to the
   // count at that end, and status shows it)
   always @(*) if (rst_n && g_on && (mode == PEND || mode == TX))
@@ -1062,10 +1096,12 @@ module esc_line (
     // ext: a prefetch is requested as stream bit 15 of a word goes out and served before the
     // next symbol (which lasts 4 ticks or more), so a request or its data in flight belongs
     // to position 16, and from there on, while words remain, the next word is on its way
-    // (These found, 2026-11-29, that a 13-bit pos + 17 < nb requested a word past a stream of 8,176
-    // bits or more, a read section 6.6 does not make; the test is 14 bits now.)
-    if (req && reqn) assert (mode == TX && g_ext && es_c == 3'd2 && pos[4:0] == 5'd16);
-    if (g_rdq && ldn) assert (mode == TX && es_c == 3'd2 && (pos[4:0] == 5'd16 || pos[4:0] == 5'd17));
+    // (pos + 17 < nb needs 14 bits: in 13 a stream of 8,176 bits or more would read a word past its end)
+    // (on a peer's clock bits may come faster, at most one a cycle, and the request waits at most
+    // three cycles for the owner's slot, so the word is in long before position 31)
+    if (req && reqn) assert (mode == TX && g_ext && es_c == 3'd2 && pos[4:0] >= 5'd16
+        && pos[4:0] <= (f_txs ? 5'd19 + {4'd0, pair} - {2'd0, f_wait} : 5'd16 + {4'd0, pair}));
+    if (g_rdq && ldn) assert (mode == TX && es_c == 3'd2 && pos[4:0] >= 5'd16 && pos[4:0] <= (f_txs ? 5'd20 : 5'd17) + {4'd0, pair});
     if (mode == TX && g_ext && es_c == 3'd2 && pos[4:0] >= 5'd16 && {1'b0, pos[12:5], 5'd0} + 14'd32 < {1'b0, g_nb})
       assert (g_nxtv || (g_rdq && ldn) || (req && reqn));
     if (g_bufv) assert (buf_q == g_buf);
@@ -1076,7 +1112,8 @@ module esc_line (
     end
     if (mode == TX) begin
       assert (g_sk == sk && g_crc == crc);
-      assert (f_t - g_B == (ext ? {20'd0, c_P} + 32'd1 : {20'd0, el}));
+      if (!f_txs) assert (f_t - g_B == (xtick ? {20'd0, c_P} + 32'd1 : {20'd0, el}));
+      else assert (el == f_t[11:0] - g_B[11:0]);          // (el wraps while a peer's clock stands still)
       if (g_rdq && es_c == 3'd2) assert (g_rdi == pos[12:5] + {7'd0, ldn});
       if (es_c <= 3'd3) assert (g_e == 3'd0);
       case (es_c)
@@ -1094,7 +1131,7 @@ module esc_line (
     end
   end
 
-  // T3 (2026-11-29): when a receive starts, when it samples and what bit it decodes, against a
+  // T3: when a receive starts, when it samples and what bit it decodes, against a
   // reference model of section 6.6's receive rules. Start: in ARM, at the first tick t0
   // with x = 0 after K = max(1, idle_min * P_int) idle cycles, all after the RECV; with
   // rxs = 2 at once. Bit timer (rxs 0, 3): t0 is a boundary with alpha 0; a tick is a
@@ -1110,8 +1147,7 @@ module esc_line (
   wire        h_raw_se0 = g_diff & ~view[g_d] & ~view[g_n];
   wire [1:0]  h_rxs  = g_ext ? w4[22:21] : 2'd0;
   wire        h_pol  = g_ext & w4[23], h_both = g_ext & w4[24], h_fall = w2[19];
-  wire        h_fast = (h_rxs == 2'd3) && w3[2:0] == 3'd1 && g_diff && g_nrzi
-                    && !w3[19] && w1 == 32'h00200002;
+  wire        h_fast = (h_rxs == 2'd3);      // (its settings: an invalid CONFIG otherwise, T8)
   wire [1:0]  h_pair = {view[g_n], view[g_d]};
   reg  [1:0]  h_prev_pair, h_old_pair;
   // A single SE0 or SE1 flanked by other samples is a crossover. The
@@ -1130,8 +1166,7 @@ module esc_line (
   reg  [31:0] h_B, h_nb;              // bit timer: the last boundary's tick, the next timed one
   reg  [7:0]  h_al;
   reg  [11:0] h_el;                   // strobe timer
-  // (T3 found, 2026-11-29, that the strobe test el + 1 or + 2 >= S was computed in 12 bits and
-  // wrapped when the timer had passed 4,093, from S at t0 or with both; it is 13 bits now.)
+  // (the strobe test el + 1 or + 2 >= S needs 13 bits: the timer can be past 4,093)
   // the start
   wire        h_idle = h_x & ~h_se0;
   wire        h_go   = (h_rxs == 2'd2) | (~h_x & (h_idl >= h_K));
@@ -1165,7 +1200,7 @@ module esc_line (
       h_xp <= h_x; h_np <= view[g_n];
       if (op_recv) h_idl <= 16'd0;
       else if (mode == ARM) h_idl <= h_idle ? ((h_idl == 16'hFFFF) ? h_idl : h_idl + 16'd1) : 16'd0;
-      if (live && arm_on && !halt_done && h_go) begin       // t0: a boundary with alpha 0
+      if (step && arm_on && !halt_done && h_go) begin       // t0: a boundary with alpha 0
         h_B <= f_t; h_nb <= f_t + {20'd0, h_P}; h_al <= w1[19:12];
         h_el <= (h_rxs == 2'd1) ? w1[31:20] : 12'd1; h_ref <= 1'b1;
       end else if (mode == RX) begin
@@ -1179,7 +1214,7 @@ module esc_line (
         if (rx_smp && !h_se0 && stor && g_nrzi) h_ref <= h_x;
       end
     end
-  always @(*) if (rst_n && live) begin
+  always @(*) if (rst_n && step) begin
     if (arm_on && !halt_done) assert (arm_go == h_go);                                 // T3 start
     if (rx_go && !eopw) begin
       assert (rx_smp == h_smp);                                                        // T3 sample
@@ -1201,21 +1236,21 @@ module esc_line (
     if (mode == RX || mode == ARM)
       assert (c_cells == 3'd0 || (h_rxs == 2'd1 && c_cells == 3'd1) || h_fast);
     if (mode == RX && rx_go && !eopw && h_rxs != 2'd1 && h_rxs != 2'd2)
-      assert (ext ? (!h_fast && el == h_P + 12'd1 && acc[8]) : (el >= 12'd1 && el <= h_P));
+      assert (xtick ? (!h_fast && el == h_P + 12'd1 && acc[8]) : (el >= 12'd1 && el <= h_P));
     if (mode == RX && rx_go && !eopw) begin
       assert (h_xp == xp && h_np == nkp && h_ref == lv);
       if (h_rxs == 2'd1 || h_rxs == 2'd2) assert (h_el == el);
       else begin
         assert (h_al == acc[7:0]);
         if (h_fast) assert (acc == 9'd0);
-        assert (f_t - h_B == (ext ? {20'd0, h_P} + 32'd1 : {20'd0, el}));
+        assert (f_t - h_B == (xtick ? {20'd0, h_P} + 32'd1 : {20'd0, el}));
         assert (h_nb - f_t == {20'd0, h_P} + {31'd0, acc[8]}
-                              - (ext ? {20'd0, h_P} + 32'd1 : {20'd0, el}));
+                              - (xtick ? {20'd0, h_P} + 32'd1 : {20'd0, el}));
       end
     end
   end
 
-  // T4, T5, T6 (2026-11-29): what the receiver does with a decoded bit, against a reference model
+  // T4, T5, T6: what the receiver does with a decoded bit, against a reference model
   // written from section 6.6 alone (formal/esc_line_rx_ref.v, written before this file was
   // read). The model starts where T3's stops: it takes T3's sample strobe and decoded bit
   // (h_smp, h_b), the early-edge flag and the spec's se0, the configuration from the field
@@ -1232,12 +1267,12 @@ module esc_line (
   wire [11:0] j_el;
   wire [4:0]  j_rlim;
   wire [13:0] j_lmax;
-  wire        j_t0   = live & arm_on & ~halt_done & h_go;
+  wire        j_t0   = step & arm_on & ~halt_done & h_go;
   esc_line_rx_ref j_ref (
       .clk(clk), .rst(~rst_n | start), .abort(kill | op_off), .recv(op_recv),
       .v({2'd0, op_v}), .start(j_t0), .other_job(op_send | op_crc | op_cfg),
       .w0(g_W0), .w1(w1), .w2({6'd0, w2}), .w3({3'd0, w3}), .w4({6'd0, w4}),
-      .oslot(owned & (now[1:0] == owner + 2'd3)),
+      .oslot(pair ? (now[1:0] == owner) & f_jp : owned & (now[1:0] == owner + 2'd3)),
       .smp(h_smp), .early(h_e1 & (h_rxs == 2'd1)), .b(h_b), .se0(h_se0),
       .end_se0(h_raw_se0), .eop_j(h_raw_x & ~view[g_n]),
       .wr(j_wr), .waddr(j_waddr), .wdata(j_wdata),
@@ -1248,6 +1283,10 @@ module esc_line (
       .fin_a(j_fin_a), .noted(j_noted), .sw(j_sw), .swc(j_swc), .tk(j_tk), .el(j_el),
       .ra(j_ra), .rlim(j_rlim), .e_edge(j_eedge),
       .store_ev(j_store), .viol_ev(j_viol), .lmax(j_lmax));
+  // (9.1: a pair's word goes in its understudy's first cycle after a lead's in which it waited)
+  reg         f_jp;
+  always @(posedge clk or negedge rst_n) if (!rst_n) f_jp <= 1'b0; else f_jp <= ~start & (j_pend | j_fin);
+  always @(*) if (rst_n && pair && now[1:0] == owner && (j_pend || j_fin)) assert (acc_q == f_jp);
   wire        j_strobed = (h_rxs == 2'd1) | (h_rxs == 2'd2);
   always @(*) if (rst_n && !start) begin
     // T4: the bits destuffing drops and the violations it finds, and the sync hunt
@@ -1260,7 +1299,7 @@ module esc_line (
     // T6: the CRC register, the end edge, the cause, and the mode until the last write
     if (j_own) assert (cause == j_cause);                                              // T6
     if (j_ocrc) assert (crc == j_crc);                                                 // T6
-    if (j_act || op_recv) assert (e_ld == j_eedge);                                    // T6
+    if ((j_act && !op_crc) || op_recv) assert (e_ld == j_eedge);       // T6 (a CRC that ends a reception, 9.1: its edge is T9's)
     assert ((mode == RX) == j_rx);                                                     // T6
   end
   // T4-T6 lemmas: the model's state is the unit's
@@ -1273,7 +1312,7 @@ module esc_line (
     if (j_own) assert (mode == IDLE || mode == RX);
     if (j_ocrc) assert (j_own);
     if (j_rx) assert (j_act == ~fin);
-    // after the end (v3.4): a write requested for each word the model still holds, and prt
+    // after the end: a write requested for each word the model still holds, and prt
     // when a part word waits behind a full one
     if (j_act) assert (!prt);
     if (j_rx && !j_act) assert (req == (j_pend || j_fin) && prt == (j_pend && j_fin));
@@ -1294,13 +1333,13 @@ module esc_line (
     if (j_pend) assert (nxt_q == j_pend_w && cmd[7:0] + wa_q == j_pend_a);
     // a handed-over word is written within 4 cycles (at the owner's next commit cycle), and
     // a bit takes a cycle at least, so at most 3 bits follow it, fewer the later the cycle
-    if (j_pend) assert (count[13:5] != 9'd0 && {1'b0, count[4:0]} + {4'd0, owner + 2'd3 - now[1:0]} <= 6'd3);
+    if (j_pend) assert (count[13:5] != 9'd0 && {1'b0, count[4:0]} + {3'd0, f_wait} <= (pair ? 6'd4 : 6'd3));
     if (j_fin && !j_pend) assert (req && nxt_q == j_fin_w && cmd[7:0] + wa_q == j_fin_a);
     if (j_fin && j_pend) assert (buf_q == j_fin_w && cmd[7:0] + wa_q + 8'd1 == j_fin_a);
     if (mode == ARM || j_rx) assert (j_ra == cmd[7:0] && j_rlim == cmd[12:8]);
   end
 
-  // T7, T8, T9 (2026-11-30): the CONFIG and CRC jobs, against a reference model written from
+  // T7, T8, T9: the CONFIG and CRC jobs, against a reference model written from
   // section 6.6 (formal/esc_line_job_ref.v; the rules it uses are listed in its header). It
   // takes the job commits, the tape data the unit (or the core, in the commit cycle) read in
   // the previous cycle, and the owner's pins, and says: T7 the owner, mode CFG and the CONFIG's
@@ -1337,7 +1376,7 @@ module esc_line (
     if (k_conf) assert (w0 == {k_c0[31:24], k_c0[20:0]});                            // T8
     if (k_conf && !k_cfg) begin
       assert (w1 == k_c1 && w2 == k_c2[25:0]);                                       // T8
-      if (k_c2[25]) assert (w3 == k_c3[28:0] && w4 == k_c4[25:0]);                   // T8
+      if (k_c2[25]) assert (w3 == k_c3[28:0] && w4 == k_c4[26:0]);                   // T8
     end
     if (k_cfg && !kill && !anyop)
       assert (rel_m == k_prel && drv_m == k_pdrv
@@ -1380,7 +1419,9 @@ module esc_line (
   // pair mode owner ^ 2 - 1, the same parity) and during cycle c+1+k it has el = k, so
   // it completes at E_(c+9) (or E_(c+17)), of the other parity, never at one of the owner's
   // commit edges (the lemma for esc_core's P8 clause).
-  always @(*) if (rst_n && mode == CFG) assert ((now[0] ^ el[0]) == owner[0]);  // lemma-group: commit
+  // (a pair's CONFIG starts in its understudy's cycle, so the phase is the other one)
+  always @(*) if (rst_n && mode == CFG) assert ((now[0] ^ el[0]) == owner[0] ^ pair);  // lemma-group: commit
+  always @(*) if (rst_n && mode == CRCM) assert ((now[0] ^ el[0]) == owner[0] ^ pair);  // lemma-group: commit
   // D-40, W0's latch contract: the buffer does not change at the edge W0 is written
   reg f_pv = 1'b0;
   always @(posedge clk) f_pv <= 1'b1;
@@ -1394,14 +1435,136 @@ module esc_line (
     if (rst_n && cfg_on && el >= 12'd2) begin  // lemma-group: cfg_pre (W0 is in buf_q from el 1)
       assert (own_bad_q == own_bad);
       if (el >= 12'd6)  assert (v_norm_q == v_norm && v_ext_q == (w1[11:0] >= 12'd2));
-      if (el >= 12'd14) assert (w3x_q == (w3[2:0] != 3'd0));
+      if (el >= 12'd14) assert (w3x_q == (w3[2:0] != 3'd0) && v_fs_q == v_fs);
     end
   always @(*) if (rst_n && cfg_done) assert (flt_owner == (cfg_done & own_bad)
-      && flt_config == (cfg_done & ~own_bad & ~n_valid));  // lemma-group: cfg_pre
+      && flt_config == (cfg_done & ~own_bad & ~(n_valid & (~n_fs | v_fs))));  // lemma-group: cfg_pre
 `endif
 `ifdef ESC_ISA_CHECK
   assign f_aux = {crc, count};
 `endif
 endmodule
 
+/* verilator lint_off DECLFILENAME */
+// The line unit of a pair with an understudy (docs/11 9.1). The unit runs on the understudy's tick, so
+// both contexts ask the same of it at the same edge: the understudy as it commits, the lead through a
+// register one edge later. At each edge the unit takes the requests of the context that drives after it,
+// so the end of one context changes nothing on the wire. For the understudy, which must see what the lead
+// saw a tick before, the state that can change in between is kept from the lead's commit cycle.
+// Power: the requests' registers are clocked when the lead asks something and once after, the kept state
+// only in the lead's commit cycles while the unit is busy, and nothing here without an understudy.
+module esc_lpair (
+    input  wire        clk, rst_n,
+    input  wire        rst,            // the unit is reset at this edge
+    input  wire [1:0]  und,            // pair p has an understudy
+    input  wire [1:0]  drv_n, drv_s,   // u drives pair p after this edge; ... unless a context ends at it
+    input  wire [1:0]  surv,           // a context of pair p goes on after this edge
+    input  wire        halt,           // the run starts or stops at this edge
+    // this cycle's commit
+    input  wire [1:0]  cctx,
+    input  wire [4:0]  ops_c,          // {CONFIG, CRC, RECV, OFF, SEND}
+    input  wire [29:0] opv_c,
+    input  wire        rd_c,           // it reads the tape
+    input  wire        halt_c,         // a HALT completes
+    input  wire        cut,            // ... but a refused CONFIG of its pair takes the commit back (a lead's: cut_lead)
+    input  wire [3:0]  lret,           // a LINE entry of context k retires
+    // the unit
+    input  wire        owned,
+    input  wire [1:0]  owner,          // of a pair: its lead
+    input  wire [3:0]  sel,
+    input  wire        busy, engaged, cxl, conf,
+    input  wire [7:0]  claimed,
+    input  wire [5:0]  jc,             // {last job, cause}
+    input  wire [31:0] crc,
+    input  wire [13:0] count,
+    input  wire        port_nx,        // of a pair: the unit uses the tape port in the next cycle
+    input  wire        srd,            // a SEND of opv reads a word
+    output wire        pair,           // the owner's pair has an understudy
+    output wire [3:0]  mine,           // the contexts that own the unit
+    // what the unit is asked at this edge
+    output wire [4:0]  ops,
+    output wire [29:0] opv,
+    output wire [1:0]  op_ctx,
+    output wire        line_ret, halt_done,
+    output wire        rd,             // ... and the word it reads for it
+    output wire        ev_op,          // a request of a lead is in the register
+    output wire        ev_wait,        // ... and its pair's lead drives: the tape port is its
+    output wire        ev_use,         // ... the unit takes it at this edge
+    // the unit as the understudy sees it
+    output wire        acc_q,          // the unit has the port in this cycle
+    output wire        busy_u, engaged_u, cxl_u,
+    output wire        conf_u,
+    output wire [7:0]  claimed_u,
+    output wire [31:0] status_u, crc_u,
+    output wire [13:0] count_u,
+    output wire [1:0]  unlike          // the two contexts of pair p asked different things
+);
+  assign pair = owned & und[owner[1]];
+  wire   w    = owner[1];
+  assign mine = sel | (pair ? {sel[2], 1'b0, sel[0], 1'b0} : 4'd0);
+
+  // the lead's requests, a tick later
+  wire        k_c  = und[cctx[1]] & ~cctx[0];              // a lead's commit
+  wire        u_c  = und[cctx[1]] & cctx[0];               // an understudy's
+  wire [4:0]  ev_ops;
+  wire [29:0] ev_v;
+  wire        ev_hlt, ev_p, ev_ret;
+  wire [4:0]  k_ops = ops_c & {5{k_c & ~cut}};
+  wire        k_hlt = halt_c & k_c & ~cut;
+  wire        k_ret = pair & lret[{w, 1'b0}];
+  wire        k_any = (|k_ops) | k_hlt | k_ret;
+  esc_greg #(8) g_ev (.clk(clk), .rst_n(rst_n), .en(k_any | (|ev_ops) | ev_hlt | ev_ret),
+                      .d({k_ops, k_hlt, k_ret, cctx[1]}), .q({ev_ops, ev_hlt, ev_ret, ev_p}));
+  esc_greg #(30) g_ev_v (.clk(clk), .rst_n(rst_n), .en(|k_ops), .d(opv_c), .q(ev_v));
+
+  assign ev_op   = |ev_ops;
+  assign ev_wait = ev_op & ~drv_s[ev_p];
+  wire   ev_sel  = ev_op & ~drv_n[ev_p];
+  assign ev_use  = ev_sel & surv[ev_p] & ~halt;
+  wire   c_use   = ~ev_sel & (~und[cctx[1]] | (u_c & drv_n[cctx[1]]));
+  assign ops     = ev_use ? ev_ops : (ops_c & {5{c_use}});
+  assign opv     = ev_sel ? ev_v : opv_c;
+  assign op_ctx  = ev_sel ? {ev_p, 1'b0} : {cctx[1], cctx[0] & ~und[cctx[1]]};
+  assign rd      = ev_use ? (ev_ops[4] | (ev_ops[3] & (ev_v[15:8] != 8'd0)) | (ev_ops[0] & srd)) : (rd_c & c_use);
+  assign line_ret  = pair ? (drv_n[w] ? lret[{w, 1'b1}] : ev_ret) : (|(lret & sel));
+  assign halt_done = pair ? (drv_n[w] ? (halt_c & (cctx == {w, 1'b1})) : (ev_hlt & (ev_p == w)))
+                          : (halt_c & sel[cctx]);
+
+  // the difference flag: the understudy asks the same as the lead did a tick before
+  genvar p;
+  generate
+    for (p = 0; p < 2; p = p + 1) begin : g_p
+      wire       e = ev_p == p[0];
+      wire [4:0] ku = ops_c & {5{u_c & (cctx[1] == p[0])}};
+      assign unlike[p] = und[p] & (((ev_ops & {5{e}}) != ku) | ((|ku) & (ev_v != opv_c))
+                                   | ((ev_hlt & e) != (halt_c & u_c & (cctx[1] == p[0])))
+                                   | ((pair & (w == p[0])) & (ev_ret != lret[2*p + 1])));
+    end
+  endgenerate
+
+  // the unit during the cycle before, for the understudy. While it is idle only a request changes
+  // it, and those come at the edges of the understudy's commit cycles.
+  reg         acc;
+  wire [2:0]  b_q;
+  wire [51:0] s_q;
+  wire        kc   = pair & (cctx == owner);
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) acc <= 1'b0;
+    else        acc <= pair & port_nx & ~rst & ~halt;      // (nothing is used, nor held, after a stop)
+  assign acc_q = acc;
+  esc_greg #(3)  g_b (.clk(clk), .rst_n(rst_n), .en(rst | (kc & ({busy, engaged, cxl} != b_q))),
+                      .d(rst ? 3'd0 : {busy, engaged, cxl}), .q(b_q));
+  esc_greg #(52) g_s (.clk(clk), .rst_n(rst_n), .en(kc & busy), .d({jc, count, crc}), .q(s_q));
+  esc_greg #(9)  g_c (.clk(clk), .rst_n(rst_n), .en(rst | (pair & ({conf, claimed} != {conf_u, claimed_u}))),
+                      .d(rst ? 9'd0 : {conf, claimed}), .q({conf_u, claimed_u}));
+  assign {busy_u, engaged_u, cxl_u} = b_q;
+  assign crc_u    = busy_u ? s_q[31:0] : crc;
+  assign count_u  = busy_u ? s_q[45:32] : count;
+  assign status_u = {busy_u, busy_u ? s_q[51:46] : jc, count_u[8:0], crc_u[31:16]};
+`ifdef FORMAL
+  // a lead's request waits in the register during its understudy's commit cycle, and only then
+  always @(*) if (rst_n && (ev_op | ev_hlt)) ev_slot: assert (und[ev_p] && cctx == {ev_p, 1'b1});  // lemma-group: book
+`endif
+endmodule
+/* verilator lint_on DECLFILENAME */
 `default_nettype wire

@@ -1,7 +1,7 @@
 // What escplay.run() returns (site/py/escplay.py), and the scenario table.
 
 export type Ev = [kind: number, deadline: number, mask: number, value: number, oe: number,
-  level: number, window: number, lead: number, pin: number, retired?: boolean, appliedMask?: number];
+  lead: number, pin: number, retired?: boolean, appliedMask?: number];
 /** [tick, ctx, pc, outcome, event | [cause, subcode]] */
 export type Commit = [number, number, number, "C" | "W" | "F", (Ev | [string, string])?];
 
@@ -46,4 +46,4 @@ export type Param = { key: string; label: string; type: "text" | "hex" | "int" |
 export type Scenario = { id: string; title: string; firmware: string | null; blurb: string;
   params: Param[]; signals: { name: string; pin: number; bank: string }[] };
 
-export const EVENT_KIND = ["LINE", "DRIVE", "EXPECT", "SAMPLE"]; // isa.yaml event_kinds
+export const EVENT_KIND = ["LINE", "DRIVE", "", "SAMPLE"]; // isa.yaml event_kinds

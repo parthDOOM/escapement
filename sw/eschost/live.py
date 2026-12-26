@@ -23,7 +23,7 @@ other context or break ctx's own timing:
   proof gives both copies the same tape read data, so a tape word ctx writes must not be one
   another context reads. Tape addresses come from registers, so this is checked by
   instruction, not address;
-- no other enabled context reads pins (GETP, WAITP, SAMPLE, EXPECT, a line-unit reception,
+- no other enabled context reads pins (GETP, WAITP, SAMPLE, a line-unit reception,
   the monitor) that can include a bank A pin ctx owns: a bank A pin reads back what drives
   it, and the proof gives both copies the same pins;
 - no program that ran since the last full load can have left a word of the tape changed that
@@ -53,7 +53,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from escasm import page_view, spans
+from escasm import has_understudy, page_view, spans, understudy
 from escert import (_decode, _mon_sites, _reach, _uses_line, analyse, const_tape, const_tape_before_stores,
                     tape_values)
 
@@ -79,13 +79,13 @@ TAPE_WRITE_OPS = frozenset({"STT", "CAPT", "LINE"})
 # its configuration (W0 to W4) at a CONFIG and streams tape words for a SEND or a CRC job.
 TAPE_READ_OPS = frozenset({"LDT"}) | UNITS["line unit"][0]
 
-# The instructions by which a context reads its pins: GETP, WAITP, SAMPLE and EXPECT read its
+# The instructions by which a context reads its pins: GETP, WAITP and SAMPLE read its
 # bank's inputs, the line unit receives from them, and the bus timing monitor watches any
 # physical pin. A bank A pin is bidirectional, so a pin one context drives is an input every
 # other context on bank A reads back, while the proof gives both copies the same pins
 # (formal/esc_ni_env.v). A bank B pin's output and input are separate package pins.
 MON_OPS = frozenset({"MON"})
-PIN_READ_OPS = frozenset({"GETP", "WAITP", "SAMPLE", "EXPECT", "LINE"}) | MON_OPS
+PIN_READ_OPS = frozenset({"GETP", "WAITP", "SAMPLE", "LINE"}) | MON_OPS
 
 
 def _ops(image, k: int) -> set:
@@ -95,7 +95,44 @@ def _ops(image, k: int) -> set:
 
 
 CONFIG = ("ctx_enable_mask", "entry_pcs_packed", "pin_owned_mask", "pin_owner_packed",
-          "pin_od_mask", "ctx_bank_mask", "ctx_pair_mask", "ctx_page_packed", "ctx_span_mask")
+          "pin_od_mask", "ctx_bank_mask", "ctx_pair_mask", "ctx_page_packed", "ctx_span_mask", "ctx_under_mask")
+
+
+def with_understudy(image, page: int):
+    """The one-page image with an understudy in its own page (4.0, docs/11 9.1), or ValueError if the program
+    can reach an instruction of the capture unit or the bus timing monitor: no rule keeps two copies in step there.
+    (The line unit serves a pair on its understudy's tick, so both see it do the same.)"""
+    k = image.ctx_enable.index(True)
+    shared = sorted(_ops(image, k) & (CAPTURE_OPS | MON_OPS))
+    if shared:
+        raise ValueError(f"context {k} uses a shared unit ({', '.join(shared)}): it cannot have an understudy")
+    return understudy(image, page)
+
+
+def _alone(image, k: int):
+    """`image` with context k in the place of its whole pair: the pair's pins its own, the other off."""
+    return replace(image, ctx_enable=[e and j != k ^ 1 for j, e in enumerate(image.ctx_enable)],
+                   pin_owner=[k if o >> 1 == k >> 1 else o for o in image.pin_owner],
+                   ctx_under=[u and p != k >> 1 for p, u in enumerate(image.ctx_under)])
+
+
+def plan_update(running, new, ctx: int) -> list:
+    """The runs that put `new`'s program into context ctx, the one of a pair with an understudy that does not
+    drive (READ_DBG 28), while the other goes on driving the pins. ValueError where a reload of
+    ctx beside the other pair's contexts would be refused (plan_reload), the two contexts of the pair share a page,
+    or the new program uses the capture unit or the monitor. The new program finds the tape as the old one leaves it,
+    and the line unit too: while the old one drives, what the new one asks of the unit changes nothing."""
+    if not has_understudy(running, ctx):
+        raise ValueError(f"context {ctx} is not in a pair with an understudy")
+    if running.ctx_page[ctx] == running.ctx_page[ctx ^ 1]:
+        raise ValueError(f"contexts {ctx & 2} and {ctx & 2 | 1} share a page, so an update would change both; "
+                         "load() the image with the understudy in a page of its own")
+    shared = sorted(_ops(new, ctx) & (CAPTURE_OPS | MON_OPS))
+    if shared:
+        raise ValueError(f"the new program uses a shared unit ({', '.join(shared)})")
+    if getattr(running, "ctx_under_mask") != getattr(new, "ctx_under_mask"):
+        raise ValueError("reload changes the configuration (ctx_under_mask); load() it while stopped")
+    return plan_reload(_alone(running, ctx), _alone(new, ctx), ctx, before_342=False)
 
 
 def _may_have_changed(images) -> frozenset:

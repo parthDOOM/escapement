@@ -147,7 +147,7 @@ b:
 """},
     {"id": "mine", "expect": "on time", "title": "Your own", "blurb": "Write anything.",
      "source": """; Make any pin edge happen later than its deadline. Four contexts, 13 pins,
-; 55 instructions: docs/02-ISA.md. The run is 20,000 ticks (0.8 ms).
+; 53 instructions: docs/02-ISA.md. The run is 20,000 ticks (0.8 ms).
 .entry 0, start
 .own   0, 0
 

@@ -30,7 +30,7 @@ module tb_line;
     .clk(clk), .rst_n(rst_n), .start(start), .now(now[1:0]), .view(view), .view_h(view_h), .owns(owns),
     .op_send(op == 3'd1), .op_off(op == 3'd2), .op_recv(op == 3'd3), .op_crc(op == 3'd4),
     .op_cfg(op == 3'd5), .op_ctx(opctx), .op_v(opv), .line_ret(lret), .halt_done(halt),
-    .kill(kill), .rdata(rdata),
+    .kill(kill), .pair(1'b0), .acc_q(1'b0), .port_nx(), .raw_o(), .rdata(rdata),
     .owned(owned), .owner(owner), .conf(conf), .claimed(claimed), .engaged(engaged),
     .busy(busy), .status(status), .e_ld(e_ld), .aux_sel(2'd0), .aux_in(32'd0), .mode(mode), .flt_owner(flt_owner),
     .flt_config(flt_config), .send_rd(send_rd), .port(port), .port_we(port_we), .port_addr(port_addr),
@@ -77,7 +77,7 @@ module tb_line;
           check(dut.w0, {x_w0[31:24], x_w0[20:0]}, "w0");
           if (x_mode != 1) begin                          // W1..W4 load early (no debug select)
             check(dut.w1, x_w1, "w1"); check(dut.w2, x_w2[25:0], "w2");
-            if (x_w2[25]) begin check(dut.w3, x_w3[28:0], "w3"); check(dut.w4, x_w4[25:0], "w4"); end
+            if (x_w2[25]) begin check(dut.w3, x_w3[28:0], "w3"); check(dut.w4, x_w4[26:0], "w4"); end
           end
         end
         check(engaged, x_engaged, "engaged");

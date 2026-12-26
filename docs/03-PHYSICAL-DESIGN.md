@@ -117,7 +117,7 @@ density tried, until the floorplan below put all the logic in one compact block 
   the line unit well in version 2 (D-51) but stretched the version 3 logic across the die
   (D-61).
 - **One macro for the store, not four.** The store's contract is fixed (1,024 words, read
-  in one cycle, data the next), and `escapement_pstore` can build it from four 256 × 32,
+  in one cycle, data the next), and it could be built from four 256 × 32,
   two 512 × 32 or one 1024 × 32 macro. Only the single macro routes at 8 × 4: five macros'
   halos leave no room between them, and two 512 × 32 congest. The single macro is slower
   from clock to data, which costs nothing at 50 MHz, and is the smallest (D-50).

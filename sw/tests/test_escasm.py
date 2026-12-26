@@ -24,7 +24,6 @@ def word(src: str) -> int:
     ("EMIT 0x81, 0x01, 0x80", 0x28810180),
     ("EMITR 0x0F, r3, 0x0F", 0x290FC00F),
     ("EMITX 0x02, MSB, 0x02", 0x2A028002),
-    ("EXPECT 0x04, 0x04, ARRIVE, 100", 0x2B0404E4),
     ("SAMPLE 5, MSB", 0x2C058000),
     ("WAITP 0x02, 0x00", 0x31020000),
     ("RDTIME r1", 0x20400000),
@@ -67,7 +66,7 @@ def test_unused_memory_is_illegal_zero():
 
 
 @pytest.mark.parametrize("src", [
-    "MOVI r4, 1", "EMIT 0x100, 0, 0", "SHR r0, 32", "FOO r1", "JMP nowhere",
+    "MOVI r6, 1", "EMIT 0x100, 0, 0", "SHR r0, 32", "FOO r1", "JMP nowhere",
     "MOV r1", ".own 8, 0",
 ])
 def test_errors(src):
@@ -76,7 +75,7 @@ def test_errors(src):
 
 
 def test_disassemble_round_trip():
-    for src in ["EMITX 0x02, MSB, 0x02", "EXPECT 0x04, 0x04, ARRIVE, 100", "MOV r2, r1"]:
+    for src in ["EMITX 0x02, MSB, 0x02", "SAMPLE 5, LSB", "MOV r2, r1"]:
         assert disassemble(word(src)) == src.replace("0x02", "0x02")
     assert "ILLEGAL" in disassemble(0x00000000)
     assert "ILLEGAL" in disassemble(0x01000001)  # NOP with a reserved bit set
@@ -88,10 +87,10 @@ def test_uart_firmware_assembles():
     assert img.used_words < 40 and img.entry_pcs[0] == 0
 
 
-@pytest.mark.parametrize("src", [".default HOLD, 240\nHALT", ".equ msb, 3\nHALT", "Arrive:\nHALT"])
+@pytest.mark.parametrize("src", [".default LSB, 240\nHALT", ".equ msb, 3\nHALT", "Lsb:\nHALT"])
 def test_keyword_is_not_a_name(src):
     """Keywords are read as their values in every expression, so a constant or label named
-    one would silently read as 0 or 1 (`.default HOLD, 240` as 0): refused."""
+    one would silently read as 0 or 1 (`.default LSB, 240` as 0): refused."""
     with pytest.raises(AsmError, match="keyword"):
         assemble(src)
 

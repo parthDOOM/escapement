@@ -219,9 +219,12 @@ dg: read -formal esc_digest_check.v
 dg_bmc: read -formal esc_digest_check.v
 dg_cover: read -formal esc_digest_check.v
 dg_lit: read -formal esc_digest_check.v
-~pdr: read -formal -DFORMAL -DFORMAL_ANYNOW esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v
-pdr: read -formal -DFORMAL -DESC_CORE_PDR esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v
+~pdr: read -formal -DFORMAL -DFORMAL_ANYNOW esc_greg.v esc_ctx.v esc_pins.v esc_cap.v esc_mon.v esc_line.v esc_core.v
+pdr: read -formal -DFORMAL -DESC_CORE_PDR esc_greg.v esc_ctx.v esc_pins.v esc_cap.v esc_mon.v esc_line.v esc_core.v
 prep -top esc_core
+# (the clock gates' module, clk passed through in these builds: the solver wants to see clk itself)
+flatten t:esc_cg
+opt_clean
 ahead: chformal -assert -remove n:$assert$*
 tw: chformal -assert -remove c:* c:tw_zero %d
 park: chformal -assert -remove c:* c:park_* %d
@@ -236,7 +239,7 @@ isa_part: chformal -assert2assume c:* c:isa_* %d
 isa_flow: chformal -assert -remove c:isa_* c:isa_if_* %d c:isa_out %d c:isa_state %d c:isa_pc %d c:isa_lr %d
 isa_regs: chformal -assert -remove c:isa_* c:isa_r? %d
 isa_vals: chformal -assert -remove c:isa_* c:isa_sh %d c:isa_lc %d c:isa_tmr %d c:isa_ish %d
-isa_time: chformal -assert -remove c:isa_* c:isa_tpast %d c:isa_eseen %d c:isa_lee %d
+isa_time: chformal -assert -remove c:isa_* c:isa_tpast %d
 isa_head: chformal -assert -remove c:isa_* c:isa_q_cnt %d c:isa_q0 %d c:isa_q1 %d
 isa_tail: chformal -assert -remove c:isa_* c:isa_q2 %d c:isa_q3 %d
 isa_tel: chformal -assert -remove c:isa_* c:isa_tel_* %d c:isa_irq_* %d
@@ -287,6 +290,7 @@ pdr: setundef -init -zero
 
 [files]
 ../src/esc_ctx.v
+../src/esc_pins.v
 ../src/esc_cap.v
 ../src/esc_mon.v
 ../src/esc_line.v

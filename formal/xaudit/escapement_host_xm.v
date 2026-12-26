@@ -46,6 +46,8 @@ module escapement_host_xm (
   wire        miso_g, start_g, stop_g, imem_wpend_g, mem_we_g, mem_space_g, mem_re_g;
   wire        tape_req_g, tape_ack_g;
   wire [3:0]  ctx_enable_g, ctx_bank_g, ctx_pair_g, ctx_span_g, irq_clear_g, ctx_stop_g, ctx_start_g;
+  wire [1:0]  ctx_under_g, ctx_under_m, ctx_swap_g, ctx_swap_m;
+  wire [4:0]  swap_v_g, swap_v_m;
   wire [31:0] entry_pcs_g, mem_wdata_g;
   wire [12:0] pin_owned_g;
   wire [25:0] pin_owner_g;
@@ -86,8 +88,8 @@ module escapement_host_xm (
       .miso(miso_g), .start(start_g), .stop(stop_g), .ctx_enable(ctx_enable_g),
       .entry_pcs(entry_pcs_g), .pin_owned(pin_owned_g), .pin_owner(pin_owner_g),
       .pin_od(pin_od_g), .ctx_bank(ctx_bank_g), .ctx_pair(ctx_pair_g),
-      .ctx_page(ctx_page_g), .ctx_span(ctx_span_g), .irq_clear(irq_clear_g),
-      .ctx_stop(ctx_stop_g), .ctx_start(ctx_start_g), .imem_wpend(imem_wpend_g),
+      .ctx_page(ctx_page_g), .ctx_span(ctx_span_g), .ctx_under(ctx_under_g), .irq_clear(irq_clear_g),
+      .ctx_stop(ctx_stop_g), .ctx_start(ctx_start_g), .ctx_swap(ctx_swap_g), .swap_v(swap_v_g), .imem_wpend(imem_wpend_g),
       .imem_wgnt(wgnt_g), .running(run), .ctx_state(ctx_state), .irq_pending(irq_pending),
       .fault_valid(fault_valid), .mem_we(mem_we_g), .mem_addr(mem_addr_g),
       .mem_page(mem_page_g), .mem_wdata(mem_wdata_g), .mem_space(mem_space_g),
@@ -105,8 +107,8 @@ module escapement_host_xm (
       .miso(miso_m), .start(start_m), .stop(stop_m), .ctx_enable(ctx_enable_m),
       .entry_pcs(entry_pcs_m), .pin_owned(pin_owned_m), .pin_owner(pin_owner_m),
       .pin_od(pin_od_m), .ctx_bank(ctx_bank_m), .ctx_pair(ctx_pair_m),
-      .ctx_page(ctx_page_m), .ctx_span(ctx_span_m), .irq_clear(irq_clear_m),
-      .ctx_stop(ctx_stop_m), .ctx_start(ctx_start_m), .imem_wpend(imem_wpend_m),
+      .ctx_page(ctx_page_m), .ctx_span(ctx_span_m), .ctx_under(ctx_under_m), .irq_clear(irq_clear_m),
+      .ctx_stop(ctx_stop_m), .ctx_start(ctx_start_m), .ctx_swap(ctx_swap_m), .swap_v(swap_v_m), .imem_wpend(imem_wpend_m),
       .imem_wgnt(wgnt_m), .running(run), .ctx_state(ctx_state), .irq_pending(irq_pending),
       .fault_valid(fault_valid), .mem_we(mem_we_m), .mem_addr(mem_addr_m),
       .mem_page(mem_page_m), .mem_wdata(mem_wdata_m), .mem_space(mem_space_m),
@@ -181,8 +183,9 @@ module escapement_host_xm (
 `endif
     assert (ctx_enable_g == ctx_enable_m && entry_pcs_g == entry_pcs_m && pin_owned_g == pin_owned_m);
     assert (pin_owner_g == pin_owner_m && pin_od_g == pin_od_m && ctx_bank_g == ctx_bank_m);
-    assert (ctx_pair_g == ctx_pair_m && ctx_page_g == ctx_page_m && ctx_span_g == ctx_span_m);
-    assert (irq_clear_g == irq_clear_m && ctx_stop_g == ctx_stop_m && ctx_start_g == ctx_start_m);
+    assert (ctx_pair_g == ctx_pair_m && ctx_page_g == ctx_page_m && ctx_span_g == ctx_span_m && ctx_under_g == ctx_under_m);
+    assert (irq_clear_g == irq_clear_m && ctx_stop_g == ctx_stop_m && ctx_start_g == ctx_start_m && ctx_swap_g == ctx_swap_m);
+    if (ctx_swap_g != 2'd0) assert (swap_v_g == swap_v_m);
     assert (imem_wpend_g == imem_wpend_m && mem_we_g == mem_we_m && mem_space_g == mem_space_m);
     assert (dbg_ctx_g == dbg_ctx_m && dbg_sel_g == dbg_sel_m);
     assert (mbx_rx_push_g == mbx_rx_push_m && mbx_tx_pop_g == mbx_tx_pop_m);

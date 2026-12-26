@@ -26,8 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[2] / "src"
-FILES = ["esc_core.v", "esc_ctx.v", "esc_cap.v", "esc_mon.v", "esc_line.v", "esc_greg.v", "escapement_host.v",
-         "escapement_sram.v", "escapement_sram_big.v", "escapement_pstore.v", "project.v"]
+FILES = ["esc_core.v", "esc_ctx.v", "esc_pins.v", "esc_cap.v", "esc_mon.v", "esc_line.v", "esc_greg.v", "escapement_host.v",
+         "escapement_sram.v", "escapement_sram_big.v", "project.v"]
 RATE = 0.30            # fraction of all sites taken; about 400 mutants on v1.3
 SALT = "escapement-mutation-1"
 # macros only verification builds define (formal/*.sby; ESC_ISA_CHECK also the co-simulation):
@@ -39,18 +39,16 @@ SALT = "escapement-mutation-1"
 VERIFY_ONLY = {"FORMAL", "FORMAL_ANYNOW", "ESC_LINE_CHECK", "ESC_AHEAD_CHECK", "ESC_CORE_PDR", "ESC_LREG_FORMAL",
                "ESC_ISA_CHECK", "ESC_MON_CHECK", "ESC_MONH_CHECK", "ESC_CAP_CHECK", "ESC_DG_CHECK",
                "ESC_HOST_CHECK", "ESC_NI", "ESC_TAPE_CHECK", "ESC_TW_CHECK", "ESC_PARK_CHECK", "ESC_CTX_ENV",
-               "ESC_CG_FORMAL"}
+               "ESC_CG_FORMAL", "ESC_PINS_OBS", "ESC_GATE_CHECK"}
 # macros that choose between synthesisable variants (clock gates or plain enables, the latch
 # bank, macro buffers, the cell library): both sides are scanned
-VARIANTS = {"ESC_NO_CG", "ESC_CORE_PLAIN", "ESC_CTX_PLAIN", "ESC_GREG_PLAIN", "ESC_HOST_PLAIN",
-            "ESC_LINE_PLAIN", "ESC_LREG_LATCH", "ESC_MACRO_BUFFERS", "SCL_sg13cmos5l_stdcell"}
+VARIANTS = {"ESC_NO_CG", "ESC_GREG_PLAIN", "ESC_LREG_LATCH", "ESC_MACRO_BUFFERS", "SCL_sg13cmos5l_stdcell"}
 
 SKIP_LINE = re.compile(r"^\s*(module|endmodule|input|output|inout|parameter|localparam|`|function|endfunction|"
                        r"task|endtask|genvar|integer|initial|always|\$|\);|\)\s*;)|\bfor\s*\(|_unused|"
                        r"\$display|\$finish|"
                        # a generate condition (an if naming its block): it chooses what is built
-                       # from parameters, so a mutant swaps one equivalent build for another or
-                       # trips a build guard (escapement_pstore.v g_half, g_bad: 2026-11-13)
+                       # from parameters, so a mutant swaps one equivalent build for another
                        r"^\s*if\s*\(.*\)\s*begin\s*:")
 
 

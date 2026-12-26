@@ -295,11 +295,14 @@ class EthBench:
 
     # -- the ping bench (eth_trx.asm: receive and transmit on one line unit)
     def push_words(self, words):
-        """Mailbox pushes to context 0 by the burst, then a check that none found it full."""
+        """Mailbox pushes to context 0 by the burst, eight words at a time (a whole reply's table is
+        10 KB in one piece, more than the Pico's heap has left beside the modules), then a check
+        that none found it full. eth_trx waits for each word, so the gaps do not matter."""
         io, h = self.io, self.host
         mem = io.platform.mem32
         base = mem[SIO_GPIO_OUT] & ~UI_MASK & 0x3FFFFFFF
-        blast(mem, SIO_GPIO_OUT, burst_table(words, base, UI_SHIFT), self.delay)
+        for i in range(0, len(words), 8):
+            blast(mem, SIO_GPIO_OUT, burst_table(words[i:i + 8], base, UI_SHIFT), self.delay)
         if h.status()["host_err"]:
             h.clear_err()
             raise Fail("a push found eth_trx's mailbox full: a word was dropped")

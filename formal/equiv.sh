@@ -44,10 +44,9 @@ OUT=${2:-$ROOT/formal/equiv_build}
 [ -e "$NET" ] || { echo "equiv.sh: no netlist at $NET" >&2; exit 2; }
 LIB=${LIB:-$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib}
 SRC=$ROOT/src
-RTL="$SRC/project.v $SRC/escapement_host.v $SRC/escapement_sram.v $SRC/escapement_sram_big.v $SRC/escapement_pstore.v $SRC/esc_core.v $SRC/esc_ctx.v $SRC/esc_cap.v $SRC/esc_mon.v $SRC/esc_line.v $SRC/esc_greg.v"
-# every program-store build's macro (v2: the build is project.v's STORE_MACROS; 2026-11-12: the 512x32 and
-# 1024x32 were missing, so build 1 did not elaborate here)
-STUB="$SRC/RM_IHPSG13_1P_256x32_c2_bm_bist.v $SRC/RM_IHPSG13_1P_512x32_c2_bm_bist.v $SRC/RM_IHPSG13_1P_1024x32_c2_bm_bist.v"
+RTL="$SRC/project.v $SRC/escapement_host.v $SRC/escapement_sram.v $SRC/escapement_sram_big.v $SRC/esc_core.v $SRC/esc_ctx.v $SRC/esc_pins.v $SRC/esc_cap.v $SRC/esc_mon.v $SRC/esc_line.v $SRC/esc_greg.v"
+# the two macros' stubs
+STUB="$SRC/RM_IHPSG13_1P_256x32_c2_bm_bist.v $SRC/RM_IHPSG13_1P_1024x32_c2_bm_bist.v"
 PREP='hierarchy -top tt_um_escapement; proc; flatten; expose w:rst_n_s_drv; expose -input w:rst_n_s;
 memory_map; opt_clean; expose -evert t:RM_IHPSG13_1P_*_c2_bm_bist; opt_clean'
 mkdir -p "$OUT"; OUT=$(realpath "$OUT")
@@ -107,9 +106,11 @@ memory_map; opt_clean; rename esc_line gate; write_rtlil gate.il"
     echo "FAIL: see $OUT/line/dprove.log"; exit 1
   fi
   echo "step 2: the netlist against the RTL with that esc_line"
-  GOLD_RTL="read_rtlil $OUT/line/gate.il
-rename gate esc_line
-read_verilog -DSCL_sg13cmos5l_stdcell ${RTL_CUT//$SRC\/esc_line.v/}"
+  # (esc_line.v also holds esc_lpair, which stays as written: only the module esc_line is replaced)
+  GOLD_RTL="read_verilog -DSCL_sg13cmos5l_stdcell $RTL_CUT
+delete esc_line
+read_rtlil $OUT/line/gate.il
+rename gate esc_line"
   cut_net "$NET" "$OUT/cut/netlist.v"
   READ_GATE="read_verilog $OUT/cut/netlist.v"
 fi

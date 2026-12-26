@@ -32,9 +32,12 @@ pdr: abc pdr
 smoke: abc bmc3
 
 [script]
-read -formal -DFORMAL -DESC_NI esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v esc_ni_env.v
+read -formal -DFORMAL -DESC_NI esc_greg.v esc_ctx.v esc_pins.v esc_cap.v esc_mon.v esc_line.v esc_core.v esc_ni_env.v
 prep -top esc_ni_env
-chformal -assert -remove esc_core esc_ctx esc_cap esc_line esc_greg esc_lreg
+# (the clock gates' module, clk passed through in these builds: the solver wants to see clk itself)
+flatten t:esc_cg
+opt_clean
+chformal -assert -remove esc_core esc_ctx esc_cap esc_line esc_lpair esc_greg esc_lreg
 # ABC takes no x constants: each becomes a free value (more behaviours, so a pass still proves).
 # Lower first: SymbiYosys's AIGER step runs techmap after this script, and techmap turns every
 # variable part-select ($shiftx) into x constants that its own setundef (undriven only) leaves.
@@ -48,6 +51,7 @@ setundef -anyseq
 [files]
 ../src/esc_greg.v
 ../src/esc_ctx.v
+../src/esc_pins.v
 ../src/esc_cap.v
 ../src/esc_mon.v
 ../src/esc_line.v

@@ -29,14 +29,14 @@ def render() -> str:
     for name, o in isa["opcodes"].items():
         lines.append(f"localparam [7:0] ENC_OP_{name} = 8'h{o['op']:02X};   // format {o['format']}"
                      + (", wait class" if o.get("wait_class") else ""))
-    lines += ["", "// formats: each named field's [msb, lsb]; every other payload bit is reserved"]
+    lines += ["", "// formats: each named field's [msb, lsb], and a register's bit 2; every other payload bit is reserved"]
     for fmt, fields in isa["formats"].items():
-        body = ", ".join(f"{k} [{v[0]}:{v[1]}]" for k, v in fields.items()) or "no operands"
+        body = ", ".join(f"{k} [{v[0]}:{v[1]}]" + "".join(f" and {b}" for b in v[2:]) for k, v in fields.items()) or "no operands"
         lines.append(f"//   {fmt:4s} {body}")
     for fmt, fields in isa["formats"].items():
         mask = 0
-        for msb, lsb in fields.values():
-            mask |= ((1 << (msb - lsb + 1)) - 1) << lsb
+        for msb, lsb, *high in fields.values():
+            mask |= ((1 << (msb - lsb + 1)) - 1) << lsb | sum(1 << b for b in high)
         lines.append(f"localparam [23:0] ENC_FMT_{fmt}_USED = 24'h{mask:06X};")
     # per opcode: listed at all, its format's used payload bits, wait class. Written as compare
     # logic, not case tables: Yosys turns a case table of constants into a ROM, whose read port
@@ -52,8 +52,16 @@ def render() -> str:
               "// payload bit is reserved", "function [23:0] enc_used;", "  input [7:0] op;", "  enc_used ="]
     lines += [f"    ({{24{{{eq(n)}}}}} & ENC_FMT_{o['format']}_USED)" + (" |" if i < len(ops) - 1 else ";")
               for i, (n, o) in enumerate(ops)]
+    # which opcodes name a register, by the place of its field
+    regs = {tuple(v) for f in isa["formats"].values() for v in f.values() if len(v) == 3}
+    for msb, lsb, high in sorted(regs, reverse=True):
+        who = [n for n, o in ops if [msb, lsb, high] in isa["formats"][o["format"]].values()]
+        lines += ["endfunction", "", f"// 1 if the opcode names a register in bits [{msb}:{lsb}], its bit 2 in bit {high}",
+                  f"function enc_reg{msb};", "  input [7:0] op;", f"  enc_reg{msb} ="]
+        lines += [f"    {eq(n)}" + (" |" if i < len(who) - 1 else ";") for i, n in enumerate(who)]
+    lines += ["endfunction", "", f"localparam [2:0] ENC_REGS = 3'd{len(isa['registers'])};      // r0 up; a higher number is ILLEGAL"]
     wc = [n for n, o in ops if o.get("wait_class")]
-    lines += ["endfunction", "", "// 1 for a wait-class opcode (isa.yaml wait_class)", "function enc_wait_class;",
+    lines += ["", "// 1 for a wait-class opcode (isa.yaml wait_class)", "function enc_wait_class;",
               "  input [7:0] op;", "  enc_wait_class ="]
     lines += [f"    {eq(n)}" + (" |" if i < len(wc) - 1 else ";") for i, n in enumerate(wc)]
     lines += ["endfunction"]

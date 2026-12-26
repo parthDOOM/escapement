@@ -47,7 +47,7 @@ A **host**, such as a microcontroller or a PC
 with a USB-to-SPI adapter, loads programs into the **program store** and starts them. The
 **core** runs up to four programs at once, one per **context**. Events wait in each
 context’s **event queue**. At the deadline, a DRIVE changes the pins, a LINE event can
-start a packet, and SAMPLE and EXPECT use sampled inputs. The pin banks feed the
+start a packet, and SAMPLE reads a sampled input. The pin banks feed the
 **input sampling** circuits before the protocol logic reads them. Alongside the core sit
 four helpers that share the same timebase: the **tape**, a second memory for data and
 recordings; the **capture unit**, which records pin changes onto the tape; the **line
@@ -150,12 +150,11 @@ that SRAM access idle. The host can read the program store while the core is sto
 
 An **event** is an entry in a context's queue that has a deadline, taken from the
 context's `tmr` register, and a job to do at that deadline. Each context's queue holds
-four events, and there are four kinds:
+four events, and there are three kinds:
 
 | Kind | Made by | What happens at the deadline |
 | --- | --- | --- |
 | DRIVE | EMIT, EMITR, EMITX | The masked pins take their new values and output enables, all on the same tick |
-| EXPECT | EXPECT | The context's checker starts watching the masked inputs: they must **hold** a level for a window, or **arrive** at it within the window (up to 127 ticks) |
 | SAMPLE | SAMPLE | One synchronised input bit is shifted into `ish` |
 | LINE | SEND | The line unit starts sending a packet |
 
@@ -163,33 +162,19 @@ A typical transmitter therefore looks like this: compute the next bit, advance `
 one bit time, and EMIT the bit. The program runs ahead of the pins, filling the queue,
 and the queue releases each bit on its exact tick.
 
-All four kinds share the context's one queue, in one order: admission (below) orders the entries
-by deadline whatever their kind, so at most one entry of a context retires on any tick. An
-EXPECT holds its entry only until its deadline. It then retires like any other entry and starts
-the context's **checker**, a separate unit that watches the masked inputs for the rest of the
-window while the entries behind it retire on their own ticks, so a program can drive a clock
-edge, or release a line, inside the window that checks the answer.
+All three kinds share the context's one queue, in one order: admission (below) orders the entries
+by deadline whatever their kind, so at most one entry of a context retires on any tick.
 
-Since a context has one checker, the OVERLAP rule applies between EXPECTs only: a window must
-have closed before the next EXPECT's deadline, while DRIVEs and SAMPLEs may fall anywhere in it.
-A failed expectation updates the checker without faulting the context. GETX reads the counts and
-flags. The host reads the first failure's tick, mask, expected level and observed inputs through
-READ_DBG selects 11 and 12.
-
-HALT waits for an empty FIFO and an inactive checker, and for any engaged line unit it owns.
-None of the 107 firmware programs uses EXPECT. The unit tests, the simulator's tests and the
-random programs of the co-simulation exercise it. EXPECT checks the answers to the chip's own
-edges; the timing of edges between other devices is the [bus timing
-monitor's](22-BUS-MONITOR.md) job.
+HALT waits for an empty FIFO, and for any engaged line unit the context owns. Whether another device
+answers in time is the program's to check, with a WAITP that gives up at `tmr`, or the [bus timing
+monitor's](22-BUS-MONITOR.md), which times any two pins without the program's help.
 
 **Admission** checks an event before it enters the queue. The instruction waits if the
-queue is still full after retirement on its commit edge. A DRIVE or EXPECT must name
-at least one pin, and a DRIVE can name only pins its context owns and the line unit has
-not claimed. The deadline must be ahead of the current tick and the last remaining
-entry on the 32-bit timebase. An EXPECT must also start after the previous EXPECT window
-ends. A failed check faults the context, flushes the queue, and releases its pins. The
+queue is still full after retirement on its commit edge. A DRIVE must name
+at least one pin, and only pins its context owns and the line unit has not claimed. The deadline must be ahead of the current tick and the last remaining
+entry on the 32-bit timebase. A failed check faults the context, flushes the queue, and releases its pins. The
 other contexts carry on. A SEND whose deadline fails the check against the current tick
-drops the packet and sets Z = 0, as described in [the admission rules](11-SEMANTICS.md#62-admission-at-the-commit-edge-e_c-of-an-emit-emitr-emitx-expect-sample-or-send).
+drops the packet and sets Z = 0, as described in [the admission rules](11-SEMANTICS.md#62-admission-at-the-commit-edge-e_c-of-an-emit-emitr-emitx-sample-or-send).
 
 **Retirement** is the other end of the queue. On the clock edge whose tick equals the
 deadline of the event at the head of the queue, that event is applied unless a stop or
@@ -202,8 +187,7 @@ such a comparison and then drive a pin within the same cycle. The chip therefore
 each comparison one cycle early and keeps the answer in a register. In the stage before
 the commit it works out what the context that commits next will need:
 
-- whether its timer lies ahead of the next tick, of its queue's tail and of the end of its last EXPECT
-  window;
+- whether its timer lies ahead of the next tick and of its queue's tail;
 - whether the timer has been reached, for WAITT;
 - the event's lead, saturated to 16 bits, for the telemetry;
 - the instruction, decoded into one bit per instruction, with its legality;
@@ -253,7 +237,7 @@ firmware never needs to invert data before sending it.
 
 Signals from outside the chip can change at any moment, not just on clock edges. Every
 pin therefore passes through a **two-flop synchroniser**, modelled as a two-tick delay
-from the rising-edge sample. WAITP, GETP, EXPECT, SAMPLE, the capture unit and the
+from the rising-edge sample. WAITP, GETP, SAMPLE, the capture unit and the
 bus monitor read the same synchronised view. For two edges observed through this
 path, the fixed delay cancels and the measured interval is quantised to one tick in
 the digital model. A pulse can fall between samples.
@@ -359,8 +343,8 @@ while it is idle, so a program that never uses it pays for it in area only.
 
 ## The bus timing monitor
 
-EXPECT lets a program check that another device answers **its own** edges in time. It
-cannot check the timing of traffic between two other devices, such as an I2C target's
+A program can wait for another device's answer to its own edges. It cannot check the timing of traffic
+between two other devices while it does something else, such as an I2C target's
 data hold time against a clock it did not generate. The **bus timing monitor** does that.
 
 The monitor watches the synchronised pins continuously and holds four **rules**. Each
@@ -401,8 +385,7 @@ certified bound would mean a bug in one of the two. In co-simulation, the measur
 equals the certified bound exactly for most programs and is never below it.
 
 **Faults.** The chip records the first fault of a run: its cause and subcode, the
-context, the program counter and the tick. Each EXPECT checker also counts passes and
-failures and keeps the details of its first failure.
+context, the program counter and the tick.
 
 **The execution digest.** On every clock edge where something happens (an instruction
 commits, a register is loaded, or a pin changes) the chip folds what happened into a
@@ -470,7 +453,7 @@ therefore given a page of its own.
 The measurements are in [15-POWER](15-POWER.md).
 
 - **Clock gating.** Almost every register sits behind a clock gate built from standard
-  cells: the general registers, queue entries, mailboxes, checker records and the monitor's
+  cells: the general registers, queue entries, mailboxes and the monitor's
   rule settings, and since version 3.2 also each context's control state, the host's and
   the capture unit's settings and the pipeline stages, which load only when they hold an
   instruction. A gated bank sees the clock only in a cycle in which it is written. A formal proof shows that each gated bank behaves exactly like an ordinary
@@ -519,7 +502,13 @@ added the four-tick receive timer for full-speed USB (D-84) and fixed two line-u
 review found: a context stop now wins over its CONFIG's fault (D-83), and a monitor abort's bit
 count stops at 511 (D-85). Version 3.4.2 fixed four faults found in review: a packet started at a cancelled packet's
 deadline (D-86), a restart that left the old program's pins and units in place (D-87), and a timer and an EXPECT window
-that counted as ahead again after 2^31 ticks (D-88, D-89). [06-DECISIONS](06-DECISIONS.md) records every decision, the
+that counted as ahead again after 2^31 ticks (D-88, D-89).
+
+Version 4.0 added the understudy, a second context that repeats a program one tick behind and takes over its pins when
+the first one stops or faults (D-90), a host command that swaps the two when both are quiet (D-96), and a packet sent on
+another device's clock (D-91). It removed EXPECT and GETX, which no program used, so the machine has 53 instructions
+where versions 3.0 to 3.4.2 had 55 (D-94), and it clocks most of its remaining registers only when they change (D-92).
+[06-DECISIONS](06-DECISIONS.md) records every decision, the
 reasons behind it and the alternatives that were rejected.
 
 ## Where each block lives
@@ -528,10 +517,10 @@ reasons behind it and the alternatives that were rejected.
 | --- | --- |
 | `src/project.v` | Tiny Tapeout top level: pins, memories, host link, core, and the half-tick pin sampler |
 | `src/escapement_host.v` | Host SPI interface and command decoder |
-| `src/escapement_pstore.v` | Program store: four pages behind one 1,024-word address |
-| `src/escapement_sram.v`, `src/escapement_sram_big.v` | SRAM macro wrappers that select the macro only on demand |
-| `src/esc_core.v` | Barrel pipeline, decode and execute, admission, pins and synchronisers, first-fault record, digest, tripwires |
-| `src/esc_ctx.v` | Per-context state: event queue, checker, telemetry, mailboxes |
+| `src/escapement_sram.v`, `src/escapement_sram_big.v` | The tape's and the program store's SRAM macros, selected only on demand |
+| `src/esc_core.v` | Barrel pipeline, decode and execute, admission, first-fault record, digest, tripwires |
+| `src/esc_pins.v` | Everything between the pads and the contexts: synchronisers, pin banks and ownership, the pin registers, an understudy's copy of them |
+| `src/esc_ctx.v` | Per-context state: event queue, telemetry, mailboxes |
 | `src/esc_cap.v` | Capture unit |
 | `src/esc_line.v` | Line unit |
 | `src/esc_mon.v` | Bus timing monitor |

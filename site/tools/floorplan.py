@@ -24,7 +24,7 @@ BIN_UM = 5.0
 SKIP = re.compile(r"^(FILLER|TAP|PHY|DECAP|ANTENNA|u_art)|fill|decap|tap|antenna", re.I)
 
 BLOCKS = [  # key, label, colour, what it is
-    ("ctx0", "Context 0", "#e0a43a", "registers, queue, checker and mailboxes of context 0"),
+    ("ctx0", "Context 0", "#e0a43a", "registers, queue and mailboxes of context 0"),
     ("ctx1", "Context 1", "#4fb3a9", "the same for context 1"),
     ("ctx2", "Context 2", "#8c7ae6", "the same for context 2"),
     ("ctx3", "Context 3", "#e0675a", "the same for context 3"),
@@ -37,6 +37,13 @@ BLOCKS = [  # key, label, colour, what it is
 ]
 KEYS = [b[0] for b in BLOCKS]
 
+# the core's buses that hold one slice per context, and the bits in a slice
+PER_CTX = {n: w for w, names in {
+    32: "r0 r1 r2 r3 r4 r5 opa opb opd sh tmr ish tail rxh txh hold",
+    16: "lc minl wfull", 13: "poe pval", 9: "pc lr", 8: "irqc dmask dval doe",
+    3: "cnt cnta maxo", 2: "state",
+    1: "z c late irqp rxe rxf txe txf drv hsmp lret"}.items() for n in names.split()}
+
 
 def block_of(net):
     n = net.replace("\\", "")
@@ -45,9 +52,15 @@ def block_of(net):
     m = re.match(r"u_core\.g_ctx\[(\d)\]", n)
     if m:
         return "ctx" + m.group(1)
+    m = re.match(r"u_core\.g_park\[(\d)\]", n)
+    if m:
+        return "ctx" + m.group(1)
+    m = re.match(r"u_core\.c_(\w+)\[(\d+)\]$", n)
+    if m and m.group(1) in PER_CTX:
+        return "ctx" + str(int(m.group(2)) // PER_CTX[m.group(1)])
     if n.startswith("u_core.u_cap"):
         return "cap"
-    if n.startswith("u_core.u_line"):
+    if n.startswith(("u_core.u_line", "u_core.u_lpair")):
         return "line"
     if n.startswith("u_core.u_mon"):
         return "mon"

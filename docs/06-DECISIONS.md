@@ -1168,6 +1168,95 @@ host. A window that ended more than 2^29 ticks ago cannot hold a coming deadline
 forgets it, on the three top bits of the tick, with no flip-flop. The instruction proof checks it at every
 commit, and the planted bug that never forgets fails there.
 
+## Version 4.0: the understudy, and an answer on another device's clock
+
+**D-90 An understudy for a program (4.0).** An edge the chip has admitted is never late, but until now it was lost
+if its program stopped: a context stop, a reload or a fault empties the queue and releases the pins in the middle of whatever was
+on the line. A pair of contexts can now hold two copies of one program, the second a tick behind the first, and when the one that drives
+the pins stops, the other drives them from the same clock edge ([11-SEMANTICS](11-SEMANTICS.md) §9.1).
+
+- *One tick behind, not in step.* The barrel already gives context k + 1 its slots a cycle after k's. If it also
+  sees the tick counter and the inputs of the cycle before, it repeats k exactly, waits and polls included,
+  and nothing has to be compared or corrected. Two copies in the same cycle would need two commit stages.
+- *The lead's pins go out a tick late.* One more register on them lines both copies up on every tick, so the switch
+  is a choice between two equal values. Letting the understudy's queue look a tick ahead would have saved that tick
+  and split its state from the lead's.
+- *Each copy keeps its own pin levels.* While both run the same program one copy would do. A new build of the program may move
+  an edge a tick earlier or later, and with one copy an edge that fell between the two would never be made.
+- *Only the driver writes the tape.* A copy that has just been restarted would otherwise write over what the driver is using.
+- *Stopping the driver switches at once.* CTX_STOP and CTX_START already say all of it, and a configuration
+  bit per pair turns it on. With the bits off the machine is 3.4.2's, cycle for cycle. A switch between two contexts that
+  are not in step has a command of its own (D-96).
+- *Not for the shared units.* There is one line unit, one monitor and one capture unit, so a program that uses one cannot have an understudy.
+
+Delayed lockstep and hot standby are old: processors run a delayed copy to detect a fault
+([one form](https://patents.google.com/patent/WO2008119756A1/en)), some carry on with the core that is left
+([US10802932B2](https://patents.google.com/patent/US10802932B2/en)), and controllers of plants keep a second one ready.
+What is new to this chip is the claim it allows: the wire does not show that the program died. It is proved for every program without the
+shared units (`formal/esc_under.sby`, `formal/esc_under_ni.sby`).
+
+**D-91 A transmit on another device's clock (4.0).** The line unit could receive on a peer's clock, one bit every two ticks,
+and transmit only on its own. A device that answers on the controller's clock was left to firmware, at 32 ticks a bit. One configuration bit now
+takes the bit boundaries from the clock pin, a tick after the edge is seen, so that the pin writes are known a cycle ahead as with the timer.
+It costs a bit of configuration and two flip-flops. It does nothing for an answer that depends on the request, such as a memory read: there the time goes on deciding
+the answer, 24 to 32 ticks after the request's last bit. `abort` has no effect with it, since the next edge may come before the
+line is read back.
+
+**D-92 Clock the last registers only when they change (4.0).** The understudy's 66 flip-flops saw every clock edge even in an
+image without one, and raised a stopped chip's power by a tenth. With the 412 that version 3.4.2 already left on the clock, that
+made 478. Most of them change rarely, and 182 are left on the free clock. Behind clock gates now are the understudy's registers, the upper 28 bits of
+the time counter (loaded when the low four turn over), the pins, the digest's copy of them, the record of the last commit, each
+context's state and mailbox counts, the line unit's half-tick samples and the host's frame engine. A stopped chip then draws 27%
+less than version 3.4.2 and a UART sender 15% less ([15-POWER](15-POWER.md#5-version-40-the-registers-that-still-ran)). Nothing a program or the
+host sees changes. Three of the banks may hold a stale value while nothing reads them, and `formal/esc_gate.sby` proves that every
+bank equals a copy clocked at every edge whenever its readers look. One more gate above each context's banks was measured
+and left out: it saved 5% in a stopped chip, cost 4% in a running one, and added 2% to the cells and 5% to the wire.
+
+**D-93 One place for each thing (4.0).** Before adding to the design again, it was read from end to end and rearranged, with the behaviour held
+fixed. Everything between the pads and the contexts, which the core held in several places, is one module, `esc_pins`: the
+synchronisers, the banks and their ownership, the pin registers, and an understudy's copy of its pair's pins. One module, `esc_cg`,
+makes every clock gate that serves an `always` block, where five files each had their own switch between gates and enables. The
+program store is the one 1024×32 macro the chip has: the builds from four or two smaller macros, and a chip without pages, are gone from the source.
+The decode names each opcode once instead of keeping two lists in opposite orders. Each step was proved equal to the file before it,
+register by register.
+
+One thing does change. The line unit's strobe source 3 is full-speed USB's receiver and works with that protocol's settings only. With any others
+it used to act as source 0, which hid a wrong configuration; such a CONFIG now faults.
+
+**D-94 EXPECT is gone (4.0).** EXPECT was the first design's input check: after an edge of its own, a program asked that some pins hold
+a level, or reach it, within a window of up to 127 ticks. When the programs were written, WAITP with its timeout did that job,
+because a program that asks for an answer nearly always has to wait for it; and since version 3 the bus timing monitor times any two pins
+in the background, to 65,535 ticks. None of the 108 programs used it. It kept 131 flip-flops and latches in every context, 15% of the context's
+state, and a 32-bit comparison in the admission path, and one of the four faults of 3.4.2 (D-89) was its own. With EXPECT went GETX, which read its counts, the OVERLAP
+subcode and three debug words. No other encoding moved, so every program that does not use the two assembles to the same words. The cells after synthesis
+shrink by 10%.
+
+**D-95 Three faults of the understudy, found by reading (4.0).** Before the layout the whole RTL was read against the
+specification, the parts older than 4.0 included. Three faults came out, all in the understudy.
+
+- *A store lost when the lead's CONFIG faults.* An understudy's store is written only if it drives after that edge. The RTL and the
+  simulator both counted a stop of the lead as its end, and neither counted a fault of its CONFIG. Two proofs took the RTL's own
+  answer as the rule, so they could not see it. Y10 now derives the rule from the driver flag.
+- *Levels that moved after a stop.* A stopped chip's pin registers followed the driver's copy for one more edge. The outputs were already off.
+- *A store lost in step.* Stop the lead, let the understudy finish alone, start both again, and stop the understudy at a store: the
+  lead had made that store a tick earlier, muted, and the understudy's was discarded. The specification said so, and the RTL and the simulator
+  followed it. When both restart together, the lead now drives again, as after a start.
+
+The third shows what agreement is worth: two models written from one text share its mistakes, and so does a proof against that text.
+What found it was asking of each rule what a user would lose by it.
+
+**D-96 A swap waits for a quiet moment (4.0).** Stopping the driver hands the pins over without a gap only while the two contexts are
+in step. A new build loaded into the understudy is not: it makes its stores at other ticks, so a store at the moment of the switch could be written twice or not
+at all, and a counter on the tape would show it. CTX_SWAP changes the driver while both go on running, at the end of a window in
+which neither completed an instruction, so everything a transfer stores comes from one context. The host picks the window, from 16
+to 524,288 ticks, longer than any wait inside a transfer.
+
+- *Both contexts writing for a while* was the other way, and it counts twice: two copies that each read a counter, add one and write it back add two.
+- *A window on the tick's own grid* costs 14 flip-flops for both pairs, because the time counter already marks where windows end. A timer
+  per pair would cost up to 19 each. In return a swap can take two windows rather than one.
+- *What it asks of the programs.* The new build must be able to read what the old one left on the tape, and a program that polls in a loop is
+  never quiet, so its swap waits until the host cancels it.
+
 ## The DOOM console
 
 **D-66 The game on the host, the chip as its input/output processor.** DOOM needs far more
@@ -1237,10 +1326,13 @@ over the link and none was lost (523,797 on version 3.1).
   extra clock wiring.
 - **One clock gate per byte instead of per bank.** Clock wire fell from 118 mm to only
   93 mm while cells rose to 24,791; reverted.
+- **Eight general registers a context instead of four (4.0).** The instruction formats have room for a third register bit, and 80 of the 108
+  programs use all four registers. In a trial layout the cells grew by 7% and the wire by 24%, and global routing ended 649 tracks over
+  capacity, where the four-register design has no overflow.
 - **Gating the remaining free-running flops** (time base, pipeline, host link,
   telemetry), before version 3.2. They must run anyway, and each further gate saves less.
   Version 3.2 later found how to gate the pipeline, the host interface and the telemetry
-  after all (D-74 to D-76); the time base still runs on every edge.
+  after all (D-74 to D-76), and version 4.0 most of the rest, the time base's upper bits included (D-92).
 - **Global-route layer derates.** Loosening Metal2 (0.25) made the first detailed-route
   pass take 48% longer. Tightening it (0.45) pushed wiring onto Metal3, where overflow
   rose from 264 to 711 and detailed routing stopped converging. Every layer keeps the

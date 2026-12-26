@@ -32,8 +32,8 @@ Syntax (one statement per line; `;` or `#` starts a comment):
                                 only names defined above it, and the lines not taken define
                                 nothing (no labels, no constants)
 
-Operands: registers r0..r3; integers (123, 0x7B, 0b1111011); labels and .equ names;
-`LSB`/`MSB` for dir; `HOLD`/`ARRIVE` for mode; expressions of whole numbers with
+Operands: registers r0..r5; integers (123, 0x7B, 0b1111011); labels and .equ names;
+`LSB`/`MSB` for dir; expressions of whole numbers with
 `+ - * // % << >> | & ^ ~ ( )` and comparisons (1 or 0). A name may be used before its
 definition. A tape or program word is a 32-bit value, unsigned or two's complement.
 Unused memory in the image is 0x00000000, which is ILLEGAL, so stray fetches trap. A host loads
@@ -62,15 +62,15 @@ class AssertFailed(AsmError):
     """A `.assert` of the source is false: a parameter the program refuses, not a broken source."""
 
 
-KEYWORDS = {"LSB": 0, "MSB": 1, "HOLD": 0, "ARRIVE": 1}
+KEYWORDS = {"LSB": 0, "MSB": 1}
 
 
 def _not_keyword(name: str, where: str) -> None:
     """A keyword is read as its value in every expression (any case), so a symbol of that
-    name would never be read: refuse it rather than let `.default HOLD, 240` mean 0."""
+    name would never be read: refuse it rather than let `.default LSB, 240` mean 0."""
     if name.split(".")[-1].upper() in KEYWORDS:
         raise AsmError(f"{where}: '{name}' is a keyword ({'/'.join(KEYWORDS)}), not a name")
-REGS = {"r0": 0, "r1": 1, "r2": 2, "r3": 3}
+REGS = {"r0": 0, "r1": 1, "r2": 2, "r3": 3, "r4": 4, "r5": 5}
 
 # Operand order per format (assembly syntax), mapped to encoding fields.
 SYNTAX = {
@@ -87,7 +87,6 @@ SYNTAX = {
     "P": ["mask", "value", "oe"],
     "PR": ["mask", "rs", "oe"],
     "PX": ["mask", "dir", "oe"],
-    "PE": ["mask", "level", "mode", "window"],
     "PS": ["pin", "dir"],
     "PW": ["mask", "value"],
     "TM": ["ra", "rb", "imm"],
@@ -119,6 +118,8 @@ class Image:
     # Span (3.1): contexts that also fetch from their partner's page (ctx_page[k ^ 2]),
     # with a 9-bit PC, so their program has 512 words
     ctx_span: list[bool] = field(default_factory=lambda: [False] * 4)
+    # Understudy (4.0, docs/11 9.1): pair p's context 2p + 1 repeats context 2p one tick behind
+    ctx_under: list[bool] = field(default_factory=lambda: [False] * 2)
     # Tape words that need not hold this image's value where its program starts, because a
     # program that ran before a live reload may have written them (eschost.live). Not part of
     # the image file; escert takes none of them as constant.
@@ -166,6 +167,11 @@ class Image:
         return sum(1 << k for k, p in enumerate(self.ctx_span) if p)
 
     @property
+    def ctx_under_mask(self) -> int:
+        """WRITE_CFG byte 15 bits 5:4 (4.0): bit p set if pair p has an understudy."""
+        return sum(1 << p for p, u in enumerate(self.ctx_under) if u)
+
+    @property
     def ctx_page_packed(self) -> int:
         """WRITE_CFG byte 14: bits 2k+1:2k are context k's page."""
         return sum((p & 3) << (2 * k) for k, p in enumerate(self.ctx_page))
@@ -181,6 +187,7 @@ class Image:
             "pin_owned": self.pin_owned, "pin_owner": self.pin_owner, "pin_od": self.pin_od,
             "ctx_bank": self.ctx_bank, "ctx_pair": self.ctx_pair, "ctx_page": self.ctx_page,
             **({"ctx_span": self.ctx_span} if any(self.ctx_span) else {}),
+            **({"ctx_under": self.ctx_under} if any(self.ctx_under) else {}),
             "symbols": self.symbols, "used_words": self.used_words,
             "tape": {f"{a}": f"{self.tape[a]:08x}" for a in self.tape_used},
         }, indent=1)
@@ -203,6 +210,7 @@ class Image:
         every("pin_owner", self.pin_owner, 13, lambda v: 0 <= v < 4)
         for name in ("ctx_enable", "ctx_bank", "ctx_pair", "ctx_span"):
             every(name, getattr(self, name), 4, lambda v: v in (0, 1))
+        every("ctx_under", self.ctx_under, 2, lambda v: v in (0, 1))
         every("pin_owned", self.pin_owned, 13, lambda v: v in (0, 1))
         every("pin_od", self.pin_od, 8, lambda v: v in (0, 1))
         return self
@@ -217,7 +225,8 @@ class Image:
                    d["pin_owned"], d["pin_owner"], d["pin_od"], d.get("symbols", {}),
                    [], d.get("used_words", 0), tape, sorted(int(a) for a in d.get("tape", {})),
                    d.get("ctx_bank", [False] * 4), d.get("ctx_pair", [False] * 4),
-                   d.get("ctx_page", [0] * 4), d.get("ctx_span", [False] * 4)).check()
+                   d.get("ctx_page", [0] * 4), d.get("ctx_span", [False] * 4),
+                   d.get("ctx_under", [False] * 2)).check()
 
 
 PAGE_WORDS, PAGES = 256, 4
@@ -226,6 +235,42 @@ PAGE_WORDS, PAGES = 256, 4
 def spans(image: Image, ctx: int) -> bool:
     """Context ctx spans (3.1, §3): ctx_span set and its partner ctx ^ 2 not enabled."""
     return bool(image.ctx_span[ctx]) and not image.ctx_enable[ctx ^ 2]
+
+
+def has_understudy(image: Image, ctx: int) -> bool:
+    """Context ctx is in a pair with an understudy (4.0, docs/11 9.1)."""
+    k = ctx & 2
+    lent = [image.ctx_pair[j] and not image.ctx_enable[j ^ 2] for j in (k, k + 1)]        # (both paired, or neither)
+    return bool(image.ctx_under[ctx >> 1] and image.ctx_enable[k] and image.ctx_enable[k + 1] and lent[0] == lent[1])
+
+
+def owns(image: Image, ctx: int, pin: int) -> bool:
+    """Context ctx owns physical pin `pin` (docs/11 5; 9.1: a pair with an understudy shares its pins)."""
+    o = image.pin_owner[pin]
+    return bool(image.pin_owned[pin]) and (o >> 1 == ctx >> 1 if has_understudy(image, ctx) else o == ctx)
+
+
+def understudy(image: Image, page: int | None = None) -> Image:
+    """The one-page, one-context image with an understudy (4.0): its program in contexts k and k + 1,
+    k its context rounded down to 0 or 2. With `page`, the understudy has its own copy in that page, which
+    a live update needs; else both fetch the same words."""
+    on = [k for k in range(4) if image.ctx_enable[k]]
+    if len(on) != 1 or len(image.words) != PAGE_WORDS:
+        raise ValueError("an understudy needs a one-page image with one context")
+    c, k = on[0], on[0] & 2
+    v = copy.copy(image)
+    if page is not None:
+        if not 1 <= page < PAGES:
+            raise ValueError("the understudy's page is 1 to 3")
+        v.words = list(image.words) + [0] * (PAGE_WORDS * (PAGES - 1))
+        v.words[PAGE_WORDS * page:PAGE_WORDS * (page + 1)] = image.words
+    for name, none in (("entry_pcs", 0), ("ctx_enable", False), ("ctx_bank", False), ("ctx_pair", False)):
+        x = getattr(image, name)[c]
+        setattr(v, name, [x if j >> 1 == k >> 1 else none for j in range(4)])
+    v.ctx_page = [page or 0 if j == k + 1 else 0 for j in range(4)]
+    v.pin_owner = [k if o == c else o for o in image.pin_owner]
+    v.ctx_under = [p == k >> 1 for p in range(2)]
+    return v
 
 
 def page_view(image: Image, ctx: int) -> Image:
@@ -263,7 +308,7 @@ def paged(pages: dict[int, Image]) -> Image:
     entry, enable, page = [0] * 4, [False] * 4, [0] * 4
     owned, owner, od = [False] * 13, [0] * 13, [False] * 8
     bank, pair, tape, tape_used = [False] * 4, [False] * 4, [0] * 256, set()
-    span, taken, span_partner = [False] * 4, {}, {}
+    span, taken, span_partner, under = [False] * 4, {}, {}, [False] * 2
     used = 0
     for p, img in sorted(pages.items()):
         sk = _span_ctx(img)
@@ -292,6 +337,7 @@ def paged(pages: dict[int, Image]) -> Image:
                 raise ValueError(f"context {k} is enabled by two images (pages {page[k]} and {p})")
             enable[k], entry[k], page[k] = True, img.entry_pcs[k], p
             bank[k], pair[k] = bool(img.ctx_bank[k]), bool(img.ctx_pair[k])
+            under[k >> 1] |= bool(img.ctx_under[k >> 1])
         for i in range(13):
             if img.pin_owned[i]:
                 if owned[i]:
@@ -314,7 +360,7 @@ def paged(pages: dict[int, Image]) -> Image:
                              f"context {sk}, which uses its page")
         page[j] = q
     return Image(words, entry, enable, owned, owner, od, {}, [], used, tape,
-                 sorted(tape_used), bank, pair, page, span)
+                 sorted(tape_used), bank, pair, page, span, ctx_under=under)
 
 
 _BINARY = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
@@ -380,12 +426,13 @@ def _split_operands(text: str) -> list[str]:
     return [p.strip() for p in text.split(",")] if text.strip() else []
 
 
-def _put(word: int, fld: tuple[int, int], value: int, name: str, line: int) -> int:
-    msb, lsb = fld
-    width = msb - lsb + 1
+def _put(word: int, fld: tuple[int, ...], value: int, name: str, line: int) -> int:
+    msb, lsb, *high = fld
+    low = msb - lsb + 1
+    width = low + len(high)
     if not 0 <= value < (1 << width):
         raise AsmError(f"{line}: {name}={value} does not fit {width} bits")
-    return word | (value << lsb)
+    return word | (value & (1 << low) - 1) << lsb | sum((value >> low + i & 1) << b for i, b in enumerate(high))
 
 
 def _encode(opc: Opcode, operands: list[str], symbols: dict[str, int], line: int,
@@ -398,7 +445,7 @@ def _encode(opc: Opcode, operands: list[str], symbols: dict[str, int], line: int
         if name in REG_FIELDS:
             reg = REGS.get(text.lower())
             if reg is None:
-                raise AsmError(f"{line}: expected register r0..r3, got '{text}'")
+                raise AsmError(f"{line}: expected register r0..r5, got '{text}'")
             value = reg
         else:
             value = _eval(text, symbols, line, allow_undefined=not final)

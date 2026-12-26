@@ -10,7 +10,7 @@
  * The tape: a 256x32 SRAM shared by LDT/STT, the line unit, capture, and the host.
  * The host can also read it during a run when the core leaves the port free.
  * The program store: 1,024 words in
- * four pages of 256 (escapement_pstore.v); context k fetches from page ctx_page[k]
+ * four pages of 256 (escapement_sram_big.v); context k fetches from page ctx_page[k]
  * (docs/11-SEMANTICS.md §3).
  */
 
@@ -27,11 +27,6 @@ module tt_um_escapement (
     input  wire       rst_n     // reset_n - low to reset
 );
 
-  // Program pages. 4: four pages; 1: one page of 256 words, with the store and the host
-  // interface of a chip without pages, cycle for cycle.
-  localparam integer PAGES = 4;
-  // How the four pages are built (escapement_pstore.v): 4 x 256x32, 2 x 512x32 or 1 x 1024x32.
-  localparam integer STORE_MACROS = 1;
   // Proof tripwires. 1: on; 0: the core without the tripwire bank (debug
   // select 27 reads 0), cycle for cycle.
   localparam integer TRIPWIRES = 1;
@@ -54,6 +49,8 @@ module tt_um_escapement (
   // ------------------------------------------------------------------ host
   wire         start, stop, running, fault_valid, miso;
   wire [3:0]   ctx_stop, ctx_start;            // live reload
+  wire [1:0]   ctx_swap;                       // change the driver of a pair with an understudy
+  wire [4:0]   swap_v;
   wire         imem_wpend, imem_wgnt, core_imem_free;
   wire [3:0]   ctx_enable, irq_clear, irq_pending;
   wire [31:0]  entry_pcs;
@@ -62,7 +59,8 @@ module tt_um_escapement (
   wire [3:0]   ctx_bank;
   wire [3:0]   ctx_pair;
   wire [7:0]   ctx_page;                       // program pages
-  wire [3:0]   ctx_span;                       // 3.1: contexts that also fetch their partner's page
+  wire [3:0]   ctx_span;                       // contexts that also fetch their partner's page
+  wire [1:0]   ctx_under;                      // pairs with an understudy
   wire [1:0]   host_mem_page;
   wire [4:0]   ob_out;
   wire [25:0]  pin_owner;
@@ -77,13 +75,13 @@ module tt_um_escapement (
   wire [3:0]   mbx_rx_push, mbx_rx_full, mbx_tx_pop, mbx_tx_empty;
   wire [127:0] mbx_rx_data, mbx_tx_data;
 
-  escapement_host #(.PAGES(PAGES)) u_host (
+  escapement_host u_host (
       .clk(clk), .rst_n(rst_n_s),
       .cs_n_pin(ui_in[0]), .sck_pin(ui_in[1]), .mosi_pin(ui_in[2]), .miso(miso),
       .start(start), .stop(stop), .ctx_enable(ctx_enable), .entry_pcs(entry_pcs),
       .pin_owned(pin_owned), .pin_owner(pin_owner), .pin_od(pin_od), .ctx_bank(ctx_bank), .ctx_pair(ctx_pair),
-      .ctx_page(ctx_page), .ctx_span(ctx_span),
-      .irq_clear(irq_clear), .ctx_stop(ctx_stop), .ctx_start(ctx_start),
+      .ctx_page(ctx_page), .ctx_span(ctx_span), .ctx_under(ctx_under),
+      .irq_clear(irq_clear), .ctx_stop(ctx_stop), .ctx_start(ctx_start), .ctx_swap(ctx_swap), .swap_v(swap_v),
       .imem_wpend(imem_wpend), .imem_wgnt(imem_wgnt),
       .running(running), .ctx_state(ctx_state), .irq_pending(irq_pending),
       .fault_valid(fault_valid),
@@ -107,7 +105,7 @@ module tt_um_escapement (
   wire [9:0] store_addr = (running & ~imem_wgnt) ? core_imem_addr : {host_mem_page, host_mem_addr};
   wire       store_re   = running ? (core_imem_re & ~imem_wgnt) : (host_mem_re & ~host_mem_space);  // D-29
   wire       store_we   = (host_mem_we & ~running & ~host_mem_space) | imem_wgnt;
-  escapement_pstore #(.PAGES(PAGES), .MACROS(STORE_MACROS)) u_sram (
+  escapement_sram1024 u_sram (
       .clk  (clk),
       .rst_n(rst_n_s),
       .addr (store_addr),
@@ -170,10 +168,10 @@ module tt_um_escapement (
   /* verilator lint_off PINCONNECTEMPTY */
   esc_core #(.TRIPWIRES(TRIPWIRES)) u_core (
       .clk(clk), .rst_n(rst_n_s), .start(start), .stop(stop),
-      .ctx_stop(ctx_stop), .ctx_start(ctx_start),
+      .ctx_stop(ctx_stop), .ctx_start(ctx_start), .ctx_swap(ctx_swap), .swap_v(swap_v),
       .ctx_enable(ctx_enable), .entry_pcs(entry_pcs),
       .pin_owned(pin_owned), .pin_owner(pin_owner), .pin_od(pin_od), .ctx_bank(ctx_bank), .ctx_pair(ctx_pair),
-      .ctx_page(ctx_page), .ctx_span(ctx_span),
+      .ctx_page(ctx_page), .ctx_span(ctx_span), .ctx_under(ctx_under),
       .imem_addr(core_imem_addr), .imem_re(core_imem_re), .imem_free(core_imem_free),
       .imem_wr(imem_wgnt), .imem_wpage(host_mem_page), .imem_rdata(imem_rdata),
       .uio_in(uio_in), .uio_out(uio_out), .uio_oe(uio_oe), .ib_in(ui_in[7:3]), .pin_h(pin_h), .ob_out(ob_out),
@@ -183,7 +181,7 @@ module tt_um_escapement (
       .mbx_tx_pop(mbx_tx_pop), .mbx_tx_data(mbx_tx_data), .mbx_tx_empty(mbx_tx_empty),
       .dbg_commit_valid(), .dbg_commit_ctx(), .dbg_commit_pc(), .dbg_commit_insn(),
       .dbg_commit_outcome(),
-      .dbg_post_r0(), .dbg_post_r1(), .dbg_post_r2(), .dbg_post_r3(), .dbg_post_sh(),
+      .dbg_post_r0(), .dbg_post_r1(), .dbg_post_r2(), .dbg_post_r3(), .dbg_post_r4(), .dbg_post_r5(), .dbg_post_sh(),
       .dbg_post_lc(), .dbg_post_tmr(), .dbg_post_z(), .dbg_post_c(), .dbg_post_pc(),
       .dbg_sel_ctx(dbg_ctx), .dbg_sel(dbg_sel), .dbg_rdata(dbg_rdata),
       .tape_addr(core_tape_addr), .tape_re(core_tape_re), .tape_we(core_tape_we), .tape_wdata(core_tape_wdata),

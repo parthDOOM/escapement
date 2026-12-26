@@ -5,8 +5,8 @@ Written independently of the RTL; shares only the encoding tables (isa/isa.yaml 
 
 from escasm import Image
 
-from .machine import (ARRIVE, FAULTED, HALTED, HOLD, IDLE, RUNNING, Machine, ahead,
-                      default_board, reached, shift_in)
+from .machine import (FAULTED, HALTED, IDLE, RUNNING, Machine, ahead, default_board, reached,
+                      shift_in)
 
 __all__ = ["Machine", "Image", "ahead", "reached", "shift_in", "default_board",
-           "IDLE", "RUNNING", "HALTED", "FAULTED", "HOLD", "ARRIVE"]
+           "IDLE", "RUNNING", "HALTED", "FAULTED"]

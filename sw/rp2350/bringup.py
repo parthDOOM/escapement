@@ -41,9 +41,9 @@ except ImportError:                       # on a PC (tests): sw/eschost
 PROJECT = "tt_um_escapement"
 F_CLK = 25000000
 STEADY_GUARD_US = 1000                     # wait this long past the predicted t0
-VERSION = 11                              # span (3.1)
+VERSION = 12                              # understudies (4.0)
 OLDER = {5: "v1.0", 6: "v1.1", 7: "v1.2", 8: "v1.3 to v1.6", 9: "v1.7 (no program pages)",
-         10: "v2 or v3.0 (no span)"}             # earlier protocol versions: the design
+         10: "v2 or v3.0 (no span)", 11: "v3.1 to v3.4.2 (no understudies)"}             # earlier protocol versions: the design
 M32 = 0xFFFFFFFF
 DG_POLY = 0x04C11DB7
 CS, SCK, MOSI = 1, 2, 4                   # ui_in bits (docs/12-HOST-PROTOCOL.md)
@@ -51,7 +51,7 @@ MISO, IRQ, RUN = 1, 2, 4                  # uo_out bits
 UO_RESET = 0xF8                           # in and after reset: bank B (uo[7:3]) released high
 STATE = ("IDLE", "RUNNING", "HALTED", "FAULTED")
 CAUSE = {1: "ILLEGAL", 2: "PC_RANGE", 3: "ADMIT", 4: "LATE_HEAD"}
-RESET_STATUS = b"\x0b\x00\x0f\x00"        # version 11, all IDLE, TX mailboxes empty
+RESET_STATUS = b"\x0c\x00\x0f\x00"        # version 12, all IDLE, TX mailboxes empty
 MIN_HALF_NS = 8 * 1000000000 // F_CLK     # bit-bang margin: 2x the 4-clock SCK minimum
 # Every data bit at 0 and 1, and every pair of bits different in at least one word.
 # Each program page's patterns are masked with its own word (the tape: M32)
@@ -438,7 +438,7 @@ class Bringup:
         v = got[0] & 0x0F
         if v in OLDER:
             return ("protocol version %d: an Escapement %s design answers; this script needs "
-                    "version %d (3.1 and later)." % (v, OLDER[v], VERSION))
+                    "version %d (4.0 and later)." % (v, OLDER[v], VERSION))
         if v != VERSION:
             return ("protocol version %d: a different design is answering; check the "
                     "project selection (stage 0)." % v)

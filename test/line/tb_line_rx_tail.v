@@ -28,7 +28,7 @@ module tb_line_rx_tail;
   esc_line dut (
     .clk(clk), .rst_n(rst_n), .start(start), .now(now[1:0]), .view(view), .view_h(view), .owns(owns),
     .op_send(1'b0), .op_off(1'b0), .op_recv(op_recv), .op_crc(1'b0), .op_cfg(op_cfg),
-    .op_ctx(2'd0), .op_v(opv), .line_ret(1'b0), .halt_done(1'b0), .kill(kill), .rdata(rdata),
+    .op_ctx(2'd0), .op_v(opv), .line_ret(1'b0), .halt_done(1'b0), .kill(kill), .pair(1'b0), .acc_q(1'b0), .port_nx(), .raw_o(), .rdata(rdata),
     .owned(owned), .owner(owner), .sel(), .conf(conf), .claimed(claimed), .engaged(engaged),
     .busy(busy), .status(status), .aux_sel(2'd2), .aux_in(32'd0), .aux_o(aux_o), .e_ld(e_ld),
     .mode(mode), .flt_owner(flt_owner), .flt_config(flt_config), .send_rd(send_rd),

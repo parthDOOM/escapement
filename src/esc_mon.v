@@ -10,7 +10,8 @@
  * to-edge; the interval is the ticks between them (cnt is 1 in the cycle after the
  * from-edge). An interval below MIN, or MAX ticks with no to-edge, is a violation, counted
  * per rule and recorded (the first one since a start or a clear: rule, kind, tick, interval).
- * EXPECT checks the answers to our own edges; this unit checks edges between other devices.
+ * The pins the chip drives come back through the same synchronisers, so a rule can also time a
+ * device's answer to one of our own edges.
  *
  *   pulse width   from = to = pin p, rise -> fall        (MIN and/or MAX)
  *   setup         from = data, any edge -> to = clock rise (MIN)
@@ -100,7 +101,7 @@ module esc_mon #(
   wire [CW-1:0] cfg_q;
   esc_greg #(CW) g_cq (.clk(clk), .rst_n(rst_n), .en(wr), .d(cfg_d), .q(cfg_q));
 
-  // v3.2: each rule's state (enable, armed, interval counter, violation count) is a
+  // Each rule's state (enable, armed, interval counter, violation count) is a
   // clock-gated bank (esc_greg, D-74), open only at an edge that can change it: a start, a
   // write of the rule, a clear, or a run edge while the rule is armed or sees its from-edge.
   // A rule that is off, or on and waiting for its from-edge, sees no clock.
@@ -296,8 +297,7 @@ module esc_mon #(
       assert (rec_rule == f_rrule && rec_late == f_rlate && rec_ivl == f_rint
               && f_tick == f_rtick);
   // M13 GETM's word: sel 0 the four counts, sel 1 the record {valid, late, rule, interval}.
-  // Its body is the last record's, valid or not (6.7 "Reads", stated in 3.4.1; until then
-  // this read compared the body only while valid): compared as state once a record has
+  // Its body is the last record's, valid or not (6.7 "Reads"): compared as state once a record has
   // been taken since the start, so the induction carries it between reads
     if (!rsel) assert (rdata == f_rd0);
     else if (rec_v || f_tk) assert (rdata == f_rd1);

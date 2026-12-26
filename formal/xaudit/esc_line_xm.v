@@ -27,6 +27,7 @@ module esc_line_xm (
     input wire        halt_done,
     input wire        fault,
     input wire [31:0] rdata,
+    input wire [1:0]  und_i,
     input wire [1:0]  aux_sel,
     input wire [31:0] aux_in
 );
@@ -59,6 +60,7 @@ module esc_line_xm (
     end
   end
 
+  reg  [2:0]  mode_q = 3'd0;
   wire        owned, conf, engaged, busy, flt_owner, flt_config, send_rd, port, port_we, drv_oe, e_ld;
   wire [1:0]  owner;
   wire [3:0]  sel;
@@ -78,16 +80,29 @@ module esc_line_xm (
   // its context (now[0] != ctx[0]); every op but a CONFIG is the owner's, and a CONFIG is the
   // owner's or takes an unowned unit; SEND, RECV, CRC, CONFIG only while not engaged, RECV
   // and CRC only when configured, SEND only with claimed pins
-  wire [1:0] op_ctx = owned ? owner : op_ctx_i;
-  wire op_ok  = run & ~start & ~stop & ~fault & (now[0] != op_ctx[0]);
-  wire op_send = send_i & op_ok & owned & ~engaged & (claimed != 8'd0);
+  // 9.1: pair p has an understudy (und: any value, held from the first cycle on). Its unit hears the lead's requests
+  // an edge late, in the understudy's cycle, and uses the tape port in a cycle booked in the one before (esc_lpair)
+  reg  [1:0] und_q = 2'd0;
+  wire [1:0] und = f_past_valid ? und_q : und_i;
+  always @(posedge clk) und_q <= und;
+  wire       cxl, cxl_m, port_nx, port_nx_m;
+  wire [45:0] raw, raw_m;
+  wire       pair = owned & und[owner[1]], pair_m = owned_m & und[owner_m[1]];
+  reg        acc_q, acc_q_m;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) {acc_q, acc_q_m} <= 2'd0;
+    else        {acc_q, acc_q_m} <= {pair & port_nx, pair_m & port_nx_m} & {2{~start & ~stop}};
+  wire [1:0] op_ctx = owned ? owner : {op_ctx_i[1], op_ctx_i[0] & ~und[op_ctx_i[1]]};
+  wire op_ok  = run & ~start & ~stop & ~fault & (und[op_ctx[1]] ? ~op_ctx[0] & ~now[0] : now[0] != op_ctx[0]);
+  // (a pair's request was checked a tick ago: an armed RECV may have begun to receive at the edge between)
+  wire free = ~engaged | (und[op_ctx[1]] & (mode == 3'd5) & (mode_q == 3'd4));
+  wire op_send = send_i & op_ok & owned & free & ~cxl & (claimed != 8'd0);
   wire op_off  = off_i & ~send_i & op_ok & owned;
-  wire op_recv = recv_i & ~send_i & ~off_i & op_ok & owned & ~engaged & conf;
-  wire op_crc  = crc_i & ~send_i & ~off_i & ~recv_i & op_ok & owned & ~engaged & conf;
-  wire op_cfg  = cfg_i & ~send_i & ~off_i & ~recv_i & ~crc_i & op_ok & ~engaged;
+  wire op_recv = recv_i & ~send_i & ~off_i & op_ok & owned & free & conf;
+  wire op_crc  = crc_i & ~send_i & ~off_i & ~recv_i & op_ok & owned & free & conf;
+  wire op_cfg  = cfg_i & ~send_i & ~off_i & ~recv_i & ~crc_i & op_ok & free;
   // the owner's pins hold while a CONFIG runs (esc_core's owns_cfg)
   reg  [7:0] owns_q = 8'd0;
-  reg  [2:0] mode_q = 3'd0;
   reg        rst_q = 1'b0;
   wire [7:0] owns = (f_past_valid && rst_q && rst_n && mode == 3'd1 && mode_q == 3'd1) ? owns_q : owns_i;
   always @(posedge clk) begin owns_q <= owns; mode_q <= mode; rst_q <= rst_n; end
@@ -98,7 +113,7 @@ module esc_line_xm (
       .clk(clk), .rst_n(rst_n), .start(start), .now(now[1:0]), .view(view), .view_h(view_h),
       .owns(owns), .op_send(op_send), .op_off(op_off), .op_recv(op_recv), .op_crc(op_crc),
       .op_cfg(op_cfg), .op_ctx(op_ctx), .op_v(op_v), .line_ret(line_ret),
-      .halt_done(halt_done), .kill(kill), .rdata(rdata),
+      .halt_done(halt_done), .kill(kill), .pair(pair), .acc_q(acc_q), .port_nx(port_nx), .raw_o(raw), .cxl(cxl), .rdata(rdata),
       .owned(owned), .owner(owner), .sel(sel), .conf(conf), .claimed(claimed), .engaged(engaged),
       .busy(busy), .status(status), .aux_sel(aux_sel), .aux_in(aux_in), .aux_o(aux_o),
       .e_ld(e_ld), .mode(mode), .flt_owner(flt_owner), .flt_config(flt_config),
@@ -108,7 +123,7 @@ module esc_line_xm (
       .clk(clk), .rst_n(rst_n), .start(start), .now(now[1:0]), .view(view), .view_h(view_h),
       .owns(owns), .op_send(op_send), .op_off(op_off), .op_recv(op_recv), .op_crc(op_crc),
       .op_cfg(op_cfg), .op_ctx(op_ctx), .op_v(op_v), .line_ret(line_ret),
-      .halt_done(halt_done), .kill(kill_m), .rdata(rdata),
+      .halt_done(halt_done), .kill(kill_m), .pair(pair_m), .acc_q(acc_q_m), .port_nx(port_nx_m), .raw_o(raw_m), .cxl(cxl_m), .rdata(rdata),
       .owned(owned_m), .owner(owner_m), .sel(sel_m), .conf(conf_m), .claimed(claimed_m),
       .engaged(engaged_m), .busy(busy_m), .status(status_m), .aux_sel(aux_sel), .aux_in(aux_in),
       .aux_o(aux_o_m), .e_ld(e_ld_m), .mode(mode_m), .flt_owner(flt_owner_m),
@@ -122,7 +137,7 @@ module esc_line_xm (
     assert (claimed == claimed_m && engaged == engaged_m && busy == busy_m);
     assert (status == status_m && aux_o == aux_o_m && e_ld == e_ld_m && mode == mode_m);
     assert (flt_owner == flt_owner_m && flt_config == flt_config_m && send_rd == send_rd_m);
-    assert (port == port_m && port_we == port_we_m);
+    assert (port == port_m && port_we == port_we_m && port_nx == port_nx_m && cxl == cxl_m && raw == raw_m);
     if (port) assert (port_addr == port_addr_m);
     if (port_we) assert (port_wdata == port_wdata_m);
     assert (rel_m == rel_m_m && drv_m == drv_m_m);

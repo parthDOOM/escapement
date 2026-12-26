@@ -6,7 +6,7 @@ const P: [string, string, string, string, string][] = [
   ["P2", "Never late", "No event queue head is ever past its deadline, in any reachable state, including the 32-bit counter wrap.", "unbounded, assume-guarantee", "time"],
   ["P6", "Admitted means ahead", "Every admitted event's deadline is ahead of its commit tick and the last event remaining after retirement, on the wrapping 32-bit counter.", "unbounded, PDR", "time"],
   ["B1–B9, D1–D3", "Early values are exact", "The deadline tests, the decoded instruction, its operands and each queue's next head, computed a cycle before the commit that uses them, equal the same values on that commit's own state.", "unbounded, k-induction", "time"],
-  ["ISA", "Every instruction does what the spec says", "Each of the 55 instructions, at every commit, against a restatement of the specification written from it alone: every register, flag, PC, queue entry and telemetry field it may change, and what it hands the unit it uses. It found the specification wrong about one flag.", "unbounded, k-induction", "instructions"],
+  ["ISA", "Every instruction does what the spec says", "Each of the 53 instructions, at every commit, against a restatement of the specification written from it alone: every register, flag, PC, queue entry and telemetry field it may change, and what it hands the unit it uses. It found the specification wrong about one flag.", "unbounded, k-induction", "instructions"],
   ["F", "The word executed is the program's", "A committing instruction matches the store word at its fetch PC and selected page, including the partner's page in span mode. It matches the current word if the page has had no live write since fetch.", "unbounded, k-induction", "instructions"],
   ["P7", "Fixed slots", "A commit always belongs to the context that owns that slot, so no context can steal another's time.", "unbounded, PDR", "time"],
   ["P1", "Open drain stays open", "An open-drain pin is never driven high, whatever the firmware does.", "unbounded, PDR", "pins"],
@@ -80,7 +80,7 @@ export default function Proof() {
 
 const CHECKS = [
   ["Formal proof, cover and bounded-check tasks", "162", "Passed. One timed out in CI and proves on the laptop with two lemmas. All 207 planted bugs made their proof fail: 123 with a counterexample, 84 in the induction step."],
-  ["Instructions against the specification, at every commit and in every reachable state", "55", "Proved under the documented RTL assumptions."],
+  ["Instructions against the specification, at every commit and in every reachable state", "53", "Proved under the documented RTL assumptions."],
   ["Lockstep cases against the model, behavioural and standard-cell builds", "200 random, 100 corner, 85 firmware", "0 mismatches in either build, and none in round 2's 96 cases on the behavioural build"],
   ["Programs in the firmware library with timing certificates", "107", "107 CHECKED"],
   ["Planted RTL faults (mutants) across every module, standard-cell models", "1,045", "948 caught, 35 proved equivalent, 62 excluded with written reasons"],

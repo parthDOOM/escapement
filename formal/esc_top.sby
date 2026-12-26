@@ -15,7 +15,7 @@ cover: depth 4
 smtbmc yices
 
 [script]
-read_verilog -lib escapement_host.v escapement_pstore.v escapement_sram.v esc_core.v
+read_verilog -lib escapement_host.v escapement_sram_big.v escapement_sram.v esc_core.v
 read -formal -DFORMAL project.v
 hierarchy -top tt_um_escapement
 cutpoint -blackbox
@@ -24,6 +24,6 @@ prep -top tt_um_escapement
 [files]
 ../src/project.v
 ../src/escapement_host.v
-../src/escapement_pstore.v
+../src/escapement_sram_big.v
 ../src/escapement_sram.v
 ../src/esc_core.v

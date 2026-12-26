@@ -129,10 +129,13 @@ module esc_line_job_ref (
     wire [11:0] mP = m1[11:0], mS = m1[31:20];
     // 1. tx_pins with d, or with diff n, not owned, or diff and d == n: ADMIT/OWNER; else an
     // invalid configuration (more than one cell and P_int < 2; one cell and P_int < 8, S < 4
-    // or S >= P_int): ADMIT/CONFIG
+    // or S >= P_int; or rxs 3 without full speed's settings: two cells, diff, nrzi, no clk, P_int 2,
+    // P_frac 0, S 2): ADMIT/CONFIG
     wire        bad_own = mtx && (!owns[md] || (mdiff && (!owns[mn] || md == mn)));
-    wire        invalid = (mcells != 3'd0) ? (mP < 12'd2)
-                                           : (mP < 12'd8 || mS < 12'd4 || mS >= mP);
+    wire        not_fs  = !(mcells == 3'd1 && mdiff && m0[10] && !m3[19] && mP == 12'd2 && m1[19:12] == 8'd0 && mS == 12'd2);
+    wire        invalid = ((mcells != 3'd0) ? (mP < 12'd2)
+                                            : (mP < 12'd8 || mS < 12'd4 || mS >= mP))
+                        || (mx && m4[22:21] == 2'd3 && not_fs);
     // (the faults are the completion's own outcome: the core's kill follows from them at
     // this edge, so they are not gated by abort; what takes effect is)
     assign done_cfg = !rst && cfg_end;

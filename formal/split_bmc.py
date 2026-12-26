@@ -30,7 +30,7 @@ import sys
 import time
 from pathlib import Path
 
-from fcache import Cache, group_id, history, history_limit, run_tasks, solve_secs, task_key
+from fcache import Cache, group_id, history, history_limit, run_tasks, share, solve_secs, task_key
 from split_core import HERE, SBY, assertion_groups, sections, task_lines, task_names
 
 OUT = HERE / "esc_core_bmcsplit.sby"
@@ -51,6 +51,7 @@ def main():
                          "there gets SLOW x its solver time as its limit (at least --floor, at most --timeout)")
     ap.add_argument("--slow", type=float, default=10, help="the --history factor (default 10)")
     ap.add_argument("--floor", type=int, default=600, help="the least --history limit (default 600 s)")
+    ap.add_argument("--shard", metavar="K/N", help="only the K-th of N shares, dealt by costs.json (fcache.share)")
     ap.add_argument("only", nargs="*", metavar="TASK", help="run only these tasks")
     a = ap.parse_args()
 
@@ -72,11 +73,11 @@ def main():
     unknown = set(a.only) - set(tasks)
     if unknown:
         sys.exit(f"no such task: {' '.join(sorted(unknown))} (tasks: {' '.join(tasks)})")
-    names = a.only or list(tasks)
-
     def text_of(n):
         (f, ln), more = tasks[n][0], len(tasks[n]) - 1
         return src[f][ln - 1].strip() if not more else f"group {n}: {f}:{ln} and {more} more"
+    names = share(a.only or list(tasks), a.shard, "bmc", lambda n: group_id(n, text_of(n)))
+
     # a history from another depth or engine says nothing about this run's times
     past = {}
     if a.history:

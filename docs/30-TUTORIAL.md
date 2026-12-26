@@ -3,7 +3,8 @@
 This tutorial takes about twenty minutes. You will write a program for a protocol that no one
 designed this chip for, prove its timing, run it on the simulator, read its edges back, and
 then ask the chip for more than it can do and watch the request refused. You need Python 3.10
-or later and this repository; nothing else. Every output below was produced by the commands
+or later, this repository and one package, `python -m pip install pyyaml`. Every output below
+was produced by the commands
 shown, and `sw/tests/test_tutorial.py` runs them again on every change.
 
 The protocol is invented for the tutorial, so nothing in the library already speaks it: one

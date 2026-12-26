@@ -11,7 +11,7 @@ Two program families in seed ranges of their own (every progen seed keeps its pr
   (GETL's `tail`) decides: the reply's lead is e + s - (the GETL's completion).
 - gen_wtp(seed), seeds from WTP_SEED0: waits, tape and pair mode. One to three contexts,
   paired when their partner is off, each a loop of recipes: WAITT, WAITP with a timeout,
-  event trains that fill the FIFO, SAMPLE then GETI, EXPECT windows back to back,
+  event trains that fill the FIFO, SAMPLE then GETI,
   POP/PUSH against a host, RXREADY, LDT/STT bursts, a deadline added from a tape constant
   (ADDTR of an LDT of a .tape word) that another context may overwrite, CAPT, counted
   loops and subroutines; each followed by an event at a deadline a slack after the wait.
@@ -26,7 +26,7 @@ Two program families in seed ranges of their own (every progen seed keeps its pr
 All are templates: every slack is a `{sN}` placeholder (ADDT / ADDI operands and the
 tape constants), with a "loose" value drawn by the generator. escert_diff.py then makes a
 "tight" variant of each program: the least slacks escert still certifies CHECKED, so a
-certificate that is one tick optimistic shows as a fault (PAST, ORDER, OVERLAP) or a lead
+certificate that is one tick optimistic shows as a fault (PAST, ORDER) or a lead
 below its bound when the run reaches the worst case.
 """
 
@@ -222,7 +222,7 @@ def gen_wtp(seed: int) -> dict:
             return f"    EMIT 0x{p0:02x}, 0x{rng.choice([0, p0]):02x}, 0x{p0:02x}"
 
         code = [f"c{k}:"]
-        recipes = ["emit", "waitt", "waitp", "train", "geti", "expect", "pop", "rxready", "push",
+        recipes = ["emit", "waitt", "waitp", "train", "geti", "pop", "rxready", "push",
                    "tape", "loop", "call", "waitt", "train"]
         if k == lu_k:
             code += [f"    MOVI r0, {LU_CFG}", "    MOVHI r0, 0x3000", "    LINE r0", "    ADDT 40",
@@ -254,12 +254,6 @@ def gen_wtp(seed: int) -> dict:
                 for _ in range(rng.randrange(1, 4)):
                     code += [f"    ADDT {slot(1, 20)}", f"    SAMPLE {rng.randrange(4, 8)}, LSB"]
                 code += ["    GETI r0", f"    ADDT {slot()}", ev()]
-            elif r == "expect":
-                for _ in range(rng.randrange(2, 4)):
-                    w = rng.choice([0, 1, 3, 9, 30])
-                    code += [f"    ADDT {slot(1, 50)}",
-                             f"    EXPECT 0x{m:02x}, 0x{rng.randrange(256) & m:02x}, "
-                             f"{rng.choice(['HOLD', 'ARRIVE'])}, {w}"]
             elif r == "pop":
                 host_ctx.add(k)
                 code += ["    POP r0", "    RDTIME r2", f"    ADDI r2, {slot(1, 30)}", "    SETT r2", ev()]
@@ -396,7 +390,7 @@ def gen_lux(seed: int) -> dict:
     loop = label()
     body.append(f"{loop}:")
     kinds = ["config", "config", "tape", "tape", "crc", "crc", "recv", "recv", "send", "send", "off",
-             "event", "event", "train", "old_pop", "old_pop", "far", "far", "expect", "stale", "loop"]
+             "event", "event", "train", "old_pop", "old_pop", "far", "far", "stale", "loop"]
     risky = rng.random() < 0.5                   # half the programs never reuse an old timer
     for _ in range(rng.randrange(2, 6)):
         c = rng.choice(kinds)
@@ -459,8 +453,6 @@ def gen_lux(seed: int) -> dict:
             if not risky or rng.random() < 0.5:
                 body += sync(1, 60)
             body += [f"    ADDT {slot()}", ev()]
-        elif c == "expect" and risky:
-            body += sync() + [f"    EXPECT 0x{fm:02x}, 0, HOLD, {rng.choice([0, 3, 20])}"]
         elif c == "stale":                       # nothing pops: GETI, PUSH and a full FIFO
             body += sync(20, 60) + [f"    SAMPLE {r}, MSB", "    GETI r1", f"    ADDT {slot()}", ev()]
         elif c == "loop":

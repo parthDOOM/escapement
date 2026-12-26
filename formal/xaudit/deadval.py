@@ -71,7 +71,7 @@ for i, ln in enumerate(lines, 1):
         declared = True
         continue
     if w.search(code):
-        guarded = [d for d in depth if "ESC_LINE_PLAIN" not in d and "ESC_CG_FORMAL" not in d]
+        guarded = [d for d in depth if "ESC_GREG_PLAIN" not in d and "ESC_CG_FORMAL" not in d]
         if guarded:
             sys.exit(f"line {i}: a write to {reg} inside {guarded}")
 
@@ -96,7 +96,7 @@ for i, ln in enumerate(lines, 1):
         out.append(new + (("//" + ln.split("//", 1)[1]) if "//" in ln else ""))
         continue
     if use.search(code):
-        where = "check" if any(("ESC_LINE_PLAIN" not in d and "ESC_CG_FORMAL" not in d) for d in depth) else "READ "
+        where = "check" if any(("ESC_GREG_PLAIN" not in d and "ESC_CG_FORMAL" not in d) for d in depth) else "READ "
         print(f"  {where} {i}: {s}")
     out.append(ln)
 if line_no != 0 and (not declared or not hit):

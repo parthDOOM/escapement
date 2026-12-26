@@ -31,7 +31,7 @@ chain](../asic/reports/v3.4-chain.md), which ran every check in turn and lists e
 
 | Check | Result |
 | --- | --- |
-| Formal proofs | 162 passing tasks including all 55 instructions against the specification; all 207 planted bugs make their proof fail, 123 with a counterexample from reset and 84 in the induction step ([formal CI](https://github.com/parthDOOM/escapement/actions/runs/51469330037)) |
+| Formal proofs | 162 passing tasks including all 53 instructions against the specification; all 207 planted bugs make their proof fail, 123 with a counterexample from reset and 84 in the induction step ([formal CI](https://github.com/parthDOOM/escapement/actions/runs/51469330037)) |
 | Netlist against RTL | Sequentially equivalent, 337 output bits compared |
 | GDS read back (cells by their shapes) | The same 132,730 cells, 131,245 pins and 41,723 nets as the v3.4.2 sign-off netlist, and sequentially equivalent to the RTL; a deleted via, a Metal2 short and a short to power are each caught ([below](#the-netlist-read-back-from-the-gds)) |
 | Lockstep co-simulation | 200 random programs, 100 corner programs and the firmware and directed cases, on the behavioural RTL and again on the standard-cell build, and round 2's cases on the behavioural RTL: no difference, and the instruction checker satisfied on every commit ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330070)) |
@@ -144,9 +144,9 @@ another part proves.
 | P7 | Fixed slots: a commit always belongs to the context that owns that slot | PDR |
 | P8 | Every push meets the per-context assumptions; HALT completes only on an empty queue; faults happen only during a run; a commit comes only from a running context, never on a start or stop edge or one where it faults | PDR, with P2 for the lateness part (below) |
 | FF | The first-fault record (§8), at every edge with no start or stop: an empty register records the committing instruction's fault or a fault of a line unit CONFIG completing for its owner, the lower-numbered context's when both happen, and nothing for a CONFIG whose owner the host stops at that edge (§6.6, §9); a CONFIG's record is {ADMIT, OWNER or CONFIG, owner, its PC, tick}; a full register keeps its record until a start. Stated from those events, not from the RTL's fault wiring (3.4.1; the review that found D-83 added it) | PDR (one task, 8 s) |
-| E1–E3 | What a context does with its own retiring SAMPLE and EXPECT, against a model of §6.3 and §6.4 that decides from the queue's head entry and the tick, not from the RTL's tests, when the head retires: a retiring SAMPLE shifts the pin's synchronised level into `ish` in its direction, after a GETI's clear at the same edge (E1); the expectation checker evaluates exactly the ticks d to d + w of a retired EXPECT, HOLD failing at the first miss and passing at d + w, ARRIVE passing at the first match and failing at d + w, and a fault or stop ends it without evaluating that tick (E2); the pass and fail counts saturate at 255, and the first fail since a start records its tick, the pins, the mask and the level (E3). Every input free but admission (3.4.1; added in review) | k-induction (`esc_ctx.sby kind`, with P2; 27 s) |
+| E1 | What a context does with its own retiring SAMPLE, against a model of §6.3 that decides from the queue's head entry and the tick, not from the RTL's tests, when the head retires: a retiring SAMPLE shifts the pin's synchronised level into `ish` in its direction, after a GETI's clear at the same edge. Every input free but admission (3.4.1; added in review) | k-induction (`esc_ctx.sby kind`, with P2; 27 s) |
 | E4 (3.4.2) | A context's queue holds as many LINE entries as SENDs pushed, less those retired, since the last start, stop or fault, so a LINE entry retires only for a SEND | k-induction, in `esc_ctx.sby` |
-| B1–B9, D1–D3 | Values computed a cycle early equal their definitions on the cycle that uses them: the deadline tests, the decoded instruction and its operands, and each queue's next head | k-induction (below) |
+| B0n, B1–B9, D1–D3 | Values computed a cycle early equal their definitions on the cycle that uses them: the next tick each context is given, an understudy's a tick behind (B0n, 4.0), the deadline tests, the decoded instruction and its operands, and each queue's next head | k-induction (below) |
 | R1 | At the edge where a context's DRIVE retires, every pin its mask names on the context's bank takes the event's value and enable, unless at that edge the line unit claims, writes or releases the pin (§6.6: the unit's writes come after a DRIVE's), a faulting or stopping context releases it, or another context's retiring DRIVE names it. The last two never meet a pin the DRIVE may name, since a DRIVE names only owned pins (H4) and a pin has one owner. The bank mapping is restated in the property, not taken from the RTL | k-induction with two lemmas, every other property assumed (one task, 3 s; [below](#run-time)) |
 | P1 | An open-drain pin is never driven high | PDR |
 | P3 | A pin no context owns is never driven, in either bank | PDR, in two parts: a pin away from its released level has its output enable set, and an unowned pin never has one set |
@@ -172,15 +172,22 @@ another part proves.
 | G1–G3 | A clock-gated register bank equals a flip-flop with an enable at every instant; the gated clock is never high while the clock is low, and rises only on a clock edge | k-induction, with an unconstrained clock |
 | G4–G5 | A latch bank equals a flip-flop with an enable at every instant, because its input is always the value registered at the write edge | k-induction and PDR (below) |
 | S1 | The configuration the core runs with (enabled contexts, entry points, pin ownership, open-drain pins, pin banks) never changes during a run | PDR, on the host interface |
+| MW | A word the host pushes stays on the mailbox port for the two cycles after the push. The core reads it there instead of keeping a copy (D-40), and an understudy takes it a cycle after its lead (4.0) | PDR, on the host interface (`esc_host.sby prove`) |
 | C6 | The live-write grant preserves the waiting word and its address and uses a free fetch slot. The slot arrives within four cycles while a slot owner stays out of RUNNING without a start, stop or restart. | induction and PDR (below) |
 | Y1–Y9 | The tape memory path, against a model of the specification's four users of its one port (`formal/esc_tape_ref.v`), following one address, any address, and its word: every read of it, by an LDT, the line unit or the host, returns the last value written (Y1); no write is lost or reordered, and the port serves one user per cycle (Y2); every access the specification makes is the port's access in the same cycle, and nothing else writes (Y3); a user denied the port waits as the specification says: a capture drain exactly as §6.5 decides, an owner's LDT or STT only in its line unit's access cycles, a host write only while stopped and a host read only where `tape_busy` is low (Y4); `tape_busy` is exactly the set §10 lists (Y5); the line unit's accesses fall in its owner's commit cycles (Y6), with a lemma that a CONFIG or CRC job keeps the slot of the LINE that started it (Y7); the host takes the fetched word in the cycle after its grant and holds it otherwise (Y8); and the memory macro, around the vendor's model, returns the word last written (Y9) | k-induction (`esc_core.sby tape`, k = 4, seconds; every other assertion assumed), PDR on the host side (`esc_host.sby tape`), bounded for the macro (`esc_tape_macro.sby bmc`, 10 cycles, a few minutes); covers `tape_cover` (to depth 12; a received word written to the tracked address is left to the induction and the line unit's covers, since a 32-bit receive takes hundreds of cycles) and `esc_tape_macro.sby cover` |
-| X1–X10 | The host interface against a reference model of the host protocol (`formal/esc_host_ref.v`), written from [12-HOST-PROTOCOL](12-HOST-PROTOCOL.md) alone before the RTL was read, then changed in seven places the protocol left open (timing and ambiguities), which it settles as the RTL has them (M1–M7, each marked in the file), with the two places where the RTL differed from the protocol's text as parameters (H1, H2; the proof runs with both at the protocol as it now reads), and bound beside it with every SPI pin and every core-side input free: MISO wherever the protocol defines it, in every cycle the host may sample it (X1); start and stop (X2); a context's stop and start (X3); the interrupt clear (X4); the mailbox push with its word, and the pop (X5); the tape acknowledge (X6); every program store write, with its page, address and word (X7); every tape write (X8); the configuration at the start edge and through the run (X9); and how long a live word waits (X10). A refused command's frame does nothing more (D-82) | k-induction (`formal/esc_host_check.sby kind`, depth 3, about 20 s, in `make formal-props`), with the pins held to the host timing of 12-HOST-PROTOCOL as written; beside it two covers, `cover_spec` (a run starts, and X1 compares a MISO bit, at that timing) and `cover` (every strobe and write reached). The planted bugs (`make formal-teeth`) run against PDR tasks `x1` to `x10`, one property each, which shorten the SCK phases to reach long frames sooner (two clocks for `x1`, one for the others). The timing rules are lower bounds, so with shorter phases a host may still hold one for four clocks and X1's window still opens; `kind` also passes with one-clock phases |
+| X1–X11 | The host interface against a reference model of the host protocol (`formal/esc_host_ref.v`), written from [12-HOST-PROTOCOL](12-HOST-PROTOCOL.md) alone before the RTL was read, then changed in seven places the protocol left open (timing and ambiguities), which it settles as the RTL has them (M1–M7, each marked in the file), with the two places where the RTL differed from the protocol's text as parameters (H1, H2; the proof runs with both at the protocol as it now reads), and bound beside it with every SPI pin and every core-side input free: MISO wherever the protocol defines it, in every cycle the host may sample it (X1); start and stop (X2); a context's stop and start (X3); the interrupt clear (X4); the mailbox push with its word, and the pop (X5); the tape acknowledge (X6); every program store write, with its page, address and word (X7); every tape write (X8); the configuration at the start edge and through the run (X9); how long a live word waits (X10); and a swap of a pair's driver, with its window, refused while stopped or for a pair without an understudy (X11, 4.0). A refused command's frame does nothing more (D-82) | k-induction (`formal/esc_host_check.sby kind`, depth 3, about 20 s, in `make formal-props`), with the pins held to the host timing of 12-HOST-PROTOCOL as written; beside it two covers, `cover_spec` (a run starts, and X1 compares a MISO bit, at that timing) and `cover` (every strobe and write reached). Both covers run with the frame engine's clock gate held open, which takes about a minute where the gated build ran for 90 minutes without finishing; `kind_open` proves the open build against the same model, so a trace of one that reaches a strobe is a trace of the other. The planted bugs (`make formal-teeth`) run against PDR tasks `x1` to `x10`, one property each, which shorten the SCK phases to reach long frames sooner (two clocks for `x1`, one for the others). The timing rules are lower bounds, so with shorter phases a host may still hold one for four clocks and X1's window still opens; `kind` also passes with one-clock phases |
 | NI | Two chips that differ in every command and program word aimed at other contexts give context j the same commits, state and pins | k-induction with an invariant, and bounded from reset (below) |
 | M1–M7 | The bus monitor's counts never wrap, a rule write that keeps the rules changes none, its record holds until a start or a clear, a violation with no record yet is recorded, and its latch banks hold what was written | k-induction (`formal/esc_mon.sby`) |
 | M8–M13 | The bus monitor against a reference model of §6.7 (`formal/esc_mon_ref.v`), written from the specification alone and run beside the unit on the same inputs, every input free. At every cycle after a start: each pin's rise and fall, from `psync` against its value in the cycle before at every edge, and each rule's from-edge and to-edge, pins 13 to 15 never having one (M8); the early and late rules against MIN and MAX, MIN = 0 or MAX = 0 turning its check off (M9); each rule's state: armed with `cnt` = 1 on a from-edge, disarmed on a to-edge or a late violation, otherwise counting up to 65,535, 0 at a write, and an enabled rule's pins, edges and limits as last written (M10); each `nv` counting exactly its rule's violations, saturating at 255, and 0 after a clear even when a violation meets it (M11); the record: valid from the first violation until a start or a clear, a clear winning at its own edge, with the lowest violating rule, its kind, its `cnt` and `now` during the violation's cycle (M12); and GETM's words (M13): the four counts, the record, whose late, rule and interval are the last record's whether or not it is still valid (compared only while valid before 3.4.1), and the record's tick, which is the last record's too (a start or a clear leaves it, and a clear at the edge of a violation takes no record, so it does not move). The core gives the unit `run` without the stop edge and keeps the record's tick; the proof restates that register as the core loads it | k-induction (`formal/esc_mon.sby`, with M1–M7; 2 s) |
 | M14–M15 | What the core hands the bus monitor, against §6.7 and §9, every other assertion assumed: against a run flag restated from §9 (0 at reset, 1 after a start, 0 after a stop), the monitor initialises at exactly the start edges, evaluates at every edge of a run and at no other, so none at the stop edge or after it and none lost before it, and its counts and record do not change at a stop edge or outside a run (M14); the record's tick that GETM 2 reads is `now` during the violation's cycle, changes at no other edge, so a start or a clear leaves it, and is 0 until the first record (M15; before 3.4.1 it was checked only while the record stayed valid) | k-induction (`esc_core.sby monh`, depth 4, seconds) |
+| UN (4.0) | An understudy keeps step with its lead (§9.1): until one of the pair stops, faults or restarts, everything the understudy holds in cycle t + 1 is what its lead held in cycle t, and the pads show the pair's levels whichever context drives, a swap at any edge included | k-induction (`esc_under.sby kind2`, about 10 minutes; [below](#an-understudy)) |
+| UE (4.0) | Nothing the lead does reaches its understudy: two chips that differ in the lead's program, stops, restarts and faults give the understudy the same state, commits and copy of the pins | k-induction and bounded from reset (`esc_under_ni.sby`, 7 and 25 minutes; [below](#an-understudy)) |
+| PN1–PN8 (4.0) | The pin registers against a model of §5, §6.3, §6.6, §8, §9 and §9.1 (`formal/esc_pins_env.v`), in every state, whether a pair is in step or not: what each pin and each copy of a pair's pins holds (PN1, PN2), which contexts are live and when the copies are said to differ (PN3), who drives after a stop, a fault, a restart of one or both and a swap (PN4), what the pads show (PN5), the synchronisers (PN6), what each context reads, an understudy a cycle later (PN7), and who owns what (PN8) | k-induction (`esc_pins.sby kind`, 25 s), every input free but for what H4, L1 and S1 give |
+| Y10 (4.0) | An STT of a pair with an understudy writes the tape exactly when its context drives after its commit edge, and after a restart of both the lead drives, so in step no store is lost or made twice | k-induction (`esc_core.sby tape`), with two lemmas: a running context of the pair is live, and the driver is live if either one is |
+| Y11 (4.0) | A swap changes the driver only after a whole window of 2^(n+4) ticks in which the pair completed no instruction, at most two windows after the last one it completed or after the request, and only while both contexts are live | k-induction (`esc_core.sby tape`) |
+| CG (4.0) | Every gated register bank of the core and the pins (the time counter, the pins, the digest's copy of them, the understudy's registers, the last commit's record, the half-tick samples) equals a copy clocked at every edge, or, for the three that may hold a stale value while nothing reads them, equals it whenever a reader looks | k-induction (`esc_gate.sby kind`, 22 s) |
 | TW | The twelve properties watched by the on-chip tripwires imply that the tripwires stay zero | induction (below) |
-| ISA | Each of the 55 instructions does exactly what section 7 of the specification says to every field it may change, leaves every other field unchanged, and hands the unit it uses what section 7 says | k-induction, assuming the properties above ([below](#what-each-instruction-does)) |
+| ISA | Each of the 53 instructions does exactly what section 7 of the specification says to every field it may change, leaves every other field unchanged, and hands the unit it uses what section 7 says | k-induction, assuming the properties above ([below](#what-each-instruction-does)) |
 | F | A committing instruction matches the store word as fetched at its PC and selected page, including the partner's page in span mode. | k-induction (park task) |
 | DG1–DG3 | The execution digest against a model of §10.1 written from the specification alone (`formal/esc_digest_check.v`), fed only the core's observation records, outputs, start, stop and run flag, every other assertion assumed: from reset, in every cycle, `dg` is the model's. An edge of a run folds exactly when it is active (a commit observed, an LDT completed at the edge before, or the outputs changed, cycle 0 compared with released outputs), never at a start or stop edge, with the CRC-32 step and `x_t` built bit for bit as §10.1 gives it (pins with bank B as `ob` XOR 0x1F, the commit's outcome, context and 9-bit PC, every value written to r0–r3, GETM's included, and an LDT's loaded value one edge later), and 0xFFFFFFFF at a start (DG1); READ_DBG select 16 returns it (DG2); from reset to the first start it is 0xFFFFFFFF (DG3) | k-induction (`esc_core.sby dg`, depth 4, seconds); bounded from reset to depth 12 (`dg_bmc`, about 9 minutes); every kind of active edge reached (`dg_cover`) |
 
@@ -236,9 +243,9 @@ commit interface alone, without reading the core's execute logic, so that it can
 misreading with the RTL. Only the encodings are generated (`formal/esc_isa_enc.vh`, from
 `isa.yaml` by `scripts/gen_isa_enc.py`).
 
-It covers all 55 instructions. For the data and control instructions (7.1, 7.2), the time
+It covers all 53 instructions. For the data and control instructions (7.1, 7.2), the time
 instructions with the four-tick grid on which a waiting instruction is retried (7.3) and
-HALT, that is everything they do. For the event instructions EMIT, EMITR, EMITX, EXPECT,
+HALT, that is everything they do. For the event instructions EMIT, EMITR, EMITX,
 SAMPLE and SEND it includes admission in the order of section 6.2, each refusal's fault
 subcode and the exact entry each admitted event puts on the queue. Every illegal word of
 every opcode is checked to fault, and so is a jump outside the context's pages. The
@@ -247,8 +254,8 @@ of another context faults at the same edge, it only requires the record to be th
 Which of the two is recorded, and that a CONFIG whose owner the host stops records nothing,
 is FF's (above), added in 3.4.1 after D-83 showed the gap.
 
-The other sixteen hand work to a unit outside the context: the pins (GETP, WAITP), the
-input history and checker (GETI, GETX), the host mailboxes (POP, PUSH, RXREADY, TXREADY),
+The other fifteen hand work to a unit outside the context: the pins (GETP, WAITP), the
+input history (GETI), the host mailboxes (POP, PUSH, RXREADY, TXREADY),
 the tape and capture unit (LDT, STT, CAPT, GETC), the line unit (LINE, GETL) and the bus
 monitor (MON, GETM). For these the checker covers what section 7 says the instruction
 does: its result, flags, outcome and faults from the unit's state during the commit cycle,
@@ -263,11 +270,9 @@ specification alone (M8–M13), which proves for all time, with M1–M7, in a fe
 does the tape itself: that a read returns the word last written there is the tape path's
 proof (Y1–Y9).
 
-The input history and the expectation checker belong to the context: what a retiring
-SAMPLE and EXPECT do to them (§6.3, §6.4) is E1–E3's, against a model of those sections.
-Before 3.4.1 no proof stated it, only the lockstep tests: five planted bugs there, such as
-a HOLD that passes at its first match, pass the context's proof (`esc_ctx.sby`) without
-E1–E3.
+The input history belongs to the context: what a retiring SAMPLE does to it (§6.3) is E1's, against
+a model of that section. Before 3.4.1 no proof stated it, only the lockstep tests: planted bugs
+there, such as a SAMPLE that shifts the wrong way, pass the context's proof (`esc_ctx.sby`) without E1.
 
 Each reference model has been read twice against the text it restates. Six readings had fallen behind the text, all in
 check code, with the RTL right each time. Each model now follows the text, and a planted bug in each gap (`m13-tick`,
@@ -289,7 +294,7 @@ nothing is assumed in a circle.
 What a commit hands the line unit and the monitor has a task of its own as well (`isa_hand`,
 since 23 December 2026), under the `isa` task's assumptions: alone it proves in seconds, and
 inside the `isa` task the search had not ended after 100 minutes. A cover task (`isa_cover`)
-reaches each of the checker's 253 cases, such as each instruction with each outcome it can
+reaches each of the checker's 248 cases, such as each instruction with each outcome it can
 have, Z set and clear, and every fault subcode, under the same assumptions, so none of them
 holds vacuously.
 
@@ -316,24 +321,24 @@ breaks:
 | Area | Planted bugs |
 | --- | --- |
 | Data | the carry of ADD, SUB, SHL and SHR; CMP leaving Z unchanged; MOVHI clearing the low half; AND computing AND-NOT; ADDI and CMPI sign-extending their immediate; LDSH loading the wrong operand; MOV copying the wrong operand; MOVI loading the high half; OR computing XOR, and XOR computing OR; TSTI taking Z from the wrong result; STSH storing the shift register inverted |
-| Control | JMP landing one past its target; JZ testing C; JNZ inverted; JNC inverted; JC testing Z; NOP changing Z; DJNZ's count stopping at zero; LDLC dropping bit 0; CALL linking its own address; RET returning one past the link; IRQ's code from the wrong bits; HALT completing with events queued, with an EXPECT window open or with the line unit engaged, or moving the PC |
+| Control | JMP landing one past its target; JZ testing C; JNZ inverted; JNC inverted; JC testing Z; NOP changing Z; DJNZ's count stopping at zero; LDLC dropping bit 0; CALL linking its own address; RET returning one past the link; IRQ's code from the wrong bits; HALT completing with events queued or with the line unit engaged, or moving the PC |
 | Faults | an unlisted opcode accepted; a reserved bit ignored; the first-fault record's tick one late |
 | Time | RDTIME one tick ahead; SETT from the wrong operand; ADDT sign-extending its immediate; WAITT waiting a tick too long; ADDTR adding the wrong register; a paired context's HALT retried on the wrong slot |
-| Events | a queue taken as full at three entries; an EXPECT with an empty mask admitted; every SAMPLE refused as an event with an empty mask; a pin the line unit has claimed admitted; the ordering test skipped with one entry queued; EXPECT's overlap test applied before any EXPECT; a past deadline reported with the ordering subcode; EMITX's C inverted and a 1 shifted in; EMITR's level from the wrong byte; an entry's payload bit 0 dropped; EXPECT recording the window's start as its end; SEND setting Z on a drop; the wait-full count not saturating; the minimum lead one too high |
-| Input | GETP dropping a pin; WAITP's Z on a match; GETI not waiting for a queued SAMPLE; GETX's counts swapped |
+| Events | a queue taken as full at three entries; a mask of only pin 0 refused as empty; every SAMPLE refused as an event with an empty mask; a pin the line unit has claimed admitted; the ordering test skipped with one entry queued; a past deadline reported with the ordering subcode; EMITX's C inverted and a 1 shifted in; EMITR's level from the wrong byte; an entry's payload bit 0 dropped; SEND setting Z on a drop; the wait-full count not saturating; the minimum lead one too high |
+| Input | GETP dropping a pin; WAITP's Z on a match; GETI not waiting for a queued SAMPLE |
 | Mailboxes | POP not waiting on an empty mailbox; POP not removing the word; PUSH not waiting on a full one; RXREADY and TXREADY inverted |
 | Tape and capture | LDT and STT one address off; STT writing the wrong register; LDT and STT not waiting for the line unit's port; CAPT configured from the wrong operand; GETC leaving Z unchanged |
 | Line unit and monitor | LINE's illegal ops from 5, not 4; a CONFIG taking another context's line unit; RECV not waiting while the unit is engaged; GETL's Z inverted and its tick one late; GETM reading the monitor, or the line unit's count and CRC, for a context that does not own it; MON giving the monitor to context 0; what a commit hands either unit with a wrong operand bit, swapped operands or a wrong operation |
 
-Eighty fail the induction step. The first-fault tick, HALT with events queued and EXPECT's window end are scored
-bounded from reset, each where its own property is proved (FF, H3 and G5), because the instruction proof assumes those.
+Eighty fail the induction step. The first-fault tick and HALT with events queued are scored
+bounded from reset, each where its own property is proved (FF and H3), because the instruction proof assumes those.
 
 Writing the checker found one place where the specification was wrong: it listed no flags for GETM, which sets Z in the
 RTL and in the simulator alike, so the co-simulation could never have noticed. The specification now lists
 Z ([D-78](06-DECISIONS.md)). It also found places where the text was silent, such as the PC after a fault and Z after a
 shift by zero; the RTL and the simulator already agreed, and [11-SEMANTICS](11-SEMANTICS.md) now states them.
 
-The checker's 59 assertions are proved in nine parts (`isa_flow` to `isa_unit`), each under the same assumptions; side
+The checker's 58 assertions are proved in nine parts (`isa_flow` to `isa_unit`), each under the same assumptions; side
 by side the slowest takes five minutes, where all of them together had not ended after two hours.
 `sw/tests/test_formal_parts.py` checks that each assertion is in exactly one part, since one that is in none is proved
 by nothing. The planted bugs run on the task in one piece, which a counterexample ends in seconds.
@@ -392,6 +397,11 @@ proofs close that gap, each by running the new registers beside the old ones.
 The banks of D-74 (host, capture unit, bus monitor) need no proof of their own: each enable is
 the condition under which the old always block assigned the bank, so the enable flip-flop the
 proofs see is the old register. Two sequential equivalence checks, RTL against RTL, confirmed the rewrites as a whole.
+
+Version 4.0 gates most of the registers that were left (D-92). `formal/esc_gate.sby` keeps an ungated twin of each new bank
+and proves the two equal (CG). Three banks may go stale while nobody reads them: the understudy's inputs in an image without an
+understudy, the half-tick samples while the line unit has no owner, and the live flags outside a run. For those the proof
+compares at every edge where something reads the bank.
 
 Span (version 3.1) changed what B7 decides. A branch target with bit 8 set, which names the
 partner's page, is legal only for a context that spans, so the registered legality now
@@ -518,7 +528,7 @@ from, its partner's page included when it spans, and one where the reloaded cont
 after, can write the tape (STT, CAPT or LINE) while another running context can read it (LDT, or the
 line unit: a CONFIG reads its configuration words, a SEND or a CRC job the words it streams), and
 one where the reloaded context owns a bank A pin while another running context reads pins (GETP,
-WAITP, SAMPLE, EXPECT, a line-unit reception, or the monitor from either bank): a bank A pin is
+WAITP, SAMPLE, a line-unit reception, or the monitor from either bank): a bank A pin is
 bidirectional, so its drive is every bank A context's input. Tape addresses and pin masks come from
 registers, so those checks are by instruction, not by address or pin, and refuse some reloads that
 would be safe.
@@ -531,6 +541,29 @@ bit 8 is set. The invariant that ties each of j's fetches to j's own words there
 whole store address, page and word, in both cores, and a spanning context's live reload counts both
 of its pages. The partner is off by definition, so the words j fetches there are still words no
 other running context uses.
+
+### An understudy
+
+Version 4.0 lets a context repeat another's program one tick behind and take its pins over when that one ends
+([11-SEMANTICS](11-SEMANTICS.md) §9.1). The claim to prove is about the wire: for any program without the shared units, the pins
+after the lead stops are the pins of the run in which it did not stop. It follows from two proofs.
+
+- **Until the lead ends, the two are one run, a tick apart** (UN). `formal/esc_under_env.v` holds one core and keeps its
+  registers of the cycle before. The invariant equates each register of the understudy, now, with the lead's a cycle ago:
+  every flip-flop of the context, each pipeline stage, the parked fetch, the mailbox strobes and the pair's two copies of the pins.
+  The host may swap the driver at any edge, and the pads show the same levels.
+- **When the lead ends, the understudy cannot tell** (UE). `formal/esc_ni_env.v`, the environment of the reload proof, builds two
+  cores in which the lead's program, stops, restarts and faults are free and different. The understudy's state, commits and
+  copy of the pins are the same in both.
+
+Both proofs take the pair as the host loads it: the same program words, entry point, bank and pairing for both contexts; no
+LINE, SEND, GETL, MON, GETM, CAPT or GETC; a push or a pop only when the port shows room or a word. They also take one word from
+the tape for both contexts' loads, since nothing can write between two reads in consecutive cycles.
+
+UN assumes that neither context restarts, and so says nothing about how a pair comes back into step. A reading of the
+specification found a fault there that every proof and every lockstep run agreed with (D-95): a store lost when an understudy that
+drove a pair in step was stopped at that store. The pin model (PN4) and Y10 cover restarts now, and
+`test_v4_understudy_keeps_every_store` restarts a pair that way and stops each context in turn at every tick around two stores.
 
 ### Non-interference under a microscope
 
@@ -686,7 +719,7 @@ is set.
 **Covers.** A cover task reaches the precondition of every property: capture overflow, a
 full region, a ring wrap, a drain and a push with two records staged, the line unit driving
 its pins and receiving, a CONFIG faulting its owner, a late violation recorded by the bus
-monitor and a saturated count; the instruction checker's 253 cases and the fetch proof
+monitor and a saturated count; the instruction checker's 248 cases and the fetch proof
 have cover tasks of their own. A property whose precondition can never be reached would
 hold vacuously, and its cover would fail.
 
@@ -700,14 +733,17 @@ it must break. Eighty-three are the instruction proof's, listed [above](#what-ea
 | Line unit, transmit (L2, T1, T2) | a boundary a cycle or a tick off, the pin value from the wrong cell, the prefix, stuff bit or CRC taken from the wrong end, the monitor's count wrapping instead of stopping at 511 |
 | Line unit, receive (T3 to T6) | samples a tick off, NRZI inverted, stuffing and sync hunt miscounted, a word written one too far, the CRC's polynomial or the end's cause wrong, a receive that ends before its last word is written (D-80), and six in the four-tick receiver |
 | Line unit jobs and ownership (T7 to T9, L4, E4) | a configuration word read early, a completion ignoring `idle_drive`, a job ended by OFF, a fault or a stop losing its status, a cancelled SEND's entry forgotten (D-86) |
-| Host interface (X1 to X10) | one per command class: swapped status bits, no error for an unknown command, START while running, a pop from an empty mailbox, program words two apart, the page inverted, a refused command's frame still writing (D-82) |
+| Host interface (X1 to X11) | one per command class: swapped status bits, no error for an unknown command, START while running, a pop from an empty mailbox, program words two apart, the page inverted, a refused command's frame still writing (D-82), a swap taken for a pair without an understudy |
 | Tape path and capture (Y3 to Y8, C5 to C13) | the port given to the wrong user, a lost drain or host write, `tape_busy` low when it should be high, a record's levels or epoch marker from the wrong tick, no drain after stop |
 | Bus monitor (M1 to M15) | an interval off by one, limits taken a tick wrong, violations not counted, a clear losing to a violation, the record's tick moved by a start or a clear |
 | Digest (DG1 to DG3) | a polynomial tap dropped, an edge folded that should not be, a value or a pin bank not folded, the wrong value after reset |
-| Contexts (E1 to E3, D-73 to D-76) | a HOLD or ARRIVE decided at the wrong end of its window, a GETI that keeps the history, a gated bank not opened by a start or a push, a context parked while a write is in flight |
+| Contexts (E1, D-73 to D-76) | a SAMPLE shifted the wrong way, a GETI that keeps the history, a gated bank not opened by a start or a push, a context parked while a write is in flight |
 | Reload, restart and non-interference (C6, S5, NI) | a live write that takes the port at once, a restart that leaves pins, line unit, monitor or capture behind (D-87), a stop that holds every context's commit, a unit another context may claim |
 | Pins and faults (R1, R2, FF) | bank B mapped one pin up, SEND from a context that does not own the unit, the wrong fault recorded when two meet |
-| Time (D-88, D-89) | a passed timer forgotten at a wait or a write, an old EXPECT window never forgotten |
+| Time (D-88) | a passed timer forgotten at a wait or a write |
+| Understudy (UN, UE, PN1 to PN8, Y10, Y11) | an understudy that reads this tick, this cycle's inputs or its lead's mailbox strobe, or owns only its own pins; pads that take the lead's levels a tick early; the lead's DRIVE or its end reaching the understudy's copy; the driver changing to a context that has ended, or not going back to the lead after a restart of both; both contexts' stores written, or neither's; a swap that ignores the pair's instructions or takes a window already begun |
+| A transmit on a peer's clock (T1, T2, T8, L2) | the wrong edge, both edges, the wrong pin, the bit timer still running, a clock edge lost, the configuration bit dropped or honoured with `diff` |
+| Clock gates of the core (CG) | an enable that misses a term or opens on the wrong one |
 
 Of the 207, 123 are caught with a counterexample from reset. The
 other 84, the 80 in single instructions and `m-own-read`, `t2-count`, `t5-wait` and `ni-units`,
@@ -739,13 +775,19 @@ needs: a context that is not running has an empty event queue, and a context abo
 `split_core.py` proves both in the same task as R1, by k-induction with the other tasks' assertions
 assumed, in 3 s. A planted bug that drops one context's output enables on one tick in sixteen makes the task fail.
 
-In CI the formal workflow has five jobs, on 4-vCPU runners with a 5-hour limit. The first runs the 50 core tasks and the
-42 other proofs and covers. The second is the bounded check from reset, split into 58 tasks covering 87 assertion lines
-to depth 20 (`formal/split_bmc.py`, the boolector solver, three at a time), which takes about two hours; as one task it
-had not finished after 16.8 hours. The third runs the twelve proofs of `make formal-v2`: the tripwire, the line unit and
-the capture unit from reset, non-interference by induction and from reset for both of its scopes (D-81), and the tape
-macro, the tape path, the digest and the monitor from reset. The planted bugs take the last two, every other one each
-(`TEETH_SHARD`).
+One after the other, version 4's proofs take a 4-vCPU runner about 40 hours, and a job there ends after six. So CI deals each
+group of them to several jobs (`SHARD=K/N`) by the time each proof took there before (`formal/costs.json`), three side by
+side in a job:
+
+| Jobs | Proofs |
+| --- | --- |
+| 4 | the 50 core tasks |
+| 4 | the 47 other proofs and covers, and the 18 of `make formal-v2`: the tripwire, the line unit and the capture unit from reset, non-interference by induction and from reset for both of its scopes (D-81), the understudy's proofs with a cover and their checks from reset, and the tape macro, the tape path, the digest and the monitor from reset |
+| 3 | the bounded check from reset to depth 20, one task per assertion group (`formal/split_bmc.py`, the boolector solver); as one task it had not finished after 16.8 hours |
+| 6 | the planted bugs, every sixth each (`TEETH_SHARD`) |
+
+The line unit's check from reset goes 32 steps deep. Its assertions are proved for any number of steps by induction, and the
+check from reset is where the planted bugs must show: the deepest of them shows at step 26.
 
 ## RTL to netlist equivalence
 
@@ -995,7 +1037,7 @@ Each campaign that left survivors showed a hole, and the holes shaped the harnes
   configuration from one profile, such as 10BASE-T's or CAN's.
 - **A power bug that no output shows** (3.1). A mutant that read the tape on every cycle passed every suite; the enable
   test now watches both memories.
-- **Values that take 2³¹ ticks or 65,536 waits to show** (3.2). Directed tests now reach the late `EXPECT`, the
+- **Values that take 2³¹ ticks or 65,536 waits to show** (3.2). Directed tests now reach a timer long past, the
   saturating wait count and each context's own reset values.
 - **The reset program page** (3.4.1). The host suite now checks it before its first `IMEM_PAGE` command.
 - **What a restart does to a capture it never armed** (3.4.2). A directed lockstep case now checks that a restarted
@@ -1006,8 +1048,8 @@ Each campaign that left survivors showed a hole, and the holes shaped the harnes
 Hardware enforces the admission rules as firmware runs. The certificate checker,
 `sw/escert`, analyses the assembled image and its configuration ahead of time.
 It treats the firmware as a timed automaton and runs a zone analysis with
-difference-bound matrices, covering all six admission fault subcodes
-(MASK, OWNER, PAST, ORDER, OVERLAP and CONFIG).
+difference-bound matrices, covering all five admission fault subcodes
+(MASK, OWNER, PAST, ORDER and CONFIG).
 The static pass gives each context one of two results:
 
 - **CHECKED**, with a lower bound on the scheduling **lead**, the number of ticks by which
@@ -1130,7 +1172,7 @@ reading it still finds bugs is the best measure of what `CHECKED` is worth.
 | 22 | a paired context's `LDT` straight after its first CONFIG | the same |
 | 23 | a program in page 1 to 3 whose store can change its own configuration: the check read page 0 | the same |
 | 24 | a `RET` with no `CALL` goes to address 0 | the same |
-| 25 | a second `EXPECT` after 2^31 idle ticks | the same |
+| 25 | a second `EXPECT` (removed in 4.0) after 2^31 idle ticks | the same |
 | 26 | with its state limits reached, a `POP` that may block was certified as if it never waits | the same |
 | 27 | a `RECV` the unit refuses ends at its own commit tick, one earlier than assumed | a random generator written for bugs 18 to 25 |
 
@@ -1940,15 +1982,15 @@ and the SDF-annotated runs replay the chip tests with those delays.
     These four were faults of the specification, so the simulator, the RTL and every proof written from
     it agreed. The tests that compare the chip with itself, [above](#runs-of-one-chip-that-must-look-alike),
     look for that kind.
-- **The units behind sixteen instructions.** The instruction proof checks what an
+- **The units behind fifteen instructions.** The instruction proof checks what an
   instruction hands the pins, mailboxes, tape, capture unit, line unit and bus monitor, and
   what it reads back from them, but not what those units then do on their own. That rests
   on their own proofs and lockstep tests. For the capture unit the proofs now reach its
   records: what each holds, when it is generated and drained, and how the region ends,
   wraps or overflows are proved against a model of §6.5 (C5, C7 to C13). That a word
   written to the tape then reads back is proved through the port (Y1 to Y8) and for the
-  memory macro around the vendor's model, bounded to 10 cycles (Y9). The input history and
-  the expectation checker are proved against a model of §6.3 and §6.4 (E1–E3, 3.4.1).
+  memory macro around the vendor's model, bounded to 10 cycles (Y9). The input history is
+  proved against a model of §6.3 (E1, 3.4.1).
 - **Pad timing.** CMOS5L pads are not characterised, so timing claims are made at the
   internal tick, not at the package pins. The pad audit above shows the margin each
   protocol has for them, in ticks, not their delay itself.
@@ -1997,8 +2039,8 @@ agreed.
 | Workflow | Runs on | Checks |
 | --- | --- | --- |
 | `test` | every push | chip tests on the RTL and the bring-up script on it; the software tests, in a job of their own; timing certificates, lockstep co-simulation with the instruction checker, the certificates against the RTL's measured leads (`proof_table.py`), the outside judges and the pad audit, firmware through the pins; the contract images on the RTL and through the pins (`make contract-rtl`); the line unit lockstep on the behavioural RTL; the co-simulation and the line unit lockstep again on the standard-cell models (Icarus Verilog 13). Held-out round 2 has a job of its own, `round2`, on four runners: its cases in lockstep, their certificates against the measured leads, and its outside judges |
-| `formal` | a change to `src/` or `formal/` | five jobs: the properties and covers, the instruction proof among them, with the unbounded core proof as one PDR task per assertion group; the bounded check from reset, one task per assertion group (`make formal-bmc`); the tripwire, line unit, non-interference, tape and digest-from-reset proofs and the monitor's checks from reset (`make formal-v2`); and the planted bugs that must make each fail, in two jobs that take every other one (`make formal-teeth` with `TEETH_SHARD=1/2` and `2/2`) |
-| `mutation` | a change to `src/`, `test/` (but the firmware campaign, the outside judges, the puzzle and the microscope), the simulator, the assembler, the bus models, the host library, the instruction set or the equivalence script | the whole mutation campaign in 40 shards on the standard-cell models (Icarus Verilog 13), after a baseline of every suite, with the equivalence check of survivors; the shards are dealt by each mutant's time in earlier runs (`test/mutation/costs.json`), the canaries run once beside them, and the summary requires the canaries and exactly one result per mutant |
+| `formal` | a change to `src/` or `formal/` | seventeen jobs, each a share dealt by measured time: the properties and covers, the instruction proof among them, with the tripwire, line unit, non-interference, tape and digest-from-reset proofs and the monitor's checks from reset (`make formal-props formal-v2`, four); the unbounded core proof, one task per assertion group (`make formal-pdr`, four); the bounded check from reset, one task per assertion group (`make formal-bmc`, three); and the planted bugs that must make each fail (`make formal-teeth`, six). A last job puts the shares together for the results page |
+| `mutation` | a change to `src/`, `test/` (but the firmware campaign, the outside judges, the puzzle and the microscope), the simulator, the assembler, the bus models, the host library, the instruction set or the equivalence script | the whole mutation campaign in 80 shards on the standard-cell models (Icarus Verilog 13), after a baseline of every suite, with the equivalence check of survivors; the shards are dealt by each mutant's time in earlier runs (`test/mutation/costs.json`), the canaries run once beside them, and the summary requires the canaries and exactly one result per mutant |
 | `fw-mutants` | a push to any branch that changes the firmware, `escert`, the simulator, the assembler, the bus models, round 2's cases, the instruction set or the campaign's own files | the firmware mutation campaign (`make fw-mutants`) in 24 shards: every planted timing bug against `escert`, and each certified one attacked on the simulator |
 | `gds` | a change to the RTL, the macros or the flow, or to what its gate-level tests run (the chip testbench, the host, assembler, simulator and models they use, the instruction set and their two firmware programs) | LibreLane layout, then in the same job the Tiny Tapeout precheck, chip tests on the gate-level netlist, and that netlist against the RTL of its commit (`formal/equiv.sh`); then the GDS read back with KLayout, compared with that netlist and proved equal to the RTL, after its three controls (`formal/gds_equiv.sh`) |
 | `equivalence` | by hand, after a change to the proof alone | the newest harden on the branch with the same `src/` against the RTL (`formal/equiv.sh`) |
@@ -2038,7 +2080,7 @@ make equiv                                                       # final netlist
 make gds-equiv RUN=runs/wokwi                                    # GDS read back = sign-off netlist = RTL, three controls (~7 min; Python with klayout)
 make microscope RUN=runs/wokwi                                   # which contexts reach each flip-flop and latch (~7-13 min)
 make puzzle-files && make puzzle-proofs                          # the puzzle chip's files fetched and rebuilt, its proofs and controls (~5 min)
-CELLS=yes make mutation JOBS=8                                   # mutation campaign, 8 mutants at a time (hours; CI: 40 shards dealt by cost)
+CELLS=yes make mutation JOBS=8                                   # mutation campaign, 8 mutants at a time (hours; CI: 80 shards dealt by cost)
 ```
 
 The suites run in parallel where they can: `sw-test` uses every core when pytest-xdist is

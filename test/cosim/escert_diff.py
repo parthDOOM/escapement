@@ -5,7 +5,7 @@
                                      [--escert DIR] [--witness T]
 
 escert (sw/escert) proves, per context, that no ADMIT fault (MASK, OWNER, PAST, ORDER,
-OVERLAP, CONFIG), no ILLEGAL word and no PC_RANGE can occur for any input, and states
+CONFIG), no ILLEGAL word and no PC_RANGE can occur for any input, and states
 bounds: min_lead (the least lead of any queued event), and with the line unit, per SEND
 the lead and deadline - ge on a quiet line, and per GETL the most ticks W from the arm
 (or its last timeout) to the wait. This campaign certifies programs from several
@@ -301,7 +301,7 @@ def _run_idle(m, case: dict) -> None:
             return
         while x.tx:                              # (no program here pushes; kept simple)
             m.host_tx_pop(m.ctx.index(x))
-        if x.fifo or m.lu.busy() or x.chk.active:
+        if x.fifo or m.lu.busy():
             continue
         insn = decode(m.imem[m.imem_index(m.ctx.index(x), x.pc)])
         name = insn.name if insn else None

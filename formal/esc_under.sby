@@ -1,0 +1,45 @@
+# The understudy keeps step with its lead (4.0, docs/11-SEMANTICS.md 9.1): formal/esc_under_env.v, one core.
+#   kind2: k-induction, the counted proof    base: bmc3 from reset    cover: the claim is not empty
+# The units' own invariants are assumed here, as in esc_ni_ind.sby, whose comments say why that is sound.
+[tasks]
+kind2
+base
+cover
+
+[options]
+kind2: mode prove
+kind2: depth 2
+base: mode bmc
+base: depth 14
+cover: mode cover
+cover: depth 24
+
+[engines]
+kind2: smtbmc yices
+base: abc bmc3
+cover: smtbmc yices
+
+[script]
+read -formal -DFORMAL -DESC_NI esc_greg.v esc_ctx.v esc_pins.v esc_cap.v esc_mon.v esc_line.v esc_core.v esc_under_env.v
+prep -top esc_under_env
+# (the clock gates' module, clk passed through in these builds: the solver wants to see clk itself)
+flatten t:esc_cg
+opt_clean
+chformal -assert2assume esc_core esc_ctx esc_cap esc_line esc_lpair esc_greg esc_lreg
+chformal -cover -remove esc_core esc_ctx esc_cap esc_line esc_lpair esc_greg esc_lreg
+flatten
+memory_nordff
+opt -full
+techmap
+opt -fast
+setundef -anyseq
+
+[files]
+../src/esc_greg.v
+../src/esc_ctx.v
+../src/esc_pins.v
+../src/esc_cap.v
+../src/esc_mon.v
+../src/esc_line.v
+../src/esc_core.v
+esc_under_env.v

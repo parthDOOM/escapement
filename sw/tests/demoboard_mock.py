@@ -66,7 +66,7 @@ def blank_image() -> Image:
                  pin_owned=[False] * 8, pin_owner=[0] * 8, pin_od=[False] * 8)
 
 
-def cfg_image(imem, tape, cfg, ctx_page=0, ctx_span=0, ctx_pair=0) -> Image:
+def cfg_image(imem, tape, cfg, ctx_page=0, ctx_span=0, ctx_pair=0, ctx_under=0) -> Image:
     en, entry, owned, owner, od, bank = cfg
     return Image(words=list(imem), entry_pcs=[(entry >> (8 * k)) & 0xFF for k in range(4)],
                  ctx_enable=[bool((en >> k) & 1) for k in range(4)],
@@ -76,6 +76,7 @@ def cfg_image(imem, tape, cfg, ctx_page=0, ctx_span=0, ctx_pair=0) -> Image:
                  ctx_bank=[bool((bank >> k) & 1) for k in range(4)],
                  ctx_page=[(ctx_page >> (2 * k)) & 3 for k in range(4)],
                  ctx_span=[bool((ctx_span >> k) & 1) for k in range(4)],
+                 ctx_under=[bool((ctx_under >> p) & 1) for p in range(2)],
                  ctx_pair=[bool((ctx_pair >> k) & 1) for k in range(4)])
 
 
@@ -86,9 +87,9 @@ class FaultyMachine(Machine):
 
     exec_fault = None
 
-    def _apply_commit(self, x, cm):
+    def _apply_commit(self, x, cm, drives=True):
         before = x.r[0]
-        super()._apply_commit(x, cm)
+        super()._apply_commit(x, cm, drives)
         if self.exec_fault == "r0bit31" and cm.k == 0 and x.r[0] != before:
             x.r[0] |= 1 << 31
 
@@ -111,7 +112,7 @@ def _force(v: int, stuck) -> int:
 
 
 class SimChip:
-    def __init__(self, *, version=11, clock_scale=1.0, clock_dead=False, miso_stuck=None,
+    def __init__(self, *, version=12, clock_scale=1.0, clock_dead=False, miso_stuck=None,
                  mosi_stuck=None, mem_faults=None, uio_out_dead=0, uio_in_stuck=None,
                  uio_ext_low=0, ob_stuck=None, ib_stuck=None, exec_fault=None, tripwire=0,
                  seed=1):
@@ -127,6 +128,7 @@ class SimChip:
         self.pages = version >= 10
         self.pair = version >= 9               # 1.7: WRITE_CFG byte 10 bits 7:4
         self.span = version >= 11              # 3.1: WRITE_CFG byte 15
+        self.unders = version >= 12            # 4.0: its bits 5:4
         self.mem = [[rng.randrange(1 << 32) for _ in range(1024 if self.pages else 256)],
                     [rng.randrange(1 << 32) for _ in range(256)]]
         self.pads = Pads()
@@ -174,6 +176,7 @@ class SimChip:
         self.mem_addr = self.mem_space = 0
         self.mem_page = self.ctx_page = 0     # v2
         self.ctx_span = 0                     # 3.1
+        self.ctx_under = 0                    # 4.0
         self.ctx_pair = 0                     # 1.7
         self.dbg_ctx = self.dbg_sel = 0
         self.running = False
@@ -233,7 +236,7 @@ class SimChip:
 
     def _quiescent(self) -> bool:
         m = self.m
-        return (all(x.state != RUNNING and not x.fifo and not x.chk.active for x in m.ctx)
+        return (all(x.state != RUNNING and not x.fifo for x in m.ctx)
                 and not m.cap.stage and m._ld_dg is None and not self.uarts
                 and not self.sources and not self.devices and not (m.cap.en and self.pads.oe)
                 and all(v is None for v in m._host_rx_push) and not any(m._host_tx_pop))
@@ -435,7 +438,7 @@ class SimChip:
             if not self.running and idx == 14 and self.pages:      # v2 byte 14
                 self.ctx_page = rx
             elif not self.running and idx == 15 and self.span:     # 3.1 byte 15
-                self.ctx_span = rx & 0xF
+                self.ctx_span, self.ctx_under = rx & 0xF, rx >> 4 & 3 if self.unders else 0
             elif not self.running and 1 <= idx <= 13:
                 c = self.cfg
                 if idx == 1:
@@ -492,7 +495,7 @@ class SimChip:
         prog = ([self.mem_read(0, a & 0xFF, a >> 8) for a in range(1024)] if self.pages
                 else [self.mem_read(0, a) for a in range(256)])
         image = cfg_image(prog, [self.mem_read(1, a) for a in range(256)], self.cfg,
-                          self.ctx_page, self.ctx_span, self.ctx_pair)
+                          self.ctx_page, self.ctx_span, self.ctx_pair, self.ctx_under)
         FaultyMachine.exec_fault = self.exec_fault
         self.m = (FaultyMachine if self.exec_fault else Machine)(image, board=self._board,
                                                                    board_b=self._board_b)

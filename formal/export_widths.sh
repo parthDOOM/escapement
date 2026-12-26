@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../src" || exit 2
 # without Verilator the output below has neither an error nor a warning, which read as a PASS
 command -v verilator > /dev/null || { echo "export_widths: verilator not found"; exit 2; }
 out=$(verilator --lint-only -Wno-fatal -Wall -DFORMAL -DESC_NI -DESC_NI_IND --top-module esc_ni_env \
-      esc_greg.v esc_ctx.v esc_cap.v esc_mon.v esc_line.v esc_core.v ../formal/esc_ni_env.v 2>&1)
+      esc_greg.v esc_ctx.v esc_pins.v esc_cap.v esc_mon.v esc_line.v esc_core.v ../formal/esc_ni_env.v 2>&1)
 # the only error expected is in formal-only code (a symbolic index Verilator cannot fold), which
 # Verilator reports after its width pass; any other error means the check never ran
 other=$(echo "$out" | grep -E '%Error' | grep -vE 'Selection index is constantly unknown|Exiting due to')

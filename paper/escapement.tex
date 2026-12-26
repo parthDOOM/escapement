@@ -33,7 +33,7 @@ pin write takes effect at its deadline unless a stop or fault cancels it. An inv
 pin deadline faults its context, while a late packet launch can be dropped with a
 status the firmware can read. The RTL proof rules out late scheduled edges for
 arbitrary firmware, and netlist equivalence connects the RTL to the checked layout.
-A separate checker derived from the specification covers all 55 instructions and
+A separate checker derived from the specification covers all 53 instructions and
 found one error in the specification. Four contexts share a fixed-slot barrel
 pipeline. Within the live-reload rules, the non-interference proof preserves a
 running context's commits, state and pins while another context's program changes.
@@ -147,31 +147,17 @@ modulo $2^{32}$. Edge $E_t$ ends cycle $t$. An instruction that computes a deadl
 early and one that computes it later can both queue the same tick, provided that
 each meets admission.
 
-There are four kinds of event. A DRIVE sets the value and output enable of the masked
-pins. An EXPECT checks whether the masked inputs hold or reach a requested value
-in the inclusive window $[d,d+w]$, with $w$ from 0 to 127. A SAMPLE shifts one
+There are three kinds of event. A DRIVE sets the value and output enable of the masked
+pins. A SAMPLE shifts one
 synchronised input bit into the input shift register. A LINE event, made by SEND,
 can start a packet on the line unit
 (Section~\ref{sec:units}).
 
-All four kinds share the context's one queue, in one order: admission (below) orders
+All three kinds share the context's one queue, in one order: admission (below) orders
 entries by deadline whatever their kind, so at most one entry of a context retires on any
-tick. An EXPECT holds its entry only until its deadline. It then retires like any other
-entry and starts the context's \emph{checker}, a separate unit that watches the masked inputs
-for the rest of the window. The entries behind it retire on their own ticks meanwhile, so a
-program can drive a clock edge, or release a line, inside the window that checks the answer.
-
-Since a context has one checker, the rule against overlap applies between
-EXPECTs only: a window must have closed before the next EXPECT's deadline, while DRIVEs
-and SAMPLEs may fall anywhere in it. A failed expectation updates the checker
-without faulting the context. GETX reads the pass and fail counts and the active
-and failed flags. The host can use READ\_DBG selects 11 and 12 to read the first
-failure's tick, mask, expected level and observed inputs.
-
-HALT waits until the FIFO is empty and its checker is inactive. An engaged line unit also holds its owner's
-HALT. None of the 107 programs of Section~\ref{sec:apps} uses EXPECT. Unit tests,
-simulator tests and random co-simulation programs exercise it. EXPECT checks inputs
-against a firmware deadline. The monitor checks intervals between sampled edges
+tick. HALT waits until the FIFO is empty. An engaged line unit also holds its owner's HALT.
+A program checks that another device answers in time with WAITP, which gives up at the timer's
+tick, or with the monitor, which times the interval between sampled edges in the background
 (Section~\ref{sec:units}).
 
 \begin{figure}[t]
@@ -208,14 +194,13 @@ admitted event is how far ahead of its commit its deadline lies.}
 
 The check happens at \emph{admission} on the commit edge
 (Fig.~\ref{fig:admission}). The instruction waits if the queue is still full after
-that edge's retirement. DRIVE and EXPECT must name at least one pin. DRIVE can
-name only pins its context owns and the line unit has left unclaimed. SEND checks
+that edge's retirement. A DRIVE must name at least one pin, and only
+pins its context owns and the line unit has left unclaimed. SEND checks
 for a configured owner with transmit pins and waits while the line unit is engaged.
 The deadline must be strictly after the commit tick and then after the remaining
 queue tail. In each comparison the modular difference must be in $[1,2^{31}-1]$,
-so the horizon is just under 43\,s at 50\,MHz. EXPECT must also start strictly
-after the previous admitted EXPECT window's last tick. A failed check faults the
-context with its ADMIT subcode (MASK, OWNER, PAST, ORDER or OVERLAP), flushes its
+so the horizon is just under 43\,s at 50\,MHz. A failed check faults the
+context with its ADMIT subcode (MASK, OWNER, PAST or ORDER), flushes its
 queue and releases its pins.
 
 SEND handles the current-tick check differently after passing its earlier checks.
@@ -232,9 +217,8 @@ fault at a known point instead of a stretched bit.
 
 \textbf{Deciding a cycle early.} To shorten the commit path at the rated 50\,MHz,
 the chip works out in the stage before commit (X in Fig.~\ref{fig:barrel})
-what the context that commits next will need, and keeps it in registers. Three of them say
-whether its timer lies ahead of the next tick, of its queue's tail, and of the end of its last
-EXPECT window. A fourth says whether the timer has been reached, for WAITT. The rest hold the
+what the context that commits next will need, and keeps it in registers. Two of them say
+whether its timer lies ahead of the next tick and of its queue's tail. A third says whether the timer has been reached, for WAITT. The rest hold the
 event's lead, saturated to 16 bits, for the telemetry; the instruction, decoded into one bit
 per instruction, with its legality; and both operands, read from the register bank.
 
@@ -370,7 +354,7 @@ low and a 1 releases it to its pull-up.
 \textbf{The instruction set.} Every instruction is one 32-bit word, an 8-bit opcode and a
 24-bit payload whose unused bits must be zero. The all-zero and all-one words are
 illegal too. Program SRAM powers up undefined and the host must load the program before
-starting it. The 55 instructions fall into eight groups
+starting it. The 53 instructions fall into eight groups
 (Table~\ref{tab:isa}). Instructions that wait, for a time, a pin pattern, a mailbox word,
 a free queue entry, the result of a queued SAMPLE, or the line unit and its use of the
 tape port, keep their program counter and retry after four ticks. Paired HALT retries
@@ -380,7 +364,7 @@ Data instructions compute on the four registers and the shift register, and set 
 flags. Control instructions branch on the flags, loop on the loop counter, call and
 return, raise an interrupt to the host and halt. Time and input instructions read the
 tick, set and advance the timer, wait for a tick or a pin pattern, and read the pins, the
-bits gathered by SAMPLE events and the checker. Event instructions queue the four kinds
+bits gathered by SAMPLE events. Event instructions queue the three kinds
 of event. The tape instructions load and store tape words, and CAPT and GETC run the
 capture unit. The mailbox instructions exchange words with the host. LINE gives the line
 unit a job. GETL returns the status when the unit is idle, also putting its end
@@ -391,7 +375,7 @@ encoding and effect.
 
 \begin{table}[t]
 \centering
-\caption{The 55 instructions, by group}
+\caption{The 53 instructions, by group}
 \label{tab:isa}
 \footnotesize
 \begin{tabular}{@{}p{0.27\columnwidth}>{\raggedright\arraybackslash}p{0.65\columnwidth}@{}}
@@ -400,8 +384,8 @@ Group & Instructions \\
 \midrule
 Data (16) & \ins{MOV MOVI MOVHI ADD SUB AND OR XOR CMP TSTI SHL SHR ADDI CMPI LDSH STSH} \\
 Control (12) & \ins{NOP HALT IRQ RET JMP JZ JNZ JC JNC DJNZ LDLC CALL} \\
-Time and input (9) & \ins{RDTIME SETT ADDT WAITT ADDTR GETP WAITP GETI GETX} \\
-Events (6) & \ins{EMIT EMITR EMITX EXPECT SAMPLE SEND} \\
+Time and input (8) & \ins{RDTIME SETT ADDT WAITT ADDTR GETP WAITP GETI} \\
+Events (5) & \ins{EMIT EMITR EMITX SAMPLE SEND} \\
 Tape, capture (4) & \ins{LDT STT CAPT GETC} \\
 Host mailboxes (4) & \ins{POP PUSH RXREADY TXREADY} \\
 Line unit (2) & \ins{LINE GETL} \\
@@ -493,8 +477,7 @@ still applies to the replay. Using the Openbench Logic Sniffer driver
 and 1\,kHz square waves over 2\,ms. A longer capture reached overflow at 2.9\,ms
 when the host fell behind.
 
-\textbf{The bus timing monitor.} EXPECT anchors its window to a queued deadline.
-The monitor measures intervals between selected sampled edges on either pin bank,
+\textbf{The bus timing monitor.} The monitor measures intervals between selected sampled edges on either pin bank,
 whether the chip or another device drives the lines. Each of four rules can specify
 a minimum interval and a timeout. A new from-edge restarts its timer. This covers
 checks such as setup and hold, pulse width, period and missing responses. Rules
@@ -711,7 +694,7 @@ rather than as a puzzling failure; one that breaks none of them is not seen this
 \textbf{Every instruction does what the specification says.} The properties above say what
 the chip never does; they do not say that ADD adds. Checking a core one retired instruction
 at a time against a model of its instruction set is the method of riscv-formal
-\cite{riscvformal}, whose generated checks are bounded by default. A checker restates each of the 55
+\cite{riscvformal}, whose generated checks are bounded by default. A checker restates each of the 53
 instructions from the specification alone, written in a session that had not read the core's execute logic, as the effect it must have on its context's registers, flags, PC,
 event queue and telemetry, and on the unit it hands work to. In the commit cycle it
 computes every field the instruction may change; in the next it compares each with the
@@ -721,9 +704,9 @@ proved properties, and a separate proof shows that the word committed is the pro
 word at the committing context's own PC.
 
 Covers reach each of its 253 cases, and 83
-planted bugs, one or more per instruction, each make it fail. For the sixteen
+planted bugs, one or more per instruction, each make it fail. For the fifteen
 instructions that use the pins, mailboxes, tape, capture unit, line unit or monitor
-(GETP, WAITP, GETI, GETX, POP, PUSH, RXREADY, TXREADY, LDT, STT, CAPT, GETC, LINE, GETL,
+(GETP, WAITP, GETI, POP, PUSH, RXREADY, TXREADY, LDT, STT, CAPT, GETC, LINE, GETL,
 MON and GETM), it
 checks what the instruction hands the unit and reads back, not what the unit does next.
 The units' own proofs cover that, and simulation besides. For the line unit, L1 and L2
@@ -895,7 +878,7 @@ delay on this process has not been characterised, and every protocol still works
 Method & Result \\
 \midrule
 Formal properties & 162 tasks pass, including 50 unbounded core tasks. All 207 planted bugs made their proof fail, 123 with a counterexample and 84 in the induction step. \href{https://github.com/parthDOOM/escapement/actions/runs/51469330037}{Formal CI} \\
-Instructions & All 55 proved against the specification under the documented RTL assumptions. One specification error found \\
+Instructions & All 53 proved against the specification under the documented RTL assumptions. One specification error found \\
 Netlist vs.\ RTL & Routed and GDS-extracted netlists proved sequentially equivalent with shared SRAM read data \\
 Lockstep co-simulation & every case passes in each of two builds, with the instruction checker applied at commit \\
 Timing certificates & 107 of 107 programs certified. On the RTL, 86 measured bounds in the shipped programs' cases, 69 exact, and 105 in round 2's, 99 exact; none below (\href{https://github.com/parthDOOM/escapement/actions/runs/51469330070}{run}) \\
@@ -1420,7 +1403,7 @@ on concrete traces.
 Ten bugs have been found in the RTL since version 3.2, by these proofs and by reviews. None was reached by a program here, and
 all are fixed; the repository's verification guide lists them. The last four, found on the released RTL, need an unusual
 program or host. A packet could start at a cancelled packet's deadline. A context restart kept what the old program held. A
-timer more than $2^{31}$ ticks past was taken as ahead, and an \texttt{EXPECT} that long after the last one was refused. All
+timer more than $2^{31}$ ticks past was taken as ahead, and an \texttt{EXPECT}, an instruction version 4.0 removed, that long after the last one was refused. All
 were in the specification, so the simulator, the RTL and the proofs agreed on them. Tests that compare two runs of the chip
 that must look alike, such as one program after a short wait and after a long one, found the last ones and now run beside the
 others.

@@ -39,10 +39,10 @@ Each loop iteration is one run cycle t, ending with edge E_t (`Machine._cycle`):
    fetch address is the next PC of its instruction in flight, checked at commit.
 4. Edge E_t (`_edge`) runs in two phases, so every decision uses state during t.
    - The **plan** phase evaluates the event engine for each context (§6.3 retirement,
-     LATE_HEAD, and the §6.4 checker, in `_event_plan`) and the commit of the
+     LATE_HEAD, in `_event_plan`) and the commit of the
      instruction fetched in cycle t-3 (§7, `_commit`, with §6.2 admission in `_admit`).
    - The **apply** phase applies, in order: a fault (§8, `_fault`, which suppresses
-     retirement), or else the GETI clear, retirement, the checker, and the commit
+     retirement), or else the GETI clear, retirement, and the commit
      effects. Mailboxes and host ports (`_apply_mailboxes`) and irq_clear
      (`_apply_irq_clear`) follow.
 5. Synchroniser shift (with the half-tick sample, §5), then `now += 1`.

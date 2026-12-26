@@ -11,7 +11,7 @@ from escmodels import (Board, CanBus, Device, DmxRx, HostScript, I2cController, 
                        JtagTap, OneWireDevice, Ps2Host, SpiTarget, SplitBoard, UartRx, UartTx,
                        Ws2812Decoder, crc8_maxim)
 from escmodels.eth import EthTxMonitor
-from escmodels.usb import UsbHost, bus_reset, control, in_txn, setup_bytes
+from escmodels.usb import SE0, J, UsbHost, bus_reset, control, in_txn, setup_bytes
 
 ROM = bytes([0x28, 0xAA, 0x01, 0x02, 0x03, 0x04, 0x05])
 ROM += bytes([crc8_maxim(ROM)])
@@ -350,12 +350,14 @@ def case_usb_hid():
         out["setcfg"] = yield from control(h, 3, setup_bytes(0, 9, 1, 0, 0))
         out["reports"] = []
         for _ in range(4):
+            yield ("idle", 2 * h.p)
+            yield ("send", [SE0, SE0, J])
             yield ("idle", 3000)
             r = yield from in_txn(h, 3, 1)
             out["reports"].append((r.packet.name, r.packet.body[:-2].hex()) if r else None)
 
     reports = [bytes([0, 0, 4 + i, 0, 0, 0, 0, 0]) for i in range(2)]
-    pushes = [(30000 + 4000 * j + i, 1, int.from_bytes(r[4 * i:4 * i + 4], "little"))
+    pushes = [(30000 + 10000 * j + i, 0, int.from_bytes(r[4 * i:4 * i + 4], "little"))
               for j, r in enumerate(reports) for i in range(2)]
     board = UsbBoard(script, pushes)
 
@@ -371,7 +373,7 @@ def case_usb_hid():
             errs.append(f"usb reports {o['reports']}")
         # every reply exactly at its certified tick (the host model checks USB's 2 to 6.5
         # bit times separately); pad_audit.py's pins add 2 ticks a round trip per tick of delay
-        want = 75 + 2 * getattr(b, "pad_delay", 0)
+        want = 99 + 2 * getattr(b, "pad_delay", 0)
         if any(r.turnaround != want for r in b.usb.replies):
             errs.append(f"turnarounds {sorted({r.turnaround for r in b.usb.replies})}")
         return errs

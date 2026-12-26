@@ -25,7 +25,7 @@ from collections import defaultdict
 
 from esciss.decode import decode
 
-TIMER_USERS = {"ADDT", "WAITT", "WAITP", "EMIT", "EMITR", "EMITX", "SAMPLE", "EXPECT", "SEND"}
+TIMER_USERS = {"ADDT", "WAITT", "WAITP", "EMIT", "EMITR", "EMITX", "SAMPLE", "SEND"}
 FALLTHROUGH = {"ADDI", "ADDT", "EMIT", "EMITR", "EMITX", "GETI", "GETP", "IRQ", "LDLC", "LDSH", "MOV",
                "MOVI", "OR", "POP", "PUSH", "RDTIME", "SAMPLE", "SETT", "SHL", "SHR", "TSTI", "WAITT", "WAITP"}
 WRITES_Z = {"ADDI", "GETI", "GETP", "MOV", "MOVI", "OR", "SHL", "SHR", "TSTI"}   # of FALLTHROUGH; WAITP too

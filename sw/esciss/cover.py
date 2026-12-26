@@ -23,10 +23,10 @@ M32 = 0xFFFFFFFF
 HALF = 1 << 31
 
 WAIT_CLASS = ("HALT", "WAITT", "WAITP", "GETI", "POP", "PUSH", "LINE", "GETL", "LDT", "STT",
-              "EMIT", "EMITR", "EMITX", "EXPECT", "SAMPLE", "SEND")
-EVENT_OPS = ("EMIT", "EMITR", "EMITX", "EXPECT", "SAMPLE", "SEND")
+              "EMIT", "EMITR", "EMITX", "SAMPLE", "SEND")
+EVENT_OPS = ("EMIT", "EMITR", "EMITX", "SAMPLE", "SEND")
 CAUSES = {1: "ILLEGAL", 2: "PC_RANGE", 3: "ADMIT", 4: "LATE_HEAD"}
-SUBS = {1: "MASK", 2: "OWNER", 3: "PAST", 4: "ORDER", 5: "OVERLAP", 6: "CONFIG"}
+SUBS = {1: "MASK", 2: "OWNER", 3: "PAST", 4: "ORDER", 6: "CONFIG"}
 
 
 def hit(name: str, n: int = 1) -> None:
@@ -64,7 +64,7 @@ def _mon_viol(mon, psync: int) -> tuple[list[bool], list[bool]]:
 
 class _Pre:
     """The state during cycle t that the post-edge checks compare against."""
-    __slots__ = ("t", "state", "fifo", "rx", "tx", "chk", "tmr", "regs", "ff", "stop",
+    __slots__ = ("t", "state", "fifo", "rx", "tx", "tmr", "regs", "ff", "stop",
                  "cap", "cap_held", "lu_mode", "lu_engaged", "lu_owner", "mon_nv", "mon_rec",
                  "mon_armed", "early", "late", "push", "pop", "irq_clear", "ack", "ld",
                  "ctx_stop", "ctx_start")
@@ -77,7 +77,6 @@ def pre(m, t: int) -> _Pre:
     p.fifo = [list(x.fifo) for x in m.ctx]
     p.rx = [len(x.rx) for x in m.ctx]
     p.tx = [len(x.tx) for x in m.ctx]
-    p.chk = [(x.chk.active, x.chk.mode, x.chk.pass_count, x.chk.fail_count) for x in m.ctx]
     p.tmr = [x.tmr for x in m.ctx]
     p.regs = [list(x.r) for x in m.ctx]
     p.ff = m.ff.valid
@@ -154,29 +153,8 @@ def post(m, t: int, p: _Pre, cm) -> None:
                 hit("FT02_lu_owner_fault_busy")
             if m.mon.owner == k:
                 hit("FT03_mon_owner_fault")
-            if p.chk[k][0]:
-                hit("FT04_fault_cancels_checker")
             if p.fifo[k] and p.fifo[k][0].deadline == tm:
                 hit("EV10_retire_suppressed_by_fault")
-    # ---------------------------------------------------------------- checker (§6.4)
-    for k, x in enumerate(m.ctx):
-        # a fault, a context stop or a restart at this edge cancels the checker's evaluation
-        if (m._restarted | m._stopped) >> k & 1 or x.state == 3 and p.state[k] != 3:
-            continue
-        act, mode, pc0, fc0 = p.chk[k]
-        head = p.fifo[k][0] if p.fifo[k] else None
-        starting = head is not None and head.deadline == tm and head.kind == 2
-        if starting:
-            mode = head.mode
-            if head.window == 0:
-                hit("EV11_expect_window0")
-        md = "arrive" if mode else "hold"
-        if x.chk.pass_count != pc0:
-            hit(f"EV11_{md}_pass")
-        if x.chk.fail_count != fc0:
-            hit(f"EV11_{md}_fail")
-        if fc0 == 255 and (act or starting) and not x.chk.active and x.chk.pass_count == pc0:
-            hit("EV11_fail_count_saturated")
     # ---------------------------------------------------------------- capture (§6.5)
     cp = m.cap
     en0, st0, ovf0, full0, wr0, ptr0, base0, lim0, ring0, stream0, rptr0 = p.cap
@@ -270,7 +248,7 @@ def post(m, t: int, p: _Pre, cm) -> None:
     if name in EVENT_OPS:
         if o == "W" and cm.wait_full_inc:
             hit(f"EV07_full_{name}")
-            if name in ("EMIT", "EMITR", "EMITX", "EXPECT") and f.get("mask", 1) == 0:
+            if name in ("EMIT", "EMITR", "EMITX") and f.get("mask", 1) == 0:
                 hit("EV08_full_beats_mask")
             if not _ahead(tmr, tm):
                 hit("EV08_full_beats_past")

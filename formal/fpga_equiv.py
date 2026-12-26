@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOP = "escapement_board"
 SRAMS = {
     "tape": ("chip.u_tape", 36, (32,)),
-    "program": ("chip.u_sram.g_whole.u0", 18, (18, 14)),
+    "program": ("chip.u_sram", 18, (18, 14)),
 }
 FPGA_RAM = "fpga/escapement_sram_fpga.v"
 FPGA_BOARD = "fpga/escapement_board.v"
@@ -27,11 +27,12 @@ def digest(path):
 def check_manifest(source, bench, manifest):
     inputs = re.findall(r"^([0-9a-f]{64})  (\S+)$", manifest.read_text(encoding="utf-8"),
                         re.MULTILINE)
-    sources = [name for _, name in inputs if name.endswith(".v")]
+    # (the mapper's own tables and cells are inputs of the build, not of the chip)
+    sources = [name for _, name in inputs if name.endswith(".v") and not name.startswith("fpga/tangprimer25k/")]
     assert {FPGA_RAM, FPGA_BOARD, "src/project.v", "src/esc_line.v"} <= set(sources)
     assert {"chip.fs", "chip.cst"} <= {name for _, name in inputs}
     for expected, name in inputs:
-        path = (source if name in sources else bench) / name
+        path = (source if "/" in name else bench) / name
         assert digest(path) == expected, f"{path} differs from the bench manifest"
     assert digest(source / FPGA_RAM) == digest(ROOT / FPGA_RAM), "SRAM contract source differs"
     return sources
@@ -45,11 +46,15 @@ def yosys(source, out, name, commands):
                    cwd=source, check=True)
 
 
-def replay(source, bench, out, sources):
+def replay(source, bench, out, sources, manifest):
     # The v3.4 bench read the artwork module and removed its instance before synthesis.
     art = "hierarchy -top escapement_board; delete tt_um_escapement/t:escapement_art;"
     legacy = art if "src/escapement_art.v" in sources else ""
-    synth = f"synth_gowin -family gw5a -top {TOP}"
+    # the options the build recorded (none before version 4)
+    line = re.search(r"^synthesis: (synth_gowin .*)$", manifest.read_text(encoding="utf-8"), re.MULTILINE)
+    synth = line[1] if line else f"synth_gowin -family gw5a -top {TOP}"
+    line = re.search(r"^mapping: (.+)$", manifest.read_text(encoding="utf-8"), re.MULTILINE)
+    tail = f"map_luts\n{line[1]}\n{synth} -run map_cells:" if line else ""
     neg = "t:$_DFF_N* t:$_DFFE_N*"
     yosys(source, out, "replay", f"""
 read_verilog -DESC_NO_CG {' '.join(sources)}
@@ -60,7 +65,7 @@ write_json -selected "{out / 'before-ff.json'}"
 select -clear
 dfflegalize -cell $_DFF_?P?_ r -cell $_DFFE_?P?P_ r {neg}
 techmap -map +/gowin/cells_map.v {neg}
-{synth} -run map_ffs: -json "{out / 'replay.json'}"
+{synth} -run map_ffs:{tail} -json "{out / 'replay.json'}"
 """)
     checksum = digest(bench / "synth.json")
     assert digest(out / "replay.json") == checksum, "synthesis replay differs from the archive"
@@ -261,6 +266,8 @@ endmodule
 """, encoding="utf-8")
     rtl = " ".join(name for name in sources if name not in {FPGA_RAM, FPGA_BOARD, "src/esc_line.v"})
     yosys(source, out, "reference", f"""
+read_verilog -DESC_NO_CG src/esc_line.v
+delete esc_line
 read_rtlil "{line / 'gate.il'}"
 rename gate esc_line
 read_verilog -lib {FPGA_RAM}
@@ -305,7 +312,7 @@ def main():
     source, bench, out = (p.resolve() for p in (args.source, args.bench, args.out))
     out.mkdir(parents=True, exist_ok=True)
     sources = check_manifest(source, bench, args.manifest or bench / "MANIFEST")
-    legacy = replay(source, bench, out, sources)
+    legacy = replay(source, bench, out, sources, args.manifest or bench / "MANIFEST")
     mapping, logic = out / "mapping", out / "rtl-logic"
     mapping.mkdir(exist_ok=True)
     logic.mkdir(exist_ok=True)

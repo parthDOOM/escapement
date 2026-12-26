@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 board=${1:?board: ulx3s}
 out=fpga/build/$board
 mkdir -p "$out"
-SRC="src/project.v src/escapement_host.v src/escapement_pstore.v src/esc_core.v src/esc_ctx.v src/esc_cap.v src/esc_mon.v src/esc_line.v
+SRC="src/project.v src/escapement_host.v src/esc_core.v src/esc_ctx.v src/esc_pins.v src/esc_cap.v src/esc_mon.v src/esc_line.v
      src/esc_greg.v fpga/escapement_sram_fpga.v fpga/escapement_board.v"
 SRC=$(echo $SRC)   # one line: a newline ends a yosys -p command
 case $board in

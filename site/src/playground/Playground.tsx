@@ -18,7 +18,6 @@ export const FAULTS: Record<string, string> = {
   "ADMIT OWNER": "The event drives a pin this context does not own (see .own).",
   "ADMIT PAST": "The deadline is not after the commit tick: the program fell behind its own schedule. The chip refuses the edge rather than make it late.",
   "ADMIT ORDER": "The deadline is not after the event already at the tail of the queue.",
-  "ADMIT OVERLAP": "This EXPECT window starts before the previous one has ended.",
   "ADMIT CONFIG": "The configuration a LINE instruction loaded from the tape is not one the line unit has: a field out of range, or two that exclude each other. The unit is left unconfigured.",
   LATE_HEAD: "A queue head passed its deadline. This is proved impossible.",
 };
@@ -446,8 +445,8 @@ export default function Playground() {
                   {sel[3] === "C" && sel[4] && typeof sel[4][0] === "number" && (() => {
                     const ev = sel[4] as Ev;
                     return (<>
-                      <dt>event</dt><dd>{EVENT_KIND[ev[0]]} {ev[9] ? "retired at" : "scheduled for"} the edge ending tick {ev[1]}, lead {ev[7]} ticks ({fmtTime(ev[7], tickNs)}){ev[0] === 2 ? `, window ${ev[6]} ticks` : ""}{ev[0] === 3 ? `, pin ${ev[8]}` : ""}</dd>
-                      {(ev[0] === 1 || ev[0] === 2) && <><dt>pins</dt><dd>mask {hex(ev[2], 2)}, value {hex(ev[0] === 2 ? ev[5] : ev[3], 2)}{ev[0] === 1 ? ", oe " + hex(ev[4], 2) : ""}</dd></>}
+                      <dt>event</dt><dd>{EVENT_KIND[ev[0]]} {ev[7] ? "retired at" : "scheduled for"} the edge ending tick {ev[1]}, lead {ev[5]} ticks ({fmtTime(ev[5], tickNs)}){ev[0] === 3 ? `, pin ${ev[6]}` : ""}</dd>
+                      {ev[0] === 1 && <><dt>pins</dt><dd>mask {hex(ev[2], 2)}, value {hex(ev[3], 2)}, oe {hex(ev[4], 2)}</dd></>}
                     </>);
                   })()}
                 </dl>

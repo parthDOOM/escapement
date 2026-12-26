@@ -1,7 +1,7 @@
 name: mutation
 
 # The mutation campaign (test/mutation/run_mutants.py): every curated and generated RTL
-# mutant against the test suites that can see it, in 40 shards dealt by cost (each
+# mutant against the test suites that can see it, in 80 shards dealt by cost (each
 # mutant's time in CI, test/mutation/costs.json); a mutant no test kills is checked formally
 # against the original RTL. The canaries (each suite catches a fault it must, the proof says
 # both yes and no) run once, beside the shards, and the summary requires them. The suites
@@ -58,7 +58,8 @@ env:
   # (11-13, run 43387544767); with 32 dealt by v2's times, two v3 shards did (11-15, run
   # 43726637327). costs.json holds that run's times: about 2.2 h a shard. More shards would
   # not end sooner: each first runs a 40-minute baseline of the suites (D-69)
-  SHARDS: 40
+  # 80 from version 4: with 40, 11 shards ran past the limit (its suites take longer, and a survivor over two hours)
+  SHARDS: 80
 
 jobs:
   plan:

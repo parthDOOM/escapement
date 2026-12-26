@@ -39,14 +39,14 @@ module escapement_host_xl (
 );
   wire        start, stop, imem_wpend, mem_we, tape_ack;
   wire [3:0]  ctx_stop, ctx_start, irq_clear, mbx_rx_push, mbx_tx_pop;
-  wire [1:0]  dbg_ctx;
+  wire [1:0]  dbg_ctx, ctx_swap;
   wire [4:0]  dbg_sel;
   wire [113:0] chk;
   escapement_host u (
       .clk(clk), .rst_n(rst_n), .cs_n_pin(cs_n_pin), .sck_pin(sck_pin), .mosi_pin(mosi_pin),
       .miso(), .start(start), .stop(stop), .ctx_enable(), .entry_pcs(), .pin_owned(), .pin_owner(),
-      .pin_od(), .ctx_bank(), .ctx_pair(), .ctx_page(), .ctx_span(), .irq_clear(irq_clear),
-      .ctx_stop(ctx_stop), .ctx_start(ctx_start), .imem_wpend(imem_wpend), .imem_wgnt(imem_wgnt),
+      .pin_od(), .ctx_bank(), .ctx_pair(), .ctx_page(), .ctx_span(), .ctx_under(), .irq_clear(irq_clear),
+      .ctx_stop(ctx_stop), .ctx_start(ctx_start), .ctx_swap(ctx_swap), .swap_v(), .imem_wpend(imem_wpend), .imem_wgnt(imem_wgnt),
       .running(running), .ctx_state(ctx_state), .irq_pending(irq_pending), .fault_valid(fault_valid),
       .mem_we(mem_we), .mem_addr(), .mem_page(), .mem_wdata(), .mem_space(), .mem_re(),
       .mem_rdata(mem_rdata), .tape_req(), .tape_gnt(tape_gnt), .tape_ack(tape_ack), .tape_ack_v(),
@@ -61,10 +61,10 @@ module escapement_host_xl (
   wire take_dbg  = byte_done & (chk[81:74] == 8'h30) & (chk[73:69] == 5'd2);
   wire sel_byte  = byte_done & (chk[81:74] == 8'h30) & (chk[73:69] == 5'd1);   // loads the selects
   wire strobe    = start | stop | (ctx_stop != 4'd0) | (ctx_start != 4'd0) | (irq_clear != 4'd0)
-                 | (mbx_rx_push != 4'd0) | (mbx_tx_pop != 4'd0) | tape_ack | mem_we;
+                 | (mbx_rx_push != 4'd0) | (mbx_tx_pop != 4'd0) | (ctx_swap != 2'd0) | tape_ack | mem_we;
   reg [4:0] rcnt = 5'd0, scnt = 5'd0, hcnt = 5'd0, lcnt = 5'd0, gcnt = 5'd0;
   reg       run_q = 1'b0;
-  wire      gstr = start | stop | (ctx_stop != 4'd0) | (ctx_start != 4'd0);
+  wire      gstr = start | stop | (ctx_stop != 4'd0) | (ctx_start != 4'd0) | (ctx_swap != 2'd0);
   reg [6:0] sel_q = 7'd0;
   always @(posedge clk) begin
     rcnt  <= !rst_n ? 5'd0 : (rcnt == 5'd31) ? rcnt : rcnt + 5'd1;

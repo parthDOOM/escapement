@@ -18,8 +18,7 @@ open-drain. Bank B is five split pins, each an output on `uo[7:3]` and an input 
 UART run on bank B, at the same time. Two contexts can also be paired, so that one program
 gets two slots of the four and runs at twice the instruction rate.
 
-The same event queues check inputs (EXPECT: a level must hold, or arrive, within a window) and
-sample them at exact ticks (SAMPLE). A second 256-word SRAM, the tape, holds firmware data and
+The same event queues sample inputs at exact ticks (SAMPLE). A second 256-word SRAM, the tape, holds firmware data and
 timestamped captures of the pins, so the chip also works as a logic analyser that can replay
 what it recorded. UART, SPI, I2C, CAN, PS/2, WS2812, 1-Wire, JTAG, ARM SWD, infrared remotes,
 HDMI-CEC, DALI, SENT, DShot and many more are firmware: the repository holds 107 programs for 62

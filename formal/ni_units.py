@@ -5,7 +5,8 @@ kind and base tasks.
 The induction (esc_ni_env.v, ESC_NI_UNITS) needs "the line unit, and the monitor, are in the
 same state in both copies" as part of its invariant. Their state is every flip-flop and latch
 inside esc_line and esc_mon, plus the core registers that belong to them (lu_bank, the end tick
-bank g_lue, the half-tick samples h2 and h3 that the line unit's view_h reads, mon_sel and the
+bank g_lue, the half-tick samples h2, h3 and h4 that the line unit's view_h reads, what esc_lpair keeps of
+the unit for an understudy and its booking (but not a lead's request on its way: that is the lead's), mon_sel and the
 record tick bank g_mtk). Rather than an export port in the RTL, this script asks yosys for those
 registers' output wires in the flattened environment and writes
 
@@ -26,7 +27,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent / "src"
-FILES = ["esc_greg.v", "esc_ctx.v", "esc_cap.v", "esc_mon.v", "esc_line.v", "esc_core.v"]
+FILES = ["esc_greg.v", "esc_ctx.v", "esc_pins.v", "esc_cap.v", "esc_mon.v", "esc_line.v", "esc_core.v"]
 
 
 def main():
@@ -60,7 +61,9 @@ write_json -selected {d / 'q.json'}
     direct = [n for n in core if n.count(".") == 1]
     groups = {
         "l": line + [n for n in direct if n.split(".")[1].startswith(("lu_", "g_lu"))]
-                  + [n for n in core if n in ("u_a.g_lue.q", "u_a.h2", "u_a.h3")],
+                  + [n for n in core if n in ("u_a.g_lue.q", "u_a.u_pins.h2", "u_a.u_pins.h3", "u_a.u_pins.g_hsmp.q",
+                                       "u_a.u_pins.g_h4.q", "u_a.u_lpair.acc")
+                                 or n.startswith(("u_a.u_lpair.g_b.", "u_a.u_lpair.g_s.", "u_a.u_lpair.g_c."))],
         "m": mon + [n for n in direct if "mon" in n.split(".")[1]]
                  + [n for n in core if n == "u_a.g_mtk.q"],
     }

@@ -148,11 +148,11 @@ def snapshot(m: Machine) -> dict:
 def _arch(m: Machine) -> tuple:
     """Architectural state that must repeat in a steady pattern (time registers excluded)."""
     return (tuple((x.state, x.pc, tuple(x.r), x.sh, x.lc, x.z, x.c, len(x.fifo),
-                   x.chk.active, x.irq_pending) for x in m.ctx), m.outputs(), m.ff.valid)
+                   x.irq_pending) for x in m.ctx), m.outputs(), m.ff.valid)
 
 
 def _halted(m: Machine) -> bool:
-    return (all(x.state != RUNNING and not x.fifo and not x.chk.active for x in m.ctx)
+    return (all(x.state != RUNNING and not x.fifo for x in m.ctx)
             and m._ld_dg is None)
 
 
@@ -324,7 +324,8 @@ def bundle(fw: Path, name: str | None = None, overrides: dict | None = None, *,
                 image.ctx_pair_mask]
                # WRITE_CFG bytes 14 and 15 only for a paged image: every other bundle is as
                # before (bringup.py sends 0 for a field the bundle leaves out)
-               + ([image.ctx_page_packed, image.ctx_span_mask] if paged else []),
+               + ([image.ctx_page_packed, image.ctx_span_mask] if paged else [])
+               + ([image.ctx_under_mask] if paged and image.ctx_under_mask else []),
         "expect": predict(image) if fw.name not in NO_PREDICT else no_prediction(image),
         # The lower bound on min_lead. A context without events can have no finite
         # bound, as can an uncertified context in a diagnostic bundle.

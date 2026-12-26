@@ -218,7 +218,27 @@ as the chip gets busier. With four FIFOs full, each context's FIFO bank clocks a
 head's due and late tests run on each one. So `fifo4`, the busiest workload, saves
 the least (46%), and an idle or lightly loaded chip saves the most (about 60%).
 
-## 5. How to read the timing report with clock gates
+## 5. Version 4.0: the registers that still ran
+
+Version 3.4.2 left 412 flip-flops on the free clock, and the understudy added 66. Clocking most of them only when they change leaves 182
+([D-92](06-DECISIONS.md#version-40-the-understudy-and-an-answer-on-another-devices-clock)). With the method of section 3 (the post-CTS database, 25 MHz, activity
+from gate-level simulation) the power is:
+
+| | idle | uart_tx |
+| --- | ---: | ---: |
+| version 3.4.2 | 1.268 mW | 1.845 mW |
+| with the understudy, before the gates | 1.391 mW | 1.985 mW |
+| **with the gates** | **0.925 mW** | **1.560 mW** |
+| change from 3.4.2 | −27% | −15% |
+
+The registers' own power falls most, from 0.720 to 0.428 mW in a stopped chip. The gates replace enable multiplexers, so the cell area
+after clock-tree synthesis stays where it was (548,054 µm² against 548,923).
+
+A register can be left stale only if nobody reads it meanwhile. The understudy's registers stop while an image has none, the
+commit's record between commits, and the half-tick samples while the line unit has no owner. The line unit reads those samples
+only with a configuration in force, which is always two edges or more after it took the unit (`fresh_h` in `src/esc_line.v`).
+
+## 6. How to read the timing report with clock gates
 
 The worst setup path ends at a clock-gate latch, with slack measured to the latch's
 opening edge (the falling edge, 20 ns) and up to 19.9 ns of borrowing available. The
@@ -226,7 +246,7 @@ true limit is the closing edge, and borrowing is harmless for a clock gate: whil
 is low the AND output is low whatever the latch passes. A low headline "setup slack" is
 this reporting convention, not a slow path.
 
-## 6. Limits of these numbers
+## 7. Limits of these numbers
 
 - One corner (typical), no IR-drop interaction; placement-estimated parasitics, except
   for the signed-off figures at the top, which use the parasitics extracted from their routes.
@@ -246,11 +266,12 @@ this reporting convention, not a slow path.
   same 320 µs; 2,500 cycles, one frame, for `eth_tx`). They are representative of
   steady state for these programs, not of every program.
 
-## 7. Reproduce
+## 8. Reproduce
 
 ```sh
 scripts/local-harden.sh --tag NAME [--to OpenROAD.ResizerTimingPostCTS]
 scripts/power-workload.sh runs/NAME            # static + 3 workloads -> runs/NAME/power/
 openroad hold_sweep.tcl                        # env vars in its header
 sby -f formal/esc_greg.sby                     # G1-G3
+sby -f formal/esc_gate.sby                     # the gated banks of version 4.0
 ```

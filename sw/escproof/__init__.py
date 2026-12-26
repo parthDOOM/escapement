@@ -25,6 +25,8 @@ from __future__ import annotations
 import hashlib
 import json
 
+from escasm import owns
+
 from .kernel import SUPPORTED, Rejected, State, check
 from .produce import produce
 
@@ -54,7 +56,7 @@ def _context(image, k):
     # Logical pin j is physical pin j, or 8 + j for a bank-B context (docs/11-SEMANTICS.md section 5).
     base, count = (8, 5) if image.ctx_bank[k] else (0, 8)       # bank B: logical 5..7 have no pin
     owned = sum(1 << j for j in range(count) if base + j < len(image.pin_owned) and
-                image.pin_owned[base + j] and image.pin_owner[base + j] == k)
+                owns(image, k, base + j))
     return words, image.entry_pcs[k], owned
 
 

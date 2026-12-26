@@ -24,7 +24,7 @@ BRANCH = ["JZ", "JNZ", "JC", "JNC", "JMP"]
 
 
 def _reg(rng: random.Random) -> str:
-    return f"r{rng.randrange(4)}"
+    return f"r{rng.randrange(6)}"
 
 
 def _mask(rng: random.Random, pins: list[int], nasty: bool = True) -> int:
@@ -73,7 +73,7 @@ def _mon_op(rng: random.Random, nasty: bool) -> list[str]:
     change), limits near the intervals random programs make, or garbage; GETM with each
     selector (and one past them; 3 and 4 read the line unit for its owner only)."""
     if rng.random() < 0.6:
-        ra, rb = rng.sample(["r0", "r1", "r2", "r3"], 2)
+        ra, rb = rng.sample(["r0", "r1", "r2", "r3", "r4", "r5"], 2)
         if nasty and rng.random() < 0.2:
             a, b = rng.randrange(1 << 32), rng.randrange(1 << 32)
         else:
@@ -277,13 +277,10 @@ def gen_context(rng: random.Random, k: int, owned: list[int], length: int,
                 lines.append(f"    EMITR 0x{m:02x}, {_reg(rng)}, 0x{m:02x}")
             else:
                 lines.append(f"    EMITX 0x{m:02x}, {rng.choice(['LSB', 'MSB'])}, 0x{m:02x}")
-        elif r < 0.72:
-            lines.append(f"    EXPECT 0x{rng.randrange(256):02x}, 0x{rng.randrange(256):02x}, "
-                         f"{rng.choice(['HOLD', 'ARRIVE'])}, {rng.choice([0, 1, rng.randrange(20), 127])}")
         elif r < 0.76:
             lines.append(f"    SAMPLE {rng.randrange(8)}, {rng.choice(['LSB', 'MSB'])}")
         elif r < 0.80:
-            lines.append(f"    {rng.choice(['GETP', 'GETI', 'GETX'])} {_reg(rng)}")
+            lines.append(f"    {rng.choice(['GETP', 'GETI'])} {_reg(rng)}")
         elif r < 0.83:
             m = rng.randrange(256)
             lines.append(f"    WAITP 0x{m:02x}, 0x{rng.randrange(256) & m:02x}")
@@ -590,7 +587,7 @@ def loopback_board(t: int, uio_out: int, uio_oe: int) -> int:
 #         bit after the last packet bit, a 32-bit CRC, OFF while a SEND is pending, CRC jobs
 #         whose words wrap.
 #   core  machine corners: FIFO full against a mask fault, leads of 2^30 and more, the
-#         half-range horizon, tmr wrapping, the checker passing and saturating, the monitor
+#         half-range horizon, tmr wrapping, the monitor
 #         saturating and cleared at a violation, an instruction waiting at the last address,
 #         capture regions of one word with the port busy, mailbox pops on empty.
 # and a third of the seeds of every kind get host events (HostEvents): a run stop, irq_clear,
@@ -607,16 +604,28 @@ class HostEvents:
     (TAPE_ACK), `pops` {t: [ctx]} (a TX pop strobe whether or not the mailbox holds a word;
     the chip ignores one on an empty mailbox). `popped` collects (t, ctx, word)."""
 
-    def __init__(self, stop_at=None, irq=None, acks=None, pops=None, cstop=None, cstart=None):
+    def __init__(self, stop_at=None, irq=None, acks=None, pops=None, cstop=None, cstart=None, swaps=None):
         self.stop_at = stop_at
         self.irq = dict(irq or {})
         self.acks = dict(acks or {})
         self.pops = {t: list(k) for t, k in (pops or {}).items()}
         self.cstop, self.cstart = dict(cstop or {}), dict(cstart or {})
+        self.swaps = dict(swaps or {})         # {t: (pair, n, cancel)} (CTX_SWAP, 4.0)
         self.popped: list[tuple[int, int, int]] = []
+        self.ports: list[tuple] = []           # what the host ports show in each cycle
 
     def iss_cycle(self, m, t: int) -> None:
         """Called from the ISS's board during cycle t (before its edge)."""
+        # docs/11 7.5, 9.1 Host ports: a pair with an understudy shows its driver's as context k's; for u
+        # the ports read full, empty and not pending
+        row = []
+        for k in range(4):
+            und = m.under[k >> 1]
+            x = m.ctx[(k & 2) + m.driver[k >> 1]] if und else m.ctx[k]
+            off = und and k & 1
+            row.append((off or len(x.rx) >= 2, off or not x.tx, not off and bool(x.irq_pending),
+                        x.tx[0] if x.tx and not off else None))
+        self.ports.append((t, row))
         if t in self.irq:
             m.host_irq_clear(self.irq[t])
         if t in self.acks:
@@ -625,6 +634,8 @@ class HostEvents:
             m.host_ctx_stop(self.cstop[t])
         if t in self.cstart:
             m.host_ctx_start(self.cstart[t])
+        if t in self.swaps:
+            m.host_ctx_swap(*self.swaps[t])
         for k in self.pops.get(t, ()):
             w = m.host_tx_pop(k)
             if w is None:
@@ -638,6 +649,10 @@ class HostEvents:
     def rtl_cycle(self, dut, t: int, n: int) -> None:
         """The same strobes on the RTL's host ports during cycle t (mid-cycle)."""
         live = t < n
+        if live:
+            f, e, q, d = (int(s.value) for s in (dut.mbx_rx_full, dut.mbx_tx_empty, dut.irq_pending, dut.mbx_tx_data))
+            self.ports.append((t, [(bool(f >> k & 1), bool(e >> k & 1), bool(q >> k & 1),
+                                    None if e >> k & 1 else d >> 32 * k & 0xFFFFFFFF) for k in range(4)]))
         dut.stop.value = int(live and t == self.stop_at)
         dut.irq_clear.value = self.irq.get(t, 0) if live else 0
         ack = self.acks.get(t) if live else None
@@ -645,6 +660,9 @@ class HostEvents:
         dut.tape_ack_v.value = ack or 0
         dut.ctx_stop.value = self.cstop.get(t, 0) if live else 0
         dut.ctx_start.value = self.cstart.get(t, 0) if live else 0
+        p, n_, cancel = self.swaps.get(t, (0, 0, False)) if live else (0, 0, False)
+        dut.ctx_swap.value = int(live and t in self.swaps) << p
+        dut.swap_v.value = cancel << 4 | n_
         pm = 0
         if live and t in self.pops:
             empty, data = int(dut.mbx_tx_empty.value), int(dut.mbx_tx_data.value)
@@ -1004,13 +1022,6 @@ def _core_recipes(rng, k: int, longrun: bool) -> tuple[list[str], list[str]]:
         return ["    RDTIME r2", f"    MOVI r1, {lo}", f"    MOVHI r1, {hi}", "    ADD r2, r1",
                 "    SETT r2"]
     rec = {
-        "checker": fresh + [f"    EMIT 0x{m:02x}, 0x{m:02x}, 0x{m:02x}", "    ADDT 10",
-                            f"    EXPECT 0x{m:02x}, 0x{m:02x}, HOLD, {rng.choice([0, 3, 9])}",
-                            "    ADDT 20", f"    EXPECT 0x{m:02x}, 0x{m:02x}, ARRIVE, 3", "    ADDT 10",
-                            f"    EXPECT 0x{m:02x}, 0x00, ARRIVE, 2", "    ADDT 10", "    WAITT"],
-        "fail_sat": fresh + [f"    EMIT 0x{m:02x}, 0x{m:02x}, 0x{m:02x}", "    ADDT 8",
-                             f"    LDLC {rng.choice([258, 300])}", f"fs{k}:", "    ADDT 16",
-                             f"    EXPECT 0x{m:02x}, 0x00, HOLD, 0", f"    DJNZ fs{k}", "    GETX r0"],
         "half_reached": hi_tmr(0x8000, rng.randrange(1, 50)) + ["    WAITT", "    WAITP 0x10, 0x10"],
         "tmr_wrap": ["    MOVI r2, 0xFFF0", "    MOVHI r2, 0xFFFF", "    SETT r2",
                      f"    ADDT {rng.choice([0x10, 0x40, 0x1000])}", "    WAITT"],
@@ -1054,7 +1065,7 @@ def _illegal_wait(rng) -> int:
     """A wait-class opcode with one of its reserved bits set (§7: FAULT ILLEGAL, not WAIT)."""
     from esciss.decode import ISA, _RESERVED
     ops = [ISA.by_name[n].op for n in ("HALT", "WAITT", "WAITP", "GETI", "POP", "PUSH", "LINE",
-                                       "GETL", "LDT", "STT", "EMIT", "EMITR", "EMITX", "EXPECT",
+                                       "GETL", "LDT", "STT", "EMIT", "EMITR", "EMITX",
                                        "SAMPLE", "SEND")]
     ops = [o for o in ops if _RESERVED[o]]
     op = rng.choice(ops)

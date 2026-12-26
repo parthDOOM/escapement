@@ -35,8 +35,7 @@ function disasm(w: number, byOp: Map<number, Op>): [string, boolean] {
     const v = field(w, o.fields[n]);
     if (REG.has(n)) return "r" + v;
     if (n === "dir") return v ? "MSB" : "LSB";
-    if (n === "mode") return v ? "ARRIVE" : "HOLD";
-    if (["mask", "value", "oe", "level"].includes(n)) return "0x" + v.toString(16).padStart(2, "0");
+    if (["mask", "value", "oe"].includes(n)) return "0x" + v.toString(16).padStart(2, "0");
     return String(v);
   });
   return [(o.name + " " + parts.join(", ")).trim(), true];

@@ -24,7 +24,8 @@ from escmodels.usb import (SE0, UsbError, UsbHost, bus_reset, control, handshake
 # USB_HID_ASM: another source to test (the planted-bug campaign uses it)
 FW = Path(os.environ.get("USB_HID_ASM")
           or Path(__file__).resolve().parents[2] / "firmware" / "usb_hid.asm")
-TURN = 75              # host EOP SE0->J to the device's first K: 4.69 bit times (USB: 2 to 6.5)
+PAIR = bool(os.environ.get("USB_PAIR"))      # the whole suite with an understudy: every edge a tick later
+TURN = 99 + PAIR              # host EOP SE0->J to the device's first K: 6.19 bit times (USB: 2 to 6.5)
 ADDR = 5
 
 # HID 1.11 appendix B.1: the boot keyboard report descriptor
@@ -35,7 +36,9 @@ BOOT_KEYBOARD = bytes.fromhex(
 
 @pytest.fixture(scope="module")
 def image():
-    return assemble_file(str(FW))
+    from escasm import understudy
+    im = assemble_file(str(FW))
+    return understudy(im) if PAIR else im
 
 
 class Run:
@@ -50,8 +53,8 @@ class Run:
         self.out: dict = {}
         self.host.start(lambda h: script(h, self))
         while not self.host.done and self.m.now < limit and not self.m.ff.valid:
-            while self.words and len(self.m.ctx[1].rx) < 2:
-                self.m.host_rx_push(1, self.words.pop(0))
+            while self.words and len(self.m.ctx[self.m.driver[0]].rx) < 2:
+                self.m.host_rx_push(0, self.words.pop(0))
                 self.m.run(1, stop_when_idle=False)
             self.m.run(256, stop_when_idle=False)
 
@@ -209,11 +212,11 @@ def test_minimum_gap_with_low_speed_eop_corners(image, rate, eop_ticks):
 
 
 @pytest.mark.parametrize("extra, tail, reply", [([0] * 8, usb.J, None), ([0], usb.J, None),
-                                              ([], usb.K, None), ([1], usb.J, "NAK")])
+                                              ([usb.K], usb.K, None), ([1], usb.J, "NAK")])
 def test_in_token_ends_after_crc_or_one_dribbled_bit(image, extra, tail, reply):
     def script(h, r):
         yield from bus_reset(h, 1000)
-        yield ("send", usb.line(token("IN", 0, 0) + extra)[:-1] + [tail])
+        yield ("send", usb.line(token("IN", 0, 0) + [x for x in extra if x != usb.K])[:-1] + [x for x in extra if x == usb.K] + [tail])
         answer = yield from listen(h)
         r.out["answer"] = answer.packet.name if answer else None
         r.out["dev"] = yield from control(h, 0, get_desc(1, length=18))
@@ -843,7 +846,7 @@ def test_type_text_waits_for_mailbox_room():
             return {"rx_full": 0}
 
         def mbx_push(self, ctx, w):
-            assert ctx == 1 and len(self.box) < 2
+            assert ctx == 0 and len(self.box) < 2
             self.box.append(w)
 
     class Io:

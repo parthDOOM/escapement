@@ -96,3 +96,33 @@ def test_bmc_summary_distinguishes_cached_passes_and_timeouts(tmp_path):
     report.write_text(json.dumps({"depth": 20, "engine": "smtbmc", "tasks": tasks}), encoding="utf-8", newline="\n")
     check = summary.bmc([str(report)])
     assert check["status"] == "fail" and check["items"][-1]["status"] == "TIMEOUT"
+
+
+def test_ci_runs_every_proof_once(tmp_path):
+    """formal.yaml's shares: each target's K/N over the whole matrix, dealt without a gap or an overlap,
+    and a share whose results are missing makes the summary fail."""
+    import sys
+    sys.path.insert(0, str(ROOT / "formal"))
+    try:
+        from fcache import share
+    finally:
+        sys.path.pop(0)
+    yaml = (ROOT / ".github" / "workflows" / "formal.yaml").read_text()
+    jobs = {m[1]: (len(m[2].split(",")), int(m[3])) for m in re.finditer(
+        r"(?ms)^  (formal-\w+):.*?shard: \[([^\]]+)\].*?SHARD[=:] ?\$\{\{ matrix\.shard \}\}/(\d+)", yaml)}
+    assert set(jobs) == {"formal-props", "formal-pdr", "formal-bmc", "formal-teeth"}
+    assert all(shares == n for shares, n in jobs.values()), jobs
+    names = [f"t{i}" for i in range(50)] + ["esc_core.sby:isa_regs"]
+    for n in (1, 3, 4, 60):
+        dealt = [x for k in range(1, n + 1) for x in share(names, f"{k}/{n}", "proof")]
+        assert sorted(dealt) == sorted(names)
+    cs = _ci_summary()
+    done = [{"where": ["esc_core.v:1"], "status": "PASS", "secs": 1, "text": "a"}]
+    for d, _ in cs.QUICK:
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "status").write_text("PASS 0 0\n")
+    for k in (1, 2):
+        (tmp_path / f"{k}.json").write_text(json.dumps({"tasks": done, "depth": 20, "engine": "e"}))
+    files = [str(tmp_path / f"{k}.json") for k in (1, 2)]
+    assert cs.formal([str(tmp_path), *files])["status"] == cs.bmc(files)["status"] == "pass"
+    assert cs.formal([str(tmp_path), *files, str(tmp_path / "3.json")])["status"] == "fail"

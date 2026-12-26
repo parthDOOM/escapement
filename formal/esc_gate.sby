@@ -1,0 +1,37 @@
+# The core's gated banks (4.0, docs/15): equal to copies clocked at every edge, or, for those that hold a stale
+# value while nothing reads it, equal whenever their readers look. The units are cut free. Run: sby -f esc_gate.sby kind | cover
+[tasks]
+kind
+cover
+
+[options]
+kind: mode prove
+kind: depth 20
+cover: mode cover
+cover: depth 12
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -sv -lib esc_ctx.v esc_line.v esc_mon.v esc_cap.v
+read -formal -DESC_NO_CG -DESC_GATE_CHECK esc_greg.v esc_pins.v esc_core.v
+hierarchy -top esc_core
+cutpoint -blackbox
+# (the core's other properties have their own tasks, with the units in place)
+chformal -assert -remove c:* c:gate_* %d
+chformal -assume -remove c:* c:gate_* %d
+chformal -cover -remove c:* c:gate_* %d
+prep -top esc_core
+# (the clock gates' module, clk passed through in these builds: the solver wants to see clk itself)
+flatten t:esc_cg
+opt_clean
+
+[files]
+../src/esc_core.v
+../src/esc_ctx.v
+../src/esc_pins.v
+../src/esc_greg.v
+../src/esc_line.v
+../src/esc_mon.v
+../src/esc_cap.v

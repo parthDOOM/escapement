@@ -8,8 +8,8 @@ A_REN are driven by the same read-enable, so that product is wrong by a factor o
 duty. Here we count instead: at every rising A_CLK of each macro instance, the state of
 (A_MEN, A_WEN, A_REN) just before the edge selects the energy from that macro's liberty
 (RM_IHPSG13_1P_<size>_c2_bm_bist_typ_1p20V_25C.lib, pin A_CLK, rise_power, pJ). The size
-comes from the instance path (escapement_pstore.v: g_whole is the 1024x32 store, g_half a
-512x32; every other instance, the tape among them, is a 256x32). Pin toggle energies
+comes from the instance path: u_sram is the program store, a 1024x32, u_tape the tape, a 256x32.
+Paths of layouts before version 4.0 have g_whole for the store. Pin toggle energies
 (<= 0.12 pJ) are ignored.
 """
 
@@ -24,10 +24,6 @@ EDGE_PJ = {
         (0, 0, 0): 0.0, (0, 1, 0): 0.5036, (1, 1, 0): 33.4496, (1, 1, 1): 37.7280,
         (1, 0, 1): 26.0060, (0, 0, 1): 0.3024, (0, 1, 1): 1.1356, (1, 0, 0): 0.0,
     },
-    "512x32": {
-        (0, 0, 0): 0.0, (0, 1, 0): 0.5389, (1, 1, 0): 42.3165, (1, 1, 1): 47.6101,
-        (1, 0, 1): 36.0099, (0, 0, 1): 0.3230, (0, 1, 1): 1.2182, (1, 0, 0): 0.0,
-    },
     "1024x32": {
         (0, 0, 0): 0.0, (0, 1, 0): 0.5298, (1, 1, 0): 58.9183, (1, 1, 1): 61.8765,
         (1, 0, 1): 48.2666, (0, 0, 1): 0.3622, (0, 1, 1): 1.2134, (1, 0, 0): 0.0,
@@ -37,10 +33,8 @@ EDGE_PJ = {
 
 def macro_size(inst: str) -> str:
     """The macro behind an instance path (see the module docstring)."""
-    if ".g_whole." in f".{inst}.":
+    if "u_sram" in inst or ".g_whole." in f".{inst}.":
         return "1024x32"
-    if ".g_half." in f".{inst}.":
-        return "512x32"
     return "256x32"
 PINS = ("A_CLK", "A_MEN", "A_WEN", "A_REN")
 

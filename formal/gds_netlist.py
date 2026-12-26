@@ -58,7 +58,7 @@ verilog
   structure, because equiv.sh cuts there: rst_n_s, the output of the reset synchroniser's
   second flip-flop (the only flip-flop reset from rst_n through buffers whose D comes,
   through buffers, from the Q of the other one, whose D is tied high), and the two SRAM
-  macros, each the only cell of its type (u_tape.sram, u_sram.g_whole.u0.sram, as the RTL).
+  macros, each the only cell of its type (u_tape.sram, u_sram.sram, as the RTL).
 
 Needs the klayout Python module (pip install klayout).
 """
@@ -81,7 +81,7 @@ PORT_TEXT = (50, 25)                                # the top cell's port labels
 BOUNDARY = (189, 4)                                 # prBoundary: the placement boundary
 POWER_PINS = {"VDD": "VPWR", "VSS": "VGND", "VDD!": "VPWR", "VDDARRAY!": "VPWR", "VSS!": "VGND"}
 MACRO_RTL = {"RM_IHPSG13_1P_256x32_c2_bm_bist": "u_tape.sram",
-             "RM_IHPSG13_1P_1024x32_c2_bm_bist": "u_sram.g_whole.u0.sram"}
+             "RM_IHPSG13_1P_1024x32_c2_bm_bist": "u_sram.sram"}
 OUT_PINS = {"X", "Y", "Q", "Q_N", "L_HI", "L_LO"}
 BUFFER = re.compile(r"^sg13cmos5l_(buf_\d+|dlygate\w+)$")
 

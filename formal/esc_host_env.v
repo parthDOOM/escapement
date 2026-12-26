@@ -42,6 +42,7 @@ module esc_host_env (
   wire [3:0]  ctx_bank, ctx_pair;
   wire [7:0]  ctx_page;
   wire [3:0]  ctx_span;                    // 3.1
+  wire [1:0]  ctx_under;                   // 4.0
   wire [1:0]  mem_page;
   wire        imem_wpend;
   wire [7:0]  mem_addr;
@@ -65,8 +66,8 @@ module esc_host_env (
       .clk(clk), .rst_n(rst_n), .cs_n_pin(cs_n_pin), .sck_pin(sck_pin), .mosi_pin(mosi_pin),
       .miso(), .start(start), .stop(stop), .ctx_enable(ctx_enable), .entry_pcs(entry_pcs),
       .pin_owned(pin_owned), .pin_owner(pin_owner), .pin_od(pin_od), .ctx_bank(ctx_bank),
-      .ctx_pair(ctx_pair), .ctx_page(ctx_page), .ctx_span(ctx_span), .imem_wpend(imem_wpend), .imem_wgnt(imem_wgnt),
-      .irq_clear(),
+      .ctx_pair(ctx_pair), .ctx_page(ctx_page), .ctx_span(ctx_span), .ctx_under(ctx_under), .imem_wpend(imem_wpend), .imem_wgnt(imem_wgnt),
+      .irq_clear(), .ctx_swap(), .swap_v(),
       .running(run), .ctx_state(ctx_state), .irq_pending(irq_pending),
       .fault_valid(fault_valid), .mem_we(mem_we), .mem_addr(mem_addr), .mem_page(mem_page),
       .mem_wdata(mem_wdata), .mem_space(mem_space),
@@ -91,6 +92,7 @@ module esc_host_env (
       assert ($stable(ctx_pair));
       assert ($stable(ctx_page));
       assert ($stable(ctx_span));
+      assert ($stable(ctx_under));
     end
   // P1 (v2) and P2 (C6): a live word that waited a cycle without a grant is still
   // waiting, aimed at the same page and address, with the same data. In the grant cycle the
@@ -116,10 +118,14 @@ module esc_host_env (
     if (tape_req) assert (mem_space && !mem_we);
   end
 
-  // M1 (v1.4, D-40) a pushed mailbox word stays on mbx_rx_data in the cycle after the push
-  // edge: the context's latch bank copies it then (esc_ctx.v)
+  // M1 (D-40) a pushed mailbox word stays on mbx_rx_data for the two cycles after the push's: the
+  // context's latch bank copies it in the first, and an understudy's, which takes the push an edge
+  // later (docs/11 9.1), in the second (esc_ctx.v)
+  reg f_push1;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) f_push1 <= 1'b0; else f_push1 <= (rx_push != 4'd0);
   always @(posedge clk)
-    if (f_past && rst_n && $past(rst_n) && $past(rx_push != 4'd0)) assert ($stable(rx_data));
+    if (f_past && rst_n && $past(rst_n) && $past(rx_push != 4'd0 || f_push1)) assert ($stable(rx_data));
 
   // reachability: a configuration is written, and a run starts afterwards
   always @(posedge clk) if (f_past && rst_n) begin

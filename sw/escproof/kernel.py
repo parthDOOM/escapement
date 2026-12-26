@@ -8,7 +8,7 @@ states at the instruction's first commit attempt, with every time an offset from
           one: the chip remembers that a timer has passed (section 7.3), so it can fall behind
           without end, and a lower end of -WINDOW stands for that or anything less. Writing
           tmr judges its new value as a 32-bit one again
-  regs    for r0..r3, the register minus now as an interval when it holds a time, else null
+  regs    for r0..r5, the register minus now as an interval when it holds a time, else null
   events  the FIFO entries, oldest first: their kinds, an interval for deadline - now, and
           deadline - tmr when that is exact (rel). A lower end of 0 or more says the entry is
           there. One with a lower end of -1 may be missing, with every older one: when rel is
@@ -38,11 +38,12 @@ from esciss.decode import decode
 
 INF = float("inf")
 STRIDE = 4                      # an unpaired context attempts one commit every 4 ticks
+REGS = 6                        # general registers, r0 to r5 (section 2)
 WINDOW = (1 << 31) - 1          # offsets beyond the modular window are unknown
 EVENTS = {"EMIT": "DRIVE", "EMITR": "DRIVE", "EMITX": "DRIVE", "SAMPLE": "SAMPLE"}
 WAITS = {"WAITT", "WAITP", "POP", "PUSH", "GETI"}
 PLAIN = {"ADDI", "ADDT", "ADDTR", "SETT", "RDTIME", "MOV", "MOVI", "MOVHI", "OR", "AND", "XOR", "SHL", "SHR",
-         "ADD", "SUB", "CMP", "CMPI", "TSTI", "GETP", "GETX", "LDSH", "STSH", "LDLC", "IRQ", "NOP",
+         "ADD", "SUB", "CMP", "CMPI", "TSTI", "GETP", "LDSH", "STSH", "LDLC", "IRQ", "NOP",
          "LDT", "STT",   # LDT and STT wait only in a line-unit cycle of their own context (section 7.6);
                          # a context in this subset never uses the line unit
          "RXREADY", "TXREADY"}   # one slot each, and they write only Z (section 7.5)
@@ -81,7 +82,7 @@ def within(small, big):
 class State:
     __slots__ = ("lr", "lead", "regs", "events", "zrx", "rxne")
 
-    def __init__(self, lr=frozenset(), lead=None, regs=(None,) * 4, events=(), zrx=False, rxne=False):
+    def __init__(self, lr=frozenset(), lead=None, regs=(None,) * REGS, events=(), zrx=False, rxne=False):
         self.lr, self.lead, self.regs, self.events = frozenset(lr), lead, tuple(regs), tuple(events)
         self.zrx, self.rxne = zrx, rxne
 
@@ -104,8 +105,8 @@ class State:
             raise Rejected(f"malformed state: {error}") from None
         if not isinstance(state.zrx, bool) or not isinstance(state.rxne, bool):
             raise Rejected("malformed state: zrx and rxne are true or false")
-        if len(state.regs) != 4 or len(state.events) > 4:
-            raise Rejected("malformed state: four registers and at most four events")
+        if len(state.regs) != REGS or len(state.events) > 4:
+            raise Rejected("malformed state: six registers and at most four events")
         for x in (state.lead, *state.regs):
             if x is not None and not (-WINDOW <= x[0] <= x[1] <= WINDOW):
                 raise Rejected("malformed state: an empty or out-of-window interval")

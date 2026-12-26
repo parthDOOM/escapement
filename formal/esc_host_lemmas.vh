@@ -1,4 +1,4 @@
-// esc_host_lemmas.vh -- induction lemmas XL1..XL16 for X1..X10 (formal/esc_host_check.sby),
+// esc_host_lemmas.vh -- induction lemmas XL1..XL16 for X1..X10 (XL17 is in src/escapement_host.v) (formal/esc_host_check.sby),
 // included at the end of esc_host_ref under `ESC_HOST_CHECK`. Not part of the model's
 // semantics: each lemma says that a piece of the model's state is the RTL's state (the two
 // run in lockstep: the same synchronisers, the same byte ends), so that the X properties are
@@ -50,7 +50,7 @@
                      pin_owned == rtl_pin_owned && pin_owner == rtl_pin_owner &&
                      pin_od == rtl_pin_od && ctx_bank == rtl_ctx_bank &&
                      ctx_pair == rtl_ctx_pair && ctx_page == rtl_ctx_page &&
-                     ctx_span == rtl_ctx_span);
+                     ctx_span == rtl_ctx_span && ctx_under == rtl_ctx_under);
         // XL8 the live word: waiting exactly when the RTL's waits (or, stopped, is written)
         if (h_run)  XL8a: assert (live_wait == h_wpend);
         if (!h_run) XL8b: assert (live_wait == ((h_mem_we && !h_mem_space) || h_wpend));

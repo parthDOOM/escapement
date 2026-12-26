@@ -19,27 +19,27 @@ from bringup import Fail, P
 
 F_USB = 24000000
 SYS_HZ = 144000000
-DEVICE, FEED = 0, 1                      # usb_hid's contexts (.default CTX, FEED)
+DEVICE = 0                               # usb_hid's context (.default CTX)
 RUNNING = 1                              # a context's state in the status word
 BUNDLE = "usb_hid"
 ATTACH = 9                               # GP9 feeds the D- pull-up: attach once usb_hid runs
 
 
 def push_reports(io, host, reports, timeout_ms):
-    """Each report into context FEED's mailbox as two little-endian words, each only when
+    """Each report into context DEVICE's mailbox as two little-endian words, each only when
     the mailbox has room. Returns the number of reports pushed; raises Fail when a word
     waits more than timeout_ms."""
     for i, r in enumerate(reports):
         for w in (int.from_bytes(r[0:4], "little"), int.from_bytes(r[4:8], "little")):
             t0 = io.ticks_us()
-            while (host.status()["rx_full"] >> FEED) & 1:
+            while (host.status()["rx_full"] >> DEVICE) & 1:
                 if io.ticks_diff(io.ticks_us(), t0) > timeout_ms * 1000:
                     raise Fail("report %d of %d waited %d ms for room in the mailbox: nothing "
                                "is polling the keyboard, so the computer has not enumerated "
                                "it (D+ and D- swapped or open, the 1.5 kohm on D-, the port)"
                                % (i + 1, len(reports), timeout_ms))
                 io.sleep_ms(1)
-            host.mbx_push(FEED, w)
+            host.mbx_push(DEVICE, w)
     return len(reports)
 
 
@@ -50,7 +50,7 @@ class UsbBench:
         self.host = None
 
     def setup(self):
-        """The chip at 24 MHz with usb_hid loaded and started; both contexts running."""
+        """The chip at 24 MHz with usb_hid loaded and started; its context running."""
         io = self.io
         io.select()                              # the project, a reset pulse, its clock
         hz = io.set_clock(F_USB)
@@ -77,7 +77,7 @@ class UsbBench:
         h.start()
         io.sleep_ms(5)
         st = h.status()
-        for k in (DEVICE, FEED):
+        for k in (DEVICE,):
             if (st["ctx_state"] >> (2 * k)) & 3 != RUNNING or st["fault"]:
                 raise Fail("usb_hid context %d is not running after START: %r" % (k, st))
         self.say("usb: chip at %.3f MHz (RP system clock %d MHz); usb_hid running"

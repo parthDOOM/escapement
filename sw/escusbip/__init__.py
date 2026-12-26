@@ -232,8 +232,8 @@ class Bridge:
         self.host.start(self._script)
         while not self.stop.is_set() and not self.m.ff.valid:
             with self._lock:
-                while self.words and len(self.m.ctx[1].rx) < 2:
-                    self.m.host_rx_push(1, self.words.pop(0))
+                while self.words and len(self.m.ctx[0].rx) < 2:
+                    self.m.host_rx_push(0, self.words.pop(0))
                     self.m.run(1, stop_when_idle=False)
             if self._idle and self.urbs.empty() and not self.work.is_set():
                 self.work.wait(0.05)                             # time stands still

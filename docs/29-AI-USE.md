@@ -39,7 +39,7 @@ The models used most were Claude Opus 5.5 and Astra 6.1, both at high reasoning 
 
 No result depends on trusting the code's author, human or AI:
 
-- **Formal proofs.** SymbiYosys proves the deadline property and each of the 55 instructions
+- **Formal proofs.** SymbiYosys proves the deadline property and each of the 53 instructions
   against the specification ([04-VERIFICATION](04-VERIFICATION.md)). The proofs are also run
   against 207 planted bugs, each of which must make its proof fail, so a proof that checks
   nothing is caught.

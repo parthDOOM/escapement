@@ -186,7 +186,7 @@ def test_getc_reads_status_during_commit():
 def digest_from_records(m: Machine) -> int:
     """Independent recomputation of §10.1 from the observation records only."""
     rd_ops = {"MOV", "MOVI", "MOVHI", "ADD", "ADDI", "SUB", "AND", "OR", "XOR", "SHL", "SHR",
-              "STSH", "RDTIME", "GETP", "GETI", "GETX", "POP", "GETC"}
+              "STSH", "RDTIME", "GETP", "GETI", "POP", "GETC"}
     by_t = {c["t"]: c for c in m.commits}
     dg, ld, prev = 0xFFFFFFFF, None, (0, 0)
     for p in m.pins:

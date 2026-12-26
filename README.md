@@ -26,7 +26,7 @@ Escapement is an entry to the
 | --- | --- |
 | **Can it run protocols it was not designed for?** | Yes, so far. Eight were drawn at random from a public pool after the design was tagged, and all eight fit with the chip unchanged. The pool's other sixteen fit too. Later checks found faults in some of these programs, now fixed. The library covers 62 protocols. [First round](heldout/RESULTS.md) · [Second round](heldout/round2/RESULTS.md) · [Protocols](docs/31-PROTOCOLS.md) |
 | **What does refusing late edges make possible?** | Timing can be checked before a program runs, I²C and SPI firmware can be compiled from their timing rules, and one program can be replaced while another keeps its timing. [Write-up](docs/00-WRITEUP.md) · [Timed contracts](docs/28-CONTRACTS.md) |
-| **How do you know it works?** | It is formally proved that no program can make the chip send a pin change late. Each of the 55 instructions is proved against the specification, and the final layout is proved to match the design. The checker, `escert`, is tested and not proved. [Verification](docs/04-VERIFICATION.md) |
+| **How do you know it works?** | It is formally proved that no program can make the chip send a pin change late. Each of the 53 instructions is proved against the specification, and the final layout is proved to match the design. The checker, `escert`, is tested and not proved. [Verification](docs/04-VERIFICATION.md) |
 | **What has run on hardware?** | On an FPGA, all 107 programs matched the simulator. The chip typed into a laptop as a USB keyboard, at low and at full speed, answered its ping over Ethernet, debugged an RP2040 and ran DOOM's display and sound. [Bench records](fpga/results/) |
 | **What are the limits?** | The guarantee stops at the chip's pin registers; pads and wires add delay. A program issues one instruction every 4 ticks, or every 2 when paired, which caps its speed. Four programs share one packet unit and one bus monitor. [All limits](docs/00-WRITEUP.md#11-limits) |
 
@@ -54,7 +54,7 @@ flowchart LR
     Host[Host SPI] <--> Ctl[Host interface + mailboxes]
     Ctl --> IMEM[Program SRAM 1024x32<br/>four pages]
     IMEM --> Core[4-context barrel core]
-    Core --> Q[Per-context event queues<br/>DRIVE / EXPECT / SAMPLE / LINE]
+    Core --> Q[Per-context event queues<br/>DRIVE / SAMPLE / LINE]
     Time[32-bit tick counter] --> Q
     Q -->|DRIVE| Drive[Pin drive]
     Drive --> Pins[Bank A: 8 pins<br/>push-pull or open-drain]
@@ -161,8 +161,8 @@ unless a row names another version.
 A review on 23 December found four faults in the RTL that need a
 program or a host to do something unusual: a SEND after a cancelled one started at the wrong
 deadline; a context restart left the old program's pins, line unit, monitor and capture in place; a
-timer more than 2^31 ticks past counted as ahead again; and an EXPECT that long after the last one was
-refused ([semantics](docs/11-SEMANTICS.md), version 3.4.2). Version 3.4.2 fixes them in ten flip-flops, with
+timer more than 2^31 ticks past counted as ahead again; and an EXPECT, an instruction
+version 4.0 removed, that long after the last one was refused ([semantics](docs/11-SEMANTICS.md), version 3.4.2). Version 3.4.2 fixes them in ten flip-flops, with
 a property and a planted bug for each. It has its own layout, netlist proofs, test runs and FPGA
 bench.
 
@@ -179,7 +179,7 @@ GitHub Action builds from this repository ([physical design](docs/03-PHYSICAL-DE
 | Aspect | Result |
 | --- | --- |
 | [Layout](docs/03-PHYSICAL-DESIGN.md#v342-layout) | 8 × 4 tiles, 42,080 standard cells, two SRAMs and 67.13% core utilisation including the SRAMs. Timing passes at 50 MHz at all three corners with zero slew and capacitance violations and +0.038 ns worst hold slack, after a 0.05 ns uncertainty and a 5% derate. CI's harden from scratch built the same layout and passed shuttle precheck. [GDS CI](https://github.com/parthDOOM/escapement/actions/runs/51469330239) |
-| [Proofs](docs/04-VERIFICATION.md) | 162 formal proof, cover and bounded-check tasks pass, including the unbounded deadline property and the checks of all 55 instructions against the specification. All 207 planted bugs made their proof fail: 123 with a counterexample, and 84, the 80 in single instructions among them, in the induction step. CI proved both the routed and GDS-extracted netlists equivalent to the RTL. [Formal CI](https://github.com/parthDOOM/escapement/actions/runs/51469330037) · [Netlists](https://github.com/parthDOOM/escapement/actions/runs/51469330239) |
+| [Proofs](docs/04-VERIFICATION.md) | 162 formal proof, cover and bounded-check tasks pass, including the unbounded deadline property and the checks of all 53 instructions against the specification. All 207 planted bugs made their proof fail: 123 with a counterexample, and 84, the 80 in single instructions among them, in the induction step. CI proved both the routed and GDS-extracted netlists equivalent to the RTL. [Formal CI](https://github.com/parthDOOM/escapement/actions/runs/51469330037) · [Netlists](https://github.com/parthDOOM/escapement/actions/runs/51469330239) |
 | Tests | 3,117 software tests passed, 7 skipped. CI passed 12/12 chip tests on the RTL, 107/107 timing certificates and every lockstep case in each of two builds. On the final netlist 12/12 chip tests pass, again with SDF timing at each corner, and 9/9 firmware tests through the pins. [Test CI](https://github.com/parthDOOM/escapement/actions/runs/51469330070) |
 | Certificates against measurements | In 85 cases on the RTL, 86 contexts have a finite certified lead: 69 measured exactly at it, 17 above, none below. In round 2's cases, 99 of 105 exactly at it and none below. The 85 cases also pass with every pin up to three ticks slower each way. |
 | [Real devices](docs/04-VERIFICATION.md) | Recordings of 21 real devices played into the programs: an STM32's UART up to 921,600 baud, OpenOCD's 416 SWD requests, 492 USB PD messages from commercial chargers, an SD card, eleven RFID tags, CAN at full load. They found three firmware bugs, one of them a lost byte that every written model had missed. |

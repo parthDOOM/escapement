@@ -14,6 +14,7 @@ the corner-biased programs (corner coverage, 3.4).
 
 from __future__ import annotations
 
+from dataclasses import replace
 import copy
 import json
 import os
@@ -39,6 +40,11 @@ REPO = Path(__file__).resolve().parents[2]
 MAX_TICKS = int(os.environ.get("COSIM_MAX_TICKS", "4000"))
 
 
+def set_now(core, v: int) -> None:
+    """Move the tick counter: its low four bits and the bank of the rest (g_now, clocked when they turn over)."""
+    core.now_lo.value, core.g_now.q.value = v & 15, v >> 4 & 0xFFFFFFF
+
+
 def random_image(seed: int):
     """progen's program for `seed`, assembled; None if it is longer than the 256-word store
     (the generator does not trim: 6 of seeds 1-3000), which the caller skips. Any other
@@ -54,12 +60,13 @@ def random_image(seed: int):
 
 
 def skip_floor(skipped: int, seeds: int) -> None:
-    """At most one seed in 50 (at least one) may be skipped as too long."""
-    assert skipped <= max(1, seeds // 50), \
+    """At most one seed in 50 may be skipped as too long; three in a small share (about one in 200 is,
+    so two among 75 is chance)."""
+    assert skipped <= max(3, seeds // 50), \
         f"{skipped} of {seeds} generated programs longer than the store: the generator has changed"
 
 
-POST_KEYS =["r0", "r1", "r2", "r3", "sh", "lc", "tmr", "z", "c", "pc"]
+POST_KEYS =["r0", "r1", "r2", "r3", "r4", "r5", "sh", "lc", "tmr", "z", "c", "pc"]
 
 
 async def reset_and_load(dut, image):
@@ -67,7 +74,7 @@ async def reset_and_load(dut, image):
     for sig in ("start", "stop", "load_we", "load_space", "load_addr", "load_data", "uio_in",
                 "mbx_rx_push", "mbx_rx_data", "mbx_tx_pop", "dbg_sel_ctx", "dbg_sel", "irq_clear",
                 "ctx_enable", "entry_pcs", "pin_owned", "pin_owner", "pin_od", "ctx_bank", "ctx_pair",
-                "ctx_page", "ctx_span", "ib_in", "pin_h", "hrd_req", "hrd_addr", "tape_ack",
+                "ctx_page", "ctx_span", "ctx_under", "ib_in", "pin_h", "hrd_req", "hrd_addr", "tape_ack",
                 "tape_ack_v"):
         getattr(dut, sig).value = 0
     for _ in range(4):
@@ -92,6 +99,7 @@ async def reset_and_load(dut, image):
     dut.ctx_pair.value = image.ctx_pair_mask
     dut.ctx_page.value = image.ctx_page_packed if len(image.words) == 1024 else 0   # v2
     dut.ctx_span.value = getattr(image, "ctx_span_mask", 0)                          # 3.1
+    dut.ctx_under.value = getattr(image, "ctx_under_mask", 0)                        # 4.0
     for _ in range(4):  # uio_in = 0 so both synchroniser stages are 0 at start
         await FallingEdge(dut.clk)
 
@@ -195,17 +203,17 @@ async def run_rtl(dut, image, board, n_cycles, host=None, board_b=no_board_b, ta
     dut.uio_in.value = before & 0xFF
     dut.ib_in.value = before >> 8
     dut.pin_h.value = half(-1, 0, before) & 0x1FFF if half else 0
-    commits, pins = [], []
+    commits, pins, push_data = [], [], 0
     for t in range(n_cycles + 1):
         await FallingEdge(dut.clk)  # mid-cycle t: registered outputs are stable
         dut.start.value = 0
         # host side of the mailboxes: strobes during cycle t take effect at E_t, so only in
         # the n_cycles cycles the ISS ran (cycle n_cycles is sampled, its edge is not run)
-        push_mask, push_data, pop_mask = 0, 0, 0
+        push_mask, pop_mask = 0, 0
         while pushes and pushes[0][0] <= t < n_cycles:
             _, ctx, word = pushes.pop(0)
-            push_mask |= 1 << ctx
-            push_data |= (word & 0xFFFFFFFF) << (32 * ctx)
+            push_mask |= 1 << ctx                          # a context's word holds until its next (docs/11 9.1)
+            push_data = push_data & ~(0xFFFFFFFF << (32 * ctx)) | (word & 0xFFFFFFFF) << (32 * ctx)
         if host and host.drain and t < n_cycles and t % host.poll == 0:
             empty = int(dut.mbx_tx_empty.value)
             data = int(dut.mbx_tx_data.value)
@@ -241,6 +249,9 @@ async def run_rtl(dut, image, board, n_cycles, host=None, board_b=no_board_b, ta
         dut.ib_in.value = cur >> 8
         dut.pin_h.value = half(t, before, cur) & 0x1FFF if half else before
         before = cur
+    if settle:                                    # the first stopped cycle: only a staged record's drain takes the tape (6.5)
+        busy, drain = int(dut.tape_busy.value), int(dut.u_core.cap_drain.value)
+        assert busy == drain, f"the tape port is held after the stop at {n_cycles - 1}"
     for _ in range(settle):
         await FallingEdge(dut.clk)
     # Now in cycle n_cycles: state after E_(n_cycles-1).
@@ -250,16 +261,16 @@ async def run_rtl(dut, image, board, n_cycles, host=None, board_b=no_board_b, ta
     for ctx in range(4):
         c = dut.u_core.g_ctx[ctx].u_ctx
         regs = {k: int(getattr(c, k).value) for k in
-                ("o_r0", "o_r1", "o_r2", "o_r3", "o_sh", "o_lc", "o_tmr", "o_lr", "o_pc",
+                ("o_r0", "o_r1", "o_r2", "o_r3", "o_r4", "o_r5", "o_sh", "o_lc", "o_tmr", "o_lr", "o_pc",
                  "o_state", "o_z", "o_c", "o_ish")}
-        for sel in range(4):
-            final[(ctx, sel)] = regs[f"o_r{sel}"]
+        for i, sel in enumerate((0, 1, 2, 3, 11, 12)):         # r4 and r5 are selects 11 and 12
+            final[(ctx, sel)] = regs[f"o_r{i}"]
         # An LDT committed in the last slot has its data on tape_rdata now and lands in the
         # register at the next edge (ld_v; dbg_post forwards it the same way): take it from
         # there, as the ISS has it. Seen first in v3 (lu seed 25, an LDT at t = n_cycles - 1).
         u = dut.u_core
         if int(u.ld_v.value) and int(u.ld_ctx.value) == ctx:
-            final[(ctx, int(u.ld_rd.value))] = int(u.tape_rdata.value)
+            final[(ctx, (0, 1, 2, 3, 11, 12)[int(u.ld_rd.value)])] = int(u.tape_rdata.value)
         final[(ctx, 4)], final[(ctx, 5)], final[(ctx, 6)] = regs["o_sh"], regs["o_lc"], regs["o_tmr"]
         # sel 7 as the core packs it (3.1: PC[8] in bit 24, lr[8] in bit 25)
         lr, pc = regs["o_lr"], regs["o_pc"]
@@ -267,7 +278,7 @@ async def run_rtl(dut, image, board, n_cycles, host=None, board_b=no_board_b, ta
                            | ((pc & 0xFF) << 8) | (regs["o_state"] << 2)
                            | (regs["o_z"] << 1) | regs["o_c"])
         final[(ctx, 8)] = regs["o_ish"]
-        for sel in range(9, 14):
+        for sel in (9, 10, 13):
             dut.dbg_sel_ctx.value = ctx
             dut.dbg_sel.value = sel
             await Timer(1, unit="ps")
@@ -744,6 +755,426 @@ async def test_v11_directed(dut):
     assert not failures, f"mismatching: {failures}"
 
 
+# --------------------------------------------------------------------------- 4.0 understudies
+
+# programs of every kind that fit one page and one context, with short cases
+UNDER_FIRMWARE = os.environ.get("COSIM_UNDER", "ws2812 uart_tx_gen spi_mode3 spi_target i2c_ctrl jtag_idcode "
+                                "swd_idcode lin_tx flexray_tx snes_pad uart_rx").split()
+
+
+def under_events(rng, n, ctxs=(0, 1)):
+    """Random stops, restarts, IRQ clears and pops of a pair with an understudy, and a stop of both."""
+    ticks = sorted(rng.sample(range(5, n - 5), min(rng.choice([1, 2, 4, 9, 30]), n - 11)))
+    cstop, cstart, irq = {}, {}, {}
+    for t in ticks:
+        r, k = rng.random(), rng.choice(ctxs)
+        both = sum(1 << c for c in ctxs)
+        if r < 0.45:
+            cstop[t] = both if rng.random() < 0.15 else 1 << k
+        elif r < 0.9:
+            cstart[t] = both if rng.random() < 0.4 else 1 << k
+        else:
+            irq[t] = rng.randrange(16)
+    pops = {t: [rng.choice(ctxs)] for t in rng.sample(range(n), rng.choice([0, 3, 20]))}
+    swaps = {t: (rng.choice(ctxs) >> 1, rng.choice([0, 0, 0, 1, 2]), rng.random() < 0.1)
+             for t in rng.sample(range(n), rng.choice([0, 2, 8, 30]))}
+    return dict(cstop=cstop, cstart=cstart, irq=irq, pops=pops, swaps=swaps)
+
+
+async def under_one(dut, name, image, n, factory, events, host=lambda: None, bb=None):
+    """One run with strobes on both models; `factory` and `host` make a fresh board and host."""
+    from progen import HostEvents
+    (board_i, bb_i), (board_r, bb_r) = factory(), factory()
+    host_i, host_r, ev_i, ev_r = host(), host(), HostEvents(**events), HostEvents(**events)
+    for h in (host_i, host_r):                 # one context's words are frames apart (docs/11 9.1)
+        if h:
+            at = {(t, k) for t, k, _ in h.pushes}
+            h.pushes = [(t, k, w) for t, k, w in h.pushes if (t - 1, k) not in at]
+
+    def board(t, o, oe):
+        if t >= 0:
+            ev_i.iss_cycle(m, t)
+        return board_i(t, o, oe)
+
+    m = Machine(image, board=board, board_b=bb_i or no_board_b)
+    pushes = {}
+    for t, k, w in (host_i.pushes if host_i else ()):
+        pushes.setdefault(t, []).append((k, w))
+    for t in range(n):
+        for k, w in pushes.get(t, ()):
+            m.host_rx_push(k, w)
+        m.run(1, stop_when_idle=False)
+    if host_r:
+        host_r.drain = ()
+    stopped = ev_i.stop_at is not None and ev_i.stop_at < n
+    n = len(m.pins) if stopped else n
+    _, rtl_commits, rtl_pins, rtl_final = await run_rtl(dut, image, board_r, n, host_r, bb_r or no_board_b,
+                                                        events=ev_r, settle=8 if stopped else 0)
+    errs = compare(name, image, m, rtl_commits, rtl_pins, rtl_final, dut._log)
+    if ev_i.popped != ev_r.popped:
+        errs.append(f"host pops differ: ISS {ev_i.popped[:3]} RTL {ev_r.popped[:3]}")
+        dut._log.error(f"[{name}] {errs[-1]}")
+    assert len(ev_i.ports) == len(ev_r.ports) == n, (len(ev_i.ports), len(ev_r.ports), n)
+    for a, b in zip(ev_i.ports, ev_r.ports):       # full, empty, IRQ pending and the head word, every tick
+        if [tuple(map(int, x[:3])) + x[3:] for x in a[1]] != [tuple(map(int, x[:3])) + x[3:] for x in b[1]]:
+            errs.append(f"host ports differ in cycle {a[0]}: ISS {a[1]} RTL {b[1]}")
+            dut._log.error(f"[{name}] {errs[-1]}")
+            break
+    return errs, m
+
+
+@cocotb.test()
+async def test_v4_understudy_firmware(dut):
+    """4.0: shipped programs with an understudy, the lead stopped, and random stops and restarts."""
+    from escasm import understudy
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    failures, switched = [], 0
+    for name in UNDER_FIRMWARE:
+        fw, ticks, factory = FIRMWARE_CASES[name]
+        ticks = min(ticks, 12000)
+        image = fw_image(name, fw, REPO / "firmware")
+        c = image.ctx_enable.index(True)
+        pair = understudy(image)
+        rng = random.Random(name)
+
+        def host():
+            h = factory()[1]
+            if h is not None:
+                h.pushes = [(t, c & 2, w) for t, k, w in h.pushes]
+            return h
+
+        def world():
+            board, _, _, *bb = factory()
+            return board, bb[0] if bb else None
+
+        pops = {t: [c & 2] for t in range(700, ticks, 700)}
+        for what, ev in (("whole", dict(pops=pops)),
+                         ("lead stopped", dict(cstop={rng.randrange(300, ticks // 2): 1 << (c & 2)}, pops=pops)),
+                         ("random", under_events(rng, ticks, (c & 2, (c & 2) + 1)))):
+            errs, m = await under_one(dut, f"{name}, {what}", pair, ticks, world, ev, host)
+            switched += m.driver != [0, 0]
+            dut._log.info(f"[{name}, {what}] {len(m.commits)} commits, sel 28 {m.dbg_read(0, 28):02x}: "
+                          f"{'MATCH' if not errs else 'MISMATCH'}")
+            if errs:
+                failures.append(f"{name}, {what}")
+    assert not failures, f"mismatching: {failures}"
+    assert switched >= len(UNDER_FIRMWARE), switched
+
+
+@cocotb.test()
+async def test_v4_understudy_random(dut):
+    """4.0: random programs (faults, the shared units and mailboxes among them) with contexts 0 and 1, 2 and 3 or
+    both made pairs with an understudy, under random stops, restarts, clears and pops."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    seeds, seed0 = int(os.environ.get("COSIM_UNDER_SEEDS", "150")), int(os.environ.get("COSIM_UNDER_SEED0", "1"))
+    failures, commits, skipped, took = [], 0, 0, 0
+    for seed in range(seed0, seed0 + seeds):
+        rng = random.Random(seed * 7919 + 40)
+        image = random_image(seed)
+        if image is None:
+            skipped += 1
+            continue
+        which = rng.choice([[1, 0], [0, 1], [1, 1]])
+        for p in range(2):
+            if not which[p]:
+                continue
+            k = 2 * p
+            image.ctx_enable[k] = image.ctx_enable[k + 1] = True
+            for f in ("ctx_bank", "entry_pcs", "ctx_pair") if rng.random() < 0.85 else ():
+                getattr(image, f)[k + 1] = getattr(image, f)[k]
+        image.ctx_under = [bool(w) for w in which]
+        board, bb = make_board(seed), make_board_b(seed)
+        n = rng.choice([300, 1200, 3000])
+        ev = under_events(rng, n, rng.choice([(0, 1), (2, 3), (0, 1, 2, 3)]))
+        errs, m = await under_one(dut, f"under seed {seed}", image, n, lambda: (board, bb), ev,
+                                  make_host(seed) or (lambda: None))
+        commits += len(m.commits)
+        took += m.driver != [0, 0]
+        if errs:
+            failures.append(seed)
+            if len(failures) >= 3:
+                break
+    dut._log.info(f"understudy: {seeds - skipped} programs, {commits} commits, understudy driving at the end of {took}")
+    skip_floor(skipped, seeds)
+    assert not failures, f"mismatching seeds: {failures}"
+    assert took > seeds // 20, "too few runs ended with the understudy driving"
+
+
+@cocotb.test()
+async def test_v4_understudy_lead_fault(dut):
+    """4.0: a CONFIG that the unit refuses faults both contexts of a pair at one edge, so no store of the understudy's, which
+    runs another program, is written (9.1): both pairs, the two CONFIG lengths, an invalid configuration and a pin the pair does
+    not own. And when the host stops the lead at an edge at which the understudy commits an STT, the understudy drives after
+    that edge: that store is written and those before it are not."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    failures = []
+    for p in (0, 1):
+        for what, words, first in (("invalid", "0, 0, 0", 3), ("not owned", "0x00100807, 0x00800010, 0", 3),
+                                   ("invalid, five words", "0, 0, 0x02000000, 1, 0", 5)):
+            stores = "".join(f" STT r2, r3, {n}\n" for n in range(16))
+            image = assemble(f".entry {2 * p}, k\n.entry {2 * p + 1}, u\n.own 0, {2 * p}\n.tape 0xE0, 0x300000F0\n"
+                             f".tape 0xF0, {words}\n.tape 0, {', '.join(['0xAAAA5555'] * 16)}\n"
+                             f"k: LDT r0, r3, 0xE0\n LINE r0\nw: JMP w\nu:\n{stores} HALT\n")
+            image.ctx_under = [p == 0, p == 1]
+            quiet = replace(image, words=[w if i != image.symbols["w"] - 1 else image.words[image.symbols["w"]] for i, w in enumerate(image.words)])
+            at = 4 * first + 4 + 2 * p                       # an edge of the understudy's before the unit's answer
+            for ev, want, fault in (({}, [], True), (dict(cstop={at: 1 << 2 * p}), None, False)):
+                errs, m = await under_one(dut, f"pair {p}, {what}, {ev}", image if not ev else quiet, 120, lambda: ((lambda t, o, oe: 0), None), ev)
+                written = [n for n in range(16) if m.tape[n] == 0]
+                if ev:
+                    want = list(range(written[0] if written else 16, 16))
+                ends = [m.ctx[2 * p + j].state == 3 for j in (0, 1)]
+                if errs or written != want or m.ff.valid != fault or ends != [fault, fault] or (ev and not 0 < len(written) < 16):
+                    failures.append(f"pair {p}, {what}, {ev}: written {written}, faulted {ends}")
+    assert not failures, failures
+
+
+@cocotb.test()
+async def test_v4_understudy_keeps_every_store(dut):
+    """4.0: a pair restarted together after its understudy drove and halted by itself: whichever context the host then
+    stops, at whichever tick, every store of the program is written (9.1: after such a restart the lead drives)."""
+    from escasm import understudy
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    failures = []
+    for p in (0, 1):
+        stores = "".join(f" STT r2, r3, {n}\n" for n in range(8))
+        image = understudy(assemble(f".entry {2 * p}, m\n.own 0, {2 * p}\n.tape 0, {', '.join(['0xAAAA5555'] * 8)}\n"
+                                    f"m: RDTIME r2\n LDLC 5\nw: DJNZ w\n{stores} HALT\n"))
+        both = 3 << 2 * p
+        for at in range(158, 166):                  # two stores' ticks of both contexts, and those between
+            for who in (1, 2):
+                ev = dict(cstop={12: 1 << 2 * p, at: who << 2 * p}, cstart={120: both})
+                errs, m = await under_one(dut, f"pair {p}, {who} stopped at {at}", image, 260, lambda: ((lambda t, o, oe: 0), None), ev)
+                lost = [n for n in range(8) if not 120 <= m.tape[n] < 130]     # (the tick of the second run)
+                if errs or lost:
+                    failures.append(f"pair {p}, {who} stopped at {at}: {'mismatch' if errs else ''} lost {lost}")
+    assert not failures, failures
+
+
+@cocotb.test()
+async def test_v4_swap(dut):
+    """4.0: swaps of both pairs under a program that counts pulses in a tape word, its understudy a slower build:
+    every pulse is counted once whenever the host asks, and swaps cancelled, asked again and cut short by a stop."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    failures, swapped = [], 0
+
+    def prog(name, nops):
+        return (f"{name}: ADDT 0xFFFFFF\n{name}w: WAITP 1, 1\n" + " NOP\n" * nops + f" LDT r1, r3, 0\n ADDI r1, 1\n"
+                f" STT r1, r3, 0\n WAITP 1, 0\n JMP {name}w\n")
+
+    for case in range(int(os.environ.get("COSIM_SWAP_CASES", "40"))):
+        rng = random.Random(case * 31 + 7)
+        p, late = case & 1, rng.choice([0, 1, 9, 30])
+        image = assemble(f".entry {2 * p}, k\n.entry {2 * p + 1}, u\n.own 1, {2 * p}\n" + prog("k", 0) + prog("u", late))
+        image.ctx_under = [p == 0, p == 1]
+        ev = dict(swaps={rng.randrange(300, 700): (p, rng.choice([1, 2, 2, 3]), False)})
+        if case % 4 == 3:                                   # ... and what cuts one short, or asks again
+            ev["swaps"].update({rng.randrange(700, 1500): (p, rng.choice([0, 1, 2, 6]), rng.random() < 0.4) for _ in range(5)})
+            ev["cstop"] = {rng.randrange(1100, 1900): 1 << 2 * p + rng.randrange(2)}
+        errs, m = await under_one(dut, f"swap {case}", image, 2000,
+                                  lambda: ((lambda t, o, oe: int(t >= 100 and t % 400 < 100)), None), ev)
+        swapped += m.driver[p]
+        if errs or (case % 4 != 3 and (m.tape[0] != 4 or not m.driver[p])):
+            failures.append(f"case {case}: count {m.tape[0]}, driver {m.driver}{', mismatch' if errs else ''}")
+    assert not failures, failures
+    assert swapped > 10, swapped
+
+
+@cocotb.test()
+async def test_v4_swap_calm(dut):
+    """4.0: a swap comes in the first quiet window of a loop of any calm instruction (9.1), each in a loop of its own, and never in
+    one of an instruction that acts outside its context."""
+    from escasm import understudy
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    failures = []
+    calm = {op: f"{op} {args}".strip() for op, args in {
+        "NOP": "", "MOV": "r0, r1", "MOVI": "r0, 5", "MOVHI": "r0, 5", "ADD": "r0, r1", "SUB": "r0, r1", "AND": "r0, r1", "OR": "r0, r1",
+        "XOR": "r0, r1", "CMP": "r0, r1", "TSTI": "r0, 1", "SHL": "r0, 1", "SHR": "r0, 1", "ADDI": "r0, 1", "CMPI": "r0, 1", "LDSH": "r0",
+        "STSH": "r0", "LDLC": "3", "RDTIME": "r0", "SETT": "r0", "ADDT": "1", "ADDTR": "r1", "WAITT": "", "GETP": "r0", "RXREADY": "",
+        "TXREADY": ""}.items()}
+    loops = {op: "m:" + f" {x}\n" * 8 + " JMP m\n" for op, x in calm.items()}
+    loops.update({"JMP": "m: JMP m\n", "JZ": "m: CMP r0, r0\nw: JZ w\n JMP m\n", "JNZ": "m: CMPI r0, 1\nw: JNZ w\n JMP m\n",
+                  "JC": "m: MOVI r0, 1\n SHR r0, 1\nw: JC w\n JMP m\n", "JNC": "m: SHR r0, 1\nw: JNC w\n JMP m\n",
+                  "DJNZ": "m: LDLC 60000\nw: DJNZ w\n JMP m\n", "CALL": "m: CALL f\n JMP m\nf: RET\n"})
+    acts = {"STT": "m: STT r2, r3, 0\n JMP m\n", "LDT": "m: LDT r2, r3, 0\n JMP m\n", "EMIT": " ADDT 24\nm: ADDT 12\n EMIT 1, 1, 1\n JMP m\n"}
+    for i, (op, src) in enumerate([*loops.items(), *acts.items()]):
+        p = i & 1
+        image = understudy(assemble(f".entry {2 * p}, b\n.own 0, {2 * p}\nb: NOP\n{src}"))
+        errs, m = await under_one(dut, f"swap in {op}", image, 260, lambda: ((lambda t, o, oe: 0), None), dict(swaps={90: (p, 0, False)}))
+        if errs or m.driver[p] != (op in loops):
+            failures.append(f"{op}: driver {m.driver}{', mismatch' if errs else ''}")
+    assert not failures, failures
+
+
+@cocotb.test()
+async def test_v4_pair_line_unit(dut):
+    """4.0: a pair on the line unit whose understudy carries on alone, sending and then halting; a HALT that cancels an armed
+    receiver (6.6), of the pair or of an understudy left alone, so that what comes on the line later is not received; two builds that
+    ask the same but give their packet deadlines two ticks apart, which is a difference (9.1); another pair that differs in nothing;
+    a pin driven at each tick around the one at which the unit is taken; and a five-word configuration, whose last word the unit
+    books for the understudy too."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    failures = []
+
+    def sender(p, name, wait):
+        return (f"{name}: MOVI r0, 0xF0\n MOVHI r0, 0x3000\n LINE r0\n RDTIME r2\n ADDI r2, {wait}\n SETT r2\n MOVI r0, {16 | 24 << 8}\n SEND r0\n"
+                f" RDTIME r2\n ADDI r2, 900\n SETT r2\n GETL r1\n WAITT\n HALT\n")
+
+    cfg = f".tape 0xF0, {0x5A000000 | 1 << 20 | 1 << 18}, {16 | 8 << 20}, {0x8005 | 1 << 16}\n.tape 16, 0x12345678\n"
+    for p in (0, 1):
+        q = 1 - p
+        other = f".entry {2 * q}, o\n.entry {2 * q + 1}, o\n.own 5, {2 * q}\no: ADDT 40\n EMIT 0x20, 0x20, 0x20\n WAITT\n ADDT 40\n EMIT 0x20, 0, 0x20\n WAITT\n JMP o\n"
+        one = assemble(f".entry {2 * p}, m\n.entry {2 * p + 1}, m\n.own 0, {2 * p}\n{cfg}{other}{sender(p, 'm', 200)}")
+        one.ctx_under = [True, True]
+        for at in (30, 150, 230, 400, 700):
+            errs, m = await under_one(dut, f"pair {p}, lead stopped at {at}", one, 1700, lambda: ((lambda t, o, oe: 0), None),
+                                      dict(cstop={at: 1 << 2 * p}))
+            if errs or m.differ != [False, False] or m.ff.valid:
+                failures.append(f"pair {p}, lead stopped at {at}: differ {m.differ}, {m.ff}{', mismatch' if errs else ''}")
+        errs, m = await under_one(dut, f"pair {p}, whole", one, 1700, lambda: ((lambda t, o, oe: 0), None), {})
+        if errs or m.differ != [False, False] or m.ff.valid:
+            failures.append(f"pair {p}, whole: differ {m.differ}, {m.ff}{', mismatch' if errs else ''}")
+        for at in range(20, 60):                                    # a STOP at each edge while the pair asks for the unit
+            errs, m = await under_one(dut, f"pair {p}, stopped at {at}", one, 90, lambda: ((lambda t, o, oe: 0), None), dict(stop_at=at))
+            if errs:
+                failures.append(f"pair {p}, stopped at {at}: mismatch")
+        for at in range(10, 50):                                    # a pin the unit is about to claim is driven at each tick around it
+            early = assemble(f".entry {2 * p}, m\n.entry {2 * p + 1}, m\n.own 0, {2 * p}\n{cfg}"
+                             f"m: ADDT {at}\n EMIT 1, 1, 1\n MOVI r0, 0xF0\n MOVHI r0, 0x3000\n LINE r0\nend: JMP end\n")
+            early.ctx_under = [p == 0, p == 1]
+            errs, m = await under_one(dut, f"pair {p}, pin driven at {at}", early, 90, lambda: ((lambda t, o, oe: 0), None), {})
+            if errs or m.differ != [False, False]:
+                failures.append(f"pair {p}, pin driven at {at}: differ {m.differ}, {m.ff}{', mismatch' if errs else ''}")
+        wide = ".tape 0xF0, 0x55130A08, 2, 0x02071DB7, 0x1009, 0xE04C1\n.tape 16, 0x12345678\n"      # five words: eth_tx's (CRC-32)
+        frame = assemble(f".entry {2 * p}, m\n.entry {2 * p + 1}, m\n.own 0, {2 * p}\n.own 1, {2 * p}\n{wide}{sender(p, 'm', 200)}")
+        frame.ctx_under = [p == 0, p == 1]
+        for at in (None, 150, 300):
+            errs, m = await under_one(dut, f"pair {p}, five-word configuration, lead stopped at {at}", frame, 1500, lambda: ((lambda t, o, oe: 0), None),
+                                      dict(cstop={at: 1 << 2 * p} if at else {}))
+            sent = sum(x["uio_oe"] & 3 == 3 for x in m.pins)
+            if errs or m.differ != [False, False] or m.ff.valid or sent < 100:
+                failures.append(f"pair {p}, five-word configuration, lead stopped at {at}: {sent}, differ {m.differ}, {m.ff}{', mismatch' if errs else ''}")
+        for nops in range(5):                                       # ... and tape accesses while the unit reads those words
+            busy = assemble(f".entry {2 * p}, m\n.entry {2 * p + 1}, m\n.own 0, {2 * p}\n.own 1, {2 * p}\n{wide}m: MOVI r0, 0xF0\n MOVHI r0, 0x3000\n"
+                            f" MOVI r2, 16\n LINE r0\n" + " NOP\n" * nops + " LDT r1, r2, 0\n STT r1, r2, 1\n" * 5 + "end: JMP end\n")
+            busy.ctx_under = [p == 0, p == 1]
+            errs, m = await under_one(dut, f"pair {p}, tape accesses {nops} after the LINE", busy, 200, lambda: ((lambda t, o, oe: 0), None), {})
+            if errs or m.differ != [False, False] or m.ff.valid:
+                failures.append(f"pair {p}, tape accesses {nops} after the LINE: differ {m.differ}, {m.ff}{', mismatch' if errs else ''}")
+        two = assemble(f".entry {2 * p}, k\n.entry {2 * p + 1}, u\n.own 0, {2 * p}\n{cfg}{sender(p, 'k', 200)}{sender(p, 'u', 202)}")
+        two.ctx_under = [p == 0, p == 1]
+        errs, m = await under_one(dut, f"pair {p}, two deadlines", two, 1700, lambda: ((lambda t, o, oe: 0), None), {})
+        if errs or not m.differ[p]:
+            failures.append(f"pair {p}, two deadlines: differ {m.differ}, {m.ff}{', mismatch' if errs else ''}")
+        listen = assemble(f".entry {2 * p}, m\n.entry {2 * p + 1}, m\n.own 0, {2 * p}\n.tape 0xF0, 0, {16 | 8 << 20}, 0\n.tape 32, 1, 2, 3, 4\n"
+                          f"m: MOVI r0, 0xF0\n MOVHI r0, 0x3000\n LINE r0\n MOVI r0, {32 | 4 << 8}\n MOVHI r0, 0x1000\n LINE r0\n"
+                          f" ADDT 500\n WAITT\n HALT\n")
+        listen.ctx_under = [p == 0, p == 1]
+        for at in (None, 200, 480):
+            for quiet in (900, 300):                                # the line starts after the HALT, or before it
+                errs, m = await under_one(dut, f"pair {p}, receiver, lead stopped at {at}", listen, 1700,
+                                          lambda: ((lambda t, o, oe: int(t < quiet or (t - quiet) // 16 % 3 == 2)), None),
+                                          dict(cstop={at: 1 << 2 * p} if at else {}))
+                if errs or m.ff.valid or (m.tape[32] != 1) != (quiet == 300):
+                    failures.append(f"pair {p}, receiver, lead stopped at {at}, line from {quiet}: {m.tape[32]:#x}, {m.ff}{', mismatch' if errs else ''}")
+    assert not failures, failures
+
+
+@cocotb.test()
+async def test_v4_full_speed_settings(dut):
+    """Full-speed receive (rxs = 3) takes one setting of its timer and coding (6.6): that one, and every field of it one off."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    good, failures, refused = (0x801A6E08, 0x00200002, 0x02270000, 0x00001801, 0x00608005), [], 0
+    changes = [(0, 0), *((1, 1 << b) for b in (0, 1, 2, 12, 15, 20, 21, 31)), *((3, 1 << b) for b in (0, 1, 2, 19)), (0, 1 << 10)]
+    for word, flip in changes:
+        cfg = [w ^ (flip if i == word else 0) for i, w in enumerate(good)]
+        image = assemble(f".entry 0, m\n.own 0, 0\n.own 1, 0\n.tape 0xF0, {', '.join(map(hex, cfg))}\n"
+                         f"m: MOVI r0, 0xF0\n MOVHI r0, 0x3000\n LINE r0\n ADDT 200\n WAITT\nend: JMP end\n")
+        errs, m = await under_one(dut, f"word {word} ^ {flip:#x}", image, 300, lambda: ((lambda t, o, oe: 1), None), {})
+        refused += m.ff.valid
+        if errs or (not flip and m.ff.valid):
+            failures.append(f"word {word} ^ {flip:#x}: {m.ff}{', mismatch' if errs else ''}")
+    assert not failures, failures
+    assert refused >= 9, refused
+
+
+@cocotb.test()
+async def test_v4_registers_6_and_7(dut):
+    """4.0: a register field that names 6 or 7 is ILLEGAL (7), in every field of every instruction that has one."""
+    from escasm import load_isa
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    isa, failures, tried = load_isa(), [], 0
+    for op in isa.by_name.values():
+        for field, bits in op.fields.items():
+            if len(bits) < 3:                                    # (a register field: two bits, and the high one apart)
+                continue
+            msb, lsb, high = bits
+            for reg in (5, 6, 7):
+                image = assemble(".entry 0, m\n.own 0, 0\nm: ADDT 100\n NOP\n HALT\n")
+                image.words[image.symbols["m"] + 1] = op.op << 24 | (reg & 3) << lsb | (reg >> 2) << high
+                errs, m = await under_one(dut, f"{op.name} {field} = r{reg}", image, 40, lambda: ((lambda t, o, oe: 0), None), {})
+                illegal = m.ff.valid and m.ff.cause == isa.fault_causes["ILLEGAL"]
+                tried += 1
+                if errs or illegal != (reg > 5):
+                    failures.append(f"{op.name} {field} = r{reg}: {m.ff}{', mismatch' if errs else ''}")
+    assert not failures, failures
+    assert tried > 100, tried
+
+
+@cocotb.test()
+async def test_v4_peer_clock(dut):
+    """4.0: transmits on another device's clock: random configurations, packets and clocks, stopped clocks and
+    OFF among them, on both banks."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    seeds, seed0 = int(os.environ.get("COSIM_PEER_SEEDS", "80")), int(os.environ.get("COSIM_PEER_SEED0", "1"))
+    failures, ended = [], 0
+    for seed in range(seed0, seed0 + seeds):
+        rng = random.Random(seed * 104729 + 4)
+        bank, ctx = rng.random() < 0.3, rng.randrange(4)
+        d, n = rng.sample(range(5 if bank else 8), 2)
+        cells = rng.choice([0, 0, 0, 1, 3])
+        nb = rng.choice([0, 1, 7, 8, 31, 32, 33, 64, 100, 127])
+        w0 = (d | n << 3 | d << 6 | rng.getrandbits(1) << 10 | rng.getrandbits(1) << 11 | rng.choice([0, 0, 3, 5]) << 12
+              | rng.getrandbits(1) << 15 | rng.getrandbits(1) << 18 | 1 << 20 | rng.choice([0, 0x80, 0x5A]) << 24)
+        w1 = rng.choice([8, 16, 40]) | rng.choice([0, 77]) << 12 | 4 << 20
+        w2 = rng.choice([0, 0x8005]) | rng.getrandbits(1) << 16 | rng.getrandbits(1) << 18 | (rng.random() < 0.2) << 20 | 1 << 25
+        w3 = cells | rng.choice([0, 0x55]) << 3 | rng.choice([1, 0xAA, 0xFF]) << 11
+        w4 = rng.choice([0, 1]) << 16 | rng.getrandbits(1) << 20 | rng.getrandbits(1) << 23 | (rng.random() < 0.9) << 26
+        words = ", ".join(hex(rng.getrandbits(32)) for _ in range(8))
+        wait = rng.choice([200, 900, 5000])
+        src = (f"{f'.bank {ctx}' if bank else ''}\n.own {d}, {ctx}\n.entry {ctx}, m\n"
+               f".tape 0xF0, {w0}, {w1}, {w2}, {w3}, {w4}\n.tape 16, {words}\n"
+               f"m: MOVI r0, 0xF0\n MOVHI r0, 0x3000\n LINE r0\n ADDT 0xFFFF\n GETL r1\n"
+               f"again: RDTIME r2\n ADDI r2, {rng.choice([20, 41, 90])}\n SETT r2\n MOVI r0, {16 | nb << 8 | rng.getrandbits(1) << 15}\n"
+               f" MOVHI r0, {rng.getrandbits(8)}\n SEND r0\n RDTIME r2\n ADDI r2, {wait}\n SETT r2\n GETL r1\n JZ again\n"
+               f" MOVI r0, 0\n LINE r0\nend: JMP end\n")
+        gaps = [rng.choice([1, 2, 3, 5, 9, 30] if seed % 3 else [1, 2]) for _ in range(4000)]
+        edges, t = set(), rng.randrange(40, 120)
+        for g in gaps:
+            t += g
+            edges.add(t)
+        stop_at = rng.choice([700, 2000, 9999])
+        lv = [0]
+        for c in range(1, 3200):
+            lv.append(lv[-1] ^ (c in edges and c < stop_at))
+
+        def pin(t):
+            return lv[min(max(t, 0), len(lv) - 1)] << n
+
+        board = (lambda t, o, oe: 0) if bank else (lambda t, o, oe: pin(t))
+        board_b = (lambda t, ob: pin(t) & 0x1F) if bank else no_board_b
+        errs, m = await cosim_one(dut, f"peer clock {seed}", assemble(src), board, max_ticks=3000, stop_when_idle=False,
+                                  board_b=board_b)
+        ended += sum(1 for c in m.commits if c["outcome"] == "C" and c["insn"] >> 24 == 0x3D and c["post"]["z"]) - 1
+        if errs:
+            failures.append(seed)
+            if len(failures) >= 3:
+                break
+    dut._log.info(f"peer clock: {seeds} programs, {ended} packets ended")
+    assert not failures, f"mismatching seeds: {failures}"
+    assert ended > seeds // 2, ended
+
+
 # --------------------------------------------------------------------------- v1.2 bank B
 # Each rule of docs/11-SEMANTICS.md §5 for bank B, ISS against RTL.
 
@@ -783,7 +1214,7 @@ s: ADDT 10
    WAITT
    EMIT 0x20, 0x20, 0x20
 """, lambda t, ob: ob, 60),
-    "expect_sample_capture": (""".bank 1
+    "sample_capture": (""".bank 1
 .entry 0, c
 .entry 1, s
 c: MOVI r1, 0x1000
@@ -791,11 +1222,9 @@ c: MOVI r1, 0x1000
    CAPT r1
    HALT
 s: ADDT 25
-   EXPECT 0x04, 0x04, ARRIVE, 20
    ADDT 15
    SAMPLE 2, LSB
    GETI r1
-   GETX r2
    HALT
 """, _ib_rise(2, 30), 120),
     "two_banks_one_logical_pin": (""".bank 1
@@ -1116,7 +1545,7 @@ class IdleEvents:
     def rtl_cycle(self, dut, t: int, n: int) -> None:
         for what, *d in self.events.get(t, []) if t < n else []:
             if what == "step":
-                dut.u_core.now.value = (int(dut.u_core.now.value) + d[0]) & 0xFFFFFFFF
+                set_now(dut.u_core, int(dut.u_core.now.value) + d[0])
             elif what == "push":
                 dut.mbx_rx_data.value, dut.mbx_rx_push.value = 7, 1
             else:
@@ -1812,3 +2241,46 @@ async def test_k_corner_programs(dut):
     dut._log.info(f"corner: {seeds} programs, {commits} commits, {cycles} cycles, {stops} stopped "
                   f"by the host, {len(failures)} mismatching {failures}")
     assert not failures, f"mismatching corner seeds: {failures} (see {out_dir}/)"
+
+
+# --------------------------------------------------------------------------- the line unit of a pair (9.1)
+
+def lu_pair_image(seed, bank_b=False):
+    """progen's line unit program with its owner made a pair with an understudy: (image, lead, rng). In one of
+    eight the understudy starts a few instructions on, so the two are not in step."""
+    rng = random.Random(seed * 104729 + 9)
+    src = gen_lu_program(seed, bank_b=bank_b)
+    owner = next(int(x.split()[1][0]) for x in src.splitlines() if x.startswith(".entry") and x.endswith(", own"))
+    image, k = assemble(src), owner & 2
+    for f in ("ctx_enable", "ctx_bank", "entry_pcs", "ctx_pair"):
+        v = getattr(image, f)
+        v[k] = v[k + 1] = v[owner]
+    if rng.random() < 0.125:
+        image.entry_pcs[k + 1] += rng.randrange(1, 9)
+    image.ctx_under = [k == 0, k == 2]
+    return image, k, rng
+
+
+@cocotb.test()
+async def test_v5_line_unit_of_a_pair(dut):
+    """9.1: line unit programs with an understudy, under random stops, restarts and swaps of the two.
+    COSIM_LUP_SEEDS programs (default 40); every fourth on bank B."""
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    seeds, seed0 = int(os.environ.get("COSIM_LUP_SEEDS", "40")), int(os.environ.get("COSIM_SEED0", "1"))
+    failures, took, modes = [], 0, set()
+    for seed in range(seed0, seed0 + seeds):
+        bank_b = seed % 4 == 0
+        image, k, rng = lu_pair_image(seed, bank_b)
+        n = rng.choice([600, 2000, 4000])
+        ev = under_events(rng, n, (k, k + 1))
+        errs, m = await under_one(dut, f"lu pair {seed}", image, n,
+                                  lambda: (lu_board(seed), lu_board_b(seed) if bank_b else None), ev)
+        took += m.driver != [0, 0]
+        modes.add(m.lu.mode)
+        if errs:
+            failures.append(seed)
+            if len(failures) >= 3:
+                break
+    dut._log.info(f"line unit of a pair: {seeds} programs, understudy driving at the end of {took}, modes at the end {sorted(modes)}")
+    assert not failures, f"mismatching seeds: {failures}"
+    assert took > seeds // 10

@@ -14,7 +14,7 @@ are what it generates, and what receivers and two-way buses still need by hand.
 Each context commits one instruction every 4 ticks (40 ns ticks at 25 MHz), or every 2
 when it is paired (idiom 15). Wait-class instructions repeat on a 4-tick grid.
 Firmware schedules pin writes as DRIVE events and packet launches as SEND's LINE
-events, using absolute deadlines from `tmr`. EXPECT and SAMPLE watch inputs.
+events, using absolute deadlines from `tmr`, and SAMPLE reads an input the same way.
 Admission checks the deadline against the commit tick and queue tail. A full queue
 makes the instruction wait. A SEND can also wait on an engaged line unit or drop
 a packet with an out-of-range commit deadline. Retiring events apply on their
@@ -214,14 +214,13 @@ When the exact tick matters more than reaction time, use the capture unit. It st
 every change of a watched pin with its tick, all delayed alike by the synchroniser. That
 is how `freq_meter` measures to one tick.
 
-**17. Check the other side's timing with the monitor.** When the chip only watches a bus, EXPECT
-cannot help, because it measures from the program's own deadlines. Write the datasheet's figures
-as monitor rules instead. A setup time is a rule from a data edge to the clock's sampling edge
+**17. Check the other side's timing with the monitor.** When the chip only watches a bus, or a
+program has other work while it waits for an answer, write the datasheet's figures as monitor rules. A setup time is a rule from a data edge to the clock's sampling edge
 with a MIN, and a hold time is the reverse. A pulse width is a rule from a rise to a fall of one
 pin, and a period a rule from one rise to the next. A timeout is a rule with only a MAX. Write
 the rules once with MON and poll the record with GETM; clear it with a MON whose keep bit is
 set, so the clear rewrites no rule mid-pulse. GETM sets Z from the value it reads, as GETP,
-GETI, GETX and GETC do, so `GETM r0, 0` and a `JZ` skip the report while no rule has counted a
+GETI and GETC do, so `GETM r0, 0` and a `JZ` skip the report while no rule has counted a
 violation; test the record's `valid` bit (bit 31) rather than the whole word, since a cleared
 record keeps its other fields. Limits are whole ticks, so round a minimum down: a bus inside its
 limits then never reports (`i2c_timing`, [22-BUS-MONITOR](22-BUS-MONITOR.md)).

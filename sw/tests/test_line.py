@@ -534,6 +534,21 @@ def test_two_cell_bit_timer_requires_the_full_speed_selection():
     assert m.lu.status() >> 16 == status(job=1, cause=1) >> 16
 
 
+@pytest.mark.parametrize("word,change", [
+    (0, 1 << 9), (0, 1 << 10),                    # no diff, no nrzi
+    (1, 1), (1, 1 << 12), (1, 1 << 20),           # P_int 3, a period fraction, S 3
+    (2, 1 << 25),                                 # no ext: rxs is then 0 and the legacy rules refuse P_int 2
+    (3, 1), (3, 2), (3, 1 << 19),                 # one cell, four cells, a clock pattern
+])
+def test_full_speed_with_other_settings_is_an_invalid_configuration(word, change):
+    cfg = list(USB_FS)
+    cfg[word] ^= change
+    m = run(recv_program(cfg=tuple(cfg)), board=usb.UsbBus(period=4, full_speed=True), ticks=100)
+    assert (m.ff.valid, m.ff.cause, m.ff.subcode) == (1, 3, 6), m.ff          # ADMIT/CONFIG
+    m = run(recv_program(cfg=USB_FS), board=usb.UsbBus(period=4, full_speed=True), ticks=100)
+    assert not m.ff.valid
+
+
 @pytest.mark.parametrize("phase", [0, 0.25, 1.5, 2.75, 3.875])
 @pytest.mark.parametrize("period", [4 / 1.003, 4 / 0.997])
 @pytest.mark.parametrize("skew,alternating_skew", [

@@ -3,11 +3,6 @@
 // project.v (the host gets it in every cycle core_busy is low, while running too).
 // SPDX-License-Identifier: Apache-2.0
 `default_nettype none
-`ifndef ESC_STORE_MACROS
-  // test/sim.mk sets it from src/project.v STORE_MACROS (the shipped store build); unset, this
-  // names an undefined identifier, so the bench does not build on the wrong store.
-  `define ESC_STORE_MACROS ESC_STORE_MACROS_not_set_by_test_sim_mk
-`endif
 `timescale 1ns / 1ps
 module tb_host (
     input  wire clk, rst_n,
@@ -37,6 +32,7 @@ module tb_host (
     output wire [3:0] ctx_pair,
     output wire [7:0] ctx_page,      // v2
     output wire [3:0] ctx_span,      // 3.1
+    output wire [1:0] ctx_under,     // 4.0
     output wire [1:0] mem_page,
     output wire [3:0] irq_clear,
     output wire [1:0] dbg_ctx,
@@ -56,10 +52,12 @@ module tb_host (
   // re as project.v while the host owns the memories (D-29)
   // v1.7 (S3): live writes, granted as in project.v; tb_free stands for the core's free slot
   wire [3:0] ctx_stop, ctx_start;
+  wire [1:0] ctx_swap;                     // 4.0
+  wire [4:0] swap_v;
   wire       imem_wpend;
   reg        tb_free = 1'b1;
   wire       imem_wgnt = imem_wpend & (tb_free | ~running);
-  escapement_pstore #(.MACROS(`ESC_STORE_MACROS)) u_sram (.clk(clk), .rst_n(rst_n), .addr({mem_page, mem_addr}), .re(mem_re & ~mem_space),
+  escapement_sram1024 u_sram (.clk(clk), .rst_n(rst_n), .addr({mem_page, mem_addr}), .re(mem_re & ~mem_space),
                           .we((mem_we & ~running & ~mem_space) | imem_wgnt),
                           .wdata(mem_wdata), .rdata(imem_rdata));
   // the stand-in core never really accesses the tape: while busy it only holds the port
@@ -71,7 +69,7 @@ module tb_host (
       .clk(clk), .rst_n(rst_n), .cs_n_pin(cs_n), .sck_pin(sck), .mosi_pin(mosi), .miso(miso),
       .start(start), .stop(stop), .ctx_enable(ctx_enable), .entry_pcs(entry_pcs),
       .pin_owned(pin_owned), .pin_owner(pin_owner), .pin_od(pin_od), .ctx_bank(ctx_bank),
-      .ctx_pair(ctx_pair), .ctx_page(ctx_page), .ctx_span(ctx_span), .irq_clear(irq_clear), .ctx_stop(ctx_stop), .ctx_start(ctx_start),
+      .ctx_pair(ctx_pair), .ctx_page(ctx_page), .ctx_span(ctx_span), .ctx_under(ctx_under), .irq_clear(irq_clear), .ctx_stop(ctx_stop), .ctx_start(ctx_start), .ctx_swap(ctx_swap), .swap_v(swap_v),
       .imem_wpend(imem_wpend), .imem_wgnt(imem_wgnt),
       .running(running), .ctx_state(ctx_state), .irq_pending(irq_pending), .fault_valid(fault_valid),
       .mem_we(mem_we), .mem_addr(mem_addr), .mem_page(mem_page), .mem_wdata(mem_wdata), .mem_rdata(mem_rdata),

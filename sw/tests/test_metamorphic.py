@@ -24,15 +24,9 @@ def test_runs_that_must_look_alike(mode, first):
     assert not bad, "\n".join(bad)
 
 
-def _old_overlap(self, x, k, cm, e, c, q, _new=machine.Machine._admit):
-    """Step 6 as it was: the end of the last window compared over half the 32-bit range."""
-    if e.kind == machine.EXPECT and x.expect_admitted:
-        x.last_expect_end = self.now + ((x.last_expect_end - self.now + (1 << 31)) % (1 << 32) - (1 << 31))
-    return _new(self, x, k, cm, e, c, q)
-
-
-def test_the_idle_test_finds_a_window_that_comes_round(monkeypatch):
-    monkeypatch.setattr(machine.Machine, "_admit", _old_overlap)
+def test_the_idle_test_finds_a_timer_that_comes_round(monkeypatch):
+    """Until 3.4.2 a timer long past compared as ahead again: the machine without the timer-passed flag."""
+    monkeypatch.setattr(machine.Context, "passed", property(lambda self: False, lambda self, v: None), raising=False)
     assert any(metagen.check(("idle", s)) for s in range(120))
 
 
@@ -45,7 +39,7 @@ def test_the_restart_test_finds_a_capture_that_runs_on(monkeypatch):
 
 @pytest.mark.parametrize("first", range(0, 60, 20))
 def test_a_certified_program_does_not_fault_after_a_long_wait(first):
-    """The certificate checker's rules for a tick the chip keeps over a wait (sec. 6.2 step 6, 7.3):
+    """The certificate checker's rules for a tick the chip keeps over a wait (sec. 7.3):
     whatever it certifies runs without a fault, however long the host is silent."""
     checked = 0
     for seed in range(first, first + 20):

@@ -58,6 +58,30 @@ module esc_icg (
   assign gclk = clk & en_l;
 `endif
 endmodule
+
+/*
+ * esc_cg - the gate for an always block that holds several registers.
+ *
+ *   esc_cg cg (.clk(clk), .en(en), .gclk(gclk), .ge(ge));
+ *   always @(posedge gclk or negedge rst_n) if (!rst_n) ...; else if (ge) ...;
+ *
+ * In the chip gclk is the gated clock and ge is 1. In the proofs of the logic, and with
+ * ESC_NO_CG, gclk is clk and ge is en: the same block as enable flip-flops.
+ */
+module esc_cg (
+    input  wire clk,
+    input  wire en,
+    output wire gclk,
+    output wire ge
+);
+`ifdef ESC_GREG_PLAIN
+  assign gclk = clk;
+  assign ge   = en;
+`else
+  esc_icg icg (.clk(clk), .en(en), .gclk(gclk));
+  assign ge = 1'b1;
+`endif
+endmodule
 /* verilator lint_on DECLFILENAME */
 
 module esc_greg #(

@@ -111,7 +111,7 @@ async def bring_up(dut, board, board_b=None):
 async def test_identity_over_spi(dut):
     host = await bring_up(dut, Board())
     s = await host.status()
-    assert s["version"] == 11 and not s["running"] and not s["host_err"], s
+    assert s["version"] == 12 and not s["running"] and not s["host_err"], s
 
 
 @cocotb.test()
@@ -129,7 +129,7 @@ async def test_store_reads_only_for_the_host_while_stopped(dut):
     words = [0x11111111, 0x22222222, 0x33333333]
     await host.write_imem(0x40, words)
     await host.write_tape(0x20, words)
-    men = {"store": dut.user_project.u_sram.g_whole.u0.sram.A_MEN,
+    men = {"store": dut.user_project.u_sram.sram.A_MEN,
            "tape": dut.user_project.u_tape.sram.A_MEN}
     count = {"store": 0, "tape": 0, "cycles": 0}
 
@@ -545,6 +545,6 @@ async def test_slow_bitbang_host_like_the_demo_board(dut):
 
     good = await xfer([0x00, 0, 0, 0])
     st = good[0]
-    assert st & 0x0F == 11 and not st & 0x80, hex(st)   # pages and span (3.1): protocol version 11
+    assert st & 0x0F == 12 and not st & 0x80, hex(st)   # understudies (4.0): protocol version 12
     bad = await xfer([0x00, 0, 0, 0], sample_before=False)
     assert bad != good                          # the wrong discipline really is wrong

@@ -271,7 +271,7 @@ def test_plan_reload_counts_the_line_unit_as_a_tape_reader(insn):
     assert plan_reload(image(), image(up=56, down=12), 1)
 
 
-@pytest.mark.parametrize("insn", ["GETP r0", "WAITP 1, 1", "SAMPLE 0, 0", "EXPECT 1, 1, 0, 8",
+@pytest.mark.parametrize("insn", ["GETP r0", "WAITP 1, 1", "SAMPLE 0, 0",
                                   "MON r0, r1"])
 def test_plan_reload_refuses_a_reader_of_pins_the_reloaded_context_drives(insn):
     """A bank A pin is bidirectional: one context's drive is every bank A context's input,

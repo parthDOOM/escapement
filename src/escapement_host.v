@@ -17,14 +17,11 @@
  * by the time it is sent sets host error. TAPE_ACK sets the capture unit's rptr (streaming
  * capture). IMEM_PAGE selects the program-store page that WRITE_IMEM and READ_IMEM
  * address (mem_page), and WRITE_CFG byte 14 sets each context's page (ctx_page) and
- * byte 15 (3.1) the contexts that span (ctx_span). VERSION reads 11. With PAGES = 1 all
- * three are absent (0x24 is an unknown command, bytes 14 and 15 are ignored, ctx_page,
- * ctx_span and mem_page stay 0) and VERSION reads 9: the same interface without pages.
+ * byte 15 the contexts that span (ctx_span) and the pairs with an understudy
+ * (ctx_under). CTX_SWAP asks the core to change the driver of such a pair.
  */
 `default_nettype none
-module escapement_host #(
-    parameter integer PAGES = 4    // 1 or 4, set in project.v
-) (
+module escapement_host (
     input  wire         clk,
     input  wire         rst_n,
     // SPI pins (asynchronous)
@@ -43,10 +40,13 @@ module escapement_host #(
     output reg  [3:0]   ctx_bank,
     output reg  [3:0]   ctx_pair,      // pair mode: WRITE_CFG byte 10 bits 7:4
     output reg  [7:0]   ctx_page,      // WRITE_CFG byte 14
-    output reg  [3:0]   ctx_span,      // WRITE_CFG byte 15 (3.1)
+    output reg  [3:0]   ctx_span,      // WRITE_CFG byte 15
+    output reg  [1:0]   ctx_under,     // WRITE_CFG byte 15 bits 5:4
     output reg  [3:0]   irq_clear,
     output reg  [3:0]   ctx_stop,      // CTX_STOP strobe, a context mask
     output reg  [3:0]   ctx_start,     // CTX_START strobe, a context mask
+    output reg  [1:0]   ctx_swap,      // CTX_SWAP strobe, one bit a pair,
+    output wire [4:0]   swap_v,        //          and its {cancel, n}
     output reg          imem_wpend,    // a program word written during a run waits
     input  wire         imem_wgnt,     //            ... and is written in this cycle
     input  wire         running,
@@ -87,11 +87,10 @@ module escapement_host #(
                    C_WRITE_CFG = 8'h12, C_WRITE_TAPE = 8'h13, C_READ_TAPE = 8'h14,
                    C_TAPE_ACK = 8'h15,
                    C_START = 8'h20, C_STOP = 8'h21, C_CTX_STOP = 8'h22, C_CTX_START = 8'h23,
-                   C_IMEM_PAGE = 8'h24,
+                   C_IMEM_PAGE = 8'h24, C_CTX_SWAP = 8'h25,
                    C_READ_DBG = 8'h30, C_MBX_PUSH = 8'h40, C_MBX_POP = 8'h41,
                    C_IRQ_CLEAR = 8'h50, C_CLEAR_ERR = 8'h51, C_IGNORE = 8'hFF;
-  localparam [3:0] VERSION = (PAGES > 1) ? 4'hB   // with program pages and span (3.1)
-                                         : 4'h9;  // without
+  localparam [3:0] VERSION = 4'hC;                  // of the host protocol (docs/12-HOST-PROTOCOL.md)
 
   // ---------------------------------------------------------------- synchronisers
   reg [1:0] cs_s, sck_s, mosi_s;
@@ -122,6 +121,7 @@ module escapement_host #(
   reg        host_err;
   wire [7:0] status = {running, |irq_pending, fault_valid, host_err, VERSION};
   assign miso = tx_shift[7];
+  assign swap_v = {tape_ack_v[5], tape_ack_v[3:0]};
 
   // ---------------------------------------------------------------- frame state
   reg [7:0]  cmd;
@@ -132,11 +132,11 @@ module escapement_host #(
   // word is held in tdata until it is sent.
   assign mem_re = (cmd == C_READ_IMEM);
   reg        gnt_d;      // the granted fetch's data is on mem_rdata this cycle
-  wire [31:0] tdata;     // v3.2: clock-gated, loaded only by a granted fetch
+  wire [31:0] tdata;     // clock-gated, loaded only by a granted fetch
   esc_greg #(32) g_tdata (.clk(clk), .rst_n(rst_n), .en(gnt_d), .d(mem_rdata), .q(tdata));
   wire [31:0] rdat = (cmd == C_READ_TAPE) ? tdata : mem_rdata;
   wire       stale = (cmd == C_READ_TAPE) & (tape_req | gnt_d);   // not fetched yet
-  reg [4:0]  idx;        // byte index within the frame, saturating at 31 (3.1: byte 15 is used)
+  reg [4:0]  idx;        // byte index within the frame, saturating at 31 (byte 15 is used)
   reg [1:0]  wcnt;       // byte position within a 32-bit word
   reg [31:0] word;       // assembled MOSI word, or MISO word being sent
   reg [1:0]  mctx;       // mailbox context
@@ -187,20 +187,31 @@ module escapement_host #(
   wire [3:0] ctx_run = {ctx_state[7:6] == 2'd1, ctx_state[5:4] == 2'd1,
                         ctx_state[3:2] == 2'd1, ctx_state[1:0] == 2'd1};
 
-  always @(posedge clk or negedge rst_n) begin
+  // The whole frame engine sits behind one gate, open while anything in it can change: at a
+  // bit of a frame, at the first edges after one and when the status byte it holds ready moves,
+  // in the cycle after a strobe (which clears it), and for a tape or program access in flight.
+  reg  sel_d;                                       // in a frame at the last edge
+  wire en_fe = sck_rise | (~selected & (sel_d | (tx_shift != status)))
+             | start | stop | mem_we | tape_ack | (|{irq_clear, ctx_stop, ctx_start, ctx_swap, mbx_rx_push, mbx_tx_pop})
+             | tape_gnt | gnt_d | imem_wgnt;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) sel_d <= 1'b0; else sel_d <= selected;
+  wire gc_fe, ge_fe;
+  esc_cg cg_fe (.clk(clk), .en(en_fe), .gclk(gc_fe), .ge(ge_fe));
+  always @(posedge gc_fe or negedge rst_n) begin
     if (!rst_n) begin
       bitcnt <= 3'd0; rx_shift <= 7'd0; tx_shift <= 8'h00;
       cmd <= C_IGNORE; idx <= 5'd0; wcnt <= 2'd0;
       host_err <= 1'b0;
       start <= 1'b0; stop <= 1'b0; irq_clear <= 4'd0;
-      ctx_stop <= 4'd0; ctx_start <= 4'd0; imem_wpend <= 1'b0;
+      ctx_stop <= 4'd0; ctx_start <= 4'd0; ctx_swap <= 2'd0; imem_wpend <= 1'b0;
       mem_we <= 1'b0; mem_addr <= 8'd0; mem_space <= 1'b0;
       mbx_rx_push <= 4'd0; mbx_tx_pop <= 4'd0;
       tape_req <= 1'b0; tape_ack <= 1'b0; gnt_d <= 1'b0;
-    end else begin
+    end else if (ge_fe) begin
       // single-cycle strobes
       start <= 1'b0; stop <= 1'b0; irq_clear <= 4'd0; mem_we <= 1'b0;
-      ctx_stop <= 4'd0; ctx_start <= 4'd0;
+      ctx_stop <= 4'd0; ctx_start <= 4'd0; ctx_swap <= 2'd0;
       mbx_rx_push <= 4'd0; mbx_tx_pop <= 4'd0; tape_ack <= 1'b0;
       // tape fetch: granted this cycle, its data arrives in the next (D-29 timing)
       gnt_d <= tape_gnt;                 // (tdata: g_tdata)
@@ -231,8 +242,7 @@ module escapement_host #(
             case (rx_byte)
               C_STATUS, C_WRITE_IMEM, C_READ_IMEM, C_WRITE_CFG, C_READ_DBG,
               C_MBX_PUSH, C_MBX_POP, C_IRQ_CLEAR, C_WRITE_TAPE, C_READ_TAPE, C_TAPE_ACK,
-              C_CTX_STOP, C_CTX_START: ;
-              C_IMEM_PAGE: if (PAGES == 1) begin host_err <= 1'b1; cmd <= C_IGNORE; end
+              C_CTX_STOP, C_CTX_START, C_IMEM_PAGE, C_CTX_SWAP: ;
               C_START: if (running) host_err <= 1'b1; else start <= 1'b1;
               C_STOP: stop <= 1'b1;
               C_CLEAR_ERR: host_err <= 1'b0;
@@ -246,7 +256,7 @@ module escapement_host #(
             case (cmd)
               C_WRITE_IMEM, C_WRITE_TAPE: begin
                 if (idx == 5'd1) begin
-                  // v1.7: a word waits. v3.4 (D-82): a refused address byte refuses the
+                  // A word waits. D-82: a refused address byte refuses the
                   // whole frame, as an unknown command does, so no later word of it is written
                   if (wslot) mem_addr <= rx_byte;
                   else begin host_err <= 1'b1; cmd <= C_IGNORE; end
@@ -256,7 +266,7 @@ module escapement_host #(
                     if (!running) mem_we <= 1'b1;
                     else if (cmd == C_WRITE_IMEM && wslot) imem_wpend <= 1'b1;
                     else begin host_err <= 1'b1; cmd <= C_IGNORE; end   // the tape during a run; a word
-                                                         // still waiting (v3.4: and the rest of the frame)
+                                                         // still waiting (and the rest of the frame)
                   end
                 end
               end
@@ -265,7 +275,7 @@ module escapement_host #(
                   if (wslot) begin                              // read starts now
                     mem_addr <= rx_byte;
                     if (cmd == C_READ_TAPE) tape_req <= 1'b1;
-                  end else begin host_err <= 1'b1; cmd <= C_IGNORE; end   // v3.4: refused frame
+                  end else begin host_err <= 1'b1; cmd <= C_IGNORE; end   // refused frame
                 end else if (idx == 5'd2) begin
                   // (the first word: the byte bank)
                   if (wslot) mem_addr <= mem_addr + 8'd1;       // prefetch next
@@ -311,6 +321,12 @@ module escapement_host #(
                   ctx_start <= rx_byte[3:0];
                 else host_err <= 1'b1;
               end
+              // pair rx_byte[4], which must have an understudy (its value: the byte bank)
+              C_CTX_SWAP: if (idx == 5'd1) begin
+                if (running && ctx_under[rx_byte[4]] && ctx_enable[{rx_byte[4], 1'b0}]
+                    && ctx_enable[{rx_byte[4], 1'b1}]) ctx_swap[rx_byte[4]] <= 1'b1;
+                else host_err <= 1'b1;
+              end
               default: ;
             endcase
           end
@@ -322,33 +338,18 @@ module escapement_host #(
   // ---------------------------------------------------------- the byte bank (D-74)
   // The registers written only at the edge that ends a payload byte: the assembled word,
   // the configuration, the program store's write word, the program page, the debug and
-  // mailbox selects and TAPE_ACK's value. They saw every clock edge and change a few times
+  // mailbox selects and TAPE_ACK's value. They change a few times
   // per host command, so they sit behind one clock gate, open at the only edges at which
-  // the block above could assign them, version 3.1's pages, span and live words included.
-  // Each assignment is the one that block made, under its condition.
+  // the block above could assign them.
   wire en_hb = byte_done & (idx != 5'd0);
   wire gc_hb, ge_hb;
-`ifdef FORMAL
-`ifndef ESC_CG_FORMAL
-`define ESC_HOST_PLAIN
-`endif
-`endif
-`ifdef ESC_NO_CG
-`define ESC_HOST_PLAIN
-`endif
-`ifdef ESC_HOST_PLAIN
-  assign gc_hb = clk;
-  assign ge_hb = en_hb;
-`else
-  esc_icg cg_hb (.clk(clk), .en(en_hb), .gclk(gc_hb));
-  assign ge_hb = 1'b1;
-`endif
+  esc_cg cg_hb (.clk(clk), .en(en_hb), .gclk(gc_hb), .ge(ge_hb));
   always @(posedge gc_hb or negedge rst_n) begin
     if (!rst_n) begin
       word <= 32'd0; mctx <= 2'd0; mem_wdata <= 32'd0; tape_ack_v <= 8'd0; mem_page <= 2'd0;
       ctx_enable <= 4'd0; entry_pcs <= 32'd0; pin_owned <= 13'd0; pin_owner <= 26'd0;
       pin_od <= 8'd0; ctx_bank <= 4'd0; ctx_pair <= 4'd0; ctx_page <= 8'd0; ctx_span <= 4'd0;
-      dbg_ctx <= 2'd0; dbg_sel <= 5'd0;
+      ctx_under <= 2'd0; dbg_ctx <= 2'd0; dbg_sel <= 5'd0;
     end else if (ge_hb) begin
       case (cmd)
         C_WRITE_IMEM, C_WRITE_TAPE: if (idx != 5'd1) begin
@@ -358,7 +359,7 @@ module escapement_host #(
         end
         C_READ_IMEM, C_READ_TAPE:                                   // first word, then each 4th byte
           if (idx == 5'd2 || (idx != 5'd1 && wcnt == 2'd3)) word <= rdat;
-        C_TAPE_ACK: if (idx == 5'd1) tape_ack_v <= rx_byte;
+        C_TAPE_ACK, C_CTX_SWAP: if (idx == 5'd1) tape_ack_v <= rx_byte;   // (one register for both)
         C_WRITE_CFG: if (!running) begin
           case (idx)
             5'd1: ctx_enable       <= rx_byte[3:0];
@@ -376,9 +377,9 @@ module escapement_host #(
             5'd12: pin_owner[25:24]  <= rx_byte[1:0];
             5'd13: pin_owner[23:16]  <= rx_byte;
             // program pages; a 9- or 13-byte WRITE_CFG leaves it unchanged
-            5'd14: if (PAGES > 1) ctx_page <= rx_byte;
-            // span (3.1); a shorter WRITE_CFG leaves it unchanged
-            5'd15: if (PAGES > 1) ctx_span <= rx_byte[3:0];
+            5'd14: ctx_page <= rx_byte;
+            // span and understudies; a shorter WRITE_CFG leaves them unchanged
+            5'd15: {ctx_under, ctx_span} <= rx_byte[5:0];
             default: ;
           endcase
         end
@@ -406,11 +407,15 @@ module escapement_host #(
   //  word, mctx, gnt_d, tdata}: 2+2+1+2+3+7+8+1+8+5+2+32+2+1+32 = 108, padded to 114
   assign chk_state = {6'd0, cs_s, sck_s, sck_d, mosi_s, bitcnt, rx_shift, tx_shift, host_err,
                       cmd, idx, wcnt, word, mctx, gnt_d, tdata};
+  // the frame engine's gate (en_fe): between frames everything a frame uses is at rest, so nothing
+  // is left to clear once sel_d is low (a lemma for formal/esc_host_lemmas.vh's XL2, XL5 and XL12)
+  always @(*) if (rst_n && !sel_d)
+    XL17: assert (bitcnt == 3'd0 && idx == 5'd0 && wcnt == 2'd0 && cmd == C_IGNORE && !tape_req);
 `endif
 
 `ifdef FORMAL
 `ifdef ESC_TAPE_CHECK
-  // Y8 (3.4, esc_host.sby tape): the host's side of a tape read. A fetch granted in cycle t
+  // Y8 (esc_host.sby tape): the host's side of a tape read. A fetch granted in cycle t
   // (tape_gnt) has its word on mem_rdata during t+1 (docs/11 s.10: "A host access in cycle t
   // changes tape_rdata only from cycle t+1 on"); the host takes it at the end of t+1 and holds
   // it until its next granted fetch. With esc_core.sby tape (Y1_port: the port's data in t+1

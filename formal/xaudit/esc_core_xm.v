@@ -44,6 +44,8 @@ module esc_core_xm (
     input wire         stop_i,
     input wire [3:0]   ctx_stop,
     input wire [3:0]   ctx_start,
+    input wire [1:0]   ctx_swap,
+    input wire [4:0]   swap_v,
     input wire [3:0]   ctx_enable_i,
     input wire [31:0]  entry_pcs_i,
     input wire [12:0]  pin_owned_i,
@@ -53,6 +55,7 @@ module esc_core_xm (
     input wire [3:0]   ctx_pair_i,
     input wire [7:0]   ctx_page_i,
     input wire [3:0]   ctx_span_i,
+    input wire [1:0]   ctx_under_i,
     input wire         imem_wr_i,
     input wire [1:0]   imem_wpage,
     input wire [7:0]   uio_in,
@@ -94,6 +97,7 @@ module esc_core_xm (
   // S1: the configuration holds while running (each field: last cycle's value then)
   reg  [3:0]  q_en = 4'd0, q_bank = 4'd0, q_pair = 4'd0, q_span = 4'd0;
   reg  [31:0] q_pcs = 32'd0;
+  reg  [1:0]  q_under = 2'd0;
   reg  [12:0] q_owned = 13'd0;
   reg  [25:0] q_owner = 26'd0;
   reg  [7:0]  q_od = 8'd0, q_page = 8'd0;
@@ -106,9 +110,10 @@ module esc_core_xm (
   wire [3:0]  ctx_pair   = running_g ? q_pair : ctx_pair_i;
   wire [7:0]  ctx_page   = running_g ? q_page : ctx_page_i;
   wire [3:0]  ctx_span   = running_g ? q_span : ctx_span_i;
+  wire [1:0]  ctx_under  = running_g ? q_under : ctx_under_i;
   always @(posedge clk)
-    {q_en, q_pcs, q_owned, q_owner, q_od, q_bank, q_pair, q_page, q_span} <=
-      {ctx_enable, entry_pcs, pin_owned, pin_owner, pin_od, ctx_bank, ctx_pair, ctx_page, ctx_span};
+    {q_en, q_pcs, q_owned, q_owner, q_od, q_bank, q_pair, q_page, q_span, q_under} <=
+      {ctx_enable, entry_pcs, pin_owned, pin_owner, pin_od, ctx_bank, ctx_pair, ctx_page, ctx_span, ctx_under};
   wire imem_free_g, imem_free_m;
   wire imem_wr = imem_wr_i & (~running_g | imem_free_g);   // project.v's live-write grant
   wire tape_host_we = tape_host_we_i & ~running_g;          // T1: host tape writes only while stopped
@@ -144,9 +149,9 @@ module esc_core_xm (
   reg  [31:0]  imem_rdata_g = 32'd0, imem_rdata_m = 32'd0, tape_rdata_g = 32'd0, tape_rdata_m = 32'd0;
 
   esc_core gold (
-      .clk(clk), .rst_n(rst_n), .start(start), .stop(stop), .ctx_stop(ctx_stop), .ctx_start(ctx_start),
+      .clk(clk), .rst_n(rst_n), .start(start), .stop(stop), .ctx_stop(ctx_stop), .ctx_start(ctx_start), .ctx_swap(ctx_swap), .swap_v(swap_v),
       .ctx_enable(ctx_enable), .entry_pcs(entry_pcs), .pin_owned(pin_owned), .pin_owner(pin_owner),
-      .pin_od(pin_od), .ctx_bank(ctx_bank), .ctx_pair(ctx_pair), .ctx_page(ctx_page), .ctx_span(ctx_span),
+      .pin_od(pin_od), .ctx_bank(ctx_bank), .ctx_pair(ctx_pair), .ctx_page(ctx_page), .ctx_span(ctx_span), .ctx_under(ctx_under),
       .imem_addr(imem_addr_g), .imem_re(imem_re_g), .imem_free(imem_free_g), .imem_wr(imem_wr),
       .imem_wpage(imem_wpage), .imem_rdata(imem_rd_g),
       .uio_in(uio_in), .uio_out(uio_out_g), .uio_oe(uio_oe_g), .ib_in(ib_in), .pin_h(pin_h), .ob_out(ob_out_g),
@@ -161,9 +166,9 @@ module esc_core_xm (
       .tape_rdata(tape_rd_g), .tape_busy(tape_busy_g), .tape_host_we(tape_host_we),
       .tape_ack(tape_ack), .tape_ack_v(tape_ack_v));
   esc_core_m mut (
-      .clk(clk), .rst_n(rst_n), .start(start), .stop(stop), .ctx_stop(ctx_stop), .ctx_start(ctx_start),
+      .clk(clk), .rst_n(rst_n), .start(start), .stop(stop), .ctx_stop(ctx_stop), .ctx_start(ctx_start), .ctx_swap(ctx_swap), .swap_v(swap_v),
       .ctx_enable(ctx_enable), .entry_pcs(entry_pcs), .pin_owned(pin_owned), .pin_owner(pin_owner),
-      .pin_od(pin_od), .ctx_bank(ctx_bank), .ctx_pair(ctx_pair), .ctx_page(ctx_page), .ctx_span(ctx_span),
+      .pin_od(pin_od), .ctx_bank(ctx_bank), .ctx_pair(ctx_pair), .ctx_page(ctx_page), .ctx_span(ctx_span), .ctx_under(ctx_under),
       .imem_addr(imem_addr_m), .imem_re(imem_re_m), .imem_free(imem_free_m), .imem_wr(imem_wr),
       .imem_wpage(imem_wpage), .imem_rdata(imem_rd_m),
       .uio_in(uio_in), .uio_out(uio_out_m), .uio_oe(uio_oe_m), .ib_in(ib_in), .pin_h(pin_h), .ob_out(ob_out_m),
@@ -224,7 +229,7 @@ module esc_core_xm (
   // dbg_rdata at another, at least eight SCK rises = 16 cycles later: XL-DBG)
   reg [4:0] hcnt = 5'd0;
   wire host_strobe = start | stop | (ctx_stop != 4'd0) | (ctx_start != 4'd0) | (irq_clear != 4'd0)
-                   | (mbx_rx_push != 4'd0) | (mbx_tx_pop != 4'd0) | tape_ack | tape_host_we;
+                   | (mbx_rx_push != 4'd0) | (mbx_tx_pop != 4'd0) | (ctx_swap != 2'd0) | tape_ack | tape_host_we;
   always @(posedge clk) hcnt <= (!rst_n || host_strobe) ? 5'd0 : (hcnt == 5'd31) ? hcnt : hcnt + 5'd1;
 
   // ---- the miter

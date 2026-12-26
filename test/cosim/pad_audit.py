@@ -40,6 +40,14 @@ from esciss.machine import no_board_b  # noqa: E402
 from fw_cases import FIRMWARE_CASES, FW_EQU, fw_image  # noqa: E402
 
 
+# The cases that need less than --max ticks each way, and why. The pads and the board take about 10 ns each way.
+NEED = {
+    # Its reply leaves 6.2 bit times after the host's packet, and USB allows 6.5: 4 ticks (167 ns at 24 MHz) for the round
+    # trip, so 2 ticks (83 ns) each way. In version 4 it runs in one context, an instruction every 4 ticks, not two.
+    "usb_hid": 2,
+}
+
+
 class Delayed:
     """A board (t, out, oe) -> inputs whose pins take k ticks each way. Called once per tick
     in increasing t, as the ISS calls its board; the inner board is called the same way."""
@@ -164,12 +172,15 @@ def main() -> int:
         for k in range(args.max + 1):
             if by[name][k][0]:
                 print(f"- {name} k={k}: {'; '.join(by[name][k][0][:2])[:240]}")
-    late = [n for n in names if any(by[n][k][0] for k in range(args.max + 1))]
+    need = {n: min(NEED.get(n, args.max), args.max) for n in names}
+    late = [n for n in names if any(by[n][k][0] for k in range(need[n] + 1))]
     print(f"\n{len(names)} cases; fail without delay: {broken or 'none'}; "
           f"fail with 1 tick each way: {flagged or 'none'}; "
-          f"fail at any delay up to {args.max} ticks each way: {late or 'none'}")
+          f"fail at any delay up to {args.max} ticks each way ({', '.join(f'{n}: {k}' for n, k in need.items() if k < args.max) or 'every case'}): "
+          f"{late or 'none'}")
     # every case must pass at every k up to --max (the docs' "pass with three ticks each
-    # way"), not only at k <= 1: a regression at 2 or 3 ticks fails the job (R-039, 3.4)
+    # way"), or up to its entry in NEED, not only at k <= 1: a regression at 2 or 3 ticks
+    # fails the job (R-039, 3.4)
     return 1 if late else 0
 
 

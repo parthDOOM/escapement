@@ -6,7 +6,7 @@ export type Fields = { name: string; op: number; fields: Record<string, [number,
 export type Encoded = { word: number } | { error: string } | null;
 
 const REG_FIELDS = new Set(["rd", "rs", "ra", "rb"]);
-const KEYWORDS: Record<string, number> = { LSB: 0, MSB: 1, HOLD: 0, ARRIVE: 1 };
+const KEYWORDS: Record<string, number> = { LSB: 0, MSB: 1 };
 const NUMBER = /^(0x[0-9a-f]+|0b[01]+|0+|[1-9][0-9]*)$/i;
 
 export function encode(line: string, ops: Fields[]): Encoded {

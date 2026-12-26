@@ -62,8 +62,7 @@ sequenceDiagram
 At **admission**, a full queue makes the instruction wait. Otherwise the deadline must
 be strictly ahead of the commit tick and the remaining queue tail on the 32-bit
 timebase. The forward half-range is less than 2^31 ticks, about 43 s at 50 MHz.
-DRIVE and EXPECT require a nonzero mask. DRIVE also checks ownership and line-unit
-claims. An EXPECT must start after the previous EXPECT window ends. A failed
+DRIVE requires a nonzero mask, and checks ownership and line-unit claims. A failed
 admission check faults the context and releases its pins.
 
 SEND waits while its line unit is engaged. A SEND with an out-of-range commit deadline
@@ -218,9 +217,8 @@ records from the chip through its existing logic analyser driver. On the FPGA be
 captured two test waves from the chip at 1 MHz with every edge on its sample, until the bench's
 bit-banged host link fell behind after 2.9 ms ([the run](../fpga/tangprimer25k/results/2026-11-28-sump/README.md)). The first capture gave the same on version 3.4.2.
 
-**The bus timing monitor.** EXPECT lets a program check that another device answers its
-own edges in time; the monitor checks traffic between other devices, which the chip only
-watches. Its four rules share one shape, "the next edge of pin B comes at least MIN and at
+**The bus timing monitor.** The monitor checks the timing of edges on any pins, traffic between
+other devices included, which the chip only watches. Its four rules share one shape, "the next edge of pin B comes at least MIN and at
 most MAX ticks after an edge of pin A", which covers setup and hold times, pulse widths,
 clock periods and timeouts, checked on every tick with no help from the program. The
 `i2c_timing` firmware uses it to report an I2C device that breaks its datasheet.
@@ -277,7 +275,7 @@ digest is the one the specification defines. Every property and its method is li
 [04-VERIFICATION](04-VERIFICATION.md#formal-proofs).
 
 **Every instruction does what the specification says.** Never late says what the chip never
-does; it does not say that ADD adds. A separate checker restates each of the 55 instructions
+does; it does not say that ADD adds. A separate checker restates each of the 53 instructions
 from the specification alone. It says what the instruction must do to its context's registers,
 flags, PC, event queue and telemetry, and which operation and operands it must hand the line
 unit or the monitor. The checker is proved against the core at every commit, for every program
@@ -285,7 +283,7 @@ and every reachable state. That the word committed is the program's word at the 
 is proved beside it.
 
 The proof found one error, and it was in the specification, not the chip: GETM sets
-the Z flag in both the RTL and the simulator, from the value it reads, as GETP, GETI, GETX and
+the Z flag in both the RTL and the simulator, from the value it reads, as GETP, GETI and
 GETC do, but the specification listed it as leaving Z alone. The co-simulation could not see
 this, because its two models agree. The same checker also runs inside the co-simulation, so
 every simulated commit is checked against the specification as well as against the simulator.

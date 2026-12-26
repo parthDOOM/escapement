@@ -53,6 +53,8 @@ module esc_host_ref #(
     output reg          stop,
     output reg  [3:0]   ctx_stop,
     output reg  [3:0]   ctx_start,
+    output reg  [1:0]   ctx_swap,      // CTX_SWAP: the pair, and {cancel, n}
+    output reg  [4:0]   swap_v,
     output reg  [3:0]   irq_clear,
     output reg  [3:0]   rx_push,
     output reg  [31:0]  rx_data,
@@ -69,6 +71,7 @@ module esc_host_ref #(
     output reg  [3:0]   ctx_pair,
     output reg  [7:0]   ctx_page,
     output reg  [3:0]   ctx_span,
+    output reg  [1:0]   ctx_under,
     // program store port
     output wire         imem_we,
     output wire [9:0]   imem_waddr,
@@ -107,6 +110,7 @@ module esc_host_ref #(
     input  wire [3:0]   rtl_ctx_pair,
     input  wire [7:0]   rtl_ctx_page,
     input  wire [3:0]   rtl_ctx_span,
+    input  wire [1:0]   rtl_ctx_under,
     input  wire         h_run,
     input  wire         h_wpend,
     input  wire         h_mem_we,
@@ -132,20 +136,20 @@ module esc_host_ref #(
 );
 
     // ------------------------------------------------------------------------------------
-    // Command codes. "The chip reports protocol version 11."
+    // Command codes. "The chip reports protocol version 12."
     localparam [7:0] C_STATUS = 8'h00, C_WIMEM = 8'h10, C_RIMEM = 8'h11, C_WCFG = 8'h12,
                      C_WTAPE = 8'h13, C_RTAPE = 8'h14, C_TACK = 8'h15, C_START = 8'h20,
-                     C_STOP = 8'h21, C_CSTOP = 8'h22, C_CSTART = 8'h23, C_PAGE = 8'h24,
+                     C_STOP = 8'h21, C_CSTOP = 8'h22, C_CSTART = 8'h23, C_PAGE = 8'h24, C_SWAP = 8'h25,
                      C_RDBG = 8'h30, C_PUSH = 8'h40, C_POP = 8'h41, C_IRQC = 8'h50,
                      C_CLRE = 8'h51, C_NONE = 8'hFF;
-    localparam [3:0] VERSION = 4'hB;
+    localparam [3:0] VERSION = 4'hC;
 
     function known_cmd(input [7:0] c);
         known_cmd = (c == C_STATUS) || (c == C_WIMEM) || (c == C_RIMEM) || (c == C_WCFG) ||
                     (c == C_WTAPE) || (c == C_RTAPE) || (c == C_TACK) || (c == C_START) ||
                     (c == C_STOP) || (c == C_CSTOP) || (c == C_CSTART) || (c == C_PAGE) ||
                     (c == C_RDBG) || (c == C_PUSH) || (c == C_POP) || (c == C_IRQC) ||
-                    (c == C_CLRE);
+                    (c == C_CLRE) || (c == C_SWAP);
     endfunction
 
     // ------------------------------------------------------------------------------------
@@ -252,7 +256,7 @@ module esc_host_ref #(
     assign miso_def = sh_dm[7];
 
     // Status byte: "7 running, 6 IRQ pending on any context, 5 first-fault register valid,
-    //  4 host error (sticky; see CLEAR_ERR), 3:0 protocol version: 0xB"
+    //  4 host error (sticky; see CLEAR_ERR), 3:0 protocol version: 0xC"
     wire [7:0] status = {running, |irq_pending, fault_valid, host_err, VERSION};
 
     wire [1:0] bctx = b[1:0];
@@ -284,7 +288,7 @@ module esc_host_ref #(
             rd_tape <= 1'b0; raddr <= 8'd0; rq <= 1'b0; rfly <= 1'b0; rhave <= 1'b0;
             rbuf <= 32'd0; rbuf_def <= 1'b0; rfly_def <= 1'b0; rd_bad <= 1'b0;
             dbg_cap <= 1'b0; dbg_word <= 32'd0;
-            start <= 1'b0; stop <= 1'b0; ctx_stop <= 4'd0; ctx_start <= 4'd0;
+            start <= 1'b0; stop <= 1'b0; ctx_stop <= 4'd0; ctx_start <= 4'd0; ctx_swap <= 2'd0; swap_v <= 5'd0;
             irq_clear <= 4'd0; rx_push <= 4'd0; rx_data <= 32'd0; tx_pop <= 4'd0;
             tape_ack <= 1'b0; tape_ack_v <= 8'd0;
             tape_we <= 1'b0; tape_waddr <= 8'd0; tape_wdata <= 32'd0;
@@ -295,10 +299,10 @@ module esc_host_ref #(
             // the RTL's until a nine-byte WRITE_CFG frame, so X9a compared nothing before it.
             ctx_enable <= 4'd0; entry_pcs <= 32'd0; pin_owned <= 13'd0; pin_owner <= 26'd0;
             pin_od <= 8'd0; ctx_bank <= 4'd0; ctx_pair <= 4'd0; ctx_page <= 8'd0;
-            ctx_span <= 4'd0;
+            ctx_span <= 4'd0; ctx_under <= 2'd0;
         end else begin
             // one-cycle strobes
-            start <= 1'b0; stop <= 1'b0; ctx_stop <= 4'd0; ctx_start <= 4'd0;
+            start <= 1'b0; stop <= 1'b0; ctx_stop <= 4'd0; ctx_start <= 4'd0; ctx_swap <= 2'd0;
             irq_clear <= 4'd0; rx_push <= 4'd0; tx_pop <= 4'd0; tape_ack <= 1'b0;
             tape_we <= 1'b0;
             dbg_cap <= 1'b0;
@@ -490,7 +494,7 @@ module esc_host_ref #(
                             //  pin_owner[15:8], pin_owner[7:0], pin_od, then optionally
                             //  ctx_bank (bits 3:0) and ctx_pair (bits 7:4), pin_owned[12:8],
                             //  pin_owner[25:24], pin_owner[23:16], then optionally ctx_page,
-                            //  then optionally ctx_span (bits 3:0)" -- "only while stopped"
+                            //  then optionally ctx_span (bits 3:0) and ctx_under (bits 5:4)" -- "only while stopped"
                             if (!running) case (n)
                             5'd1:  ctx_enable <= b[3:0];
                             5'd2:  entry_pcs[7:0]   <= b;
@@ -506,7 +510,7 @@ module esc_host_ref #(
                             5'd12: pin_owner[25:24] <= b[1:0];
                             5'd13: pin_owner[23:16] <= b;
                             5'd14: ctx_page         <= b;
-                            5'd15: ctx_span         <= b[3:0];
+                            5'd15: begin ctx_span <= b[3:0]; ctx_under <= b[5:4]; end
                             default: ;
                             endcase
                         end
@@ -527,6 +531,16 @@ module esc_host_ref #(
                             if (n == 5'd1) begin
                                 if (cstart_ok) ctx_start <= b[3:0];
                                 else           host_err <= 1'b1;
+                            end
+                        end
+                        C_SWAP: begin
+                            // "pair (bit 4), cancel (bit 5), n (bits 3:0)": "during a run only,
+                            //  and of a pair with an understudy, else host error"
+                            if (n == 5'd1) begin
+                                if (running && (b[4] ? ctx_under[1] && ctx_enable[2] && ctx_enable[3]
+                                                     : ctx_under[0] && ctx_enable[0] && ctx_enable[1])) begin
+                                    ctx_swap <= b[4] ? 2'b10 : 2'b01; swap_v <= {b[5], b[3:0]};
+                                end else host_err <= 1'b1;
                             end
                         end
                         C_PAGE: begin
