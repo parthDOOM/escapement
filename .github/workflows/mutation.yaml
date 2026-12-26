@@ -31,6 +31,8 @@ on:
       # the puzzle chip's judges and proofs, and the microscope: no RTL suite reads them
       - '!test/puzzle/**'
       - '!test/microscope/**'
+      # power workloads, which no RTL suite runs
+      - '!test/power.py'
       - 'sw/esciss/**'
       - 'sw/escasm/**'
       # the suites' bus models and host, and the ISA table the assembler and simulator read
@@ -40,6 +42,7 @@ on:
       # firmware/ is left out on purpose: the cosim and pins suites run firmware as stimulus,
       # and a firmware change is checked against the RTL by the test workflow on every push;
       # re-running every mutant for it would cost the whole campaign's runner time
+      - '!**/*.md'
       - 'formal/equiv.sh'
       - '.github/workflows/mutation.yaml'
   workflow_dispatch:
@@ -112,7 +115,7 @@ jobs:
           cd pdk
           git sparse-checkout set --no-cone '/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/' \
             '/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/'
-          git checkout -q 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+          git checkout -q e73adb4045731ddec21634146d536380057f6a26
 
       - name: Mutants
         env:
@@ -160,7 +163,7 @@ jobs:
           cd pdk
           git sparse-checkout set --no-cone '/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/' \
             '/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/'
-          git checkout -q 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+          git checkout -q e73adb4045731ddec21634146d536380057f6a26
 
       - name: Baseline and canaries
         env:

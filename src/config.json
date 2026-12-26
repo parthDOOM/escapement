@@ -28,7 +28,7 @@
   "//": "the slow corner (two nor4_1 driving one long wire each), where H4 and span had none; 61.3",
   "//": "failed setup at the slow corner by 0.42 ns (a tape read).",
   "//": "3.4.1 (12-16): 61.9. The release RTL at 61.7 hit it again in CTS (ctx3 g_lee, A unconnected);",
-  "//": "at 61.9 all 128 clock gates keep their clock input (docs/03, v3.4.1 layout).",
+  "//": "at 61.9 all 128 clock gates keep their clock input (v3.4.1's layout).",
   "//": "4.0 (12-25): 70. Screens at 60, 62, 65, 70 and 74 to global routing: 70 had the shortest wires and no overflow.",
   "PL_TARGET_DENSITY_PCT": 70,
   "//": "v2 (8x4, 11-12): timing-driven global placement. Without it the core's commit cone",
@@ -42,7 +42,7 @@
   "//": "rated maximum (50 MHz, D-5; v1.5: 30 ns, 33 MHz); the default clock stays 40 ns ==",
   "//": "25 MHz (info.yaml).",
   "CLOCK_PERIOD": 20,
-  "//": "LibreLane 3.1.0.dev4 (the ttihp27a flow) changed the default SYNTH_STRATEGY from AREA 0 to DELAY 4; v1.2-v1.6 were synthesised with AREA 0, and DELAY 4 adds ~100,000 um2 of buffering that 6x4 cannot place.",
+  "//": "LibreLane 3.1 (the ttihp27a flow) changed the default SYNTH_STRATEGY from AREA 0 to DELAY 4; v1.2-v1.6 were synthesised with AREA 0, and DELAY 4 adds ~100,000 um2 of buffering that 6x4 cannot place.",
   "SYNTH_STRATEGY": "AREA 0",
   "//": "Every switching SRAM input through its own buf_4 (escapement_mbuf in src/escapement_sram.v):",
   "//": "the macros allow 0.595 ns at the slow corner and repair_design judges slew at the first",
@@ -119,6 +119,8 @@
   "//": "and the logic is one rectangle with no macro in its horizontal paths: GRT 0, wirelength",
   "//": "3.17 m (was 3.9-4.1), slow setup +1.93 ns. The layout-art macro is gone: its halo stranded",
   "//": "rows, which pdngen fed with a stub stripe the precheck's pin check rejects.",
+  "//": "4.0 (12-26): the _gap LEFs are IHP's without a Metal4 blockage where the GDS has no metal and the VPWR stripes",
+  "//": "cross from VDD! to VDDARRAY! (macro/open_gap.py). OpenROAD 26Q4 reported those stripes as shorts.",
   "MACROS": {
     "RM_IHPSG13_1P_256x32_c2_bm_bist": {
       "instances": {
@@ -128,7 +130,7 @@
         }
       },
       "gds": ["dir::../macro/RM_IHPSG13_1P_256x32_c2_bm_bist/RM_IHPSG13_1P_256x32_c2_bm_bist.gds"],
-      "lef": ["dir::../macro/RM_IHPSG13_1P_256x32_c2_bm_bist/RM_IHPSG13_1P_256x32_c2_bm_bist.lef"],
+      "lef": ["dir::../macro/RM_IHPSG13_1P_256x32_c2_bm_bist/RM_IHPSG13_1P_256x32_c2_bm_bist_gap.lef"],
       "lib": {
         "*_typ_*": ["dir::../macro/RM_IHPSG13_1P_256x32_c2_bm_bist/RM_IHPSG13_1P_256x32_c2_bm_bist_typ_1p20V_25C.lib"],
         "*_fast_*": ["dir::../macro/RM_IHPSG13_1P_256x32_c2_bm_bist/RM_IHPSG13_1P_256x32_c2_bm_bist_fast_1p32V_m55C.lib"],
@@ -145,7 +147,7 @@
         }
       },
       "gds": ["dir::../macro/RM_IHPSG13_1P_1024x32_c2_bm_bist/RM_IHPSG13_1P_1024x32_c2_bm_bist.gds"],
-      "lef": ["dir::../macro/RM_IHPSG13_1P_1024x32_c2_bm_bist/RM_IHPSG13_1P_1024x32_c2_bm_bist.lef"],
+      "lef": ["dir::../macro/RM_IHPSG13_1P_1024x32_c2_bm_bist/RM_IHPSG13_1P_1024x32_c2_bm_bist_gap.lef"],
       "lib": {
         "*_typ_*": ["dir::../macro/RM_IHPSG13_1P_1024x32_c2_bm_bist/RM_IHPSG13_1P_1024x32_c2_bm_bist_typ_1p20V_25C.lib"],
         "*_fast_*": ["dir::../macro/RM_IHPSG13_1P_1024x32_c2_bm_bist/RM_IHPSG13_1P_1024x32_c2_bm_bist_fast_1p32V_m55C.lib"],
@@ -176,10 +178,6 @@
   "//": "D-19: skip Magic DRC entirely. It was 78-79% of each gds job and is non-blocking;",
   "//": "sign-off DRC is the precheck's KLayout SG13CMOS5L deck (also what Ken Pettit's walkthrough does).",
   "RUN_MAGIC_DRC": 0,
-
-  "//": "Known case: POWER stripes cross the LEF Metal4 OBS in the VDD!/VDDARRAY! split band;",
-  "//": "the GDS has no metal there (checked with gdstk). Count reported in run metrics.",
-  "ERROR_ON_ILLEGAL_OVERLAPS": false,
 
   "//": "IHP macros are not LVS-clean internally: abstract them during extraction.",
   "MAGIC_EXT_ABSTRACT_CELLS": ["RM_IHPSG13_.*"],
@@ -227,7 +225,7 @@
   "//": "3.4.1 (12-17): 200 um after global routing. At 250 one net, its ends about 150 um apart but",
   "//": "routed to about 1 mm, missed the slow-corner slew limit at both ends (2.84 ns against 2.51);",
   "//": "145 and 200 um both cleared it, 200 with fewer repair buffers (13,632 against 15,970) and",
-  "//": "more fast-corner hold slack (+0.134 against +0.050 ns) (docs/03, v3.4.1 layout).",
+  "//": "more fast-corner hold slack (+0.134 against +0.050 ns, v3.4.1's layout).",
   "//": "4.0 (12-25): 250 um, the limit before global routing. At 200 the step split 2,700 nets the first repair had left within",
   "//": "250, and the cells it added crowded the middle of the die.",
   "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 250,
@@ -260,6 +258,8 @@
   "//": "DEFAULT_CORNER typ got LAYERS_RC in placement, CTS, routing and mid-PnR STA; the",
   "//": "resizer steps already load STA_CORNERS).",
   "PNR_CORNERS": ["nom_fast_1p32V_m40C", "nom_slow_1p08V_125C", "nom_typ_1p20V_25C"],
+  "//": "4.0 (12-26): with three corners loaded, LibreLane 3.1.0's mid-flow report_power needs to be told which (src/sta_scene.tcl).",
+  "STA_EXTRA_CORNER_TCL_FILE": "dir::sta_scene.tcl",
   "//": "No 2x-spacing rule on clock nets: with 1,087 clock nets (68 gated subtrees) global",
   "//": "routing spent 40+ minutes relaxing it net by net; at 25 MHz it buys little.",
   "CTS_APPLY_NDR": "none",
@@ -320,20 +320,20 @@
 
   "GRT_ALLOW_CONGESTION": 1,
 
-  "FP_IO_HLENGTH": 2,
-  "FP_IO_VLENGTH": 2,
+  "IO_PIN_H_LENGTH": 2,
+  "IO_PIN_V_LENGTH": 2,
 
   "//": "PDN stripes aligned to the macro's power columns (derivation in src/pdn_cfg.tcl).",
-  "FP_PDN_VPITCH": 67.44,
-  "FP_PDN_VWIDTH": 2.1,
-  "FP_PDN_VSPACING": 3.52,
-  "FP_PDN_VOFFSET": 48.84,
+  "PDN_VPITCH": 67.44,
+  "PDN_VWIDTH": 2.1,
+  "PDN_VSPACING": 3.52,
+  "PDN_VOFFSET": 48.84,
 
   "//": "Clock",
   "RUN_CTS": 1,
 
   "//": "Don't generate power rings",
-  "FP_PDN_MULTILAYER": 0,
+  "PDN_MULTILAYER": 0,
 
   "//": "MAGIC_DEF_LABELS may cause issues with LVS",
   "MAGIC_DEF_LABELS": 0,

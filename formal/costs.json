@@ -17,7 +17,6 @@
 "assert (own_bad_q == own_bad);": 1253,
 "book": 9,
 "capio": 21,
-"commit": 8435,
 "faulted": 6065,
 "ffrec": 8,
 "for (f_r1q = 0; f_r1q < 4; f_r1q = f_r1q + 1) assert ((f_r1m[13*f_r1q +: 13] & ((c_pval[13*f_r1q +: 13] ^ f_r1v[13*f_r1q +: 13]) | (c_poe[13*f_r1q +: 13] ^ f_r1e[13*f_r1q +: 13]))) == 13'd0);  // R1": 9,

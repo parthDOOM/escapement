@@ -24,14 +24,14 @@
 # Written for version 1.1 (6x4 tiles) and unchanged since, through the 8x4-tile chip of
 # version 3 on.
 #
-# Below the header: LibreLane 3.1.0.dev3's default (identical in 3.1.0.dev4, the flow's
+# Below the header: LibreLane 3.1.0.dev3's default (identical in 3.1.0, the flow's
 # version)
 # scripts/openroad/common/pdn_cfg.tcl with its macro grid replaced by a pdngen
 # wrapper. The wrapper and stripe checker are adapted, with symbols renamed,
 # from Loom (https://github.com/thomasgilbert481/tt_um_loom, src/pdn_cfg.tcl,
 # Apache-2.0, (c) 2026 Thomas Gilbert), whose header documents in full why the
 # default macro grid cannot work on cmos5l:
-#   - TT blocks use FP_PDN_MULTILAYER 0, so Metal4 (the macro's power-pin layer)
+#   - TT blocks use PDN_MULTILAYER 0, so Metal4 (the macro's power-pin layer)
 #     is the only stripe layer and the default Metal4<->TopMetal1 macro grid is
 #     empty (PDN-0232/0233);
 #   - pdngen cuts stripes at FIXED macros, and TT precheck (pin_check.py) needs
@@ -41,7 +41,7 @@
 # over the macro and runs check_power_grid, failing the step on any error.
 #
 # ---------------------------------------------------------------------------
-# STRIPE NUMBERS FOR THE 256x32 MACRO (src/config.json FP_PDN_*), FROM THE LEF
+# STRIPE NUMBERS FOR THE 256x32 MACRO (src/config.json PDN_*), FROM THE LEF
 # ---------------------------------------------------------------------------
 # macro/RM_IHPSG13_1P_256x32_c2_bm_bist/*.lef, SIZE 416.64 BY 118.78, Metal4
 # power columns 2.81 um wide, macro-local x0:
@@ -64,7 +64,7 @@
 # Via3 or TopMetal1 within 1 um of those POWER stripes inside the VDD!/VDDARRAY!
 # split band (local y 39.085..45.205; checked with gdstk, 2026-10-04).
 # Moving the macro by a whole VPITCH keeps alignment; any other x needs
-# FP_PDN_VOFFSET recomputed. Do not add -snap_to_grid. (Since v3 both macros sit at die
+# PDN_VOFFSET recomputed. Do not add -snap_to_grid. (Since v3 both macros sit at die
 # x = 12 + 19 x 67.44 = 1293.36, src/config.json, so the local positions above hold for both;
 # the 1024x32 LEF's Metal4 power columns are the 256x32's, checked 2026-12-13.)
 source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
@@ -385,7 +385,7 @@ proc macro_pdn_check_macro_stripes {} {
     }
     if { [llength $bad] > 0 } {
         foreach b $bad { puts "MACROPDN BAD $b" }
-        error "MACROPDN: [llength $bad] stripe shape(s) over a macro are not inside same-net power pins (would short or float); fix FP_PDN_V* or the macro location"
+        error "MACROPDN: [llength $bad] stripe shape(s) over a macro are not inside same-net power pins (would short or float); fix PDN_V* or the macro location"
     }
 
     # --- 3. every supply pin of every macro needs at least one stripe

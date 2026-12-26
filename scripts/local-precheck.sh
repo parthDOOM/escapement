@@ -12,15 +12,15 @@ EDA="${EDA:-$HOME/eda}"
 export PDK=ihp-sg13cmos5l
 # FLOW as for scripts/local-harden.sh (default ttihp27a): the precheck of the release the harden used.
 #   pre       tt-support-tools d66cf17's precheck, IHP-Open-PDK 2bbec755, KLayout from LibreLane 3.1.0.dev3
-#   ttihp27a  the shuttle's (tools bd9a819, the ./tt checkout local-harden.sh makes for it): its PDK
-#             89d42ee from ciel and KLayout + Magic from LibreLane 3.1.0.dev4 (KLayout 0.30.12, Magic
-#             8.3.677; its tool-versions.json pins 0.30.4 / 8.3.568: the CI precheck job is the authority)
+#   ttihp27a  the shuttle's (tools 18d8371, the ./tt checkout local-harden.sh makes for it): its PDK
+#             e73adb4 from ciel and KLayout + Magic from LibreLane 3.1.0 (KLayout 0.30.14, Magic 8.3.706;
+#             the CI precheck job takes both from Nix and is the authority)
 FLOW="${FLOW:-ttihp27a}"
 case "$FLOW" in
   pre)      export PDK_ROOT="${PDK_ROOT:-$EDA/pdk-ihp-2bbec755dc67ca3db0261c3d6163e15735d66710}"
             IMG=ghcr.io/librelane/librelane:3.1.0.dev3; PVENV="$EDA/precheck-venv" ;;
-  ttihp27a) export PDK_ROOT="${PDK_ROOT:-$EDA/pdk-ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008}"
-            IMG=ghcr.io/librelane/librelane:3.1.0.dev4; PVENV="$EDA/precheck-venv-ttihp27a" ;;
+  ttihp27a) export PDK_ROOT="${PDK_ROOT:-$EDA/pdk-ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26}"
+            IMG=ghcr.io/librelane/librelane:3.1.0; PVENV="$EDA/precheck-venv-ttihp27a" ;;
   *) echo "FLOW must be pre or ttihp27a" >&2; exit 2 ;;
 esac
 cd "$(dirname "$0")/.."

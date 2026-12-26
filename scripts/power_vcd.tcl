@@ -58,9 +58,10 @@ if { [info exists ::env(VCD)] && $::env(VCD) != "" } {
 set power_args {}
 if {$uses_scenes} { set power_args [list -scene $corner] }
 report_power {*}$power_args > $::env(OUT)
-if {$uses_scenes && [info commands sta::highest_power_instances] eq {} &&
+if {[info commands sta::highest_power_instances] eq {} &&
     [info commands sta::report_power_highest_insts] ne {}} {
-    # This scene-era build exposes the rank report directly through SWIG.
+    # OpenROAD 26.4 (LibreLane 3.1.0): report_power's own option calls a command the build does not have, and it still
+    # takes define_corners, so ask for the command itself, not for the scenes.
     sta::redirect_file_append_begin $::env(OUT)
     try {
         sta::report_power_highest_insts 15 [sta::find_scene $corner] 3

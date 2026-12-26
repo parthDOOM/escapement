@@ -13,10 +13,9 @@
 # parasitics with the sign-off constraints (src/escapement.sdc: latches modelled, time
 # borrowing allowed), the period shortened and the 20% I/O delays scaled with it. Setup
 # holds when the worst slack is >= 0; a latch input that borrows reports exactly 0 (printed
-# as 0.000 or -0.000). On the signed-off version 3.4 run (netlist 944a77f442b08c67) this gives
-# the docs/03 table: setup holds at 17.4, 10.9 and 7.2 ns and fails at 17.3, 10.8 and 7.1 ns
-# (version 3: holds at 18.6, 11.6 and 7.7 ns; v1.6, v16s: 19.7, 12.4 and 8.3 ns; v1.5, v15c:
-# 25.9, 16.3 and 10.6 ns). The default points bracket version 3.4's limits; another layout
+# as 0.000 or -0.000). On the signed-off version 4.0 run (netlist 7872b923c9348260) this gives
+# the docs/03 table: setup holds at 16.6, 10.45 and 6.95 ns and fails at 16.5, 10.4 and 6.9 ns
+# (version 3.4.2: holds at 17.2, 10.7 and 7.1 ns). The default points bracket version 4.0's limits; another layout
 # needs its own points, a step either side of where its limit is expected.
 # Prints one RESULT line per corner and period, with the number of minimum pulse width
 # violators; reports go to RUN_DIR/frequency/.
@@ -24,9 +23,9 @@ set -euo pipefail
 
 RUN=$(realpath "$1"); shift
 POINTS=("$@")
-[[ ${#POINTS[@]} -eq 0 ]] && POINTS=(slow:17.5 slow:17.4 slow:17.3
-                                      typ:11.0 typ:10.9 typ:10.8
-                                      fast:7.3 fast:7.2 fast:7.1)
+[[ ${#POINTS[@]} -eq 0 ]] && POINTS=(slow:16.7 slow:16.6 slow:16.5
+                                      typ:10.5 typ:10.45 typ:10.4
+                                      fast:7.0 fast:6.95 fast:6.9)
 DUTY=${DUTY:-50}
 
 REPO=$(realpath "$(dirname "$0")/..")
@@ -35,8 +34,8 @@ EDA="${EDA:-$HOME/eda}"
 case "${FLOW:-ttihp27a}" in
   pre)      export PDK_ROOT="${PDK_ROOT:-$EDA/pdk-ihp-2bbec755dc67ca3db0261c3d6163e15735d66710}"
             IMAGE=ghcr.io/librelane/librelane:3.1.0.dev3 ;;
-  ttihp27a) export PDK_ROOT="${PDK_ROOT:-$EDA/pdk-ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008}"
-            IMAGE=ghcr.io/librelane/librelane:3.1.0.dev4 ;;
+  ttihp27a) export PDK_ROOT="${PDK_ROOT:-$EDA/pdk-ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26}"
+            IMAGE=ghcr.io/librelane/librelane:3.1.0 ;;
   *) echo "FLOW must be pre or ttihp27a" >&2; exit 2 ;;
 esac
 LIB=$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib

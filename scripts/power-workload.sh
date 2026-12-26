@@ -50,8 +50,8 @@ EDA="${EDA:-$HOME/eda}"
 case "${FLOW:-ttihp27a}" in
   pre)      export PDK_ROOT="${PDK_ROOT:-$EDA/pdk-ihp-2bbec755dc67ca3db0261c3d6163e15735d66710}"
             IMAGE=ghcr.io/librelane/librelane:3.1.0.dev3 ;;
-  ttihp27a) export PDK_ROOT="${PDK_ROOT:-$EDA/pdk-ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008}"
-            IMAGE=ghcr.io/librelane/librelane:3.1.0.dev4 ;;
+  ttihp27a) export PDK_ROOT="${PDK_ROOT:-$EDA/pdk-ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a26}"
+            IMAGE=ghcr.io/librelane/librelane:3.1.0 ;;
   *) echo "FLOW must be pre or ttihp27a" >&2; exit 2 ;;
 esac
 IMAGE="${POWER_IMAGE:-$IMAGE}"

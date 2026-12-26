@@ -28,7 +28,7 @@ check nextpnr-himbaechel "optional: the Tang Primer 25K bench (fpga/tangprimer25
 check gowin_pack "optional: its bitstreams"
 
 echo "Physical flow (pinned in scripts/versions.txt):"
-check librelane "LibreLane 3.1.0.dev4 (pip, Python 3.11)"
+check librelane "LibreLane 3.1.0 (pip, Python 3.11)"
 check klayout   "DRC / precheck"
 check magic     "LVS extraction; >= 8.3.657 for CMOS5L"
 

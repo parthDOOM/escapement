@@ -67,12 +67,18 @@ ENGINES = {"faulted": "aiger rIC3 -e ic3", "R2": "aiger rIC3 -e ic3"}
 # (a tag that ends a line, or a lemma-group's name)
 LEMMAS = {"R1": "esc_core_R1.vh", "book": "esc_core_book.vh", "ffrec": "esc_core_ffrec.vh"}
 # (Two such groups must not assume each other: at one step each would hold only because the other is assumed. So the
-# assertions of the other groups with lemmas are left out of each one's task, not assumed.)
+# assertions of the other groups with lemmas are left out of each one's task, not assumed, except by a group in AFTER:
+# ffrec assumes book, which is proved with ffrec left out.)
+AFTER = {"ffrec": {"book"}}
 LEMMA_ENGINE, LEMMA_DEPTH = "smtbmc yices", 4
 # Groups proved in one task with another, since they need its facts at the same step and it needs theirs: what the line
 # unit is asked (lineio) and a lead's refused CONFIG (cut_lead) follow from the pair's registers (book). Alone, PDR was
-# still searching for each after 4 h.
-JOIN = {"lineio": "book", "cut_lead": "book"}
+# still searching for each after 4 h. What a commit may rest on (commit) is there for its time: ABC's pdr needed 13 s to
+# 2.3 h for it, by version and by machine, and ran past 4 h on run 51911809160; with the pair's facts it takes 4 s.
+JOIN = {"lineio": "book", "cut_lead": "book", "commit": "book"}
+# These read the core as the `pdr` task does (ESC_CORE_PDR), so that P2 (never late), which esc_ctx.sby proves from the
+# commit group's facts, is not assumed where those facts are proved. R1 and ffrec need P2 and assume it.
+WITHOUT_P2 = {"book"}
 SBY = HERE / "esc_core.sby"
 OUT = HERE / "esc_core_split.sby"
 
@@ -217,15 +223,17 @@ def main():
         if s.startswith(("flatten t:esc_cg", "opt_clean")):          # the clock gates, here too
             body += [f"{n}: {s}" for n in lem]
         if s.startswith("read"):         # from any starting tick, as the isa tasks
-            body += [f"{n}: " + s.replace("esc_core.v", lem[n][0]).replace("-DESC_CORE_PDR", "-DFORMAL_ANYNOW") for n in lem]
+            body += [f"{n}: " + s.replace("esc_core.v", lem[n][0]).replace("-DESC_CORE_PDR", ("-DESC_CORE_PDR " if n in WITHOUT_P2 else "") + "-DFORMAL_ANYNOW") for n in lem]
         if s.startswith("prep"):
             for n in names:
                 own, added = lem.get(n, ("esc_core.v", []))
                 at = [(own if f == "esc_core.v" else f, ln) for f, ln in tasks[n]] + [(own, ln) for ln in added]
                 keep = " ".join(f"n:$assert${f}:{ln}$*" for f, ln in at)
                 body += [f"{n}: {s}"] if n in lem else []
+                # every assertion of the group must be in this task's design: one that an `ifdef leaves out would pass unproved
+                body += [f"{n}: select -assert-any n:$assert${f}:{ln}$*" for f, ln in at]
                 if n in lem:
-                    body += [f"{n}: chformal -assert -remove n:$assert${own if f == 'esc_core.v' else f}:{ln}$*" for g in with_lem if g != n for f, ln in tasks[g]]
+                    body += [f"{n}: chformal -assert -remove n:$assert${own if f == 'esc_core.v' else f}:{ln}$*" for g in with_lem if g != n and g not in AFTER.get(n, ()) for f, ln in tasks[g]]
                 body.append(f"{n}: chformal {'-assert2assume' if n in lem else '-assert -remove'} n:$assert$* {keep}"
                             f"{' %u' * (len(at) - 1)} %d")
     body += ["", "[files]", *files, ""]

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Local harden that reproduces the CI gds job (tt-gds-action@ttihp27a = df73a1e) inside WSL/Linux,
+# Local harden that reproduces the CI gds job (tt-gds-action@ttihp27a = cb8b422) inside WSL/Linux,
 # using every local core instead of a CI runner's (4 vCPU on a public repository, 2 on a
 # private one: scripts/ci_budget.py; docs/05-TOOLCHAIN.md, D-23).
 #
 #   scripts/local-harden.sh [--tag NAME] [--to STEP_ID] [KEY=JSON_VALUE ...]
 #
 # Same inputs as CI (FLOW=ttihp27a, the default from v2.0: the March 2027 shuttle's release):
-# tt-support-tools main bd9a819 (the action's default tools-ref is main; pinned here; 3.4 signed off on 0922544),
-# LibreLane 3.1.0.dev4 (the action's default for cmos5l) in its official container
-# (--dockerized), IHP-Open-PDK 89d42ee fetched by ciel (LibreLane 3.1.0.dev4's pdk_hashes.yaml;
+# tt-support-tools main 18d8371 (the action's default tools-ref is main; pinned here),
+# LibreLane 3.1.0 (the action's default) in its official container
+# (--dockerized), IHP-Open-PDK e73adb4 fetched by ciel (LibreLane 3.1.0's pdk_hashes.yaml;
 # also the action's precheck and GL-test PDK). FLOW=pre: the pre-release inputs v1.2-v1.6 were
 # signed off on (tools d66cf17, IHP-Open-PDK 2bbec755, LibreLane 3.1.0.dev3). KEY=VALUE pairs patch the merged LibreLane config
 # for experiments only, e.g.  scripts/local-harden.sh --tag hold PL_RESIZER_HOLD_SLACK_MARGIN=0.05
@@ -30,11 +30,11 @@ case "$FLOW" in
     TT_PDK_ARGS=(--ihp)
     LL_PDK_ARGS=(--pdk ihp-sg13cmos5l --manual-pdk) ;;
   ttihp27a)   # the shuttle's release
-    TOOLS_REF=bd9a8196a1fbf380955e639ff566b0218d6208c7
-    PDK_REV=89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
-    LIBRELANE=3.1.0.dev4
+    TOOLS_REF=18d837117bb87eb958fb0bd8702b498aed1652f7
+    PDK_REV=e73adb4045731ddec21634146d536380057f6a26
+    LIBRELANE=3.1.0
     export PDK_ROOT="${PDK_ROOT:-$EDA/pdk-ciel}"
-    VENV="$EDA/harden-venv-ttihp27a"
+    VENV="$EDA/harden-venv-$LIBRELANE"
     TT_PDK_ARGS=(--pdk ihp-sg13cmos5l)
     LL_PDK_ARGS=(--pdk ihp-sg13cmos5l) ;;
   *) echo "FLOW must be pre or ttihp27a" >&2; exit 2 ;;
