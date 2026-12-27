@@ -5,10 +5,11 @@ PYTHON ?= python3
 # from data, so it is checked by the replay tests instead of by escert.
 FIRMWARE := $(filter-out firmware/replay.asm,$(wildcard firmware/*.asm))
 
-.PHONY: help quickstart rerun env sw-test bench-test cert contracts contract-rtl proof-table fw-mutants pad-audit judges test gl-test pin-test gl-pin-test cosim cosim-parallel host-test bringup-test unit-test line-test mon-test lint formal formal-quick formal-bmc formal-props formal-pdr formal-v2 formal-teeth equiv gds-equiv microscope puzzle-files puzzle-proofs mutation harden precheck clean
+.PHONY: help quickstart load rerun env sw-test bench-test cert contracts contract-rtl proof-table fw-mutants pad-audit judges test gl-test pin-test gl-pin-test cosim cosim-parallel host-test bringup-test unit-test line-test mon-test lint formal formal-quick formal-bmc formal-props formal-pdr formal-v2 formal-teeth equiv gds-equiv microscope puzzle-files puzzle-proofs mutation harden precheck clean
 
 help:
 	@echo "quickstart one program from its source to the RTL, about a minute (start here)"
+	@echo "load       PROGRAM=mine/pulse.asm: a program of your own on the RTL, loaded over the SPI port"
 	@echo "rerun      six slices of the checks, each beside the figure the README cites (~23 min on 4 cores; JOBS cores)"
 	@echo "sw-test    assembler, ISS, certificate checker and bus-model tests (pytest)"
 	@echo "bench-test the FPGA bench's scripts against the simulated chip (pytest, fpga/tangprimer25k)"
@@ -41,7 +42,7 @@ help:
 	@echo "equiv      the gate-level netlist is sequentially equivalent to the RTL (yosys, ABC; ~6 min)"
 	@echo "gds-equiv  the GDS read back (KLayout, cells by geometry) = sign-off netlist = RTL (RUN=runs/wokwi; ~6 min)"
 	@echo "microscope which contexts reach each flip-flop and latch, on the GDS read back; redraws paper/fig/microscope.pdf and the site data (RUN=runs/wokwi; ~7-13 min)"
-	@echo "puzzle-files the puzzle's GDS and VCD at a pinned commit, its netlist rebuilt (KLayout); then PUZZLE_REPO=test/puzzle/build/puzzle"
+	@echo "puzzle-files the puzzle's GDS and VCD at a pinned commit, its netlist rebuilt (KLayout); then PUZZLE_REPO=\$$PWD/test/puzzle/build/puzzle for sw-test"
 	@echo "puzzle-proofs the puzzle chip's netlist = its reference model, and five controls caught (after puzzle-files; ~5 min)"
 	@echo "mutation   RTL mutation campaign against the co-simulation (JOBS in parallel)"
 	@echo "harden     local LibreLane harden with the pinned CI toolchain (TAG=name)"
@@ -154,6 +155,14 @@ host-test:
 
 bringup-test:
 	cd test/bringup && $(MAKE) -B
+
+# PROGRAM=mine/pulse.asm: a program of your own, written into the chip's RTL over its SPI port by the
+# board's script and compared with the simulator (docs/30-TUTORIAL.md).
+load:
+	@test -f "$(PROGRAM)" || { echo "make load PROGRAM=path/to/program.asm"; exit 1; }
+	@cd sw && $(PYTHON) -m escert "$(abspath $(PROGRAM))"
+	@cd test/bringup && LOAD_PROGRAM="$(abspath $(PROGRAM))" COCOTB_LOG_LEVEL=WARNING $(MAKE) -s -B \
+	  COCOTB_TEST_MODULES=load_program COCOTB_RESULTS_FILE=results_load.xml
 
 unit-test:
 	cd test/rtl_unit && $(MAKE) -B

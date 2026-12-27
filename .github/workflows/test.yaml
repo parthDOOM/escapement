@@ -184,6 +184,13 @@ jobs:
       - name: Quickstart
         run: make quickstart
 
+      # docs/30-TUTORIAL.md's program, taken from the page and loaded into the RTL as a reader does
+      - name: Tutorial, load step
+        run: |
+          mkdir -p mine
+          awk '/^```asm$/ {on=1; next} /^```$/ {on=0} on' docs/30-TUTORIAL.md > mine/pulse.asm
+          make load PROGRAM=mine/pulse.asm
+
       # The puzzle chip (firmware puzzle_chip) is judged by the netlist recovered from the
       # puzzle's GDS and by the puzzle's own VCD. Nothing of the puzzle is kept in this
       # repository: test/puzzle/fetch.sh clones the puzzle's repository and the Sky130

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A frame of VGA Pong as a monitor sees it (docs/21-VGA-PONG.md), from the simulator:
+"""A frame of VGA Pong as a monitor sees it (docs/21-PONG.md), from the simulator:
 
     python scripts/vga_frame.py OUT.png [bx by dx dy left right score_l score_r]
 

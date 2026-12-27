@@ -1,6 +1,6 @@
 """docs/30-TUTORIAL.md, run as a reader runs it: its program and its edge reader are taken
 from the page's code blocks, and every command it shows is run from sw/ with the results the
-page prints."""
+page prints. The load step runs here on the simulated board and in CI on the RTL (make load)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import pytest
 
 SW = Path(__file__).resolve().parents[1]
 PAGE = SW.parent / "docs" / "30-TUTORIAL.md"
-UNIT = ".equ US, CLK_KHZ // 1000          ; ticks per microsecond: 25 at 25 MHz"
+UNIT = ".equ US, 25                       ; ticks in a microsecond, at 25 MHz"
 
 
 def blocks(lang: str) -> list[str]:
@@ -62,6 +62,52 @@ def test_assemble_certify_simulate_decode(mine):
     assert edges.splitlines()[-1] == "start pulse 100 ticks; bits 10100101 = 0xA5"
 
 
+def test_every_shown_answer_is_on_the_page_as_printed(mine):
+    """Each command's lines from the page, but for those cut with "...", in the tool's own output."""
+    page = PAGE.read_text(encoding="utf-8")
+    listing = subprocess.run([sys.executable, "-m", "escasm", str(mine / "pulse.asm"), "-l"], cwd=SW,
+                             capture_output=True, text=True, timeout=300).stdout
+    shown = re.search(r"17 words -> ../mine/pulse.json\n(.*?)```", page, re.S)[1]
+    for line in shown.splitlines():
+        assert line.strip() == "..." or line in listing.splitlines(), line
+
+
+def test_another_byte(mine):
+    src = (mine / "pulse.asm").read_text(encoding="utf-8")
+    assert "0xA500" in src
+    (mine / "h.asm").write_text(src.replace("0xA500", "0x4800"), encoding="utf-8", newline="\n")
+    run("-m", "escasm", str(mine / "h.asm"))
+    assert run("-m", "escert", str(mine / "h.asm")).startswith("ctx 0: CHECKED, min_lead >= 9")
+    run("-m", "esciss", str(mine / "h.json"), "--ticks", "3000", "--trace", str(mine / "h.jsonl"))
+    assert run(str(mine / "edges.py"), str(mine / "h.jsonl")).splitlines()[-1] == \
+        "start pulse 100 ticks; bits 01001000 = 0x48"
+
+
+def test_load_on_the_simulated_board(mine, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(SW / "rp2350"))
+    import bringup
+    import escapement_demo
+    import make_bundle
+    from demoboard_mock import MockBoard, SimChip
+    make_bundle.main([str(mine / "board"), str(mine / "pulse.asm")])
+    capsys.readouterr()
+    assert escapement_demo.run(str(mine / "board" / "pulse.json"), io=MockBoard(SimChip()).io(bringup))
+    out = capsys.readouterr().out.splitlines()
+    page = PAGE.read_text(encoding="utf-8").splitlines()
+    for line in (next(x for x in out if x.startswith("pulse.asm")), "ctx 0 min_lead 9 wait_full 62",
+                 "first fault none", "THE CHIP MATCHES THE MODEL"):
+        assert line in out and line in page, line
+    late = mine / "late.asm"
+    late.write_text((mine / "pulse.asm").read_text(encoding="utf-8").replace(UNIT, ".equ US, 5"), encoding="utf-8")
+    with pytest.raises(ValueError, match="expected CHECKED"):
+        make_bundle.bundle(late)
+
+
+def test_the_figure_is_current():
+    r = subprocess.run([sys.executable, "scripts/tutorial_figure.py", "--check"], cwd=SW.parent, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+
 def test_too_fast_is_refused_where_escert_says(mine):
     assert with_unit(mine, "5").startswith("ctx 0: REFUTED at pc 7: PAST lead in [-8, -7]")
     fast = sorted(mine.glob("pulse_5_*.asm"))[0]
@@ -72,7 +118,9 @@ def test_too_fast_is_refused_where_escert_says(mine):
 def test_the_limit(mine):
     assert with_unit(mine, "10").startswith("ctx 0: REFUTED at pc 7")
     assert with_unit(mine, "11").startswith("ctx 0: NOT_PROVEN at pc 15")
+    assert with_unit(mine, "11", **{"MOVHI r0, 0xA500": "MOVHI r0, 0"}).startswith("ctx 0: REFUTED")
     assert with_unit(mine, "12").startswith("ctx 0: CHECKED, min_lead >= 9")
     zeros = {"MOVHI r0, 0xA500": "MOVHI r0, 0", "LDLC  8": "LDLC  32"}
+    assert with_unit(mine, "13", **zeros).startswith("ctx 0: REFUTED")
     assert with_unit(mine, "12", **zeros).startswith("ctx 0: REFUTED")
     assert with_unit(mine, "14", **zeros).startswith("ctx 0: CHECKED")

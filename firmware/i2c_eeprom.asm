@@ -22,7 +22,7 @@
 ;    so the ACK decision and tape access run while the bus waits. After the ACK clock
 ;    the controller paces again: SDA is released within 18 ticks of the 9th falling
 ;    edge, and the next bit is sampled <= 7 ticks after its rising edge, before a
-;    repeated START can begin (tSU;STA >= 15). START/STOP polls run every 6 ticks
+;    repeated START can begin (tSU;STA >= 15). START/STOP polls run every 10 ticks
 ;    (tHD;STA >= 15).
 ;  * Each bit the device sends in a read is a stretch too: SCL is held low within 18
 ;    ticks of the falling edge, the bit goes out 8 ticks later and SCL is released SU
@@ -169,29 +169,23 @@ rx_more:                        ; poll for the next event FIRST and shift the bi
     TSTI  r1, SDA               ; after SCL falls (the low phase has >= 33 ticks): a
     JZ    lo0                   ; repeated START can begin 15 ticks into the high phase.
 lo1:                            ; After a 1: SCL falls, or SDA falls = repeated START.
-    GETP  r2                    ; 6-tick poll; first look <= 15 ticks after the edge
-    CMP   r2, r1
-    JZ    lo1
-    TSTI  r2, SCL
+    GETP  r2                    ; 10-tick poll, whatever the other pins do; first look
+    TSTI  r2, SCL               ; <= 15 ticks after the edge
     JZ    sh1                   ; SCL fell: next bit
     TSTI  r2, SDA
-    JZ    start                 ; SDA fell with SCL high: repeated START
-    GETP  r1                    ; an unwatched pin changed: re-take the sample
-    JMP   lo1
+    JNZ   lo1
+    JMP   start                 ; SDA fell with SCL high: repeated START
 sh1:
     SHL   r0, 1
     ADDI  r0, 1
     JMP   rx_hi
 lo0:                            ; After a 0: SCL falls, or SDA rises = STOP, which
     GETP  r2                    ; reaches `stopped` <= 22 ticks after the edge
-    CMP   r2, r1                ; (Fast-mode tBUF + tHD;STA leave 52).
-    JZ    lo0
-    TSTI  r2, SCL
+    TSTI  r2, SCL               ; (Fast-mode tBUF + tHD;STA leave 52).
     JZ    sh0
     TSTI  r2, SDA
-    JNZ   stopped               ; SDA rose with SCL high: STOP
-    GETP  r1
-    JMP   lo0
+    JZ    lo0
+    JMP   stopped               ; SDA rose with SCL high: STOP
 sh0:
     SHL   r0, 1
     JMP   rx_hi

@@ -13,8 +13,8 @@
 # parasitics with the sign-off constraints (src/escapement.sdc: latches modelled, time
 # borrowing allowed), the period shortened and the 20% I/O delays scaled with it. Setup
 # holds when the worst slack is >= 0; a latch input that borrows reports exactly 0 (printed
-# as 0.000 or -0.000). On the signed-off version 4.0 run (netlist 7872b923c9348260) this gives
-# the docs/03 table: setup holds at 16.6, 10.45 and 6.95 ns and fails at 16.5, 10.4 and 6.9 ns
+# as 0.000 or -0.000). On the signed-off version 4.0 run (netlist b0e816477eff7c56) this gives
+# the docs/03 table: setup holds at 16.2, 10.25 and 6.85 ns and fails at 16.1, 10.2 and 6.8 ns
 # (version 3.4.2: holds at 17.2, 10.7 and 7.1 ns). The default points bracket version 4.0's limits; another layout
 # needs its own points, a step either side of where its limit is expected.
 # Prints one RESULT line per corner and period, with the number of minimum pulse width
@@ -23,9 +23,9 @@ set -euo pipefail
 
 RUN=$(realpath "$1"); shift
 POINTS=("$@")
-[[ ${#POINTS[@]} -eq 0 ]] && POINTS=(slow:16.7 slow:16.6 slow:16.5
-                                      typ:10.5 typ:10.45 typ:10.4
-                                      fast:7.0 fast:6.95 fast:6.9)
+[[ ${#POINTS[@]} -eq 0 ]] && POINTS=(slow:16.3 slow:16.2 slow:16.1
+                                      typ:10.3 typ:10.25 typ:10.2
+                                      fast:6.9 fast:6.85 fast:6.8)
 DUTY=${DUTY:-50}
 
 REPO=$(realpath "$(dirname "$0")/..")

@@ -89,7 +89,7 @@ def main() -> int:
     (cert,) = certify(image)
     show(str(cert).split("\n")[0])
     show(f"For every input, each edge is queued at least {int(cert.min_lead)} ticks before its\n"
-         "deadline, so the chip can never refuse it. (docs/04-VERIFICATION.md, certificates)")
+         "deadline, so the chip can never refuse it. (docs/33-CERTIFICATES.md)")
 
     step(3, "Run it on the instruction-set simulator, a UART receiver on pin 0")
     rx = UartRx(0, CLK_HZ / BAUD)
@@ -142,7 +142,7 @@ def main() -> int:
 
     print("\nAll steps agree." if ok else "\nSomething disagreed: see above.")
     print("Next: `make quickstart` runs this image on the chip's RTL; docs/30-TUTORIAL.md takes a\n"
-          "program of your own from source to certificate, and docs/14-FIRMWARE-GUIDE.md has the idioms.")
+          "program of your own from source into the chip, and docs/14-FIRMWARE-GUIDE.md has the idioms.")
     return 0 if ok else 1
 
 

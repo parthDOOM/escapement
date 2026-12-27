@@ -35,6 +35,53 @@ def test_a_late_table_is_refused():
         escgen.build(t)
 
 
+@pytest.mark.parametrize("path", sorted(escgen.TABLES.glob("*.yaml")), ids=lambda p: p.stem)
+def test_every_tables_program_can_have_an_understudy(path):
+    from escasm import assemble
+    from escert import certify
+    from eschost.live import with_understudy
+    lone = assemble(f'.equ {path.stem}.CTX, 0\n.include "{path.stem}.asm"\n', base_dir=escgen.ROOT / "firmware")
+    certs = certify(with_understudy(lone, page=1))
+    assert [c.status for c in certs] == ["CHECKED"] * 2
+
+
+@pytest.mark.parametrize("name", ["nec_tx_gen", "samsung_tx", "jvc_tx", "sirc_tx", "ev1527_tx"])
+def test_every_generated_receiver_can_have_an_understudy(name):
+    from escert import certify
+    from eschost.live import with_understudy
+    _, image = escgen.build_rx(table(name))
+    assert [c.status for c in certify(with_understudy(image, page=1))] == ["CHECKED"] * 2
+
+
+@pytest.mark.parametrize("name, n, ticks", [("ws2812_gen", 2, 60_000), ("ws2801_tx", 3, 80_000), ("dmx512_tx", 4, 700_000)])
+def test_a_program_that_reads_the_tape_for_ever_can_be_swapped(name, n, ticks):
+    """docs/18: a swap takes effect in the pause after a packet, and no pin changes by it."""
+    from escasm import assemble
+    from eschost.live import with_understudy
+    from eschost.protocol import parse_pair
+    image = with_understudy(assemble(f'.equ {name}.CTX, 0\n.include "{name}.asm"\n', base_dir=escgen.ROOT / "firmware"),
+                            page=1)
+
+    def run(swap):
+        m = Machine(image)
+        m.tape[:] = [8 + (k * 0x9E3779B1 & 0xFFFFFF) * (k > 0) for k in range(256)]
+        m.run(ticks // 5, stop_when_idle=False)
+        if swap:
+            m.host_ctx_swap(0, n)
+        m.run(ticks - ticks // 5, stop_when_idle=False)
+        assert not m.ff.valid, m.ff
+        return parse_pair(m.dbg_read(0, 28), 0), [(p["t"], p["uio_out"], p["uio_oe"]) for p in m.pins]
+    (before, pins), (after, swapped) = run(False), run(True)
+    assert (before["driver"], after["driver"], after["swapping"], after["differ"]) == (0, 1, False, False)
+    assert pins == swapped
+
+
+def test_midi_at_a_clock_that_meets_the_rate_and_not_the_loop():
+    """docs/18's example: 3 ticks a bit at 94 kHz, inside MIDI's 1%, refused at the loop's EMITX."""
+    with pytest.raises(escgen.TableError, match=r"POSSIBLE at pc 12: PAST lead in \[-6, -6\]"):
+        escgen.build(table("midi_tx"), CLK_KHZ=94)
+
+
 def test_bad_tables_are_rejected():
     t = table("uart_tx_gen")
     t["symbols"]["bit"] = [[{"TX": "data", "XX": 1}, "BIT"]]

@@ -4,7 +4,7 @@ from .board import Board, Device, SplitBoard  # noqa: F401
 from .uart import UartRx, UartTx  # noqa: F401
 from .i2c import I2cTarget  # noqa: F401
 from .i2c_ctrl import I2cController  # noqa: F401
-from .can import CanBus, CanSource, crc15, encode_frame, frame_bits  # noqa: F401
+from .can import CanBus, CanNode, CanSource, crc15, encode_frame, frame_bits  # noqa: F401
 from .ps2 import Ps2Host  # noqa: F401
 from .ps2kbd import Ps2Keyboard  # noqa: F401
 from .jtag import JtagTap  # noqa: F401

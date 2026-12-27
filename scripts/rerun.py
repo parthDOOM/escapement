@@ -4,7 +4,7 @@
     python3 scripts/rerun.py [--jobs N] [--only STEP ...] [--list]
 
 Six steps, each a slice of what CI runs in full, each printing what it measured beside the
-figure the README publishes. The whole run took 23 minutes on four cores of a laptop. It needs
+figure the documents publish. The whole run took 23 minutes on four cores of a laptop. It needs
 the tools in .devcontainer/Dockerfile (Python 3.11 with test/requirements.txt, Icarus
 Verilog 13, sigrok-cli, and the outside decoders of test/cosim/outside_decoders.sh). The
 container has all of them:
@@ -50,8 +50,8 @@ REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "build" / "rerun"
 PY = sys.executable
 
-# The figures README.md cites. A change to the library or the kernel that moves one of them
-# must change the README too; this run then says which differs.
+# The figures README.md and docs/33-CERTIFICATES.md cite. A change to the library or the kernel that
+# moves one of them must change those too; this run then says which differs.
 PUBLISHED = {
     "programs": 108,         # firmware/*.asm: 107 library programs and the replay player
     "checked": 107,          # library programs escert certifies (`make cert` leaves out replay)

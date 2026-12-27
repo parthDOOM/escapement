@@ -95,6 +95,8 @@ class FaultyMachine(Machine):
 
     def dbg_read(self, k, sel):
         v = super().dbg_read(k, sel)              # "lead": a min_lead counter stuck at 0xFFFF
+        if self.exec_fault == "r5bit0" and (k, sel) == (0, 12):
+            return v ^ 1
         return v | 0xFFFF0000 if self.exec_fault == "lead" and sel == 9 else v
 
     def _digest_edge(self, out, oe, ob, commit):

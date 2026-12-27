@@ -25,6 +25,7 @@ from pathlib import Path
 from esctape.export import _parse_rate, read_trace
 
 from . import CLOCK_HZ, LearnError, check, learn
+from .core import us
 
 
 def resolution(path: Path) -> float:
@@ -96,7 +97,7 @@ def main(argv=None) -> int:
     if args.check:
         c = check(model, records, pin=pin, clk_khz=args.clk_khz)
         print(f"check: {c.frames} frame(s) regenerated on the ISS, worst duration error "
-              f"{100 * c.worst_rel:.2f}% ({c.worst_ticks} ticks), "
+              f"{100 * c.worst_rel:.2f}% ({us(c.worst_ticks)}), "
               f"decoded back: {'yes' if c.decoded else 'NO'}")
         for f in c.failures[:10]:
             print("  " + f)

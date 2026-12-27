@@ -52,6 +52,7 @@ UO_RESET = 0xF8                           # in and after reset: bank B (uo[7:3])
 STATE = ("IDLE", "RUNNING", "HALTED", "FAULTED")
 CAUSE = {1: "ILLEGAL", 2: "PC_RANGE", 3: "ADMIT", 4: "LATE_HEAD"}
 RESET_STATUS = b"\x0c\x00\x0f\x00"        # version 12, all IDLE, TX mailboxes empty
+REG_SEL = (0, 1, 2, 3, 11, 12)            # READ_DBG selects of r0 to r5
 MIN_HALF_NS = 8 * 1000000000 // F_CLK     # bit-bang margin: 2x the 4-clock SCK minimum
 # Every data bit at 0 and 1, and every pair of bits different in at least one word.
 # Each program page's patterns are masked with its own word (the tape: M32)
@@ -314,8 +315,9 @@ class Link:
 # ------------------------------------------------------------------------ stages
 
 class Bringup:
-    def __init__(self, io, bundles="bundles", quick=False, out=print, proof=None):
+    def __init__(self, io, bundles="bundles", quick=False, out=print, proof=None, fast=True):
         self.io, self.bundles, self.quick, self.say = io, bundles, quick, out
+        self.fast = fast                      # the host link: byte functions, or the per-bit port API
         self.proof_file = proof
         self.link = self.host = None
         self.f_clk = F_CLK                    # the running clock from stage 0, then measured
@@ -324,7 +326,7 @@ class Bringup:
 
     # -- helpers
     def connect(self):
-        self.link = Link(self.io, fast=True)
+        self.link = Link(self.io, fast=self.fast)
         self.host = P.Host(self.link.xfer)
 
     def load(self, words, cfg, tape=None, verify=True):
@@ -369,7 +371,7 @@ class Bringup:
         io = self.io
         info = io.select()
         # enable() starts the clock at clock_hz, or at a config.ini clock_frequency (up to
-        # 33 MHz, D-5): captures and the SUMP bridge take their timebase from it until
+        # 50 MHz): captures and the SUMP bridge take their timebase from it until
         # stage 4 measures the chip
         self.f_clk = io.clock() or F_CLK
         for v in (0, 7, 5, 2, CS):
@@ -459,14 +461,17 @@ class Bringup:
         n, w = 500, io.platform.write_ui_in_byte
         t0 = io.ticks_us()
         for _ in range(n):
-            w(CS)
+            if self.fast:
+                w(CS)
+            else:
+                io.set_ui_bit(0, 1)
         call_ns = io.ticks_diff(io.ticks_us(), t0) * 1000 // n
         frame = link.xfer(bytes(32))
         half_ns = link.half_ns()
         if call_ns < MIN_HALF_NS:
             raise Fail("one pin write takes %d ns; the SCK high phase is one pin write and "
                        "must stay above %d ns (4 core clocks, doubled for margin). Slow "
-                       "the link down (Link(fast=False)) or lower the RP clock."
+                       "the link down: bringup.run(fast=False)."
                        % (call_ns, MIN_HALF_NS))
         if frame[:4] != RESET_STATUS:
             raise Fail(self._status_diagnosis(frame[:4]))
@@ -639,7 +644,7 @@ class Bringup:
             a = bad[0]
             raise Fail("tape read during a run: %d of 32 words wrong, e.g. @0x%02x wrote "
                        "0x%08x read 0x%08x, while the program used the tape port. The same "
-                       "words read correctly while stopped (above), so suspect the v1.3 "
+                       "words read correctly while stopped (above), so suspect the "
                        "port arbitration (tape_busy, host grant, the host's word latch)."
                        % (len(bad), 0x80 + a, pat[a], got[a]))
         if st["host_err"]:
@@ -1015,7 +1020,7 @@ class Bringup:
         for k in range(4):
             v7 = h.read_dbg(k, 7)
             ctx.append([(v7 >> 2) & 3, (v7 >> 8) & 0xFF | (v7 >> 24 & 1) << 8]
-                       + [h.read_dbg(k, r) for r in range(4)])
+                       + [h.read_dbg(k, sel) for sel in REG_SEL])
         return {"ctx": ctx, "first_fault": h.read_dbg(0, 14), "fault_tick": h.read_dbg(0, 15),
                 "uio": self.io.read_uio(), "tele": [h.read_dbg(k, 9) for k in range(4)]}
 
@@ -1054,7 +1059,7 @@ class Bringup:
                 diffs.append("ctx %d %s, model %s" % (k, STATE[c[0]], STATE[m[0]]))
             if c[1] != m[1]:
                 diffs.append("ctx %d PC 0x%02x, model 0x%02x" % (k, c[1], m[1]))
-            for r in range(4):
+            for r in range(len(REG_SEL)):
                 if c[2 + r] != m[2 + r]:
                     diffs.append("ctx %d r%d 0x%08x, model 0x%08x" % (k, r, c[2 + r], m[2 + r]))
         # (pins that move inside the period were read at an unknown point of it: any of its levels)
@@ -1111,13 +1116,14 @@ LAST = None                               # the last run's Bringup object (resul
 
 
 def run(bundles="bundles", stages=None, keep_going=False, optional=False, quick=False,
-        io=None, out=print, proof="proof.json"):
+        io=None, out=print, proof="proof.json", fast=True):
     """Run the bring-up stages; returns True if every stage run passed. Stages 0-2 always
     run (they select, clock and connect the chip). quick=True uses fewer repetitions and
-    patterns (a fast re-check, and the RTL simulation of this script). Stage 5 writes the
-    chip's telemetry per firmware to `proof` (None: no file)."""
+    patterns (a fast re-check, and the RTL simulation of this script). fast=False drives the
+    host link one port bit at a time. Stage 5 writes the chip's telemetry per firmware to
+    `proof` (None: no file)."""
     global LAST
-    b = LAST = Bringup(io or DemoBoardIO.open(), bundles, quick, out, proof)
+    b = LAST = Bringup(io or DemoBoardIO.open(), bundles, quick, out, proof, fast)
     want = set(stages if stages is not None else (0, 1, 2, 3, 4, 5))
     if optional:
         want.add(6)

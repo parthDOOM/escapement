@@ -1,0 +1,186 @@
+{
+ "measured": {
+  "contract": "contracts/i2c-measured-50mhz.yaml",
+  "edits": {},
+  "verdict": "PASS",
+  "reason": "escert CHECKED",
+  "words": 144,
+  "runs": 740,
+  "suites": {
+   "shapes": 16,
+   "bytes": 256,
+   "served": 132,
+   "stuck": 132,
+   "first": 132,
+   "random": 40
+  },
+  "bounds_from_host_write_ticks": [
+   {
+    "command": 1111513603,
+    "reply": 241305,
+    "stop": 241308,
+    "runs": 8
+   },
+   {
+    "command": 1111513602,
+    "reply": 195109,
+    "stop": 195112,
+    "runs": 8
+   },
+   {
+    "command": 1111513601,
+    "reply": 143793,
+    "stop": 143796,
+    "runs": 8
+   },
+   {
+    "command": 1111513600,
+    "reply": 97597,
+    "stop": 97600,
+    "runs": 8
+   }
+  ],
+  "hand_written": {
+   "verdict": "PASS",
+   "runs": 708
+  }
+ },
+ "fast": {
+  "contract": "contracts/i2c-fast-25mhz.yaml",
+  "edits": {},
+  "verdict": "PASS",
+  "reason": "escert CHECKED",
+  "words": 144,
+  "runs": 740,
+  "suites": {
+   "shapes": 16,
+   "bytes": 256,
+   "served": 132,
+   "stuck": 132,
+   "first": 132,
+   "random": 40
+  },
+  "bounds_from_host_write_ticks": [
+   {
+    "command": 1111513603,
+    "reply": 120985,
+    "stop": 120982,
+    "runs": 8
+   },
+   {
+    "command": 1111513602,
+    "reply": 97829,
+    "stop": 97826,
+    "runs": 8
+   },
+   {
+    "command": 1111513601,
+    "reply": 72113,
+    "stop": 72110,
+    "runs": 8
+   },
+   {
+    "command": 1111513600,
+    "reply": 48957,
+    "stop": 48954,
+    "runs": 8
+   }
+  ],
+  "hand_written": {
+   "verdict": "PASS",
+   "runs": 708
+  }
+ },
+ "fm1300": {
+  "contract": "contracts/i2c-fmplus-50mhz.yaml",
+  "edits": {
+   "controller.t_period_max": "1300 ns"
+  },
+  "verdict": "PASS",
+  "reason": "escert CHECKED",
+  "words": 144,
+  "runs": 740,
+  "suites": {
+   "shapes": 16,
+   "bytes": 256,
+   "served": 132,
+   "stuck": 132,
+   "first": 132,
+   "random": 40
+  },
+  "bounds_from_host_write_ticks": [
+   {
+    "command": 1111513603,
+    "reply": 238109,
+    "stop": 238106,
+    "runs": 8
+   },
+   {
+    "command": 1111513602,
+    "reply": 192525,
+    "stop": 192522,
+    "runs": 8
+   },
+   {
+    "command": 1111513601,
+    "reply": 141889,
+    "stop": 141886,
+    "runs": 8
+   },
+   {
+    "command": 1111513600,
+    "reply": 96305,
+    "stop": 96302,
+    "runs": 8
+   }
+  ],
+  "hand_written": null
+ },
+ "spi0": {
+  "contract": "contracts/spi-read-mode0-50mhz.yaml",
+  "edits": {},
+  "verdict": "PASS",
+  "reason": "escert CHECKED",
+  "words": 105,
+  "runs": 67,
+  "suites": {
+   "frames": 11,
+   "addresses": 16,
+   "random": 40
+  },
+  "bounds_from_host_write_ticks": null,
+  "hand_written": {
+   "verdict": "PASS",
+   "runs": 67
+  }
+ },
+ "spi3": {
+  "contract": "contracts/spi-read-mode3-50mhz.yaml",
+  "edits": {},
+  "verdict": "PASS",
+  "reason": "escert CHECKED",
+  "words": 115,
+  "runs": 67,
+  "suites": {
+   "frames": 11,
+   "addresses": 16,
+   "random": 40
+  },
+  "bounds_from_host_write_ticks": null,
+  "hand_written": {
+   "verdict": "PASS",
+   "runs": 67
+  }
+ },
+ "fmplus": {
+  "contract": "contracts/i2c-fmplus-50mhz.yaml",
+  "edits": {},
+  "verdict": "BOUND",
+  "reason": "the shortest worst-case unstretched bit period in this template is 65 ticks (1300 ns), at D=12, L=25, H=21; controller.t_period_max allows 50 ticks. L >= 25 comes from the contract's low time and the target's data-valid time; H >= 21 so that the SAMPLE and the SCL fall are admitted after the RDTIME; and the high phase adds 19 ticks for the 4-tick wait slots, the 2-cycle synchroniser and the 8 ticks from the wait to RDTIME",
+  "words": null,
+  "runs": null,
+  "suites": null,
+  "bounds_from_host_write_ticks": null,
+  "hand_written": null
+ }
+}

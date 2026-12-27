@@ -5,6 +5,7 @@ without a group fails here, so the count cannot fall behind the library."""
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -30,3 +31,17 @@ def test_a_program_in_no_group_or_in_two_is_caught(tmp_path, monkeypatch):
     (tmp_path / "new_bus.asm").unlink()
     monkeypatch.setitem(P.PROTOCOLS, "UART", P.PROTOCOLS["UART"] + ("spi_tx",))
     assert P.problems(tmp_path) == ["spi_tx is in both 'SPI' and 'UART'"]
+
+
+def programs_in(section: str, column: int) -> set[str]:
+    """The library programs named in one column of the first table of a section of 31-PROTOCOLS."""
+    page = (REPO / "docs" / "31-PROTOCOLS.md").read_text(encoding="utf-8")
+    table = re.search(r"^\|.*?(?=\n\n)", page.split(f"\n## {section}\n")[1], re.M | re.S)[0]
+    return {n for row in table.splitlines()[2:] for n in re.findall(r"`(\w+)`", row.split("|")[column])} & set(P.programs())
+
+
+def test_the_partners_are_those_of_the_protocol_tests():
+    of = {n: p for p, ns in P.PROTOCOLS.items() for n in ns}
+    live = {of[n] for n in programs_in("Live devices", 2)}
+    assert live == set(P.LIVE)
+    assert {of[n] for n in programs_in("Recordings of real devices", 2)} - live == set(P.RECORDED)

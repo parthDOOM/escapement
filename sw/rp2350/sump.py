@@ -77,12 +77,15 @@ def samples(records, start, step, n):
 
 class Bridge:
     """The SUMP device. `rd(n)` and `wr(bytes)` are the host serial link; `b` is a
-    connected bringup.Bringup; `bundle` the logic_analyzer_stream bundle."""
+    connected bringup.Bringup; `bundle` the logic_analyzer_stream bundle; `log_file` gets a
+    line for each capture (SUMP has no way to tell PulseView of an overflow). `pending()` says
+    whether a byte waits on the link: one that arrives during a capture is the driver's reset
+    (PulseView's Stop), which ends it without samples."""
 
-    def __init__(self, b, bundle, rd, wr):
+    def __init__(self, b, bundle, rd, wr, log_file=None, pending=lambda: False):
         self.b, self.bundle, self.rd, self.wr = b, bundle, rd, wr
         self.cap = Capture()
-        self.log = []                  # what happened, for the REPL afterwards
+        self.log, self.log_file, self.pending = [], log_file, pending
 
     def _long(self, cmd, a):
         c = self.cap
@@ -118,7 +121,7 @@ class Bridge:
         elif cmd == 0x01:
             self.acquire()
         elif cmd == 0x00:
-            pass                       # reset: nothing is armed between commands
+            pass                       # reset: nothing is armed between commands (acquire ends on one)
         return True
 
     def acquire(self):
@@ -137,6 +140,10 @@ class Bridge:
         recs, rptr, trig, epoch, ovf, full = [], base, None, 0, False, False
         t_us, post_us = 0, int(post / b.f_clk * 1e6) + 200000
         while True:
+            if self.pending():
+                h.stop()
+                self._log("stopped by the PC after %d records" % len(recs))
+                return
             w, rptr, st = h.stream_poll(base, lim, rptr)
             for x in w:
                 t24 = x & 0xFFFFFF
@@ -178,26 +185,35 @@ class Bridge:
                 chunk = bytearray()
         if chunk:
             out(bytes(chunk))
-        self.log.append("%d samples at %d Hz, %d records, trigger at tick %d%s%s"
-                        % (n, c.rate, len(recs), trig, ", OVERFLOW" if ovf else "",
-                           ", record memory full" if full else ""))
+        self._log("%d samples at %d Hz, %d records, trigger at tick %d%s%s"
+                  % (n, c.rate, len(recs), trig, ", OVERFLOW" if ovf else "",
+                     ", record memory full" if full else ""))
+
+    def _log(self, line):
+        self.log.append(line)
+        if self.log_file:
+            with open(self.log_file, "a") as f:
+                f.write(line + "\n")
 
 
 def serve(bundle_file="bundles/logic_analyzer_stream.json", io=None):
     """Run the bridge on the board's USB serial port until it is closed. While it runs,
     the REPL is off the port (Ctrl-C included); press the board's reset to get it back.
     io: the board's bringup.DemoBoardIO (default: the demo board's own; the FPGA bench
-    passes barepico.open_io())."""
+    passes barepico.open_io()). Each capture adds a line to sump.log on the board."""
+    import select
     import sys
     import micropython
     b = bringup.Bringup(io or bringup.DemoBoardIO.open())
     b.stage0()
     b.connect()
     if b.host.status()["version"] != bringup.VERSION:
-        raise RuntimeError("not an Escapement chip of protocol version %d (3.1 and later)"
+        raise RuntimeError("not an Escapement chip of protocol version %d (4.0 and later)"
                            % bringup.VERSION)
-    br = Bridge(b, bringup.load_bundle(bundle_file),
-                sys.stdin.buffer.read, sys.stdout.buffer.write)
+    link = select.poll()
+    link.register(sys.stdin, select.POLLIN)
+    br = Bridge(b, bringup.load_bundle(bundle_file), sys.stdin.buffer.read, sys.stdout.buffer.write,
+                "sump.log", lambda: bool(link.poll(0)))
     micropython.kbd_intr(-1)           # 0x03 is data now, not Ctrl-C
     try:
         while br.step():

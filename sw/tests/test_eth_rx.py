@@ -146,3 +146,30 @@ def test_eth_rx_refuses_unrated_sampling(khz, both):
     with pytest.raises(AsmError, match="rated|BOTH selects"):
         assemble(f".equ eth_rx.CLK_KHZ, {khz}\n.equ eth_rx.BOTH, {both}\n"
                  '.include "eth_rx.asm"\n', base_dir=FW)
+
+
+@pytest.mark.parametrize("khz, both, ns, over", [(50000, 1, 10.0, 11.5), (50000, 0, 5.0, 10.0), (40000, 1, 6.2, 9.0)])
+def test_eth_rx_takes_every_edge_moved_by_its_mask(khz, both, ns, over):
+    """docs/19-LINE-UNIT.md, Receiving: how far any edge may be from its place, and frames lost beyond it."""
+    half = 5e5 / khz                                           # half a tick in ns
+    body, bits = frames()[0], wire_bits(frames()[0])
+    img = assemble(f".equ eth_rx.BOTH, {both}\n.equ eth_rx.CLK_KHZ, {khz}\n.include \"eth_rx.asm\"\n",
+                   base_dir=FW, name="eth_rx.asm")
+
+    def count(moved):
+        ht, n = 100 / half, 0
+        for ppm in (-200, 37, 200):
+            sched = [(2000 + k * int(len(bits) * ht / 2 + 4000), bits) for k in range(3)]
+            src = EthSource(RXP, sched, ht, ppm=ppm, jitter=moved / half, seed=ppm)
+            host = HostScript([], drain=[0], poll=4)
+            m = Machine(img, board=Board(src, host), half=src.half)
+            host.machine = m
+            m.run(sched[-1][0] + int(len(bits) * ht / 2) + 8000, stop_when_idle=False)
+            words = host.received[0]
+            while words:
+                h, k = words[0], 1 + ((words[0] & 0x3FFF) + 31) // 32
+                n += h >> 31 and b"".join(w.to_bytes(4, "little") for w in words[1:k])[:60] == body
+                del words[:k]
+        return n
+
+    assert count(ns) == 9 and count(over) < 9

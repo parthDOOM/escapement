@@ -215,23 +215,26 @@ def _uart_rx_gaps(baud, khz, gaps, rate=0.0, stop=1.0, wake_bits=None):
 # Receivers that anchor their sampling on the RDTIME after a WAITP (docs/14 idiom 16):
 # (module, its parameters, context, pin, start level, ticks per bit, first edge, bits from
 # one start edge to the next back to back, bits at the start level for a 0x00 byte (start,
-# data, even parity), the new constant, the old one)
-NEW, OLD = "(3 * BIT - 23) // 2", "(3 * BIT) // 2 - 8"
+# data, even parity), its constant, and the one before 27 December, which left out that a SAMPLE
+# reads the pin two ticks before its deadline)
+NEW, OLD = "(3 * BIT - 19) // 2", "(3 * BIT - 23) // 2"
 ANCHORED = {
-    "uart_rx 217": ("uart_rx", "", 1, 1, 0, 217, 1000, 10, 9, "FIRST - 8", "FIRST - 4"),
+    "uart_rx 217": ("uart_rx", "", 1, 1, 0, 217, 1000, 10, 9, "FIRST - 8", "FIRST - 10"),
     "uart_rx 30": ("uart_rx", ".equ uart_rx.CLK_KHZ, 3456\n", 1, 1, 0, 30, 1000, 10, 9,
-                   "FIRST - 8", "FIRST - 4"),
+                   "FIRST - 8", "FIRST - 10"),
     "sbus_rx 250": ("sbus_rx", "", 0, 0, 1, 250, 20000, 12, 10, NEW, OLD),
     "sbus_rx 40": ("sbus_rx", ".equ sbus_rx.BAUD, 625000\n", 0, 0, 1, 40, 20000, 12, 10, NEW, OLD),
     "modbus_rtu 1302": ("modbus_rtu", "", 0, 1, 0, 1302, 120000, 11, 10, NEW, OLD),
     "modbus_rtu 100": ("modbus_rtu", ".equ modbus_rtu.BAUD, 250000\n", 0, 1, 0, 100, 120000, 11,
                        10, NEW, OLD),
+    "modbus_full 1302": ("modbus_full", "", 0, 1, 0, 1302, 120000, 11, 10, NEW, OLD),
 }
 
 
 def _anchor_errors(case, old=False):
     """For a start edge at each of 8 consecutive ticks (every phase of the slot, twice), and
-    for a second byte back to back after it: tmr after the SETT minus the ideal centre of
+    for a second byte back to back after it: the tick at which the first SAMPLE reads the pin
+    (its deadline, tmr after the SETT, less the synchroniser's 2) minus the ideal centre of
     data bit 0 (edge + 1.5 bits). The bytes are 0x00 (start, data and even parity at the
     start level). With `old`, the module's earlier constant."""
     from escasm import assemble
@@ -258,7 +261,7 @@ def _anchor_errors(case, old=False):
         for edge in (e, e + nxt * bit):
             tmr = next(c["post"]["tmr"] for c in m.commits if c["ctx"] == ctx and c["t"] > edge
                        and edge + 1.25 * bit <= c["post"]["tmr"] <= edge + 1.75 * bit)
-            errs.append(tmr - (edge + 1.5 * bit))
+            errs.append(tmr - 2 - (edge + 1.5 * bit))
     return errs
 
 
@@ -266,13 +269,13 @@ def _anchor_errors(case, old=False):
 def test_receivers_sample_at_the_bit_centre(case):
     """The anchor error is the slot's quantisation only, centred: -1.5..+1.5 ticks for an odd
     number of ticks per bit, -2..+1 for an even one; first byte and back to back. The
-    earlier uart_rx took RDTIME as one slot after WAITP (a JNZ sits between: two), and
-    sbus_rx and modbus_rtu copied its constant: each sampled 3.5 ticks late on average, 5 at
-    worst. The negative control puts the old constant back."""
+    constants before these put the deadline there and so read the pin 2 ticks early (this test
+    then looked at the deadline too). The negative control puts them back."""
     errs = _anchor_errors(case)
     worst = 1.5 if ANCHORED[case][5] % 2 else 2.0
     assert max(abs(x) for x in errs) <= worst and abs(sum(errs) / len(errs)) <= 0.5, errs
-    assert max(_anchor_errors(case, old=True)) >= 4.5
+    old = _anchor_errors(case, old=True)
+    assert max(abs(x) for x in old) > worst and sum(old) / len(old) <= -2, old
 
 
 def test_uart_rx_every_gap_from_54_ticks_per_bit():
@@ -449,6 +452,47 @@ def test_i2c_eeprom_emulator(mode, ticks):
     assert r[3]["data"] == [(0x14 * 7 + 3) & 0xFF, (0x15 * 7 + 3) & 0xFF]   # pointer moved on
     assert m.tape[0x1E:0x20] == [1, 2] and m.tape[0x18] == 3 and r[5]["data"] == [3]
     assert not m.ff.valid and m.ctx[0].min_lead == 2     # every edge admitted, lead 2
+
+
+class RestlessPins(Device):
+    """Pins the program does not use, each driven the other way at random moments."""
+
+    def __init__(self, pins, seed, every):
+        import random
+        self.pins, self.every, self.rng = pins, every, random.Random(seed)
+        self.next, self.v = {p: self.rng.randrange(every) for p in pins}, dict.fromkeys(pins, 0)
+
+    def step(self, t, bus):
+        low = high = 0
+        for p in self.pins:
+            if t >= self.next[p]:
+                self.v[p] ^= 1
+                self.next[p] = t + 1 + self.rng.randrange(self.every)
+            if self.v[p]:
+                high |= 1 << p
+            else:
+                low |= 1 << p
+        return low, high
+
+
+@pytest.mark.parametrize("every", [4, 40, 400])
+@pytest.mark.parametrize("seed", range(4))
+def test_i2c_eeprom_ignores_the_other_pins(seed, every):
+    """On 26 December an ESP32 read and wrote the EEPROM while pins 0 and 1 floated: 205 of
+    8,250 transfers failed. The wait for SCL to fall compared all eight pins, and took a second
+    sample when another one had moved; an SCL that fell between the two was lost."""
+    from escmodels import I2cController
+    from esciss import Machine
+    image = assemble_file(FW / "i2c_eeprom.asm")
+    ctl = I2cController(2, 3, EEPROM_SCRIPT, mode="fast")
+    board = Board(ctl, RestlessPins([0, 1, 4, 5, 6, 7], seed, every))
+    m = Machine(image, board=board)
+    m.run(110_000, stop_when_idle=False)
+    assert not board.errors(), board.errors()
+    r = ctl.results
+    assert [x["acks"] for x in r] == [[True] * 6, [True] * 3, [False], [True], [True] * 5, [True] * 3]
+    assert r[1]["data"] == [0xDE, 0xAD, 0xBE, 0xEF] and r[5]["data"] == [3]
+    assert m.tape[0x1E:0x20] == [1, 2] and not m.ff.valid
 
 
 CAN_FRAMES = [(0x123, 2, 0xDEAD0000, 0), (0x7FF, 8, 0x01020304, 0x05060708),

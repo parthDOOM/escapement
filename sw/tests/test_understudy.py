@@ -20,7 +20,7 @@ sys.path.insert(0, str(REPO / "test" / "cosim"))
 from fw_cases import FIRMWARE_CASES, fw_image  # noqa: E402
 
 # one program of each kind: made edges, answered edges, open drain, bank B, pair mode, tape, mailboxes, the line unit
-CASES = ["spi_tx", "ws2812_lu", "can_tx_lu", "ws2812", "uart_tx_gen", "spi_mode3", "spi_target", "i2c_ctrl", "jtag_idcode", "swd_idcode",
+CASES = ["spi_tx", "ws2812_lu", "can_tx_lu", "can_tx", "ws2812", "uart_tx_gen", "spi_mode3", "spi_target", "i2c_ctrl", "jtag_idcode", "swd_idcode",
          "lin_tx", "flexray_tx", "snes_pad", "microwire_93c46", "onewire"]
 LEVELS = [("uio_out", "uio_oe"), ("ob", None)]
 

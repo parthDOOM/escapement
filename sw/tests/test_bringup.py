@@ -69,12 +69,12 @@ def subset(src, tmp_path, names, edit=None):
 
 
 def run_on(chip, bundle_dir, *, stages=None, optional=False, quick=True, keep_going=False,
-           proof=None, **board_kw):
+           proof=None, fast=True, **board_kw):
     board = MockBoard(chip, **board_kw)
     lines = []
     ok = bringup.run(bundles=str(bundle_dir), stages=stages, optional=optional, quick=quick,
                      keep_going=keep_going, io=board.io(bringup), out=lines.append,
-                     proof=proof)
+                     proof=proof, fast=fast)
     return ok, bringup.LAST.results, "\n".join(lines)
 
 
@@ -159,6 +159,7 @@ FAULTS = [
     ("v1.6 chip", {"version": 8}, {}, 2, "protocol version 8"),
     ("v1.7 chip, no pages", {"version": 9}, {}, 2, "protocol version 9: an Escapement v1.7"),
     ("v3.0 chip, no span", {"version": 10}, {}, 2, "protocol version 10: an Escapement v2 or v3.0"),
+    ("v3.4 chip, no understudies", {"version": 11}, {}, 2, "protocol version 11: an Escapement v3.1 to v3.4.2"),
     ("bit-bang too fast", {}, {"op_ns": 100}, 2, "one pin write takes 100 ns"),
     ("program SRAM address bit 3 stuck", {"mem_faults": {0: {"addr_stuck": (3, 0)}}}, {}, 3,
      "program SRAM page 0, address in data pattern: 128 of 256 words wrong; address bit(s) "
@@ -196,6 +197,15 @@ def test_fault_fails_the_right_stage(bundles, tmp_path, name, chip_kw, board_kw,
     assert all(passed for n, passed, _ in results if n < stage), log
 
 
+def test_the_script_at_50_mhz(bundles, tmp_path, monkeypatch):
+    """docs/16, Measuring delay and speed: bringup.F_CLK set at the REPL, the same bundles."""
+    monkeypatch.setattr(bringup, "F_CLK", 50_000_000)
+    chip = SimChip()
+    ok, results, log = run_on(chip, subset(bundles, tmp_path, ["uart_tx.json", "i2c_ctrl.json"]), stages=(4, 5))
+    assert ok and "chip clock 50.0000 MHz" in log and "2 of 2 firmware match" in log, log
+    assert chip.timing_violations == 0
+
+
 def test_address_fault_names_the_bit(bundles, tmp_path):
     ok, results, log = run_on(SimChip(mem_faults={0: {"addr_stuck": (3, 1)}}),
                               subset(bundles, tmp_path, ["uart_tx.json"]))
@@ -209,6 +219,18 @@ def test_execution_fault_changes_state(bundles, tmp_path):
     assert (n, passed) == (5, False), log
     assert "uart_tx.asm" in diag and "chip and model differ at the end" in log, log
     assert "ctx 0 r0 0x80" in log and ", model 0x00000000" in log, log
+
+
+def test_every_register_is_compared(bundles, tmp_path):
+    ok, results, log = run_on(SimChip(exec_fault="r5bit0"), subset(bundles, tmp_path, ["uart_tx.json"]), stages=(5,))
+    assert not ok and "ctx 0 r5 0x00000001, model 0x00000000" in log, log
+
+
+def test_the_slow_link_runs_where_the_fast_one_is_too_fast(bundles, tmp_path):
+    """A board whose byte write takes 100 ns fails stage 2 (above); its port API does not."""
+    chip = SimChip()
+    ok, results, log = run_on(chip, subset(bundles, tmp_path, ["uart_tx.json"]), stages=(5,), fast=False, op_ns=100)
+    assert ok and chip.timing_violations == 0, log
 
 
 def test_digest_only_fault_is_caught(bundles, tmp_path):
@@ -356,7 +378,7 @@ def test_escapement_demo_runs_one_bundle(bundles, monkeypatch, capsys):
     board = MockBoard(SimChip())
     monkeypatch.setattr(bringup.DemoBoardIO, "open", classmethod(lambda cls: board.io(bringup)))
     assert escapement_demo.run(str(bundles / "uart_tx.json"))
-    assert "SILICON MATCHES THE MODEL" in capsys.readouterr().out
+    assert "THE CHIP MATCHES THE MODEL" in capsys.readouterr().out
 
 
 def test_orbit_search_matches_the_iss(bundles):
@@ -477,6 +499,10 @@ def test_replay_bundles_are_judged_after_the_run(bundles, tmp_path):
     assert replay_check.main([str(bad), str(small), "--out", str(out)]) == 1
     assert "seven_seg.asm" in out.read_text() and "ctx 0 r0" in out.read_text()
     rec["ctx"][0][2] ^= 1
+    rec["ctx"][0][7] ^= 1                    # r5
+    bad.write_text(json.dumps(p))
+    assert replay_check.main([str(bad), str(small), "--out", str(out)]) == 1 and "ctx 0 r5" in out.read_text()
+    rec["ctx"][0][7] ^= 1
     rec["digest"] ^= 1
     bad.write_text(json.dumps(p))
     assert replay_check.main([str(bad), str(small), "--out", str(out)]) == 1

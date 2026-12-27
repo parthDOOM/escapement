@@ -56,7 +56,7 @@ def acquisition(rate, n, ratio, mask, value, groups=1):
             + b"\x82" + le32(flags) + b"\x01")
 
 
-def run_bridge(commands, clock_hz=25_000_000, half=HALF):
+def run_bridge(commands, clock_hz=25_000_000, half=HALF, log_file=None, stoppable=False):
     fw = ROOT / "firmware" / "logic_analyzer.asm"
     name, (_, overrides) = next(iter(make_bundle.VARIANTS.items()))
     bundle = json.loads(json.dumps(make_bundle.bundle(fw, name, overrides)))
@@ -73,7 +73,7 @@ def run_bridge(commands, clock_hz=25_000_000, half=HALF):
         del inp[:n]
         return x
 
-    br = sump.Bridge(b, bundle, rd, out.extend)
+    br = sump.Bridge(b, bundle, rd, out.extend, log_file, (lambda: bool(inp)) if stoppable else (lambda: False))
     while br.step():
         pass
     return bytes(out), br
@@ -103,6 +103,21 @@ def test_capture_matches_the_pin(groups):
     edges = [k for k in range(trig, n) if pin[k] != pin[k - 1]]
     assert edges[0] == trig and all(b - a == HALF // 25 for a, b in zip(edges, edges[1:]))
     assert "OVERFLOW" not in br.log[0]
+
+
+def test_an_overflow_is_in_the_log_file(tmp_path):
+    """A line with an edge every 20 ticks outruns the link: the capture ends, all samples are
+    still sent, and the board's log says why the last ones repeat one level."""
+    f = tmp_path / "sump.log"
+    out, br = run_bridge(b"\x00" * 5 + acquisition(1_000_000, 2048, 0, mask=0, value=0), half=20, log_file=str(f))
+    assert len(out) == 2048 and "OVERFLOW" in f.read_text() and f.read_text() == br.log[0] + "\n"
+
+
+def test_stop_ends_a_wait_for_a_trigger():
+    """PulseView's Stop sends five resets. A capture whose trigger never comes (uio7 low) ends
+    there without samples, and the bridge answers the next scan."""
+    out, br = run_bridge(acquisition(1_000_000, 2048, 50, mask=0x80, value=0) + b"\x00" * 5 + b"\x02", stoppable=True)
+    assert out == sump.ID and "stopped by the PC" in br.log[0]
 
 
 def test_bridge_takes_the_boards_clock():

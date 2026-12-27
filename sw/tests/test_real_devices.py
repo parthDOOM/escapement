@@ -638,7 +638,7 @@ def test_i2c_eeprom_firmware_boots_a_real_fx2():
     """The Cypress FX2 in a Hantek 6022BE oscilloscope reading its boot EEPROM, a 24LC02B,
     at power-up (about 87 kHz, recorded at 8 MHz). i2c_eeprom at 25 MHz, holding the
     header the 24LC02B sent (C0, then VID 04B4, PID 6022 and DID 0000 low byte first,
-    config 00), stands in for it: every bit the FX2 saw is the same, but one. The FX2
+    config 00), stands in for it: every byte the FX2 saw is the same, but the first. The FX2
     first reads one byte at the current address, which the 24LC02B data sheet leaves
     undefined at power-up: the real one sent 0x00, the firmware's pointer starts at word 0.
     Its clock stretching never shows: SCL is the FX2's at every tick."""

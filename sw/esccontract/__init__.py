@@ -3,8 +3,10 @@
 A contract (YAML, `contracts/*.yaml`) states one operation as rules on the wire. Each rule
 has a bound (`min` or `max`, a time with a unit), its source and, where it matters, the
 modelling assumption behind it. `load()` reads it and converts every time to core ticks
-at the contract's clock, rounding toward the safe side: a minimum rounds up, a maximum
-down. Three parties use the result, and none of them reads the others' code:
+at the contract's clock: a minimum rounds up, a maximum down. That is the strict side for the
+chip's own rules. For the peer's it is the lenient side, by less than a tick: a peer time that is
+no whole number of ticks is judged up to a tick inside what the contract allows
+(docs/28-CONTRACTS.md). Three parties use the result, and none of them reads the others' code:
 
   oracle   (esccontract.oracle)   checks rules on pin observations, knowing nothing of
                                   the program that produced them;
@@ -56,7 +58,7 @@ class Rule:
     kind: str                       # "min" or "max"
     text: str                       # as written, e.g. "1760 ns"
     seconds: Fraction
-    ticks: int                      # rounded toward the safe side
+    ticks: int                      # a minimum rounded up, a maximum down
     source: str
     assumption: str = ""
 

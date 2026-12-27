@@ -15,12 +15,13 @@
 ; then captured by SAMPLE events at exact ticks, each at its own nearest tick from the
 ; edge, (k + 1.5) bits, so no rounding error builds up over the character (a step of one
 ; rounded bit was up to 4.75 ticks off at the stop bit, a slow sender's corner). The edge
-; is taken as observed - 4 (the mean lag, 3.5, rounded to the early side), so over the
-; edge's four slot phases a sample is -2..+1 ticks off, plus under half a tick for the
-; rounding of (k + 1.5) bits (sw/tests/test_firmware.py measures it). The edge time comes
-; from RDTIME, which commits two slots (8 ticks) after the WAITP, the JNZ between them.
+; is taken as observed - 4 (the mean lag, 3.5, rounded to the early side), and 2 ticks are
+; added back, because a SAMPLE too reads the pin as it was 2 ticks before its deadline. So
+; over the edge's four slot phases the pin is read -2..+1 ticks off, plus under half a tick
+; for the rounding of (k + 1.5) bits (sw/tests/test_firmware.py measures it). The edge time
+; comes from RDTIME, which commits two slots (8 ticks) after the WAITP, the JNZ between them.
 ;
-; The stop bit is sampled an eighth of a bit before its centre: a fast sender's shortened
+; The stop bit is read an eighth of a bit and 2 ticks before its centre: a fast sender's shortened
 ; stop ends 0.28 bits after the centre (basic range) and the next start edge may follow at
 ; once, while a slow sender's stop starts 0.27 bits before it. The byte is checked and
 ; pushed straight after (GETI, JZ, PUSH) and the line watched again in the fourth slot
@@ -40,7 +41,7 @@
 .default BAUD, 115200
 .default WAKE, 0xFFFFFF            ; the idle wait's timeout (0.67 s at 25 MHz)
 .equ BIT,    (CLK_KHZ * 1000 + BAUD // 2) // BAUD
-.default STOPE, BIT // 8           ; the stop bit is sampled this much before its centre
+.default STOPE, BIT // 8 + 2       ; the stop bit is read this much before its centre
 ; Each sample at its own nearest tick from the start edge, (k + 1.5) bits: no rounding
 ; error builds up over the character
 .equ C0,     (3 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
@@ -52,7 +53,7 @@
 .equ C6,     (15 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
 .equ C7,     (17 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
 .equ C8,     (19 * CLK_KHZ * 1000 + BAUD) // (2 * BAUD)
-.equ FIRST,  C0 - 4                ; 1.5 bits after the edge, minus the detection lag (above)
+.equ FIRST,  C0 - 4 + 2            ; 1.5 bits after the edge: its lag and the sample's (above)
 .assert BIT >= 30, "uart_rx reads every gap in V.14's basic range from 30 ticks per bit"
 
 .entry CTX, main
@@ -73,7 +74,7 @@ rearm:
     RDTIME r1
 start:
     ADDI  r1, FIRST - 8        ; RDTIME commits two slots (8 ticks) after the WAITP
-    SETT  r1                   ; tmr = centre of data bit 0
+    SETT  r1                   ; the centre of data bit 0 reaches the chip at tmr
     SAMPLE RX_PIN, LSB         ; exact-tick samples, shifted in LSB-first
     ADDT  C1 - C0
     SAMPLE RX_PIN, LSB

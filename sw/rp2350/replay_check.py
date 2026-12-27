@@ -3,7 +3,7 @@
 A program that neither halts nor settles into a repeating pattern has no prediction the Pico
 can hold (make_bundle.py, NO_PREDICT). The bench runs it, stops it, and records in
 proof.json what the chip then holds (bringup.py, kind "replay"): the execution digest, every
-context's state, PC and r0-r3, the pins read just before the STOP, the first fault and its
+context's state, PC and r0-r5, the pins read just before the STOP, the first fault and its
 tick, and the window of ticks in which the STOP landed.
 
 This script runs the model from the start of the same image to the point where its digest
@@ -67,7 +67,7 @@ def compare(rec: dict, snap: dict, levels: list) -> list:
             diffs.append(f"ctx {k} state {c[0]}, model {st}")
         if c[1] != s[1]:
             diffs.append(f"ctx {k} PC 0x{c[1]:02x}, model 0x{s[1]:02x}")
-        for r in range(4):
+        for r in range(len(c) - 2):           # r0 to r5; a record from before 4.0 has r0 to r3
             if c[2 + r] != s[2 + r]:
                 diffs.append(f"ctx {k} r{r} 0x{c[2 + r]:08x}, model 0x{s[2 + r]:08x}")
     if rec["first_fault"] != snap["first_fault"]:

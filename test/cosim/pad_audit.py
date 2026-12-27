@@ -45,6 +45,8 @@ NEED = {
     # Its reply leaves 6.2 bit times after the host's packet, and USB allows 6.5: 4 ticks (167 ns at 24 MHz) for the round
     # trip, so 2 ticks (83 ns) each way. In version 4 it runs in one context, an instruction every 4 ticks, not two.
     "usb_hid": 2,
+    # Second round: the slowest encoder at the fastest clock. Its data comes 500 ns after the edge and half a period is 560 ns.
+    "ssi_slow_encoder_25mhz": 0,
 }
 
 

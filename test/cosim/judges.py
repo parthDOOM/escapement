@@ -891,7 +891,7 @@ JUDGES: list[Judge] = [
     # line unit's equal cells cannot make one inside the WS2812B table (V5 to V6): T1L >= 580
     # with T1H above it and T0L <= 1000 ns fit no symbol of up to its eight cells, so its 1s
     # are half the bit (two of four 316 ns cells), which the table allows and the decoder
-    # reads as 0 (docs/04-VERIFICATION.md, outside judges).
+    # reads as 0 (docs/31-PROTOCOLS.md, outside decoders).
     Judge("wiegand_tx", ["wiegand:d0=d0:d1=d1"], {"d0": 0, "d1": 1}, eq(wiegand_bits(_wiegand26())), "d0",
           "wiegand=bits"),
     Judge("wiegand_rx", ["wiegand:d0=d0:d1=d1"], {"d0": 0, "d1": 1},

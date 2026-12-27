@@ -6,10 +6,17 @@
 ; The line unit sends SOF to the end of the CRC as one packet: MSB first, a complement
 ; after five equal bits, CRC-15 (0x4599) appended, and its monitor compares RXD with each
 ; bit it drives at the sample point and stops at the first difference: another node won
-; arbitration (or a bit error), and the frame is sent again once the bus has been
-; recessive for 11 bit times. After the packet the line is recessive (the idle state): the
+; arbitration (or a bit error), and the frame is sent again. After the packet the line is
+; recessive (the idle state): the
 ; CRC delimiter, the ACK slot, its delimiter and the end of frame. One SAMPLE in the ACK
 ; slot, scheduled from the packet's end tick, tells whether a receiver acknowledged.
+;
+; Every frame, first or repeated, starts once RXD has been recessive for 11 bit times, the
+; end of another node's frame and the intermission (Bosch CAN 2.0, part B 3.2.1 and 3.2.5).
+; The time runs from RXD's last edge and ends 0 to 3 ticks after the eleventh bit, so a node
+; that was waiting too starts in the same bit, and the identifiers decide. Another node's
+; start less than 19 ticks before this one's is not seen: at 1 Mbit/s three of those ticks
+; end in a collision, and the frame is sent again or reported as not acknowledged.
 ;
 ; Host: POP {id[10:0] << 16 | dlc}, POP data bytes 0..3 (byte 0 in [31:24]), POP bytes
 ; 4..7; the chip sends the frame and PUSHes 1 if the ACK slot was dominant, else 0.
@@ -31,7 +38,9 @@
 .equ W2, 0x8B32 | (1 << 20)                 ; CRC-15 left-aligned, stop at a monitor mismatch
 .equ CFG, TB
 .equ FB, TB + 3
-.equ LEAD, 32
+.equ LAG,  6                                 ; the RDTIME after a WAITP commits 6..9 ticks after the edge
+.equ IDLE, (11 * CLK_KHZ + KBPS - 1) // KBPS ; 11 bit times, rounded up
+.equ LOOK, 16                                ; from the last look at RXD to the frame
 
 .entry CTX, main
 .own   TX, CTX
@@ -83,15 +92,20 @@ l8: SHL   r3, 3
     ADDI  r3, FB | 0x8000    ; r3 = the SEND operand: stream word, length, append the CRC
 send:
     RDTIME r2
+    ADDI  r2, LAG            ; as if RXD had turned recessive just now
+quiet:                       ; r2 = LAG or a little more after RXD's last recessive edge
     SETT  r2
-    ADDT  LEAD
+    ADDT  IDLE - LAG - LOOK
+    WAITP RXM, 0
+    JZ    busy               ; dominant before tmr: another node is sending
+    ADDT  LOOK
     SEND  r3                 ; SOF to CRC at tmr
     ADDT  0xFFFFFF
     GETL  r1                 ; tmr = the end of the CRC
     SHL   r1, 4
     SHR   r1, 29
     CMPI  r1, 6              ; MISMATCH: lost arbitration
-    JZ    lost
+    JZ    send
     ADDT  PI + SP            ; the ACK slot's sample point (after the CRC delimiter)
     SAMPLE RX, MSB
     GETI  r1                 ; bit 0: RXD at the ACK slot
@@ -100,10 +114,10 @@ send:
     AND   r1, r0             ; 1 if dominant (acknowledged)
     PUSH  r1
     JMP   next
-lost:                        ; wait for 11 recessive bit times, then send again
+busy:                        ; until RXD is recessive again
     RDTIME r2
     SETT  r2
-    ADDT  11 * PI
-    WAITP RXM, 0             ; RXD dominant before tmr: the bus is busy, wait again
-    JZ    lost
-    JMP   send
+    ADDT  0xFFFFFF
+    WAITP RXM, RXM
+    RDTIME r2
+    JMP   quiet              ; (still dominant at tmr: it comes straight back)

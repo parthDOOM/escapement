@@ -49,3 +49,24 @@ def test_the_protocol_version_the_documents_give():
     doc = text("docs/12-HOST-PROTOCOL.md")
     assert re.search(r"reports \*\*protocol version (\d+)\*\*", doc)[1] == str(protocol.VERSION)
     assert max(int(v) for v in re.findall(r"^\| (\d+) \| \d", doc, re.M)) == protocol.VERSION
+
+
+def test_the_example_receiver():
+    """docs/02's example: the certificate it quotes, and bytes read at every slot phase."""
+    from escasm import assemble
+    from escert import certify
+    from esciss import Machine
+    doc = text("docs/02-ISA.md")
+    image = assemble(re.search(r"```asm\n(.*?)```", doc, re.S)[1])
+    assert certify(image)[0].min_lead == int(re.search(r"min_lead >= (\d+)", doc)[1])
+    sent = [0x55, 0x00, 0xFF, 0xA3]
+    bits = [b for v in sent for b in (0, *(v >> i & 1 for i in range(8)), 1)]
+    for start in range(300, 304):
+        m = Machine(image, board=lambda t, out, oe: 0xFF if not 0 <= t - start < 217 * len(bits)
+                    else 0xFD | bits[(t - start) // 217] << 1)
+        got = []
+        for _ in range(len(bits) + 4):
+            m.run(217, stop_when_idle=False)
+            word = m.host_tx_pop(0)
+            got += [] if word is None else [word]
+        assert got == sent

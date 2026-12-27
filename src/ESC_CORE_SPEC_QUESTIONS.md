@@ -1,47 +1,40 @@
-# esc_core: spec questions and the choices the RTL makes
+# esc_core: questions about the specification
 
-Against `docs/11-SEMANTICS.md` v1.0.1, the version the RTL was first written to; the
-questions later versions settled are in that document's version table and in
-[docs/06-DECISIONS.md](../docs/06-DECISIONS.md), and the entries below describe the v1.0.1
-machine (one page, no pair mode or span). Q2 and Q3 were about EXPECT's checker, which version
-4.0 removed. For each question the RTL takes the most literal
-reading it can find and records the choice here. **Reachable** means a legal program
-(or host stimulus) can tell the difference, so the ISS must make the same choice for the
-per-tick comparison to agree. "Test" names the case in `test/rtl_unit/test_core.py` that
-pins the behaviour.
+What we had to decide while writing the core from the [specification](../docs/11-SEMANTICS.md), and what the RTL does.
+Most of the answers are in the specification now, under the section named. The [simulator's
+list](../sw/esciss/SPEC_QUESTIONS.md) was written separately. Numbers are kept because the code and the tests cite
+them. Q2 and Q3 were about an instruction that version 4 no longer has, and Q14 about a testbench.
 
-## Reachable (the ISS must match these)
+## A program or a host can see these
 
-| # | Section | Question | RTL choice | Test |
+| | Question | The RTL | Stated in | Test in [`test_core.py`](../test/rtl_unit/test_core.py) |
 | --- | --- | --- | --- | --- |
-| Q5 | §9 | `start` and `stop` are both high in the same cycle. | **`start` wins**: the run is initialised and `stop` is ignored. | `test_start_wins_over_stop` |
-| Q7 | §9 | Is the instruction whose commit edge is the stop edge E_t discarded? | **Yes.** No commit record is produced and the instruction has no effects. Pipeline valid bits are cleared by both `stop` and `start`, so a commit at E_s (start edge) is also discarded. | `test_stop` |
-| Q9 | §7.1 SHL/SHR | With n = 0 ("no change, C = 0"), is Z written? | **Yes.** Z = (R[rd] == 0), taken from the unchanged value written back, because the Flags column says "Z, C" and Z "is set from the written result". | `test_flags_shifts` (SHL r2, 0 / SHL r0, 0) |
-| Q10 | §7.2 IRQ, §10 irq_clear | (a) A second IRQ while one is pending: is the code overwritten? (b) Does `irq_clear` clear the code? (c) What counts as "an IRQ instruction commits": does IRQ at PC 255, which faults PC_RANGE, still set the IRQ? | (a) **Overwritten**: `irq_code = code` on every COMPLETE IRQ. (b) **No**: only `irq_pending` is cleared, so sel 13 shows the old code with [8] = 0. (c) **Only a COMPLETE IRQ sets**; at PC 255 the clear wins. | `test_irq_and_clear` (a, b) |
-| Q11 | §7.5, §10 mailboxes | (a) The host pushes into a full RX at the same edge as a POP. (b) The host pops an empty TX at the same edge as a PUSH. (c) Host access at the start edge. (d) What `mbx_tx_data` shows when TX is empty. | (a) **Push ignored**, because fullness is judged during the cycle. (b) **Pop ignored.** (c) **Start wins**: the mailboxes are emptied and that edge's push or pop is lost. (d) A **stale value** (the old head register); it is only meaningful when `mbx_tx_empty` is 0. Stop and faults do not touch the mailboxes. | `test_mailboxes` (full and empty during the cycle, same-edge invisibility) |
-| Q12 | §2, §9, §10 `running` | When does a run end, and what does `running` show? | `running` is the run flag. It stays 1 after every context has halted or faulted, until `stop` (or a new `start`). `now` keeps counting meanwhile. | `test_four_context_slots` |
-| Q16 | §7, §7.4 | Telemetry at PC 255. | A full-FIFO WAIT at PC 255 still counts in `wait_full`, because the outcome is WAIT and not COMPLETE. An admission that would COMPLETE at PC 255 becomes PC_RANGE: no append and no `min_lead`/`max_occupancy` update. | `test_fault_suppresses_same_edge` |
-| Q17 | §6.2 step 5 | Q = {one entry} and that entry retires at E_c. | Q after retirement is empty, so ORDER is **not** checked (literal). | — (follows from the step 1 case in `test_fifo_full_wait`) |
-| Q14 | §11 vs task test plan | The task suggested a loopback driver `uio_in = oe ? out : 1`. With that driver the released pin reads 1 from reset, so `sync[0]` does not "rise during cycle 13". | §11 says "`uio_in[0]` = output". The worked example is tested with `uio_in = oe ? out : 0`, and sync = 0 at tick 12 and 1 at tick 13 are checked through GETP in contexts 1 and 2. The pull-up form is used for the open-drain test. | `test_worked_example`, `test_open_drain` |
+| Q5 | `start` and `stop` in one cycle | The start wins | §9 | `test_start_wins_over_stop` |
+| Q7 | The instruction that would commit at a stop edge | Discarded: no record, no effect. The same at a start edge | §9 | `test_stop` |
+| Q9 | Z after a shift by 0 | Set from the unchanged value, with C = 0 | §7.1 | `test_flags_shifts` |
+| Q10 | An IRQ while one is pending, or while the host clears | A second IRQ overwrites the code. The clear leaves the code, so select 13 still shows it with bit 8 at 0. An IRQ that completes at the edge of a clear wins, and one that faults there sets nothing | §7.2, §10.2 | `test_irq_and_clear` |
+| Q11 | The host and the program at a mailbox in one cycle | Full and empty are judged as they stand during the cycle, so a push into a full mailbox is lost even if a POP frees a place at that edge. At a start edge the mailboxes are emptied and the host's access is lost. Stops and faults leave them alone. `mbx_tx_data` is meaningful only while `mbx_tx_empty` is 0 | §9, §10.2 | `test_mailboxes` |
+| Q12 | When `running` falls | At a stop. It stays 1 after every context has halted or faulted, and `now` goes on counting | §9 | `test_four_context_slots` |
+| Q16 | Telemetry of an event at the last program address | One that finds the queue full waits, and counts in `wait_full`. One that would be admitted faults with PC_RANGE and changes no telemetry | §7, §7.4 | `test_fault_suppresses_same_edge` |
+| Q17 | The order check when the queue's only entry retires at the same edge | The queue counts as empty, so there is nothing to be in order with | §6.2 | follows from `test_fifo_full_wait` |
 
-## Not observable at the ports (choice recorded for completeness)
+## No port shows these
 
-| # | Section | Question | RTL choice |
+| | Question | The RTL |
+| --- | --- | --- |
+| Q6 | `now` at the stop edge | Keeps the value of that cycle. The simulator's is one higher |
+| Q8 | Reset values the specification once left out | Those a start gives, as §9 now says |
+| Q13 | `imem_addr` in a cycle that fetches nothing | The slot owner's address, with `imem_re` low |
+| Q20 | `dbg_commit_ctx`, `pc`, `insn` and `outcome` while `dbg_commit_valid` is 0 | They hold the last commit |
+
+## Unreachable
+
+A queue head past its deadline faults its context with LATE_HEAD. Admission makes that impossible: each queued
+deadline is ahead of the commit that queued it and of the entry before it, and the head is compared at every tick, so
+it is always met at its own. [Property P2](../docs/04-VERIFICATION.md#never-late) proves it. The check is in the
+silicon all the same, and these are its rules.
+
+| | Question | The RTL | Stated in |
 | --- | --- | --- | --- |
-| Q6 | §9 | Does `now` advance at the stop edge? | No. `now` keeps its cycle-t value. No port exposes `now` after a stop. |
-| Q8 | §9 Reset | Reset values for state that §9 does not list: r0–r3, sh, lc, tmr, PC, lr, flags, ish, telemetry, mailbox data. | All 0, except `min_lead` = 0xFFFF (its start value) and PC = 0 (`entry_pcs` may be invalid at reset). Every flop has an asynchronous reset. |
-| Q13 | §3 | `imem_addr` in cycles with no fetch (empty slot, or run = 0). | Always the PC of context `now mod 4` (v1.0.1; pages, pair mode and span later added the page bits). The value is irrelevant because no commit uses it. |
-| Q20 | §10 | `dbg_commit_ctx/pc/insn/outcome` while `dbg_commit_valid` = 0. | They are re-registered every cycle and are meaningful only when valid = 1. |
-
-## Unreachable by construction (admission makes LATE_HEAD impossible)
-
-| # | Section | Question | RTL choice |
-| --- | --- | --- | --- |
-| Q1 | §3, §8 | A context stops being RUNNING between fetch (t) and commit (t+3). This is only possible through LATE_HEAD at E_t..E_(t+2). | The commit is squashed: no record and no effects. `commit_valid` requires state RUNNING during cycle c. |
-| Q4 | §6.3, §8 | LATE_HEAD of the committing context at its commit edge, and several contexts faulting at one edge. | The commit outcome is F with no effects. The first-fault cause is the commit's own fault if it has one, else LATE_HEAD (PC = that context's PC during cycle c). Between contexts, the commit fault wins, then the lowest-numbered context's LATE_HEAD. A LATE_HEAD at a stop edge is ignored. |
-
-Why LATE_HEAD cannot happen: an appended entry has d >= c+1. Entries are strictly increasing
-under `ahead`. Each head is examined at every edge while `now` steps by 1. When the head
-with d = t retires at E_t, the next head has d' >= t+1. So `reached(t, head) && head != t`
-never holds. `stop` and faults flush the FIFO, and `start` empties it. The check is
-implemented but cannot be exercised by a legal program.
+| Q1 | A context that faults this way with an instruction in flight | The instruction is discarded | §3 |
+| Q4 | A late head at the edge of the same context's commit, or at an edge where another context faults | The commit becomes the fault, with no effect, and records its own cause if it has one. A commit's fault, or an invalid CONFIG's, is recorded before a late head, and the lowest-numbered context's late head before the others | §8 |

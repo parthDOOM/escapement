@@ -297,3 +297,76 @@ class CanBus(Device):
 
     def errors(self):
         return list(self.violations[:5])
+
+
+class CanNode(CanBus):
+    """A whole node: CanBus's receiver with a sender beside it, on one bus with the chip. It sends `frames`, a list of
+    (identifier, data, extended), each at the first bit the bus is free (part B 3.2.5: after the intermission), or `gap`
+    ticks after the one before if that is later. If another node's start of frame comes first, it joins in that bit.
+
+    A dominant bit where it sends a recessive one, up to the end of the arbitration field, means that it lost: it stops
+    sending, receives, and tries again (3.1.3). Any other difference but the ACK slot's is a bit error (6.1). After an error,
+    its own or one it finds in the chip's frame, it sends a flag of six dominant bits (3.2.3) and waits for 11 recessive ones,
+    the delimiter and the intermission. With `third`, another node on the bus acknowledges this one's frames, as some node does
+    on every working bus; without it nobody does, and this node goes on as a controller in self-test mode.
+
+    `late` is the transceivers' delay in ticks: from TXD to the bus, and from the bus to RXD. .frames holds the chip's frames,
+    .sent this node's; .both counts the starts in one bit time with the chip's, .lost the frames it gave way with."""
+
+    def __init__(self, tx, rx, bit_ticks, frames=(), gap=0, late=(0, 0), third=True, **k):
+        k.setdefault("rate_tol", 1.0)                       # (a start shared with this node says nothing about the chip's rate)
+        super().__init__(tx, rx, bit_ticks, **k)
+        self.todo, self.gap, self.sent, self.third = list(frames), gap, [], third
+        self.both = self.lost = self.bit_errors = 0
+        self._out, self._at, self._due, self._flag = None, 0, 0, (0, 0)
+        self._txd, self._rxd, self._txp, self._chip = [1] * late[0], [0] * late[1], 1, -10 ** 9
+
+    def step(self, t, bus):
+        self._txd.append((bus >> self.tx) & 1)
+        txd = self._txd.pop(0)
+        if self._txp and not txd:
+            self._chip = t                                  # the chip's last recessive-to-dominant edge
+        self._txp = txd
+        if self._out is None and self.todo and t >= self._due:
+            free = (self._mode == "idle" and t >= self._nb
+                    or self._mode == "integrate" and t - self._idle_since >= 11 * self.bit)
+            if free or self._mode == "frame" and not self._raw and not self._sampled:
+                ident, data, ext = self.todo[0]
+                self._out, self._at, self._began = encode_frame(ident, bytes(data), ack=self.third, ext=ext), 0, t
+                self._arb = len(stuff_can(frame_bits(ident, bytes(data), ext=ext)[:33 if ext else 13]))
+        mine = 0 if self._flag[0] <= t < self._flag[1] else 1 if self._out is None else self._out[self._at]
+        self._rxd.append(super().step(t, bus | 1 << self.tx if txd and mine else bus & ~(1 << self.tx))[0])
+        return self._rxd.pop(0), 0
+
+    def _bit_at(self, t0):
+        if self._out is not None and self._sampled and self._mode == "frame":
+            self._at += 1                                   # the next bit begins
+        super()._bit_at(t0)
+
+    def _error(self):
+        self._out, self._sof, self._mode, self._idle_since = None, None, "integrate", self._last_dom
+        self._flag = (math.ceil(self._nb), math.ceil(self._nb + 6 * self.bit))
+
+    def _sample(self, t, b):
+        if self._out is not None and b != self._out[self._at]:
+            assert self._at == len(self._raw)
+            if self._at < self._arb and b == 0:
+                self._out, self.lost = None, self.lost + 1
+                self.both += abs(self._chip_sof() - self._began) < self.bit
+            elif self._at != len(self._out) - 9:            # (the ACK slot)
+                self.bit_errors += 1
+                self.violations.append(f"t={t}: bit {self._at} of this node's frame read back as {b}")
+                return self._error()
+        n, bad, ack = len(self.frames), len(self.violations), self.ack
+        self.ack = ack and self._out is None
+        super()._sample(t, b)
+        self.ack = ack
+        if len(self.violations) > bad:
+            return self._error()
+        if len(self.frames) > n and self._out is not None:
+            self.sent.append(self.frames.pop())
+            self.todo.pop(0)
+            self._out, self._due = None, t + self.gap
+
+    def _chip_sof(self):
+        return self._sof if self._sof is not None else -10 ** 9

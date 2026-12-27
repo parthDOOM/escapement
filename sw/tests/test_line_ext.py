@@ -9,9 +9,14 @@ sits in tape words 0xF0..0xF4.
 
 from __future__ import annotations
 
+import re
 import zlib
+from pathlib import Path
 
+from escasm import assemble
+from escert import certify
 from escmodels import Board, Ws2812Decoder
+from esciss import Machine
 
 from test_line import DATA_AT, bytes_to_words, li, run, w0, w1, w2
 
@@ -190,3 +195,33 @@ def test_recv_with_a_symbol_coding_ends_at_once():
     line = next(x for x in c if x["insn"] >> 24 == 0x3C and x["t"] > 40)
     assert m.lu.status() == (1 << 28) | (1 << 25) | 0xFFFF             # RECV, VIOL, 0; crc start
     assert m.lu.e == line["t"] and not m.lu.busy()
+
+
+def test_the_two_programs_of_the_line_unit_page():
+    """docs/19-LINE-UNIT.md, 'Two programs and a wire': certified, every word arrives, a damaged packet is dropped."""
+    doc = (Path(__file__).resolve().parents[2] / "docs" / "19-LINE-UNIT.md").read_text(encoding="utf-8")
+    send, recv = (assemble(s) for s in re.findall(r"```asm\n(.*?)```", doc, re.S))
+    assert [c.status for i in (send, recv) for c in certify(i)] == ["CHECKED"] * 2
+    assert "on time" in str(certify(send)[0]) and "MAY DROP" not in str(certify(send)[0])
+
+    words = [0xA5C3F096, 0, 0xFFFFFFFF, 0x12345678]
+    a = Machine(send)
+    for w in words:
+        a.host_rx_push(0, w)
+        a.run(2500, stop_when_idle=False)
+    assert not a.ff.valid
+    line = [p["uio_out"] & 1 if p["uio_oe"] & 1 else 1 for p in a.pins]
+
+    def receive(levels):
+        b = Machine(recv, board=lambda t, out, oe: levels[t])
+        got = []
+        while b.now + 50 <= len(levels):
+            b.run(50, stop_when_idle=False)
+            w = b.host_tx_pop(0)
+            got += [] if w is None else [w]
+        assert not b.ff.valid
+        return got
+
+    assert receive(line) == words
+    edge = [t for t in range(1, len(line)) if line[t] != line[t - 1]][60]       # in the first packet's data
+    assert receive(line[:edge] + [v ^ 1 for v in line[edge:edge + 12]] + line[edge + 12:]) == words[1:]

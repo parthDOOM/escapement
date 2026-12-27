@@ -2,9 +2,11 @@
 with its certified states (docs/28-CONTRACTS.md, "Admission certificates").
 
     python contracts/results/kernel_soundness.py [TICKS] [SEEDS] [JOBS]     (from the repository)
+    python contracts/results/kernel_soundness.py random [PROGRAMS] [JOBS]   random programs instead (6,000)
 
 Input pins change at random, or stay quiet; the hosts push and pop at random, densely or hardly
-at all. A state outside its certified one is a bug in the kernel or in the simulator."""
+at all. A state outside its certified one is a bug in the kernel or in the simulator. A random program
+the kernel admits runs with its input low, high and changing, and must not fault."""
 
 import json
 import random
@@ -60,7 +62,45 @@ def run(name, ticks, seed):
     return name, checked, bad
 
 
+def run_random(seed):
+    """(admitted, runs that faulted, admitted without escert's CHECKED), or None if it does not fit a page."""
+    from escasm import assemble
+    from escasm.asm import AsmError
+    from escert import certify as escert
+    from esciss import Machine
+    from escproof import admit, certify
+    from escproof.kernel import Rejected
+    from test_escproof import Noise, random_program
+    try:
+        image = assemble(random_program(random.Random(seed)))
+    except AsmError as error:
+        if "exceeds" in str(error):
+            return None
+        raise
+    try:
+        admit(image, json.loads(json.dumps(certify(image, CLOCK))), CLOCK)
+    except Rejected:
+        return 0, 0, 0
+    noise, faults = Noise(random.Random(seed), 8), 0
+    for board in (lambda t, out, oe: 0, lambda t, out, oe: 0xFF, lambda t, out, oe: noise.at(t)):
+        m = Machine(image, board=board)
+        m.run(4500)
+        faults += m.final_state()["first_fault"]["valid"]
+    return 1, faults, int(escert(image)[0].status != "CHECKED")
+
+
+def main_random(programs=6000, jobs=8):
+    with ProcessPoolExecutor(jobs) as ex:
+        rows = [r for r in ex.map(run_random, range(programs), chunksize=20) if r is not None]
+    admitted, faults, unchecked = (sum(c) for c in zip(*rows))
+    print(f"{len(rows):,} random programs, {admitted:,} admitted, {faults} of their runs faulted, "
+          f"{unchecked} admitted that escert leaves open")
+    return 1 if faults else 0
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["random"]:
+        sys.exit(main_random(*map(int, sys.argv[2:])))
     ticks, seeds, jobs = (int(x) for x in (sys.argv[1:] + ["40000", "4", "8"][len(sys.argv) - 1:]))
     got: dict = {}
     with ProcessPoolExecutor(jobs) as ex:

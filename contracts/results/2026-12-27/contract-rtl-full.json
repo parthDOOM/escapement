@@ -1,0 +1,25 @@
+{
+ "scope": "every run of the suites of esccontract.validate on the simulator and on the RTL core of version 4 (commit 796e4c2) with the same closed-loop boards; pins, replies, IRQ and fault equal, and the judge accepts the RTL run",
+ "contracts": {
+  "i2c-fast-25mhz": {
+   "runs": 740,
+   "cycles": 6409428,
+   "failed": 0
+  },
+  "spi-read-mode3-50mhz": {
+   "runs": 67,
+   "cycles": 2282800,
+   "failed": 0
+  },
+  "spi-read-mode0-50mhz": {
+   "runs": 67,
+   "cycles": 2287219,
+   "failed": 0
+  },
+  "i2c-measured-50mhz": {
+   "runs": 740,
+   "cycles": 11688576,
+   "failed": 0
+  }
+ }
+}

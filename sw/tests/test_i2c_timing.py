@@ -80,3 +80,28 @@ def test_planted_faults_are_reported_with_rule_kind_and_interval():
         assert counts == sum(1 << (8 * j) for j, _, _ in vs), hex(counts)
         lat.add(tick - t)
     assert len(lat) == 1 and 0 < lat.pop() < 8      # one fixed synchroniser latency
+
+
+def test_two_edges_on_one_tick_are_an_interval_of_zero():
+    """SDA changing on the very tick of SCL's rise breaks the setup rule with an interval of 0. Twelve
+    ticks before it, the limit, is legal."""
+    for hold, ivl in ((250, 0), (249, 1), (238, None)):
+        _, reports = run({22: {"hold": hold}})
+        assert [(rec >> 16 & 3, rec & 0xFFFF) for rec, _, _ in reports] == ([] if ivl is None else [(2, ivl)])
+
+
+def test_a_slow_host_loses_no_violation():
+    """The host takes nothing until the traffic is over. The first report waits in the mailbox meanwhile, and what
+    broke a rule since then is in the next one: every violation is counted once."""
+    plant = {k: {"high": 150} for k in (5, 9, 13, 17, 21, 25, 29)}
+    wave = I2cWave(SCL, SDA, 1000, SCRIPT, plant=plant)
+    img = assemble('.include "i2c_timing.asm"\n', base_dir=FW, name="i2c_timing.asm")
+    m = Machine(img, board=Board(wave))
+    m.run(wave.end + 100, stop_when_idle=False)
+    words = []
+    for _ in range(60):
+        w = m.host_tx_pop(0)
+        words += [] if w is None else [w]
+        m.run(20, stop_when_idle=False)
+    counts = [sum(w >> 8 * r & 0xFF for w in words[2::3]) for r in range(4)]
+    assert counts == [sum(k == r for _, k, _, _ in expected(wave)) for r in range(4)] == [7, 0, 0, 7]

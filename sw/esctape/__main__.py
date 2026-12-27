@@ -1,4 +1,4 @@
-"""CLI for captures and replays (docs/13-TAPE-AND-DIGEST.md).
+"""CLI for captures and replays (docs/17-INSTRUMENT.md).
 
     python -m esctape export CAPTURE.json -o OUT.vcd|OUT.sr [--div N] [--pins MASK]
     python -m esctape replay TRACE.vcd|TRACE.sr|CAPTURE.json --pins 0,1 [--signals a,b]

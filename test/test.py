@@ -114,16 +114,15 @@ async def test_identity_over_spi(dut):
     assert s["version"] == 12 and not s["running"] and not s["host_err"], s
 
 
-@cocotb.test()
+@cocotb.test(skip="yes" in (os.environ.get("GATES"), os.environ.get("FPGA")))
 async def test_store_reads_only_for_the_host_while_stopped(dut):
     """D-29: while the chip is stopped, the program store's and the tape's macros are enabled
     only for the host: never in an idle cycle, and during a READ_IMEM or READ_TAPE frame (the
     host holds its read enable for the frame). (11-15: a mutant that read the store in every
     stopped cycle passed every suite; 11-21: one that enabled the tape in every cycle after
-    reset did too, as only the store was watched; each changes nothing but power.) RTL only:
-    the gate-level netlist renames the hierarchy."""
-    if os.environ.get("GATES") == "yes":
-        return
+    reset did too, as only the store was watched; each changes nothing but power.) It reads the
+    macros' enable pins by name, which a netlist renames and an FPGA build (FPGA=yes,
+    fpga/README.md) does not have, so it is skipped there."""
     from cocotb.triggers import RisingEdge
     host = await bring_up(dut, Board())
     words = [0x11111111, 0x22222222, 0x33333333]

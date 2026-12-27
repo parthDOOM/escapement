@@ -18,7 +18,7 @@
 
 // ---------------------------------------------------------------------------------------
 // The free memory.
-//   s.1: "Tape (v1.1) | 256 words x 32 bits, single port"
+//   s.1: "Tape | 256 words x 32 bits, single port"
 //   s.4: the tape T[0..255] is "not reset, not cleared by start"
 //   12, Typical session: "the SRAM powers up undefined"
 //   s.10 (tape port): "tape_rdata[31:0] in (same timing as imem_rdata)", and s.3:
@@ -81,7 +81,7 @@ endmodule
 //     outcome, and in every cycle with a scheduled access".
 //     s.6.6 OFF: "LINE OFF at E_c ends any job ... (an access scheduled in cycle c happens;
 //     none after it)". "When the owner faults (s.8) the LU does the same at that edge."
-//     s.9 Stop: "The line unit (v1.4) ends its job as on OFF (s.6.6); no access is made at E_t."
+//     s.9 Stop: "The line unit ends its job as on OFF (s.6.6); no access is made at E_t."
 //
 // (C) Capture. s.6.5: "The tape port is busy in cycle t if a commit observed at E_t
 //     (commit_valid, s.10) has opcode LDT or STT, whatever its outcome, or (v1.3) the host
@@ -154,7 +154,8 @@ module esc_tape_ref (
     input  wire        l_late,
     input  wire        f_pwait,
     // M2 (Phase 2): the slot rule. s.6.6 "The LU uses the tape port only in its owner's
-    // commit cycles: SEND and RECV words in the cycles u with u mod 4 == (owner + 3) mod 4"
+    // commit cycles: a SEND's [...] other words and RECV words in the cycles u with
+    // u mod 4 == (owner + 3) mod 4"
     input  wire        l_ocyc,       // cycle t is a commit cycle of the owner (s.3 slots)
     input  wire        l_sr_cyc,     // t mod 4 == (owner + 3) mod 4
     input  wire        l_txrx,       // the LU is in TX or RX (its SEND and RECV words)

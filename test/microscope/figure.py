@@ -170,8 +170,8 @@ def main(argv=None):
         Path(args.site).write_text(json.dumps(site_data(data, die), separators=(",", ":")))
         print(f"{args.site}: {Path(args.site).stat().st_size:,} bytes")
     if args.numbers:
-        print("Quoted in paper/escapement.tex (Non-interference under a microscope, Fig. "
-              "microscope) and docs/04-VERIFICATION.md (the section of that name); update by hand:")
+        print("Quoted in docs/04-VERIFICATION.md (Non-interference under a microscope) and, for the "
+              "latches, in paper/escapement.tex (From the RTL to the layout); update by hand:")
         for k, v in numbers(data):
             print(f"  {k:58s} {v}")
     return 0

@@ -1,0 +1,6 @@
+test_contract_pins on 27 December 2026: 6 I2C and 4 SPI cases, 50 MHz. Netlist b0e816477eff (final layout); each corner's SDF audited: 1 allowed, 0 rejected
+rtl: 10 of 10 pass, I2C equal to the simulator from the first START
+zero: 10 of 10 pass, I2C equal to the simulator from the first START
+nom_typ_1p20V_25C: 10 of 10 pass, I2C equal to the simulator from the first START
+nom_fast_1p32V_m40C: 10 of 10 pass, I2C equal to the simulator from the first START
+nom_slow_1p08V_125C: 10 of 10 pass, I2C equal to the simulator from the first START

@@ -1,37 +1,57 @@
 # Tests
 
-All RTL tests use [cocotb](https://docs.cocotb.org/) with Icarus Verilog
-(`pip install -r requirements.txt`). Each directory has its own Makefile; the top-level
-`Makefile` has a target for each. Any of them also runs on Verilator 5.036 or later with
-`SIM=verilator` (options in `sim.mk`), several times faster on the long suites; Icarus
-is the default and the reference.
+The simulations of the chip. [Verification](../docs/04-VERIFICATION.md) says what they establish. The assembler's, the
+certificate checker's and the bus models' own tests are in [`sw/tests`](../sw/tests), and the proofs in
+[`formal`](../formal).
 
-| Directory | Make target | What it checks |
+The testbenches use [cocotb](https://docs.cocotb.org/) (`pip install -r test/requirements.txt`) with Icarus Verilog
+13. Every target runs from the top of the repository.
+
+## Folders
+
+| Folder | Target | What runs there |
 | --- | --- | --- |
-| `test/` | `make test`, `make gl-test` | The whole chip through its pins (`tb.v`, `test.py`): identity over SPI, loading and running UART firmware, the execution digest against the ISS, the logic analyser, and a slow bit-banged host like the demo board's. Runs on the RTL, or on the gate-level netlist with `GATES=yes` |
-| `test/` | `make pin-test`, `make gl-pin-test` | `test_firmware_pins.py`: SWD, the SPI target in modes 0 and 3, NEC infrared at 25, 33 and 50 MHz, two banks at once, a learned NEC protocol and VGA Pong, loaded over SPI and run against their bus models through the chip's pins, on the RTL or on the gate-level netlist |
-| `line/` | `make line-test` | The line unit RTL alone against the simulator's model, every output on every cycle, on random stimulus that follows the core's rules (`LINE_SEEDS`, default 8); `CELLS=yes` for the clock-gated build |
-| `cosim/` | `make cosim`, `make cosim-parallel` | Lockstep co-simulation of the core against the Python ISS: every commit, every pin on every tick, debug state and all 256 tape words, for every firmware with its bus models and for random programs (`COSIM_SEEDS`, default 200), with the instruction checker `formal/esc_isa_check.v` held to every commit as well (`ISA=no` leaves it out). `cosim-parallel` runs the same comparisons split across `JOBS` cores, and fails a job on a failed check (`isa_fail.py`), which a plain `make cosim` only prints |
-| `host/` | `make host-test` | The host SPI interface: status, memory round trips at the SCK limit and with jitter, configuration, start and stop, debug reads, mailboxes, malformed frames and tape access |
-| `bringup/` | `make bringup-test` | The silicon bring-up script `sw/rp2350/bringup.py`, stages 0–6, against the RTL of the whole chip on a simulated demo board (`tb_bringup.v`), and a stale bundle failing stage 5 ([bring-up](../docs/16-BRING-UP.md)) |
-| `rtl_unit/` | `make unit-test`, `make lint` | Directed tests of the core for each instruction class, admission rule and lifecycle case; Verilator lint |
-| `mon/` | `make mon-test` | The bus timing monitor RTL alone against the simulator's model, every read on every cycle: random pins and rules, starts, stops and clears, a stretch that saturates a violation count and one interval longer than the 16-bit count; it fails if any kind of event never happened |
-| `mutation/` | `make mutation` | Mutation campaign: each mutant is a one-line change to a copy of `src/`, run against the suites that can see the mutated file, cheapest first, and proved equivalent if none fails ([verification](../docs/04-VERIFICATION.md#mutation-testing)); `JOBS` mutants at a time |
-| `power.py` | via `scripts/power-workload.sh` | Gate-level workloads that produce switching activity for power analysis |
-| `puzzle/` | `make puzzle-files`, `make puzzle-proofs` | The puzzle chip: its netlist rebuilt from the puzzle's GDS at a pinned commit (hash-checked), proved equal to the reference model `starchip_ref.v` (parts A and C, both values of the undriven net) with five controls that must fail; part B, the board's uniqueness, runs with the software tests |
-| `microscope/` | `make microscope` | Non-interference on the gate netlist read back from a hardened GDS: 64 lanes, each context's program changed within the reload guard, every flip-flop and latch watched; fails for want of evidence as well as on a crossing |
-| `cosim/escert_diff.py`, `cosim/test_escdiff.py` | by hand | The escert differential campaign (docs/04): certificates against ISS runs, and the certified programs again in lockstep with the RTL |
+| [`test/`](.) | `make test` | The whole chip through its pins ([`test.py`](test.py)): load over SPI, run, compare the digest with the simulator's, capture and stream, reload a context, use the four pages, and talk to a host as slow as a bit-banged one |
+| | `make pin-test` | Nine firmware tests through the same pins ([`test_firmware_pins.py`](test_firmware_pins.py)) |
+| [`cosim/`](cosim) | `make cosim-parallel` | The core in lockstep with the [simulator](../sw/esciss/README.md): the library with its bus models, directed cases and random programs, with the [instruction checker](../formal/esc_isa_check.v) on every commit. A plain `make cosim` runs the same in one process, but prints the checker's failures without failing on them |
+| | `make proof-table`, `make judges`, `make pad-audit` | The same library cases on the simulator: certified leads beside measured ones, other people's decoders reading the pins, and pins that are one to three ticks late |
+| | `make contract-rtl` | The programs [compiled from contracts](../docs/28-CONTRACTS.md), on the core and through the pins |
+| [`rtl_unit/`](rtl_unit) | `make unit-test`, `make lint` | Directed tests of the core, one rule of the specification at a time |
+| [`host/`](host) | `make host-test` | The SPI host interface alone, malformed frames and the highest SCK included |
+| [`line/`](line) | `make line-test` | The line unit alone against its model, every output on every edge |
+| [`mon/`](mon) | `make mon-test` | The bus monitor alone against its model. The test fails if some kind of event never happened |
+| [`bringup/`](bringup) | `make bringup-test`, `make load PROGRAM=…` | The board's own [bring-up script](../docs/16-BRING-UP.md) on the RTL. `load` puts one program of yours through it ([tutorial](../docs/30-TUTORIAL.md)) |
+| [`mutation/`](mutation) | `make mutation`, `make fw-mutants` | Faults planted in the RTL, and timing bugs planted in the programs. `judge_probe.py` looks for checks in the bus models that no test ever trips |
+| [`microscope/`](microscope) | `make microscope` | [Which contexts reach each flip-flop](../docs/04-VERIFICATION.md#non-interference-under-a-microscope), on the netlist read back from a GDS |
+| [`puzzle/`](puzzle) | `make puzzle-files`, `make puzzle-proofs` | The [puzzle chip](../docs/26-PUZZLE-CHIP.md): its netlist from the GDS, two proofs against a model, and five controls that must fail |
 
-## Gate-level simulation
+## Options
 
-Harden the design (`make harden`), copy the final netlist
-(`runs/<tag>/final/nl/tt_um_escapement.nl.v`) to `test/gate_level_netlist.v`, and run
-`make gl-test` with `PDK_ROOT` pointing at the pinned IHP-Open-PDK. With timing:
-`make gl-test SDF=runs/<tag>/final/sdf/<corner>/<file>.sdf CLK_NS=20`. `sdf_prep.py` makes the
-harden's SDF and netlist readable by Icarus, and `sdf_audit.py` then accounts for every SDF error
-the run printed (Icarus reports one without failing the run; [tool bugs](../docs/24-TOOL-BUGS.md)).
+| Setting | Effect |
+| --- | --- |
+| `SIM=verilator` | Runs on Verilator 5.036 or later, three to seven times faster on the long suites. Icarus is the reference |
+| `CELLS=yes` | The process's own clock gate and latch cells in place of their behavioural models. Needs `PDK_ROOT` |
+| `JOBS=N` | Processes side by side, for the targets that split their work |
+| `COSIM_CASES=main` | Leaves out the second held-out round, whose 97 cases take hours. `round2` runs only those |
+| `COSIM_SEEDS`, `LINE_SEEDS` | Number of random programs (200 by default) and of line unit runs (8) |
+| `BRINGUP_FIRMWARE=all` | The whole library in the bring-up test, in place of four programs |
+| `COCOTB_TEST_FILTER=…` | Only the tests whose names match |
 
-## Waveforms
+`make test` and `make pin-test` write `test/tb.fst`, which GTKWave opens with `gtkwave tb.fst tb.gtkw`.
 
-The chip-level tests write `tb.fst`; open it with GTKWave (`gtkwave tb.fst tb.gtkw`) or
-Surfer.
+## On a netlist
+
+`make harden` builds a layout in Docker. Copy its netlist and run the chip tests on it, with `PDK_ROOT` at the [pinned
+IHP kit](../docs/05-TOOLCHAIN.md):
+
+```sh
+cp runs/wokwi/final/nl/tt_um_escapement.nl.v test/gate_level_netlist.v
+make gl-test                                                              # no delays
+make gl-test SDF=runs/wokwi/final/sdf/<corner>/<file>.sdf CLK_NS=20       # the layout's delays, at 50 MHz
+make gl-pin-test
+```
+
+Icarus carries on after an error in a delay file, so a run may pass with part of its delays missing ([tool
+bugs](../docs/24-TOOL-BUGS.md)). [`sdf_prep.py`](sdf_prep.py) removes the causes we know from copies of the files, and
+[`sdf_audit.py`](sdf_audit.py) fails the run unless every error left is of one harmless kind. [`power.py`](power.py)
+records a netlist's switching activity for [the power figures](../docs/15-POWER.md).

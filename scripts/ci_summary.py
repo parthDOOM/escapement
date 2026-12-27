@@ -145,7 +145,7 @@ def junit(args):
                 fails += 1
             elif case.find("skipped") is not None:
                 skipped += 1
-    detail = f"{tests - fails - skipped} of {tests} pass" + (f", {skipped} skipped" if skipped else "")
+    detail = f"{tests - skipped - fails} of {tests - skipped} pass" + (f", {skipped} skipped" if skipped else "")
     return {"name": name, "status": "pass" if fails == 0 and tests else "fail", "detail": detail,
             "tests": tests, "failures": fails}
 

@@ -3,10 +3,12 @@ bus model of escmodels (it destuffs, checks the CRC-15 and acknowledges), at 40 
 
 from __future__ import annotations
 
+import random
 from pathlib import Path
 
+import pytest
 from escasm import assemble
-from escmodels import Board, CanBus
+from escmodels import Board, CanBus, CanNode
 from escmodels.board import Device
 from esciss import Machine
 
@@ -82,3 +84,68 @@ def test_lost_arbitration_sends_the_frame_again_after_11_recessive_bits():
     # the cut first frame may leave the bus model a complaint; the frame sent again none
     resent = [v for v in bus.violations if int(v.split(":")[0][2:]) >= sofs[1]]
     assert not resent, bus.violations
+
+
+@pytest.mark.parametrize("late", [(0, 0), (2, 3)])          # the transceivers' delay, 0 and 200 ns
+@pytest.mark.parametrize("kbps,gap", [(1000, 0), (1000, 37), (1000, 1500), (500, 0), (500, 1500), (250, 0)])
+def test_shares_the_bus_with_another_sender(kbps, gap, late):
+    """Another node sends as often as the bus allows, or with pauses, while the chip sends too: no frame of either is
+    disturbed, none is lost, repeated or out of order, and the identifiers decide when both start in one bit."""
+    r, n, bit = random.Random(kbps + gap), 5, 25000 // kbps
+    data = lambda: bytes(r.randrange(256) for _ in range(r.randrange(9)))
+    theirs, ours = ([(r.randrange(0x7FF), data(), False) for _ in range(n)] for _ in range(2))
+    node = CanNode(0, 1, bit, theirs, gap=gap, late=late)
+    m = Machine(assemble(f'.equ can_tx_lu.KBPS, {kbps}\n.include "can_tx_lu.asm"\n', base_dir=FW), board=Board(node))
+    m.run(15 * bit, stop_when_idle=False)
+    words = [w for i, d, _ in ours for w in (i << 16 | len(d), *(int.from_bytes(d.ljust(8, b"\0")[k:k + 4], "big") for k in (0, 4)))]
+    acks = []
+    for _ in range(2 * n * 150 * bit // 20):
+        if words and len(m.ctx[0].rx) < 2:
+            m.host_rx_push(0, words.pop(0))
+        m.run(20, stop_when_idle=False)
+        if m.ctx[0].tx:
+            acks.append(m.host_tx_pop(0))
+        if len(acks) == n and not node.todo:
+            break
+    m.run(12 * bit, stop_when_idle=False)
+    assert not node.violations and not node.bit_errors and not m.ff.valid, node.violations
+    assert [(f["id"], bytes(f["data"])) for f in node.frames] == [(i, d) for i, d, _ in ours] and acks == [1] * n
+    assert [(f["id"], bytes(f["data"])) for f in node.sent] == [(i, d) for i, d, _ in theirs]
+
+
+@pytest.mark.parametrize("chip,other", [(0x123, 0x0F3), (0x0F3, 0x123), (0x400, 0x3FF), (0x3FF, 0x400)])
+def test_the_lower_identifier_goes_first(chip, other):
+    """Both wait for the end of one frame and start in the same bit: the lower identifier's frame comes first and whole."""
+    node = CanNode(0, 1, 25, [(0x050, bytes(8), False), (other, b"\x5a", False)])
+    m = Machine(assemble('.include "can_tx_lu.asm"\n', base_dir=FW), board=Board(node))
+    m.run(40 * 25, stop_when_idle=False)                     # inside the other node's first frame
+    assert node._out is not None
+    for w in (chip << 16 | 1, 0xA5000000, 0):
+        while len(m.ctx[0].rx) >= 2:
+            m.run(20, stop_when_idle=False)
+        m.host_rx_push(0, w)
+        m.run(1, stop_when_idle=False)
+    first = None
+    for _ in range(400):
+        m.run(25, stop_when_idle=False)
+        if first is None and (node.frames or len(node.sent) == 2):
+            first = "chip" if node.frames else "other"
+    assert first == ("chip" if chip < other else "other") and not node.violations
+    assert node.both == (chip < other) and len(node.sent) == 2 and [f["id"] for f in node.frames] == [chip]
+    assert m.host_tx_pop(0) == 1
+
+
+def test_the_model_sees_a_sender_that_does_not_wait():
+    """The control: the program without its wait, as it was, breaks into the other node's frame."""
+    text = (FW / "can_tx_lu.asm").read_text(encoding="utf-8")
+    assert text.count("    JZ    busy ") == 1
+    node = CanNode(0, 1, 25, [(0x050, bytes(8), False)])
+    m = Machine(assemble(text.replace("    JZ    busy ", "    NOP        ").replace("ADDT  IDLE - LAG - LOOK", "ADDT  64"), base_dir=FW), board=Board(node))
+    m.run(40 * 25, stop_when_idle=False)
+    for w in (0x123 << 16, 0, 0):
+        while len(m.ctx[0].rx) >= 2:
+            m.run(20, stop_when_idle=False)
+        m.host_rx_push(0, w)
+        m.run(1, stop_when_idle=False)
+    m.run(200 * 25, stop_when_idle=False)
+    assert node.violations

@@ -17,7 +17,11 @@
 ; Host (PUSH): per violation, three words: the monitor's record ([31] valid, [30] late,
 ; [17:16] rule, [15:0] the interval in ticks, or TOUT for a late one), its tick, and the
 ; four violation counts since the last report (rule k in [8k+7:8k]; a violation the
-; record could not hold still counts). The record and the counts are then cleared.
+; record could not hold still counts). All three are read, and the record and the counts
+; cleared, before the first PUSH: the mailbox holds two words, so the third waits for the
+; host, and what breaks a rule meanwhile must be there for the next report. Only a violation
+; in the four ticks between the last read and the clear is lost.
+; An interval of 0 is an SDA change on the tick of SCL's rise.
 
 .default CTX, 0
 .default SCL, 0
@@ -65,10 +69,10 @@ poll:
     MOV   r1, r0
     SHL   r1, 1              ; C = a violation recorded
     JNC   poll
-    PUSH  r0
     GETM  r1, 2              ; its tick
-    PUSH  r1
-    GETM  r1, 0              ; the counts
-    PUSH  r1
+    GETM  r4, 0              ; the counts
     MON   r2, r3             ; clear the record and the counts
+    PUSH  r0
+    PUSH  r1
+    PUSH  r4
     JMP   poll

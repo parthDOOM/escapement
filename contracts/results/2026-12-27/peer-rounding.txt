@@ -1,0 +1,7 @@
+Peer times rounded against the chip (25 MHz data 23 ticks, SCK halves 62, Fast mode Plus data 23), on the images of the unedited contracts:
+i2c-fast-25mhz compiled runs 740 failed 0
+i2c-fast-25mhz hand runs 708 failed 0
+spi-read-mode3-50mhz compiled runs 67 failed 0
+i2c-fmplus-50mhz compiled runs 740 failed 0
+spi-read-mode0-50mhz compiled runs 67 failed 0
+spi-read-mode0-50mhz hand runs 67 failed 0

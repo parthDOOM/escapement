@@ -1,4 +1,4 @@
-; USB Power Delivery message transmitter on CC (Release 3.3 v1.0, chapter 5):
+; USB Power Delivery message transmitter on CC (Revision 3.3 v1.0, chapter 5):
 ; Biphase Mark Coding at 270-330 kbit/s, push-pull on pin PIN at logic level (a CC driver and
 ; the termination are outside). One message per host request:
 ;   preamble: 64 bits alternating 0 and 1, starting with 0

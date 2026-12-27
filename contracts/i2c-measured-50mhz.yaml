@@ -1,9 +1,12 @@
-# One I2C register transaction for the measured target profile at 50 MHz.
+# One I2C register transaction at 50 MHz, with the times the hand-written controller had on the bench
+# (fpga/results/2026-12-13-v341-regression). sw/escprobe/controller.py chose them: for each phase the
+# longest of what the probed display needs, the Fast-mode minimum and what the program can schedule.
+# In every phase one of the other two is longer than what the display needs, so no limit here is the display's.
 # Every rule names its bound, its source and how it is checked. The compiler turns the
 # times into core ticks (a minimum rounds up, a maximum rounds down) and the oracle in
 # sw/esccontract/oracle.py checks the rules on the pins, without reading the program.
 contract: i2c-register-read
-title: I2C register write, then repeated-START read (measured target profile)
+title: I2C register write, then repeated-START read (the bench controller's times)
 clock_hz: 50000000
 context: 0
 pins: {SCL: 2, SDA: 3}          # both open drain, owned by the context
@@ -20,10 +23,10 @@ reference:                       # the hand-written firmware judged by the same 
   defines: {CLK_KHZ: 50000, I2C_KHZ: 0, T_LOW_M: 88, T_HI_M: 30, T_DAT_M: 12, T_PER_M: 125}
 
 controller:                      # what the chip must do on the wire
-  t_low:     {min: 1760 ns, source: "measured target, T_LOW_M = 88 ticks (fpga/results/2026-12-13-v341-regression)"}
-  t_high:    {min: 600 ns,  source: "measured target, T_HI_M = 30 ticks"}
-  t_period:  {min: 2500 ns, source: "measured target, T_PER_M = 125 ticks"}
-  t_hd_dat:  {min: 240 ns,  source: "measured target, T_DAT_M = 12 ticks"}
+  t_low:     {min: 1760 ns, source: "bench controller, T_LOW_M = 88 ticks: what a 2.5 us period leaves beside 600 ns high and 7 ticks of the program"}
+  t_high:    {min: 600 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode tHIGH (T_HI_M = 30 ticks)"}
+  t_period:  {min: 2500 ns, source: "UM10204 rev. 7, Table 11, Fast-mode fSCL <= 400 kHz (T_PER_M = 125 ticks)"}
+  t_hd_dat:  {min: 240 ns,  source: "bench controller, T_DAT_M = 12 ticks: the shortest data hold its program can schedule"}
   t_su_dat:  {min: 100 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode"}
   t_hd_sta:  {min: 600 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode"}
   t_su_sta:  {min: 600 ns,  source: "UM10204 rev. 7, Table 11, Fast-mode"}
@@ -34,7 +37,7 @@ controller:                      # what the chip must do on the wire
 peer:                            # what the target may do
   hold:       {max: 99.94 us, source: "this contract: any SCL hold up to this long is served",
                assumption: "measured from the controller's SCL release; one choice per clock"}
-  data_valid: {max: 1740 ns,  source: "measured profile: the bench target's bit is on the line before the controller's earliest release (88 ticks)",
+  data_valid: {max: 1740 ns,  source: "this contract: the target's bit is on the line a tick before the controller's earliest release (88 ticks)",
                assumption: "before this the target may drive anything on SDA in its own bits"}
   release:    {max: 0 ns,     source: "bench target: SDA released at the SCL fall that ends its bit"}
 

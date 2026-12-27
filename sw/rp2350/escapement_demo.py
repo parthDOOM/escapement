@@ -15,15 +15,16 @@
 import bringup
 
 
-def run(bundle_file):
-    b = bringup.Bringup(bringup.DemoBoardIO.open())
+def run(bundle_file, io=None):
+    """`io`: another board, such as barepico.open_io() on the FPGA bench. Default: the demo board."""
+    b = bringup.Bringup(io or bringup.DemoBoardIO.open())
     print(b.stage0())
     print(b.stage1())
     b.connect()
     st = b.host.status()
     print("status", st)
     if st["version"] != bringup.VERSION:
-        raise RuntimeError("protocol version %d: not an Escapement chip of version %d (3.1 and "
+        raise RuntimeError("protocol version %d: not an Escapement chip of version %d (4.0 and "
                            "later)" % (st["version"], bringup.VERSION))
     ok, line, diag = b.run_bundle(bringup.load_bundle(bundle_file))
     print(line)
@@ -34,7 +35,7 @@ def run(bundle_file):
     print("first fault", hex(ff) if ff >> 31 else "none")
     if diag:
         print(diag)
-    print("SILICON MATCHES THE MODEL" if ok else "MISMATCH")
+    print("THE CHIP MATCHES THE MODEL" if ok else "MISMATCH")
     return ok
 
 
@@ -50,7 +51,7 @@ def stream(seconds=5, path="capture.json", bundle_file="bundles/logic_analyzer_s
     b.connect()
     st = b.host.status()
     if st["version"] != bringup.VERSION:
-        raise RuntimeError("protocol version %d: not an Escapement chip of version %d (3.1 and "
+        raise RuntimeError("protocol version %d: not an Escapement chip of version %d (4.0 and "
                            "later)" % (st["version"], bringup.VERSION))
     bd = bringup.load_bundle(bundle_file)
     bringup.require_bundle_certificate(bd)
