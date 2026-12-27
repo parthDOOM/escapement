@@ -277,7 +277,7 @@ async def test_vga_pong_on_chip(dut):
     leads = [(await host.read_dbg(k, 9)) >> 16 for k in (0, 1)]
     dut._log.info(f"min_lead {leads}")
     assert leads == [1597, 8]
-    # uo_out[2:0] are the Tiny VGA's R1, G1 and B1 (docs/21-VGA-PONG.md): RUN, the IRQ
+    # uo_out[2:0] are the Tiny VGA's R1, G1 and B1 (docs/21-PONG.md): RUN, the IRQ
     # line and MISO, which holds the status byte's top bit (RUN) between SPI frames
     await ClockCycles(dut.clk, 20)
     assert int(dut.uo_out.value) & 0b111 == 0b101

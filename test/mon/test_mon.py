@@ -57,7 +57,7 @@ async def test_mon_lockstep(dut):
     m = Monitor()
     pins, rate, running, now = 0, 0.1, False, 0
     tick = 0                                     # the core's copy (esc_core mon_tick)
-    cov = {"early": 0, "late": 0, "record": 0, "sat": 0, "clear": 0}
+    cov = {"early": 0, "late": 0, "record": 0, "sat": 0, "clear": 0, "zero": 0}
     if LONG_ON:
         cov["cnt_sat"] = 0                       # the long interval's count reached 0xFFFF
     errors = 0
@@ -122,6 +122,7 @@ async def test_mon_lockstep(dut):
         if m.rec_v and not before[1]:
             cov["record"] += 1
             cov["late" if m.rec_late else "early"] += 1
+            cov["zero"] += not m.rec_late and m.rec_ivl == 0      # two pins' edges on one tick
         if any(r.nv == 0xFF for r in m.rules):
             cov["sat"] += 1
         if long_ and m.rules[1].armed and m.rules[1].cnt == 0xFFFF:

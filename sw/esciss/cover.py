@@ -57,7 +57,8 @@ def _mon_viol(mon, psync: int) -> tuple[list[bool], list[bool]]:
     early, late = [], []
     for r in mon.rules:
         t_ev = bool(r.en) and ev(r.to, r.te)
-        early.append(bool(r.armed and t_ev and r.mn != 0 and r.cnt < r.mn))
+        zero = r.frm != r.to and bool(r.en) and ev(r.frm, r.fe)
+        early.append(bool(t_ev and r.mn != 0 and (zero or (r.armed and r.cnt < r.mn))))
         late.append(bool(r.armed and not t_ev and r.mx != 0 and r.cnt == r.mx))
     return early, late
 

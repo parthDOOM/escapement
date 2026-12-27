@@ -6,7 +6,8 @@ RULES interval rules on the synchronised pins (both banks, pins 0..12). A rule s
 edge of its from-pin and ends on the next edge of its to-pin; the interval is the ticks
 between the two edges (the counter is 1 in the cycle after the from-edge). At the to-edge an
 interval below MIN is a violation (early); MAX ticks with no to-edge is a violation (late),
-so a good interval is MIN..MAX ticks. MIN = 0 and MAX = 0 disable the two checks.
+so a good interval is MIN..MAX ticks. MIN = 0 and MAX = 0 disable the two checks. A to-edge at the
+same tick as a from-edge of another pin is an interval of 0 ticks (its from-edge arms the rule too).
 Each rule counts its violations (saturating at 255); the first violation since start or a
 clear is recorded: rule, kind, tick, interval. The lowest-numbered rule wins a tie.
 
@@ -86,14 +87,15 @@ class Monitor:
         for r in self.rules:
             f_ev = bool(r.en) and _ev(rise, fall, r.frm, r.fe)
             t_ev = bool(r.en) and _ev(rise, fall, r.to, r.te)
-            e = run and r.armed and t_ev and r.mn != 0 and r.cnt < r.mn
+            r._z = f_ev and t_ev and r.frm != r.to        # an interval of 0 ticks
+            e = run and t_ev and r.mn != 0 and (r._z or (r.armed and r.cnt < r.mn))
             l = run and r.armed and not t_ev and r.mx != 0 and r.cnt == r.mx
             early.append(e)
             late.append(l)
             r._f, r._t = f_ev, t_ev
         any_v = any(early) or any(late)
         v_rule = next((k for k in range(RULES) if early[k] or late[k]), 0)
-        rec_cnt = self.rules[v_rule].cnt
+        rec_cnt = 0 if early[v_rule] and self.rules[v_rule]._z else self.rules[v_rule].cnt
         clr = mon is not None and (mon[1] >> 31) & 1
         for k, r in enumerate(self.rules):
             if run:
@@ -107,7 +109,7 @@ class Monitor:
                     r.nv += 1
             if clr:
                 r.nv = 0
-            del r._f, r._t
+            del r._f, r._t, r._z
         if mon is not None and not (mon[0] >> 16) & 1:
             a, b = mon
             r = self.rules[(a >> 29) & 3]

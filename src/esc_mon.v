@@ -19,6 +19,9 @@
  *   period        from = to = clock, rise -> rise          (MIN and/or MAX)
  *   timeout       any pair, MAX only (a stuck clock, a missing answer)
  *
+ * Two edges of different pins on one tick are an interval of 0 ticks for a rule with a MIN: they came
+ * less than a tick apart, in an order nobody can tell. The from-edge arms the rule all the same.
+ *
  * MIN = 0 disables the early check, MAX = 0 the late check. Both checks use the same
  * per-rule tick counter, so a violation is exact to the tick of the synchronised pins
  * (the same view as CAPT).
@@ -110,7 +113,7 @@ module esc_mon #(
   wire [W-1:0]  cnt   [0:RULES-1];
   wire [7:0]    nv    [0:RULES-1];
 
-  wire [RULES-1:0] early, late;
+  wire [RULES-1:0] early, late, zero;
   genvar g;
 `ifdef ESC_MON_CHECK
   reg f_pv = 1'b0;                               // formal/esc_mon.sby (properties M1-M13)
@@ -168,8 +171,10 @@ module esc_mon #(
     wire f_ev = en[g] & ev(rise, fall, from, fedge);
     wire t_ev = en[g] & ev(rise, fall, to, tedge);
     // an interval ends on the to-edge (checked against MIN before any re-arm at the same
-    // edge), or MAX ticks after the from-edge with no to-edge
-    assign early[g] = run & armed[g] & t_ev & (mn != {W{1'b0}}) & (cnt[g] < mn);
+    // edge), or MAX ticks after the from-edge with no to-edge; both edges at once, on two
+    // pins, are an interval of 0
+    assign zero[g]  = f_ev & (from != to);
+    assign early[g] = run & t_ev & (mn != {W{1'b0}}) & (zero[g] | (armed[g] & (cnt[g] < mn)));
     assign late[g]  = run & armed[g] & ~t_ev & (mx != {W{1'b0}}) & (cnt[g] == mx);
     assign counts[8*g +: 8] = nv[g];
     reg          en_d, armed_d;
@@ -232,9 +237,10 @@ module esc_mon #(
                 && tedge == f_te[2*g +: 2] && mn == f_mn[16*g +: W] && mx == f_mx[16*g +: W]);
       // M8 the rule's from-edge and to-edge (pins 13-15 never have one)
       assert (f_ev == f_from[g] && t_ev == f_to[g]);
-      // M9 the violation rules: early = armed, to-edge, MIN != 0, cnt < MIN; late = armed,
-      // no to-edge, MAX != 0, cnt == MAX; only at an evaluating edge. (At a start edge the
-      // start overrides whatever these wires say: M10-M12 check that it does.)
+      // M9 the violation rules: early = to-edge, MIN != 0, and armed with cnt < MIN or a
+      // from-edge of another pin; late = armed, no to-edge, MAX != 0, cnt == MAX; only at an
+      // evaluating edge. (At a start edge the start overrides whatever these wires say:
+      // M10-M12 check that it does.)
       if (!start)
         assert (early[g] == (f_eval & f_early[g]) && late[g] == (f_eval & f_late[g]));
       // M11 nv counts exactly the violations (saturating at 255; 0 after a clear, even one
@@ -262,7 +268,8 @@ module esc_mon #(
   assign rec = {rec_v, rec_late, 12'd0, rec_rule, rec_ivl};
   // the record's body changes only when it is taken: a gated bank, no hold muxes
   esc_greg #(W + 3) g_rec (.clk(clk), .rst_n(rst_n), .en(rec_load),
-      .d({late[v_rule], v_rule, cnt[v_rule]}), .q({rec_late, rec_rule, rec_ivl}));
+      .d({late[v_rule], v_rule, cnt[v_rule] & {W{~(early[v_rule] & zero[v_rule])}}}),
+      .q({rec_late, rec_rule, rec_ivl}));
   wire _unused = &{1'b0, mon_b[30:W]};
 
   always @(posedge clk or negedge rst_n) begin
@@ -289,7 +296,7 @@ module esc_mon #(
             && (($past(early) | $past(late)) & ((4'd1 << rec_rule) - 4'd1)) == 4'd0);
   // M12 the record: valid as the spec's (taken at the first violation, cleared by a start
   // or a clear, a clear winning over a violation at the same edge); a valid record holds
-  // the lowest violating rule, its kind, its cnt during the violation's cycle, and (the
+  // the lowest violating rule, its kind, its cnt during the violation's cycle (or 0), and (the
   // core's copy) now during that cycle
   always @(*) if (f_on) begin
     assert (rec_v == f_rv);
@@ -309,6 +316,7 @@ module esc_mon #(
   end
   always @(posedge clk) if (f_pv) begin
     cover (rec_v && rec_late);
+    cover (rec_v && !rec_late && rec_ivl == {W{1'b0}});
     cover (nv[0] == 8'd2);                       // (a saturated count is beyond any depth)
     cover ($past(rec_v) && $past(clr) && $past(mon_a[16]) && !rec_v);   // a clear alone
   end

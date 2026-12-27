@@ -275,7 +275,11 @@ tooth m9-early  esc_mon.v 's/(cnt\[g\] < mn)/(cnt[g] <= mn)/' '(cnt\[g\] <= mn)'
 tooth m9-late   esc_mon.v "s/(cnt\[g\] == mx)/(cnt[g] == mx + 1'b1)/" "(cnt\[g\] == mx + 1'b1)" esc_mon.sby kind 600
 tooth m10-disarm esc_mon.v 's/else if (armed\[g\] \& (t_ev | late\[g\])) armed_d/else if (armed[g] \& t_ev) armed_d/' 'if (armed\[g\] & t_ev) armed_d' esc_mon.sby kind 600
 tooth m11-late  esc_mon.v 's/if ((early\[g\] | late\[g\]) \&\& nv\[g\]/if (early[g] \&\& nv[g]/' 'if (early\[g\] && nv\[g\]' esc_mon.sby kind 600
-tooth m12-ivl   esc_mon.v 's/v_rule, cnt\[v_rule\]})/v_rule, cnt[0]})/' 'v_rule, cnt\[0\]})' esc_mon.sby kind 600
+tooth m12-ivl   esc_mon.v 's/v_rule, cnt\[v_rule\] \&/v_rule, cnt[0] \&/' 'v_rule, cnt\[0\] &' esc_mon.sby kind 600
+# a from-edge and a to-edge on one tick (4.0): not seen, taken for one pin's too, or recorded with the old count
+tooth m9-zero   esc_mon.v "s/\& (zero\[g\] | (armed\[g\]/\& (1'b0 | (armed[g]/" "(1'b0 | (armed\[g\]" esc_mon.sby kind 600
+tooth m9-onepin esc_mon.v "s/f_ev \& (from != to)/f_ev/" "zero\[g\]  = f_ev;" esc_mon.sby kind 600
+tooth m12-zero  esc_mon.v "s/ \& {W{~(early\[v_rule\] \& zero\[v_rule\])}}//" "v_rule, cnt\[v_rule\]}" esc_mon.sby kind 600
 tooth m12-clear esc_mon.v 's/if (start || clr) rec_v <= 1.b0;/if (start || (clr \&\& !any_v)) rec_v <= 1'"'"'b0;/' 'clr && !any_v)) rec_v' esc_mon.sby bmc 1800
 tooth m13-read  esc_mon.v 's/assign rec = {rec_v, rec_late,/assign rec = {rec_late, rec_v,/' 'assign rec = {rec_late, rec_v,' esc_mon.sby kind 600
 tooth m13-tick  esc_mon.v 's/assign rec_load = ~(start | clr) \& any_v/assign rec_load = ~start \& any_v/' 'assign rec_load = ~start & any_v' esc_mon.sby bmc 1800
@@ -520,7 +524,7 @@ fi
 # the base task (depth 10) passed on this mutant (2026-11-14), since the monitor must first hold an owner's
 # data. And sby's prove mode never ends FAIL on an induction failure alone (the basecase holds; an
 # induction FAIL only withholds PASS, sby_engine_smtbmc.py): at best UNKNOWN, and yosys-smtbmc 0.69
-# then ends ERROR, writing the witness of the induction trace (it wraps --unroll Bool terms in
+# then ends ERROR, writing the witness of the induction trace (it asks for registers that are Bool in the model as
 # (_ extract 0 0), which yices rejects). So it bites when the solver's own lines say: the basecase
 # passed, temporal induction failed on an NI assertion, and the proof did not pass. The unmutated
 # design passes the same task (make formal-v2).

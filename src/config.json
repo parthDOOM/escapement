@@ -65,9 +65,9 @@
   "//": "-0.098 ns fast (m1ctd); every one has >= 8.7 ns of setup slack. At 0.3: +0.200 (m1cth).",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
   "RUN_POST_GRT_RESIZER_TIMING": 1,
-  "//": "4.0 (12-25): 0.2 after global routing. With the clock trunks routed straight (GRT_ADJUSTMENT below), 0.2 leaves",
-  "//": "+0.095 ns at the fast corner after detailed routing, with about half the delay cells of 0.3.",
-  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.2,
+  "//": "4.0 (12-27): 0.3 after global routing. At 0.2 detailed routing took nearly all of it from one path into a clock",
+  "//": "gate (+0.004 ns at the fast corner); at 0.3 the smallest is +0.051 ns, for 4% more cell area.",
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.3,
 
   "//": "Setup margins 1 ns after placement, 2 ns after global routing (default 0.025), D-40.",
   "//": "v14g met timing before detailed routing, but its detours put minimum-size gates on",

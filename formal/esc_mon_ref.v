@@ -88,6 +88,7 @@ module esc_mon_ref (
     // initialises the run instead (9 "Start", 6.7 "Start").
     assign eval = run & ~stop & ~start;
 
+    wire [3:0] zero;
     genvar k;
     generate
         for (k = 0; k < 4; k = k + 1) begin : g_rule
@@ -104,9 +105,11 @@ module esc_mon_ref (
             assign from_e[k] = en[k] & has_edge(fpk, fek, rise16, fall16);
             assign to_e[k]   = en[k] & has_edge(tpk, tek, rise16, fall16);
 
-            // "Early: armed, a to-edge, MIN != 0 and cnt < MIN.
+            // "Early: a to-edge, MIN != 0, and either armed with cnt < MIN, or a from-edge at
+            //  the same E_t on another pin (fp != tp), a zero interval.
             //  Late: armed, no to-edge, MAX != 0 and cnt = MAX."
-            assign early[k] = armed[k] & to_e[k] & (mnk != 16'd0) & (cntk < mnk);
+            assign zero[k]  = to_e[k] & (mnk != 16'd0) & from_e[k] & (fpk != tpk);
+            assign early[k] = (to_e[k] & (mnk != 16'd0) & armed[k] & (cntk < mnk)) | zero[k];
             assign late[k]  = armed[k] & ~to_e[k] & (mxk != 16'd0) & (cntk == mxk);
             // "Either is a violation of rule k"
             assign viol[k]  = early[k] | late[k];
@@ -168,7 +171,7 @@ module esc_mon_ref (
                 // Step 3: "if the record is not valid and any rule has a violation, the
                 // record takes the lowest-numbered such rule: valid = 1, rule, late (1
                 // for a late violation), tick = now during cycle t, and interval = that
-                // rule's cnt during cycle t."
+                // rule's cnt during cycle t, or 0 for a zero interval."
                 // A clear at this edge leaves the record not valid (below), and 6.7 "Reads":
                 // "The record's late, rule, interval and tick are those of the last record
                 // taken since reset (0 if none), valid now or not: start and clear change
@@ -178,7 +181,7 @@ module esc_mon_ref (
                     rrule <= low;
                     rlate <= late[low];
                     rtick <= now;
-                    rint  <= cnt[16*low +: 16];
+                    rint  <= zero[low] ? 16'd0 : cnt[16*low +: 16];
                 end
             end
 
