@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "<repo>\fpga\tangprimer25k\probewitness.py", line 264, in <module>
+    sys.exit(main())
+  File "<repo>\fpga\tangprimer25k\probewitness.py", line 206, in main
+    return run_measured(a)
+  File "<repo>\fpga\tangprimer25k\probewitness.py", line 179, in run_measured
+    wire = measured_transfer(cap, a.rate)
+  File "<repo>\fpga\tangprimer25k\probewitness.py", line 113, in measured_transfer
+    raise ValueError("expected START, repeated START and STOP")
+ValueError: expected START, repeated START and STOP

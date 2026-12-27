@@ -1,0 +1,731 @@
+{"at": "2026-12-26 13:46:44", "step": "start", "from": "esp32", "id": "escbench 1, Dec 26 2026 13:10:30", "idf": "v6.1.1-dirty", "chip": "ESP32-D0WD-V3 rev 301", "reset": 1, "heap": 316036}
+{"at": "2026-12-26 13:46:45", "step": "start", "from": "pico", "ready": true, "free": 67760}
+{"at": "2026-12-26 13:46:45", "step": "wiring", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:46:45", "step": "wiring", "from": "esp32", "ok": true, "cmd": "low", "err": "ESP_OK"}
+{"at": "2026-12-26 13:46:45", "step": "wiring", "from": "pico", "uio": 251}
+{"at": "2026-12-26 13:46:45", "step": "wiring", "from": "esp32", "ok": true, "cmd": "low", "err": "ESP_OK"}
+{"at": "2026-12-26 13:46:45", "step": "wiring", "from": "pico", "uio": 247}
+{"at": "2026-12-26 13:46:45", "step": "wiring", "from": "esp32", "ok": true, "cmd": "low", "err": "ESP_OK"}
+{"at": "2026-12-26 13:46:45", "step": "wiring", "from": "pico", "uio": 254}
+{"at": "2026-12-26 13:46:45", "step": "wiring", "from": "esp32", "ok": true, "cmd": "low", "err": "ESP_OK"}
+{"at": "2026-12-26 13:46:45", "step": "wiring", "from": "pico", "uio": 253}
+{"at": "2026-12-26 13:46:45", "step": "wiring", "from": "esp32", "ok": true, "cmd": "low", "err": "ESP_OK"}
+{"at": "2026-12-26 13:46:46", "step": "wiring", "from": "pico", "uio": 239}
+{"at": "2026-12-26 13:46:46", "step": "wiring", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:46:46", "step": "wiring", "from": "esp32", "lines": {"21": [1, 1], "22": [1, 1], "16": [1, 0], "17": [1, 0], "25": [1, 1], "26": [1, 0]}}
+{"at": "2026-12-26 13:46:46", "step": "i2c400", "from": "pico", "clock": 25000000, "phase_ns": 727, "free": 70096, "understudy": true, "open": "ee"}
+{"at": "2026-12-26 13:46:46", "step": "i2c400", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2026-12-26 13:46:46", "step": "i2c400", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2026-12-26 13:46:47", "step": "i2c400", "from": "esp32", "job": "i2c", "ready": 1, "ops": 1323, "writes": 666, "reads": 657, "bytes": 7693, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "running": true, "ms": 2158896}
+{"at": "2026-12-26 13:46:57", "step": "i2c400", "from": "pico", "of": 1000, "done": 609, "s": 10, "starts": 398}
+{"at": "2026-12-26 13:47:03", "step": "i2c400", "from": "pico", "stops": 643, "starts": 644, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "takeovers": 1000, "clocks_in_byte": [7, 40, 37, 36, 53, 48, 43, 38, 107, 57], "bad": 0, "ms": 16274, "in_byte": 402, "idle": 177, "in_transfer": 466, "swaps": 357, "to": [500, 500], "unknown": 0}
+{"at": "2026-12-26 13:47:03", "step": "i2c400", "from": "esp32", "job": "i2c", "ready": 1, "ops": 42642, "writes": 21201, "reads": 21441, "bytes": 246804, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "running": false, "ms": 2175330}
+{"at": "2026-12-26 13:47:03", "step": "i2c400", "from": "esp32", "job": "i2c", "memory": "bcf25e24bfa78da78c9b209f1bd14a5a4a3779897e55a0bbe8beed0f20cace9a8bc95875d40ace62e5b7c714e3629b25d277f0b1a1dac92fcc431d091633db80db830ed406b068e94b8f2f6bdc7ff720ebf369707d63e6c06ca19435d452afc56dc4fa06bdb92e8bb8c02a99fa637b89deae175c5b1844bde3547379c6c934d51a0d1f4e392916afcbb33d1f815ac5e8e26693e81c63815003ea00bca4593953d1b79d8d1285cfd7756e119ce9ff7f0c4c7c3d951370dd24aa82142c0952ec0e3b362218bf2c47f654c7da2fe8ef26702b4faceb34d9a99fd6d30498e97c2c28d4158654ef4a57a08a67d685bc7639f5c4a1a88116fe8c91c0a3f942cb80496b", "read_at_end": true, "differ_at_end": 0}
+{"at": "2026-12-26 13:47:03", "step": "i2c400", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:03", "step": "i2c400", "from": "pico", "fault": 0, "tripwires": 0, "tape": "bcf25e24bfa78da78c9b209f1bd14a5a4a3779897e55a0bbe8beed0f20cace9a8bc95875d40ace62e5b7c714e3629b25d277f0b1a1dac92fcc431d091633db80db830ed406b068e94b8f2f6bdc7ff720ebf369707d63e6c06ca19435d452afc56dc4fa06bdb92e8bb8c02a99fa637b89deae175c5b1844bde3547379c6c934d51a0d1f4e392916afcbb33d1f815ac5e8e26693e81c63815003ea00bca4593953d1b79d8d1285cfd7756e119ce9ff7f0c4c7c3d951370dd24aa82142c0952ec0e3b362218bf2c47f654c7da2fe8ef26702b4faceb34d9a99fd6d30498e97c2c28d4158654ef4a57a08a67d685bc7639f5c4a1a88116fe8c91c0a3f942cb80496b", "closed": true}
+{"at": "2026-12-26 13:47:04", "step": "i2c100", "from": "pico", "clock": 25000000, "phase_ns": 654, "free": 70064, "understudy": true, "open": "ee"}
+{"at": "2026-12-26 13:47:04", "step": "i2c100", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:04", "step": "i2c100", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2026-12-26 13:47:04", "step": "i2c100", "from": "esp32", "job": "i2c", "ready": 1, "ops": 504, "writes": 256, "reads": 248, "bytes": 2953, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "running": true, "ms": 2176511}
+{"at": "2026-12-26 13:47:12", "step": "i2c100", "from": "pico", "stops": 202, "starts": 210, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "takeovers": 300, "clocks_in_byte": [0, 16, 20, 18, 15, 15, 16, 15, 26, 17], "bad": 0, "ms": 7329, "in_byte": 141, "idle": 44, "in_transfer": 158, "swaps": 98, "to": [150, 150], "unknown": 0}
+{"at": "2026-12-26 13:47:12", "step": "i2c100", "from": "esp32", "job": "i2c", "ready": 1, "ops": 8106, "writes": 4081, "reads": 4025, "bytes": 46344, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "running": false, "ms": 2183954}
+{"at": "2026-12-26 13:47:12", "step": "i2c100", "from": "esp32", "job": "i2c", "memory": "84f344355782da4a1882d936a65403e99bc6490d8e1f50ebca1813e7869b4b3cfe1553b3d8f5fec85ec2a6ca53b75dc9a7f9ca561d913b1f7c6ced7706f11c8bde14243f2087eea5da2ebab501b884148c14e85c580e8201302cc09934a302c53a4963b6654d24a5ab5190a781aaddf43669eea0bf8c6e894250d642661b1bc87afc82b5f45c5ba4eb2614eab0bdbcb688a9fb4555eb619602b353b7be18935206ba4a957e2cbb03eb6279bae62ffc7b4ffb496e2e73a71fbcb66a8ee55a1efcd6a1cef577638625fc8b6cfc3e39d022ff83f289bc138a14107d779749c8895ee50addf114715e35ebc31b7425f80655ca9eace8131fd77a9ca6ad032f4e2eab", "read_at_end": true, "differ_at_end": 0}
+{"at": "2026-12-26 13:47:12", "step": "i2c100", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:12", "step": "i2c100", "from": "pico", "fault": 0, "tripwires": 0, "tape": "84f344355782da4a1882d936a65403e99bc6490d8e1f50ebca1813e7869b4b3cfe1553b3d8f5fec85ec2a6ca53b75dc9a7f9ca561d913b1f7c6ced7706f11c8bde14243f2087eea5da2ebab501b884148c14e85c580e8201302cc09934a302c53a4963b6654d24a5ab5190a781aaddf43669eea0bf8c6e894250d642661b1bc87afc82b5f45c5ba4eb2614eab0bdbcb688a9fb4555eb619602b353b7be18935206ba4a957e2cbb03eb6279bae62ffc7b4ffb496e2e73a71fbcb66a8ee55a1efcd6a1cef577638625fc8b6cfc3e39d022ff83f289bc138a14107d779749c8895ee50addf114715e35ebc31b7425f80655ca9eace8131fd77a9ca6ad032f4e2eab", "closed": true}
+{"at": "2026-12-26 13:47:12", "step": "update", "from": "pico", "clock": 25000000, "phase_ns": 649, "free": 70096, "understudy": true, "open": "ee"}
+{"at": "2026-12-26 13:47:12", "step": "update", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:12", "step": "update", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2026-12-26 13:47:13", "step": "update", "from": "esp32", "job": "i2c", "ready": 1, "ops": 1503, "writes": 744, "reads": 759, "bytes": 8764, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "running": true, "ms": 2185172}
+{"at": "2026-12-26 13:47:23", "step": "update", "from": "pico", "done": 140, "of": 500, "s": 10}
+{"at": "2026-12-26 13:47:33", "step": "update", "from": "pico", "done": 280, "of": 500, "s": 20}
+{"at": "2026-12-26 13:47:43", "step": "update", "from": "pico", "done": 420, "of": 500, "s": 30}
+{"at": "2026-12-26 13:47:49", "step": "update", "from": "pico", "kinds": {"bb": 62, "aa": 62, "ab": 188, "ba": 188}, "updates": 500, "bad": 0, "another_build_shows": 376, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "ms": 35753, "written": 500}
+{"at": "2026-12-26 13:47:49", "step": "update", "from": "esp32", "job": "i2c", "ready": 1, "ops": 91996, "writes": 45904, "reads": 46092, "bytes": 530470, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "running": false, "ms": 2221098}
+{"at": "2026-12-26 13:47:49", "step": "update", "from": "esp32", "job": "i2c", "memory": "a4e7b2c694af50ffe2e760c7923853a189f59b8ca0c3b91235fb5032ae920c69ef5939cb78e381f464deeacef3e552c225b4115c936ad5fc76216fd43e25df15ac35f814de7cb52ad7a89fe4fb7099ae62476ae0b5696f0a4fe3cb0f26742d8f735f473768bd36e7a26257be1155a2c0f969b9efbece8e7ae6050b8c0953bec3549f1428dae900c84f3541b06becaee4bd625e5629ddc8081f700e066e91e551fac2a1e290f8913cbcc71dbcca4cb028cc5ece349b7ae8a3423beee56ac176c3c6ad6a6c013fa5f9f72d3c4200eede37edf3019c10c66302b2e57d6823ccd7c85026bacb69b6455eb58d9c1904d655ffa6e7dca24a3248c693823404c9283a31", "read_at_end": true, "differ_at_end": 0}
+{"at": "2026-12-26 13:47:49", "step": "update", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:49", "step": "update", "from": "pico", "fault": 0, "tripwires": 0, "tape": "a4e7b2c694af50ffe2e760c7923853a189f59b8ca0c3b91235fb5032ae920c69ef5939cb78e381f464deeacef3e552c225b4115c936ad5fc76216fd43e25df15ac35f814de7cb52ad7a89fe4fb7099ae62476ae0b5696f0a4fe3cb0f26742d8f735f473768bd36e7a26257be1155a2c0f969b9efbece8e7ae6050b8c0953bec3549f1428dae900c84f3541b06becaee4bd625e5629ddc8081f700e066e91e551fac2a1e290f8913cbcc71dbcca4cb028cc5ece349b7ae8a3423beee56ac176c3c6ad6a6c013fa5f9f72d3c4200eede37edf3019c10c66302b2e57d6823ccd7c85026bacb69b6455eb58d9c1904d655ffa6e7dca24a3248c693823404c9283a31", "closed": true}
+{"at": "2026-12-26 13:47:49", "step": "i2calone", "from": "pico", "clock": 25000000, "phase_ns": 649, "free": 71120, "understudy": false, "open": "ee"}
+{"at": "2026-12-26 13:47:50", "step": "i2calone", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:50", "step": "i2calone", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "pico", "stopped": 40}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 1670, "what": "write", "addr": 32, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2222319}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 1670, "what": "write", "addr": 32, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2222320}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 1943, "what": "read", "addr": 149, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2222424}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 1943, "what": "read", "addr": 149, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2222425}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2201, "what": "wrong", "addr": 118, "got": 255, "want": 245, "ms": 2222531}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2201, "what": "wrong", "addr": 119, "got": 255, "want": 212, "ms": 2222531}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2201, "what": "wrong", "addr": 120, "got": 255, "want": 54, "ms": 2222542}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2201, "what": "wrong", "addr": 121, "got": 255, "want": 102, "ms": 2222542}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2201, "what": "wrong", "addr": 122, "got": 255, "want": 122, "ms": 2222553}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2201, "what": "wrong", "addr": 123, "got": 255, "want": 182, "ms": 2222564}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2201, "what": "wrong", "addr": 124, "got": 255, "want": 29, "ms": 2222565}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2210, "what": "wrong", "addr": 121, "got": 102, "want": 255, "ms": 2222579}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2210, "what": "wrong", "addr": 122, "got": 122, "want": 255, "ms": 2222579}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2210, "what": "wrong", "addr": 123, "got": 182, "want": 255, "ms": 2222590}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2210, "what": "wrong", "addr": 124, "got": 29, "want": 255, "ms": 2222601}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2229, "what": "wrong", "addr": 120, "got": 54, "want": 255, "ms": 2222609}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2293, "what": "read", "addr": 157, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2222685}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2418, "what": "write", "addr": 81, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2222741}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2418, "what": "write", "addr": 81, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2222741}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2656, "what": "read", "addr": 77, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2222846}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2656, "what": "read", "addr": 77, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2222847}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2923, "what": "write", "addr": 138, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2222952}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 2923, "what": "write", "addr": 138, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2222952}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ev": "i2c", "op": 3181, "what": "read", "addr": 24, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 2223056}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "job": "i2c", "ready": 1, "ops": 11648, "writes": 5821, "reads": 5827, "bytes": 66728, "bad_ops": 39, "nack": 266, "timeout": 0, "other": 0, "wrong": 80, "running": false, "ms": 2226548}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "job": "i2c", "memory": "4a5a1b23887c81213a5ee2145ed6f21ee7b97bafcdc389a15a6f72d1ed4c3087c2e82cb81be340922611d87b093bcb8c5d9e705295e11e574b71337c2841722c5faf95f5d989f8cfc5501ea0c1c77d97ce563f9760272c67d713422c3d8b8b86d6e19a66a36cb8bd22760fc088757a632d25c3b7ea88798422a4f2c1b32bb68dc93971024860f589e536a0446c12e9cfe97e0b1a19a07017327acc76cf62117e111beccc2301246775a0635d31f7bcc032067250f54396e596e8362c57bb2450cb7d38bf9ec182273d77cfa14838d199022c6b6265a1823c6d6c86a88314ef9415f3d37da04b31414cc3821aec03ce7ceaeb5862ba7e0b53698b483c6b4fc7b3", "read_at_end": true, "differ_at_end": 0}
+{"at": "2026-12-26 13:47:54", "step": "i2calone", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:55", "step": "i2calone", "from": "pico", "fault": 0, "tripwires": 0, "tape": "4a5a1b23887c81213a5ee2145ed6f21ee7b97bafcdc389a15a6f72d1ed4c3087c2e82cb81be340922611d87b093bcb8c5d9e705295e11e574b71337c2841722c5faf95f5d989f8cfc5501ea0c1c77d97ce563f9760272c67d713422c3d8b8b86d6e19a66a36cb8bd22760fc088757a632d25c3b7ea88798422a4f2c1b32bb68dc93971024860f589e536a0446c12e9cfe97e0b1a19a07017327acc76cf62117e111beccc2301246775a0635d31f7bcc032067250f54396e596e8362c57bb2450cb7d38bf9ec182273d77cfa14838d199022c6b6265a1823c6d6c86a88314ef9415f3d37da04b31414cc3821aec03ce7ceaeb5862ba7e0b53698b483c6b4fc7b3", "closed": true}
+{"at": "2026-12-26 13:47:55", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:55", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 662, "free": 77728, "understudy": false, "open": "lib_9600_25"}
+{"at": "2026-12-26 13:47:55", "step": "uart", "from": "esp32", "ok": true, "cmd": "uecho", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:56", "step": "uart", "from": "pico", "bytes": 200, "bad": 0, "uart": 9600}
+{"at": "2026-12-26 13:47:56", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 0, "got": 220, "good": 0, "wrong": 0, "first_wrong": -1, "echoed": 220, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:47:56", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:57", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:57", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 809, "free": 77472, "understudy": false, "open": "echo_9600_25"}
+{"at": "2026-12-26 13:47:57", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:47:57", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 3840, "got": 416, "good": 416, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:47:58", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 768, "good": 768, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:47:58", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 1184, "good": 1184, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:47:58", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 1536, "good": 1536, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:47:59", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 1888, "good": 1888, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:47:59", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 2304, "good": 2304, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:00", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 2720, "good": 2720, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:00", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 3168, "good": 3168, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:01", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 3584, "good": 3584, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:01", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 4000, "good": 4000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:01", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 7680, "got": 4416, "good": 4416, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:02", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 4864, "good": 4864, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:02", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 5280, "good": 5280, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:03", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 5696, "good": 5696, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:03", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 6080, "good": 6080, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:04", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 6496, "good": 6496, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:04", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 6944, "good": 6944, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:04", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 7296, "good": 7296, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:05", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 7712, "good": 7712, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:05", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 8160, "good": 8160, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:06", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12032, "got": 8576, "good": 8576, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:06", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 8992, "good": 8992, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:07", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 9376, "good": 9376, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:07", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 9792, "good": 9792, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:08", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 10208, "good": 10208, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:08", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 10624, "good": 10624, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:08", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 11040, "good": 11040, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:09", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 11456, "good": 11456, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:09", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 11904, "good": 11904, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:10", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 12256, "good": 12256, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:10", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 15872, "got": 12608, "good": 12608, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:10", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 13024, "good": 13024, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:11", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 13440, "good": 13440, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:11", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 13888, "good": 13888, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:12", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 14304, "good": 14304, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:12", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 14720, "good": 14720, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:13", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 15168, "good": 15168, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:13", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 15584, "good": 15584, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:14", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 15936, "good": 15936, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:14", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 16384, "good": 16384, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:14", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 16800, "good": 16800, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:15", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 17216, "good": 17216, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:15", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 17632, "good": 17632, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:16", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 18080, "good": 18080, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:16", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 18496, "good": 18496, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:17", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 18944, "good": 18944, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:17", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 19200, "good": 19200, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:48:17", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 19200, "good": 19200, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:48:17", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:17", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:48:17", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:17", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 824, "free": 77728, "understudy": false, "open": "lib_19200_25"}
+{"at": "2026-12-26 13:48:17", "step": "uart", "from": "esp32", "ok": true, "cmd": "uecho", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:18", "step": "uart", "from": "pico", "bytes": 200, "bad": 0, "uart": 19200}
+{"at": "2026-12-26 13:48:18", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 0, "got": 219, "good": 0, "wrong": 0, "first_wrong": -1, "echoed": 219, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:18", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:18", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:19", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 818, "free": 77472, "understudy": false, "open": "echo_19200_25"}
+{"at": "2026-12-26 13:48:19", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:19", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 4096, "got": 672, "good": 672, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:20", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 4096, "got": 1408, "good": 1408, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:20", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 4096, "got": 2176, "good": 2176, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:20", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 4096, "got": 2880, "good": 2880, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:21", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 4096, "got": 3712, "good": 3712, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:21", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 7680, "got": 4416, "good": 4416, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:21", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 8192, "got": 5152, "good": 5152, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:22", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 8192, "got": 5984, "good": 5984, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:22", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 8192, "got": 6720, "good": 6720, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:23", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 8192, "got": 7584, "good": 7584, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:23", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 11776, "got": 8416, "good": 8416, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:24", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 12288, "got": 9248, "good": 9248, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:24", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 12288, "got": 10112, "good": 10112, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:24", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 12288, "got": 10912, "good": 10912, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:25", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 12288, "got": 11744, "good": 11744, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:25", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 15872, "got": 12576, "good": 12576, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:26", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 16384, "got": 13440, "good": 13440, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:26", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 16384, "got": 14272, "good": 14272, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:27", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 16384, "got": 15008, "good": 15008, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:27", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 16384, "got": 15840, "good": 15840, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:27", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 19968, "got": 16672, "good": 16672, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:28", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 20480, "got": 17504, "good": 17504, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:28", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 20480, "got": 18240, "good": 18240, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:29", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 20480, "got": 18976, "good": 18976, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:29", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 20480, "got": 19808, "good": 19808, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:29", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 23808, "got": 20544, "good": 20544, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:30", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 24576, "got": 21376, "good": 21376, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:30", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 24576, "got": 22240, "good": 22240, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:31", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 24576, "got": 23072, "good": 23072, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:31", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 24576, "got": 23904, "good": 23904, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:32", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 27904, "got": 24640, "good": 24640, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:32", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 28672, "got": 25440, "good": 25440, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:32", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 28672, "got": 26144, "good": 26144, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:33", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 28672, "got": 26848, "good": 26848, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:33", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 28672, "got": 27584, "good": 27584, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:33", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 28672, "got": 28320, "good": 28320, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:34", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 32512, "got": 28992, "good": 28992, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:34", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 32768, "got": 29824, "good": 29824, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:35", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 32768, "got": 30656, "good": 30656, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:35", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 32768, "got": 31488, "good": 31488, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:36", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 32768, "got": 32320, "good": 32320, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:36", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 36608, "got": 33152, "good": 33152, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:36", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 36864, "got": 33952, "good": 33952, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:37", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 36864, "got": 34816, "good": 34816, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:37", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 36864, "got": 35552, "good": 35552, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:38", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 36864, "got": 36384, "good": 36384, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:38", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 38400, "got": 37248, "good": 37248, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:39", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 38400, "got": 38080, "good": 38080, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:39", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 38400, "got": 38400, "good": 38400, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:48:39", "step": "uart", "from": "esp32", "job": "uart", "baud": 19200, "sent": 38400, "got": 38400, "good": 38400, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:48:39", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:39", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:48:39", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:39", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 820, "free": 77728, "understudy": false, "open": "lib_38400_25"}
+{"at": "2026-12-26 13:48:40", "step": "uart", "from": "esp32", "ok": true, "cmd": "uecho", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:41", "step": "uart", "from": "pico", "bytes": 400, "bad": 0, "uart": 38400}
+{"at": "2026-12-26 13:48:41", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 0, "got": 421, "good": 0, "wrong": 0, "first_wrong": -1, "echoed": 421, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:41", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:41", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:41", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 816, "free": 77472, "understudy": false, "open": "echo_38400_25"}
+{"at": "2026-12-26 13:48:41", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:42", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 4096, "got": 1440, "good": 1440, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:42", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 4096, "got": 3104, "good": 3104, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:42", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 8192, "got": 4800, "good": 4800, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:43", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 8192, "got": 6432, "good": 6432, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:43", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 8192, "got": 8128, "good": 8128, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:44", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 12288, "got": 9568, "good": 9568, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:44", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 12288, "got": 11008, "good": 11008, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:44", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 15872, "got": 12448, "good": 12448, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:45", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 16384, "got": 13888, "good": 13888, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:45", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 16384, "got": 15584, "good": 15584, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:46", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 20224, "got": 16992, "good": 16992, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:46", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 20480, "got": 18464, "good": 18464, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:46", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 20480, "got": 20128, "good": 20128, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:47", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 24576, "got": 21792, "good": 21792, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:47", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 24576, "got": 23456, "good": 23456, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:48", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 28160, "got": 24928, "good": 24928, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:48", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 28672, "got": 26432, "good": 26432, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:49", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 28672, "got": 27872, "good": 27872, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:49", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 32768, "got": 29536, "good": 29536, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:49", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 32768, "got": 30944, "good": 30944, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:50", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 32768, "got": 32576, "good": 32576, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:50", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 36864, "got": 34272, "good": 34272, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:51", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 36864, "got": 35936, "good": 35936, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:51", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 40960, "got": 37632, "good": 37632, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:51", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 40960, "got": 39200, "good": 39200, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:52", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 40960, "got": 40896, "good": 40896, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:52", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 45056, "got": 42624, "good": 42624, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:53", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 45056, "got": 44000, "good": 44000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:53", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 49152, "got": 45696, "good": 45696, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:54", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 49152, "got": 47392, "good": 47392, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:54", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 49152, "got": 49024, "good": 49024, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:54", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 53248, "got": 50496, "good": 50496, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:55", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 53248, "got": 51904, "good": 51904, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:55", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 56832, "got": 53568, "good": 53568, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:56", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 57344, "got": 55008, "good": 55008, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:56", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 57344, "got": 56672, "good": 56672, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:56", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 60000, "got": 58336, "good": 58336, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:57", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:48:57", "step": "uart", "from": "esp32", "job": "uart", "baud": 38400, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:48:57", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:57", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:48:57", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:57", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 667, "free": 77728, "understudy": false, "open": "lib_57600_25"}
+{"at": "2026-12-26 13:48:57", "step": "uart", "from": "esp32", "ok": true, "cmd": "uecho", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:58", "step": "uart", "from": "pico", "bytes": 400, "bad": 0, "uart": 57600}
+{"at": "2026-12-26 13:48:59", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 0, "got": 424, "good": 0, "wrong": 0, "first_wrong": -1, "echoed": 424, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:48:59", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:59", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:59", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 815, "free": 77472, "understudy": false, "open": "echo_57600_25"}
+{"at": "2026-12-26 13:48:59", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:48:59", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 4096, "got": 2464, "good": 2464, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:00", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 8192, "got": 5056, "good": 5056, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:00", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 8192, "got": 7488, "good": 7488, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:01", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 12288, "got": 9952, "good": 9952, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:01", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 15872, "got": 12544, "good": 12544, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:02", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 16384, "got": 15072, "good": 15072, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:02", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 20480, "got": 17600, "good": 17600, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:02", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 20480, "got": 19808, "good": 19808, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:03", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 24576, "got": 22176, "good": 22176, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:03", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 27904, "got": 24608, "good": 24608, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:04", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 28672, "got": 27168, "good": 27168, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:04", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 32768, "got": 29632, "good": 29632, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:05", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 32768, "got": 32128, "good": 32128, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:05", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 36864, "got": 34560, "good": 34560, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:05", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 36864, "got": 36768, "good": 36768, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:06", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 40960, "got": 39264, "good": 39264, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:06", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 44800, "got": 41376, "good": 41376, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:07", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 45056, "got": 43520, "good": 43520, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:07", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 49152, "got": 45984, "good": 45984, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:07", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 49152, "got": 48640, "good": 48640, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:08", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 53248, "got": 50848, "good": 50848, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:08", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 56832, "got": 53376, "good": 53376, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:09", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 57344, "got": 55584, "good": 55584, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:09", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 60000, "got": 58464, "good": 58464, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:09", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:10", "step": "uart", "from": "esp32", "job": "uart", "baud": 57600, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:10", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:10", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:49:10", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:10", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 666, "free": 77728, "understudy": false, "open": "lib_115200_25"}
+{"at": "2026-12-26 13:49:10", "step": "uart", "from": "esp32", "ok": true, "cmd": "uecho", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:11", "step": "uart", "from": "pico", "bytes": 400, "bad": 0, "uart": 115200}
+{"at": "2026-12-26 13:49:11", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 0, "got": 438, "good": 0, "wrong": 0, "first_wrong": -1, "echoed": 438, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:11", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:11", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:11", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 817, "free": 77472, "understudy": false, "open": "echo_115200_25"}
+{"at": "2026-12-26 13:49:12", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:12", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 8192, "got": 5216, "good": 5216, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:12", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 12288, "got": 9472, "good": 9472, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:13", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 16384, "got": 15232, "good": 15232, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:13", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 20480, "got": 19584, "good": 19584, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:14", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 27904, "got": 24576, "good": 24576, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:14", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 32768, "got": 29728, "good": 29728, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:15", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 36864, "got": 34784, "good": 34784, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:15", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 40960, "got": 39872, "good": 39872, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:15", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 45056, "got": 44192, "good": 44192, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:16", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 52480, "got": 49248, "good": 49248, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:16", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 57344, "got": 54336, "good": 54336, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:17", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 60000, "got": 59200, "good": 59200, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:17", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:17", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:17", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:17", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:49:17", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:18", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 824, "free": 77728, "understudy": false, "open": "lib_230400_25"}
+{"at": "2026-12-26 13:49:18", "step": "uart", "from": "esp32", "ok": true, "cmd": "uecho", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:19", "step": "uart", "from": "pico", "bytes": 400, "bad": 0, "uart": 230400}
+{"at": "2026-12-26 13:49:19", "step": "uart", "from": "esp32", "job": "uart", "baud": 230400, "sent": 0, "got": 459, "good": 0, "wrong": 0, "first_wrong": -1, "echoed": 459, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:19", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:19", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:19", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 811, "free": 77472, "understudy": false, "open": "echo_230400_25"}
+{"at": "2026-12-26 13:49:19", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:19", "step": "uart", "from": "esp32", "job": "uart", "baud": 230400, "sent": 12288, "got": 9952, "good": 9952, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:20", "step": "uart", "from": "esp32", "job": "uart", "baud": 230400, "sent": 20480, "got": 19776, "good": 19776, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:20", "step": "uart", "from": "esp32", "job": "uart", "baud": 230400, "sent": 28672, "got": 28576, "good": 28576, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:21", "step": "uart", "from": "esp32", "job": "uart", "baud": 230400, "sent": 40960, "got": 38368, "good": 38368, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:21", "step": "uart", "from": "esp32", "job": "uart", "baud": 230400, "sent": 49152, "got": 48512, "good": 48512, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:22", "step": "uart", "from": "esp32", "job": "uart", "baud": 230400, "sent": 60000, "got": 58432, "good": 58432, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:22", "step": "uart", "from": "esp32", "job": "uart", "baud": 230400, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:22", "step": "uart", "from": "esp32", "job": "uart", "baud": 230400, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:22", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:22", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:49:22", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:23", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 827, "free": 77728, "understudy": false, "open": "lib_460800_25"}
+{"at": "2026-12-26 13:49:23", "step": "uart", "from": "esp32", "ok": true, "cmd": "uecho", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:23", "step": "uart", "from": "pico", "bytes": 400, "bad": 0, "uart": 460800}
+{"at": "2026-12-26 13:49:23", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 0, "got": 564, "good": 0, "wrong": 0, "first_wrong": -1, "echoed": 564, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:23", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:24", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:24", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 818, "free": 77472, "understudy": false, "open": "echo_460800_25"}
+{"at": "2026-12-26 13:49:24", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:24", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 20224, "got": 16960, "good": 16960, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:25", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 40704, "got": 37248, "good": 37248, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:25", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 60000, "got": 57632, "good": 57632, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:26", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:26", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:26", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:26", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:49:26", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:26", "step": "uart", "from": "pico", "clock": 50000000, "phase_ns": 821, "free": 77728, "understudy": false, "open": "lib_9600_50"}
+{"at": "2026-12-26 13:49:26", "step": "uart", "from": "esp32", "ok": true, "cmd": "uecho", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:27", "step": "uart", "from": "pico", "bytes": 200, "bad": 0, "uart": 9600}
+{"at": "2026-12-26 13:49:28", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 0, "got": 221, "good": 0, "wrong": 0, "first_wrong": -1, "echoed": 221, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:28", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:28", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:28", "step": "uart", "from": "pico", "clock": 50000000, "phase_ns": 815, "free": 77472, "understudy": false, "open": "echo_9600_50"}
+{"at": "2026-12-26 13:49:28", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:28", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 3840, "got": 320, "good": 320, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:29", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 768, "good": 768, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:29", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 1184, "good": 1184, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:30", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 1600, "good": 1600, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:30", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 2016, "good": 2016, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:31", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 2464, "good": 2464, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:31", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 2816, "good": 2816, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:31", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 3232, "good": 3232, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:32", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 3616, "good": 3616, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:32", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 4096, "got": 4064, "good": 4064, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:33", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 7936, "got": 4480, "good": 4480, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:33", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 4896, "good": 4896, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:34", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 5344, "good": 5344, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:34", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 5760, "good": 5760, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:35", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 6112, "good": 6112, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:35", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 6528, "good": 6528, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:35", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 6944, "good": 6944, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:36", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 7392, "good": 7392, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:36", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 8192, "got": 7776, "good": 7776, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:37", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 11520, "got": 8192, "good": 8192, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:37", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12032, "got": 8576, "good": 8576, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:37", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 8992, "good": 8992, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:38", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 9408, "good": 9408, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:38", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 9824, "good": 9824, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:39", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 10240, "good": 10240, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:39", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 10656, "good": 10656, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:40", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 11008, "good": 11008, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:40", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 11424, "good": 11424, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:40", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 11808, "good": 11808, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:41", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 12288, "got": 12224, "good": 12224, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:41", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 15872, "got": 12640, "good": 12640, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:42", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 13056, "good": 13056, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:42", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 13472, "good": 13472, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:43", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 13856, "good": 13856, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:43", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 14272, "good": 14272, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:43", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 14688, "good": 14688, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:44", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 15104, "good": 15104, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:44", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 15552, "good": 15552, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:45", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 15936, "good": 15936, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:45", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 16384, "got": 16352, "good": 16352, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:46", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 16800, "good": 16800, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:46", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 17152, "good": 17152, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:46", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 17504, "good": 17504, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:47", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 17888, "good": 17888, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:47", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 18304, "good": 18304, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:48", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 18656, "good": 18656, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:48", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 19104, "good": 19104, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:48", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 19200, "good": 19200, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:48", "step": "uart", "from": "esp32", "job": "uart", "baud": 9600, "sent": 19200, "got": 19200, "good": 19200, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:48", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:48", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:49:49", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:49", "step": "uart", "from": "pico", "clock": 50000000, "phase_ns": 815, "free": 77728, "understudy": false, "open": "lib_115200_50"}
+{"at": "2026-12-26 13:49:49", "step": "uart", "from": "esp32", "ok": true, "cmd": "uecho", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:50", "step": "uart", "from": "pico", "bytes": 400, "bad": 0, "uart": 115200}
+{"at": "2026-12-26 13:49:50", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 0, "got": 548, "good": 0, "wrong": 0, "first_wrong": -1, "echoed": 548, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:50", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:50", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:50", "step": "uart", "from": "pico", "clock": 50000000, "phase_ns": 821, "free": 77472, "understudy": false, "open": "echo_115200_50"}
+{"at": "2026-12-26 13:49:50", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:51", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 8192, "got": 5056, "good": 5056, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:51", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 12288, "got": 9248, "good": 9248, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:51", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 16384, "got": 13568, "good": 13568, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:52", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 20480, "got": 18592, "good": 18592, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:52", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 24576, "got": 23488, "good": 23488, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:53", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 32000, "got": 28768, "good": 28768, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:53", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 36352, "got": 33088, "good": 33088, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:53", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 40960, "got": 38112, "good": 38112, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:54", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 45056, "got": 43072, "good": 43072, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:54", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 49152, "got": 48352, "good": 48352, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:55", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 56832, "got": 53408, "good": 53408, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:55", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 60000, "got": 57728, "good": 57728, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:56", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:56", "step": "uart", "from": "esp32", "job": "uart", "baud": 115200, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:56", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:56", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:49:56", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:56", "step": "uart", "from": "pico", "clock": 50000000, "phase_ns": 823, "free": 77728, "understudy": false, "open": "lib_460800_50"}
+{"at": "2026-12-26 13:49:56", "step": "uart", "from": "esp32", "ok": true, "cmd": "uecho", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:57", "step": "uart", "from": "pico", "bytes": 400, "bad": 0, "uart": 460800}
+{"at": "2026-12-26 13:49:57", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 0, "got": 721, "good": 0, "wrong": 0, "first_wrong": -1, "echoed": 721, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:57", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:57", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:57", "step": "uart", "from": "pico", "clock": 50000000, "phase_ns": 818, "free": 77472, "understudy": false, "open": "echo_460800_50"}
+{"at": "2026-12-26 13:49:57", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:58", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 20480, "got": 17248, "good": 17248, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:58", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 39936, "got": 36896, "good": 36896, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:59", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 57344, "got": 56864, "good": 56864, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:49:59", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:59", "step": "uart", "from": "esp32", "job": "uart", "baud": 460800, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:49:59", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:49:59", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:49:59", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:00", "step": "uart", "from": "pico", "clock": 50000000, "phase_ns": 817, "free": 77728, "understudy": false, "open": "lib_921600_50"}
+{"at": "2026-12-26 13:50:00", "step": "uart", "from": "esp32", "ok": true, "cmd": "uecho", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:01", "step": "uart", "from": "pico", "bytes": 400, "bad": 0, "uart": 921600}
+{"at": "2026-12-26 13:50:01", "step": "uart", "from": "esp32", "job": "uart", "baud": 921600, "sent": 0, "got": 1485, "good": 0, "wrong": 0, "first_wrong": -1, "echoed": 1485, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:50:01", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:01", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:01", "step": "uart", "from": "pico", "clock": 50000000, "phase_ns": 826, "free": 77472, "understudy": false, "open": "echo_921600_50"}
+{"at": "2026-12-26 13:50:01", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:02", "step": "uart", "from": "esp32", "job": "uart", "baud": 921600, "sent": 32768, "got": 32320, "good": 32320, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:50:02", "step": "uart", "from": "esp32", "job": "uart", "baud": 921600, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:50:02", "step": "uart", "from": "esp32", "job": "uart", "baud": 921600, "sent": 60000, "got": 60000, "good": 60000, "wrong": 0, "first_wrong": -1, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:50:02", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:02", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:50:02", "step": "uart", "from": "esp32", "ok": true, "cmd": "uopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:02", "step": "uart", "from": "pico", "clock": 25000000, "phase_ns": 819, "free": 77472, "understudy": false, "open": "echo_460800_25"}
+{"at": "2026-12-26 13:50:03", "step": "uart", "from": "esp32", "ok": true, "cmd": "urun", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:03", "step": "uart", "from": "esp32", "job": "uart", "baud": 497664, "sent": 8192, "got": 7215, "good": 23, "wrong": 7192, "first_wrong": 0, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:50:03", "step": "uart", "from": "esp32", "job": "uart", "baud": 497664, "sent": 10000, "got": 8806, "good": 30, "wrong": 8776, "first_wrong": 0, "echoed": 0, "framing": 0, "overflow": 0, "done": 0}
+{"at": "2026-12-26 13:50:04", "step": "uart", "from": "esp32", "job": "uart", "baud": 497664, "sent": 10000, "got": 8806, "good": 30, "wrong": 8776, "first_wrong": 0, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:50:04", "step": "uart", "from": "esp32", "job": "uart", "baud": 497664, "sent": 10000, "got": 8806, "good": 30, "wrong": 8776, "first_wrong": 0, "echoed": 0, "framing": 0, "overflow": 0, "done": 1}
+{"at": "2026-12-26 13:50:04", "step": "uart", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:04", "step": "uart", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:50:04", "step": "ir", "from": "pico", "clock": 25000000, "phase_ns": 668, "free": 77024, "understudy": false, "open": "nec"}
+{"at": "2026-12-26 13:50:04", "step": "ir", "from": "esp32", "ok": true, "cmd": "iropen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "pico", "got": [], "sent": 40}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "7d8236c9", "since_us": 132174, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "48b76e91", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "f10e26d9", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "11ee9966", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "807f7c83", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "e51a738c", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "af50b14e", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "c63909f6", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "41bea45b", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "0ff0d629", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "817ec13e", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "3dc20df2", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "cb34ca35", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "807f57a8", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "f90649b6", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "916e08f7", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "2fd006f9", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "708fe718", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "a25dc639", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "38c79b64", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "ae5148b7", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "db242bd4", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "b847f30c", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "1ce33ec1", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "bf4021de", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "bc434ab5", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "ff0017e8", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "fd0247b8", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "946bc23d", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "916eac53", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "ab5414eb", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "aa55c23d", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "6b94e01f", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "5fa06996", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "9a652bd4", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "976827d8", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "a25dfc03", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "9b6432cd", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "3bc4ca35", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "ev": "nec", "word": "679805fa", "since_us": 108002, "lead": 342, "pulses": 22, "on_ns": [8750, 8762], "period_ns": [26312, 26325]}
+{"at": "2026-12-26 13:50:09", "step": "ir", "from": "esp32", "job": "ir", "frames": 40, "repeats": 0, "bad_shape": 0, "lost_edges": 0, "lost_bursts": 0, "sent": 0, "busy": false, "timer_hz": 80000000, "edges": 85440, "late_ns": 4762}
+{"at": "2026-12-26 13:50:10", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:10", "step": "ir", "from": "pico", "got": ["000b000b"], "sent": 0}
+{"at": "2026-12-26 13:50:10", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:10", "step": "ir", "from": "pico", "got": ["00b800ed"], "sent": 0}
+{"at": "2026-12-26 13:50:10", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:10", "step": "ir", "from": "pico", "got": ["00d4006e"], "sent": 0}
+{"at": "2026-12-26 13:50:11", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:11", "step": "ir", "from": "pico", "got": ["005400f8"], "sent": 0}
+{"at": "2026-12-26 13:50:11", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:11", "step": "ir", "from": "pico", "got": ["004a0099"], "sent": 0}
+{"at": "2026-12-26 13:50:11", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:11", "step": "ir", "from": "pico", "got": ["00870012"], "sent": 0}
+{"at": "2026-12-26 13:50:11", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:12", "step": "ir", "from": "pico", "got": ["00210059"], "sent": 0}
+{"at": "2026-12-26 13:50:12", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:12", "step": "ir", "from": "pico", "got": ["00a900e8"], "sent": 0}
+{"at": "2026-12-26 13:50:12", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:12", "step": "ir", "from": "pico", "got": ["009a004b"], "sent": 0}
+{"at": "2026-12-26 13:50:12", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:13", "step": "ir", "from": "pico", "got": ["000100bb"], "sent": 0}
+{"at": "2026-12-26 13:50:13", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:13", "step": "ir", "from": "pico", "got": ["00ad0000"], "sent": 0}
+{"at": "2026-12-26 13:50:13", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:13", "step": "ir", "from": "pico", "got": ["002100cd"], "sent": 0}
+{"at": "2026-12-26 13:50:13", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:14", "step": "ir", "from": "pico", "got": ["009e00b2"], "sent": 0}
+{"at": "2026-12-26 13:50:14", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:14", "step": "ir", "from": "pico", "got": ["00b500f0"], "sent": 0}
+{"at": "2026-12-26 13:50:14", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:14", "step": "ir", "from": "pico", "got": ["009c00b4"], "sent": 0}
+{"at": "2026-12-26 13:50:14", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:15", "step": "ir", "from": "pico", "got": ["00f60024"], "sent": 0}
+{"at": "2026-12-26 13:50:15", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:15", "step": "ir", "from": "pico", "got": ["00a100af"], "sent": 0}
+{"at": "2026-12-26 13:50:15", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:15", "step": "ir", "from": "pico", "got": ["005e009a"], "sent": 0}
+{"at": "2026-12-26 13:50:15", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:16", "step": "ir", "from": "pico", "got": ["00f60062"], "sent": 0}
+{"at": "2026-12-26 13:50:16", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:16", "step": "ir", "from": "pico", "got": ["00f100f0"], "sent": 0}
+{"at": "2026-12-26 13:50:16", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:16", "step": "ir", "from": "pico", "got": ["005a002c"], "sent": 0}
+{"at": "2026-12-26 13:50:16", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:17", "step": "ir", "from": "pico", "got": ["001d002f"], "sent": 0}
+{"at": "2026-12-26 13:50:17", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:17", "step": "ir", "from": "pico", "got": ["0083002a"], "sent": 0}
+{"at": "2026-12-26 13:50:17", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:17", "step": "ir", "from": "pico", "got": ["000b00b5"], "sent": 0}
+{"at": "2026-12-26 13:50:17", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:17", "step": "ir", "from": "pico", "got": ["00b7001d"], "sent": 0}
+{"at": "2026-12-26 13:50:18", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:18", "step": "ir", "from": "pico", "got": ["00ce00ff"], "sent": 0}
+{"at": "2026-12-26 13:50:18", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:18", "step": "ir", "from": "pico", "got": ["00090040"], "sent": 0}
+{"at": "2026-12-26 13:50:18", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:18", "step": "ir", "from": "pico", "got": ["00d60070"], "sent": 0}
+{"at": "2026-12-26 13:50:19", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:19", "step": "ir", "from": "pico", "got": ["00bb007c"], "sent": 0}
+{"at": "2026-12-26 13:50:19", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:19", "step": "ir", "from": "pico", "got": ["00c000b2"], "sent": 0}
+{"at": "2026-12-26 13:50:19", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:19", "step": "ir", "from": "pico", "got": ["000400a5"], "sent": 0}
+{"at": "2026-12-26 13:50:20", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:20", "step": "ir", "from": "pico", "got": ["00e700d8"], "sent": 0}
+{"at": "2026-12-26 13:50:20", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:20", "step": "ir", "from": "pico", "got": ["001700ec"], "sent": 0}
+{"at": "2026-12-26 13:50:20", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:20", "step": "ir", "from": "pico", "got": ["005c00a1"], "sent": 0}
+{"at": "2026-12-26 13:50:21", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:21", "step": "ir", "from": "pico", "got": ["0064009e"], "sent": 0}
+{"at": "2026-12-26 13:50:21", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:21", "step": "ir", "from": "pico", "got": ["003c00f0"], "sent": 0}
+{"at": "2026-12-26 13:50:21", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:21", "step": "ir", "from": "pico", "got": ["007d00ff"], "sent": 0}
+{"at": "2026-12-26 13:50:21", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:22", "step": "ir", "from": "pico", "got": ["00ec00a6"], "sent": 0}
+{"at": "2026-12-26 13:50:22", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:22", "step": "ir", "from": "pico", "got": ["00b00052"], "sent": 0}
+{"at": "2026-12-26 13:50:22", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:22", "step": "ir", "from": "pico", "got": ["00b500a7"], "sent": 0}
+{"at": "2026-12-26 13:50:22", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:23", "step": "ir", "from": "pico", "got": [], "sent": 0}
+{"at": "2026-12-26 13:50:23", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:23", "step": "ir", "from": "pico", "got": [], "sent": 0}
+{"at": "2026-12-26 13:50:23", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:23", "step": "ir", "from": "pico", "got": [], "sent": 0}
+{"at": "2026-12-26 13:50:23", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:24", "step": "ir", "from": "pico", "got": [], "sent": 0}
+{"at": "2026-12-26 13:50:24", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:24", "step": "ir", "from": "pico", "got": [], "sent": 0}
+{"at": "2026-12-26 13:50:24", "step": "ir", "from": "esp32", "ok": true, "cmd": "irtx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:25", "step": "ir", "from": "pico", "got": ["0000005a", "80000000", "80000000"], "sent": 0}
+{"at": "2026-12-26 13:50:25", "step": "ir", "from": "esp32", "job": "ir", "frames": 40, "repeats": 0, "bad_shape": 0, "lost_edges": 0, "lost_bursts": 0, "sent": 48, "busy": false, "timer_hz": 80000000, "edges": 85440, "late_ns": 4762}
+{"at": "2026-12-26 13:50:25", "step": "ir", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:25", "step": "ir", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:50:25", "step": "can", "from": "pico", "clock": 25000000, "phase_ns": 653, "free": 76960, "understudy": false, "open": "can_wire"}
+{"at": "2026-12-26 13:50:25", "step": "can", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:50:35", "step": "can", "from": "pico", "of": 10000, "done": 1729, "s": 10, "as_wanted": 1729}
+{"at": "2026-12-26 13:50:45", "step": "can", "from": "pico", "of": 10000, "done": 3452, "s": 20, "as_wanted": 3452}
+{"at": "2026-12-26 13:50:55", "step": "can", "from": "pico", "of": 10000, "done": 5173, "s": 30, "as_wanted": 5173}
+{"at": "2026-12-26 13:51:05", "step": "can", "from": "pico", "of": 10000, "done": 6899, "s": 40, "as_wanted": 6899}
+{"at": "2026-12-26 13:51:15", "step": "can", "from": "pico", "of": 10000, "done": 8620, "s": 50, "as_wanted": 8620}
+{"at": "2026-12-26 13:51:23", "step": "can", "from": "pico", "outside": 0, "starts": 0, "to": [0, 0], "as_wanted": 10000, "takeovers": 0, "other": 0, "silent": 0, "bad": 0, "windows_us": [], "by_ten_bits": [], "ms": 58058, "frames": 10000, "in_frame": 0}
+{"at": "2026-12-26 13:51:23", "step": "can", "from": "esp32", "job": "can", "got": 10000, "good": 10000, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:51:24", "step": "can", "from": "esp32", "job": "can", "got": 10000, "good": 10000, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:51:24", "step": "can", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:51:24", "step": "can", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:51:24", "step": "can", "from": "pico", "clock": 25000000, "phase_ns": 813, "free": 76960, "understudy": false, "open": "can_wire"}
+{"at": "2026-12-26 13:51:24", "step": "can", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:51:24", "step": "can", "from": "pico", "outside": 0, "starts": 0, "to": [0, 0], "as_wanted": 20, "takeovers": 0, "other": 0, "silent": 0, "bad": 0, "windows_us": [], "by_ten_bits": [], "ms": 123, "frames": 20, "in_frame": 0}
+{"at": "2026-12-26 13:51:24", "step": "can", "from": "esp32", "job": "can", "got": 20, "good": 20, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 2, "tec": 0, "rec": 128, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 1, "off": 0, "busy": false}
+{"at": "2026-12-26 13:51:24", "step": "can", "from": "esp32", "job": "can", "got": 20, "good": 20, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 2, "tec": 0, "rec": 128, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 1, "off": 0, "busy": false}
+{"at": "2026-12-26 13:51:24", "step": "can", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:51:25", "step": "can", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:51:25", "step": "can", "from": "pico", "clock": 25000000, "phase_ns": 817, "free": 76976, "understudy": false, "open": "canbad_wire"}
+{"at": "2026-12-26 13:51:25", "step": "can", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:51:25", "step": "can", "from": "pico", "outside": 0, "starts": 0, "to": [0, 0], "as_wanted": 20, "takeovers": 0, "other": 0, "silent": 0, "bad": 0, "windows_us": [], "by_ten_bits": [], "ms": 143, "frames": 20, "in_frame": 0}
+{"at": "2026-12-26 13:51:25", "step": "can", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 20, "bus_errors": 20, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:51:25", "step": "can", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 20, "bus_errors": 20, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:51:25", "step": "can", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:51:25", "step": "can", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:51:26", "step": "can", "from": "pico", "clock": 25000000, "phase_ns": 666, "free": 76976, "understudy": false, "open": "canfast_wire"}
+{"at": "2026-12-26 13:51:26", "step": "can", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:51:26", "step": "can", "from": "pico", "outside": 0, "starts": 0, "to": [0, 0], "as_wanted": 19, "takeovers": 0, "other": 1, "silent": 0, "bad": 0, "windows_us": [], "by_ten_bits": [], "ms": 140, "frames": 20, "in_frame": 0}
+{"at": "2026-12-26 13:51:26", "step": "can", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 2, "tec": 0, "rec": 131, "bus_errors": 38, "arb": 0, "bit": 18, "form": 2, "stuff": 14, "ack": 0, "passive": 9, "off": 0, "busy": false}
+{"at": "2026-12-26 13:51:26", "step": "can", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 2, "tec": 0, "rec": 131, "bus_errors": 38, "arb": 0, "bit": 18, "form": 2, "stuff": 14, "ack": 0, "passive": 9, "off": 0, "busy": false}
+{"at": "2026-12-26 13:51:26", "step": "can", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:51:26", "step": "can", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:51:27", "step": "canpair", "from": "pico", "clock": 25000000, "phase_ns": 664, "free": 75936, "understudy": true, "open": "can_wire"}
+{"at": "2026-12-26 13:51:27", "step": "canpair", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:51:37", "step": "canpair", "from": "pico", "of": 1000, "done": 333, "s": 10, "as_wanted": 333}
+{"at": "2026-12-26 13:51:47", "step": "canpair", "from": "pico", "of": 1000, "done": 668, "s": 20, "as_wanted": 668}
+{"at": "2026-12-26 13:51:57", "step": "canpair", "from": "pico", "outside": 665, "starts": 983, "to": [0, 982], "as_wanted": 1000, "takeovers": 982, "other": 0, "silent": 0, "bad": 0, "windows_us": [[0, [354, 495, 2]], [1, [429, 608, 2]], [2, [495, 692, 2]], [3, [558, 803, 2]], [4, [633, 886, 2]], [5, [701, 992, 2]], [6, [761, 1106, 2]], [7, [841, 1190, 2]], [8, [897, 1299, 2]]], "by_ten_bits": [[0, 60], [10, 49], [20, 37], [30, 38], [40, 37], [50, 23], [60, 33], [70, 16], [80, 11], [90, 12], [100, 1]], "ms": 30010, "frames": 1000, "in_frame": 317}
+{"at": "2026-12-26 13:51:57", "step": "canpair", "from": "esp32", "job": "can", "got": 1000, "good": 1000, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:51:57", "step": "canpair", "from": "esp32", "job": "can", "got": 1000, "good": 1000, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:51:57", "step": "canpair", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:51:57", "step": "canpair", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:51:58", "step": "canpair", "from": "pico", "clock": 25000000, "phase_ns": 809, "free": 76480, "understudy": true, "open": "canlu_500_wire"}
+{"at": "2026-12-26 13:51:58", "step": "canpair", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:52:08", "step": "canpair", "from": "pico", "of": 1000, "done": 337, "s": 10, "as_wanted": 337}
+{"at": "2026-12-26 13:52:18", "step": "canpair", "from": "pico", "of": 1000, "done": 677, "s": 20, "as_wanted": 677}
+{"at": "2026-12-26 13:52:27", "step": "canpair", "from": "pico", "outside": 0, "starts": 983, "to": [491, 491], "as_wanted": 1000, "takeovers": 982, "other": 0, "silent": 0, "bad": 0, "windows_us": [[0, [6, 79, 2]], [1, [6, 99, 2]], [2, [6, 113, 2]], [3, [6, 131, 2]], [4, [6, 143, 2]], [5, [6, 161, 2]], [6, [6, 177, 2]], [7, [6, 191, 2]], [8, [6, 211, 2]]], "by_ten_bits": [[10, 115], [20, 247], [30, 184], [40, 136], [50, 113], [60, 71], [70, 68], [80, 33], [90, 14], [100, 1]], "ms": 29562, "frames": 1000, "in_frame": 982}
+{"at": "2026-12-26 13:52:27", "step": "canpair", "from": "esp32", "job": "can", "got": 1000, "good": 1000, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:52:27", "step": "canpair", "from": "esp32", "job": "can", "got": 1000, "good": 1000, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:52:27", "step": "canpair", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:52:27", "step": "canpair", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:52:28", "step": "canpair", "from": "pico", "clock": 25000000, "phase_ns": 807, "free": 76512, "understudy": true, "open": "canlu_1000_wire"}
+{"at": "2026-12-26 13:52:28", "step": "canpair", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:52:38", "step": "canpair", "from": "pico", "of": 1000, "done": 338, "s": 10, "as_wanted": 338}
+{"at": "2026-12-26 13:52:48", "step": "canpair", "from": "pico", "of": 1000, "done": 678, "s": 20, "as_wanted": 678}
+{"at": "2026-12-26 13:52:57", "step": "canpair", "from": "pico", "outside": 2, "starts": 983, "to": [491, 491], "as_wanted": 1000, "takeovers": 982, "other": 0, "silent": 0, "bad": 0, "windows_us": [[0, [6, 42, 2]], [1, [6, 52, 2]], [2, [6, 59, 2]], [3, [6, 68, 2]], [4, [6, 74, 2]], [5, [6, 83, 2]], [6, [6, 91, 2]], [7, [6, 98, 2]], [8, [6, 108, 2]]], "by_ten_bits": [[20, 94], [30, 303], [40, 233], [50, 144], [60, 85], [70, 74], [80, 32], [90, 14], [100, 1]], "ms": 29499, "frames": 1000, "in_frame": 980}
+{"at": "2026-12-26 13:52:58", "step": "canpair", "from": "esp32", "job": "can", "got": 1000, "good": 1000, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:52:58", "step": "canpair", "from": "esp32", "job": "can", "got": 1000, "good": 1000, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:52:58", "step": "canpair", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:52:58", "step": "canpair", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:52:58", "step": "canpair", "from": "pico", "clock": 25000000, "phase_ns": 808, "free": 76960, "understudy": false, "open": "can_wire"}
+{"at": "2026-12-26 13:52:58", "step": "canpair", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:52:59", "step": "canpair", "from": "pico", "stopped": 52, "frames": 70, "windows_us": [[0, [362, 503, 2]], [1, [430, 603, 2]], [2, [492, 703, 2]], [3, [567, 808, 2]], [4, [621, 889, 2]], [5, [713, 999, 2]], [6, [760, 1098, 2]], [7, [818, 1175, 2]], [8, [897, 1291, 2]]], "finished": 0}
+{"at": 7, "step": "canpair", "from": "esp32", "ev": "can", "what": "missed", "id": "792", "ext": 0, "dlc": 4}
+{"at": 9, "step": "canpair", "from": "esp32", "ev": "can", "what": "missed", "id": "2bd", "ext": 0, "dlc": 4}
+{"at": 12, "step": "canpair", "from": "esp32", "ev": "can", "what": "missed", "id": "1d", "ext": 0, "dlc": 7}
+{"at": 14, "step": "canpair", "from": "esp32", "ev": "can", "what": "missed", "id": "77a", "ext": 0, "dlc": 5}
+{"at": 18, "step": "canpair", "from": "esp32", "ev": "can", "what": "missed", "id": "647", "ext": 0, "dlc": 3}
+{"at": 20, "step": "canpair", "from": "esp32", "ev": "can", "what": "missed", "id": "52c", "ext": 0, "dlc": 3}
+{"at": 23, "step": "canpair", "from": "esp32", "ev": "can", "what": "missed", "id": "54a", "ext": 0, "dlc": 0}
+{"at": "2026-12-26 13:52:59", "step": "canpair", "from": "esp32", "job": "can", "got": 18, "good": 18, "missed": 22, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 43, "bus_errors": 52, "arb": 0, "bit": 0, "form": 0, "stuff": 50, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:00", "step": "canpair", "from": "esp32", "job": "can", "got": 18, "good": 18, "missed": 22, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 0, "send_failed": 0, "state": 0, "tec": 0, "rec": 43, "bus_errors": 52, "arb": 0, "bit": 0, "form": 0, "stuff": 50, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:00", "step": "canpair", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:00", "step": "canpair", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:53:00", "step": "canrx", "from": "pico", "clock": 25000000, "phase_ns": 806, "free": 76208, "understudy": false, "open": "canrx_250_wire"}
+{"at": "2026-12-26 13:53:00", "step": "canrx", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:00", "step": "canrx", "from": "esp32", "ok": true, "cmd": "cantx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:10", "step": "canrx", "from": "pico", "wrong": 0, "of": 1500, "missed": 0, "words": 4994, "received": 1500, "crc": 0}
+{"at": "2026-12-26 13:53:10", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:10", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:10", "step": "canrx", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:10", "step": "canrx", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:53:11", "step": "canrx", "from": "pico", "clock": 25000000, "phase_ns": 655, "free": 76208, "understudy": false, "open": "canrx_250_wire"}
+{"at": "2026-12-26 13:53:11", "step": "canrx", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:11", "step": "canrx", "from": "esp32", "ok": true, "cmd": "cantx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:21", "step": "canrx", "from": "pico", "wrong": 0, "of": 1500, "missed": 0, "words": 4977, "received": 1500, "crc": 0}
+{"at": "2026-12-26 13:53:21", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:21", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:21", "step": "canrx", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:21", "step": "canrx", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:53:21", "step": "canrx", "from": "pico", "clock": 25000000, "phase_ns": 800, "free": 76208, "understudy": false, "open": "canrx_500_wire"}
+{"at": "2026-12-26 13:53:21", "step": "canrx", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:22", "step": "canrx", "from": "esp32", "ok": true, "cmd": "cantx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:32", "step": "canrx", "from": "pico", "wrong": 0, "of": 1500, "missed": 0, "words": 4967, "received": 1500, "crc": 0}
+{"at": "2026-12-26 13:53:32", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:32", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:32", "step": "canrx", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:32", "step": "canrx", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:53:32", "step": "canrx", "from": "pico", "clock": 25000000, "phase_ns": 660, "free": 76208, "understudy": false, "open": "canrx_500_wire"}
+{"at": "2026-12-26 13:53:32", "step": "canrx", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:32", "step": "canrx", "from": "esp32", "ok": true, "cmd": "cantx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:43", "step": "canrx", "from": "pico", "wrong": 0, "of": 1500, "missed": 0, "words": 4994, "received": 1500, "crc": 0}
+{"at": "2026-12-26 13:53:43", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:43", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:43", "step": "canrx", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:43", "step": "canrx", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:53:43", "step": "canrx", "from": "pico", "clock": 25000000, "phase_ns": 656, "free": 76208, "understudy": false, "open": "canrx_1000_wire"}
+{"at": "2026-12-26 13:53:43", "step": "canrx", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:43", "step": "canrx", "from": "esp32", "ok": true, "cmd": "cantx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:54", "step": "canrx", "from": "pico", "wrong": 0, "of": 1500, "missed": 0, "words": 4991, "received": 1500, "crc": 0}
+{"at": "2026-12-26 13:53:54", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:54", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:53:54", "step": "canrx", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:54", "step": "canrx", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:53:54", "step": "canrx", "from": "pico", "clock": 25000000, "phase_ns": 651, "free": 76208, "understudy": false, "open": "canrx_1000_wire"}
+{"at": "2026-12-26 13:53:54", "step": "canrx", "from": "esp32", "ok": true, "cmd": "canopen", "err": "ESP_OK"}
+{"at": "2026-12-26 13:53:54", "step": "canrx", "from": "esp32", "ok": true, "cmd": "cantx", "err": "ESP_OK"}
+{"at": "2026-12-26 13:54:04", "step": "canrx", "from": "pico", "wrong": 0, "of": 1500, "missed": 0, "words": 5020, "received": 1500, "crc": 0}
+{"at": "2026-12-26 13:54:04", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:54:05", "step": "canrx", "from": "esp32", "job": "can", "got": 0, "good": 0, "missed": 0, "twice": 0, "wrong": 0, "lost_here": 0, "sent": 1500, "send_failed": 0, "state": 0, "tec": 0, "rec": 0, "bus_errors": 0, "arb": 0, "bit": 0, "form": 0, "stuff": 0, "ack": 0, "passive": 0, "off": 0, "busy": false}
+{"at": "2026-12-26 13:54:05", "step": "canrx", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2026-12-26 13:54:05", "step": "canrx", "from": "pico", "fault": 0, "tripwires": 0, "tape": null, "closed": true}
+{"at": "2026-12-26 13:54:05", "step": "canrx", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}

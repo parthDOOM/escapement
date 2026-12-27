@@ -1,0 +1,419 @@
+>> import sys, json; sys.path.insert(0, '/pb'); import espside; s = espside.Side()
+pico: {"ready": true, "free": 69472}
+> id
+esp32: {"id":"escbench 1, Dec 26 2026 13:10:30","idf":"v6.1.1-dirty","chip":"ESP32-D0WD-V3 rev 301","reset":1,"heap":316144}
+>> s.open('ee')
+pico: {"clock": 25000000, "phase_ns": 1394, "free": 72496, "understudy": false, "open": "ee"}
+>> for g in barepico.UIO_GPIO:
+ if g not in (19, 20): machine.Pin(g, machine.Pin.IN, None)
+>> import sys, json; sys.path.insert(0, '/pb'); import espside; s = espside.Side()
+pico: {"ready": true, "free": 69472}
+> id
+esp32: {"id":"escbench 1, Dec 26 2026 13:10:30","idf":"v6.1.1-dirty","chip":"ESP32-D0WD-V3 rev 301","reset":1,"heap":316144}
+>> s.open('ee')
+pico: {"clock": 25000000, "phase_ns": 1401, "free": 72496, "understudy": false, "open": "ee"}
+>> import barepico, machine
+for g in barepico.UIO_GPIO:
+ if g not in (19, 20): machine.Pin(g, machine.Pin.IN, None)
+> i2c 400 11 60
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: E (79571) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":0,"what":"write","addr":0,"err":"ESP_ERR_INVALID_RESPONSE","ms":70060}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+esp32: {"ev":"i2c","op":22,"what":"read","addr":113,"err":"ESP_ERR_INVALID_RESPONSE","ms":70103}
+esp32: E (79616) i2c.master: I2C transaction timeout detected
+esp32: {"ev":"i2c","op":25,"what":"read","addr":171,"err":"ESP_ERR_INVALID_RESPONSE","ms":70105}
+esp32: {"ev":"i2c","op":25,"what":"wrong","addr":171,"got":208,"want":158,"ms":70116}
+esp32: {"ev":"i2c","op":25,"what":"wrong","addr":172,"got":255,"want":104,"ms":70128}
+esp32: {"ev":"i2c","op":25,"what":"wrong","addr":173,"got":255,"want":134,"ms":70128}
+esp32: {"ev":"i2c","op":25,"what":"wrong","addr":174,"got":255,"want":79,"ms":70139}
+esp32: {"ev":"i2c","op":25,"what":"wrong","addr":175,"got":255,"want":95,"ms":70150}
+esp32: E (79725) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":58,"what":"write","addr":26,"err":"ESP_ERR_INVALID_RESPONSE","ms":70213}
+esp32: E (79736) i2c.master: I2C hardware timeout detected
+esp32: {"ev":"i2c","op":58,"what":"write","addr":26,"err":"ESP_ERR_INVALID_RESPONSE","ms":70225}
+esp32: E (79808) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":78,"what":"read","addr":216,"err":"ESP_ERR_INVALID_RESPONSE","ms":70296}
+esp32: {"ev":"i2c","op":78,"what":"wrong","addr":216,"got":255,"want":212,"ms":70308}
+esp32: {"ev":"i2c","op":97,"what":"wrong","addr":168,"got":255,"want":45,"ms":70316}
+esp32: E (79885) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":118,"what":"write","addr":161,"err":"ESP_ERR_INVALID_RESPONSE","ms":70373}
+esp32: {"ev":"i2c","op":121,"what":"write","addr":153,"err":"ESP_ERR_INVALID_RESPONSE","ms":70386}
+esp32: E (79965) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":171,"what":"read","addr":146,"err":"ESP_ERR_INVALID_RESPONSE","ms":70453}
+esp32: E (79976) i2c.master: I2C hardware timeout detected
+esp32: {"ev":"i2c","op":171,"what":"read","addr":146,"err":"ESP_ERR_INVALID_RESPONSE","ms":70465}
+esp32: {"ev":"i2c","op":198,"what":"wrong","addr":56,"got":80,"want":77,"ms":70488}
+esp32: E (80014) i2c.master: I2C transaction timeout detected
+esp32: {"ev":"i2c","op":232,"what":"read","addr":21,"err":"ESP_ERR_INVALID_RESPONSE","ms":70503}
+esp32: {"ev":"i2c","op":232,"what":"wrong","addr":21,"got":208,"want":4,"ms":70515}
+esp32: {"ev":"i2c","op":234,"what":"wrong","addr":16,"got":255,"want":33,"ms":70516}
+esp32: {"ev":"i2c","op":234,"what":"wrong","addr":17,"got":255,"want":29,"ms":70527}
+esp32: {"ev":"i2c","op":234,"what":"wrong","addr":18,"got":255,"want":46,"ms":70527}
+esp32: {"ev":"i2c","op":361,"what":"read","addr":247,"err":"ESP_ERR_INVALID_RESPONSE","ms":70586}
+> stat
+esp32: E (80153) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"job":"i2c","ready":1,"ops":608,"writes":301,"reads":307,"bytes":3583,"bad_ops":14,"nack":16,"timeout":0,"other":0,"wrong":15,"running":true,"ms":70739}
+esp32: E (80324) i2c.master: I2C transaction timeout detected
+esp32: E (80428) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (80486) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (80573) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (80573) i2c.master: I2C hardware timeout detected
+esp32: E (80633) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (80707) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (80707) i2c.master: I2C hardware timeout detected
+esp32: E (80793) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (80793) i2c.master: I2C hardware timeout detected
+esp32: E (80867) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (80867) i2c.master: I2C hardware timeout detected
+esp32: E (80927) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (80989) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (80989) i2c.master: I2C hardware timeout detected
+esp32: E (81054) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81107) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81167) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81234) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81289) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81350) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81401) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81401) i2c.master: I2C hardware timeout detected
+esp32: E (81402) i2c.master: I2C hardware timeout detected
+esp32: E (81487) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81550) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81648) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81710) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81788) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (81788) i2c.master: I2C hardware timeout detected
+esp32: E (81948) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82090) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82177) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82231) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82295) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82357) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82409) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82497) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82558) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82558) i2c.master: I2C hardware timeout detected
+esp32: E (82611) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82611) i2c.master: I2C hardware timeout detected
+esp32: E (82671) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82735) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82795) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82795) i2c.master: I2C hardware timeout detected
+esp32: E (82858) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82918) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (82918) i2c.master: I2C hardware timeout detected
+esp32: E (83018) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83018) i2c.master: I2C hardware timeout detected
+esp32: E (83070) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83070) i2c.master: I2C hardware timeout detected
+esp32: E (83150) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83161) i2c.master: I2C hardware timeout detected
+esp32: E (83232) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83232) i2c.master: I2C hardware timeout detected
+esp32: E (83292) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83292) i2c.master: I2C hardware timeout detected
+esp32: E (83390) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83390) i2c.master: I2C hardware timeout detected
+esp32: E (83472) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83610) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83712) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83712) i2c.master: I2C hardware timeout detected
+esp32: E (83771) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83822) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83822) i2c.master: I2C hardware timeout detected
+esp32: E (83893) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (83979) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (84137) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (84193) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (84207) i2c.master: I2C transaction timeout detected
+esp32: E (84277) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (84277) i2c.master: I2C hardware timeout detected
+esp32: E (84282) i2c.master: I2C hardware timeout detected
+esp32: E (84287) i2c.master: I2C hardware timeout detected
+> off
+esp32: E (84340) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (84340) i2c.master: I2C hardware timeout detected
+esp32: E (84411) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"job":"i2c","ready":1,"ops":4122,"writes":2064,"reads":2058,"bytes":23742,"bad_ops":99,"nack":138,"timeout":0,"other":0,"wrong":77,"running":false,"ms":74911}
+esp32: {"job":"i2c","memory":"cdd2b43f99e1d50cadeb23dbec8dac1cc30f3e6b47f20a5e5005f535ab532fcb93eb8ddebe7fde4c8395843049ff4775d1207c95db7389e07c68414d57df962227dd1dbce5ff435511c7197db057c625ed2e2867eb2933679a6daa7d9d7142d340b12b5748c6f403c6064a0d594f21a0dfaa5b3d9fde986d9cbd2747ab897f4951c68162d01ba1663398174b1a4bd65750c3f4e4abcb2fc13abc7edf8543e41a6816ff711253515bc03abd32fd3c5f74b15f709135d68ba256ecd6b4bf71020051db7c66714bb78cc5f2b9aca61ddd10a920f992e307b7e3f0568967e744ef60ff7f699d761730a5be69081357a59730ffff8d814fc3de50f666cbfc76e91161","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "cdd2b43f99e1d50cadeb23dbec8dac1cc30f3e6b47f20a5e5005f535ab532fcb93eb8ddebe7fde4c8395843049ff4775d1207c95db7389e07c68414d57df962227dd1dbce5ff435511c7197db057c625ed2e2867eb2933679a6daa7d9d7142d340b12b5748c6f403c6064a0d594f21a0dfaa5b3d9fde986d9cbd2747ab897f4951c68162d01ba1663398174b1a4bd65750c3f4e4abcb2fc13abc7edf8543e41a6816ff711253515bc03abd32fd3c5f74b15f709135d68ba256ecd6b4bf71020051db7c66714bb78cc5f2b9aca61ddd10a920f992e307b7e3f0568967e744ef60ff7f699d761730a5be69081357a59730ffff8d814fc3de50f666cbfc76e91161", "closed": true}
+>> s.open('ee')
+pico: {"clock": 25000000, "phase_ns": 1351, "free": 72448, "understudy": false, "open": "ee"}
+>> import barepico, machine
+for g in barepico.UIO_GPIO:
+ if g not in (19, 20): machine.Pin(g, machine.Pin.IN, machine.Pin.PULL_DOWN)
+> i2c 400 11 60
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1647,"writes":824,"reads":823,"bytes":9682,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":true,"ms":76209}
+> off
+esp32: {"job":"i2c","ready":1,"ops":12003,"writes":5972,"reads":6031,"bytes":69704,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":false,"ms":80288}
+esp32: {"job":"i2c","memory":"90773e9f25ba9cbefd9449a22017a7abf5d9bb63071b289f3f84d9257bd5cdbf5d1313205c62a45ee130cf5eb0fb21957829130f3e31d23dc1efca5c2bbf7b24a0e761b3c542133899d766c44f179b8403168a0d4e3fd142d049991afa8d63b2193b78216089500380e29f3cda706ac9f1652080e8a72b56216c5c462dd718f6058f702f2e5440e52246db3a8971f0fe7d4fa6647a7bf1e4e10759df5cefcb25a5aaa457306a3e19978662d364eae411f8f6d5b3cd86f2b89e5dd0ca54ec58d8c0ed794d3b574bacba64dabe6e4f406925e2fd34c1ecbad93055405eaa07dd3ca233eb5bf9efef6b39df225681db14b5a0e43ef2ddc55970d92009f4891dfe2d","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "90773e9f25ba9cbefd9449a22017a7abf5d9bb63071b289f3f84d9257bd5cdbf5d1313205c62a45ee130cf5eb0fb21957829130f3e31d23dc1efca5c2bbf7b24a0e761b3c542133899d766c44f179b8403168a0d4e3fd142d049991afa8d63b2193b78216089500380e29f3cda706ac9f1652080e8a72b56216c5c462dd718f6058f702f2e5440e52246db3a8971f0fe7d4fa6647a7bf1e4e10759df5cefcb25a5aaa457306a3e19978662d364eae411f8f6d5b3cd86f2b89e5dd0ca54ec58d8c0ed794d3b574bacba64dabe6e4f406925e2fd34c1ecbad93055405eaa07dd3ca233eb5bf9efef6b39df225681db14b5a0e43ef2ddc55970d92009f4891dfe2d", "closed": true}
+>> s.open('ee')
+pico: {"clock": 25000000, "phase_ns": 1425, "free": 72448, "understudy": false, "open": "ee"}
+>> import barepico, machine
+for g in barepico.UIO_GPIO:
+ if g not in (19, 20): machine.Pin(g, machine.Pin.IN, None)
+> i2c 400 11 60
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","op":0,"what":"write","addr":144,"err":"ESP_ERR_INVALID_RESPONSE","ms":80922}
+esp32: E (90487) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":0,"what":"write","addr":192,"err":"ESP_ERR_INVALID_RESPONSE","ms":80976}
+esp32: {"ev":"i2c","what":"filled","ok":false}
+> stat
+esp32: {"job":"i2c","ready":0,"ops":0,"writes":0,"reads":0,"bytes":0,"bad_ops":2,"nack":2,"timeout":0,"other":0,"wrong":1,"running":false,"ms":81647}
+> i2c 400 12 60
+esp32: {"job":"i2c","ready":0,"ops":0,"writes":0,"reads":0,"bytes":0,"bad_ops":2,"nack":2,"timeout":0,"other":0,"wrong":1,"running":false,"ms":81784}
+esp32: {"job":"i2c","memory":"8aecb67ebc456737c44ab0c53adef6662184da70ce08d242864f0def3417c908a1bb14766d322389faa2c3f387e02c1c95f0b17ab665be764d36c26b4ee8cf407c9d92e0e86875de1c5ff948df937d510ab62aef95f4c21913b843bd94f9fc9eb2c36d409467acbf7861c6fd597778d8baba33bd5fe34580c30e1e7d257e6a43cf044f651f5c001e4f3564335a36d27f9cb52e3947b28eef10307ef61a301c3a86c63f686f0d4d022d20499e68864f5f0dd996e5ccd3282a64be37c3f265171ef8f99ab8a340a27875e333dc45399b93279d3b709159422ad435b0523127add159c27a1b0b96a7e0d59ca6ee71966cf79645f37d26c6408e6ef42f405aac496c","read_at_end":true,"differ_at_end":1}
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","op":0,"what":"write","addr":136,"err":"ESP_ERR_INVALID_RESPONSE","ms":81846}
+esp32: {"ev":"i2c","what":"filled","ok":false}
+esp32: E (91423) i2c.master: I2C bus is still busy but software timeout detected
+> stat
+esp32: {"job":"i2c","ready":0,"ops":0,"writes":0,"reads":0,"bytes":0,"bad_ops":1,"nack":1,"timeout":0,"other":0,"wrong":1,"running":false,"ms":82583}
+> i2c 400 13 60
+esp32: {"job":"i2c","ready":0,"ops":0,"writes":0,"reads":0,"bytes":0,"bad_ops":1,"nack":1,"timeout":0,"other":0,"wrong":1,"running":false,"ms":82720}
+esp32: {"job":"i2c","memory":"be36c15b378ad7b86bc1a357246163efdec959e7ccc9b713e29dcab86af6946ba6f500cd4b0c02aacd61a249b8d9285cc66d0090caf52ee6372400950ec4e5372b9a96260ddd779711a49390d61213e381fb3c98082d7216bd163f15307b24ceca4736ccb7e0e48333f632d4618447a7616a55e5cd137e2ce8e70971cbbe8afc414b22ea76a3f24c37f77be2bb5878ccf5e8f66313beef190a974eeedae3582c5c7d16dfd80da53558ee4b9320ce6ce151005390fd64b89f5aaea9d5899e36d79ca61dc4a032de074351654038f7990ba1c2f83fe9034f919ef0d0b69281eabcd7baac06abd82c8087bb7294c041426ff411143731091e346c8b51a8409b7540","read_at_end":false,"differ_at_end":-1}
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: E (92288) i2c.master: I2C hardware timeout detected
+esp32: {"ev":"i2c","op":0,"what":"write","addr":0,"err":"ESP_ERR_INVALID_RESPONSE","ms":82779}
+esp32: E (92361) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":0,"what":"write","addr":192,"err":"ESP_ERR_INVALID_RESPONSE","ms":82849}
+esp32: {"ev":"i2c","op":0,"what":"write","addr":192,"err":"ESP_ERR_INVALID_RESPONSE","ms":82861}
+esp32: E (92373) i2c.master: I2C hardware timeout detected
+esp32: {"ev":"i2c","op":0,"what":"write","addr":192,"err":"ESP_ERR_INVALID_RESPONSE","ms":82865}
+esp32: E (92441) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":0,"what":"write","addr":248,"err":"ESP_ERR_INVALID_RESPONSE","ms":82929}
+esp32: E (92503) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":0,"what":"write","addr":248,"err":"ESP_ERR_INVALID_RESPONSE","ms":82991}
+esp32: E (92567) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":0,"what":"read","addr":32,"err":"ESP_ERR_INVALID_RESPONSE","ms":83055}
+esp32: {"ev":"i2c","what":"filled","ok":false}
+> stat
+esp32: {"job":"i2c","ready":0,"ops":0,"writes":0,"reads":0,"bytes":0,"bad_ops":4,"nack":7,"timeout":0,"other":0,"wrong":1,"running":false,"ms":83526}
+> i2c 400 14 60
+esp32: {"job":"i2c","ready":0,"ops":0,"writes":0,"reads":0,"bytes":0,"bad_ops":4,"nack":7,"timeout":0,"other":0,"wrong":1,"running":false,"ms":83663}
+esp32: {"job":"i2c","memory":"dffb30a357a69a43e63cfc2c3ddd6f158a7b5afebfaf8709d4d32b40e8d339497ca542fd524e0480fabdcbef45d0f2132bdce0be64dbbd257472ca5328dffe20009c89bc4dff625c4f1f34f3d7f42f5e0186e3108163cb50f41a79b3d769e88fb5b505b092d29a4ed08727dadb537965682d2d457ec16d41dcdbf8251357af4c8513bb553b81da2a750694f15063534e89edf5c6dceeb85b440d57f12a492fac56047445e4aabe3627504b2473cd8b516bd01cdf7399f6bd28c68a4e7d05a72ff1e2f19aef82ac6f5b16bc5658ab79ad458a9bf530c3760f0e3caf93f2a421319d8332fd349e58f4274c3ddab5771b4d64b105faba8cd53de92401e41a133a99","read_at_end":true,"differ_at_end":8}
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","op":0,"what":"write","addr":72,"err":"ESP_ERR_INVALID_RESPONSE","ms":83723}
+esp32: E (93302) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":0,"what":"write","addr":200,"err":"ESP_ERR_INVALID_RESPONSE","ms":83791}
+esp32: {"ev":"i2c","op":0,"what":"write","addr":216,"err":"ESP_ERR_INVALID_RESPONSE","ms":83803}
+esp32: {"ev":"i2c","what":"filled","ok":false}
+> stat
+esp32: {"job":"i2c","ready":0,"ops":0,"writes":0,"reads":0,"bytes":0,"bad_ops":3,"nack":3,"timeout":0,"other":0,"wrong":1,"running":false,"ms":84478}
+> i2c 400 15 60
+esp32: {"job":"i2c","ready":0,"ops":0,"writes":0,"reads":0,"bytes":0,"bad_ops":3,"nack":3,"timeout":0,"other":0,"wrong":1,"running":false,"ms":84600}
+esp32: {"job":"i2c","memory":"e6be4832abfc63890d4f7a1f593cda400ffbcd17505625d56ffad2ca0dd287b1359972996bc2f8c4158895fb253167d954e3eb702b815399452fbbd12c22ed3e7af68aef1ec8b870ae2a9b17b6374b5ffed42a2d8aab0957336e60e491a52d7aa376422ceae8ab44393a17e3a0e39418803c81aad299f4dfd2c8d62935449647c2d6a88b10ed9c4e10ded3e2abf15445a28924ae8f0a2ed294db1528b84656cfbfe52728937e14a1606f3c7db306fd9a4636a59b5e2fea679b01d9f5b7c442f224fb19dcf2c6f84a9897f99042dcdbf3ebcc5313e0919ffccdb20aafe56e2594bc4f7eb2e3e896ba896c6309e061c0cd314684a2d8489a903abd523405201293","read_at_end":true,"differ_at_end":2}
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","op":0,"what":"write","addr":160,"err":"ESP_ERR_INVALID_RESPONSE","ms":84664}
+esp32: E (94175) i2c.master: I2C hardware timeout detected
+esp32: {"ev":"i2c","op":0,"what":"write","addr":160,"err":"ESP_ERR_INVALID_RESPONSE","ms":84667}
+esp32: {"ev":"i2c","op":0,"what":"write","addr":224,"err":"ESP_ERR_INVALID_RESPONSE","ms":84681}
+esp32: E (94204) i2c.master: I2C hardware timeout detected
+esp32: {"ev":"i2c","op":0,"what":"write","addr":224,"err":"ESP_ERR_INVALID_RESPONSE","ms":84693}
+esp32: E (94266) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":0,"what":"write","addr":224,"err":"ESP_ERR_INVALID_RESPONSE","ms":84754}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+esp32: E (94319) i2c.master: I2C transaction timeout detected
+esp32: {"ev":"i2c","op":79,"what":"read","addr":197,"err":"ESP_ERR_INVALID_RESPONSE","ms":84808}
+esp32: {"ev":"i2c","op":79,"what":"wrong","addr":197,"got":208,"want":150,"ms":84820}
+esp32: {"ev":"i2c","op":79,"what":"wrong","addr":198,"got":255,"want":78,"ms":84820}
+esp32: {"ev":"i2c","op":79,"what":"wrong","addr":199,"got":255,"want":238,"ms":84831}
+esp32: {"ev":"i2c","op":107,"what":"wrong","addr":192,"got":255,"want":166,"ms":84842}
+esp32: {"ev":"i2c","op":107,"what":"wrong","addr":193,"got":255,"want":119,"ms":84842}
+esp32: {"ev":"i2c","op":107,"what":"wrong","addr":194,"got":255,"want":216,"ms":84854}
+esp32: {"ev":"i2c","op":129,"what":"read","addr":4,"err":"ESP_ERR_INVALID_RESPONSE","ms":84861}
+esp32: E (94432) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":150,"what":"read","addr":21,"err":"ESP_ERR_INVALID_RESPONSE","ms":84920}
+esp32: {"ev":"i2c","op":251,"what":"write","addr":129,"err":"ESP_ERR_INVALID_RESPONSE","ms":84970}
+esp32: {"ev":"i2c","op":255,"what":"wrong","addr":203,"got":80,"want":224,"ms":84972}
+esp32: E (94564) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":301,"what":"write","addr":248,"err":"ESP_ERR_INVALID_RESPONSE","ms":85052}
+esp32: E (94664) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":393,"what":"write","addr":252,"err":"ESP_ERR_INVALID_RESPONSE","ms":85152}
+esp32: E (94726) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":393,"what":"write","addr":252,"err":"ESP_ERR_INVALID_RESPONSE","ms":85215}
+esp32: E (94737) i2c.master: I2C hardware timeout detected
+esp32: E (94742) i2c.master: I2C hardware timeout detected
+esp32: {"ev":"i2c","op":444,"what":"wrong","addr":192,"got":254,"want":255,"ms":85246}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":645,"writes":334,"reads":311,"bytes":3685,"bad_ops":11,"nack":17,"timeout":0,"other":0,"wrong":8,"running":true,"ms":85328}
+esp32: E (94890) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (94946) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":699,"what":"wrong","addr":147,"got":80,"want":30,"ms":85450}
+esp32: E (95013) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95071) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":770,"what":"wrong","addr":207,"got":80,"want":124,"ms":85580}
+esp32: E (95144) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95174) i2c.master: I2C hardware timeout detected
+esp32: {"ev":"i2c","op":963,"what":"wrong","addr":166,"got":80,"want":14,"ms":85708}
+esp32: E (95273) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95274) i2c.master: I2C transaction timeout detected
+esp32: {"ev":"i2c","op":972,"what":"wrong","addr":186,"got":255,"want":12,"ms":85764}
+esp32: E (95353) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95353) i2c.master: I2C hardware timeout detected
+esp32: E (95407) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95494) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95545) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95545) i2c.master: I2C hardware timeout detected
+esp32: E (95613) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95673) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95673) i2c.master: I2C hardware timeout detected
+esp32: E (95745) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95825) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95825) i2c.master: I2C hardware timeout detected
+esp32: E (95826) i2c.master: I2C hardware timeout detected
+esp32: E (95830) i2c.master: I2C hardware timeout detected
+esp32: E (95837) i2c.master: I2C hardware timeout detected
+esp32: E (95894) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95968) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (95968) i2c.master: I2C hardware timeout detected
+esp32: E (96048) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96055) i2c.master: I2C hardware timeout detected
+esp32: E (96107) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96165) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96264) i2c.master: I2C hardware timeout detected
+esp32: E (96326) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96326) i2c.master: I2C hardware timeout detected
+esp32: E (96337) i2c.master: I2C hardware timeout detected
+esp32: E (96392) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96448) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96533) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96628) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96708) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96766) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96893) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96898) i2c.master: I2C hardware timeout detected
+esp32: E (96953) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (96953) i2c.master: I2C hardware timeout detected
+esp32: E (97015) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (97015) i2c.master: I2C hardware timeout detected
+esp32: E (97169) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (97169) i2c.master: I2C hardware timeout detected
+esp32: E (97236) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (97296) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (97296) i2c.master: I2C hardware timeout detected
+esp32: E (97389) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (97447) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (97498) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (97498) i2c.master: I2C hardware timeout detected
+esp32: E (97538) i2c.master: I2C transaction timeout detected
+esp32: E (97590) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (97590) i2c.master: I2C hardware timeout detected
+esp32: E (97676) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (97677) i2c.master: I2C hardware timeout detected
+esp32: E (97728) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (97868) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (97868) i2c.master: I2C hardware timeout detected
+esp32: E (97975) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98057) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98156) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98257) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98328) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98344) i2c.master: I2C hardware timeout detected
+esp32: E (98417) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98488) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98488) i2c.master: I2C hardware timeout detected
+esp32: E (98575) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98631) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98631) i2c.master: I2C hardware timeout detected
+esp32: E (98697) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98697) i2c.master: I2C hardware timeout detected
+esp32: E (98772) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98857) i2c.master: I2C bus is still busy but software timeout detected
+> off
+esp32: E (98916) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (98920) i2c.master: I2C transaction timeout detected
+esp32: {"job":"i2c","ready":1,"ops":4128,"writes":2058,"reads":2070,"bytes":24006,"bad_ops":106,"nack":151,"timeout":0,"other":0,"wrong":74,"running":false,"ms":89409}
+esp32: {"job":"i2c","memory":"c60934a509fa6cbc6691a4c32b7447453795368084676b1f2fcf2a88a465c56ff2c89337e5b6cf490771a022a4627ac76c1514197a0807fce0d5c55a37e245ee67255bafcdbaef114c284bfe9d8b3f79d28812646358b5ecad7409ca53dd9308d6f0dda555acb267ec39c590b5103281906f2533d5e4d268d7430c497e6d14373feeeea98552b3e592d8a184dad80768674c29a7c83b765c1030f1bdda65baf17162868655a5ff9833aa758ebc8005eb2ee46938bee55915d1c42eedd47728459fdddf9d8423e5e3c68956589f030eb506207f6f4bb86894abeb06de59a591cf021f55688e3d06fd74331c7ba301b742c592a9446f960799bc30fac0c7e93f5b","read_at_end":false,"differ_at_end":-1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "c60934a509fa6cbc6691a4c32b7447453795368084676b1f2fcf2a88a465c56ff2c89337e5b6cf490771a022a4627ac76c1514197a0807fce0d5c55a37e245ee67255bafcdbaef114c284bfe9d8b3f79d28812646358b5ecad7409ca53dd9308d0ffffffffffb267ec39c590b5e1b381906f2533d5e4d268d7430c497e6d14373feeeea98552b3e550d8a184dad80768674c29a7c83b765c1030f1bdda65baf17162868655a5ff9833aa758ebc8005eb2ee46938bee55915d1c42eedd477284550dddf9d8423e5e3c68956589f030eb506207f6f4bb86894abeb06de59a591cf021f55688e3d06fd74331c7ba301b742c592a9446f960799bc30fac0c7e93f5b", "closed": true}
+>> s.open('ee')
+pico: {"clock": 25000000, "phase_ns": 1357, "free": 72464, "understudy": false, "open": "ee"}
+>> import barepico, machine
+for g in barepico.UIO_GPIO:
+ if g not in (19, 20): machine.Pin(g, machine.Pin.IN, machine.Pin.PULL_DOWN)
+> i2c 400 11 60
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1836,"writes":924,"reads":912,"bytes":10750,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":true,"ms":90792}
+> off
+esp32: {"job":"i2c","ready":1,"ops":12370,"writes":6165,"reads":6205,"bytes":71826,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":false,"ms":94941}
+esp32: {"job":"i2c","memory":"907791b31b55653903bd5cffacb2ff92f5d9bbcce8ea81827d7a73da8c3f203d6da0fe0c8e51c628a0d680f264c032bb18b1904da36f25989addc46e3ba64ddb2cd461b3c56ba52e99d7fb97bef78ddd03b1c2b78cbfe59e0d72d6408422fad2193b78216c210fd98069abfdbe2c6407f16541331ed66d8cb812a16c9c94190a1da4575784b38c0f0b5a5778c43cf0217d4fa6bb78df6e1acbb094fa0482d35affda153066da65a6978662d31d8e9e1e20f13369c9fc7d2f9e5dfeca182e854a9c15a62865cd1cfbbe63ff664a22abe14b7af8cbc8521a2032aceb1887dafb23a233eba0e67dab819eb39d67d1353592b7fe92da8338133ccd1a341b7324fe2d","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "907791b31b55653903bd5cffacb2ff92f5d9bbcce8ea81827d7a73da8c3f203d6da0fe0c8e51c628a0d680f264c032bb18b1904da36f25989addc46e3ba64ddb2cd461b3c56ba52e99d7fb97bef78ddd03b1c2b78cbfe59e0d72d6408422fad2193b78216c210fd98069abfdbe2c6407f16541331ed66d8cb812a16c9c94190a1da4575784b38c0f0b5a5778c43cf0217d4fa6bb78df6e1acbb094fa0482d35affda153066da65a6978662d31d8e9e1e20f13369c9fc7d2f9e5dfeca182e854a9c15a62865cd1cfbbe63ff664a22abe14b7af8cbc8521a2032aceb1887dafb23a233eba0e67dab819eb39d67d1353592b7fe92da8338133ccd1a341b7324fe2d", "closed": true}
+>> s.open('fixed')
+pico: {"clock": 25000000, "phase_ns": 1376, "free": 78480, "understudy": false, "open": "fixed"}
+>> import barepico, machine
+for g in barepico.UIO_GPIO:
+ if g not in (19, 20): machine.Pin(g, machine.Pin.IN, None)
+> i2c 400 11 60
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1777,"writes":889,"reads":888,"bytes":10419,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":true,"ms":96269}
+> off
+esp32: {"job":"i2c","ready":1,"ops":12106,"writes":6019,"reads":6087,"bytes":70364,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":false,"ms":100340}
+esp32: {"job":"i2c","memory":"90773e9f25ba9cbefd9449a22017a7abf5d9bb63071b289f7d1d817588e3ad315d1313205c62a45ee130c99a9e5c914718b1901a7031d23d9ae33ce3fabf7b242cd461b3c542f99c99d766a7e2c22cdb03168a0d4e354129d04999996f886743193b78216089500380e2e1a84e706ac9f165a2f794076c07216c5c462dd718f60579702f2e5440e5228ce03a8971f0fe7d4fa6640a18f1e4fe0759382b9acb25a5aac6a4226a3e19978662d364f70162f8f6d57d7bd0b42f9e5dd0ca54ec58d8abb2794d3b574bacbe63ff664a6a12a64b7af8570f4c301932aceb33be07dd3ca233eba008d812c93928066a81db14b5a0e48d34bac2d6e9d92009f4891dfe2d","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "90773e9f25ba9cbefd9449a22017a7abf5d9bb63071b289f7d1d817588e3ad315d1313205c62a45ee130c99a9e5c914718b1901a7031d23d9ae33ce3fabf7b242cd461b3c542f99c99d766a7e2c22cdb03168a0d4e354129d04999996f886743193b78216089500380e2e1a84e706ac9f165a2f794076c07216c5c462dd718f60579702f2e5440e5228ce03a8971f0fe7d4fa6640a18f1e4fe0759382b9acb25a5aac6a4226a3e19978662d364f70162f8f6d57d7bd0b42f9e5dd0ca54ec58d8abb2794d3b574bacbe63ff664a6a12a64b7af8570f4c301932aceb33be07dd3ca233eba008d812c93928066a81db14b5a0e48d34bac2d6e9d92009f4891dfe2d", "closed": true}
+>> s.open('fixed')
+pico: {"clock": 25000000, "phase_ns": 1381, "free": 78464, "understudy": false, "open": "fixed"}
+>> import barepico, machine
+for g in barepico.UIO_GPIO:
+ if g not in (19, 20): machine.Pin(g, machine.Pin.IN, machine.Pin.PULL_DOWN)
+> i2c 400 11 60
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1639,"writes":821,"reads":818,"bytes":9635,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":true,"ms":101656}
+> off
+esp32: {"job":"i2c","ready":1,"ops":12154,"writes":6044,"reads":6110,"bytes":70678,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":false,"ms":105801}
+esp32: {"job":"i2c","memory":"907791b3806c4dfafdb24c264f17a7abf5d9bb63071b289f7d1d817588e3ad315d1313205c62a45ee130c99a9e5c914718b1901a7031d23d9ae3d431be537b242cd461b3c56b8fb199d766a7e2c22cc203168a0d4e354129d04999996f886743193b7821794b4ed580e2e1863b346ac9f165a2f7dced7b07216c5c462d12190a057959d6e10994710bd023cd938ff0fe7d4fa6640a18f1e4fe0759382b9acb25ffda15a4226a3e19978662d364f70162f8f6d57d7bd0b42f9e5dd0ca54ec58d8abb2794d3b574bacbe63ff664a6a12a64b7af8570f4c309332aceb67527ee93ca233eba008dea7e89e923349a5a49cb5a0e48d34bac2d6e9d92009f4891dfe2d","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "907791b3806c4dfafdb24c264f17a7abf5d9bb63071b289f7d1d817588e3ad315d1313205c62a45ee130c99a9e5c914718b1901a7031d23d9ae3d431be537b242cd461b3c56b8fb199d766a7e2c22cc203168a0d4e354129d04999996f886743193b7821794b4ed580e2e1863b346ac9f165a2f7dced7b07216c5c462d12190a057959d6e10994710bd023cd938ff0fe7d4fa6640a18f1e4fe0759382b9acb25ffda15a4226a3e19978662d364f70162f8f6d57d7bd0b42f9e5dd0ca54ec58d8abb2794d3b574bacbe63ff664a6a12a64b7af8570f4c309332aceb67527ee93ca233eba008dea7e89e923349a5a49cb5a0e48d34bac2d6e9d92009f4891dfe2d", "closed": true}
+>> s.open('fixed')
+pico: {"clock": 25000000, "phase_ns": 1368, "free": 78464, "understudy": false, "open": "fixed"}
+>> import barepico, machine
+for g in barepico.UIO_GPIO:
+ if g not in (19, 20): machine.Pin(g, machine.Pin.IN, None)
+> i2c 400 11 60
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1822,"writes":920,"reads":902,"bytes":10666,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":true,"ms":107132}
+> off
+esp32: {"job":"i2c","ready":1,"ops":12326,"writes":6137,"reads":6189,"bytes":71604,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":false,"ms":111271}
+esp32: {"job":"i2c","memory":"907791b353bb7bccfdb2dbb580b64592f5d9bbcce8ea81827d7a913c8986a4325d1313205cbfca48a0d680f264c032bb18b1906bea03b33f9addc4d71cf855882cd461b3c56ba52e99d766a748f78ddd03b1c2b78cbfe59e0d72d6408422fad2193b7821792107e18069abfdbe2957bbf16541331ed66d8cb84ea1372f12190a1d625441e51bf2ce0b5a5778c43cf0fe7d4fa6bb78df6e1acbb094fa0482d35affda15306616cf4f978662d31d8e9e1ef8eefc2b3f08b42f9e5dfeca6dd9d5e89c15a62865cd1cdcbe63ff664a22abe14b7af8cbc8521a2032aceb1887e59a23a233eba0e67d5b009eb39d67d1a48592a0fe92da8338133ccd1a341b7324fe2d","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "907791b353bb7bccfdb2dbb580b64592f5d9bbcce8ea81827d7a913c8986a4325d1313205cbfca48a0d680f264c032bb18b1906bea03b33f9addc4d71cf855882cd461b3c56ba52e99d766a748f78ddd03b1c2b78cbfe59e0d72d6408422fad2193b7821792107e18069abfdbe2957bbf16541331ed66d8cb84ea1372f12190a1d625441e51bf2ce0b5a5778c43cf0fe7d4fa6bb78df6e1acbb094fa0482d35affda15306616cf4f978662d31d8e9e1ef8eefc2b3f08b42f9e5dfeca6dd9d5e89c15a62865cd1cdcbe63ff664a22abe14b7af8cbc8521a2032aceb1887e59a23a233eba0e67d5b009eb39d67d1a48592a0fe92da8338133ccd1a341b7324fe2d", "closed": true}
+>> s.open('fixed')
+pico: {"clock": 25000000, "phase_ns": 1371, "free": 78496, "understudy": false, "open": "fixed"}
+>> import barepico, machine
+for g in barepico.UIO_GPIO:
+ if g not in (19, 20): machine.Pin(g, machine.Pin.IN, machine.Pin.PULL_DOWN)
+> i2c 400 11 60
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1829,"writes":923,"reads":906,"bytes":10714,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":true,"ms":112627}
+> off
+esp32: {"job":"i2c","ready":1,"ops":12522,"writes":6242,"reads":6280,"bytes":72701,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"running":false,"ms":116839}
+esp32: {"job":"i2c","memory":"9077912891da65392eab3a175f447d5d8535e846a5d2f28e7d7a73da8c3f203da0c2bb5d8d68893ba0d680f2d1d9492018e21e26426f25989addc46e3bf332d0c226626a6664e9979956fcbbe5b61110034e38788c13d0c00d72d6408422fad2193b78216c8b0fe38069abfdbe2c00a6f16541331ed66d4e03efa853fa81aaaa1da4575784b38cf50bd71c2958d26caae84fa6bb785e6e8acbf294fa04829804ffda009ae632894f978632d31d8e32be20f13369c97cbdb827a969e3a5e5ca5a9c15a62865cd1c22bed641501210e0344b7af8cb71f79d3632aceb1811c4f778a233eba0e67dab819eb39d67d101fea67116ae764385829b581a34d63e950011","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "9077912891da65392eab3a175f447d5d8535e846a5d2f28e7d7a73da8c3f203da0c2bb5d8d68893ba0d680f2d1d9492018e21e26426f25989addc46e3bf332d0c226626a6664e9979956fcbbe5b61110034e38788c13d0c00d72d6408422fad2193b78216c8b0fe38069abfdbe2c00a6f16541331ed66d4e03efa853fa81aaaa1da4575784b38cf50bd71c2958d26caae84fa6bb785e6e8acbf294fa04829804ffda009ae632894f978632d31d8e32be20f13369c97cbdb827a969e3a5e5ca5a9c15a62865cd1c22bed641501210e0344b7af8cb71f79d3632aceb1811c4f778a233eba0e67dab819eb39d67d101fea67116ae764385829b581a34d63e950011", "closed": true}

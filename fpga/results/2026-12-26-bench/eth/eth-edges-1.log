@@ -1,0 +1,9 @@
+start 2026-12-26 09:37:53  edges 
+laptop before: {"SentUnicastPackets": "93", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "180", "SentMulticastPackets": "5740", "SentBroadcastPackets": "1279", "ReceivedUnicastPackets": "87", "Status": "Disconnected", "LinkSpeed": "10 Mbps"}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_edges running, link pulses every 16 ms; burst delay 0
+eth: RXP high runs (ticks:count) 1:44 3:83, mean 58 ns
+eth: RXP low runs  (ticks:count) 3:43 5:31, mean 96 ns
+eth: 0 run(s) over 5 ticks; decodable, no missed edge; the highs read 38 ns short, within a tick at each edge, finer than this check resolves: if listen() finds bad FCSs, the bias is below the pin's switching point: raise it
+laptop after:  {"SentUnicastPackets": "93", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "180", "SentMulticastPackets": "5744", "SentBroadcastPackets": "1281", "ReceivedUnicastPackets": "87", "Status": "Disconnected", "LinkSpeed": "10 Mbps"}
+laptop change: {"ReceivedBroadcastPackets": 0, "ReceivedUnicastPackets": 0, "ReceivedPacketErrors": 0, "SentBroadcastPackets": 2, "SentMulticastPackets": 4, "SentUnicastPackets": 0}
+end 2026-12-26 09:38:02 rc=0 -> eth/eth-edges-1.log

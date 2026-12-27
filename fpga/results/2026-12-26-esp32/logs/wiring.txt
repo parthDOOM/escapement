@@ -1,0 +1,37 @@
+== wiring, 2026-12-26 13:46:45
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 251}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 247}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> low 25
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 239}
+  ok    ESP32 pin 25 low: uio[4] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,1],"26":[1,0]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+  ok    the CAN line (ESP32 pin 25) has a pull-up to 3.3 V
+13:46  wiring    PASS  1 s

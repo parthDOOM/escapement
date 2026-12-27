@@ -1,0 +1,9 @@
+witness: rule 10 v 22: chip ACK; wire {'error': '2 SCL rises after the START'}
+witness: rule 10 v 21: chip NACK; wire {'error': '1 SCL rises after the START'}
+witness: rule 20 v 32: chip ACK; wire {'error': '2 SCL rises after the START'}
+witness: rule 20 v 31: chip NACK; wire {'error': '1 SCL rises after the START'}
+witness:   rule 10 v 22: 2 SCL rises after the START
+witness:   rule 10 v 21: 1 SCL rises after the START
+witness:   rule 20 v 32: 2 SCL rises after the START
+witness:   rule 20 v 31: 1 SCL rises after the START
+witness: FAIL

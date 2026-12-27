@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" font-family="Segoe UI, Arial, sans-serif" font-size="17"><rect width="1120" height="640" fill="#fff"/>
+<rect x="40" y="110" width="210" height="490" rx="8" fill="#f4f6f8" stroke="#1f2933" stroke-width="2"/><text x="145.0" y="142" text-anchor="middle" font-weight="600" font-size="20">ESP32 DevKit V1</text><text x="145.0" y="164" text-anchor="middle" font-size="14" fill="#52606d">own USB cable</text>
+<rect x="500" y="110" width="190" height="490" rx="8" fill="#f4f6f8" stroke="#1f2933" stroke-width="2"/><text x="595.0" y="142" text-anchor="middle" font-weight="600" font-size="20">Pico W's rows</text><text x="595.0" y="164" text-anchor="middle" font-size="14" fill="#52606d">on the breadboard</text>
+<rect x="870" y="110" width="210" height="490" rx="8" fill="#f4f6f8" stroke="#1f2933" stroke-width="2"/><text x="975.0" y="142" text-anchor="middle" font-weight="600" font-size="20">Dock, J6</text><text x="975.0" y="164" text-anchor="middle" font-size="14" fill="#52606d">the bring-up's jumpers</text>
+<polyline points="272,50 450,50" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="272,50 450,50" fill="none" stroke="#9aa5b1" stroke-width="5"/>
+<text x="362" y="36" text-anchor="middle" fill="#1f2933" font-size="16" font-weight="600">3V3 (Pico W pin 36)</text>
+<polyline points="250,205 500,205" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="250,205 500,205" fill="none" stroke="#f57c00" stroke-width="5"/>
+<polyline points="690,205 870,205" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="690,205 870,205" fill="none" stroke="#f57c00" stroke-width="5"/>
+<circle cx="250" cy="205" r="6" fill="#f57c00" stroke="#222" stroke-width="1.2"/>
+<circle cx="500" cy="205" r="6" fill="#f57c00" stroke="#222" stroke-width="1.2"/>
+<circle cx="690" cy="205" r="6" fill="#f57c00" stroke="#222" stroke-width="1.2"/>
+<circle cx="870" cy="205" r="6" fill="#f57c00" stroke="#222" stroke-width="1.2"/>
+<text x="236" y="211" text-anchor="end" fill="#1f2933" font-size="17" font-weight="600">D22</text>
+<text x="595" y="204" text-anchor="middle" fill="#1f2933" font-size="17" font-weight="600">GP19</text>
+<text x="595" y="224" text-anchor="middle" fill="#52606d" font-size="14" font-weight="400">orange, wire 24, pin 25</text>
+<text x="884" y="202" text-anchor="start" fill="#1f2933" font-size="17" font-weight="600">uio[2]  SCL</text>
+<text x="884" y="222" text-anchor="start" fill="#52606d" font-size="14" font-weight="400">top row, col 4</text>
+<polyline points="285,205 285,50" fill="none" stroke="#222" stroke-width="5"/>
+<polyline points="285,205 285,50" fill="none" stroke="#f57c00" stroke-width="3"/>
+<rect x="276" y="70" width="18" height="50" fill="#fff" stroke="#222" stroke-width="2"/>
+<circle cx="285" cy="205" r="6" fill="#f57c00" stroke="#222" stroke-width="1.2"/>
+<circle cx="285" cy="50" r="6" fill="#9aa5b1" stroke="#222" stroke-width="1.2"/>
+<text x="298" y="101" font-size="15" fill="#1f2933" font-weight="600">4.7 kΩ</text>
+<polyline points="250,277 500,277" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="250,277 500,277" fill="none" stroke="#f2c12e" stroke-width="5"/>
+<polyline points="690,277 870,277" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="690,277 870,277" fill="none" stroke="#f2c12e" stroke-width="5"/>
+<circle cx="250" cy="277" r="6" fill="#f2c12e" stroke="#222" stroke-width="1.2"/>
+<circle cx="500" cy="277" r="6" fill="#f2c12e" stroke="#222" stroke-width="1.2"/>
+<circle cx="690" cy="277" r="6" fill="#f2c12e" stroke="#222" stroke-width="1.2"/>
+<circle cx="870" cy="277" r="6" fill="#f2c12e" stroke="#222" stroke-width="1.2"/>
+<text x="236" y="283" text-anchor="end" fill="#1f2933" font-size="17" font-weight="600">D21</text>
+<text x="595" y="276" text-anchor="middle" fill="#1f2933" font-size="17" font-weight="600">GP20</text>
+<text x="595" y="296" text-anchor="middle" fill="#52606d" font-size="14" font-weight="400">yellow, wire 25, pin 26</text>
+<text x="884" y="274" text-anchor="start" fill="#1f2933" font-size="17" font-weight="600">uio[3]  SDA</text>
+<text x="884" y="294" text-anchor="start" fill="#52606d" font-size="14" font-weight="400">top row, col 3</text>
+<polyline points="360,277 360,50" fill="none" stroke="#222" stroke-width="5"/>
+<polyline points="360,277 360,50" fill="none" stroke="#f2c12e" stroke-width="3"/>
+<rect x="351" y="70" width="18" height="50" fill="#fff" stroke="#222" stroke-width="2"/>
+<circle cx="360" cy="277" r="6" fill="#f2c12e" stroke="#222" stroke-width="1.2"/>
+<circle cx="360" cy="50" r="6" fill="#9aa5b1" stroke="#222" stroke-width="1.2"/>
+<text x="373" y="101" font-size="15" fill="#1f2933" font-weight="600">4.7 kΩ</text>
+<polyline points="250,349 500,349" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="250,349 500,349" fill="none" stroke="#2e8b3e" stroke-width="5"/>
+<polyline points="690,349 870,349" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="690,349 870,349" fill="none" stroke="#2e8b3e" stroke-width="5"/>
+<circle cx="250" cy="349" r="6" fill="#2e8b3e" stroke="#222" stroke-width="1.2"/>
+<circle cx="500" cy="349" r="6" fill="#2e8b3e" stroke="#222" stroke-width="1.2"/>
+<circle cx="690" cy="349" r="6" fill="#2e8b3e" stroke="#222" stroke-width="1.2"/>
+<circle cx="870" cy="349" r="6" fill="#2e8b3e" stroke="#222" stroke-width="1.2"/>
+<text x="236" y="355" text-anchor="end" fill="#1f2933" font-size="17" font-weight="600">D25</text>
+<text x="595" y="348" text-anchor="middle" fill="#1f2933" font-size="17" font-weight="600">GP21</text>
+<text x="595" y="368" text-anchor="middle" fill="#52606d" font-size="14" font-weight="400">green, wire 26, pin 27</text>
+<text x="884" y="346" text-anchor="start" fill="#1f2933" font-size="17" font-weight="600">uio[4]  CAN</text>
+<text x="884" y="366" text-anchor="start" fill="#52606d" font-size="14" font-weight="400">bottom row, col 6</text>
+<polyline points="435,349 435,50" fill="none" stroke="#222" stroke-width="5"/>
+<polyline points="435,349 435,50" fill="none" stroke="#2e8b3e" stroke-width="3"/>
+<rect x="426" y="70" width="18" height="50" fill="#fff" stroke="#222" stroke-width="2"/>
+<circle cx="435" cy="349" r="6" fill="#2e8b3e" stroke="#222" stroke-width="1.2"/>
+<circle cx="435" cy="50" r="6" fill="#9aa5b1" stroke="#222" stroke-width="1.2"/>
+<text x="448" y="101" font-size="15" fill="#1f2933" font-weight="600">1.5 kΩ</text>
+<polyline points="250,421 500,421" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="250,421 500,421" fill="none" stroke="#8a5a2b" stroke-width="5"/>
+<polyline points="690,421 870,421" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="690,421 870,421" fill="none" stroke="#8a5a2b" stroke-width="5"/>
+<circle cx="250" cy="421" r="6" fill="#8a5a2b" stroke="#222" stroke-width="1.2"/>
+<circle cx="500" cy="421" r="6" fill="#8a5a2b" stroke="#222" stroke-width="1.2"/>
+<circle cx="690" cy="421" r="6" fill="#8a5a2b" stroke="#222" stroke-width="1.2"/>
+<circle cx="870" cy="421" r="6" fill="#8a5a2b" stroke="#222" stroke-width="1.2"/>
+<text x="236" y="427" text-anchor="end" fill="#1f2933" font-size="17" font-weight="600">RX2 (16)</text>
+<text x="595" y="420" text-anchor="middle" fill="#1f2933" font-size="17" font-weight="600">GP9</text>
+<text x="595" y="440" text-anchor="middle" fill="#52606d" font-size="14" font-weight="400">brown, wire 22, pin 12</text>
+<text x="884" y="418" text-anchor="start" fill="#1f2933" font-size="17" font-weight="600">uio[0]</text>
+<text x="884" y="438" text-anchor="start" fill="#52606d" font-size="14" font-weight="400">top row, col 6</text>
+<polyline points="250,493 500,493" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="250,493 500,493" fill="none" stroke="#d32f2f" stroke-width="5"/>
+<polyline points="690,493 870,493" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="690,493 870,493" fill="none" stroke="#d32f2f" stroke-width="5"/>
+<circle cx="250" cy="493" r="6" fill="#d32f2f" stroke="#222" stroke-width="1.2"/>
+<circle cx="500" cy="493" r="6" fill="#d32f2f" stroke="#222" stroke-width="1.2"/>
+<circle cx="690" cy="493" r="6" fill="#d32f2f" stroke="#222" stroke-width="1.2"/>
+<circle cx="870" cy="493" r="6" fill="#d32f2f" stroke="#222" stroke-width="1.2"/>
+<text x="236" y="499" text-anchor="end" fill="#1f2933" font-size="17" font-weight="600">TX2 (17)</text>
+<text x="595" y="492" text-anchor="middle" fill="#1f2933" font-size="17" font-weight="600">GP18</text>
+<text x="595" y="512" text-anchor="middle" fill="#52606d" font-size="14" font-weight="400">red, wire 23, pin 24</text>
+<text x="884" y="490" text-anchor="start" fill="#1f2933" font-size="17" font-weight="600">uio[1]</text>
+<text x="884" y="510" text-anchor="start" fill="#52606d" font-size="14" font-weight="400">top row, col 5</text>
+<polyline points="250,565 500,565" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="250,565 500,565" fill="none" stroke="#1f2933" stroke-width="5"/>
+<polyline points="690,565 870,565" fill="none" stroke="#222" stroke-width="7"/>
+<polyline points="690,565 870,565" fill="none" stroke="#1f2933" stroke-width="5"/>
+<circle cx="250" cy="565" r="6" fill="#1f2933" stroke="#222" stroke-width="1.2"/>
+<circle cx="500" cy="565" r="6" fill="#1f2933" stroke="#222" stroke-width="1.2"/>
+<circle cx="690" cy="565" r="6" fill="#1f2933" stroke="#222" stroke-width="1.2"/>
+<circle cx="870" cy="565" r="6" fill="#1f2933" stroke="#222" stroke-width="1.2"/>
+<text x="236" y="571" text-anchor="end" fill="#1f2933" font-size="17" font-weight="600">GND</text>
+<text x="595" y="564" text-anchor="middle" fill="#1f2933" font-size="17" font-weight="600">GND</text>
+<text x="595" y="584" text-anchor="middle" fill="#52606d" font-size="14" font-weight="400">black</text>
+<text x="884" y="562" text-anchor="start" fill="#1f2933" font-size="17" font-weight="600">GND</text>
+<text x="884" y="582" text-anchor="start" fill="#52606d" font-size="14" font-weight="400">col 2</text>
+</svg>

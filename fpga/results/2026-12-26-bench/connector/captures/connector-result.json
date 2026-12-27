@@ -1,0 +1,133 @@
+{
+  "results": [
+    {
+      "verdict": "complete",
+      "second_clock_low_ns": 1990,
+      "low_width_uncertainty_ns": 10,
+      "wire": {
+        "bytes_and_ack_bits": [
+          [
+            132,
+            0
+          ],
+          [
+            64,
+            0
+          ],
+          [
+            90,
+            0
+          ],
+          [
+            133,
+            0
+          ],
+          [
+            165,
+            1
+          ]
+        ],
+        "min_phase_ns": {
+          "high": 850,
+          "low": 1960,
+          "period": 2820
+        },
+        "max_target_lag_ns": 880,
+        "min_target_setup_ns": 1090,
+        "sample_ns": 10.0
+      },
+      "added_low_ns_from_unstretched": 0,
+      "added_low_uncertainty_ns": 20,
+      "name": "unstretched",
+      "capture_sha256": "77898c995e7e4ed2563505f3b6e0b58f03e7bcf93665f0e1f0fa795529ddc337",
+      "ideal_added_hold_ticks": 0
+    },
+    {
+      "verdict": "complete",
+      "second_clock_low_ns": 100390,
+      "low_width_uncertainty_ns": 10,
+      "wire": {
+        "bytes_and_ack_bits": [
+          [
+            132,
+            0
+          ],
+          [
+            64,
+            0
+          ],
+          [
+            90,
+            0
+          ],
+          [
+            133,
+            0
+          ],
+          [
+            165,
+            1
+          ]
+        ],
+        "min_phase_ns": {
+          "high": 850,
+          "low": 1960,
+          "period": 2820
+        },
+        "max_target_lag_ns": 870,
+        "min_target_setup_ns": 1100,
+        "sample_ns": 10.0
+      },
+      "added_low_ns_from_unstretched": 98400,
+      "added_low_uncertainty_ns": 20,
+      "name": "below-guard",
+      "capture_sha256": "04e3f910be6c7cba35ef13d64dc8a71733dbe44ec75d5d5ae36b359c7aecc963",
+      "ideal_added_hold_ticks": 4920
+    },
+    {
+      "verdict": "timeout",
+      "second_clock_low_ns": 101940,
+      "low_width_uncertainty_ns": 10,
+      "wire": null,
+      "added_low_ns_from_unstretched": 99950,
+      "added_low_uncertainty_ns": 20,
+      "name": "envelope-edge",
+      "capture_sha256": "366a0d1f1f76b855aaa91b235537a80b1596380f766609687fe44de5df9a6102",
+      "ideal_added_hold_ticks": 4997
+    },
+    {
+      "verdict": "timeout",
+      "second_clock_low_ns": 101980,
+      "low_width_uncertainty_ns": 10,
+      "wire": null,
+      "added_low_ns_from_unstretched": 99990,
+      "added_low_uncertainty_ns": 20,
+      "name": "last-match",
+      "capture_sha256": "f8a6fd12a38da78fc2285e187156b575223513ddaeb7cb18f6de0392ebec9d46",
+      "ideal_added_hold_ticks": 4999
+    },
+    {
+      "verdict": "timeout",
+      "second_clock_low_ns": 102000,
+      "low_width_uncertainty_ns": 10,
+      "wire": null,
+      "added_low_ns_from_unstretched": 100010,
+      "added_low_uncertainty_ns": 20,
+      "name": "first-timeout",
+      "capture_sha256": "8ed3d124c20af9238d2f9cd18b1cbdb9bfca494eac0b3ab5784e6f7e31edef6f",
+      "ideal_added_hold_ticks": 5000
+    },
+    {
+      "verdict": "timeout",
+      "second_clock_low_ns": 103580,
+      "low_width_uncertainty_ns": 10,
+      "wire": null,
+      "added_low_ns_from_unstretched": 101590,
+      "added_low_uncertainty_ns": 20,
+      "name": "above-guard",
+      "capture_sha256": "dd747d1d9038d85e6d805ede6c102e24d849fa27c372030adb2d19285c352dcc",
+      "ideal_added_hold_ticks": 5080
+    }
+  ],
+  "violations": []
+}

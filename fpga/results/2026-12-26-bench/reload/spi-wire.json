@@ -1,0 +1,237 @@
+{
+ "rate": 12500000,
+ "captures": [
+  {
+   "mode": 0,
+   "addr": 41,
+   "pico": [
+    160,
+    238
+   ],
+   "wire": {
+    "bytes": [
+     160,
+     238
+    ],
+    "want": [
+     160,
+     238
+    ],
+    "rises": 32,
+    "miso_changes_in_frame": 7,
+    "min_hold_ns": 96880.0,
+    "min_setup_ns": 175920.0
+   },
+   "control": [
+    184,
+    238
+   ],
+   "problems": []
+  },
+  {
+   "mode": 0,
+   "addr": 248,
+   "pico": [
+    123,
+    166
+   ],
+   "wire": {
+    "bytes": [
+     123,
+     166
+    ],
+    "want": [
+     123,
+     166
+    ],
+    "rises": 32,
+    "miso_changes_in_frame": 9,
+    "min_hold_ns": 94320.0,
+    "min_setup_ns": 173360.0
+   },
+   "control": [
+    99,
+    166
+   ],
+   "problems": []
+  },
+  {
+   "mode": 0,
+   "addr": 133,
+   "pico": [
+    31,
+    97
+   ],
+   "wire": {
+    "bytes": [
+     31,
+     97
+    ],
+    "want": [
+     31,
+     97
+    ],
+    "rises": 32,
+    "miso_changes_in_frame": 6,
+    "min_hold_ns": 95920.0,
+    "min_setup_ns": 175840.0
+   },
+   "control": [
+    7,
+    97
+   ],
+   "problems": []
+  },
+  {
+   "mode": 0,
+   "addr": 18,
+   "pico": [
+    63,
+    114
+   ],
+   "wire": {
+    "bytes": [
+     63,
+     114
+    ],
+    "want": [
+     63,
+     114
+    ],
+    "rises": 32,
+    "miso_changes_in_frame": 7,
+    "min_hold_ns": 95920.0,
+    "min_setup_ns": 173840.0
+   },
+   "control": [
+    39,
+    114
+   ],
+   "problems": []
+  },
+  {
+   "mode": 3,
+   "addr": 0,
+   "pico": [
+    165,
+    77
+   ],
+   "wire": {
+    "bytes": [
+     165,
+     77
+    ],
+    "want": [
+     165,
+     77
+    ],
+    "rises": 32,
+    "miso_changes_in_frame": 12,
+    "min_hold_ns": 95920.0,
+    "min_setup_ns": 173840.0
+   },
+   "control": [
+    189,
+    77
+   ],
+   "problems": []
+  },
+  {
+   "mode": 3,
+   "addr": 74,
+   "pico": [
+    33,
+    31
+   ],
+   "wire": {
+    "bytes": [
+     33,
+     31
+    ],
+    "want": [
+     33,
+     31
+    ],
+    "rises": 32,
+    "miso_changes_in_frame": 6,
+    "min_hold_ns": 98400.0,
+    "min_setup_ns": 171840.0
+   },
+   "control": [
+    57,
+    31
+   ],
+   "problems": []
+  },
+  {
+   "mode": 3,
+   "addr": 240,
+   "pico": [
+    71,
+    222
+   ],
+   "wire": {
+    "bytes": [
+     71,
+     222
+    ],
+    "want": [
+     71,
+     222
+    ],
+    "rises": 32,
+    "miso_changes_in_frame": 7,
+    "min_hold_ns": 97920.0,
+    "min_setup_ns": 175840.0
+   },
+   "control": [
+    95,
+    222
+   ],
+   "problems": []
+  },
+  {
+   "mode": 3,
+   "addr": 191,
+   "pico": [
+    14,
+    14
+   ],
+   "wire": {
+    "bytes": [
+     14,
+     14
+    ],
+    "want": [
+     14,
+     14
+    ],
+    "rises": 32,
+    "miso_changes_in_frame": 5,
+    "min_hold_ns": 100000.0,
+    "min_setup_ns": 170800.0
+   },
+   "control": [
+    22,
+    14
+   ],
+   "problems": []
+  }
+ ],
+ "pass_": true,
+ "problems": [],
+ "log": [
+  "10:47:47 setup: [50000000, {\"fault\": false, \"ctx_state\": 0, \"version\": 12, \"rx_full\": 0, \"host_err\": false, \"irq\": false, \"tx_empty\": 15, \"running\": false, \"irq_pending\": 0}]",
+  "10:48:00 mode 0: loaded 768 words read back, tape equal; started",
+  "10:48:05 mode 0 READ 0x29: Pico [160, 238], wire {'bytes': [160, 238], 'want': [160, 238], 'rises': 32, 'miso_changes_in_frame': 7, 'min_hold_ns': 96880.0, 'min_setup_ns': 175920.0}, control reads [184, 238]",
+  "10:48:10 mode 0 READ 0xf8: Pico [123, 166], wire {'bytes': [123, 166], 'want': [123, 166], 'rises': 32, 'miso_changes_in_frame': 9, 'min_hold_ns': 94320.0, 'min_setup_ns': 173360.0}, control reads [99, 166]",
+  "10:48:15 mode 0 READ 0x85: Pico [31, 97], wire {'bytes': [31, 97], 'want': [31, 97], 'rises': 32, 'miso_changes_in_frame': 6, 'min_hold_ns': 95920.0, 'min_setup_ns': 175840.0}, control reads [7, 97]",
+  "10:48:20 mode 0 READ 0x12: Pico [63, 114], wire {'bytes': [63, 114], 'want': [63, 114], 'rises': 32, 'miso_changes_in_frame': 7, 'min_hold_ns': 95920.0, 'min_setup_ns': 173840.0}, control reads [39, 114]",
+  "10:48:33 mode 3: loaded 768 words read back, tape equal; started",
+  "10:48:38 mode 3 READ 0x00: Pico [165, 77], wire {'bytes': [165, 77], 'want': [165, 77], 'rises': 32, 'miso_changes_in_frame': 12, 'min_hold_ns': 95920.0, 'min_setup_ns': 173840.0}, control reads [189, 77]",
+  "10:48:43 mode 3 READ 0x4a: Pico [33, 31], wire {'bytes': [33, 31], 'want': [33, 31], 'rises': 32, 'miso_changes_in_frame': 6, 'min_hold_ns': 98400.0, 'min_setup_ns': 171840.0}, control reads [57, 31]",
+  "10:48:48 mode 3 READ 0xf0: Pico [71, 222], wire {'bytes': [71, 222], 'want': [71, 222], 'rises': 32, 'miso_changes_in_frame': 7, 'min_hold_ns': 97920.0, 'min_setup_ns': 175840.0}, control reads [95, 222]",
+  "10:48:53 mode 3 READ 0xbf: Pico [14, 14], wire {'bytes': [14, 14], 'want': [14, 14], 'rises': 32, 'miso_changes_in_frame': 5, 'min_hold_ns': 100000.0, 'min_setup_ns': 170800.0}, control reads [22, 14]",
+  "10:48:54 end: first fault 0x0, tripwires 0x0"
+ ]
+}

@@ -15,35 +15,38 @@ an FPGA design, and both keep the chip's behaviour:
   gives its word from the next cycle and holds it, a write cycle reads nothing, and a write
   wins over a read.
 
-In simulation the FPGA build of version 3.4.2 passes 11 of the 12 chip tests and all 9 firmware-through-the-pins
-tests, each against the reference model's execution digest. The twelfth chip test,
-`test_store_reads_only_for_the_host_while_stopped`, watches the enable pin of the IHP macro
-inside the program store, which the block-RAM model does not have. To rerun: copy `src/`,
-replace `escapement_sram.v` with `fpga/escapement_sram_fpga.v`, empty
-`escapement_sram_big.v`, and in `test/` run
+In simulation the FPGA build of version 4.0 passes all 11 chip tests that apply to it and all 9
+firmware-through-the-pins tests, each against the reference model's execution digest. One more chip
+test, `test_store_reads_only_for_the_host_while_stopped`, watches the enable pins of the IHP macros,
+which block RAM does not have, and `FPGA=yes` skips it. To rerun: copy `src/`, replace
+`escapement_sram.v` with `fpga/escapement_sram_fpga.v`, empty `escapement_sram_big.v`, and in
+`test/` run
 
 ```sh
-COMPILE_ARGS=-DESC_NO_CG make SRC_DIR=<the copy>
-COMPILE_ARGS=-DESC_NO_CG make SRC_DIR=<the copy> COCOTB_TEST_MODULES=test_firmware_pins
+export FPGA=yes COMPILE_ARGS=-DESC_NO_CG
+make SRC_DIR=<the copy>
+make SRC_DIR=<the copy> COCOTB_TEST_MODULES=test_firmware_pins
 ```
 
 ## Size
 
-Yosys synthesis of the whole chip, version 3.4.2, for three FPGA families (`fpga/estimate.sh`,
+Yosys synthesis of the whole chip, version 4.0, for three FPGA families (`fpga/estimate.sh`,
 OSS CAD Suite 2026-10-04 as pinned in `scripts/versions.txt`):
 
 | Family | Logic | Flip-flops | Block RAM | Boards that fit |
 | --- | ---: | ---: | --- | --- |
-| Xilinx 7-series | 10,079 LUTs | 5,521 | 1 RAMB36 and 1 RAMB18 | Artix-7 35T and larger (Digilent Basys 3, Arty A7, Nexys A7, Cmod A7-35T); Spartan-7 25 (Arty S7-25) |
-| Lattice ECP5 | 14,801 LUT4 (529 CCU2C counted as two each) | 5,277 | 3 DP16KD | LFE5U-25F and larger (ULX3S, OrangeCrab 25F) |
-| Lattice iCE40 | 13,533 LUT4 | 5,279 | 10 RAM40 | none: the UP5K (5,280) and HX8K (7,680) are too small |
+| Xilinx 7-series | 11,206 LUTs | 5,474 | 1 RAMB36 and 1 RAMB18 | Artix-7 35T and larger (Digilent Basys 3, Arty A7, Nexys A7, Cmod A7-35T); Spartan-7 25 (Arty S7-25) |
+| Lattice ECP5 | 15,731 LUT4 (473 CCU2C counted as two each) | 5,226 | 3 DP16KD | LFE5U-25F and larger (ULX3S, OrangeCrab 25F) |
+| Lattice iCE40 | 14,682 LUT4 | 5,228 | 10 RAM40 | none: the UP5K (5,280) and HX8K (7,680) are too small |
 
-`synth_xilinx` keeps the module hierarchy unless told to flatten, so about 250 flip-flops
-that the other two families merge or remove across module boundaries survive there (the
-hierarchy-kept Gowin synthesis of the bench shows the same, 5,477). In all three the 13
-falling-edge flip-flops of the half-tick pin sampler map to the family's own falling-edge
-cell (`FDCE_1`, `SB_DFFNR`, an ECP5 slice with its clock inverted), so the clock stays on
-the global network.
+On the bench's Gowin GW5A-25 the image takes 15,043 of 23,040 LUTs (65%), 5,226 flip-flops and
+three block RAMs, and meets timing at 57.3 MHz ([how it is built](../docs/05-TOOLCHAIN.md#fpga-image)).
+
+`synth_xilinx` keeps the module hierarchy unless told to flatten, so about 250 flip-flops that
+the other two families merge or remove across module boundaries survive there. In all three the
+13 falling-edge flip-flops of the half-tick pin sampler map to the family's own falling-edge
+cell (`FDCE_1`, `SB_DFFNR`, an ECP5 slice with its clock inverted), so the clock stays on the
+global network.
 
 ## A ULX3S bitstream
 
@@ -57,8 +60,8 @@ openFPGALoader -b ulx3s fpga/build/ulx3s/escapement.bit
 
 | Board | Logic | Flip-flops | Block RAM | Clock after routing |
 | --- | ---: | ---: | ---: | ---: |
-| Radiona ULX3S 25F (LFE5U-25F) | 14,812 of 24,288 LUT4 (61%) | 5,277 (22%) | 3 of 56 | 40.4 MHz |
-| Radiona ULX3S 85F (LFE5U-85F) | 14,812 of 83,640 (18%) | 5,277 (6%) | 3 of 208 | 43.2 MHz |
+| Radiona ULX3S 25F (LFE5U-25F) | 15,825 of 24,288 LUT4 (65%) | 5,226 (21%) | 3 of 56 | 34.3 MHz |
+| Radiona ULX3S 85F (LFE5U-85F) | 15,825 of 83,640 (18%) | 5,226 (6%) | 3 of 208 | 32.3 MHz |
 
 Both meet 25 MHz, and so 24 MHz for the USB firmware, with no place-and-route warnings
 (OSS CAD Suite 2026-10-04: Yosys 0.69+190, nextpnr 0.11.1-47); each build takes about
@@ -89,23 +92,9 @@ MOSI, and reads MISO, IRQ and RUN. Every pin is 3.3 V; connect the grounds.
 
 ## On hardware
 
-[`tangprimer25k/`](tangprimer25k/README.md) is a working bench: a Raspberry Pi Pico W runs
-the repository's bring-up script against the chip on a Sipeed Tang Primer 25K Dock (Gowin
-GW5A-25).
-
-On 2026-12-23 it ran version 3.4.2 ([run](results/2026-12-23-bench/RUNLOG.md)). All 107 library
-programs matched the model within their timing certificates, 84 by the digest on the board and 23
-by replaying the model to the chip's digest. The same programs showed four faults on the version
-3.4.1 bitstream and none on this one. The refusals, learning, the puzzle chip, admission by
-certificate, the logic-analyser bridge, live reload, held-out round 1, a USB keyboard at low and
-full speed, and 10BASE-T with ping and UDP echo passed too.
-
-The day before, every bench but the logic-analyser bridge ran on version 3.4.1's release bitstream, each passing
-([run](results/2026-12-22-bench/RUNLOG.md)). That is the last run of Pong, DOOM, probing, measured
-I²C, SWD and the SPI targets on the wire: nothing version 3.4.2 changed affects them. The bench's
-README lists [the runs of every version since 1.6](tangprimer25k/README.md#earlier-runs), with the
-scripts, the wiring and the limits, and the [bench page](https://parthdoom.github.io/escapement/fpga/)
-draws every wire.
-
-The bitstream builds unaided: the half-tick sampler's falling-edge registers map to the FPGA's own
-falling-edge flip-flops, and the clock reaches every sink on the global network.
+[`tangprimer25k/`](tangprimer25k/README.md) is the bench: a Raspberry Pi Pico W runs the repository's bring-up script
+against the chip on a Sipeed Tang Primer 25K Dock (Gowin GW5A-25). On 26 December 2026 one image of version 4 ran all
+of it ([record](results/2026-12-26-bench/RUNLOG.md)): the whole library, 12,000 takeovers recorded tick by tick, USB
+keyboards at both speeds, Ethernet, a debug probe, Pong and DOOM. The [ESP32 bench](esp32/README.md) adds a second
+company's I²C, CAN, UART and infrared hardware to the same wires. The [bench
+page](https://parthdoom.github.io/escapement/fpga/) of the site draws every wire.

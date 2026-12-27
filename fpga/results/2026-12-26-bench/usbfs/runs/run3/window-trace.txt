@@ -1,0 +1,5 @@
+08:50:56.928 start
+08:50:57.521 keyboard listed HID\VID_1209&PID_0001\<instance>
+08:50:57.680 showing
+08:51:22.688 cutoff
+08:51:22.694 closed

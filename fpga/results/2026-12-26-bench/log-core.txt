@@ -1,0 +1,39 @@
+== core, 26 December 2026, 07:25:45
+['barepico.py', 'bringup.py', 'bundles', 'ethbench.py', 'protocol.py', 'rxadc.py', 'rxadc2.py', 'rxwatch.py']
+161
+Up to date: barepico.py
+Up to date: ethbench.py
+sha256sum :bringup.py
+8fd167fecbcbc108fd0f15ad4ce6b241692c2008c7ae072c90b3e4c5b16ac3df
+sha256sum :protocol.py
+329095ad0dc291dd603b59d70aa9ecda6d0825cb9a8393377c102238d9d21dc9
+sha256sum :barepico.py
+6b2d9a9970ff278f826418d016db263ec3636c427ce90277242c0169926779d5
+sha256sum :pinid.py
+f939eb3a98cb3246c3a6f1d8083bcd27fc98891861553905759917dc416f9e10
+sha256sum :latebench.py
+19a89edadf8ab7127168178687bbc0167f7cdfb68553cb962328e54d4860614f
+sha256sum :learnbench.py
+09f42d491addb5fba5f6aadfbbcb21fca2132cb3b53ff24e6849374eaf10604d
+sha256sum :puzzlebench.py
+618dba8e3f12a4f48bbc6a89dd713fb1239efd79f5149b29715ed5cffd841dcb
+sha256sum :heldoutbench.py
+a6132b74fdd7a7b106be9b2bda736308bf47f4b4255426149c0db53491f76833
+sha256sum :ethbench.py
+6fc03015dba1eec770bcd06987d8beff55935087a820b8a0db0cabc1b6c0430e
+sha256sum :usbbench.py
+ba01cc90946af8fde59af6e330324f7d4425633fdd9657ddea8b6d7c52c67079
+sha256sum :escapement_demo.py
+8ddc2de0a2c80861e91b578959349a36b826332482ed1c5d90692cd49fd546c2
+sha256sum :pairbench.py
+3901901ae3727ac278992b88d2b2021b9af37f899d5f50617fc66413bbd9defc
+sha256sum :sump.py
+581250c3c0de843c11fe29a3e5d530c6b98fe088798b54c4d7c6d7db7a7b7d62
+sha256sum :olsstart.py
+5eaa4620a30823f7b50d7500df2d826a51cedb9b09a26820a39051da94d01276
+sha256sum :bundles/logic_analyzer.json
+cd61f53e3fd0373112583607671f0ef8347f3ab3c855270e3223aadcd816a332
+sha256sum :bundles/logic_analyzer_stream.json
+53c1ac6e35de169dfe9ab3aeea0cc866e0b7adce75c6f033d1b66bf98604ccf8
+16 files on the Pico, 0 wrong []
+07:26  core         PASS  20 s

@@ -1,0 +1,6 @@
+unstretched: 0 digital hold ticks, complete, both contexts CHECKED
+below-guard: 4920 digital hold ticks, complete, both contexts CHECKED
+envelope-edge: 4997 digital hold ticks, complete, both contexts CHECKED
+last-match: 4999 digital hold ticks, complete, both contexts CHECKED
+first-timeout: 5000 digital hold ticks, timeout, both contexts CHECKED
+above-guard: 5080 digital hold ticks, timeout, both contexts CHECKED

@@ -89,7 +89,9 @@ case $target in
     # in series on the slowest path. This one reads the GW5A's (gw5a.lut, gw5a_cells.v), rebalances the logic for depth
     # before mapping (&if -g, &synch2), and keeps the area down where there is slack (-D, in ps): 19 LUTs in series.
     MAP='sort; read_verilog -overwrite -specify -lib fpga/tangprimer25k/gw5a_cells.v; read_verilog -icells -lib -specify +/abc9_model.v; abc9 -lut fpga/tangprimer25k/gw5a.lut -W 450 -script +&scorr;&sweep;&dc2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-W,450,-C,32,-D,17200,-A,4,-F,3,-v;&mfs;&ps,-l; clean'
-    PNR="--seed 3 --router router2 --router2-alt-weights --placer-heap-beta 0.8"                      # nextpnr's result depends on the seed: this one met every check below
+    # nextpnr's result depends on the seed, and its estimate can be too high: seed 10's image, estimated at 57 MHz, failed on the board
+    # from 46 MHz. This seed's image met every check below and ran without an error at 60 MHz on the board.
+    PNR="--seed 15 --router router2 --router2-alt-weights --placer-heap-beta 0.8"
     yosys -q -l "$W/synth.log" \
       -p "read_verilog -DESC_NO_CG $SRC; $SYN -run :map_ffs;
           dfflegalize -cell \$_DFF_?P?_ r -cell \$_DFFE_?P?P_ r $NEG; techmap -map +/gowin/cells_map.v $NEG;

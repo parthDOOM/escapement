@@ -1,0 +1,84 @@
+== canpair, 2026-12-26 13:51:26
+>> s.open('can_wire', True, start=False)
+pico: {"clock": 25000000, "phase_ns": 664, "free": 75936, "understudy": true, "open": "can_wire"}
+> canopen 250 ack 25 25 31 0
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+>> s.h.start()
+>> s.can(1000, 31, takeovers=True, together=True)
+pico: {"of": 1000, "done": 333, "s": 10, "as_wanted": 333}
+pico: {"of": 1000, "done": 668, "s": 20, "as_wanted": 668}
+pico: {"outside": 665, "starts": 983, "to": [0, 982], "as_wanted": 1000, "takeovers": 982, "other": 0, "silent": 0, "bad": 0, "windows_us": [[0, [354, 495, 2]], [1, [429, 608, 2]], [2, [495, 692, 2]], [3, [558, 803, 2]], [4, [633, 886, 2]], [5, [701, 992, 2]], [6, [761, 1106, 2]], [7, [841, 1190, 2]], [8, [897, 1299, 2]]], "by_ten_bits": [[0, 60], [10, 49], [20, 37], [30, 38], [40, 37], [50, 23], [60, 33], [70, 16], [80, 11], [90, 12], [100, 1]], "ms": 30010, "frames": 1000, "in_frame": 317}
+> stat
+esp32: {"job":"can","got":1000,"good":1000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":0,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+> off
+esp32: {"job":"can","got":1000,"good":1000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":0,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    can_tx with takeovers: 1000 of 1000 frames acknowledged, 982 takeovers, 317 of them inside a frame
+  ok    the ESP32: 1000 frames right, 0 missed, 0 twice, 0 wrong, 0 bus errors, error counter 0
+  ok    no fault, tripwires clear
+  ok    317 takeovers inside a frame, by bits from its start: [[0, 60], [10, 49], [20, 37], [30, 38], [40, 37], [50, 23], [60, 33], [70, 16], [80, 11], [90, 12], [100, 1]]
+>> s.open('canlu_500_wire', True, start=False)
+pico: {"clock": 25000000, "phase_ns": 809, "free": 76480, "understudy": true, "open": "canlu_500_wire"}
+> canopen 500 ack 25 25 32 0
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+>> s.h.start()
+>> s.can(1000, 32, takeovers=True)
+pico: {"of": 1000, "done": 337, "s": 10, "as_wanted": 337}
+pico: {"of": 1000, "done": 677, "s": 20, "as_wanted": 677}
+pico: {"outside": 0, "starts": 983, "to": [491, 491], "as_wanted": 1000, "takeovers": 982, "other": 0, "silent": 0, "bad": 0, "windows_us": [[0, [6, 79, 2]], [1, [6, 99, 2]], [2, [6, 113, 2]], [3, [6, 131, 2]], [4, [6, 143, 2]], [5, [6, 161, 2]], [6, [6, 177, 2]], [7, [6, 191, 2]], [8, [6, 211, 2]]], "by_ten_bits": [[10, 115], [20, 247], [30, 184], [40, 136], [50, 113], [60, 71], [70, 68], [80, 33], [90, 14], [100, 1]], "ms": 29562, "frames": 1000, "in_frame": 982}
+> stat
+esp32: {"job":"can","got":1000,"good":1000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":0,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+> off
+esp32: {"job":"can","got":1000,"good":1000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":0,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    can_tx_lu, 500 kbit/s, with takeovers: 1000 of 1000 frames acknowledged, 982 takeovers, 982 of them inside a frame
+  ok    the ESP32: 1000 frames right, 0 missed, 0 twice, 0 wrong, 0 bus errors, error counter 0
+  ok    no fault, tripwires clear
+  ok    982 takeovers inside a frame, by bits from its start: [[10, 115], [20, 247], [30, 184], [40, 136], [50, 113], [60, 71], [70, 68], [80, 33], [90, 14], [100, 1]]
+>> s.open('canlu_1000_wire', True, start=False)
+pico: {"clock": 25000000, "phase_ns": 807, "free": 76512, "understudy": true, "open": "canlu_1000_wire"}
+> canopen 1000 ack 25 25 32 0
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+>> s.h.start()
+>> s.can(1000, 32, takeovers=True)
+pico: {"of": 1000, "done": 338, "s": 10, "as_wanted": 338}
+pico: {"of": 1000, "done": 678, "s": 20, "as_wanted": 678}
+pico: {"outside": 2, "starts": 983, "to": [491, 491], "as_wanted": 1000, "takeovers": 982, "other": 0, "silent": 0, "bad": 0, "windows_us": [[0, [6, 42, 2]], [1, [6, 52, 2]], [2, [6, 59, 2]], [3, [6, 68, 2]], [4, [6, 74, 2]], [5, [6, 83, 2]], [6, [6, 91, 2]], [7, [6, 98, 2]], [8, [6, 108, 2]]], "by_ten_bits": [[20, 94], [30, 303], [40, 233], [50, 144], [60, 85], [70, 74], [80, 32], [90, 14], [100, 1]], "ms": 29499, "frames": 1000, "in_frame": 980}
+> stat
+esp32: {"job":"can","got":1000,"good":1000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":0,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+> off
+esp32: {"job":"can","got":1000,"good":1000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":0,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    can_tx_lu, 1000 kbit/s, with takeovers: 1000 of 1000 frames acknowledged, 982 takeovers, 980 of them inside a frame
+  ok    the ESP32: 1000 frames right, 0 missed, 0 twice, 0 wrong, 0 bus errors, error counter 0
+  ok    no fault, tripwires clear
+  ok    980 takeovers inside a frame, by bits from its start: [[20, 94], [30, 303], [40, 233], [50, 144], [60, 85], [70, 74], [80, 32], [90, 14], [100, 1]]
+>> s.open('can_wire', False, start=False)
+pico: {"clock": 25000000, "phase_ns": 808, "free": 76960, "understudy": false, "open": "can_wire"}
+> canopen 250 ack 25 25 33 0
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+>> s.h.start()
+>> s.can_stops(70, 33)
+pico: {"stopped": 52, "frames": 70, "windows_us": [[0, [362, 503, 2]], [1, [430, 603, 2]], [2, [492, 703, 2]], [3, [567, 808, 2]], [4, [621, 889, 2]], [5, [713, 999, 2]], [6, [760, 1098, 2]], [7, [818, 1175, 2]], [8, [897, 1291, 2]]], "finished": 0}
+esp32: {"ev":"can","what":"missed","at":7,"id":"792","ext":0,"dlc":4}
+esp32: {"ev":"can","what":"missed","at":9,"id":"2bd","ext":0,"dlc":4}
+esp32: {"ev":"can","what":"missed","at":12,"id":"1d","ext":0,"dlc":7}
+esp32: {"ev":"can","what":"missed","at":14,"id":"77a","ext":0,"dlc":5}
+esp32: {"ev":"can","what":"missed","at":18,"id":"647","ext":0,"dlc":3}
+esp32: {"ev":"can","what":"missed","at":20,"id":"52c","ext":0,"dlc":3}
+esp32: {"ev":"can","what":"missed","at":23,"id":"54a","ext":0,"dlc":0}
+> stat
+esp32: {"job":"can","got":18,"good":18,"missed":22,"twice":0,"wrong":0,"lost_here":0,"sent":0,"send_failed":0,"state":0,"tec":0,"rec":43,"bus_errors":52,"arb":0,"bit":0,"form":0,"stuff":50,"ack":0,"passive":0,"off":0,"busy":false}
+> off
+esp32: {"job":"can","got":18,"good":18,"missed":22,"twice":0,"wrong":0,"lost_here":0,"sent":0,"send_failed":0,"state":0,"tec":0,"rec":43,"bus_errors":52,"arb":0,"bit":0,"form":0,"stuff":50,"ack":0,"passive":0,"off":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    control, no understudy: 52 of 52 stopped frames lost, 52 bus errors at the ESP32
+13:53  canpair   PASS  93 s

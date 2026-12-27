@@ -1,0 +1,62 @@
+07:26  core         PASS  20 s
+07:26  wiring       PASS  5 s
+07:27  new          PASS  74 s
+07:28  bringup      PASS  85 s
+07:29  pairs        FAIL  38 s
+07:43  firmware     PASS  859 s
+07:46  judge        PASS  139 s
+07:46  refusal      PASS  44 s
+07:47  learn        PASS  29 s
+07:48  puzzle       PASS  56 s
+07:48  loadchecked  PASS  3 s
+07:48  wired        PASS  11 s
+07:48  sump         PASS  12 s
+08:22  pairs        PASS  1486 s
+08:41  usb 1 (usbbench)  PASS  16 s
+08:42  usb 2 (usbbench)  PASS  15 s
+08:42  usb 3 (usbbench)  PASS  15 s
+08:42  usb 4 (usbbench)  PASS  15 s
+08:42  usb 5 (usbbench)  PASS  15 s
+08:43  usb pair-1 (usbpair)  PASS  27 s
+08:43  usb plain-6 (usbbench)  PASS  15 s
+08:44  usb pair-2 (usbpair)  PASS  27 s
+08:45  usb pair-3 (usbpair)  PASS  27 s
+08:45  usb pair-4 (usbpair)  PASS  27 s
+08:46  usb pair-5 (usbpair)  PASS  27 s
+08:47  usb pair-long (usbpair)  PASS  50 s
+08:49  usbfs 1  PASS
+08:50  usbfs 2  PASS  17 s
+08:51  usbfs 3  FAIL  36 s
+08:52  usbfs 4  FAIL  36 s
+08:52  usbfs 5  FAIL  36 s
+08:53  usbfs 6  FAIL  36 s
+08:54  usbfs 7  PASS  17 s
+08:55  usbfs 8  PASS  17 s
+08:55  usbfs 9  PASS  18 s
+08:57  usbfs 10  PASS  17 s
+08:58  usbfs 11  PASS  20 s
+09:47  eth tx 29/30, rx 31/31 PASS; ping 0 FAIL (TD+ pull-down not in contact, same on 3.4.2)
+09:54  eth transmit      PASS  40 of 40
+09:54  eth receive       PASS  31 of 31 good
+09:54  eth ping + UDP    PASS  48 of 50 pings, 34 of 35 UDP in two runs, all 85 replies sent arrived
+10:05  eth capture       PASS  20 of 20 frames, every byte (pktmon)
+10:18  wiring       PASS  5 s
+10:22  pong              PASS  title, 380 steps of play, 0 NACKs
+10:22  doom              PASS  65 s, 766 frames, 170,255 sound words, 0 dropped, 0 lost
+10:25  probe known+oled  PASS  thresholds as on 22 December
+10:28  wiring       FAIL  6 s
+10:29  wiring       FAIL  5 s
+10:39  emulator probe    PASS  (recorder leads swapped: witness to repeat)
+10:39  measured I2C      PASS  on the chip, 3 of 3 cases (witness to repeat)
+10:39  connector replay  PASS  6 trials, both guards hold
+10:39  contract I2C      see contract-i2c/judge.log (witness to come)
+10:43  witnesses         PASS emulator, measured; contract: target lag at its limit, as 22 Dec
+10:43  live reload       PASS  4 reloads, I2C 5 of 5, SPI 15 of 15; control the same
+10:49  SPI on the wire   PASS  8 of 8, modes 0 and 3
+11:02  SWD               PASS  both cores, control fails as it must; outside judge pending (recorder stuck)
+11:04  SWD judge         PASS  16 of 16 steps off the wire, control fails
+11:13  wiring       FAIL  33 s
+11:14  wiring       FAIL  5 s
+11:15  wiring       PASS  5 s
+11:18  blind round       PASS  7 of 7 (Microwire's second half to come)
+11:23  microwire half B  PASS; blind round 7 of 7 complete

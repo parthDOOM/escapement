@@ -1,0 +1,48 @@
+start 2026-12-26 09:40:35
+
+Pinging 169.254.0.42 with 32 bytes of data:
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+
+Ping statistics for 169.254.0.42:
+    Packets: Sent = 20, Received = 10, Lost = 10 (50% loss),
+udp 1: no echo in 2.0 s
+udp 2: no echo in 2.0 s
+udp 3: no echo in 2.0 s
+udp 4: no echo in 2.0 s
+udp 5: no echo in 2.0 s
+udp 6: no echo in 2.0 s
+udp 7: no echo in 2.0 s
+udp 8: no echo in 2.0 s
+udp 9: no echo in 2.0 s
+udp 10: no echo in 2.0 s
+udp 11: no echo in 2.0 s
+udp 12: no echo in 2.0 s
+udp 13: no echo in 2.0 s
+udp 14: no echo in 2.0 s
+udp 15: no echo in 2.0 s
+udp 16: no echo in 2.0 s
+udp 17: no echo in 2.0 s
+udp 18: no echo in 2.0 s
+udp 19: no echo in 2.0 s
+udp 20: no echo in 2.0 s
+udp: 0 of 20 datagrams echoed intact (run 3d36f45b)
+end 2026-12-26 09:41:55

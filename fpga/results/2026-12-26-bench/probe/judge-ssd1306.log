@@ -1,0 +1,5 @@
+judge: low at 0x3c: 20 trials, threshold 2 ticks (40 ns), accepts lo
+judge: high at 0x3c: 100 trials, threshold 11 ticks (220 ns), a fuzzy edge
+judge: setup at 0x3c: 80 trials, threshold 2 ticks (40 ns), sharp
+judge: hold at 0x3c: 20 trials, threshold 1 ticks (20 ns), accepts lo
+judge: PASS

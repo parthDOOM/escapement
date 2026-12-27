@@ -1,0 +1,26 @@
+start 2026-12-26 09:42:48
+
+Pinging 169.254.0.42 with 32 bytes of data:
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+Request timed out.
+Reply from 169.254.172.139: Destination host unreachable.
+
+Ping statistics for 169.254.0.42:
+    Packets: Sent = 10, Received = 5, Lost = 5 (50% loss),
+udp 1: no echo in 2.0 s
+udp 2: no echo in 2.0 s
+udp 3: no echo in 2.0 s
+udp 4: no echo in 2.0 s
+udp 5: no echo in 2.0 s
+udp 6: no echo in 2.0 s
+udp 7: no echo in 2.0 s
+udp 8: no echo in 2.0 s
+udp: 0 of 8 datagrams echoed intact (run e6772ecf)
+end 2026-12-26 09:43:23

@@ -1,0 +1,36 @@
+== wired, 26 December 2026, 07:48:15
+Up to date: bundles/eth_tx.json
+sha256sum :bundles/usb_hid.json
+0e70646e61aaf5c6c4431afba514007b653e2c0956a26a205776cb3474e5f9b0
+sha256sum :bundles/eth_tx.json
+de6640c9b8367aa4b493fa5cc0b239f094bb2e3fee58ffdeb0f6fea2f99afe3c
+sha256sum :bundles/eth_trx.json
+266b10a996e0244acf99b26c6fd11731cbf300f3ba1d8880827a32060c3b40c5
+sha256sum :bundles/eth_rx_bench.json
+5c824f2dabfeb00374c3540c123730dcde1e9fecbb7672af1d52fbea292f3db4
+sha256sum :bundles/eth_rx_bench_one.json
+09c165525bdfd27a1917c3c419f9b2f08a8d781f55ca3da7356c2ea318e683a5
+sha256sum :bundles/eth_edges.json
+725e9d7534d770b14d2e3f493c7ffc0fcc889879f2ba78dfcb7277a9d39bce38
+sha256sum :usbpair.py
+1c4e64d55c8cf312bdc71df0616de165b8e5832efbf098072b28a2c33a364772
+sha256sum :bundles/usb_hid_pair.json
+f3ad078c8a3bc85f34b479547216250fde11bbec5893056113ca619cebaa01b1
+sha256sum :esc_heldout1226/heldoutbench.py
+a6132b74fdd7a7b106be9b2bda736308bf47f4b4255426149c0db53491f76833
+sha256sum :esc_heldout1226/bundles/spdif_tx.json
+d21d829df62cc1fd75a8196b6a335d2d2476f6af4936dd9012501cb95e27cc2e
+sha256sum :esc_heldout1226/bundles/dht22.json
+d9db27b6bf0715b076840e80a5d922b9bad93b57a09380a155ade42e8829a6ae
+sha256sum :esc_heldout1226/bundles/snes_pad.json
+04148f941d8559cc9c0d203ca295c75fac77c0d26aea0bbb8007f70a135bfadd
+sha256sum :esc_heldout1226/bundles/biss_c.json
+935a76ea766779744c777dba6680e3a88fba9092088bff7d38bf8e4822a7e8c9
+sha256sum :esc_heldout1226/bundles/ps2_host.json
+5be619abd79740708352068de4e6deefb2d303231290b67d77534dd32ef2c94d
+sha256sum :esc_heldout1226/bundles/microwire_93c46.json
+e673db98b6ce9a4676605a49fcbc44e2d4375e96e66d5352c23eff04850c0985
+sha256sum :esc_heldout1226/bundles/mbus_slave.json
+0de6da80af7b9260d18c45d374745babc679c9f673fcc6ee8278edd526fa5b6d
+16 files on the Pico, 0 wrong []
+07:48  wired        PASS  11 s

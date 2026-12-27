@@ -1,0 +1,8 @@
+  344 |     printf("doom-console: sound: %u mixer buffers, samples %d..%d (%u clipped), %u words to the chip "
+      |     ^~~~~~
+<repo>/third_party/rp2040-doom/src/pico/i_console.c:344:5: note: include '<stdio.h>' or provide a declaration of 'printf'
+[2/2] Linking CXX executable src/doom_tiny_console.elf
+<bench>/doom/doom_console_with_wad.uf2: 8025 blocks, 0x10000000..0x101ff900 (1792 bytes of flash left)
+15304e00a6eee413b494a510321cb3324ad2f11feca3d326502ca61e614a1d03  <bench>/doom/doom_console_with_wad.uf2
+1a836e8f4cd17fd2194aea8010341c214f64b5eecbdf0ec8bd3ea994c6c311e4  <bench>/doom/doom_tiny_console.uf2
+built

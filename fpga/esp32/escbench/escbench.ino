@@ -1,0 +1,338 @@
+// escbench: an ESP32 DevKit V1 as the other end of the wire for the chip's bench. Its I2C, UART, CAN and infrared hardware is Espressif's, so
+// what it accepts, somebody else's design accepts. One command a line on the USB serial port (115,200 baud), one JSON object a line back.
+//
+//   id                                who and which build
+//   off                               every job ends; all five pins are inputs without pulls
+//   lines                             each pin: its level, and whether a pull-up outside this board holds it
+//   low PIN                           pull that one of the five low (off releases it)
+//   selftest                          with nothing connected: CAN and infrared on their own pins, the UART inside itself, the test data
+//   i2c KHZ SEED GAP_US               controller of a 24C02 at 0x50: fills it, reads it back, then random writes and reads until off
+//   uopen BAUD | uecho | urun SEED BYTES BURST    UART: send back what comes, or send BYTES and expect them back
+//   iropen | irtx WORD PERCENT REPEATS START_MS    infrared: decodes frames with their carrier; sends demodulated frames
+//   canopen KBPS ack|listen|self TX RX SEED MIXED  CAN controller (TX and RX the same pin: one open-drain wire); checks what arrives against sequence SEED
+//   cantx SEED COUNT GAP_US MIXED START_MS         sends that sequence
+//   drive N                           how hard SDA and SCL pull low from the next i2c on: 0 (5 mA) to 3 (40 mA), 2 as the board starts
+//   tries N                           how often one transfer is tried before the job gives up (400); above 400 the driver's messages are off
+//   stat                              the counters of the job
+#include "logic.h"
+#include "driver/gpio.h"
+#include "driver/i2c_master.h"
+#include "driver/mcpwm_cap.h"
+#include "driver/rmt_tx.h"
+#include "driver/rmt_encoder.h"
+#include "driver/uart.h"
+#include "esp_twai.h"
+#include "esp_twai_onchip.h"
+#include "esp_rom_gpio.h"
+#include "esp_log.h"
+#include "esp_system.h"
+#include "freertos/semphr.h"
+#include <stdarg.h>
+
+#define BUILD "escbench 1, " __DATE__ " " __TIME__
+static const int SDA_P = 21, SCL_P = 22, FROM_CHIP = 16, TO_CHIP = 17, CAN_P = 25, CAN_RX_P = 26;
+static const int PINS[] = {SDA_P, SCL_P, FROM_CHIP, TO_CHIP, CAN_P, CAN_RX_P};
+enum Job { NONE, I2C, UART, IR, CAN };
+static volatile Job job = NONE; static volatile bool quit = false, busy = false; static TaskHandle_t task = nullptr; static SemaphoreHandle_t pr;
+
+static void out(const char *f, ...) {
+  static char s[1400]; va_list a; xSemaphoreTake(pr, portMAX_DELAY); va_start(a, f); vsnprintf(s, sizeof s, f, a); va_end(a);
+  Serial.println(s); xSemaphoreGive(pr);
+}
+static void release() { for (int p : PINS) { gpio_reset_pin((gpio_num_t)p); gpio_set_direction((gpio_num_t)p, GPIO_MODE_INPUT); gpio_set_pull_mode((gpio_num_t)p, GPIO_FLOATING); } }
+static void run(TaskFunction_t f) { quit = false; busy = true; xTaskCreatePinnedToCore(f, "job", 8192, nullptr, 5, &task, 0); }
+static void endTask() { busy = false; task = nullptr; vTaskDelete(nullptr); }
+static bool wait_ms(uint32_t ms) { for (uint32_t t = millis(); millis() - t < ms;) { if (quit) return false; delay(1); } return !quit; }
+
+// ---------------------------------------------------------------- I2C
+struct { volatile uint32_t ops, writes, reads, bytes, bad_ops, nack, timeout, other, wrong, ready, last_bad_ms; uint32_t khz, seed, gap; } I;
+static uint8_t shadow[256], atEnd[256]; static bool endRead; static i2c_master_bus_handle_t ibus; static i2c_master_dev_handle_t idev;
+static esp_err_t iWrite(uint8_t a, const uint8_t *d, int n) { uint8_t b[9]; b[0] = a; memcpy(b + 1, d, n); return i2c_master_transmit(idev, b, n + 1, 50); }
+static esp_err_t iRead(uint8_t a, uint8_t *d, int n) { return i2c_master_transmit_receive(idev, &a, 1, d, n, 50); }
+// an error shows on the CAN line, free here: low for 20 us, so that a recording of the bus can be found by it
+static void mark() { gpio_set_level((gpio_num_t)CAN_P, 0); esp_rom_delay_us(20); gpio_set_level((gpio_num_t)CAN_P, 1); }
+static void iError(const char *what, uint32_t op, uint8_t a, esp_err_t e) {
+  if (e == ESP_ERR_INVALID_RESPONSE || e == ESP_ERR_INVALID_STATE) I.nack++; else if (e == ESP_ERR_TIMEOUT) I.timeout++; else I.other++;
+  mark(); I.last_bad_ms = millis();
+  if (I.nack + I.timeout + I.other <= 12) out("{\"ev\":\"i2c\",\"op\":%u,\"what\":\"%s\",\"addr\":%u,\"err\":\"%s\",\"ms\":%u}", op, what, a, esp_err_to_name(e), millis());
+  if (e == ESP_ERR_TIMEOUT) i2c_master_bus_reset(ibus);
+}
+// again until it works, so that the memory's contents stay known; false: given up
+static uint32_t tries = 400;
+static bool iOp(bool write, uint32_t op, uint8_t a, uint8_t *d, int n) {
+  bool bad = false;
+  for (uint32_t k = 0; k < tries; k++) {
+    esp_err_t e = write ? iWrite(a, d, n) : iRead(a, d, n);
+    if (e == ESP_OK) { if (bad) I.bad_ops++; return true; }
+    bad = true; iError(write ? "write" : "read", op, a, e); if (quit) break; esp_rom_delay_us(200);
+  }
+  I.bad_ops++; return false;
+}
+static uint32_t drive = 2;                                         // how hard the pins pull low: 0 to 3, about 5, 10, 20 and 40 mA
+static void i2cTask(void *) {
+  gpio_set_level((gpio_num_t)CAN_P, 1); gpio_set_direction((gpio_num_t)CAN_P, GPIO_MODE_INPUT_OUTPUT_OD);
+  i2c_master_bus_config_t bc = {}; bc.i2c_port = I2C_NUM_0; bc.sda_io_num = (gpio_num_t)SDA_P; bc.scl_io_num = (gpio_num_t)SCL_P; bc.clk_source = I2C_CLK_SRC_DEFAULT;
+  bc.glitch_ignore_cnt = 7; bc.flags.enable_internal_pullup = 1;
+  i2c_device_config_t dc = {}; dc.dev_addr_length = I2C_ADDR_BIT_LEN_7; dc.device_address = 0x50; dc.scl_speed_hz = I.khz * 1000;
+  esp_err_t e = i2c_new_master_bus(&bc, &ibus); if (e == ESP_OK) e = i2c_master_bus_add_device(ibus, &dc, &idev);
+  if (e != ESP_OK) { out("{\"ev\":\"i2c\",\"what\":\"setup\",\"err\":\"%s\"}", esp_err_to_name(e)); endTask(); }
+  gpio_set_drive_capability((gpio_num_t)SDA_P, (gpio_drive_cap_t)drive); gpio_set_drive_capability((gpio_num_t)SCL_P, (gpio_drive_cap_t)drive);
+  for (int i = 0; i < 256; i++) shadow[i] = byteAt(I.seed, i);
+  bool ok = true; uint8_t d[16];
+  for (int a = 0; a < 256 && ok && !quit; a += 8) ok = iOp(true, 0, a, shadow + a, 8);
+  for (int a = 0; a < 256 && ok && !quit; a += 16) { ok = iOp(false, 0, a, d, 16); if (ok && memcmp(d, shadow + a, 16)) { I.wrong++; ok = tries > 400; } }
+  ok = ok && !quit; I.ready = ok; out("{\"ev\":\"i2c\",\"what\":\"filled\",\"ok\":%s}", ok ? "true" : "false");
+  for (uint32_t op = 1; ok && !quit; op++) {
+    uint32_t r = rnd(I.seed ^ 0xA5A5A5A5u, op); uint8_t a = r;
+    if (r >> 31) {
+      int n = 1 + ((r >> 8) & 7); if (n > 8 - (a & 7)) n = 8 - (a & 7);         // inside a page of eight
+      uint8_t v[8]; for (int k = 0; k < n; k++) v[k] = byteAt(~I.seed, 8 * op + k);
+      ok = iOp(true, op, a, v, n); memcpy(shadow + a, v, n); I.writes++; I.bytes += n;
+    } else {
+      int n = 1 + ((r >> 8) & 15); if (n > 256 - a) n = 256 - a;
+      ok = iOp(false, op, a, d, n); I.reads++; I.bytes += n;
+      for (int k = 0; ok && k < n; k++) if (d[k] != shadow[a + k]) {
+        if (!I.wrong++ || k == 0 || d[k - 1] == shadow[a + k - 1]) mark(); I.last_bad_ms = millis();
+        if (I.wrong <= 12) out("{\"ev\":\"i2c\",\"op\":%u,\"what\":\"wrong\",\"addr\":%u,\"got\":%u,\"want\":%u,\"ms\":%u}", op, a + k, d[k], shadow[a + k], millis());
+        shadow[a + k] = d[k];
+      }
+    }
+    I.ops = op; esp_rom_delay_us(I.gap);
+  }
+  endRead = true; for (int a = 0; a < 256 && endRead; a += 16) endRead = iRead(a, atEnd + a, 16) == ESP_OK;
+  i2c_master_bus_rm_device(idev); i2c_del_master_bus(ibus); endTask();
+}
+static void i2cStat(bool end) {
+  out("{\"job\":\"i2c\",\"ready\":%u,\"ops\":%u,\"writes\":%u,\"reads\":%u,\"bytes\":%u,\"bad_ops\":%u,\"nack\":%u,\"timeout\":%u,\"other\":%u,\"wrong\":%u,\"running\":%s,\"ms\":%u}",
+      I.ready, I.ops, I.writes, I.reads, I.bytes, I.bad_ops, I.nack, I.timeout, I.other, I.wrong, busy ? "true" : "false", millis());
+  if (!end) return;
+  char h[513]; int bad = 0; for (int i = 0; i < 256; i++) { sprintf(h + 2 * i, "%02x", shadow[i]); bad += atEnd[i] != shadow[i]; }
+  out("{\"job\":\"i2c\",\"memory\":\"%s\",\"read_at_end\":%s,\"differ_at_end\":%d}", h, endRead ? "true" : "false", endRead ? bad : -1);
+}
+
+// ---------------------------------------------------------------- UART
+struct { volatile uint32_t sent, got, good, wrong, echoed, framing, parity, overflow, done, first_wrong; uint32_t baud, seed, n, burst; bool open; } U;
+static QueueHandle_t uq;
+static void uEvents() { uart_event_t v; while (uq && xQueueReceive(uq, &v, 0)) { if (v.type == UART_FRAME_ERR) U.framing++; else if (v.type == UART_PARITY_ERR) U.parity++; else if (v.type == UART_FIFO_OVF || v.type == UART_BUFFER_FULL) U.overflow++; } }
+static esp_err_t uOpen(uint32_t baud, bool inside = false) {
+  uart_config_t c = {}; c.baud_rate = (int)baud; c.data_bits = UART_DATA_8_BITS; c.parity = UART_PARITY_DISABLE; c.stop_bits = UART_STOP_BITS_1; c.flow_ctrl = UART_HW_FLOWCTRL_DISABLE; c.source_clk = UART_SCLK_DEFAULT;
+  esp_err_t e = uart_driver_install(UART_NUM_2, 16384, 4096, 40, &uq, 0); if (e != ESP_OK) return e;
+  if ((e = uart_param_config(UART_NUM_2, &c)) != ESP_OK) return e;
+  if (inside) e = uart_set_loop_back(UART_NUM_2, true); else e = uart_set_pin(UART_NUM_2, TO_CHIP, FROM_CHIP, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+  if (e != ESP_OK) return e;
+  uart_set_rx_full_threshold(UART_NUM_2, 32); uart_set_rx_timeout(UART_NUM_2, 2); delay(2); uart_flush_input(UART_NUM_2); xQueueReset(uq); U.open = true; return ESP_OK;
+}
+static void uClose() { if (U.open) { uart_driver_delete(UART_NUM_2); U.open = false; uq = nullptr; } }
+static void echoTask(void *) {
+  uint8_t b[64];
+  while (!quit) { int n = uart_read_bytes(UART_NUM_2, b, 1, pdMS_TO_TICKS(5)); if (n > 0) { uart_write_bytes(UART_NUM_2, b, n); U.got += n; U.echoed += n; } uEvents(); }
+  endTask();
+}
+static void take(uint32_t &at) {
+  uint8_t b[256]; int n;
+  while ((n = uart_read_bytes(UART_NUM_2, b, sizeof b, 0)) > 0)
+    for (int k = 0; k < n; k++, at++) { U.got++; if (at < U.n && b[k] == byteAt(U.seed, at)) U.good++; else if (!U.wrong++) U.first_wrong = at; }
+}
+static void streamTask(void *) {                                   // bursts without a pause inside; the next one when the last is back
+  uint32_t s = 0, at = 0; uint8_t b[256];
+  while (s < U.n && !quit) {
+    uint32_t end = s + U.burst < U.n ? s + U.burst : U.n;
+    while (s < end && !quit) {
+      size_t room = 0; uart_get_tx_buffer_free_size(UART_NUM_2, &room); uint32_t n = end - s; if (n > sizeof b) n = sizeof b;
+      if (room > n + 64) { for (uint32_t k = 0; k < n; k++) b[k] = byteAt(U.seed, s + k); uart_write_bytes(UART_NUM_2, b, n); s += n; U.sent = s; } else delay(1);
+      take(at); uEvents();
+    }
+    for (uint32_t t = millis(), was = at; at < s && millis() - t < 200 + 20000 / (U.baud / 1000 + 1) && !quit;) { delay(1); take(at); if (at != was) { was = at; t = millis(); } }
+    if (at < s) at = s;                                            // some never came back (U.got tells): in step again for the next burst
+  }
+  uEvents(); U.done = 1; endTask();
+}
+static void uartStat() {
+  out("{\"job\":\"uart\",\"baud\":%u,\"sent\":%u,\"got\":%u,\"good\":%u,\"wrong\":%u,\"first_wrong\":%d,\"echoed\":%u,\"framing\":%u,\"overflow\":%u,\"done\":%u}",
+      U.baud, U.sent, U.got, U.good, U.wrong, U.wrong ? (int)U.first_wrong : -1, U.echoed, U.framing, U.overflow, U.done);
+}
+
+// ---------------------------------------------------------------- infrared
+static mcpwm_cap_timer_handle_t ct; static mcpwm_cap_channel_handle_t cc; static rmt_channel_handle_t rt; static rmt_encoder_handle_t re;
+static Bursts bs; static Nec nec; static QueueHandle_t bq; static volatile uint32_t lostBursts; static Burst agg; static uint32_t nLead, nFrames, nRepeats, irSent;
+// how long after its edge each interrupt ran, against the quickest one, and the edges around the first lost ones
+struct Lost { uint32_t t[8], late[8]; uint8_t up[8]; uint16_t n; }; static Lost lost[6]; static DRAM_ATTR Lost ring; static uint32_t nEdge, nLost, ref0; static int32_t lateMin, lateMax; static uint8_t after;
+static bool IRAM_ATTR onEdge(mcpwm_cap_channel_handle_t, const mcpwm_capture_event_data_t *e, void *) {
+  Burst b; BaseType_t w = pdFALSE; uint32_t x = esp_cpu_get_cycle_count() - 3 * e->cap_value, g = bs.glitches; if (!nEdge) { ref0 = x; lateMin = lateMax = 0; }
+  int32_t d = x - ref0; if (d < lateMin) lateMin = d; if (d > lateMax) lateMax = d;
+  int k = nEdge++ & 7; ring.t[k] = e->cap_value; ring.late[k] = d; ring.up[k] = e->cap_edge == MCPWM_CAP_EDGE_POS;
+  if (after && !--after) { lost[nLost] = ring; lost[nLost++].n = nEdge; }
+  if (bs.edge(e->cap_edge == MCPWM_CAP_EDGE_POS, e->cap_value, b) && xQueueSendFromISR(bq, &b, &w) != pdTRUE) lostBursts = lostBursts + 1;
+  if (bs.glitches != g && !after && nLost < 6) after = 3;
+  return w == pdTRUE;
+}
+static bool irUp = false; static uint32_t capHz;
+static esp_err_t irOpen(bool self = false) {
+  esp_err_t e; nEdge = nLost = after = 0; bs = Bursts(); nec = Nec(); nFrames = nRepeats = irSent = nLead = 0; lostBursts = 0; if (!bq) bq = xQueueCreate(256, sizeof(Burst)); xQueueReset(bq);
+  rmt_tx_channel_config_t r = {}; r.gpio_num = (gpio_num_t)TO_CHIP; r.clk_src = RMT_CLK_SRC_DEFAULT; r.resolution_hz = self ? 5000000 : 1000000; r.mem_block_symbols = 64; r.trans_queue_depth = 4; r.flags.init_level = !self;
+  if ((e = rmt_new_tx_channel(&r, &rt)) != ESP_OK) return e;
+  rmt_copy_encoder_config_t k = {}; if ((e = rmt_new_copy_encoder(&k, &re)) != ESP_OK) return e;
+  if ((e = rmt_enable(rt)) != ESP_OK) return e;
+  mcpwm_capture_timer_config_t t = {}; t.group_id = 0; t.clk_src = MCPWM_CAPTURE_CLK_SRC_DEFAULT; if ((e = mcpwm_new_capture_timer(&t, &ct)) != ESP_OK) return e;
+  mcpwm_capture_timer_get_resolution(ct, &capHz); bs.gap = capHz / 1000000 * 40; nec.us = capHz / 1000000;
+  mcpwm_capture_channel_config_t c = {}; c.gpio_num = self ? TO_CHIP : FROM_CHIP; c.prescale = 1; c.intr_priority = 3; c.flags.pos_edge = 1; c.flags.neg_edge = 1; if ((e = mcpwm_new_capture_channel(ct, &c, &cc)) != ESP_OK) return e;
+  mcpwm_capture_event_callbacks_t cb = {}; cb.on_cap = onEdge; mcpwm_capture_channel_register_event_callbacks(cc, &cb, nullptr);
+  mcpwm_capture_channel_enable(cc); mcpwm_capture_timer_enable(ct); mcpwm_capture_timer_start(ct);
+  irUp = true; return ESP_OK;
+}
+static void irClose() {
+  if (!irUp) return;
+  irUp = false;
+  mcpwm_capture_timer_stop(ct); mcpwm_capture_timer_disable(ct); mcpwm_capture_channel_disable(cc); mcpwm_del_capture_channel(cc); mcpwm_del_capture_timer(ct);
+  rmt_disable(rt); rmt_del_encoder(re); rmt_del_channel(rt);
+}
+static void irPoll() {                                             // from loop(): decode what the interrupt gathered
+  Burst b; if (!irUp) return;
+  for (int k = 0; k < 64; k++) {
+    if (xQueueReceive(bq, &b, 0) != pdTRUE) {
+      uint32_t now = 0; bool end = false;                          // no burst for 12 ms, longer than a leader: the last one has ended
+      static uint32_t quietFrom = 0, seen = 0; if (bs.b.end != seen) { seen = bs.b.end; quietFrom = millis(); }
+      if (bs.open && millis() - quietFrom > 12) { mcpwm_capture_channel_disable(cc); now = bs.b.end + capHz / 100; end = bs.flush(now, 1, b); bs.high = false; mcpwm_capture_channel_enable(cc); }
+      if (!end) return;
+    }
+    if (b.n > 100) { agg = b; nLead = b.n; }
+    else { if (b.onMin < agg.onMin) agg.onMin = b.onMin; if (b.onMax > agg.onMax) agg.onMax = b.onMax; if (b.perMin < agg.perMin) agg.perMin = b.perMin; if (b.perMax > agg.perMax) agg.perMax = b.perMax; agg.n = b.n; }
+    uint32_t was = nec.leaderAt; int r = nec.feed(b); static uint32_t before = 0; if (b.n > 100) before = was;
+    if (r) {
+      if (r == 1) nFrames++; else nRepeats++;
+      out("{\"ev\":\"nec\",\"%s\":\"%08x\",\"since_us\":%u,\"lead\":%u,\"pulses\":%u,\"on_ns\":[%u,%u],\"period_ns\":[%u,%u]}", r == 1 ? "word" : "repeat", r == 1 ? nec.word : 0, (nec.leaderAt - before) / nec.us, nLead, agg.n,
+          (uint32_t)(agg.onMin * 1000ull / nec.us), (uint32_t)(agg.onMax * 1000ull / nec.us), (uint32_t)(agg.perMin * 1000ull / nec.us), (uint32_t)(agg.perMax * 1000ull / nec.us));
+    }
+  }
+}
+struct { uint32_t word, percent, repeats, start; } T;
+// NEC with every carrier pulse written out: 26.4 us, 8.8 us of it high, 342 in the leader and 22 in a bit, as nec_tx sends them
+static const uint32_t SELF_FRAMES = 30;                           // and a repeat code
+static void irSelfTask(void *) {
+  static rmt_symbol_word_t s[1100]; rmt_transmit_config_t c = {};
+  for (uint32_t f = 0; f <= SELF_FRAMES; f++) {
+    int n = 0; bool rep = f == SELF_FRAMES; auto burst = [&](int pulses, uint32_t us) { for (int k = 0; k < pulses; k++) { s[n].level0 = 1; s[n].duration0 = 44; s[n].level1 = 0; s[n++].duration1 = k < pulses - 1 ? 88 : us * 5 - (pulses - 1) * 132 - 44; } };
+    burst(342, rep ? 11250 : 13500); if (!rep) for (int k = 0; k < 32; k++) burst(22, T.word >> k & 1 ? 2250 : 1125); burst(22, 1125);
+    uint32_t at = millis(); rmt_transmit(rt, re, s, n * sizeof s[0], &c); rmt_tx_wait_all_done(rt, 200); irSent++; while (millis() - at < 108) delay(1);
+  }
+  endTask();
+}
+static void irTask(void *) {
+  auto u = [](uint32_t us) { return (uint16_t)((uint64_t)us * T.percent / 100); }; static rmt_symbol_word_t s[36];
+  auto put = [&](int k, uint32_t low, uint32_t high) { s[k].level0 = 0; s[k].duration0 = u(low); s[k].level1 = 1; s[k].duration1 = high ? u(high) : 1; };
+  rmt_transmit_config_t c = {}; c.flags.eot_level = 1; wait_ms(T.start); uint32_t at = millis();
+  put(0, 9000, 4500); for (int k = 0; k < 32; k++) put(k + 1, 562, T.word >> k & 1 ? 1688 : 562); put(33, 562, 0);
+  rmt_transmit(rt, re, s, 34 * sizeof s[0], &c); rmt_tx_wait_all_done(rt, 200); irSent++;
+  for (uint32_t k = 0; k < T.repeats && !quit; k++) { while (millis() - at < 108 && !quit) delay(1); at = millis(); put(0, 9000, 2250); put(1, 562, 0); rmt_transmit(rt, re, s, 2 * sizeof s[0], &c); rmt_tx_wait_all_done(rt, 200); irSent++; }
+  endTask();
+}
+static void irStat() { out("{\"job\":\"ir\",\"frames\":%u,\"repeats\":%u,\"bad_shape\":%u,\"lost_edges\":%u,\"lost_bursts\":%u,\"sent\":%u,\"busy\":%s,\"timer_hz\":%u,\"edges\":%u,\"late_ns\":%u}", nFrames, nRepeats, nec.badShape, bs.glitches, lostBursts, irSent, busy ? "true" : "false", capHz, nEdge, (uint32_t)((lateMax - lateMin) * 1000ll / ESP.getCpuFreqMHz()));
+  for (uint32_t i = 0; i < nLost; i++) { Lost &l = lost[i]; char s[300]; int n = 0; for (int k = 0; k < 8; k++) { int j = (l.n + k) & 7, h = (l.n + k - 1) & 7; n += snprintf(s + n, sizeof s - n, "%s\"%c +%u late %d\"", k ? "," : "", l.up[j] ? 'u' : 'd', k ? (l.t[j] - l.t[h]) * 1000 / nec.us : 0, (int32_t)(l.late[j] - lateMin) * 1000 / (int32_t)ESP.getCpuFreqMHz()); }
+    out("{\"ev\":\"lost\",\"edge\":%u,\"ns\":[%s]}", l.n, s); } }
+
+// ---------------------------------------------------------------- CAN
+static twai_node_handle_t node; static QueueHandle_t cq; static CanCheck chk; static volatile uint32_t cErr[5], cLost, cTx, cTxBad, cPassive, cOff; static uint32_t cGot;
+static bool IRAM_ATTR cRx(twai_node_handle_t h, const twai_rx_done_event_data_t *, void *) {
+  uint8_t d[8]; twai_frame_t f = {}; f.buffer = d; f.buffer_len = 8; BaseType_t w = pdFALSE;
+  if (twai_node_receive_from_isr(h, &f) == ESP_OK) {
+    Can c; c.id = f.header.id; c.ext = f.header.ide; c.dlc = f.header.rtr ? 0x80 : f.header.dlc; for (int k = 0; k < 8; k++) c.d[k] = d[k];
+    if (xQueueSendFromISR(cq, &c, &w) != pdTRUE) cLost = cLost + 1;
+  }
+  return w == pdTRUE;
+}
+static bool IRAM_ATTR cE(twai_node_handle_t, const twai_error_event_data_t *e, void *) { uint32_t v = e->err_flags.val; for (int k = 0; k < 5; k++) if (v >> k & 1) cErr[k] = cErr[k] + 1; return false; }
+static bool IRAM_ATTR cS(twai_node_handle_t, const twai_state_change_event_data_t *e, void *) { if (e->new_sta == TWAI_ERROR_PASSIVE) cPassive = cPassive + 1; if (e->new_sta == TWAI_ERROR_BUS_OFF) cOff = cOff + 1; return false; }
+static bool IRAM_ATTR cT(twai_node_handle_t, const twai_tx_done_event_data_t *e, void *) { if (e->is_tx_success) cTx = cTx + 1; else cTxBad = cTxBad + 1; return false; }
+static esp_err_t canOpen(uint32_t kbps, const char *mode, int tx, int rx, uint32_t seed, bool mixed) {
+  if (!cq) cq = xQueueCreate(64, sizeof(Can));
+  xQueueReset(cq); chk = CanCheck(); chk.seed = seed; chk.mixed = mixed; for (auto &e : cErr) e = 0; cLost = 0; cTx = 0; cTxBad = 0; cPassive = 0; cOff = 0; cGot = 0;
+  twai_onchip_node_config_t c = {}; c.io_cfg.tx = (gpio_num_t)tx; c.io_cfg.rx = (gpio_num_t)rx; c.io_cfg.quanta_clk_out = GPIO_NUM_NC; c.io_cfg.bus_off_indicator = GPIO_NUM_NC;
+  c.clk_src = TWAI_CLK_SRC_DEFAULT; c.bit_timing.bitrate = kbps * 1000; c.bit_timing.sp_permill = 800; c.fail_retry_cnt = 0; c.tx_queue_depth = 4;
+  c.flags.enable_listen_only = !strcmp(mode, "listen"); c.flags.enable_self_test = !strcmp(mode, "self");
+  esp_err_t e = twai_new_node_onchip(&c, &node); if (e != ESP_OK) { node = nullptr; return e; }
+  if (tx == rx) { gpio_od_enable((gpio_num_t)tx); gpio_input_enable((gpio_num_t)tx); }       // one wire: low or released
+  twai_event_callbacks_t cb = {}; cb.on_rx_done = cRx; cb.on_error = cE; cb.on_state_change = cS; cb.on_tx_done = cT; twai_node_register_event_callbacks(node, &cb, nullptr);
+  return twai_node_enable(node);
+}
+static void canClose() { if (node) { twai_node_disable(node); twai_node_delete(node); node = nullptr; } }
+static void canPoll() {
+  Can c; if (!node) return;
+  while (xQueueReceive(cq, &c, 0) == pdTRUE) {
+    cGot++; uint32_t want = chk.next; int r = chk.take(c); static uint32_t said; if (cGot == 1) said = 0;
+    if (r && said++ < 12) out("{\"ev\":\"can\",\"what\":\"%s\",\"at\":%u,\"id\":\"%x\",\"ext\":%u,\"dlc\":%u}", r == 1 ? "missed" : r == 2 ? "twice" : "wrong", want, c.id, c.ext, c.dlc);
+  }
+}
+struct { uint32_t seed, n, gap, start; bool mixed; } CT;
+static void canTask(void *) {
+  static uint8_t d[8]; static twai_frame_t f; wait_ms(CT.start);
+  for (uint32_t i = 0; i < CT.n && !quit; i++) {
+    Can c = canFrame(CT.seed, i, CT.mixed); memcpy(d, c.d, 8); f = {}; f.header.id = c.id; f.header.ide = c.ext; f.header.dlc = c.dlc; f.buffer = d; f.buffer_len = c.dlc;
+    if (twai_node_transmit(node, &f, 100) != ESP_OK || twai_node_transmit_wait_all_done(node, 100) != ESP_OK) cTxBad = cTxBad + 1;
+    if (CT.gap >= 2000) delay(CT.gap / 1000); else esp_rom_delay_us(CT.gap);
+  }
+  endTask();
+}
+static void canStat() {
+  twai_node_status_t s = {}; twai_node_record_t r = {}; if (node) twai_node_get_info(node, &s, &r);
+  out("{\"job\":\"can\",\"got\":%u,\"good\":%u,\"missed\":%u,\"twice\":%u,\"wrong\":%u,\"lost_here\":%u,\"sent\":%u,\"send_failed\":%u,\"state\":%d,\"tec\":%u,\"rec\":%u,\"bus_errors\":%u,\"arb\":%u,\"bit\":%u,\"form\":%u,\"stuff\":%u,\"ack\":%u,\"passive\":%u,\"off\":%u,\"busy\":%s}",
+      cGot, chk.good, chk.missed, chk.twice, chk.wrong, cLost, cTx, cTxBad, (int)s.state, s.tx_error_count, s.rx_error_count, r.bus_err_num, cErr[0], cErr[1], cErr[2], cErr[3], cErr[4], cPassive, cOff, busy ? "true" : "false");
+}
+
+// ---------------------------------------------------------------- commands
+static void stat(bool end = false) { switch (job) { case I2C: i2cStat(end); break; case UART: uartStat(); break; case IR: irPoll(); irStat(); break; case CAN: canPoll(); canStat(); break; default: out("{\"job\":\"none\"}"); } }
+static void off() {
+  quit = true; for (uint32_t t = millis(); busy && millis() - t < 3000;) delay(1);
+  if (job != NONE) stat(true);
+  uClose(); irClose(); canClose(); release(); job = NONE;
+}
+static void lines() {
+  char s[400]; int n = 0;
+  for (int p : PINS) {                                            // pulled low for a moment, then let go against this board's own 45 kohm pull-down
+    gpio_num_t g = (gpio_num_t)p; int now = gpio_get_level(g); gpio_set_pull_mode(g, GPIO_PULLDOWN_ONLY); esp_rom_delay_us(200); int held = gpio_get_level(g); gpio_set_pull_mode(g, GPIO_FLOATING);
+    n += snprintf(s + n, sizeof s - n, "%s\"%d\":[%d,%d]", n ? "," : "", p, now, held);
+  }
+  out("{\"lines\":{%s}}", s);
+}
+static void selftest() {
+  { Can c = canFrame(1, 5, true); out("{\"self\":\"data\",\"rnd\":\"%08x\",\"byte\":%u,\"id\":\"%x\",\"dlc\":%u}", rnd(1, 0), byteAt(9, 7), c.id, c.dlc); }
+  esp_err_t e = canOpen(250, "self", CAN_P, CAN_P, 7, true);       // nothing outside: its own frames, on its own pin and pull-up
+  if (e == ESP_OK) { static uint8_t d[8]; static twai_frame_t f;
+    for (int i = 0; i < 50; i++) { Can c = canFrame(7, i, true); memcpy(d, c.d, 8); f = {}; f.header.id = c.id; f.header.ide = c.ext; f.header.dlc = c.dlc; f.buffer = d; f.buffer_len = c.dlc; twai_node_transmit(node, &f, 100); twai_node_transmit_wait_all_done(node, 100); } }
+  out("{\"self\":\"can\",\"err\":\"%s\"}", esp_err_to_name(e)); job = CAN; stat(); canClose(); release();
+  U = {}; U.baud = 921600; U.seed = 3; U.n = 20000; U.burst = 4096; e = uOpen(U.baud, true); job = UART;
+  if (e == ESP_OK) { run(streamTask); for (uint32_t t = millis(); busy && millis() - t < 5000;) delay(1); }
+  out("{\"self\":\"uart\",\"err\":\"%s\"}", esp_err_to_name(e)); stat(); uClose(); release();
+  e = irOpen(true); job = IR;                                      // its own frames with their carrier: out, captured, decoded
+  if (e == ESP_OK) { T = {0xCB34ED12, 100, 1, 5}; run(irSelfTask); for (uint32_t t = millis(), q = t; millis() - t < 6000 && millis() - q < 100;) { if (busy) q = millis(); irPoll(); delay(1); } }
+  out("{\"self\":\"ir\",\"err\":\"%s\"}", esp_err_to_name(e)); stat(); irClose(); release(); job = NONE; out("{\"self\":\"done\"}");
+}
+static void command(char *l) {
+  char *a[8]; int n = 0; for (char *p = strtok(l, " \r\n"); p && n < 8; p = strtok(nullptr, " \r\n")) a[n++] = p;
+  if (!n) return;
+  auto N = [&](int k) { return k < n ? (uint32_t)strtoul(a[k], nullptr, 0) : 0u; }; auto is = [&](const char *s) { return !strcmp(a[0], s); };
+  auto done = [&](esp_err_t e) { out("{\"ok\":%s,\"cmd\":\"%s\",\"err\":\"%s\"}", e == ESP_OK ? "true" : "false", a[0], esp_err_to_name(e)); };
+  if (is("id")) { out("{\"id\":\"" BUILD "\",\"idf\":\"%s\",\"chip\":\"%s rev %u\",\"reset\":%d,\"heap\":%u}", esp_get_idf_version(), ESP.getChipModel(), ESP.getChipRevision(), (int)esp_reset_reason(), ESP.getFreeHeap()); return; }
+  if (is("stat")) { stat(); return; }
+  if (is("uecho")) { if (!U.open || busy) { done(ESP_ERR_INVALID_STATE); return; } run(echoTask); done(ESP_OK); return; }
+  if (is("urun")) { if (!U.open || busy || n < 4 || !N(3)) { done(ESP_ERR_INVALID_STATE); return; } uint32_t b = U.baud; U = {}; U.open = true; U.baud = b; U.seed = N(1); U.n = N(2); U.burst = N(3); uart_flush_input(UART_NUM_2); xQueueReset(uq); run(streamTask); done(ESP_OK); return; }
+  if (is("irtx")) { if (!irUp || busy || n < 5 || !N(2) || N(2) > 250) { done(ESP_ERR_INVALID_STATE); return; } T = {(uint32_t)strtoul(a[1], nullptr, 16), N(2), N(3), N(4)}; run(irTask); done(ESP_OK); return; }
+  if (is("cantx")) { if (!node || busy || n < 6) { done(ESP_ERR_INVALID_STATE); return; } CT = {N(1), N(2), N(3), N(5), N(4) != 0}; run(canTask); done(ESP_OK); return; }
+  if (is("drive")) { if (n != 2 || N(1) > 3) { done(ESP_ERR_INVALID_ARG); return; } drive = N(1); done(ESP_OK); return; }
+  if (is("tries")) { tries = N(1) ? N(1) : 400; esp_log_level_set("i2c.master", tries > 400 ? ESP_LOG_NONE : ESP_LOG_ERROR); done(ESP_OK); return; }
+  if (is("off")) { off(); done(ESP_OK); return; }
+  off();                                                          // every other command begins from rest
+  if (is("lines")) lines();
+  else if (is("low")) { bool mine = false; for (int p : PINS) mine |= p == (int)N(1); if (!mine) { done(ESP_ERR_INVALID_ARG); return; } gpio_num_t g = (gpio_num_t)N(1); gpio_set_level(g, 0); gpio_set_direction(g, GPIO_MODE_INPUT_OUTPUT_OD); done(ESP_OK); }
+  else if (is("selftest")) selftest();
+  else if (is("i2c") && n == 4 && N(1) >= 10 && N(1) <= 400) { memset((void *)&I, 0, sizeof I); I.khz = N(1); I.seed = N(2); I.gap = N(3); endRead = false; job = I2C; run(i2cTask); done(ESP_OK); }
+  else if (is("uopen") && n == 2 && N(1) >= 1200 && N(1) <= 2000000) { U = {}; U.baud = N(1); esp_err_t e = uOpen(U.baud); job = UART; done(e); }
+  else if (is("iropen")) { esp_err_t e = irOpen(); job = IR; done(e); }
+  else if (is("canopen") && n == 7) { esp_err_t e = canOpen(N(1), a[2], N(3), N(4), N(5), N(6) != 0); job = CAN; done(e); }
+  else done(ESP_ERR_NOT_SUPPORTED);
+}
+void setup() { pr = xSemaphoreCreateMutex(); release(); Serial.begin(115200); delay(20); char s[] = "id"; command(s); }
+void loop() {
+  static char l[160]; static int n = 0;
+  while (Serial.available()) { char c = Serial.read(); if (c == '\n') { l[n] = 0; n = 0; command(l); } else if (n < (int)sizeof l - 1) l[n++] = c; }
+  irPoll(); canPoll(); delay(1);
+}

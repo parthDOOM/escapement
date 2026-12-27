@@ -1,0 +1,9 @@
+chip rc=0 161s
+Info: Max frequency for clock 'chip.clk': 42.39 MHz (PASS at 25.00 MHz)
+Info: Max frequency for clock 'chip.clk': 59.23 MHz (PASS at 25.00 MHz)
+equivalence rc=0 563s
+Checked block RAM wiring and mode for chip.u_tape
+Checked block RAM wiring and mode for chip.u_sram
+PASS line.
+PASS rtl-logic.
+PASS mapping.

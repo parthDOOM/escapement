@@ -1,0 +1,12 @@
+focus: in front after 0.7911126 s, lost 0 times
+focus: in front after 0.788566 s, lost 0 times
+focus: in front after 0.6569158 s, lost 0 times
+focus: in front after 0.6973689 s, lost 0 times
+focus: in front after 0.6813266 s, lost 0 times
+focus: in front after 0.6776712 s, lost 0 times
+focus: in front after 0.8041026 s, lost 0 times
+focus: in front after 0.6660704 s, lost 0 times
+focus: in front after 0.7897118 s, lost 0 times
+focus: in front after 0.6888597 s, lost 0 times
+focus: in front after 0.6674893 s, lost 0 times
+focus: in front after 0.6796661 s, lost 0 times

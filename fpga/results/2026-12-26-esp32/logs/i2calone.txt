@@ -1,0 +1,44 @@
+== i2calone, 2026-12-26 13:47:49
+>> s.open('ee')
+pico: {"clock": 25000000, "phase_ns": 649, "free": 71120, "understudy": false, "open": "ee"}
+> i2c 400 14 40
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+>> s.alone(40)
+pico: {"stopped": 40}
+> off
+esp32: {"ev":"i2c","op":1670,"what":"write","addr":32,"err":"ESP_ERR_INVALID_RESPONSE","ms":2222319}
+esp32: {"ev":"i2c","op":1670,"what":"write","addr":32,"err":"ESP_ERR_INVALID_RESPONSE","ms":2222320}
+esp32: {"ev":"i2c","op":1943,"what":"read","addr":149,"err":"ESP_ERR_INVALID_RESPONSE","ms":2222424}
+esp32: {"ev":"i2c","op":1943,"what":"read","addr":149,"err":"ESP_ERR_INVALID_RESPONSE","ms":2222425}
+esp32: {"ev":"i2c","op":2201,"what":"wrong","addr":118,"got":255,"want":245,"ms":2222531}
+esp32: {"ev":"i2c","op":2201,"what":"wrong","addr":119,"got":255,"want":212,"ms":2222531}
+esp32: {"ev":"i2c","op":2201,"what":"wrong","addr":120,"got":255,"want":54,"ms":2222542}
+esp32: {"ev":"i2c","op":2201,"what":"wrong","addr":121,"got":255,"want":102,"ms":2222542}
+esp32: {"ev":"i2c","op":2201,"what":"wrong","addr":122,"got":255,"want":122,"ms":2222553}
+esp32: {"ev":"i2c","op":2201,"what":"wrong","addr":123,"got":255,"want":182,"ms":2222564}
+esp32: {"ev":"i2c","op":2201,"what":"wrong","addr":124,"got":255,"want":29,"ms":2222565}
+esp32: {"ev":"i2c","op":2210,"what":"wrong","addr":121,"got":102,"want":255,"ms":2222579}
+esp32: {"ev":"i2c","op":2210,"what":"wrong","addr":122,"got":122,"want":255,"ms":2222579}
+esp32: {"ev":"i2c","op":2210,"what":"wrong","addr":123,"got":182,"want":255,"ms":2222590}
+esp32: {"ev":"i2c","op":2210,"what":"wrong","addr":124,"got":29,"want":255,"ms":2222601}
+esp32: {"ev":"i2c","op":2229,"what":"wrong","addr":120,"got":54,"want":255,"ms":2222609}
+esp32: E (2232196) i2c.master: I2C software timeout
+esp32: {"ev":"i2c","op":2293,"what":"read","addr":157,"err":"ESP_ERR_INVALID_RESPONSE","ms":2222685}
+esp32: {"ev":"i2c","op":2418,"what":"write","addr":81,"err":"ESP_ERR_INVALID_RESPONSE","ms":2222741}
+esp32: {"ev":"i2c","op":2418,"what":"write","addr":81,"err":"ESP_ERR_INVALID_RESPONSE","ms":2222741}
+esp32: {"ev":"i2c","op":2656,"what":"read","addr":77,"err":"ESP_ERR_INVALID_RESPONSE","ms":2222846}
+esp32: {"ev":"i2c","op":2656,"what":"read","addr":77,"err":"ESP_ERR_INVALID_RESPONSE","ms":2222847}
+esp32: {"ev":"i2c","op":2923,"what":"write","addr":138,"err":"ESP_ERR_INVALID_RESPONSE","ms":2222952}
+esp32: {"ev":"i2c","op":2923,"what":"write","addr":138,"err":"ESP_ERR_INVALID_RESPONSE","ms":2222952}
+esp32: {"ev":"i2c","op":3181,"what":"read","addr":24,"err":"ESP_ERR_INVALID_RESPONSE","ms":2223056}
+esp32: E (2233774) i2c.master: I2C software timeout
+esp32: E (2235349) i2c.master: I2C software timeout
+esp32: E (2235559) i2c.master: I2C software timeout
+esp32: {"job":"i2c","ready":1,"ops":11648,"writes":5821,"reads":5827,"bytes":66728,"bad_ops":39,"nack":266,"timeout":0,"other":0,"wrong":80,"running":false,"ms":2226548}
+esp32: {"job":"i2c","memory":"4a5a1b23887c81213a5ee2145ed6f21ee7b97bafcdc389a15a6f72d1ed4c3087c2e82cb81be340922611d87b093bcb8c5d9e705295e11e574b71337c2841722c5faf95f5d989f8cfc5501ea0c1c77d97ce563f9760272c67d713422c3d8b8b86d6e19a66a36cb8bd22760fc088757a632d25c3b7ea88798422a4f2c1b32bb68dc93971024860f589e536a0446c12e9cfe97e0b1a19a07017327acc76cf62117e111beccc2301246775a0635d31f7bcc032067250f54396e596e8362c57bb2450cb7d38bf9ec182273d77cfa14838d199022c6b6265a1823c6d6c86a88314ef9415f3d37da04b31414cc3821aec03ce7ceaeb5862ba7e0b53698b483c6b4fc7b3","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "4a5a1b23887c81213a5ee2145ed6f21ee7b97bafcdc389a15a6f72d1ed4c3087c2e82cb81be340922611d87b093bcb8c5d9e705295e11e574b71337c2841722c5faf95f5d989f8cfc5501ea0c1c77d97ce563f9760272c67d713422c3d8b8b86d6e19a66a36cb8bd22760fc088757a632d25c3b7ea88798422a4f2c1b32bb68dc93971024860f589e536a0446c12e9cfe97e0b1a19a07017327acc76cf62117e111beccc2301246775a0635d31f7bcc032067250f54396e596e8362c57bb2450cb7d38bf9ec182273d77cfa14838d199022c6b6265a1823c6d6c86a88314ef9415f3d37da04b31414cc3821aec03ce7ceaeb5862ba7e0b53698b483c6b4fc7b3", "closed": true}
+  ok    39 transfers with an error for 40 stops (266 not acknowledged, 0 timed out)
+13:47  i2calone  PASS  5 s

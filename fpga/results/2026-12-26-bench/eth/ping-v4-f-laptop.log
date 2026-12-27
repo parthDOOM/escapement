@@ -1,0 +1,65 @@
+start 2026-12-26 09:52:48
+
+Pinging 169.254.0.42 with 32 bytes of data:
+Reply from 169.254.0.42: bytes=32 time=277ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=141ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Request timed out.
+Reply from 169.254.0.42: bytes=32 time=160ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=138ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=157ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=149ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=154ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=140ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=139ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=157ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=138ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=160ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=163ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=158ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=139ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=158ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=139ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=160ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=157ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=148ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=158ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+
+Ping statistics for 169.254.0.42:
+    Packets: Sent = 40, Received = 39, Lost = 1 (2% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 138ms, Maximum = 277ms, Average = 152ms
+udp 1: 32 bytes back in 158 ms
+udp 2: 32 bytes back in 147 ms
+udp 3: 32 bytes back in 158 ms
+udp 4: 32 bytes back in 148 ms
+udp 5: 32 bytes back in 158 ms
+udp 6: 32 bytes back in 148 ms
+udp 7: 32 bytes back in 157 ms
+udp 8: 32 bytes back in 140 ms
+udp 9: 32 bytes back in 154 ms
+udp 10: 32 bytes back in 147 ms
+udp 11: 32 bytes back in 155 ms
+udp 12: 32 bytes back in 141 ms
+udp 13: no echo in 2.0 s
+udp 14: 32 bytes back in 162 ms
+udp 15: 32 bytes back in 147 ms
+udp: 14 of 15 datagrams echoed intact (run b0125687)
+end 2026-12-26 09:53:40

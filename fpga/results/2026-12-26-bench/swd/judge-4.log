@@ -1,0 +1,3 @@
+swdjudge: analyser COM12 at 25 MS/s, bench COM8, TARGETSEL 0x01002927; decoder: sigrok swd (swd=read:write:ack:data:parity)
+swdjudge: FAIL  step 0: no capture (Error capturing data: The operation has timed out.
+)

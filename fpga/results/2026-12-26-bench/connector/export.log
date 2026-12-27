@@ -1,0 +1,9 @@
+last-match: PASS
+first-timeout: PASS
+stuck-clock: PASS
+back-to-back: PASS
+sample-one-tick-early: {'property': 'read-sample-deadline', 'index': 0, 'tick': 10730, 'expected': 10731, 'observed': 10730}
+missing-repeated-start: {'property': 'wire-transcript', 'index': 29, 'tick': 9428, 'expected': ['repeated START'], 'observed': ['rise', 1]}
+ack-instead-of-final-nack: {'property': 'wire-transcript', 'index': 47, 'tick': 11900, 'expected': ['rise', 1], 'observed': ['rise', 0]}
+timeout-keeps-sda-low: {'property': 'timeout-controller-release', 'tick': 5598, 'expected': 0, 'observed': 8}
+PASS: 8 digital witnesses and 4 resolved-wire observations

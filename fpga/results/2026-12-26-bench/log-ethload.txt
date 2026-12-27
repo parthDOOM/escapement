@@ -1,0 +1,20 @@
+2026-12-26 09:42:21 loading <repo>/bench-2026-12-24/fs/chip-3.4.2.fs sha256 2c4b57cf78608660
+2026-12-26 09:43:42 the load above FAILED (Dock not attached to WSL): the ping run of 09:42 (ping-v4-b) was on version 4
+2026-12-26 09:43:49 loading <repo>/bench-2026-12-24/fs/chip-3.4.2.fs sha256 2c4b57cf78608660
+2026-12-26 09:43:49 loading <repo>/bench-2026-12-24/fs/chip-3.4.2.fs sha256 2c4b57cf78608660
+unable to open ftdi device: -3 (device not found)
+JTAG init failed with: unable to open ftdi device
+2026-12-26 09:45:08 that load FAILED too: ping-v4-c was on version 4
+2026-12-26 09:45:22 <repo>/bench-2026-12-24/fs/chip-3.4.2.fs sha256 2c4b57cf78608660: load DONE, the chip says version 11
+2026-12-26 09:47:47 build/chip/chip.fs sha256 129edc2aded2ee4f: load FAILED, the chip says version 11
+2026-12-26 09:47:56 <bench>/build/chip/chip.fs sha256 129edc2aded2ee4f: load DONE, the chip says version 12
+2026-12-26 10:18:13 <bench>/build/chip/chip.fs sha256 129edc2aded2ee4f: load DONE, the chip says version 12
+2026-12-26 10:28:39 <bench>/build/chip/chip.fs sha256 129edc2aded2ee4f: load DONE, the chip says version 12
+2026-12-26 10:29:34 <bench>/build/chip/chip.fs sha256 129edc2aded2ee4f: load DONE, the chip says version 12
+2026-12-26 10:30:48 <repo>/bench-2026-12-24/fs/chip-3.4.2.fs sha256 2c4b57cf78608660: load DONE, the chip says version 11
+2026-12-26 10:32:00 <bench>/build/chip/chip.fs sha256 129edc2aded2ee4f: load DONE, the chip says version 12
+the chip now says version 12
+2026-12-26 11:13:52 <bench>/build/chip/chip.fs sha256 129edc2aded2ee4f: load DONE, the chip says version 12
+2026-12-26 11:14:21 <bench>/build/chip/chip.fs sha256 129edc2aded2ee4f: load DONE, the chip says version 12
+2026-12-26 11:15:55 <bench>/build/chip/chip.fs sha256 129edc2aded2ee4f: load DONE, the chip says version 12
+2026-12-26 12:57:45 <bench>/build/chip/chip.fs sha256 129edc2aded2ee4f: load DONE, the chip says version 12

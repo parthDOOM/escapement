@@ -1,0 +1,38 @@
+start 2026-12-26 09:38:58  rx seconds=60
+laptop before: {"SentUnicastPackets": "93", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "209", "SentMulticastPackets": "5881", "SentBroadcastPackets": "1306", "ReceivedUnicastPackets": "87", "Status": "Disconnected", "LinkSpeed": "10 Mbps"}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_rx_bench running, link pulses every 16 ms; burst delay 0
+rx 1: 342 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 2: 62 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.22 proto 2
+rx 3: 122 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 4: 60 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 0.0.0.0
+rx 5: 179 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 61531 -> 1900
+rx 6: 60 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 0.0.0.0
+rx 7: 112 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 8: 161 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 9: 179 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 61531 -> 1900
+rx 10: 110 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 11: 87 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 12: 110 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 13: 112 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 14: 179 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 61531 -> 1900
+rx 15: 110 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 16: 60 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 169.254.172.139
+rx 17: 161 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 18: 179 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 61531 -> 1900
+rx 19: 122 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 20: 82 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 21: 82 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 22: 96 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 23: 82 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 24: 342 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 25: 122 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 26: 86 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 57621 -> 57621
+rx 27: 96 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 28: 342 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 29: 122 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 30: 96 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 31: 86 bytes + FCS, FCS good  xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 57621 -> 57621
+eth: 31 frame(s) received, 31 with a good FCS, tripwires clear
+laptop after:  {"SentUnicastPackets": "93", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "209", "SentMulticastPackets": "5991", "SentBroadcastPackets": "1329", "ReceivedUnicastPackets": "87", "Status": "Up", "LinkSpeed": "10 Mbps"}
+laptop change: {"ReceivedBroadcastPackets": 0, "ReceivedUnicastPackets": 0, "ReceivedPacketErrors": 0, "SentBroadcastPackets": 23, "SentMulticastPackets": 110, "SentUnicastPackets": 0}
+end 2026-12-26 09:40:06 rc=0 -> eth/eth-rx-1.log

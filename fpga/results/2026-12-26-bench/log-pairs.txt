@@ -1,0 +1,169 @@
+== pairs, 26 December 2026, 07:28:49
+Up to date: pairbench.py
+sha256sum :pairbench.py
+3901901ae3727ac278992b88d2b2021b9af37f899d5f50617fc66413bbd9defc
+sha256sum :bundles/pair_edges.json
+8b5268a15565f0105e5f8cc0ad399675ba10282d3f294412d6497d68cee1b1fe
+sha256sum :bundles/pair_line.json
+7474bfbae78ca951076bd2749eba772aac07a69b23c4c348819b7e1bac1cdccd
+sha256sum :bundles/pair_uart.json
+5ffa3dd7ac29cf8a17ff1a606801218eaadbe2dfb8ab972e276ca2ca9578c8c4
+4 files on the Pico, 0 wrong []
+{"different_blocks": 16, "program": "pair_edges", "phase": 0, "repeats": false}
+{"different_blocks": 16, "program": "pair_edges", "phase": 1, "repeats": false}
+{"different_blocks": 16, "program": "pair_edges", "phase": 2, "repeats": false}
+{"different_blocks": 16, "program": "pair_edges", "phase": 3, "repeats": false}
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "pairbench.py", line 92, in ticks
+OSError: no sampling phase repeats itself
+{"different_blocks": 16, "program": "pair_line", "phase": 0, "repeats": false}
+{"different_blocks": 16, "program": "pair_line", "phase": 1, "repeats": false}
+{"different_blocks": 16, "program": "pair_line", "phase": 2, "repeats": false}
+{"different_blocks": 16, "program": "pair_line", "phase": 3, "repeats": false}
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "pairbench.py", line 92, in ticks
+OSError: no sampling phase repeats itself
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "pairbench.py", line 119, in uart
+MemoryError: memory allocation failed, allocating 3328 bytes
+07:29  pairs        FAIL  38 s
+== pairs, 26 December 2026, 07:58:09
+Up to date: pb/barepico.mpy
+Up to date: pb/bringup.mpy
+Up to date: pb/pairbench.mpy
+Up to date: pb/protocol.mpy
+Up to date: bundles/pair_edges.json
+Up to date: bundles/pair_line.json
+Up to date: bundles/pair_uart.json
+sha256sum :pb/barepico.mpy
+f42615546ba3e6bc1c662abbc8bda4361a2966b47f78410fcb903fd9f324422a
+sha256sum :pb/bringup.mpy
+ee8089534598acf10ef98960c8f02a171ece61509f8d5b91359c09e9310931f3
+sha256sum :pb/pairbench.mpy
+686dcf82619a4e65c2f3bc9073201aa6e6ce13038270e682c7e8f2795c4694e1
+sha256sum :pb/protocol.mpy
+2b34e4349baef55a215a64b324b94ba327d4a8e82d7abe032bbeca8799a57bff
+sha256sum :bundles/pair_edges.json
+8b5268a15565f0105e5f8cc0ad399675ba10282d3f294412d6497d68cee1b1fe
+sha256sum :bundles/pair_line.json
+7474bfbae78ca951076bd2749eba772aac07a69b23c4c348819b7e1bac1cdccd
+sha256sum :bundles/pair_uart.json
+5ffa3dd7ac29cf8a17ff1a606801218eaadbe2dfb8ab972e276ca2ca9578c8c4
+7 files on the Pico, 0 wrong []
+{"different_blocks": 64, "program": "pair_edges", "phase": 0, "repeats": true}
+{"different_blocks": 64, "program": "pair_edges", "phase": 1, "repeats": true}
+{"different_blocks": 64, "program": "pair_edges", "phase": 2, "repeats": true}
+{"different_blocks": 64, "program": "pair_edges", "phase": 3, "repeats": true}
+{"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "ticks": 262144, "reference": true, "us": 10485, "phase": 0, "fault": 0}
+{"takeovers": {"swap": [100, 100], "stop": [100, 100], "crash": [100, 100]}, "late": 7, "s": 20, "of": 2000, "done": 100}
+{"takeovers": {"swap": [200, 200], "stop": [200, 200], "crash": [200, 200]}, "late": 18, "s": 41, "of": 2000, "done": 200}
+{"takeovers": {"swap": [300, 300], "stop": [300, 300], "crash": [300, 300]}, "late": 37, "s": 63, "of": 2000, "done": 300}
+{"takeovers": {"swap": [400, 400], "stop": [400, 400], "crash": [400, 400]}, "late": 46, "s": 84, "of": 2000, "done": 400}
+{"takeovers": {"swap": [500, 500], "stop": [500, 500], "crash": [500, 500]}, "late": 52, "s": 105, "of": 2000, "done": 500}
+{"takeovers": {"swap": [600, 600], "stop": [600, 600], "crash": [600, 600]}, "late": 60, "s": 125, "of": 2000, "done": 600}
+{"takeovers": {"swap": [700, 700], "stop": [700, 700], "crash": [700, 700]}, "late": 67, "s": 146, "of": 2000, "done": 700}
+{"takeovers": {"swap": [800, 800], "stop": [800, 800], "crash": [800, 800]}, "late": 76, "s": 167, "of": 2000, "done": 800}
+{"takeovers": {"swap": [900, 900], "stop": [900, 900], "crash": [900, 900]}, "late": 86, "s": 188, "of": 2000, "done": 900}
+{"takeovers": {"swap": [1000, 1000], "stop": [1000, 1000], "crash": [1000, 1000]}, "late": 99, "s": 209, "of": 2000, "done": 1000}
+{"takeovers": {"swap": [1100, 1100], "stop": [1100, 1100], "crash": [1100, 1100]}, "late": 105, "s": 230, "of": 2000, "done": 1100}
+{"takeovers": {"swap": [1200, 1200], "stop": [1200, 1200], "crash": [1200, 1200]}, "late": 117, "s": 251, "of": 2000, "done": 1200}
+{"takeovers": {"swap": [1300, 1300], "stop": [1300, 1300], "crash": [1300, 1300]}, "late": 123, "s": 272, "of": 2000, "done": 1300}
+{"takeovers": {"swap": [1400, 1400], "stop": [1400, 1400], "crash": [1400, 1400]}, "late": 134, "s": 293, "of": 2000, "done": 1400}
+{"takeovers": {"swap": [1500, 1500], "stop": [1500, 1500], "crash": [1500, 1500]}, "late": 143, "s": 314, "of": 2000, "done": 1500}
+{"takeovers": {"swap": [1600, 1600], "stop": [1600, 1600], "crash": [1600, 1600]}, "late": 159, "s": 335, "of": 2000, "done": 1600}
+{"takeovers": {"swap": [1700, 1700], "stop": [1700, 1700], "crash": [1700, 1700]}, "late": 170, "s": 357, "of": 2000, "done": 1700}
+{"takeovers": {"swap": [1800, 1800], "stop": [1800, 1800], "crash": [1800, 1800]}, "late": 177, "s": 377, "of": 2000, "done": 1800}
+{"takeovers": {"swap": [1900, 1900], "stop": [1900, 1900], "crash": [1900, 1900]}, "late": 187, "s": 398, "of": 2000, "done": 1900}
+{"takeovers": {"swap": [2000, 2000], "stop": [2000, 2000], "crash": [2000, 2000]}, "late": 194, "s": 419, "of": 2000, "done": 2000}
+{"PASS": true, "reference_again": true, "control_shown": 20, "takeovers": {"swap": [2000, 2000], "stop": [2000, 2000], "crash": [2000, 2000]}, "control_of": 20, "tripwires": 0, "ticks_each": 262144, "late_and_repeated": 194, "ended_at_words": {"swap": [6550, 14744], "stop": [6485, 14738], "crash": [3343, 14154]}, "program": "pair_edges"}
+{"different_blocks": 64, "program": "pair_line", "phase": 0, "repeats": true}
+{"different_blocks": 64, "program": "pair_line", "phase": 1, "repeats": true}
+{"different_blocks": 64, "program": "pair_line", "phase": 2, "repeats": true}
+{"different_blocks": 64, "program": "pair_line", "phase": 3, "repeats": true}
+{"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "ticks": 262144, "reference": true, "us": 10485, "phase": 0, "fault": 0}
+{"takeovers": {"swap": [100, 100], "stop": [100, 100], "crash": [100, 100]}, "late": 2, "s": 20, "of": 2000, "done": 100}
+{"takeovers": {"swap": [200, 200], "stop": [200, 200], "crash": [200, 200]}, "late": 9, "s": 41, "of": 2000, "done": 200}
+{"takeovers": {"swap": [300, 300], "stop": [300, 300], "crash": [300, 300]}, "late": 18, "s": 62, "of": 2000, "done": 300}
+{"takeovers": {"swap": [400, 400], "stop": [400, 400], "crash": [400, 400]}, "late": 21, "s": 83, "of": 2000, "done": 400}
+{"takeovers": {"swap": [500, 500], "stop": [500, 500], "crash": [500, 500]}, "late": 22, "s": 104, "of": 2000, "done": 500}
+{"takeovers": {"swap": [600, 600], "stop": [600, 600], "crash": [600, 600]}, "late": 25, "s": 124, "of": 2000, "done": 600}
+{"takeovers": {"swap": [700, 700], "stop": [700, 700], "crash": [700, 700]}, "late": 29, "s": 145, "of": 2000, "done": 700}
+{"takeovers": {"swap": [800, 800], "stop": [800, 800], "crash": [800, 800]}, "late": 30, "s": 166, "of": 2000, "done": 800}
+{"takeovers": {"swap": [900, 900], "stop": [900, 900], "crash": [900, 900]}, "late": 33, "s": 186, "of": 2000, "done": 900}
+{"takeovers": {"swap": [1000, 1000], "stop": [1000, 1000], "crash": [1000, 1000]}, "late": 37, "s": 207, "of": 2000, "done": 1000}
+{"takeovers": {"swap": [1100, 1100], "stop": [1100, 1100], "crash": [1100, 1100]}, "late": 42, "s": 228, "of": 2000, "done": 1100}
+{"takeovers": {"swap": [1200, 1200], "stop": [1200, 1200], "crash": [1200, 1200]}, "late": 42, "s": 249, "of": 2000, "done": 1200}
+{"takeovers": {"swap": [1300, 1300], "stop": [1300, 1300], "crash": [1300, 1300]}, "late": 47, "s": 270, "of": 2000, "done": 1300}
+{"takeovers": {"swap": [1400, 1400], "stop": [1400, 1400], "crash": [1400, 1400]}, "late": 48, "s": 290, "of": 2000, "done": 1400}
+{"takeovers": {"swap": [1500, 1500], "stop": [1500, 1500], "crash": [1500, 1500]}, "late": 52, "s": 311, "of": 2000, "done": 1500}
+{"takeovers": {"swap": [1600, 1600], "stop": [1600, 1600], "crash": [1600, 1600]}, "late": 57, "s": 332, "of": 2000, "done": 1600}
+{"takeovers": {"swap": [1700, 1700], "stop": [1700, 1700], "crash": [1700, 1700]}, "late": 66, "s": 353, "of": 2000, "done": 1700}
+{"takeovers": {"swap": [1800, 1800], "stop": [1800, 1800], "crash": [1800, 1800]}, "late": 70, "s": 374, "of": 2000, "done": 1800}
+{"takeovers": {"swap": [1900, 1900], "stop": [1900, 1900], "crash": [1900, 1900]}, "late": 72, "s": 394, "of": 2000, "done": 1900}
+{"takeovers": {"swap": [2000, 2000], "stop": [2000, 2000], "crash": [2000, 2000]}, "late": 76, "s": 415, "of": 2000, "done": 2000}
+{"PASS": true, "reference_again": true, "control_shown": 20, "takeovers": {"swap": [2000, 2000], "stop": [2000, 2000], "crash": [2000, 2000]}, "control_of": 20, "tripwires": 0, "ticks_each": 262144, "late_and_repeated": 76, "ended_at_words": {"swap": [6503, 14745], "stop": [6513, 14742], "crash": [3313, 14101]}, "program": "pair_line"}
+{"bytes": 60972, "done": {"swap": 47, "stop": 52, "restart": 99, "flag": 0}, "s": 10, "bad": 0}
+{"bytes": 122363, "done": {"swap": 96, "stop": 102, "restart": 198, "flag": 0}, "s": 20, "bad": 0}
+{"bytes": 183247, "done": {"swap": 136, "stop": 161, "restart": 297, "flag": 0}, "s": 30, "bad": 0}
+{"bytes": 244389, "done": {"swap": 193, "stop": 202, "restart": 395, "flag": 0}, "s": 40, "bad": 0}
+{"bytes": 305171, "done": {"swap": 231, "stop": 263, "restart": 494, "flag": 0}, "s": 50, "bad": 0}
+{"bytes": 366491, "done": {"swap": 278, "stop": 315, "restart": 593, "flag": 0}, "s": 60, "bad": 0}
+{"bytes": 427278, "done": {"swap": 332, "stop": 359, "restart": 691, "flag": 0}, "s": 70, "bad": 0}
+{"bytes": 488154, "done": {"swap": 379, "stop": 410, "restart": 789, "flag": 0}, "s": 80, "bad": 0}
+{"bytes": 549915, "done": {"swap": 425, "stop": 464, "restart": 889, "flag": 0}, "s": 90, "bad": 0}
+{"bytes": 610777, "done": {"swap": 480, "stop": 507, "restart": 987, "flag": 0}, "s": 100, "bad": 0}
+{"bytes": 671582, "done": {"swap": 531, "stop": 554, "restart": 1085, "flag": 0}, "s": 110, "bad": 0}
+{"bytes": 732844, "done": {"swap": 584, "stop": 600, "restart": 1184, "flag": 0}, "s": 120, "bad": 0}
+{"bytes": 793872, "done": {"swap": 639, "stop": 643, "restart": 1282, "flag": 0}, "s": 130, "bad": 0}
+{"bytes": 854456, "done": {"swap": 688, "stop": 692, "restart": 1380, "flag": 0}, "s": 140, "bad": 0}
+{"bytes": 915465, "done": {"swap": 740, "stop": 738, "restart": 1478, "flag": 0}, "s": 150, "bad": 0}
+{"bytes": 976442, "done": {"swap": 784, "stop": 793, "restart": 1577, "flag": 0}, "s": 160, "bad": 0}
+{"bytes": 1037964, "done": {"swap": 835, "stop": 841, "restart": 1676, "flag": 0}, "s": 170, "bad": 0}
+{"bytes": 1098695, "done": {"swap": 886, "stop": 888, "restart": 1774, "flag": 0}, "s": 180, "bad": 0}
+{"bytes": 1160020, "done": {"swap": 929, "stop": 944, "restart": 1873, "flag": 0}, "s": 190, "bad": 0}
+{"bytes": 1221022, "done": {"swap": 973, "stop": 999, "restart": 1972, "flag": 0}, "s": 200, "bad": 0}
+{"bytes": 1281840, "done": {"swap": 1020, "stop": 1050, "restart": 2070, "flag": 0}, "s": 210, "bad": 0}
+{"bytes": 1343274, "done": {"swap": 1071, "stop": 1098, "restart": 2169, "flag": 0}, "s": 220, "bad": 0}
+{"bytes": 1403883, "done": {"swap": 1120, "stop": 1147, "restart": 2267, "flag": 0}, "s": 230, "bad": 0}
+{"bytes": 1465330, "done": {"swap": 1169, "stop": 1197, "restart": 2366, "flag": 0}, "s": 240, "bad": 0}
+{"bytes": 1526201, "done": {"swap": 1224, "stop": 1240, "restart": 2464, "flag": 0}, "s": 250, "bad": 0}
+{"bytes": 1587019, "done": {"swap": 1269, "stop": 1293, "restart": 2562, "flag": 0}, "s": 260, "bad": 0}
+{"bytes": 1648241, "done": {"swap": 1320, "stop": 1341, "restart": 2661, "flag": 0}, "s": 270, "bad": 0}
+{"bytes": 1709120, "done": {"swap": 1372, "stop": 1387, "restart": 2759, "flag": 0}, "s": 280, "bad": 0}
+{"bytes": 1770458, "done": {"swap": 1427, "stop": 1431, "restart": 2858, "flag": 0}, "s": 290, "bad": 0}
+{"bytes": 1831089, "done": {"swap": 1469, "stop": 1487, "restart": 2956, "flag": 0}, "s": 300, "bad": 0}
+{"bytes": 1892338, "done": {"swap": 1520, "stop": 1535, "restart": 3055, "flag": 0}, "s": 310, "bad": 0}
+{"bytes": 1953571, "done": {"swap": 1562, "stop": 1592, "restart": 3154, "flag": 0}, "s": 320, "bad": 0}
+{"bytes": 2014485, "done": {"swap": 1605, "stop": 1648, "restart": 3253, "flag": 0}, "s": 330, "bad": 0}
+{"bytes": 2075157, "done": {"swap": 1661, "stop": 1689, "restart": 3350, "flag": 0}, "s": 340, "bad": 0}
+{"bytes": 2136677, "done": {"swap": 1703, "stop": 1747, "restart": 3450, "flag": 0}, "s": 350, "bad": 0}
+{"bytes": 2197173, "done": {"swap": 1758, "stop": 1789, "restart": 3547, "flag": 0}, "s": 360, "bad": 0}
+{"bytes": 2258290, "done": {"swap": 1803, "stop": 1843, "restart": 3646, "flag": 0}, "s": 370, "bad": 0}
+{"bytes": 2319707, "done": {"swap": 1850, "stop": 1895, "restart": 3745, "flag": 0}, "s": 380, "bad": 0}
+{"bytes": 2380890, "done": {"swap": 1895, "stop": 1949, "restart": 3844, "flag": 0}, "s": 390, "bad": 0}
+{"bytes": 2441657, "done": {"swap": 1947, "stop": 1995, "restart": 3942, "flag": 0}, "s": 400, "bad": 0}
+{"bytes": 2502462, "done": {"swap": 1995, "stop": 2045, "restart": 4040, "flag": 0}, "s": 410, "bad": 0}
+{"bytes": 2563506, "done": {"swap": 2039, "stop": 2100, "restart": 4139, "flag": 0}, "s": 420, "bad": 0}
+{"bytes": 2624852, "done": {"swap": 2087, "stop": 2151, "restart": 4238, "flag": 0}, "s": 430, "bad": 0}
+{"bytes": 2685426, "done": {"swap": 2135, "stop": 2201, "restart": 4336, "flag": 0}, "s": 440, "bad": 0}
+{"bytes": 2746954, "done": {"swap": 2186, "stop": 2249, "restart": 4435, "flag": 0}, "s": 450, "bad": 0}
+{"bytes": 2808025, "done": {"swap": 2234, "stop": 2300, "restart": 4534, "flag": 0}, "s": 460, "bad": 0}
+{"bytes": 2869075, "done": {"swap": 2286, "stop": 2346, "restart": 4632, "flag": 0}, "s": 470, "bad": 0}
+{"bytes": 2929899, "done": {"swap": 2342, "stop": 2388, "restart": 4730, "flag": 0}, "s": 480, "bad": 0}
+{"bytes": 2990867, "done": {"swap": 2392, "stop": 2436, "restart": 4828, "flag": 0}, "s": 490, "bad": 0}
+{"bytes": 3052214, "done": {"swap": 2444, "stop": 2483, "restart": 4927, "flag": 0}, "s": 500, "bad": 0}
+{"bytes": 3113072, "done": {"swap": 2490, "stop": 2535, "restart": 5025, "flag": 0}, "s": 510, "bad": 0}
+{"bytes": 3174287, "done": {"swap": 2539, "stop": 2585, "restart": 5124, "flag": 0}, "s": 520, "bad": 0}
+{"bytes": 3235254, "done": {"swap": 2591, "stop": 2631, "restart": 5222, "flag": 0}, "s": 530, "bad": 0}
+{"bytes": 3295886, "done": {"swap": 2642, "stop": 2678, "restart": 5320, "flag": 0}, "s": 540, "bad": 0}
+{"bytes": 3356853, "done": {"swap": 2694, "stop": 2724, "restart": 5418, "flag": 0}, "s": 550, "bad": 0}
+{"bytes": 3418042, "done": {"swap": 2744, "stop": 2773, "restart": 5517, "flag": 0}, "s": 560, "bad": 0}
+{"bytes": 3479304, "done": {"swap": 2787, "stop": 2829, "restart": 5616, "flag": 0}, "s": 570, "bad": 0}
+{"bytes": 3540125, "done": {"swap": 2838, "stop": 2876, "restart": 5714, "flag": 0}, "s": 580, "bad": 0}
+{"bytes": 3601301, "done": {"swap": 2883, "stop": 2930, "restart": 5813, "flag": 0}, "s": 590, "bad": 0}
+{"bytes": 3662030, "done": {"swap": 2930, "stop": 2981, "restart": 5911, "flag": 0}, "s": 600, "bad": 0}
+{"tripwires": 0, "program": "pair_uart", "bad": 0, "takeovers": {"swap": 2930, "stop": 2981, "restart": 5911, "flag": 0}, "PASS": true, "bytes": 3662189, "seconds": 600, "fault": 0}
+08:22  pairs        PASS  1486 s

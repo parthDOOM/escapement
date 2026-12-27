@@ -1,0 +1,69 @@
+start 2026-12-26 09:45:26  ping seconds=60
+laptop before: {"SentUnicastPackets": "93", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "209", "SentMulticastPackets": "6368", "SentBroadcastPackets": "1523", "ReceivedUnicastPackets": "87", "Status": "Disconnected", "LinkSpeed": "10 Mbps"}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx running, link pulses every 16 ms; burst delay 0
+eth: answering ARP, ping and UDP echo for 169.254.0.42 as 02:00:00:00:00:01
+rx 1: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 2: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.22 proto 2
+rx 3: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 4: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 0.0.0.0
+rx 5: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 60260 -> 1900
+rx 6: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 7: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 0.0.0.0
+rx 8: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 9: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 60260 -> 1900
+rx 10: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 169.254.172.139
+rx 11: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 12: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 13: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 14: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 15: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 60260 -> 1900
+rx 16: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 17: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 18: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 169.254.172.139
+rx 19: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 20: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 21: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 22: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 23: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 24: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 25: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 26: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 27: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 28: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 29: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 30: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 31: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 32: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 33: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 34: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 57621 -> 57621
+rx 35: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 36: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 37: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 38: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 39: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 40: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 41: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 42: 64 bytes, FCS BAD
+rx 43: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 44: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 45: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 46: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 47: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 48: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 49: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 50: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 51: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 52: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 53: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 54: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 55: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 56: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 57: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 58: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 59: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 60: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 61: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 57621 -> 57621
+eth: received 61, bad FCS 1, ARP replies 26, echo replies 0, UDP echoes 0, sent 26; tripwires clear
+laptop after:  {"SentUnicastPackets": "93", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "209", "SentMulticastPackets": "6479", "SentBroadcastPackets": "1574", "ReceivedUnicastPackets": "87", "Status": "Up", "LinkSpeed": "10 Mbps"}
+laptop change: {"ReceivedBroadcastPackets": 0, "ReceivedUnicastPackets": 0, "ReceivedPacketErrors": 0, "SentBroadcastPackets": 51, "SentMulticastPackets": 111, "SentUnicastPackets": 0}
+end 2026-12-26 09:46:34 rc=0 -> eth/ping-342-a-1.log

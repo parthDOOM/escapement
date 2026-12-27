@@ -1,0 +1,25 @@
+# The test data of the ESP32 bench: the same numbers as fw/escbench/logic.h (test_logic.py compares them)
+M = 0xFFFFFFFF
+
+
+def mix(x):
+    x = ((x ^ (x >> 16)) * 0x45D9F3B) & M
+    x = ((x ^ (x >> 16)) * 0x45D9F3B) & M
+    return x ^ (x >> 16)
+
+
+def rnd(seed, i):
+    return mix((seed * 0x9E3779B9 + i) & M)
+
+
+def byte_at(seed, i):
+    return (rnd(seed, i >> 2) >> (8 * (i & 3))) & 255
+
+
+def frame(seed, i, mixed=False):
+    """CAN frame i of a sequence: (identifier, extended, length, bytes 0 to 3, bytes 4 to 7)"""
+    a, b, c, e = rnd(seed, 4 * i), rnd(seed, 4 * i + 1), rnd(seed, 4 * i + 2), rnd(seed, 4 * i + 3)
+    ext = 1 if mixed and a >> 31 else 0
+    n = ((a >> 11) & 0xFFFF) % 9
+    cut = lambda w, k: w & (M << (8 * (4 - k))) & M if k < 4 else w
+    return (e & 0x1FFFFFFF if ext else a & 0x7FF, ext, n, cut(b, min(n, 4)) if n else 0, cut(c, n - 4) if n > 4 else 0)

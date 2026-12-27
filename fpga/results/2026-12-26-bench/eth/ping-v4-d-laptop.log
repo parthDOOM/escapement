@@ -1,0 +1,28 @@
+start 2026-12-26 09:48:56
+
+Pinging 169.254.0.42 with 32 bytes of data:
+Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+
+Ping statistics for 169.254.0.42:
+    Packets: Sent = 10, Received = 0, Lost = 10 (100% loss),
+udp 1: no echo in 2.0 s
+udp 2: no echo in 2.0 s
+udp 3: no echo in 2.0 s
+udp 4: no echo in 2.0 s
+udp 5: no echo in 2.0 s
+udp 6: no echo in 2.0 s
+udp 7: no echo in 2.0 s
+udp 8: no echo in 2.0 s
+udp 9: no echo in 2.0 s
+udp 10: no echo in 2.0 s
+udp: 0 of 10 datagrams echoed intact (run fcb2e577)
+end 2026-12-26 09:49:40

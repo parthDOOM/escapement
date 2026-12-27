@@ -1,0 +1,52 @@
+start 2026-12-26 09:48:36  ping seconds=60
+laptop before: {"SentUnicastPackets": "93", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "209", "SentMulticastPackets": "6491", "SentBroadcastPackets": "1578", "ReceivedUnicastPackets": "87", "Status": "Disconnected", "LinkSpeed": "10 Mbps"}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx running, link pulses every 16 ms; burst delay 0
+eth: answering ARP, ping and UDP echo for 169.254.0.42 as 02:00:00:00:00:01
+rx 1: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 2: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.22 proto 2
+rx 3: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 4: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 63809 -> 1900
+rx 5: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 6: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 0.0.0.0
+rx 7: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 8: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 9: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 10: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 11: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 12: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 13: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 14: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 15: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 16: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.172.139, from 169.254.172.139
+rx 17: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 169.254.172.139 -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 18: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 63809 -> 1900
+rx 19: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x86dd  IPv6 next header 17
+rx 20: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 21: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 22: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 23: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 24: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 239.255.255.250 proto 17 UDP 61556 -> 1900
+rx 25: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 26: xx:xx:xx:xx:xx:xx -> xx:xx:xx:xx:xx:xx  type 0x0800  IPv4 169.254.172.139 -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 27: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 28: xx:xx:xx:xx:xx:xx -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from 169.254.172.139  -> ARP reply
+rx 29: xx:xx:xx:xx:xx:xx -> 02:00:00:00:00:01  type 0x0800  IPv4 169.254.172.139 -> 169.254.0.42 proto 1  -> echo reply
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "ethbench.py", line 563, in ping
+  File "ethbench.py", line 354, in respond
+  File "ethbench.py", line 302, in push_words
+  File "ethbench.py", line 113, in burst_table
+MemoryError: memory allocation failed, allocating 10176 bytes
+mpremote exec import gc; import bringup; gc.collect(); import ethbench; gc.collect(); r = ethbench.ping(seconds=60);
+assert r is not None, 'the bench said FAIL' failed (1)
+At <bench>\repo\fpga\tangprimer25k\bench.ps1:66 char:93
++ ... ; if ($LASTEXITCODE) { throw "mpremote $A failed ($LASTEXITCODE)" } }
++                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (mpremote exec i...AIL' failed (1):String) [], RuntimeException
+    + FullyQualifiedErrorId : mpremote exec import gc; import bringup; gc.collect(); import ethbench; gc.collect(); r
+   = ethbench.ping(seconds=60); assert r is not None, 'the bench said FAIL' failed (1)
+
+laptop after:  {"SentUnicastPackets": "95", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "209", "SentMulticastPackets": "6603", "SentBroadcastPackets": "1600", "ReceivedUnicastPackets": "88", "Status": "Up", "LinkSpeed": "10 Mbps"}
+laptop change: {"ReceivedBroadcastPackets": 0, "ReceivedUnicastPackets": 1, "ReceivedPacketErrors": 0, "SentBroadcastPackets": 22, "SentMulticastPackets": 112, "SentUnicastPackets": 2}
+end 2026-12-26 09:48:58 rc=1 -> eth/ping-v4-d-1.log

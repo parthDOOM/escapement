@@ -1,0 +1,21 @@
+Pico pull none -> {'uio3 SDA top': 1, 'uio7 SDA bottom': 1, 'uio2 SCL top': 1, 'uio6 SCL bottom': 1}
+Pico pull down -> {'uio3 SDA top': 1, 'uio7 SDA bottom': 1, 'uio2 SCL top': 1, 'uio6 SCL bottom': 1}
+pull uio3 SDA top low -> also low: ['uio7 SDA bottom'] ; back high after 55 us
+pull uio7 SDA bottom low -> also low: ['uio3 SDA top'] ; back high after 48 us
+pull uio6 SCL bottom low -> also low: ['uio2 SCL top'] ; back high after 54 us
+pull uio2 SCL top low -> also low: ['uio6 SCL bottom'] ; back high after 47 us
+top row scan ['0x3c']
+2026-12-26 10:32:38
+released: [('GP19 uio2', 1), ('GP20 uio3', 1), ('GP26 uio6', 1), ('GP27 uio7', 1)]
+chip pulls uio[6] low -> low rows: [] fault False
+chip pulls uio[7] low -> low rows: [] fault False
+chip pulls uio[2] low -> low rows: ['GP19 uio2', 'GP26 uio6'] fault False
+chip pulls uio[3] low -> low rows: ['GP20 uio3', 'GP27 uio7'] fault False
+
+2026-12-26 10:34:45, wires 28 and 29 back
+released: [('GP19 uio2', 1), ('GP20 uio3', 1), ('GP26 uio6', 1), ('GP27 uio7', 1)]
+chip pulls uio[6] low -> low rows: ['GP19 uio2', 'GP26 uio6'] fault False
+chip pulls uio[7] low -> low rows: ['GP20 uio3', 'GP27 uio7'] fault False
+chip pulls uio[2] low -> low rows: ['GP19 uio2', 'GP26 uio6'] fault False
+chip pulls uio[3] low -> low rows: ['GP20 uio3', 'GP27 uio7'] fault False
+
