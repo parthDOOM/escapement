@@ -16,7 +16,7 @@ export default function UsbFsCircuit() {
   const N = 540, T1 = 660, T2 = 700;
   return (
     <svg className="fig-svg" viewBox="0 0 1110 540" role="img"
-      aria-label="The full-speed USB bench. D+, the chip's uio[0] on J6 top row column 6, goes through 27 ohms to the USB cable's green wire; on the cable side 1.5 kilohms go up to the Pico W's GP9, which drives it high once the probe runs, and the Pico W's GP19 (wire 24) taps the line for its passive sampler. D-, uio[1] on J6 top row column 5, goes through 27 ohms to the cable's white wire, tapped on the cable side by the Pico W's GP18 (wire 23). The cable's black ground wire goes to the Pico W's pin 38. The red VBUS wire is taped off.">
+      aria-label="The full-speed USB bench. D+, the chip's uio[0] on J6 top row column 6, goes through 27 ohms to the USB cable's green wire; on the cable side 1.5 kilohms go up to the Pico W's GP9, which drives it high once the program runs, and the Pico W's GP19 (wire 24) taps the line for its passive sampler. D-, uio[1] on J6 top row column 5, goes through 27 ohms to the cable's white wire, tapped on the cable side by the Pico W's GP18 (wire 23). The cable's black ground wire goes to the Pico W's pin 38. The red VBUS wire is taped off.">
       <text x={20} y={30} fontSize={13} fill="var(--fg-3)">From the Dock and the Pico</text>
       <text x={470} y={30} fontSize={13} fill="var(--brass)" textAnchor="middle">Breadboard</text>
       <text x={800} y={30} fontSize={13} fill="var(--fg-3)">USB cable to the laptop</text>
@@ -26,7 +26,7 @@ export default function UsbFsCircuit() {
       <DockPin y={pu} sig="GP9" where="the Pico W (wire 22)" />
       <W d={`M237 ${pu} H${N}`} /><Dot x={N} y={pu} />
       <text x={N + 16} y={pu + 4} fontSize={12} fontWeight={600} fill="var(--brass)">
-        3.3 V once the probe runs: the keyboard plugs in at full speed</text>
+        3.3 V once the program runs: the keyboard plugs in at full speed</text>
       <W d={`M${N} ${pu} V${pu + 20}`} />
       <Res x={N} y={pu + 20} len={48} vertical label="1.5 kΩ" sub="full-speed pull-up, on D+" side="right" />
       <W d={`M${N} ${pu + 68} V${dp}`} />

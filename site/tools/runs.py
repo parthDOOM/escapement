@@ -7,10 +7,15 @@ Writes site/public/data/runs/index.json (the scenarios) and one <id>.json per sc
 in exactly the form the in-browser playground returns, plus the firmware source; and
 site/public/data/learn/ the same for "record it, speak it": each sample recording learned,
 its new message built, certified and sent on the simulator; and site/public/data/late/ for
-"make it late": each trick run and audited, refused or on time as the page says.
+"make it late": each trick run and audited, refused or on time as the page says; and
+site/public/data/stop/ for "when the program stops": three programs, each stopped, crashed
+and replaced at 48 points, with an understudy and without. It stops if a pair's pins
+differ from the undisturbed run on any tick.
 """
 import json
+import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parents[1]
@@ -19,10 +24,12 @@ sys.path[:0] = [str(SITE.parent / "sw"), str(SITE / "py")]
 import escplay  # noqa: E402
 import lateplay  # noqa: E402
 import learnplay  # noqa: E402
+import stopplay  # noqa: E402
 
 OUT = SITE / "public" / "data" / "runs"
 LEARN = SITE / "public" / "data" / "learn"
 LATE = SITE / "public" / "data" / "late"
+STOP = SITE / "public" / "data" / "stop"
 
 
 def main():
@@ -60,5 +67,19 @@ def main():
     (LATE / "index.json").write_text(lateplay.attempts(), newline="\n")
 
 
+def stops():
+    STOP.mkdir(parents=True, exist_ok=True)
+    with ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+        for pid in stopplay.PROGRAMS:
+            d = stopplay.everything(pid, lambda f, jobs: pool.map(f, jobs, chunksize=6))
+            if bad := stopplay.wrong(d):
+                raise SystemExit("\n".join(bad[:5]))
+            (STOP / f"{pid}.json").write_text(stopplay.dump(d), encoding="utf-8", newline="\n")
+            lost = {a: sum(not r["one_ok"] for r in rs) for a, rs in d["runs"].items()}
+            print(f"stop  {pid:7s} {sum(map(len, d['runs'].values()))} takeovers, 0 ticks differ; alone it lost {lost}")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] != ["stop"]:                     # "stop": that figure alone
+        main()
+    stops()

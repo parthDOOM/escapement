@@ -1,4 +1,4 @@
-/** public/data/fpga.json, written by tools/fpga_bench.py from fpga/results/2026-12-23-bench/. */
+/** public/data/fpga.json, written by tools/fpga_bench.py from fpga/results/2026-12-26-bench/. */
 export type Wire = {
   sig: string; gpio: number | null; pico: number; dock: "J3" | "J4" | "J5" | "J6";
   row: "top" | "bottom" | "inner" | "outer"; col: number; pin: number; ball: string;
@@ -25,24 +25,21 @@ export type MeasuredI2c = {
   late_lag_ns: number; late_reply: number; stretch_setup_ns: number; stretch_reply: number;
   sample_ns: number; timeout_irq: number;
 };
-export type CheckedRun = {
-  revision: string | null;
-  date: string; files: string; total: number; library_matches: number;
-  direct: number; replay: number; fault_lead: number;
+export type Takeovers = {
+  recorded: { program: string; ticks: number; control: [number, number];
+    stop: [number, number]; crash: [number, number]; swap: [number, number] }[];
+  uart: { bytes: number; bad: number; seconds: number; stops: number; swaps: number };
 };
 export type Fpga = {
   date: string; files: string; pnr_date: string;
   pinid: { pass: boolean; map: [number, string][]; date: string };
   stages: Stage[]; verdict: string | null; firmware: Firmware[];
   chip: Manifest;
-  /** the bundle set the run used, by its SHA-256 list */
-  bundles: { text: string; date: string; files: number; list: string };
   pnr: { util: Record<string, [number, number]>; fmax_mhz: number | null; hold_flags: number };
   hierarchy: { blocks: Block[]; total: Record<string, number>; edges_top: Edge[]; edges_core: Edge[] };
   wires: Wire[]; pico: string[]; j3: string[]; pmod: Record<string, Record<string, string>>;
   clock_mhz: number | null;
-  audited_run: CheckedRun;
-  regression_run: CheckedRun;
+  takeovers: Takeovers;
   measured_i2c: MeasuredI2c;
 };
 

@@ -3,35 +3,40 @@ import Pagination from "./Pagination";
 import TableBox from "./TableBox";
 
 const P: [string, string, string, string, string][] = [
-  ["P2", "Never late", "No event queue head is ever past its deadline, in any reachable state, including the 32-bit counter wrap.", "unbounded, assume-guarantee", "time"],
-  ["P6", "Admitted means ahead", "Every admitted event's deadline is ahead of its commit tick and the last event remaining after retirement, on the wrapping 32-bit counter.", "unbounded, PDR", "time"],
-  ["B1–B9, D1–D3", "Early values are exact", "The deadline tests, the decoded instruction, its operands and each queue's next head, computed a cycle before the commit that uses them, equal the same values on that commit's own state.", "unbounded, k-induction", "time"],
-  ["ISA", "Every instruction does what the spec says", "Each of the 53 instructions, at every commit, against a restatement of the specification written from it alone: every register, flag, PC, queue entry and telemetry field it may change, and what it hands the unit it uses. It found the specification wrong about one flag.", "unbounded, k-induction", "instructions"],
-  ["F", "The word executed is the program's", "A committing instruction matches the store word at its fetch PC and selected page, including the partner's page in span mode. It matches the current word if the page has had no live write since fetch.", "unbounded, k-induction", "instructions"],
-  ["P7", "Fixed slots", "A commit always belongs to the context that owns that slot, so no context can steal another's time.", "unbounded, PDR", "time"],
-  ["P1", "Open drain stays open", "An open-drain pin is never driven high, whatever the firmware does.", "unbounded, PDR", "pins"],
-  ["P3, P5", "Pins stay owned", "A pin no context owns is never driven, and a faulted context drives none of its pins, in either bank.", "unbounded, PDR", "pins"],
-  ["P4, H1–H4", "Queue bounds", "Queue occupancy stays in bounds. Deadlines are at or after the current tick and strictly increase from head to tail.", "unbounded, PDR and k-induction", "time"],
-  ["C1–C3", "Capture stays in bounds", "The capture unit never writes outside its region, never stages more than two records, and records only during a run.", "unbounded, PDR", "memory"],
-  ["C4", "Streaming never overwrites", "While the host streams a capture, the capture unit never writes over a record the host has not yet acknowledged.", "unbounded, PDR", "memory"],
-  ["L1", "The line unit stays in its lane", "The line unit claims only pins its owner owns, and is idle and unconfigured while the chip is stopped or once its owner has faulted.", "unbounded, PDR", "pins"],
-  ["T1–T9", "The line unit does what the spec says", "Against models written from the specification alone: every transmit boundary falls on its tick with exactly the levels the specification gives; a receive starts, samples and decodes each bit where it says, then destuffs, hunts for sync, stores the bits, writes the tape, keeps the CRC and ends as it says; and its CONFIG and CRC jobs read, fault, claim pins and compute as it says. These models found three RTL bugs, all fixed.", "unbounded, k-induction", "pins"],
-  ["L2", "Early pin writes are exact", "The line unit's pin writes and transmit bit, decided a cycle before each boundary, equal what it would compute at the boundary itself.", "unbounded, k-induction with the core", "pins"],
-  ["G1–G3", "Clock gates are safe", "A gated register bank equals a flip-flop with an enable. The gated clock stays low while the source clock is low and rises only on a source-clock edge.", "unbounded, k-induction", "power"],
-  ["G4–G5", "Latches hold what was written", "Each latch register bank equals a flip-flop with an enable at every instant, because its input is always the value registered at the write edge.", "unbounded, k-induction and PDR", "power"],
-  ["Y1–Y9", "The tape port preserves accesses", "The core, line unit, capture drain and host share one tape port. The proof checks that reads return the last written word, writes keep their order, and each user waits as specified. The macro is checked against the vendor’s model to depth 10.", "k-induction and PDR, bounded check for the macro", "memory"],
-  ["DG1–DG3", "The digest is the spec's", "In every cycle after a start, the execution digest equals a model of its specification: it folds exactly the active edges, with every field the specification lists, and the host reads that value.", "unbounded, k-induction", "silicon"],
-  ["S1", "Configuration is fixed during a run", "Enabled contexts, entry points, pin ownership, open-drain pins and pin banks stay fixed during a run.", "unbounded, PDR on the host interface", "pins"],
-  ["C6", "Live reload is clean", "The grant preserves the pending word and address and writes in a free fetch slot. The four-cycle bound requires an owner to stay out of RUNNING while the run continues without a restart.", "unbounded, induction and PDR", "memory"],
-  ["NI", "Context isolation under the reload rules", "A context has identical commits, state and pins in two copies with the same inputs and tape read data, even when other contexts receive different commands or code. The observed context leaves capture unused and has exclusive access to any line unit or monitor it uses.", "unbounded, k-induction with an invariant", "time"],
-  ["M1–M7", "The monitor keeps true counts", "The bus monitor's counts never wrap and move by at most one, a rule write that keeps the rules changes none, its first-violation record holds until a start or a clear, and its latch banks hold what was written.", "unbounded, k-induction", "pins"],
-  ["M8–M15", "The monitor does what the spec says", "In every cycle the bus monitor equals a model of its specification written from it alone: the edges, the early and late rules, the counts, the record with its tick and interval, and what GETM reads; and the core evaluates it at every edge of a run but the stop edge.", "unbounded, k-induction", "pins"],
-  ["X1–X10", "The host link does what the protocol says", "With the specified SPI timing, the host interface matches a reference model at the MISO sample points, and on every host strobe, mailbox, tape and program write, and configuration field.", "unbounded, k-induction", "pins"],
-  ["TW", "Tripwires never fire", "Twelve proved properties are also built into the chip as sticky flags; the bank of flags stays zero in every reachable state.", "unbounded, k-induction", "silicon"],
-  ["≡", "Netlist equals RTL", "The routed netlist is sequentially equivalent to the RTL for every input sequence after reset.", "ABC dprove in two steps, about 6 minutes", "silicon"],
-  ["≡ GDS", "The layout reads back as the netlist", "The sign-off GDS is read back by cell geometry and compared with the routed netlist. The extracted netlist is proved equivalent to the RTL. The comparison includes a missing-via control and two short-circuit controls.", "KLayout extraction, then ABC dprove", "silicon"],
+  ["P2", "Never late", "No queue head is ever past its deadline, in any reachable state, including the wrap of the 32-bit counter.", "unbounded, k-induction on one context, with P6 and P8 proved on the core", "time"],
+  ["P6", "Admitted means ahead", "An admitted event is ahead of the tick it was admitted on and of the event at the queue's tail.", "unbounded, PDR", "time"],
+  ["R1", "A due event reaches its pins", "When a DRIVE retires, its pins take its values and enables at that edge, unless the line unit claims the pin or its context ends there.", "unbounded, k-induction", "time"],
+  ["UN", "A copy of one tick ago", "Until one of a pair ends, the understudy is its lead of one tick before, register by register, and the pins are the same whichever drives, with a swap allowed at any edge.", "unbounded, k-induction", "takeover"],
+  ["UE", "The end does not reach the understudy", "Nothing done to the lead, by its program, a stop, a restart or a fault, changes the understudy's state, commits or pin values.", "unbounded, k-induction on two chips side by side", "takeover"],
+  ["Y10", "One store from two copies", "A pair's tape store is written exactly when its context drives after that edge. While the copies are in step, none is lost or made twice.", "unbounded, k-induction", "takeover"],
+  ["Y11", "A swap waits for quiet", "A swap changes the driver only at the end of a whole window in which neither copy acted, and at most two windows after the pair last acted.", "unbounded, k-induction", "takeover"],
+  ["PN1–PN8", "Pins, owners and drivers", "The pin registers, ownership, synchronisers and the choice of driver, after every combination of stops, faults, restarts and swaps, equal a model of the specification.", "unbounded, k-induction", "takeover"],
+  ["ISA", "Every instruction does what the spec says", "Each of the 53 instructions, at every commit, against a restatement of the specification written from it alone: every register, flag, address, queue entry and telemetry field it may change, and what it hands to the unit it uses.", "unbounded, k-induction", "instructions"],
+  ["F", "The word executed is the program's", "A committing instruction is the word in the program store at the context's page and address, also while the host is writing other words.", "unbounded, k-induction", "instructions"],
+  ["B0–B9, D1–D3", "Early values are exact", "The deadline tests, the decoded instruction, its operands and each queue's next head are computed a cycle early, and equal their definitions in the cycle that uses them.", "unbounded, k-induction", "time"],
+  ["P7", "Fixed slots", "A commit belongs to the context whose slot it is, so no context can take another's time.", "unbounded, PDR", "time"],
+  ["P4, H1, H2", "Queue bounds", "A queue holds at most four events. Their deadlines are ahead of now, within half the counter's range, and increase from head to tail.", "unbounded, PDR and k-induction", "time"],
+  ["P1", "Open drain stays open", "An open-drain pin is never driven high, whatever the program does.", "unbounded, PDR", "pins"],
+  ["P3, P5", "Pins stay owned", "A pin that no context owns is never driven, and a faulted context drives none of its pins.", "unbounded, PDR", "pins"],
+  ["S5", "A restart starts clean", "A restarted context drives no pin, and leaves no line unit, monitor or capture behind.", "unbounded, PDR", "pins"],
+  ["FF", "The first fault is kept", "The fault record holds the first fault and nothing else, also when two faults, or a fault and a stop, meet at one edge.", "unbounded, k-induction", "instructions"],
+  ["NI", "Contexts cannot reach each other", "Two chips that differ only in the commands and program words aimed at other contexts give a context the same commits, state and pins. It may use the line unit or the monitor if no other context can claim it, but not the capture unit, nor tape words that another context changes.", "unbounded, k-induction on two chips side by side", "time"],
+  ["C6", "A live reload is clean", "A program word written during a run arrives unchanged, in a store cycle no fetch uses, within four cycles of a slot falling free.", "unbounded, k-induction and PDR", "memory"],
+  ["L1, L2", "The line unit stays in its lane", "It drives only pins its owner owns and is idle without an owner, and its registered outputs equal their definitions at each bit boundary.", "unbounded, PDR and k-induction", "line unit"],
+  ["T1–T9", "The line unit does what the spec says", "Against models written from the specification: every boundary of a transmission and its levels, when a receive samples and what it reads, destuffing, sync, the words it stores, the CRC, and its CONFIG and CRC jobs.", "unbounded, k-induction", "line unit"],
+  ["C1–C4", "Capture stays in bounds", "The capture unit writes only inside its region, stages at most two records, records only during a run, and never overwrites a record that the host has not acknowledged.", "unbounded, PDR", "memory"],
+  ["C5, C7–C13", "A record says what happened", "What each record holds, when it is made and written, and how the region ends, wraps or overflows equal a model of the specification.", "unbounded, k-induction and PDR", "memory"],
+  ["Y1–Y9", "The tape loses nothing", "Every read returns the last word written, no write is lost, the port has one user a cycle, and whoever is refused waits as specified. The memory macro around its vendor's model is checked to 10 cycles.", "unbounded, k-induction; bounded for the macro", "memory"],
+  ["M1–M15", "The monitor does what the spec says", "Every edge, interval, violation, count and record of the bus monitor equals a model of the specification, and the core starts, stops and stamps it on the right ticks.", "unbounded, k-induction", "pins"],
+  ["X1–X11", "The host link does what the protocol says", "Every bit the host may sample, and every start, stop, write, mailbox access, interrupt clear and swap, equal a model of the host protocol. A refused command does nothing more.", "unbounded, k-induction", "pins"],
+  ["S1", "The configuration holds still", "Which contexts run, where they start, the pins they own and their banks do not change during a run.", "unbounded, PDR on the host interface", "pins"],
+  ["CG, G1–G5", "Stopped clocks lose nothing", "Every clock-gated bank equals a copy clocked at every edge, or, for three banks that may go stale unread, equals it whenever something reads them. The gated clock has no short pulse, and a latch bank equals flip-flops with an enable.", "unbounded, k-induction and PDR", "power"],
+  ["DG1–DG3", "The digest is the spec's", "The execution digest equals a model that sees only commits, tape loads and outputs, and is what the host reads.", "unbounded, k-induction", "silicon"],
+  ["TW", "Tripwires never fire", "Twelve proved properties are also watched on the chip, one sticky bit for each. A proof shows that the register stays zero.", "unbounded, k-induction", "silicon"],
+  ["≡", "The netlist is the RTL", "The routed netlist and the RTL give the same outputs, SRAM inputs and reset for every input sequence: 337 bits.", "ABC, by induction, after the line unit's recoded state machines are proved equal", "silicon"],
+  ["≡ GDS", "The layout is the netlist", "The sign-off GDS is read back by the shapes of its cells and compared with the routed netlist, and what was read is proved equal to the RTL. A deleted via and two shorts are each caught.", "KLayout extraction, then ABC", "silicon"],
 ];
-const KINDS = ["all", "time", "instructions", "pins", "memory", "power", "silicon"];
+const KINDS = ["all", "time", "takeover", "instructions", "pins", "line unit", "memory", "power", "silicon"];
 
 export default function Proof() {
   const [k, setK] = useState("all");
@@ -79,23 +84,23 @@ export default function Proof() {
 }
 
 const CHECKS = [
-  ["Formal proof, cover and bounded-check tasks", "162", "Passed. One timed out in CI and proves on the laptop with two lemmas. All 207 planted bugs made their proof fail: 123 with a counterexample, 84 in the induction step."],
-  ["Instructions against the specification, at every commit and in every reachable state", "53", "Proved under the documented RTL assumptions."],
-  ["Lockstep cases against the model, behavioural and standard-cell builds", "200 random, 100 corner, 85 firmware", "0 mismatches in either build, and none in round 2's 96 cases on the behavioural build"],
-  ["Programs in the firmware library with timing certificates", "107", "107 CHECKED"],
-  ["Planted RTL faults (mutants) across every module, standard-cell models", "1,045", "948 caught, 35 proved equivalent, 62 excluded with written reasons"],
-  ["Timing certificates against the leads measured on the RTL, 85 firmware cases", "86 bounds", "69 exact, 0 below"],
-  ["The same for held-out round 2, 96 cases", "105 bounds", "99 exact, 0 below"],
-  ["Planted firmware timing bugs", "1,024", "234 refuted, 35 unproved, 755 certified. No certified mutant faulted in the checks."],
-  ["Software tests: assembler, simulator, certificates, models, bring-up and firmware", "3,117", "Passed, with 7 skipped"],
-  ["Outside judges on the programs outside round 2: decoders by others (sigrok, IRMP, Wireshark, rtl_433, rc-switch)", "79 of 91 programs", "82 checks agree and reject their corrupted recordings."],
-  ["The puzzle chip: its reference model proved equal to the netlist recovered from the puzzle's layout, and the emulation judged by that netlist and by the puzzle's own waveform", "4 proofs, 5 controls", "equivalent; every control fails, on the laptop and in CI"],
-  ["Firmware cases with every pin up to three ticks slower each way (pads and board)", "85", "Passed"],
-  ["Generated contract images through the netlist's pins, without delays and with SDF at three corners", "6,456 runs", "Passed on v3.4.1. The directed cases passed again on v3.4.2's netlist; nothing it changed affects these images."],
-  ["Bus models and receivers against recordings of real devices made by others (sigrok-dumps)", "21 sets", "Agree"],
-  ["Chip tests on the final gate-level netlist", "12", "pass"],
-  ["Firmware through the pins and SDF chip tests at three corners", "9, and 12 × 3", "Passed. The simulator left out four output-wire delays of 1 to 3 ps at each corner."],
-  ["Netlist against RTL, sequential equivalence", "337 bits", "Proved with shared SRAM read data."],
+  ["Formal proof, cover and bounded-check tasks", "174", "All pass. 258 planted bugs each make their proof fail, 174 with a counterexample from reset and 84 in the induction step"],
+  ["Instructions against the specification, at every commit", "53", "Proved for every program"],
+  ["Lockstep with the simulator, on two builds of the RTL", "198 random, 100 aimed at corners, 182 library cases", "No difference on any commit or pin. The second round's 97 cases run on one build"],
+  ["Netlist against RTL, sequential equivalence", "337 bits", "Proved"],
+  ["GDS read back against the sign-off netlist", "138,034 cells, 42,365 nets", "All agree, and the netlist read back is proved equal to the RTL"],
+  ["Planted RTL faults, on standard-cell models", "1,145", "1,058 caught, 26 proved equivalent, 61 excluded with an argument, 57 of those with a proof"],
+  ["Chip tests through the pins", "12", "Pass on the RTL, on the netlist, and on the netlist with extracted delays at three corners"],
+  ["Firmware tests through the pins", "9", "Pass on the RTL and the netlist"],
+  ["Library programs with a timing certificate", "107", "All CHECKED"],
+  ["Certified leads against leads measured on the RTL", "191", "168 equal to the tick, 23 above, 0 below"],
+  ["Timing bugs planted in the library's programs", "1,026", "234 refuted, 33 not proved, 759 certified. None of the certified ones faulted"],
+  ["Decoders by other people (sigrok, Wireshark, IRMP, rtl_433 and others) on the pins", "84 programs", "All 87 checks agree with the chip and reject a damaged recording"],
+  ["Recordings of real devices, against programs and bus models", "21 entries", "Pass"],
+  ["Cases with every pin three ticks slower each way", "182", "180 pass. The USB keyboard passes with two ticks, and an SSI encoder at the limit of its clock allows none"],
+  ["Contract suites on the RTL, the netlist and at three corners", "1,614 runs", "All pass"],
+  ["The puzzle chip's reference model against the netlist recovered from the puzzle", "4 proofs, 5 controls", "Equivalent, and every control fails"],
+  ["Software tests: assembler, simulator, certificates, models, bench scripts", "3,195", "Pass, with 7 skipped by design"],
 ];
 const CHECKS_PER_PAGE = 8;
 
@@ -104,7 +109,7 @@ export function ProofTable() {
   const first = page * CHECKS_PER_PAGE;
   return (
     <div>
-      <h3 className="over-table">v3.4.2 verification results</h3>
+      <h3 className="over-table">Version 4 verified</h3>
       <Pagination page={page} pageSize={CHECKS_PER_PAGE} total={CHECKS.length} label="Verification check"
         items={["check", "checks"]} controls="proof-check-table" onPageChange={setPage} />
       <TableBox label="What each proof covers">

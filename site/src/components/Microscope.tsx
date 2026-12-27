@@ -65,8 +65,8 @@ export default function Microscope() {
   useResize(draw, [d, view, only]);
 
   if (!d) return <div className="panel loading" role="status">{error
-    ? <>The v3.4.2 microscope data could not be loaded. <button className="icon-btn" type="button" onClick={retry}>Retry</button></>
-    : "Loading the v3.4.2 microscope data…"}</div>;
+    ? <>The microscope data could not be loaded. <button className="icon-btn" type="button" onClick={retry}>Retry</button></>
+    : "Loading the microscope data…"}</div>;
   const n = (k: string) => (d.counts[k] ?? 0).toLocaleString("en");
   const ctl = d.cells.filter((r) => r[3]).length;
   return (

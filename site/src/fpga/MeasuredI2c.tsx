@@ -17,7 +17,7 @@ export default function MeasuredI2c({ result }: { result: Measurement }) {
           <p className="lede">One Escapement context runs the controller. A second acts as the target on the same
             FPGA, deliberately delaying its ACK and read data or holding SCL low. An independent
             logic analyser records the physical bus.
-            <span className="run-dates">Measured on {new Date(result.date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}; last repeated on version 3.4.1, 22 December 2026 (version 3.4.2 changed nothing that affects it).</span></p>
+            <span className="run-dates">Measured on {new Date(result.date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}; repeated on version 4, 26 December 2026.</span></p>
         </div>
         <div className="cols">
           <div className="prose">

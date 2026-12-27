@@ -656,7 +656,7 @@ SCENARIOS = [
      "blurb": "SAE J2716, the automotive sensor line: each nibble is the time between two "
               "falling edges, 12 to 27 units of 3 us. Frames follow each other without a gap; "
               "the CRC-4 is computed during the sync pulse."},
-    {"id": "can_rx", "title": "CAN receiver (v1.4)", "firmware": "can_rx.asm", "fn": sc_can_rx,
+    {"id": "can_rx", "title": "CAN receiver", "firmware": "can_rx.asm", "fn": sc_can_rx,
      "signals": [_sig("RX", 1)],
      "params": [{"key": "id", "label": "Identifier (hex)", "type": "hex", "default": "1ABCDE12"},
                 {"key": "format", "label": "Format", "type": "select", "default": "extended",
@@ -665,14 +665,14 @@ SCENARIOS = [
      "blurb": "Another node sends two frames back to back at 250 kbit/s. The line unit "
               "recovers the clock, removes stuff bits and checks CRC-15; the firmware reads "
               "the DLC, re-arms and pushes each frame to the host."},
-    {"id": "usb", "title": "USB keyboard (v1.4)", "firmware": "usb_hid.asm", "fn": sc_usb,
+    {"id": "usb", "title": "USB keyboard", "firmware": "usb_hid.asm", "fn": sc_usb,
      "signals": [_sig("D+", 0), _sig("D−", 1)],
      "params": [{"key": "text", "label": "Type", "type": "text", "default": "Hi!"}],
      "blurb": "Low-speed USB, on version 1.4's line unit: the host model resets the bus, reads "
               "the descriptors, gives the chip an address (the chip computes its own token "
               "CRC-5) and polls the keyboard. A tick is 41.7 ns here: USB runs the chip at "
               "24 MHz, 16 ticks per bit. The same firmware enumerates on a real Linux kernel."},
-    {"id": "puzzle", "title": "The puzzle chip (v3.4)", "firmware": "puzzle_chip.asm",
+    {"id": "puzzle", "title": "The puzzle chip", "firmware": "puzzle_chip.asm",
      "fn": sc_puzzle,
      "signals": [_sig("clk", 0, "B"), _sig("rst_n", 1, "B"), _sig("enable", 2, "B"),
                  _sig("I", 3, "B"), _sig("success", 4, "B")] +

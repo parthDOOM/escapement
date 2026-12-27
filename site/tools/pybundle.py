@@ -7,6 +7,7 @@ Writes, under site/public/ (all generated, git-ignored):
                   table and the sample recordings (base64), as {path: text} laid out as
                   in the repository, for the worker to write into Pyodide's file system
   pyodide/        the Pyodide runtime, copied from node_modules (self-hosted)
+  paper/          the paper, so that the page's link opens it in the browser
   data/isa.json   the instruction table for the explorer: isa/isa.yaml (encodings)
                   joined with the tables in docs/02-ISA.md (what each one does)
 
@@ -63,6 +64,11 @@ def runtime():
         shutil.copy2(src / name, dst / name)
 
 
+def paper():
+    (PUB / "paper").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / "paper" / "escapement.pdf", PUB / "paper" / "escapement.pdf")
+
+
 def isa_table():
     sys.path.insert(0, str(ROOT / "sw"))
     from escasm.asm import SYNTAX
@@ -115,5 +121,6 @@ def isa_table():
 if __name__ == "__main__":
     n = bundle()
     runtime()
+    paper()
     k = isa_table()
     print(f"bundle {n // 1024} KiB, runtime copied, {k} opcodes")

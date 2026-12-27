@@ -3,16 +3,15 @@
 // for a line with an expression in it).
 import { Fragment, useMemo, useState } from "react";
 import { asset, hex, useJson } from "../lib/util";
-import { encode } from "../lib/encode";
+import { bitsOf, decode, encode, readField, reservedMask, type Field } from "../lib/encode";
 import { loadPython, py, usePyStatus } from "../lib/py";
 import SmoothHeight from "../lib/SmoothHeight";
 import Tour, { type Step } from "./Tour";
 
-type Op = { name: string; op: number; format: string; wait: boolean; fields: Record<string, [number, number]>;
+type Op = { name: string; op: number; format: string; wait: boolean; fields: Record<string, Field>;
   group: string; syntax: string; operands: string[]; effect: string; flags: string };
 type IsaData = { version: string; opcodes: Op[] };
 
-const REG = new Set(["rd", "rs", "ra", "rb"]);
 const FIELD_COL: Record<string, string> = {
   rd: "--c0", rs: "--c1", ra: "--c0", rb: "--c1", imm: "--c2", code: "--c2", n: "--c2", target: "--c3",
   mask: "--c3", value: "--c1", oe: "--c2", level: "--c1", mode: "--c0", window: "--c2", pin: "--c3", dir: "--c0",
@@ -20,25 +19,9 @@ const FIELD_COL: Record<string, string> = {
 const GROUP_ORDER = ["Data", "Control", "Time and input", "Events", "Tape and capture", "Host mailboxes",
   "Line unit", "Bus timing monitor"];
 
-function reservedMask(o: Op) {
-  let used = 0;
-  for (const [m, l] of Object.values(o.fields)) used |= ((2 ** (m - l + 1) - 1) * 2 ** l);
-  return (0x00ffffff & ~used) >>> 0;
-}
-function field(w: number, [m, l]: [number, number]) {
-  return Math.floor(w / 2 ** l) % 2 ** (m - l + 1);
-}
 function disasm(w: number, byOp: Map<number, Op>): [string, boolean] {
-  const o = byOp.get(w >>> 24);
-  if (!o || (w & reservedMask(o)) >>> 0) return [`.word 0x${hex(w)}  ; ILLEGAL`, false];
-  const parts = o.operands.map((n) => {
-    const v = field(w, o.fields[n]);
-    if (REG.has(n)) return "r" + v;
-    if (n === "dir") return v ? "MSB" : "LSB";
-    if (["mask", "value", "oe"].includes(n)) return "0x" + v.toString(16).padStart(2, "0");
-    return String(v);
-  });
-  return [(o.name + " " + parts.join(", ")).trim(), true];
+  const text = decode(w, byOp.get(w >>> 24));
+  return text === null ? [`.word 0x${hex(w)}  ; ILLEGAL`, false] : [text, true];
 }
 const code = (s: string) =>
   s.split(/(`[^`]+`)/).map((x, i) => (x.startsWith("`") ? <code key={i}>{x.slice(1, -1)}</code> : <Fragment key={i}>{x}</Fragment>));
@@ -62,12 +45,12 @@ export default function Isa() {
 
   const cur = byOp.get(word >>> 24);
   const [dis, validEncoding] = disasm(word, byOp);
-  const needsSpan = validEncoding && cur?.format === "B" && field(word, cur.fields.target) >= 256;
+  const needsSpan = validEncoding && cur?.format === "B" && readField(word, cur.fields.target) >= 256;
   const res = cur ? reservedMask(cur) : 0x00ffffff;
   const owner = (b: number): [string, string] | null => {
     if (b >= 24) return ["opcode", "--brass"];
     if (!cur) return null;
-    for (const [n, [m, l]] of Object.entries(cur.fields)) if (b <= m && b >= l) return [n, FIELD_COL[n] || "--m1"];
+    for (const [n, f] of Object.entries(cur.fields)) if (bitsOf(f).includes(b)) return [n, FIELD_COL[n] || "--m1"];
     return null;
   };
   const pick = (o: Op) => {
@@ -173,7 +156,7 @@ export default function Isa() {
         <div className="isa-word" data-tour="bits">
         <div className="bits" role="group" aria-label="Instruction word, bit 31 to bit 0">
           {Array.from({ length: 32 }, (_, i) => 31 - i).map((b) => {
-            const v = field(word, [b, b]);
+            const v = readField(word, [b, b]);
             const own = owner(b);
             const reserved = b < 24 && ((res >>> b) & 1) === 1;
             return (
@@ -189,8 +172,8 @@ export default function Isa() {
         </div>
         <div className="bit-key">
           <span><i style={{ background: "var(--brass)" }} />opcode [31:24]</span>
-          {cur && Object.entries(cur.fields).map(([n, [m, l]]) => (
-            <span key={n}><i style={{ background: `var(${FIELD_COL[n] || "--m1"})` }} />{n} [{m}{m !== l ? ":" + l : ""}] = {field(word, [m, l])}</span>
+          {cur && Object.entries(cur.fields).map(([n, f]) => (
+            <span key={n}><i style={{ background: `var(${FIELD_COL[n] || "--m1"})` }} />{n} [{f[2] !== undefined && f[2] + ","}{f[0]}{f[0] !== f[1] ? ":" + f[1] : ""}] = {readField(word, f)}</span>
           ))}
           <span><i className="hatch" />reserved, must be 0</span>
         </div>

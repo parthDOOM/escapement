@@ -28,7 +28,7 @@ export default function SiliconApp() {
         <section className="hero page-hero">
           <div className="wrap">
             <h1>The layout</h1>
-            <p className="lede">The v3.4.2 die down to its transistors, and the layouts that led to it: eight by four Tiny
+            <p className="lede">Version 4 down to its transistors, and the layouts that led to it: eight by four Tiny
               Tapeout tiles in IHP's SG13CMOS5L, a 130 nm process.
               See the full die and sign-off figures on <a href={asset("#silicon")}>the chip’s page</a>.</p>
           </div>
@@ -48,32 +48,32 @@ export default function SiliconApp() {
                   Contacts and vias connect the devices to four signal layers, Metal1 through Metal4.
                   Each standard-cell row is 3.78 µm tall.</p>
                 <h3>From the GDS back to the RTL</h3>
-                <p>In KLayout, we identified cells by shape and rebuilt the wiring from the v3.4.2 GDS.
-                  The comparison paired <strong>132,730 placed cells</strong> and matched{" "}
-                  <strong>41,723 nets</strong> with the sign-off netlist. The extracted netlist was proved
-                  sequentially equivalent to the RTL across 337 output bits. A deleted via, a signal short and a short
-                  to power each failed the comparison.{" "}
-                  <a href={`${REPO}/actions/runs/51469330239`}>
-                    Read the extraction and proof results
-                  </a>.</p>
+                <p>What is manufactured is the GDS and not the netlist. We read it a second time with KLayout, name each
+                  cell by a hash of its shapes and trace the wires from Metal1 to Metal4. All <strong>138,034 cells</strong>,
+                  fillers included, and <strong>42,365 nets</strong> agree with the sign-off netlist, and the traced netlist
+                  is proved sequentially equivalent to the RTL across 337 bits. A deleted via, a short between two signals
+                  and a short to a supply rail are drawn into the GDS on every run, and each is caught.{" "}
+                  <a href={`${REPO}/blob/master/docs/04-VERIFICATION.md#the-netlist-read-back-from-the-gds`}>How it works</a></p>
               </div>
             </div>
             <div className="cols" style={{ marginTop: "2.5rem" }}>
               <div className="prose">
                 <h3>Routing and timing</h3>
-                <p>Each SRAM blocks three of the four signal layers over its footprint. Using Metal1 for signals cut
-                  global-route overflow from 5,276 to 76 on the six-by-four layouts. On the eight-by-four layout,
-                  placing both SRAMs along the east edge leaves a continuous region for the logic and its horizontal routes.</p>
-                <p>Moving deadline checks, instruction decode, operand reads and pin-write decisions earlier shortened
-                  the path to commit. Version 3.4.2 passed sign-off at 20 ns (50 MHz) at all three corners.</p>
+                <p>Wiring limits this block, not area. It is more than twice as wide as it is tall, and only two of the
+                  signal layers run horizontally, one of them shared with the cells' pins and supply rails. Both SRAMs
+                  therefore stand in one column at the right edge, and the logic is one region with no macro in its
+                  paths.</p>
+                <p>At 50 MHz a 32-bit deadline comparison and the pin update it decides do not fit in one cycle. The chip
+                  makes the comparison a cycle ahead and registers the answer, and a proof shows that the early answer is
+                  always the right one.</p>
               </div>
               <div className="prose">
                 <h3>Area and power</h3>
-                <p>In v1.4, replacing most register flip-flops with latches that were 44% smaller made room for the
-                  line unit. The v3.4.2 layout has 5,507 flip-flops and latches and 128 clock gates. A gated register
-                  bank receives the clock only when written.</p>
-                <p>A waiting context reissues its held instruction and saves a program-store read. The SRAMs are
-                  selected only for an access.</p>
+                <p>Half of the 5,460 storage cells are latches, which take 27 µm² where a flip-flop takes 49. A register bank
+                  gets the clock only when it is written, through one of 146 clock gates.</p>
+                <p>With version 3.4.2's settings the understudy and six registers did not meet timing. Two repair steps
+                  disagreed on how long a wire may be, the second filled the middle of the block with buffers, and the
+                  clock's root nets went round by the edges at up to three times the length they needed.</p>
               </div>
             </div>
           </div>
@@ -82,7 +82,7 @@ export default function SiliconApp() {
         <section id="history" className="band">
           <div className="wrap">
             <div className="sec-head">
-              <h2>Layouts through v3.4.2</h2>
+              <h2>From version 1.0 to 4.0</h2>
             </div>
             <History />
             <p className="more"><a href={`${REPO}/blob/master/docs/03-PHYSICAL-DESIGN.md`}>Physical design in full:

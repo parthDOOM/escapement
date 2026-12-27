@@ -452,7 +452,7 @@ export default function Playground() {
                 </dl>
                 {regs ? (
                   <div className="regs mono">
-                    {["r0", "r1", "r2", "r3", "sh", "tmr"].map((k) => (
+                    {["r0", "r1", "r2", "r3", "r4", "r5", "sh", "tmr"].map((k) => (
                       <span key={k}><b>{k}</b>{hex(regs.post[k])}</span>
                     ))}
                     <span><b>lc</b>{regs.post.lc}</span>

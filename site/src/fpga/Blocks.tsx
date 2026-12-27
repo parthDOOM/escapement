@@ -13,7 +13,7 @@ const NODES: Node[] = [
   { id: "u_host", label: "Host link", sub: "escapement_host", x: 410, y: 44, w: 172, h: 96 },
   { id: "u_sram", label: "Program store", sub: "1024 × 32, four pages", x: 410, y: 236, w: 172, h: 76 },
   { id: "u_tape", label: "Tape SRAM", sub: "256 × 32", x: 410, y: 400, w: 172, h: 76 },
-  { id: "(esc_core logic)", label: "Shared pipeline", sub: "esc_core", x: 670, y: 44, w: 172, h: 466 },
+  { id: "(esc_core logic)", label: "Shared pipeline, pins", sub: "esc_core, esc_pins", x: 670, y: 44, w: 172, h: 466 },
   { id: "g_ctx[0].u_ctx", label: "Context 0", sub: "esc_ctx", x: 932, y: 44, w: 168, h: 58 },
   { id: "g_ctx[1].u_ctx", label: "Context 1", sub: "esc_ctx", x: 932, y: 112, w: 168, h: 58 },
   { id: "g_ctx[2].u_ctx", label: "Context 2", sub: "esc_ctx", x: 932, y: 180, w: 168, h: 58 },
@@ -22,7 +22,7 @@ const NODES: Node[] = [
   { id: "u_line", label: "Line unit", sub: "esc_line", x: 932, y: 384, w: 168, h: 58 },
   { id: "u_mon", label: "Bus monitor", sub: "esc_mon", x: 932, y: 452, w: 168, h: 58 },
 ];
-const ALIAS: Record<string, string> = { u_core: "(esc_core logic)" };
+const ALIAS: Record<string, string> = { u_core: "(esc_core logic)", u_pins: "(esc_core logic)" };
 
 function counts(b: Block | undefined) {
   if (!b) return "";
@@ -33,6 +33,8 @@ function counts(b: Block | undefined) {
 
 export function BlockDiagram({ d }: { d: Fpga }) {
   const blockOf = new Map(d.hierarchy.blocks.map((b) => [b.inst === "u_core" ? "(esc_core logic)" : b.inst === "(top glue)" ? "(tt_um_escapement logic)" : b.inst, b]));
+  const core = blockOf.get("(esc_core logic)"), pins = blockOf.get("u_pins");
+  if (core && pins) blockOf.set("(esc_core logic)", { ...core, lut4: (core.lut4 ?? 0) + (pins.lut4 ?? 0), ff: (core.ff ?? 0) + (pins.ff ?? 0) });
   const node = new Map(NODES.map((n) => [n.id, n]));
   // fold both directions of each pair into one line; the core's own ports are drawn from the top level
   const pairs = new Map<string, { a: string; b: string; ab: number; ba: number }>();
@@ -103,7 +105,7 @@ export function FpgaVsAsic({ d }: { d: Fpga }) {
   const asic = (key: string) => fp?.blocks.find((x) => x.key === key);
   const rows: [string, string[], string | null][] = [
     ["Host link", ["u_host"], "host"],
-    ["Shared pipeline", ["u_core"], "core"],
+    ["Shared pipeline and pins", ["u_core", "u_pins"], "core"],
     ["Context 0", ["g_ctx[0].u_ctx"], "ctx0"],
     ["Context 1", ["g_ctx[1].u_ctx"], "ctx1"],
     ["Context 2", ["g_ctx[2].u_ctx"], "ctx2"],
@@ -125,7 +127,7 @@ export function FpgaVsAsic({ d }: { d: Fpga }) {
             <th className="num">Std cells</th><th className="num">Area <span style={{ textTransform: "none" }}>µm²</span></th></tr>
         </thead>
         <tbody>
-          <tr className="group"><td colSpan={4}>GW5A-25 FPGA (this bench, v3.4.2)</td><td colSpan={2} className="num">IHP SG13CMOS5L silicon (v3.4.2)</td></tr>
+          <tr className="group"><td colSpan={4}>GW5A-25 FPGA (this bench)</td><td colSpan={2} className="num">IHP SG13CMOS5L layout</td></tr>
           {rows.map(([label, ids, key]) => {
             const a = key ? asic(key) : undefined;
             const sram = label.startsWith("Program");

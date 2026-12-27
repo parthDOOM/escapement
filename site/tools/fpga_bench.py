@@ -1,11 +1,11 @@
 """The hardware bench page's data (public/data/fpga.json), from the committed evidence of the
-latest bench run, fpga/results/2026-12-23-bench/ (version 3.4.2), and the bench sources.
+latest bench run, fpga/results/2026-12-26-bench/ (version 4.0), and the bench sources.
 
     python site/tools/fpga_bench.py [out.json]
 
 Nothing here is typed in by hand: stages and firmware results come from the bring-up log, the
 wiring check from its output, build facts from the manifests and the place-and-route log, blocks
-from hierarchy.json, and the wire list from tangprimer25k.cst and barepico.py (checked against the
+from hierarchy.json, the takeovers from pairs.jsonl, and the wire list from tangprimer25k.cst and barepico.py (checked against the
 Dock's connector tables from Sipeed's schematic; a mismatch stops the build).
 """
 import json
@@ -154,30 +154,16 @@ def manifest(path):
     return m
 
 
-def bitstream(run):
-    """The chip bitstream's sha256 in a run's chip.MANIFEST, or None."""
-    f = run / "chip.MANIFEST"
-    m = re.search(r"^([0-9a-f]{64})\s+chip\.fs$", f.read_text(), re.M) if f.exists() else None
-    return m.group(1) if m else None
-
-
-def checked_bundles(directory):
-    """Summarise the checked telemetry of a regression run."""
-    run = ROOT / "fpga" / "results" / directory
-    proof = json.loads((run / "proof.json").read_text())
-    build = (run / "chip.MANIFEST").read_text(encoding="utf-8")
-    revision = re.search(r"^repo: ([0-9a-f]{40})\b", build, re.M)
-    matches = {name: result["kind"] for name, result in proof.items() if result["digest_ok"]}
-    return {
-        "date": run.name[:10],
-        "files": run.relative_to(ROOT).as_posix(),
-        "revision": revision.group(1)[:7] if revision else None,
-        "total": len(proof),
-        "library_matches": sum(name.endswith(".asm") and kind != "none" for name, kind in matches.items()),
-        "direct": sum(kind in {"steady", "halt"} for kind in matches.values()),
-        "replay": sum(kind == "replay" for kind in matches.values()),
-        "fault_lead": sum(kind == "none" for kind in matches.values()),
-    }
+def takeovers(run):
+    """The recorded takeovers of each program, and the UART that ran through them (pairs.jsonl)."""
+    done = [r for r in map(json.loads, (run / "pairs.jsonl").read_text(encoding="utf-8").splitlines()) if "PASS" in r]
+    recorded = [{"program": r["program"], "ticks": r["ticks_each"], "control": [r["control_shown"], r["control_of"]],
+                 **{k: r["takeovers"][k] for k in ("stop", "crash", "swap")}} for r in done if "ticks_each" in r]
+    uart, = (r for r in done if r["program"] == "pair_uart")
+    if not all(r["PASS"] for r in done) or len(recorded) != 2:
+        raise SystemExit(f"{run.name}/pairs.jsonl: a takeover bench did not pass")
+    return {"recorded": recorded, "uart": {"bytes": uart["bytes"], "bad": uart["bad"], "seconds": uart["seconds"],
+                                           "stops": uart["takeovers"]["stop"], "swaps": uart["takeovers"]["swap"]}}
 
 
 def measured_i2c():
@@ -209,9 +195,8 @@ def measured_i2c():
     }
 
 
-# The latest bench run, on version 3.4.2, and the last session that ran every bench, on version 3.4.1.
-RUN = ROOT / "fpga" / "results" / "2026-12-23-bench"
-EVERY_BENCH = "2026-12-22-bench"
+# The latest session that ran every bench on one build, on version 4.0.
+RUN = ROOT / "fpga" / "results" / "2026-12-26-bench"
 
 
 def stage5(text):
@@ -253,7 +238,6 @@ def main():
     pin = (run / "log-wiring.txt").read_text(encoding="utf-8")
     pinmap = list(dict(re.findall(r"^GP(\d+)\s+(\S+)$", pin, re.M)).items())    # the check ran more than once
     chip = manifest(run / "chip.MANIFEST")
-    hashes = (run / "bundles.sha256").read_text()
     data = {
         "date": run.name[:10],
         "files": run.relative_to(ROOT).as_posix(),
@@ -262,13 +246,10 @@ def main():
         "verdict": verdict,
         "firmware": fw,
         "chip": chip,
-        "bundles": {"text": hashes, "date": run.name[:10], "files": len(hashes.split("\n")) - 1,
-                    "list": "bundles.sha256"},
         "pnr": pnr((run / "chip-pnr.log").read_text()),
         "pnr_date": (chip.get("built") or "")[:10],
         "hierarchy": json.loads((run / "hierarchy.json").read_text()),
-        "audited_run": checked_bundles("2026-12-10-spec-audit"),
-        "regression_run": checked_bundles(EVERY_BENCH),
+        "takeovers": takeovers(run),
         "measured_i2c": measured_i2c(),
         **wiring(),
     }

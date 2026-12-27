@@ -15,8 +15,8 @@ export default function IsaApp() {
       <main id="top">
         <section className="hero page-hero">
           <div className="wrap">
-            <h1>Fifty-five words</h1>
-            <p className="lede">The instruction set of v3.4.2. Every instruction is 32 bits: an 8-bit opcode and a 24-bit payload whose unused bits
+            <h1>Fifty-three instructions</h1>
+            <p className="lede">Every instruction is 32 bits: an 8-bit opcode and a 24-bit payload whose unused bits
               must be zero. All-zero and all-one words trap. Program SRAM powers up undefined. Full programs run in
               the <a href={asset("#play")}>playground</a> on the chip's page.</p>
           </div>

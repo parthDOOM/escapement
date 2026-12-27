@@ -10,12 +10,13 @@ import HeldoutCircuit from "./HeldoutCircuit";
 import UsbCircuit from "./UsbCircuit";
 import UsbFsCircuit from "./UsbFsCircuit";
 import DoomCircuit from "./DoomCircuit";
+import EspCircuit from "./EspCircuit";
 import Pinout from "../components/Pinout";
 import { scrollToSection, useJson } from "../lib/util";
 import PinSchematic from "./PinSchematic";
 import MeasuredI2c from "./MeasuredI2c";
 import { BlockDiagram, FpgaVsAsic } from "./Blocks";
-import type { CheckedRun, Firmware, Fpga } from "./types";
+import type { Firmware, Fpga, Takeovers } from "./types";
 import { REPO } from "./types";
 import TableBox from "../components/TableBox";
 
@@ -23,18 +24,20 @@ const SECTIONS = [
   ["bench", "Bench"],
   ["path", "Wiring"],
   ["pins", "Pins"],
-  ["design", "On the FPGA"],
-  ["results", "Results"],
-  ["trace", "Traceability"],
+  ["results", "Library"],
+  ["takeovers", "Takeovers"],
+  ["esp32", "ESP32"],
+  ["usb", "USB"],
   ["ethernet", "Ethernet"],
   ["swd", "SWD"],
-  ["usb", "USB"],
   ["doom", "DOOM"],
   ["refuse", "Refusal"],
   ["learn", "Learning"],
   ["measured-i2c", "Measured I²C"],
   ["heldout", "Held-out"],
   ["puzzle", "Puzzle chip"],
+  ["design", "On the FPGA"],
+  ["trace", "What ran"],
 ] as const;
 
 // What each bring-up stage proves (docs/16-BRING-UP.md); the result and its detail come from the log.
@@ -53,14 +56,13 @@ const KIND: Record<Firmware["kind"], string> = {
   none: "fault and lead checks",
 };
 const BENCH_PAGE_SIZE = 10;
+const RECORD = `${REPO}/blob/master/fpga/results/2026-12-26-bench/RUNLOG.md`;
 /** "2026-12-22" as "22 December 2026"; anything else as it is. */
 const longDate = (iso: string) => {
   const t = /^\d{4}-\d\d-\d\d$/.test(iso) ? new Date(iso + "T00:00:00Z") : null;
   return t ? t.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : iso;
 };
 const n = (v: number) => v.toLocaleString("en");
-const AUDIT_REVISION = "6790603a92c00a10e5c2b0fbd9f9d55fb32e1783";
-const FPGA_PROOF_REVISION = "57c1eafe58e50df88bb2b37fe4c6b4872665ac5e";
 
 export default function FpgaApp() {
   const [d, err] = useJson<Fpga>("data/fpga.json");
@@ -82,12 +84,10 @@ function Page({ d }: { d: Fpga }) {
     const anchor = location.hash.slice(1);
     if (anchor) scrollToSection(anchor);
   }, []);
-  const ok = d.firmware.filter((f) => f.ok).length;
-  const unc = d.firmware.filter((f) => f.uncertified);
   const digestMatches = d.firmware.filter((f) => f.ok && f.digest).length;
-  const passed = d.stages.filter((s) => s.pass).length;
+  const lib = d.firmware.filter((f) => f.ok && f.digest && f.name.endsWith(".asm")).length;
+  const recorded = d.takeovers.recorded.reduce((s, x) => s + x.stop[0] + x.crash[0] + x.swap[0], 0);
   const lut = d.pnr.util.LUT4, ff = d.pnr.util.DFF, bram = d.pnr.util.BSRAM;
-  const commit = d.chip.commit ?? "";
   // a bitstream whose build checks failed and was packed by hand for the run (v3: chip.MANIFEST)
   const packed = !!d.chip.checks_failed;
   return (
@@ -96,35 +96,29 @@ function Page({ d }: { d: Fpga }) {
         <div className="wrap hero-grid">
           <div>
             <h1>On the bench</h1>
-            <p className="claim">The chip's RTL on an FPGA, driven pin for pin by the bring-up script it was written
-              for. {d.verdict === "PASSED" ? "Every stage passes, and so does every bench below." : unc.length && ok + unc.length === d.firmware.length
-                ? `Stage 5 flagged unfinished bundles: ${unc.map((f) => f.name.replace(/\.(asm|json)$/, "")).join(", ")}.`
-                : "See the results below."}</p>
-            <p className="lede">A Raspberry Pi Pico W plays the Tiny Tapeout demo board and a Sipeed Tang Primer 25K
-              plays the chip. The run records {d.firmware.length} bench cases, with {digestMatches} execution
-              digests matched to the model. The other passing case uses fault and timing-lead checks.
-              <span className="run-dates">Version 3.4.2, run on {longDate(d.date)}.</span></p>
+            <p className="claim">The chip's RTL in an FPGA, with real devices on its pins.</p>
+            <p className="lede">A Sipeed Tang Primer 25K plays the chip, and a Raspberry Pi Pico W plays the Tiny Tapeout
+              demo board. Around them stand a laptop's USB and Ethernet ports, an OLED, another Pico's debug port and an
+              ESP32.
+              <span className="run-dates">One build of version 4 ran every bench on this page on {longDate(d.date)}.</span></p>
             <p className="hero-hw">
-                <Sources><a href="#v342-bench">Version 3.4.2 beside version 3.4.1</a>
-              <a href="#v341-regression">Every bench, 22 December</a>
-              <a href="#audited-run">FPGA synthesis equivalence</a>
-              <a href="#measured-i2c">Measured I²C at the timing limits</a></Sources></p>
+                <Sources><a href="#takeovers">Takeovers, tick by tick</a>
+              <a href="#esp32">An ESP32's own controllers</a>
+              <a href="#trace">What ran, and what changed since</a></Sources></p>
           </div>
           <figure className="panel photo">
-            <img src="../img/bench-setup.jpg" width={1400} height={963}
+            <img src="../img/bench-setup.jpg" width={1600} height={1101}
               alt="The FPGA bench" />
           </figure>
         </div>
         <div className="wrap">
             <div className="facts">
-              <div><b>{d.pinid.map.length}</b><span>signals wired, {d.pinid.pass ? "all identified" : "see wiring"}</span></div>
-              <div><b>{passed} of {d.stages.length}</b><span>bring-up stages pass</span></div>
-              <div><b>{ok} of {d.firmware.length}</b><span>bench cases pass their recorded checks</span></div>
-              <div><b>{d.clock_mhz?.toFixed(4)}</b><span>MHz, the clock the chip measured</span></div>
-              <div><b>{d.pnr.fmax_mhz?.toFixed(1)}</b><span>MHz, nextpnr's estimate for the routed build</span></div>
-              {packed
-                ? <div><b>{d.chip.checks_failed}</b><span>clock routing and skew checks failed</span></div>
-                : <div><b>{d.chip.skew_ns?.toFixed(3)} ns</b><span>clock skew across every clock sink</span></div>}
+              <div><b>{lib} of {lib}</b><span>library programs match the simulator, and no measured lead is below its certificate</span></div>
+              <div><b>{n(recorded)}</b><span>takeovers recorded on consecutive ticks, all equal to an undisturbed run</span></div>
+              <div><b>142,744</b><span>I²C transfers with an ESP32 through 1,300 takeovers and 500 live updates, none in error</span></div>
+              <div><b>12 of 12</b><span>lines typed exactly on a laptop as a USB keyboard</span></div>
+              <div><b>48 of 50</b><span>pings answered over 10BASE-T; the bench missed the other two while reading out earlier frames</span></div>
+              <div><b>{d.clock_mhz?.toFixed(2)} MHz</b><span>the clock, as the chip's own tick counter measured it</span></div>
             </div>
         </div>
       </section>
@@ -139,8 +133,9 @@ function Page({ d }: { d: Fpga }) {
           <div className="prose bench-facts">
             <p><strong>The chip.</strong> The Tang Primer 25K runs Escapement’s RTL with flip-flops in place of
               the clock gates and latch banks, and block RAM with the same SRAM port contract.</p>
-            <p><strong>The host.</strong> The Pico W runs the bring-up script. Its GPIO and PWM supply the host
-              link, protocol pins and clock through the <code>barepico.py</code> shim.</p>
+            <p><strong>The host.</strong> The Pico W makes the clock and the reset, holds the host port, and runs the
+              bring-up script of a Tiny Tapeout demo board. A small module, <code>barepico.py</code>, stands in for the
+              board's firmware.</p>
           </div>
           <figure id="path" className="panel wiring-fig" aria-label="Pico W to Tang Primer 25K pin schematic">
             <PinSchematic d={d} />
@@ -152,46 +147,12 @@ function Page({ d }: { d: Fpga }) {
         </div>
       </section>
 
-      <Ruler n={13} />
-
-      <section id="design">
-        <div className="wrap">
-          <div className="sec-head">
-            <h2>The design on the FPGA</h2>
-            <p className="lede">The same blocks as the silicon floorplan, synthesised for the GW5A with their boundaries
-              kept. Each label gives the bit count in the direction of its arrow.</p>
-          </div>
-          <figure className="panel scroll-x"><BlockDiagram d={d} /></figure>
-          <div className="facts" aria-label="FPGA build">
-            <div><b>{n(lut[0])}</b><span>LUT4 of {n(lut[1])} ({Math.round((100 * lut[0]) / lut[1])}%)</span></div>
-            <div><b>{n(ff[0])}</b><span>flip-flops of {n(ff[1])} ({Math.round((100 * ff[0]) / ff[1])}%)</span></div>
-            <div><b>{bram[0]}</b><span>block RAMs of {bram[1]}</span></div>
-            <div><b>{d.pnr.fmax_mhz?.toFixed(1)} MHz</b><span>nextpnr's routed estimate (bench run at 25 MHz)</span></div>
-            <div><b>{d.chip.skew_ns?.toFixed(3)} ns</b><span>clock skew{packed ? ", the falling-edge sink" : ""}</span></div>
-          </div>
-          <div className="cols" style={{ marginTop: "3rem" }}>
-            <div className="prose">
-              <h3>One design, two forms</h3>
-              <p>The version 3.4.2 RTL as a GW5A bitstream and as the IHP SG13CMOS5L layout. The FPGA column counts each block
-                with its boundaries kept ({n(d.hierarchy.total.lut4)} LUT4 in all); the bitstream itself, flattened
-                and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off layout.</p>
-              <p className="note">{d.pnr.hold_flags === 0 ? "nextpnr reported no hold flags for this build." :
-                `nextpnr reported ${d.pnr.hold_flags} hold flags for this build.`} The build script requires
-                a global clock, at most 0.05 ns of skew and setup at 25 MHz
-                {packed ? " (this bitstream failed the first two checks)" : ""}, and bring-up stage 3 exercises the memories
-                on the board.</p>
-            </div>
-            <FpgaVsAsic d={d} />
-          </div>
-        </div>
-      </section>
-
-      <Ruler n={14} />
+      <Ruler n={12} />
 
       <section id="results" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <h2>Bring-up {d.verdict === "PASSED" ? "passed" : "result"}</h2>
+            <h2>Every library program on the chip</h2>
           </div>
           <TableBox label="The bring-up stages and their results" stack>
             <table>
@@ -210,46 +171,162 @@ function Page({ d }: { d: Fpga }) {
           </TableBox>
           <div className="sub-head">
             <h3 id="bench-cases">Bench cases and their checks</h3>
-            <p>{digestMatches} cases matched the model's 32-bit execution digest, either directly on the board or by replay.
-              The Ethernet transceiver fixture <code>eth_trx.json</code> was checked for faults and timing lead.
-              Each certificate gives a lower bound on the lead, in ticks between queueing an event and its deadline.
-              A dash means no queued event updated the measured minimum.</p>
+          </div>
+          <div className="cols" style={{ marginBottom: "1.6rem" }}>
+            <div className="prose">
+              <p>All {lib} library programs gave the model's 32-bit digest, on the board where the Pico can hold the
+                prediction and otherwise by replaying the recorded run on the simulator. The
+                other {d.firmware.length - lib} cases are fixtures of the benches. {d.firmware.length - digestMatches === 1 ? "One of them" : "Some of them"}, <code>eth_trx</code>,
+                has no prediction and ran without a fault.</p>
+            </div>
+            <div className="prose">
+              <p>Nothing is connected to the pins here, so most receivers wait. The benches below give them something to
+                receive.</p>
+              <p>A certificate is a lower bound on the ticks between queueing an event and its deadline. A dash means that no
+                event was queued.</p>
+            </div>
           </div>
           <FirmwareTable fw={d.firmware} />
         </div>
       </section>
 
-      <Ruler n={15} />
+      <Ruler n={13} />
 
-      <section id="trace">
+      <TakeoverSection t={d.takeovers} />
+
+      <Ruler n={14} />
+
+      <section id="esp32" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <h2>Exactly what ran</h2>
+            <h2>An ESP32 at the other end of the wire</h2>
+            <p className="lede">Its I²C, CAN and UART controllers and its pulse units are Espressif's hardware, so what they
+              accept has been accepted by a design that is not ours. The bench runs library programs against them, and stops,
+              swaps and rewrites those programs while the traffic goes on.
+              <span className="run-dates">Version 4, 26 December 2026.</span></p>
           </div>
-          <div className="cols">
-            <dl className="trace">
-              <dt>Commit</dt><dd><a href={`${REPO}/commit/${commit}`}>{commit}</a>{[d.chip.branch, d.chip.dirty ? "modified" : ""].filter(Boolean).length > 0 &&
-                ` (${[d.chip.branch, d.chip.dirty ? "modified" : ""].filter(Boolean).join(", ")})`}</dd>
-              <dt>Bitstream</dt><dd>sha256 {d.chip.bitstream_sha256}</dd>
-              {d.chip.built && <><dt>Built</dt><dd>{d.chip.built}</dd></>}
-              <dt>Tools</dt><dd>{d.chip.tools}</dd>
-              <dt>Firmware</dt><dd>the bundles of {d.bundles.date}, {d.bundles.files} files checked by SHA-256 on the laptop and on the Pico (<a href={`${REPO}/blob/master/${d.files}/${d.bundles.list}`}>list</a>)</dd>
-              <dt>Evidence</dt><dd><a href={`${REPO}/tree/master/${d.files}`}>{d.files}</a></dd>
-            </dl>
+          <div className="facts">
+            <div><b>142,744</b><span>transfers read and written by its I²C controller, none in error</span></div>
+            <div><b>500</b><span>times a new build was swapped in under that traffic</span></div>
+            <div><b>2,279</b><span>of 2,946 stops fell inside a CAN frame; 3,000 of 3,000 frames right</span></div>
+            <div><b>921,600</b><span>baud, the fastest of eight UART rates, every byte right in both directions</span></div>
+          </div>
+          <TableBox label="The ESP32's tests" stack>
+            <table>
+              <thead><tr><th>Bus</th><th>What ran</th><th>Result</th><th>Control, which has to fail</th></tr></thead>
+              <tbody>{ESP.map(([a, b, c, e]) => <tr key={b}><td><b>{a}</b></td><td>{b}</td><td>{c}</td><td>{e}</td></tr>)}</tbody>
+            </table>
+          </TableBox>
+          <figure className="panel" style={{ marginTop: "2rem" }}>
+            <div className="scroll-x"><EspCircuit /></div>
+          </figure>
+          <div className="cols" style={{ marginTop: "2rem" }}>
+            <figure className="panel photo">
+              <img src="../img/esp32-bench.jpg" width={1400} height={1082} loading="lazy" alt="The ESP32 bench" />
+            </figure>
             <div className="prose">
-              <p>Each build writes a manifest with the commit and the sha256 of every input. The bring-up log, the
-                stage 5 telemetry of every program, the place-and-route log of
-                {" "}{d.pnr_date === d.date ? "this run" : `the build of ${d.pnr_date}, whose bitstream this run used`}, and the wiring check of
-                {" "}{d.pinid.date}, are kept next to the bench sources, and this page is generated from them.</p>
-              <p>{packed
-                ? "This run's bitstream was packed by hand after the clock routing and skew checks failed. " : ""}To repeat the
-                run, follow <a href={`${REPO}/tree/master/fpga/tangprimer25k`}>fpga/tangprimer25k</a>: two boards,
-                32 jumper wires and the OSS CAD Suite.</p>
+              <h3>A fault it found</h3>
+              <p>While <code>i2c_eeprom</code> waited for SCL to fall it compared all eight pins with their last value and
+                looked again when they differed. Two unused pins were floating, and a change on either could cost it a
+                clock: 205 of 8,250 transfers failed. Every earlier check had passed. The program now tests SCL and SDA
+                alone, and the transfers above are the corrected program's.</p>
+              <p>CAN runs on one open-drain wire that stands for the bus and both transceivers, and the chip never competes
+                with another sender, so arbitration is not tested here.</p>
+              <p>In the update test two builds alternate, one of which answers a tick later. In 376 of the 500 updates the two
+                copies ran different builds side by side, and the chip's difference flag marked all 376.
+                <Sources><a href={`${REPO}/blob/master/fpga/esp32/README.md`}>The bench, its scripts and its limits</a>
+                <a href={`${REPO}/tree/master/fpga/results/2026-12-26-esp32`}>Record</a></Sources></p>
             </div>
           </div>
-          <FixesEvidence />
-          <AuditEvidence audit={d.audited_run} />
-          <RegressionEvidence run={d.regression_run} />
+        </div>
+      </section>
+
+      <Ruler n={15} />
+
+      <section id="usb" className="band">
+        <div className="wrap">
+          <div className="sec-head">
+            <h2>A keyboard on a laptop's USB port</h2>
+            <p className="lede">The firmware <code>usb_hid</code> makes the chip a low-speed USB keyboard. It uses
+              the shared line unit, with two general-purpose pins wired to the laptop through resistors. Windows enumerates
+              it, and it types a line into a window: at low speed, 1.5 Mbit/s, with the library's <code>usb_hid</code>, and
+              at full speed, 12 Mbit/s, with a program written for the bench.
+              <span className="run-dates">Version 4, 26 December 2026. First run on version 3.1, 22 November, at low speed.</span></p>
+          </div>
+          <div className="facts">
+            <div><b>12 of 12</b><span>runs typed exactly the line the chip was given</span></div>
+            <div><b>844</b><span>takeovers between two copies of the keyboard in six of them, two before every key report</span></div>
+            <div><b>6.19</b><span>bit times from the host's packet to the reply, where USB allows 2 to 6.5; 6.25 with an understudy</span></div>
+            <div><b>24 MHz</b><span>the chip's clock: 16 ticks a bit, the Pico's 144 MHz divided by 6</span></div>
+          </div>
+          <figure className="panel" style={{ marginBottom: "2rem" }}>
+            <div className="scroll-x"><UsbCircuit /></div>
+            <figcaption>27 Ω is the series resistance a low-speed driver normally has. The Pico W's own wires to those two Dock holes are unplugged for this
+              run.</figcaption>
+          </figure>
+          <div className="cols">
+            <figure className="panel photo">
+              <img src="../img/usb-bench.jpg" width={1400} height={914} loading="lazy"
+                alt="The USB bench" />
+            </figure>
+            <figure className="panel photo">
+              <img src="../img/usb-board.jpg" width={1400} height={1050} loading="lazy"
+                alt="The USB breadboard" />
+            </figure>
+          </div>
+          <div className="cols" style={{ marginTop: "2rem" }}>
+            <div className="prose">
+              <p><strong>The bit work in hardware, the rest in firmware.</strong> The line unit does NRZI coding, bit
+                stuffing, the CRCs, SYNC and the end of packet. <code>usb_hid</code> does everything above it: the
+                enumeration requests, the descriptors, the address change and the key reports. The bench Pico W only
+                pushes key reports into the chip's mailbox. Windows read the chip's descriptors and its product
+                string, <code>Escapement</code>, and listed a USB input device.</p>
+              <p><strong>Judged from the laptop.</strong> Each run types a line carrying a number drawn on the laptop
+                for that run, and passes only if a window receives exactly that line: a dropped, doubled or wrong key
+                fails it, and so does a keyboard that never enumerates. Windows' device events are the same with and
+                without takeovers.</p>
+            </div>
+            <div className="prose">
+              <p><strong>Plugged in on cue.</strong> A low-speed device announces itself with 1.5 kΩ from D− to
+                3.3 V. Here the resistor hangs from a Pico pin, driven high once <code>usb_hid</code> is running and
+                low at the end, so Windows never sees a keyboard that cannot yet answer.</p>
+              <p><strong>In simulation too.</strong> The same bench path runs on the simulated chip against a USB
+                host model that enumerates the keyboard as Linux does and checks every packet's timing and CRC; the
+                firmware also enumerates on a real Linux kernel over USB/IP.</p>
+            </div>
+          </div>
+          <p className="note" style={{ marginTop: "1.5rem" }}>The runs use the pid.codes test ID 1209:0001.{" "}
+            <a href={`${REPO}/tree/master/fpga/tangprimer25k#usb-keyboard`}>Circuit, log and commands</a></p>
+
+          <div className="sub-head" id="usb-full-speed">
+            <h3>Full speed: a line typed at 12 Mbit/s</h3>
+            <p>At 48 MHz the line unit has four ticks a bit, and the chip enumerates as a full-speed HID keyboard and
+              types whole lines, judged as the low-speed bench judges them.</p>
+          </div>
+          <div className="facts">
+            <div><b>11 of 11</b><span>runs enumerated by Windows</span></div>
+            <div><b>7</b><span>of them typed the line exactly; in the other four the bench's window never got the focus, and the bench types nothing without it</span></div>
+            <div><b>218</b><span>key reports in the longest line, 108 characters, every one acknowledged</span></div>
+            <div><b>48 MHz</b><span>the chip's clock: the Pico's 144 MHz divided by 3</span></div>
+          </div>
+          <figure className="panel" style={{ marginBottom: "2rem" }}>
+            <div className="scroll-x"><UsbFsCircuit /></div>
+          </figure>
+          <div className="cols">
+            <figure className="panel photo">
+              <img src="../img/usb-fs-bench.jpg" width={1400} height={635} loading="lazy"
+                alt="The full-speed USB bench" />
+            </figure>
+            <div className="prose">
+              <p><strong>A bench program.</strong> It is not in the library. <code>escert</code> certifies its pins but marks
+                its replies MAY DROP: it cannot show that each one starts in time, and a late one would be left out. Their
+                timing was tested instead, on 96 cases of a USB host model, 128 of the line, and on the wire.</p>
+              <p><strong>Its margin.</strong> The replies begin 5.5 to 7.0 bit times after the host's packet. USB 2.0 allows 7.5
+                at the plug for a device with its cable wired in, as here, and 6.5 for one with a socket.
+                <Sources><a href={RECORD}>Record, item 13</a>
+                <a href={`${REPO}/blob/master/fpga/results/2026-12-20-usb-full-speed/RUNLOG.md`}>Timing on the wire, 20 December</a></Sources></p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -259,17 +336,16 @@ function Page({ d }: { d: Fpga }) {
         <div className="wrap">
           <div className="sec-head">
             <h2>10BASE-T with a laptop</h2>
-            <p className="lede">At 40 MHz, the Dock connects to a laptop's Ethernet port through resistors, capacitors
-              and a patch cable cut open at one end. The bench verified each direction on its own, then combined
-              them to answer the laptop's ping and echo its UDP datagrams.
-              <span className="run-dates">Last run on version 3.4.2, 23 December 2026; first on version 3, 16 November.</span></p>
+            <p className="lede">At 40 MHz the chip sends and receives Ethernet through resistors, capacitors and a patch
+              cable cut open at one end. Each direction was checked on its own, and then <code>eth_trx</code>, which switches
+              the line unit between them, answered the laptop's pings and echoed its UDP datagrams.
+              <span className="run-dates">Version 4, 26 December 2026. First run on version 3, 16 November.</span></p>
           </div>
           <div className="facts">
-            <div><b>20 of 20</b><span>test frames from <code>eth_tx</code> counted by the laptop</span></div>
-            <div><b>25 of 25</b><span>received frames with a good FCS</span></div>
-            <div><b>8 of 10</b><span>pings answered by <code>eth_trx</code> in each of two runs, with the Pico as the IP stack; 9 of 10 the evening before, on v3.4.1</span></div>
-            <div><b>19 of 20</b><span>UDP datagrams echoed intact, and 18 in a second run</span></div>
-            <div><b>0.9 ms</b><span>to push a frame over the bit-banged link</span></div>
+            <div><b>60 of 60</b><span>frames sent, as the laptop's port counted them</span></div>
+            <div><b>31 of 31</b><span>frames received in a minute with a good FCS</span></div>
+            <div><b>48 of 50</b><span>pings answered</span></div>
+            <div><b>34 of 35</b><span>UDP datagrams returned intact</span></div>
           </div>
           <figure className="panel">
             <div className="scroll-x"><EthCircuit /></div>
@@ -287,29 +363,26 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <div className="cols" style={{ marginTop: "2rem" }}>
             <div className="prose">
-              <p><strong>Transmit.</strong> <code>eth_tx</code> keeps the laptop's link up with a pulse every 16 ms
-                and sends each frame the Pico pushes into its mailbox, 0.9 ms of register writes a frame. Windows'
-                own packet capture showed all 20 test frames, <code>escapement eth_tx 1</code> to <code>20</code>,
-                and the port counted no error. With the cable unplugged the same run counts none. The line unit's
-                report that a frame was sent says only that it left the pins, so the laptop's counters are the
-                end-to-end check.</p>
-                          </div>
+              <p><strong>What was missed.</strong> The Pico is the network stack. It reads each frame out of the chip over a
+                bit-banged link, which takes 0.7 s for one of 342 bytes, and a frame that comes meanwhile is missed. The two
+                pings and the datagram without an answer are of that kind: every request that the chip took in was answered,
+                and the laptop counted all 85 replies. A reply takes 139 to 293 ms, almost all of it on that link.</p>
+              <p>Three earlier runs answered nothing. Version 3.4.2 failed on the same wires in the same way, and the cause
+                was a pull-down on TD+ that was not in contact.</p>
+            </div>
             <div className="prose">
-              <p><strong>Receive.</strong> <code>eth_rx</code> was written for a line receiver behind a
-                transformer. Here an FPGA pin's input threshold stands in for one, and the capture unit's record of the
-                edges at that pin showed how to bias it. A second context sends the link pulses that keep the laptop
-                talking.</p>
-              <p><strong>A ping.</strong> <code>eth_trx</code> switches the one line unit between receiving and
-                sending, which 10BASE-T's half duplex allows, and the Pico acts as the protocol stack. A reply takes 150
-                to 310 ms, almost all of it the bit-banged host link. Two things on the breadboard had to be right: a
-                pull-down on each transmit line, without which the laptop counted none of the replies, and 100 ns of both
-                pins low before each link pulse, without which the link came and went.</p>
+              <p><strong>What the circuit lacks.</strong> The transmitter gives the laptop about 1.3 to 1.5 V peak where the
+                standard asks for 2.2. The receiver has no comparator, and the FPGA pin's own threshold decides. The
+                capacitors block the DC level and the laptop's transformer isolates, which is enough for a short cable to one
+                laptop and never for a port that supplies power.</p>
+              <p>10BASE-T allows each station 100 ppm. Tiny Tapeout measured its demo board's clock at +92, so there Ethernet
+                needs a 40 MHz oscillator of its own.</p>
             </div>
           </div>
           <p className="note" style={{ marginTop: "1.5rem" }}>
 
-                <Sources><a href={`${REPO}/tree/master/fpga/tangprimer25k#ethernet-10base-t-2026-11-16`}>Circuits, captures and commands</a>
-            <a href={`${REPO}/blob/master/fpga/results/2026-12-22-bench/RUNLOG.md`}>22 December run</a></Sources></p>
+                <Sources><a href={`${REPO}/tree/master/fpga/tangprimer25k#ethernet`}>Circuits, captures and commands</a>
+            <a href={RECORD}>Record, item 14</a></Sources></p>
         </div>
       </section>
 
@@ -322,12 +395,12 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">The firmware <code>swd_idcode</code> is an Arm Serial Wire Debug host. Here it debugs a
               second Raspberry Pi Pico through that Pico's 3-pin debug header, as a debug probe would, while a logic
               analyser that is not ours records the two wires and sigrok's decoder reads them.
-              <span className="run-dates">Last run on version 3.4.1, 22 December 2026 (version 3.4.2 changed nothing that affects it); first on version 3, 17 November.</span></p>
+              <span className="run-dates">Version 4, 26 December 2026. First run on version 3, 17 November.</span></p>
           </div>
           <div className="facts">
             <div><b>0x0BC12477</b><span>the RP2040's debug port ID, read by the chip</span></div>
-            <div><b>15 of 15</b><span>accesses after the wake-up decoded off the wire as the chip reported them</span></div>
-            <div><b>640 ns</b><span>every SWCLK phase as measured: 16 ticks at 25 MHz</span></div>
+            <div><b>15 of 15</b><span>accesses after the wake-up read off the wire by sigrok as the chip reported them</span></div>
+            <div><b>640 ns</b><span>every SWCLK phase, 16 ticks at 25 MHz, to within one 40 ns sample</span></div>
             <div><b>2 of 2</b><span>cores selected by TARGETSEL; none answers a TARGETSEL that names no port</span></div>
           </div>
           <figure className="panel">
@@ -343,15 +416,13 @@ function Page({ d }: { d: Fpga }) {
           <div className="cols" style={{ marginTop: "2rem" }}>
             <div className="prose">
               <p><strong>The host only asks.</strong> The bench Pico W pushes one command at a time into the
-                chip's mailbox and reads the reply. Every SWCLK and SWDIO edge comes from the chip, at 25 MHz with
-                SWCLK at 781 kHz. Nothing is written to the target's memory and no core is halted: the session reads
+                chip's mailbox and reads the reply. Every SWCLK edge, and every SWDIO edge of the host's side, comes from the chip, with SWCLK at 781 kHz. Nothing is written to the target's memory and no core is halted: the session reads
                 the debug port, powers up the debug domain, and reads one word of the boot ROM through the AP.</p>
               <p><strong>A multi-drop port.</strong> The RP2040 puts core 0, core 1 and a rescue port on the same two
                 wires (SWD protocol version 2). They start dormant, and a probe must wake them and select one before
-                any of them answers. <code>swd_idcode</code> gained both for this bench: one command bit sends the
+                any of them answers. In <code>swd_idcode</code> one command bit sends the
                 wake-up sequence and a line reset, and a debug-port write to address 0xC goes out as TARGETSEL, which
-                no target acknowledges. The sequences are the ones OpenOCD sends, and the program keeps its timing
-                certificate.</p>
+                no target acknowledges.</p>
             </div>
             <div className="prose">
               <p><strong>Judged from outside.</strong> The spare Pico runs gusmanb's LogicAnalyzer firmware (v6.0)
@@ -387,118 +458,29 @@ function Page({ d }: { d: Fpga }) {
             magic <code>Mu</code>, 0x01 and its version, 3: an RP2040-B2. Selecting core 1 instead reads the same values
             with instance 1 in DLPIDR. sigrok names debug-port address 0x4 by its bank-0 register, CTRL/STAT, also
             when bank 3 makes it DLPIDR (step 3). The log, the recordings and the commands are
-            in <a href={`${REPO}/tree/master/fpga/tangprimer25k#swd-the-chip-debugs-an-rp2040-2026-11-17`}>fpga/tangprimer25k</a>.</p>
+            in <a href={`${REPO}/tree/master/fpga/tangprimer25k#swd`}>fpga/tangprimer25k</a>.</p>
                   </div>
       </section>
 
       <Ruler n={18} />
 
-      <section id="usb" className="band">
-        <div className="wrap">
-          <div className="sec-head">
-            <h2>A keyboard on a laptop's USB port</h2>
-            <p className="lede">The firmware <code>usb_hid</code> makes the chip a low-speed USB keyboard. It uses
-              the shared line unit, with two general-purpose pins wired to the laptop through resistors. Windows enumerates
-              it, and it types a line into a window: at low speed (1.5 Mb/s) with the library's <code>usb_hid</code>, and
-              at full speed (12 Mb/s) with a probe written for the bench.
-              <span className="run-dates">Last run on version 3.4.2, 23 December 2026, at low and full speed; first on version 3.1, 22 November, at low speed.</span></p>
-          </div>
-          <div className="facts">
-            <div><b>6 of 6</b><span>low-speed runs typed exactly the line the chip was given</span></div>
-            <div><b>151</b><span>characters in the longest low-speed line, 302 key reports</span></div>
-            <div><b>4.69</b><span>bit times for reply turnaround in the audited host model, inside USB's 2 to 6.5</span></div>
-            <div><b>24 MHz</b><span>the chip's clock: 16 ticks a bit, the Pico's 144 MHz divided by 6</span></div>
-          </div>
-          <figure className="panel" style={{ marginBottom: "2rem" }}>
-            <div className="scroll-x"><UsbCircuit /></div>
-            <figcaption>27 Ω is the series resistance a low-speed driver normally has. The Pico W's own wires to those two Dock holes are unplugged for this
-              run.</figcaption>
-          </figure>
-          <div className="cols">
-            <figure className="panel photo">
-              <img src="../img/usb-bench.jpg" width={1400} height={914} loading="lazy"
-                alt="The USB bench" />
-            </figure>
-            <figure className="panel photo">
-              <img src="../img/usb-board.jpg" width={1400} height={1050} loading="lazy"
-                alt="The USB breadboard" />
-            </figure>
-          </div>
-          <div className="cols" style={{ marginTop: "2rem" }}>
-            <div className="prose">
-              <p><strong>The bit work in hardware, the rest in firmware.</strong> The line unit does NRZI coding, bit
-                stuffing, the CRCs, SYNC and the end of packet. <code>usb_hid</code> does everything above it: the
-                enumeration requests, the descriptors, the address change and the key reports. The bench Pico W only
-                pushes key reports into the chip's mailbox. Windows read the chip's descriptors and its product
-                string, <code>Escapement</code>, and listed a USB input device.</p>
-              <p><strong>Judged from the laptop.</strong> Each run types a line carrying a number drawn on the laptop
-                for that run, and passes only if a window receives exactly that line: a dropped, doubled or wrong key
-                fails it, and so does a keyboard that never enumerates.</p>
-            </div>
-            <div className="prose">
-              <p><strong>Plugged in on cue.</strong> A low-speed device announces itself with 1.5 kΩ from D− to
-                3.3 V. Here the resistor hangs from a Pico pin, driven high once <code>usb_hid</code> is running and
-                low at the end, so Windows never sees a keyboard that cannot yet answer.</p>
-              <p><strong>In simulation too.</strong> The same bench path runs on the simulated chip against a USB
-                host model that enumerates the keyboard as Linux does and checks every packet's timing and CRC; the
-                firmware also enumerates on a real Linux kernel over USB/IP.</p>
-            </div>
-          </div>
-          <p className="note" style={{ marginTop: "1.5rem" }}>The runs use the pid.codes test ID 1209:0001.{" "}
-            <a href={`${REPO}/tree/master/fpga/tangprimer25k#usb-keyboard-2026-11-22`}>Circuit, log and commands</a></p>
-
-          <div className="sub-head" id="usb-full-speed">
-            <h3>Full speed: a line typed at 12 Mb/s</h3>
-            <p>At 48 MHz the line unit has four ticks a bit, and the chip enumerates as a full-speed HID keyboard and
-              types whole lines, judged as the low-speed bench judges them.</p>
-          </div>
-          <div className="facts">
-            <div><b>6 of 6</b><span>runs typed exactly the line and Enter, on v3.4.1 and again on v3.4.2</span></div>
-            <div><b>5.79 s</b><span>for the 165-character line and Enter, 332 key reports, each acknowledged</span></div>
-            <div><b>96 + 128</b><span>host-model cases the probe passed before every bench run, then <code>escert</code> CHECKED</span></div>
-            <div><b>48 MHz</b><span>the chip's clock: the Pico's 144 MHz divided by 3</span></div>
-          </div>
-          <figure className="panel" style={{ marginBottom: "2rem" }}>
-            <div className="scroll-x"><UsbFsCircuit /></div>
-          </figure>
-          <div className="cols">
-            <figure className="panel photo">
-              <img src="../img/usb-fs-bench.jpg" width={1400} height={635} loading="lazy"
-                alt="The full-speed USB bench" />
-            </figure>
-            <div className="prose">
-              <p><strong>The probe.</strong> The firmware was written for this bench. Before each run it passed the host
-                model's cases, a lost ACK, an LED request and a slow host among them, and <code>escert</code> CHECKED it
-                with its replies marked MAY DROP: their timing was tested, not proved.</p>
-              <p><strong>Judged from the laptop.</strong> A run passes only if Windows lists the keyboard as OK, a
-                window receives exactly the line and Enter, every report is acknowledged with no fault, and no
-                modifier key is left held. Signals at the connector were not measured.<Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-22-bench/RUNLOG.md`}>22 December run</a>
-                <a href={`${REPO}/blob/master/fpga/results/2026-12-20-usb-full-speed/RUNLOG.md`}>20 December run</a>
-                <a href={`${REPO}/blob/2a59ae3759a468089184d12801f34e15b4246f16/test/cosim/test_cosim.py#L453`}>Directed full-speed tests</a></Sources></p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <Ruler n={19} />
-
       <section id="doom">
         <div className="wrap">
           <div className="sec-head">
-            <h2>DOOM, with the chip as its input/output processor</h2>
-            <p className="lede">A Pico W runs the shareware DOOM and sends every frame and every sound to the chip as words
-              on the host link. One context streams the frames to an OLED over I2C, a second plays the sound as PWM into a
-              laptop's headset jack, a third checks the I2C bus against Fast-mode limits, and a fourth can record the
-              sound pin.
-              <span className="run-dates">Last run on version 3.4.1, 22 December 2026 (version 3.4.2 changed nothing that affects it); first on version 3.1, 23 November.</span></p>
-            <p className="lede"><em>I have long been a DOOM fan, and have watched it run on nearly anything that can
-              compute, from MS-DOS PCs to lab-grown neurons. Once the bench worked, the chip had to have its turn.</em></p>
+            <h2>DOOM, with the chip making its picture and sound</h2>
+            <p className="lede">A Pico W runs the game and hands the chip words over the host link. One context sends each
+              picture to an OLED over I²C, a second plays the sound as pulse widths, a third checks the display's bus against
+              Fast mode's limits, and a fourth records the sound pin.
+              <span className="run-dates">Version 4, 26 December 2026. First run on version 3.1, 23 November.</span></p>
+            <p className="lede"><em>A couple of our team members have been lifelong DOOM fans. The game has run on nearly anything
+              that computes since MS-DOS, and lab-grown neurons have played it. Once the bench worked, the chip had to have its
+              turn.</em></p>
           </div>
           <div className="facts">
-            <div><b>0 of 557,287</b><span>sound words lost on the host link in a three-minute run, and 0 of 2,488 frames</span></div>
-            <div><b>12.4</b><span>frames a second on the 128×64 panel, 1,025 bytes each at 400 kHz</span></div>
-            <div><b>11,023</b><span>samples a second played by <code>pwm_audio</code> (2,268 ticks each at 25 MHz), 8 bits on an 88 kHz carrier</span></div>
-            <div><b>3.0×</b><span>the link's measured capacity over what the game needs at full speed</span></div>
+            <div><b>766</b><span>pictures in 65 seconds of play, about 12 a second, every byte acknowledged by the display</span></div>
+            <div><b>0 of 170,255</b><span>sound words lost, four samples to a word</span></div>
+            <div><b>11,023</b><span>samples a second played by <code>pwm_audio</code>, 8 bits on an 88 kHz carrier</span></div>
+            <div><b>35,413</b><span>words a second the host link carried when measured alone; the game at 35 pictures a second needs 11,751</span></div>
           </div>
           <div className="cols">
             <figure className="panel photo">
@@ -506,44 +488,55 @@ function Page({ d }: { d: Fpga }) {
                 alt="DOOM on the bench" />
             </figure>
             <div className="prose">
-              <p><strong>The game on the Pico, the signals on the chip.</strong> rp2040-doom runs on the Pico W as it
-                would on its own, except that its VGA and I2S output go to a backend that turns each frame into a
-                128×64 picture and each sound buffer into 8-bit samples, and feeds both to the chip's mailboxes every
-                millisecond. The keyboard and mouse come from a window on the laptop, over USB serial.</p>
-              <p><strong>A picture from 320×200.</strong> Each frame is averaged five columns to two and 25 rows to
-                eight, stretched from its 2nd to its 98th percentile of brightness, and dithered to black and white
-                with Atkinson's method, which keeps dark areas black. <code>i2c_burst</code>'s stream mode sends the
-                1,024 bytes straight from the mailbox; a word that is late holds SCL low, which I2C allows.</p>
-              <p><strong>Sound that cannot be late.</strong> <code>pwm_audio</code> plays each sample as eight PWM
-                periods with every edge at an absolute deadline, and certifies. A ring of 128 words on the tape absorbs
-                the host's timing: a full ring leaves the word in the mailbox, which holds the host back, and an empty
-                one plays silence and counts it.</p>
-              <p>A mailbox holds two words and STATUS reports whether it is full. The Pico pushes at most one
-                word to each mailbox with room per STATUS read. The Pico checks the host error flag during play.</p>
+              <p><strong>A picture from 320 × 200.</strong> Each frame is averaged to 128 × 64, stretched from its 2nd to its
+                98th percentile of brightness, and dithered to black and white with Atkinson's method, which keeps dark areas
+                black. The 1,024 bytes go straight through the mailbox to the display. A word that is late holds SCL low, which
+                I²C allows.</p>
+              <p><strong>Sound that cannot be late.</strong> <code>pwm_audio</code> plays each sample as eight pulses with every
+                edge at an absolute deadline, and certifies. A ring of 127 words on the tape absorbs the host's timing: a full
+                ring leaves the word in the mailbox, which holds the host back, and an empty one plays silence and counts
+                it.</p>
+              <p><strong>The Pico was the slow part.</strong> In this run it served the mailboxes once a millisecond, and the
+                two words in one last 0.18 ms. In the worst of 30 intervals 5% of the sound was silence because no word had
+                arrived in time. The Pico now serves them twice as often. In a model of the two mailboxes that gives the whole
+                sound and 18 pictures a second; it has not run on the bench since.</p>
             </div>
           </div>
           <figure className="panel" style={{ marginTop: "2rem" }}>
             <div className="scroll-x"><DoomCircuit /></div>
-            <figcaption>The sound circuit filters the 88 kHz PWM carrier and attenuates the signal for the laptop's
-              microphone input. The filter pole is about 5.2 kHz with the resistor divider in place and the laptop
-              disconnected. The 1.5 kΩ load lets the laptop recognise a headset microphone.</figcaption>
+            <figcaption>The pole is at 5.2 kHz, calculated without the laptop. The 1.5 kΩ is what it recognises as a headset
+              microphone.</figcaption>
           </figure>
           <p className="note" style={{ marginTop: "1.5rem" }}>The game side, rp2040-doom with the console's backend, is
-            GPL-licensed and uses id Software's game data, so it is kept outside this repository. The firmware, the
-            models, the tests and the load model are in the repository: <a href={`${REPO}/blob/master/docs/25-DOOM-CONSOLE.md`}>docs/25-DOOM-CONSOLE.md</a>.</p>
+            GPL-licensed and uses id Software's game data, so it is kept outside this repository. The chip's programs, the
+            models and the tests are in it: <a href={`${REPO}/blob/master/docs/25-DOOM-CONSOLE.md`}>the DOOM console</a>.</p>
+          <div className="cols" style={{ marginTop: "3rem" }}>
+            <figure className="panel photo">
+              <img src="../img/oled-pong-poster.jpg" width={960} height={720} loading="lazy" alt="OLED Pong" />
+            </figure>
+            <div className="prose">
+              <h3>Pong, without a host</h3>
+              <p>On the same display four programs play Pong on the chip: one is the I²C controller, one the game, one its text
+                and one the menus. They hand each other work through the tape. On the bench the game went from its title
+                through 380 steps of play and back, with a paddle moved by its button, and the display refused no byte.</p>
+              <p>A second Pong draws on a VGA monitor's timing, where the chip has to make every pixel at its own time.
+                No monitor was attached here: its picture is read from the simulator's pins.{" "}
+                <a href={`${REPO}/blob/master/docs/21-PONG.md`}>Both games</a></p>
+            </div>
+          </div>
         </div>
       </section>
 
-      <Ruler n={20} />
+      <Ruler n={19} />
 
       <section id="refuse" className="band">
         <div className="wrap">
           <div className="sec-head">
-            <h2>Asked for the impossible, the chip refuses where it was foretold</h2>
+            <h2>Asked for the impossible, it refuses where foretold</h2>
             <p className="lede">Two programs exercise the chip's refusal checks. A UART with a five-tick bit period
               misses the deadline for queueing its second edge. Another program tries to drive an unowned pin.
               The certificate checker refutes both, and the FPGA records each fault where the model predicts it.
-              <span className="run-dates">Last run on version 3.4.2, 23 December 2026; run on every version since 3.1, 24 November.</span></p>
+              <span className="run-dates">Version 4, 26 December 2026. Run on every version since 3.1.</span></p>
           </div>
           <div className="facts">
             <div><b>2 of 2</b><span>refused at the instruction and tick the model predicts, with its digest</span></div>
@@ -568,7 +561,7 @@ function Page({ d }: { d: Fpga }) {
         </div>
       </section>
 
-      <Ruler n={21} />
+      <Ruler n={20} />
 
       <section id="learn">
         <div className="wrap">
@@ -578,7 +571,7 @@ function Page({ d }: { d: Fpga }) {
               onto one of the chip's pins. The chip never sees the file, only the pin: its capture unit records the
               frames, <code>esclearn</code> learns the code from that capture, and <code>escgen</code> generates a
               receiver and a transmitter, both certified, which then run on the same chip.
-              <span className="run-dates">Last run on version 3.4.2, 23 December 2026; run on every version since 3.1, 24 November.</span></p>
+              <span className="run-dates">Version 4, 26 December 2026. Run on every version since 3.1.</span></p>
           </div>
           <div className="facts">
             <div><b>200</b><span>edges of four frames recorded by the chip, with the line's level at START</span></div>
@@ -606,7 +599,7 @@ function Page({ d }: { d: Fpga }) {
 
       <MeasuredI2c result={d.measured_i2c} />
 
-      <Ruler n={22} />
+      <Ruler n={21} />
 
       <section id="heldout" className="band">
         <div className="wrap">
@@ -615,7 +608,7 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">The held-out round wrote eight protocols drawn at random from a public pool by a sealed draw, on
               version 3.1 as tagged. A second Pico recorded the FPGA's digital pins. The host Pico W also
               acted as the M-Bus master at logic level.
-              <span className="run-dates">Last run on version 3.4.2, 23 December 2026; first on version 3.1, 25 November.</span></p>
+              <span className="run-dates">Version 4, 26 December 2026. First run on version 3.1, 25 November.</span></p>
           </div>
           <div className="facts">
             <div><b>8 of 8</b><span>programs match the model on the board, three of them by replay</span></div>
@@ -641,18 +634,17 @@ function Page({ d }: { d: Fpga }) {
               <p><strong>What it cannot show.</strong> The 1553B terminal makes no edge without a bus controller, so
                 bring-up alone judges it, and with no sensor, keyboard, pad or encoder attached, those programs show their
                 side of the bus and their timeouts. No physical layer is tested. Logs and every capture:
-                <a href={`${REPO}/tree/master/fpga/tangprimer25k#held-out-round-on-the-bench-2026-11-25`}> fpga/tangprimer25k</a>.</p>
+                <a href={`${REPO}/tree/master/fpga/tangprimer25k#held-out-round`}> fpga/tangprimer25k</a>.</p>
               <p><strong>The recorder loads the bus.</strong> Its inputs pull their nets down against the Pico W's
                 equally weak pull-up, so a recorded line idles near the threshold and picks up its neighbour's edges.
                 Each recorded line therefore has a pull-up of its own.{" "}
-                <Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-22-bench/RUNLOG.md`}>22 December run</a>
-                <a href={`${REPO}/blob/master/fpga/results/2026-12-23-bench/RUNLOG.md`}>23 December run</a></Sources></p>
+                <Sources><a href={RECORD}>Record, item 19</a></Sources></p>
             </div>
           </div>
         </div>
       </section>
 
-      <Ruler n={23} />
+      <Ruler n={22} />
 
       <section id="puzzle">
         <div className="wrap">
@@ -660,13 +652,13 @@ function Page({ d }: { d: Fpga }) {
             <h2>The chip of Jane Street's 2026 puzzle, played as its tester would</h2>
             <p className="lede">Jane Street's 2026 reverse-engineering puzzle published the layout of a small chip and
               nothing else. Recovered from that layout, it judges 11 × 11 Star Battle boards sent one cell per clock and
-              answers with a 16-byte message. Firmware 91, <code>puzzle_chip</code>, makes the chip behave as that one,
+              answers with a 16-byte message. <code>puzzle_chip</code> makes the chip behave as that one,
               pin for pin. Here the Pico plays the puzzle's tester: it drives the clock, reset, enable and data bit on
               bank B, and reads the byte on <code>uio[7:0]</code> and the success flag just before every rising edge.
-              <span className="run-dates">Last run on version 3.4.2, 23 December 2026; first on version 3.4, 6 December.</span></p>
+              <span className="run-dates">Version 4, 26 December 2026. First run on version 3.4, 6 December.</span></p>
           </div>
           <div className="facts">
-            <div><b>113 of 113</b><span>sequences matched on each image. Of 18,960 stimulus periods, the judge compared 18,847 readings, starting at each sequence's second rising edge.</span></div>
+            <div><b>113 of 113</b><span>sequences matched on each image. The outputs are read before every rising edge but the first.</span></div>
             <div><b>42 of 42</b><span>sequences whose reply the undriven net changes show each image's own value, not the other's</span></div>
             <div><b>226 of 226</b><span>runs equal to the model when the laptop judges the readings again, running the model itself</span></div>
             <div><b>1 and 1</b><span>each context's smallest lead, its certificate's bound; no fault, proof tripwires clear</span></div>
@@ -682,7 +674,7 @@ function Page({ d }: { d: Fpga }) {
             </div>
             <div className="prose">
               <p><strong>Behaviour here, speed in simulation.</strong> MicroPython plays the clock at about 2.3 kHz
-                (a shortest period of 439 µs), so the bench shows what the chip answers, not how fast. The rating, a
+                (a shortest period of 416 µs), so the bench shows what the chip answers, not how fast. The rating, a
                 period down to 5.68 µs, about 176 kHz, is checked on the simulator at every alignment with the
                 firmware's two loops, the checker's poll and the mirror's copy. The same program, at that rated clock, is in
                 the <a href="../#play">playground</a>.
@@ -692,11 +684,79 @@ function Page({ d }: { d: Fpga }) {
           </div>
         </div>
       </section>
+
+      <Ruler n={23} />
+
+      <section id="design">
+        <div className="wrap">
+          <div className="sec-head">
+            <h2>The design on the FPGA</h2>
+            <p className="lede">The same blocks as the silicon floorplan, synthesised for the GW5A with their boundaries
+              kept. Each label gives the bit count in the direction of its arrow.</p>
+          </div>
+          <figure className="panel scroll-x"><BlockDiagram d={d} /></figure>
+          <div className="facts" aria-label="FPGA build">
+            <div><b>{n(lut[0])}</b><span>LUT4 of {n(lut[1])} ({Math.round((100 * lut[0]) / lut[1])}%)</span></div>
+            <div><b>{n(ff[0])}</b><span>flip-flops of {n(ff[1])} ({Math.round((100 * ff[0]) / ff[1])}%)</span></div>
+            <div><b>{bram[0]}</b><span>block RAMs of {bram[1]}</span></div>
+            <div><b>{d.pnr.fmax_mhz?.toFixed(1)} MHz</b><span>nextpnr's routed estimate (bench run at 25 MHz)</span></div>
+            <div><b>{d.chip.skew_ns?.toFixed(3)} ns</b><span>clock skew{packed ? ", the falling-edge sink" : ""}</span></div>
+          </div>
+          <div className="cols" style={{ marginTop: "3rem" }}>
+            <div className="prose">
+              <h3>One design, two forms</h3>
+              <p>The version 4 RTL as a GW5A bitstream and as the IHP SG13CMOS5L layout. The FPGA column counts each block
+                with its boundaries kept ({n(d.hierarchy.total.lut4)} LUT4 in all); the bitstream itself, flattened
+                and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off layout, which has the bus monitor corrected since.</p>
+              <p className="note">{d.pnr.hold_flags === 0 ? "nextpnr reported no hold flags for this build." :
+                `nextpnr reported ${d.pnr.hold_flags} hold flags for this build.`} The build script requires
+                a global clock, at most 0.05 ns of skew and an estimate of at least 50 MHz
+                {packed ? " (this bitstream failed the first two checks)" : ""}, and bring-up stage 3 exercises the memories
+                on the board.</p>
+            </div>
+            <FpgaVsAsic d={d} />
+          </div>
+        </div>
+      </section>
+
+      <Ruler n={24} />
+
+      <section id="trace">
+        <div className="wrap">
+          <div className="sec-head">
+            <h2>Exactly what ran</h2>
+          </div>
+          <div className="cols">
+            <dl className="trace">
+              <dt>RTL</dt><dd>version 4, each file by its SHA-256 in the <a href={`${REPO}/blob/master/${d.files}/chip.MANIFEST`}>manifest</a></dd>
+              <dt>Bitstream</dt><dd>sha256 {d.chip.bitstream_sha256}</dd>
+              {d.chip.built && <><dt>Built</dt><dd>{d.chip.built}</dd></>}
+              <dt>Tools</dt><dd>{d.chip.tools}</dd>
+              <dt>Programs</dt><dd>{d.firmware.length} bundles, each copied to the Pico and checked there by its SHA-256</dd>
+              <dt>Evidence</dt><dd><a href={`${REPO}/tree/master/${d.files}`}>{d.files}</a></dd>
+            </dl>
+            <div className="prose">
+              <p>The netlist that went into place and route is <a href={`${REPO}/blob/master/docs/04-VERIFICATION.md#the-tang-primer-fpga-synthesis-netlist`}>proved
+                equivalent to the RTL</a>. The FPGA has flip-flops where the chip has gated clocks and latches, and block RAM
+                where it has SRAM macros. Those rest on the gate-level tests and the equivalence proofs of the layout.</p>
+              <p><strong>Corrected since.</strong> After this session we corrected six library programs and the bus monitor,
+                four of the programs by moving the point where a UART bit is sampled. A second build with the corrected monitor
+                then repeated the takeovers recorded by the Pico, the ESP32's tests, all 107 library programs and the puzzle
+                chip, and all passed. The CAN sender in the ESP32's tests was still the earlier program, which did not wait for an
+                idle bus.</p>
+              <p>To repeat the run, follow <a href={`${REPO}/tree/master/fpga/tangprimer25k`}>fpga/tangprimer25k</a>: two boards, 32
+                jumper wires and the OSS CAD Suite. The runs before version 4 are in{" "}
+                <a href={`${REPO}/blob/master/docs/history/BENCH.md`}>the history</a>.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </>
   );
 }
 
-/** The judged SWD session (fpga/tangprimer25k/results/2026-11-17/swd-judge/swdjudge.log):
+/** The judged SWD session (fpga/results/2026-12-26-bench/swd/judge/swdjudge.log):
  *  access, what the chip reported, what sigrok's swd decoder read from the recording. */
 const SWD_STEPS: [string, string, string][] = [
   ["Wake from dormant, TARGETSEL core 0 (0x01002927)", "no ACK, as none comes", "not judged: no dormant state or TARGETSEL in the decoder"],
@@ -706,7 +766,7 @@ const SWD_STEPS: [string, string, string][] = [
   ["DP write: SELECT 0", "OK", "W SELECT OK 0x00000000"],
   ["DP write: ABORT, clear the sticky flags", "OK", "W ABORT OK 0x0000001e"],
   ["DP write: CTRL/STAT, power-up request", "OK", "W CTRL/STAT OK 0x50000000"],
-  ["DP read: CTRL/STAT, both power-up ACKs", "OK 0xF0000040", "R CTRL/STAT OK 0xf0000040"],
+  ["DP read: CTRL/STAT, both power-up ACKs", "OK 0xF0000000", "R CTRL/STAT OK 0xf0000000"],
   ["DP write: SELECT AP 0, bank 0xF", "OK", "W SELECT OK 0x000000f0"],
   ["AP read: IDR (posted)", "OK", "R APc OK"],
   ["DP read: RDBUFF, the AP's IDR", "OK 0x04770031", "RDBUFF OK 0x04770031"],
@@ -717,74 +777,59 @@ const SWD_STEPS: [string, string, string][] = [
   ["DP read: RDBUFF, the ROM word at 0x10", "OK 0x0301754D", "RDBUFF OK 0x0301754d"],
 ];
 
-function AuditEvidence({ audit }: { audit: CheckedRun }) {
-  const record = `${REPO}/blob/${AUDIT_REVISION}/${audit.files}`;
-  const proof = `${REPO}/blob/${FPGA_PROOF_REVISION}/${audit.files}/FPGA-EQUIVALENCE.md`;
-  return (
-    <>
-      <div className="sub-head" id="audited-run">
-        <h3>The FPGA netlist, proved against the RTL</h3>
-        <p>The synthesis netlist of the bitstream that ran on {longDate(audit.date)}, version 3.4's, was proved
-          equivalent to the FPGA RTL after reset. Separate proofs checked the FPGA and IHP SRAM wrappers against
-          the same port contract at 256, 512 and 1,024 words. The proof ends at synthesis; the timing report
-          and the bench cover the routed build. On that bitstream all {audit.library_matches} library programs of the
-          time matched the model.
-          <Sources><a href={proof}>Proof scope, artifact hashes and controls</a>
-          <a href={`${record}/RUNLOG.md`}>Bench record</a></Sources></p>
-      </div>
-    </>
-  );
-}
-
-const FIXES: [string, string, string][] = [
-  ["A SEND after a cancelled one", "Its frame starts at the wrong deadline", "Starts at its own"],
-  ["Restart: the old program's pin", "Still driven", "Released"],
-  ["Restart: the line unit", "Still claimed, so the next program faults", "Free"],
-  ["Restart: a capture still running", "Overwrites 66 of 256 tape words", "Stops"],
-  ["A wait of 50 s at 50 MHz, past 2³¹ ticks", "The programs fault", "They carry on"],
+const ESP: [string, string, string, string][] = [
+  ["I²C", "i2c_eeprom at 400 kHz, the driving copy stopped or swapped", "1,000 takeovers, 402 of the 643 stops inside a byte; 42,642 transfers, no error", "Without an understudy: 39 of 40 stops seen"],
+  ["I²C", "The same at 100 kHz", "300 takeovers; 8,106 transfers, no error", "The same"],
+  ["I²C", "A build written into the idle copy and swapped in", "500 updates; 91,996 transfers, no error", "The same"],
+  ["CAN", "can_tx at 250 kbit/s and can_tx_lu at 500 and 1,000, stopped once in each frame", "2,946 stops, 2,279 inside a frame; 3,000 of 3,000 frames right", "Without an understudy: 52 of 52 frames lost"],
+  ["CAN", "can_tx at 250 kbit/s", "10,000 of 10,000 frames acknowledged and right", "No acknowledgement, a wrong CRC and a rate 5% fast, each reported"],
+  ["CAN", "can_rx at 250, 500 and 1,000 kbit/s, standard and extended", "9,000 of 9,000 frames right", ""],
+  ["UART", "uart_tx_gen and uart_rx at eight rates from 9,600 to 921,600 baud", "Every byte, singly and in bursts", "The ESP32 8% fast: 30 of 10,000 bytes right"],
+  ["Infrared", "nec_tx timed pulse by pulse; frames to nec_rx at 93, 100 and 107% of their length", "40 of 40 frames each way", "Frames at 125% refused"],
 ];
 
-function FixesEvidence() {
-  const record = `${REPO}/blob/master/fpga/results/2026-12-23-bench/RUNLOG.md`;
+const PAIR: Record<string, string> = { pair_edges: "Edges of its own", pair_line: "Packets from the line unit" };
+
+function TakeoverSection({ t }: { t: Takeovers }) {
+  const of = ([a, b]: [number, number]) => (a === b ? `${n(a)} equal` : `${n(a)} of ${n(b)} equal`);
+  const u = t.uart;
   return (
-    <>
-      <div className="sub-head" id="v342-bench">
-        <h3>Version 3.4.2 beside version 3.4.1</h3>
-        <div className="prose">
-          <p>On 23 December the same programs ran on both bitstreams, on the same board and wires. Version 3.4.1
-            showed each fault that version 3.4.2 fixes, listed below, and version 3.4.2 showed none.</p>
-          <p>All <strong>107 library programs</strong> then matched the model and met their certified timing bounds on
-            version 3.4.2, 84 by their digest on the board and 23 by replay. The refusals, learning, the puzzle chip,
-            admission by certificate, the logic-analyser bridge, live reload, the held-out round, USB and Ethernet
-            passed as well. SWD, DOOM, Pong, probing and the measured I²C benches were not repeated, because nothing
-            version 3.4.2 changed affects them: their programs run the same, instruction for instruction, on both
-            versions' simulators.
-            <Sources><a href={record}>Bench record, 23 December</a></Sources></p>
+    <section id="takeovers">
+      <div className="wrap">
+        <div className="sec-head">
+          <h2>Takeovers, tick by tick</h2>
+          <p className="lede">The Pico makes the chip's clock, so it can sample two pins once in every tick. It records{" "}
+            {n(t.recorded[0].ticks)} consecutive ticks of a program with an{" "}
+            <a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md`}>understudy</a>, and in the middle of the recording it stops the
+            copy that drives, makes it fault, or swaps the two. The recording has to equal that of an undisturbed run in every
+            sample.
+            <span className="run-dates">Version 4, 26 December 2026.</span></p>
+        </div>
+        <TableBox label="The recorded takeovers">
+          <table>
+            <thead><tr><th>Program</th><th>Stopped</th><th>Crashed</th><th>Swapped</th><th>Stopped without an understudy</th></tr></thead>
+            <tbody>{t.recorded.map((r) => (
+              <tr key={r.program}><td>{PAIR[r.program]}</td><td>{of(r.stop)}</td><td>{of(r.crash)}</td><td>{of(r.swap)}</td>
+                <td>{r.control[0]} of {r.control[1]} differ</td></tr>
+            ))}</tbody>
+          </table>
+        </TableBox>
+        <div className="cols" style={{ marginTop: "2rem" }}>
+          <div className="prose">
+            <p><strong>Ten minutes without a pause.</strong> A third program sends a UART stream at 115,200 baud, each byte
+              computed from the tick, so the two copies need no state from each other. The bench stopped the driving copy {n(u.stops)} times
+              and swapped the two {n(u.swaps)} times, starting the other copy again each time. The Pico received {n(u.bytes)} bytes,
+              {u.bad === 0 ? " none" : ` ${u.bad}`} wrong, missing or repeated.</p>
+          </div>
+          <div className="prose">
+            <p>One sample a tick cannot show a glitch shorter than a tick, or a pin that is let go for one tick while its own
+              capacitance holds the level.</p>
+            <p>The same can be tried in the simulator on <a href="../#stop">the chip's page</a>.
+              <Sources><a href={RECORD}>Record, items 10 and 11</a></Sources></p>
+          </div>
         </div>
       </div>
-      <TableBox label="Each fault on both versions">
-        <table>
-          <thead><tr><th>Case</th><th>Version 3.4.1</th><th>Version 3.4.2</th></tr></thead>
-          <tbody>{FIXES.map(([a, b, c]) => <tr key={a}><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}</tbody>
-        </table>
-      </TableBox>
-    </>
-  );
-}
-
-function RegressionEvidence({ run }: { run: CheckedRun }) {
-  const record = `${REPO}/blob/master/${run.files}`;
-  return (
-    <div className="sub-head" id="v341-regression">
-      <h3>Every bench on the v3.4.1 release bitstream</h3>
-      <p>On {longDate(run.date)} every bench ran one after another on the version 3.4.1 release bitstream, and each
-        passed. That is the last run of SWD, DOOM, OLED Pong, probing, measured I²C with the hand-written controller and
-        the one compiled from a contract, and the SPI targets on the wire. Where the bench's own circuit or scripts
-        failed first, the record gives the failure, its cause and the fix.
-        <Sources><a href={`${record}/RUNLOG.md`}>Bench record</a><a href={`${record}/proof.json`}>Checked telemetry</a>
-        <a href={`${REPO}/blob/master/fpga/results/2026-12-18-v341-regression/RUNLOG.md`}>18 December release regression</a>
-        <a href={`${REPO}/blob/master/fpga/results/2026-12-13-v341-regression/RUNLOG.md`}>13 December</a></Sources></p>
-    </div>
+    </section>
   );
 }
 

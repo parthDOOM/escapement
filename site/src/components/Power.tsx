@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { css, fit, useResize, useThemeTick } from "../lib/util";
 
-// 25 MHz workload estimates from three routed layouts in docs/15-POWER.md.
+// 25 MHz workload estimates from three routed layouts: docs/15-POWER.md, and docs/history/POWER.md for v1.1.
 const SERIES = [
   { version: "v1.1", color: "before", decimals: 2 },
-  { version: "v3.4.1", color: "previous", decimals: 3 },
-  { version: "v3.4.2", color: "after", decimals: 3 },
+  { version: "v3.4.2", color: "previous", decimals: 2 },
+  { version: "v4.0", color: "after", decimals: 2 },
 ];
 const ROWS: [string, number, number, number][] = [
-  ["Sending UART", 3.25, 2.219, 2.194],
-  ["Logic analyser", 2.86, 1.824, 1.807],
-  ["Stopped", 2.33, 1.422, 1.410],
+  ["Sending a UART", 3.25, 2.19, 1.58],
+  ["Capturing a UART", 2.86, 1.81, 1.24],
+  ["Stopped", 2.33, 1.41, 0.85],
 ];
 const MAX = 3.5;
 
@@ -31,13 +31,12 @@ export function Power() {
           </div>
         ))}
       </dl>
-      <figcaption>25 MHz at the typical corner. All three layouts use extracted routing and SRAM energy
-        counted per access.</figcaption>
+      <figcaption>25 MHz, typical corner, 1.2 V and 25 °C.</figcaption>
     </figure>
   );
 }
 
-// Layout milestones through v3.4.2, from asic/reports/area.csv.
+// Layout milestones, from asic/reports/area.csv.
 const VERSIONS = [
   { v: "v1.0", date: "11 Oct", cells: 28749, util: 55.6,
     what: "The first full chip: host link, four-context core, program memory." },
@@ -67,10 +66,12 @@ const VERSIONS = [
     what: "Adds full-speed USB signalling. Placement at 61.9% and a 200 µm routing repair limit clear the clock connectivity and slew checks. The pinned CI flow reproduced the 20 ns layout and passed shuttle precheck." },
   { v: "v3.4.2", date: "23 Dec", cells: 42080, util: 67.13,
     what: "Fixes four faults that needed an unusual program or host: a cancelled packet's deadline, state left by a context restart, and two timers more than half the 32-bit range old. Ten flip-flops, the same flow settings, and 33 cells fewer. Signed off at 20 ns, with a 17.2 ns limit at the slow corner." },
+  { v: "v4.0", date: "27 Dec", cells: 42654, util: 65.96,
+    what: "The understudy, two more registers a context, and a line unit that a pair can share. With the old router settings it missed 50 MHz: two steps disagreed on the longest wire, and the clock's root nets took detours. A common 250 µm limit and 10% of the tracks held back instead of 20% closed it. Signed off at 20 ns, with a 16.2 ns limit at the slow corner." },
 ];
 
 /** Cells of each adopted layout on a labelled axis (the changes are a few thousand cells on
- *  24,000 to 42,100, which bars from zero hide), with each version's tag under its point. One
+ *  24,000 to 42,700, which bars from zero hide), with each version's tag under its point. One
  *  card below tells the selected version's story: the latest by default, any other while its
  *  point or tag is hovered, focused or tapped, until another is. Every card is laid out in the same grid cell, so
  *  the card area is as tall as the longest story and does not move when the selection changes. */

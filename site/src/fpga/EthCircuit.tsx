@@ -90,7 +90,7 @@ export default function EthCircuit() {
   const D = 420, A = 760, P = 280, RX = 60;
   return (
     <svg className="fig-svg" viewBox="0 0 1110 620" role="img"
-      aria-label="The Ethernet bench's breadboard circuits. Transmit: TD+ from J6 top column 6 through 33 to 47 ohms and 100 nanofarads to the cable's green-white wire, the laptop's RX+. TD- from J6 top column 5 goes the same way to the green wire, RX-. On the chip side of the series resistors, TD+ has 1 kilohm and TD- 10 kilohms to ground, which hold the lines while the chip has released them. Receive: the cable's orange-white (laptop TX+) and orange (TX-) wires have 100 ohms across them. Orange-white goes through 100 nanofarads and 100 ohms to RXP on J6 top column 4. The RXP pull-up is 1.5 kilohms and two 10 kilohm resistors, all in parallel to 3V3 from J6 column 1. The pull-down is 1 kilohm in parallel with 1.5 kilohms to ground from J4 bottom column 2. RXP idles at about 1.12 volts. Orange goes through 100 nanofarads to ground.">
+      aria-label="The Ethernet bench's breadboard circuits. Transmit: TD+ from J6 top column 6 through 47 ohms and 100 nanofarads to the cable's green-white wire, the laptop's RX+. TD- from J6 top column 5 goes the same way to the green wire, RX-. On the chip side of the series resistors, TD+ has 1 kilohm and TD- 10 kilohms to ground, which hold the lines while the chip has released them. Receive: the cable's orange-white (laptop TX+) and orange (TX-) wires have 100 ohms across them. Orange-white goes through 100 nanofarads and 100 ohms to RXP on J6 top column 4. The RXP pull-up is 1.5 kilohms and two 10 kilohm resistors, all in parallel to 3V3 from J6 column 1. The pull-down is 1 kilohm in parallel with 1.5 kilohms to ground from J4 bottom column 2. RXP idles at about 1.12 volts. Orange goes through 100 nanofarads to ground.">
       {/* the two sides */}
       <text x={20} y={30} fontSize={13} fill="var(--fg-3)">From the Dock</text>
       <text x={800} y={30} fontSize={13} fill="var(--fg-3)">Patch cable to the laptop</text>
@@ -100,7 +100,7 @@ export default function EthCircuit() {
       <text x={420} y={30} fontSize={13} fill="var(--brass)" textAnchor="middle">Transmit, eth_tx</text>
       <DockPin y={tdp} sig="TD+ on uio[0]" where="J6 top row, col 6" />
       <DockPin y={tdn} sig="TD− on uio[1]" where="J6 top row, col 5" />
-      <W d={`M237 ${tdp} H330`} /><Res x={330} y={tdp} label="33–47 Ω" />
+      <W d={`M237 ${tdp} H330`} /><Res x={330} y={tdp} label="47 Ω" />
       {/* the pull-downs that hold the released lines (22 December) */}
       <Dot x={P} y={tdp} /><W d={`M${P} ${tdp} V${tdp + 12}`} />
       <Res x={P} y={tdp + 12} len={40} vertical label="1 kΩ" sub="pull-down" side="left" />
@@ -110,7 +110,7 @@ export default function EthCircuit() {
       <W d={`M${P} ${tdn + 52} V${tdn + 62}`} /><Gnd x={P} y={tdn + 62} />
       <W d={`M386 ${tdp} H520`} /><Cap x={520} y={tdp} label="100 nF" />
       <W d={`M530 ${tdp} H800`} c={GREEN} />
-      <W d={`M237 ${tdn} H330`} /><Res x={330} y={tdn} label="33–47 Ω" side="below" />
+      <W d={`M237 ${tdn} H330`} /><Res x={330} y={tdn} label="47 Ω" side="below" />
       <W d={`M386 ${tdn} H520`} /><Cap x={520} y={tdn} label="100 nF" side="below" />
       <W d={`M530 ${tdn} H800`} c={GREEN} />
       <text x={848} y={(tdp + tdn) / 2 + 4} fontSize={11} fill="var(--fg-3)">twisted pair</text>

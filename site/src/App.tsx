@@ -4,6 +4,7 @@ import Footer from "./components/Footer";
 import Sources from "./components/Sources";
 import Ruler from "./components/Ruler";
 import Deadline from "./components/Deadline";
+import Stop from "./components/Stop";
 import Arch from "./components/Arch";
 import Datapath from "./components/Datapath";
 import Barrel from "./components/Barrel";
@@ -16,7 +17,7 @@ import TableBox from "./components/TableBox";
 
 const REPO = "https://github.com/parthDOOM/escapement";
 const AUDIT = `${REPO}/blob/master/docs/04-VERIFICATION.md`;
-const PAPER = `${REPO}/blob/master/paper/escapement.pdf`;
+const PAPER = asset("paper/escapement.pdf");
 
 // the heavy parts load when they come near the screen
 const Die3D = lazy(() => import("./components/Die3D"));
@@ -81,20 +82,19 @@ export default function App() {
             <h1>Escapement</h1>
             <div className="hero-grid">
               <div>
-                <p className="claim">Scheduled pin writes retire on their deadline ticks.</p>
-                <p className="lede">A programmable chip for UART, SPI, I²C, CAN, JTAG, SWD, low- and full-speed
-                  USB and <span className="nobr">10BASE-T</span> Ethernet. Hardware checks each event before queuing
-                  it, so no scheduled write reaches the output registers late.{" "}
-                  <a href="#proof">Proved in RTL for arbitrary firmware</a>, with equivalence checked on the v3.4.2
-                  layout.</p>
-                <p className="spec">Four programs run at once on 13 protocol lines, and place edges to the 40 ns tick
-                  at 25 MHz (rated to 50 MHz). The firmware library has 107 programs for 62 protocols. Sending UART at 25 MHz
-                  takes an estimated 2.19 mW on v3.4.2. The die is eight by four Tiny Tapeout tiles in IHP's
-                  SG13CMOS5L, a 130 nm process.</p>
+                <p className="claim">A protocol chip that is never late, and keeps talking when its program stops.</p>
+                <p className="lede">A program books each pin change for an exact clock tick. The chip makes the change on
+                  that tick or refuses it before it is queued, and a second copy of the program can take over the pins in
+                  the middle of a byte.{" "}
+                  <a href="#proof">Both are proved in the RTL</a>, and the routed netlist is proved equivalent to it.</p>
+                <p className="spec">Four programs run at once on 13 protocol pins, timed to 40 ns at 25 MHz and signed
+                  off at 50. The library has 107 programs for 61 protocols, among them UART, SPI, I²C, CAN, SWD, USB
+                  and <span className="nobr">10BASE-T</span> Ethernet. Sending a UART at 25 MHz takes an estimated
+                  1.58 mW. The die is eight by four Tiny Tapeout tiles in IHP's SG13CMOS5L, a 130 nm process.</p>
                 <div className="hero-cta">
                   <a className="run-btn" href="#play">Run the firmware</a>
                   <a className="icon-btn" href={asset("fpga/")}>See the FPGA bench</a>
-                  <a className="icon-btn" href={PAPER}>Read the paper</a>
+                  <a className="icon-btn" href={PAPER} target="_blank" rel="noopener">Read the paper</a>
                 </div>
               </div>
               <Later h={460}><Die3D /></Later>
@@ -113,19 +113,18 @@ export default function App() {
             </div>
             <div className="cols">
               <div className="prose">
-                <p>An interrupt or a busy loop can delay a software-timed pin change. Escapement separates
-                  <strong> deciding</strong> an edge from <strong>making</strong> it.</p>
-                <p><code>EMIT</code> queues a pin change in its context’s four-entry FIFO with an absolute deadline
-                  from the context’s timer. The timing unit applies the change on the clock edge ending the deadline
-                  cycle. A fault or stop can clear a queued event before it retires.</p>
-                <p>If the queue is full after that cycle’s retirement, <code>EMIT</code> waits. Otherwise, its deadline
-                  must be ahead of the commit tick and the last remaining event on the wrapping 32-bit timebase.
-                  A deadline that fails either check faults the context, flushes its queue, and releases its pins.
-                  The other contexts carry on. After its queue-space and line-unit checks, <code>SEND</code> drops
-                  a packet and clears Z if the deadline is outside the strictly forward half-range of the commit tick.
-                  A deadline in that range still has to follow the queue tail.</p>
-                <p>Hardware enforces the admission rules for arbitrary firmware. The RTL proof shows that
-                  the event at the head of a queue can never be past its deadline.</p>
+                <p>Firmware that bit-bangs a protocol keeps its timing by being fast enough. When an interrupt or a slow
+                  branch gets in the way, the edge goes out late with nothing to report it. On Escapement a program never
+                  drives a pin.</p>
+                <p><code>EMIT</code> queues a set of levels with a 32-bit deadline, and the chip applies them on the
+                  clock edge that ends the deadline's cycle. A context's queue holds four events. When it is
+                  full, <code>EMIT</code> waits, and the queue sets the pace from then on.</p>
+                <p>The deadline has to be ahead of the current tick and of the last event queued. If it is not, the chip
+                  refuses the event, stops that program, releases its pins and records the instruction and the tick. The
+                  others carry on. <code>SEND</code>, which launches a packet, is dropped instead, and a flag tells the
+                  program.</p>
+                <p>No queued event is ever past its deadline: that is proved for every program and every reachable
+                  state.</p>
                 <p>Try it in the figure, or{" "}
                   <button type="button" className="link" onClick={() => tryInPlayground("blank", [".equ DELAY, 10", ".equ DELAY, 9"])}>
                     make a real program fall behind</button>.</p>
@@ -135,23 +134,64 @@ export default function App() {
             <div className="cols" style={{ marginTop: "2.5rem" }}>
               <div className="prose">
                 <h3>Timed events</h3>
-                <p>UART and I²C use the same timing machinery:
-                  <strong> DRIVE</strong> sets pins and <strong>SAMPLE</strong> captures one input bit.
-                  Firmware lives in four 256-word program pages. A third event, <strong>LINE</strong>, starts
-                  transmission through the line unit.</p>
+                <p>There are three kinds. <strong>DRIVE</strong> sets pins, <strong>SAMPLE</strong> takes one input bit at
+                  an exact tick, and <strong>LINE</strong> starts a packet in the line unit. A UART and an I²C bus are
+                  different programs over the same queue.</p>
               </div>
               <div className="prose">
-                <h3>Proved before it runs</h3>
-                <p>Because the deadline is absolute, a program can compute it, reuse it and check it. The static
-                  analyser <code>escert</code> tries to prove a minimum lead for admitted events. The playground
-                  shows its result alongside the minimum lead observed in the simulation.
-                  Only <code>CHECKED</code> certifies the assembled build under its stated assumptions.</p>
+                <h3>Certified before it runs</h3>
+                <p>An absolute deadline can be worked out from the program's code. <code>escert</code> follows every path
+                  through it, for any input, and certifies how early each event is queued. All 107 programs of the library
+                  certify. The checker itself is tested and not proved, and the chip checks every event whatever the
+                  certificate says.{" "}
+                  <a href={`${REPO}/blob/master/docs/33-CERTIFICATES.md`}>Certificates</a></p>
               </div>
             </div>
           </div>
         </section>
 
         <Ruler n={2} />
+
+        <section id="stop">
+          <div className="wrap">
+            <div className="sec-head">
+              <h2>When the program stops</h2>
+              <p className="lede">A stop, a crash or a reload ends a program in the middle of whatever it was sending.
+                An <strong>understudy</strong> is a second context that holds the same edges and drives the pins from the
+                clock edge on which the first one ends.</p>
+            </div>
+            <Stop />
+            <div className="cols" style={{ marginTop: "2.5rem" }}>
+              <div className="prose">
+                <h3>One tick behind</h3>
+                <p>The understudy gets its instruction slots one tick after the first copy, and the chip shows it the tick
+                  counter and the inputs of the cycle before. It sees exactly what the first copy saw and does the same,
+                  so its state is the first copy's of one tick ago. The two never exchange anything.</p>
+                <p>One more register delays the first copy's pin values by that tick. Both inputs of the pin multiplexer
+                  then carry the same level in every cycle, and moving its select changes nothing on the wire. The price
+                  is one tick of output delay and a second context.</p>
+                <p>That the pins are the same whichever copy drives is proved for every program that leaves the capture
+                  unit and the bus monitor alone.{" "}
+                  <a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md#proof`}>The proof and what it assumes</a></p>
+              </div>
+              <div className="prose">
+                <h3>A new build under a running bus</h3>
+                <p>The host can write a new build into the copy that is not driving, let it follow the traffic, and ask for
+                  a swap. The chip changes over at the end of a window in which neither copy acted on anything outside
+                  itself. With a window longer than any pause inside a transfer, everything a transfer stores comes from
+                  one build.</p>
+                <p>On the FPGA we recorded 12,000 stops, crashes and swaps on consecutive ticks, and every recording
+                  matched an undisturbed run. An ESP32's I²C controller made 142,744 transfers without an error through
+                  1,300 takeovers and 500 live updates.{" "}
+                  <a href={asset("fpga/#esp32")}>The ESP32 bench</a></p>
+                <p>An understudy does not help when the program itself is wrong, since both copies run it.{" "}
+                  <a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md#limits`}>Its other limits</a></p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <Ruler n={3} />
 
         <section id="inside" className="band">
           <div className="wrap">
@@ -162,30 +202,27 @@ export default function App() {
             <Arch />
             <div className="sec-head" style={{ marginTop: "4rem" }}>
               <h3>The barrel</h3>
-              <p className="dim">In unpaired mode, context <i>t</i> mod 4 owns the fetch slot in cycle <i>t</i>.
-                Its commit slot is at the end of cycle <i>t</i> + 3. The trace shows the first 160 ticks of
-                PS/2, JTAG, SPI and UART running together.</p>
+              <p className="dim">Each context has every fourth slot, whatever the others do. The trace shows the first 160 ticks
+                of PS/2, JTAG, SPI and UART running together.</p>
             </div>
             <Barrel />
             <Datapath />
             <div className="cols" style={{ marginTop: "3.5rem" }}>
               <div className="prose">
                 <h3>The line unit: packets as events</h3>
-                <p>Low-speed USB at 24 MHz gives an unpaired context four instruction slots per bit, too few for NRZI coding, bit
-                  stuffing and a running CRC-16. Version 1.4 gives one context a line unit that does that bit
-                  work. <code>SEND</code> can queue a packet to start at a deadline. A receive records the tick the
-                  packet ended, so a reply can leave a fixed number of
-                  ticks after the host's packet, whatever ran in between.</p>
-                <p>A tape configuration sets the pins, coding, stuffing, bit period and CRC. It uses three words,
-                  or five with extended settings such as symbol coding or a CRC wider than 16 bits. USB, CAN and
-                  10BASE-T Ethernet use different settings of the same line unit.</p>
+                <p>In a low-speed USB bit at 24 MHz a context has four instructions, too few to code NRZI, stuff a bit and
+                  update a CRC. The line unit does that work for one context at a time. <code>SEND</code> queues a packet
+                  that starts at a deadline like any other event, and a receive records the tick on which the packet ended,
+                  from which the program counts its reply.</p>
+                <p>Three words on the tape configure it, or five for symbol coding, longer packets and CRCs wider than 16
+                  bits. USB, CAN and 10BASE-T are different settings of the same unit.</p>
               </div>
               <div className="prose">
-                <h3>A low-speed USB keyboard in 249 words</h3>
-                <p>The simulated keyboard enumerates on a Linux kernel through USB/IP. The timing checker proves
-                  that every reply is scheduled 72 ticks after the receiver’s recorded packet-end tick. The host
-                  model sees 75 ticks on the pins, or 4.69 bit times, within the 2 to 6.5 bit-time window.
-                  A reply may drop if the line unit is busy and its deadline becomes stale.</p>
+                <h3>A low-speed USB keyboard in 254 words</h3>
+                <p>Every reply is due 96 ticks after the end of the host's packet and shows on the pins at 99, which is 6.19
+                  bit times where USB allows 2 to 6.5. The certificate covers all four places from which the program
+                  replies. The simulated keyboard also enumerates on a Linux kernel through USB/IP, and
+                  the <a href={asset("fpga/#usb")}>one on the bench</a> types on a laptop.</p>
                 <p><button type="button" className="link" onClick={() => tryInPlayground("usb")}>
                   Type through it in the playground</button>.</p>
               </div>
@@ -193,7 +230,7 @@ export default function App() {
           </div>
         </section>
 
-        <Ruler n={3} />
+        <Ruler n={4} />
 
         <section id="play">
           <div className="wrap">
@@ -202,8 +239,8 @@ export default function App() {
               <p className="lede">Run library firmware on the chip’s instruction-set simulator against models of the
                 devices on the bus. Edit the source, or change what the device sends. The browser
                 runs the project’s assembler, certificate checker and simulator. The library has 107 programs for{" "}
-                <a href="https://github.com/parthDOOM/escapement/blob/master/docs/31-PROTOCOLS.md">62 protocols</a>,
-                69 counting signalling standards such as Morse code and VGA timing.</p>
+                <a href="https://github.com/parthDOOM/escapement/blob/master/docs/31-PROTOCOLS.md">61 protocols</a>,
+                68 counting SMBus, UDP/IPv4 and signalling conventions such as Morse code.</p>
             </div>
             <Later h={900}><Playground /></Later>
 
@@ -213,8 +250,8 @@ export default function App() {
                 host works out the protocol's timing table, and generates firmware that escert certifies. The chip
                 then sends new messages in that protocol, such as a command the remote never sent, and the same table
                 gives a receiver that reads them back. The samples below come from sigrok-dumps. The browser
-                sends and decodes each example on the instruction-set simulator. CI has a separate pin test
-                for a protocol learned from a chip capture.</p>
+                sends and decodes each example on the instruction-set simulator. On the bench the chip learned one of
+                them <a href={asset("fpga/#learn")}>from its own capture</a>.</p>
             </div>
             <Later h={700}><Learn /></Later>
 
@@ -228,30 +265,30 @@ export default function App() {
 
             <div className="sub-head learn-intro" id="heldout">
               <h3>Protocols it was not designed for</h3>
-              <p>Eight protocols were drawn at random from a chosen pool of 24, based on public specifications or
-                published interface references. The project committed the hash of the drawn list before writing the
-                programs on v3.1. Separate sessions wrote the bus models from the references and supplied interfaces.
-                All eight were certified and co-simulated. Six had sigrok decoders for the simulated pins, and seven
-                passed FPGA capture checks.</p>
-              <p>All eight implementations fit within their tested scope. Two needed a second program page.
-                The round found one missing check in escert. A later specification audit corrected gaps in the
-                firmware and bus models for 1553B, BiSS C, DHT22 and Microwire. {" "}
+              <p>We listed 24 protocols with public specifications and drew eight at random. The hash of the draw was
+                committed before any of the eight was written. They were then written with the chip, assembler and
+                simulator of version 3.1 frozen, each against a model of the other device made in a separate session. All
+                eight fit, certify and match the RTL in lockstep. Six could be read by a sigrok decoder, and seven were
+                recorded on the FPGA's pins.</p>
+              <p>What ran short was registers and program words: two programs needed a second page. The round found one
+                missing check in <code>escert</code>, and a later audit against the specifications found faults in the
+                programs for 1553B, BiSS C, DHT22 and Microwire, which their models had shared.{" "}
                 <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/RESULTS.md">Every result and
                 limit</a>, and <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/README.md">the
                 seal, to check yourself</a>.</p>
-              <p>A second round then wrote the pool's other sixteen on v3.4.1, without the first round's separation
-                of writer and judge. Every build handed in is certified, and all 96 cases pass on the simulator and in
-                lockstep with the RTL. Of 186 planted timing bugs, escert refused 48 and certified 138; none of
-                those faulted in the searches, and the bus models caught 85 of them as broken protocol. Four cases
-                miss a control the round requires, which marks two of the programs FAIL. On the FPGA bench
-                all sixteen ran on v3.4.2 as library programs, with no device attached. A review afterwards corrected faults in the programs that those cases
-                had not shown. Both are in{" "}
-                <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/round2/RESULTS.md">the
-                round's results</a>.</p>
+              <p>A second round took the other sixteen on version 3.4.1. There one session wrote both the programs and their
+                tests, which makes it weaker evidence. All sixteen run and certify. Of 186 planted timing
+                bugs <code>escert</code> refused 48, and none of the 138 it certified faulted in the searches. Two programs keep
+                the round's FAIL mark, because four of their cases let through a control that the rules say they must
+                catch. A review the next day found faults in thirteen of the programs that their own cases had
+                missed.{" "}
+                <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/round2/RESULTS.md">The round's
+                results</a></p>
+              <p>Every fault named here is fixed, and all 24 programs are in the library.</p>
             </div>
             <TableBox label="The first held-out round, protocol by protocol">
               <table>
-                <thead><tr><th>Protocol</th><th className="num">Current words</th><th>Round clock checks</th><th>Round judge</th><th>Round bench</th></tr></thead>
+                <thead><tr><th>Protocol</th><th className="num">Words now</th><th>Clocks</th><th>Outside judge</th><th>On the bench</th></tr></thead>
                 <tbody>
                   <tr><td>MIL-STD-1553B remote terminal</td><td className="num">487, spans</td><td>40 to 50 MHz, 2 MHz steps</td><td>none exists</td><td>bring-up; no bus controller to answer</td></tr>
                   <tr><td>S/PDIF transmitter</td><td className="num">255</td><td>cells of 8 and 10 ticks; the clock is 128 × fs × the cell</td><td>sigrok spdif</td><td>captured, decoded by sigrok</td></tr>
@@ -267,7 +304,7 @@ export default function App() {
           </div>
         </section>
 
-        <Ruler n={4} />
+        <Ruler n={5} />
 
         <section id="proof">
           <div className="wrap">
@@ -276,92 +313,95 @@ export default function App() {
             </div>
             <Proof />
             <div className="sub-head" id="spec-audit">
-              <h3>Times checked against protocol specifications</h3>
-              <p>The specification audit tightened device timing checks and tested the judges with deliberately
-                bad waveforms. The follow-up exercised <strong>200 of 218 report statements</strong>, with 18 still open.
-                Some statements cover more than one timing limit.{" "}
-                <a href={`${AUDIT}#how-strict-the-bus-models-are`}>Audit and judge coverage</a></p>
+              <h3>Testing the tests of a protocol</h3>
+              <p>A bus model that never complains proves nothing. We broke waveforms on purpose, and 230 of the
+                models' 238 protocol checks have refused one.{" "}
+                <a href={`${REPO}/blob/master/docs/31-PROTOCOLS.md#bus-models`}>The bus models</a></p>
             </div>
             <div className="sub-head" id="clock-bands">
               <h3>Certified at every clock</h3>
-              <p>The 98 programs that take their timing from the clock were certified at each integer kHz from 4 to
-                50 MHz on v3.4.2, at default protocol rates. <strong>All 3,617,447 builds the assembler admits are
-                certified</strong>, and it refuses 890,651. 52 programs accept every clock in the range.{" "}
-                <a href={`${REPO}/blob/master/docs/04-VERIFICATION.md#every-clock-from-4-to-50-mhz`}>Every program's clocks</a></p>
+              <p>98 programs take the clock as a parameter. We certified each at every integer kHz from 4 to 50 MHz:{" "}
+                <strong>all 3,617,447 builds the assembler accepts are certified</strong>. It refuses the other 890,651,
+                where a bit time or a loop does not fit. 52 programs accept every clock in the range.{" "}
+                <a href={`${REPO}/blob/master/docs/33-CERTIFICATES.md#every-clock-from-4-to-50-mhz`}>Every program's clocks</a></p>
             </div>
             <div id="results">
+              <div className="cols">
               <div className="prose">
-              <p>v3.4.2 passes 3,117 <strong>software tests</strong> with seven skipped, every lockstep case on each of
-                two builds of the RTL, and 162 formal proof, cover and bounded-check tasks. All 207 planted bugs made
-                their proof fail.
-                <Sources><a href={`${REPO}/actions/runs/51469330070`}>Test CI</a>
-                <a href={`${REPO}/actions/runs/51469330037`}>Formal CI</a></Sources></p>
-              <p>CI's harden from scratch built the same layout as the laptop's and passed shuttle precheck and both
-                netlist equivalence checks. The firmware campaign certified 755 of 1,024 planted timing mutants, and
-                none of those faulted.
-                <Sources><a href={`${REPO}/actions/runs/51469330239`}>GDS sign-off</a>
-                <a href={`${REPO}/actions/runs/51469330048`}>Firmware mutation</a></Sources></p>
+              <p>Version 4 passes 174 formal proof, cover and bounded-check tasks, every lockstep case against the
+                simulator on two builds of the RTL, and 3,195 <strong>software tests</strong>, with seven skipped by design.
+                Each of 258 bugs planted in the RTL makes its proof fail.
+                <Sources><a href={`${REPO}/actions/runs/51911809160`}>Proofs</a>
+                <a href={`${REPO}/actions/runs/51911809143`}>Lockstep</a>
+                <a href={`${REPO}-lab/actions/runs/51880245198`}>Software tests</a></Sources></p>
+              </div>
+              <div className="prose">
+              <p>The routed netlist and a netlist read back from the GDS are each proved equivalent to the RTL.
+                Of 1,026 timing bugs planted in the library's programs, <code>escert</code> certified 759, and none of
+                those faulted.
+                <Sources><a href={`${AUDIT}#results`}>Every check, its result and its command</a></Sources></p>
+              </div>
               </div>
               <div className="sub-head" id="contracts">
                 <h3>Timed contracts</h3>
-                <p>A contract states a controller's timing requirements and what its peer may do. The compiler turns
-                  it into a certified program or gives the bound it cannot meet.{" "}
+                <p>A contract states what the chip must do on the wire and what the other device may do. The compiler turns
+                  it into a certified program, or names the limit that rules one out.{" "}
                   <a href={`${REPO}/blob/master/docs/28-CONTRACTS.md`}>How contracts work</a></p>
               </div>
               <div className="facts">
-                <div><b>740</b><span>runs passed by the compiled I²C controller against a peer making worst-case choices on every clock</span></div>
-                <div><b>1.3 µs</b><span>the bound given when a 1 MHz Fast-mode Plus requirement was refused</span></div>
-                <div><b>39 of 108</b><span>programs in <code>firmware/</code> admitted by a 333-line kernel, none without escert's certificate</span></div>
-                <div><b>24</b><span>live replacements of one package while the other's pins stayed the same, tick for tick</span></div>
+                <div><b>740</b><span>runs passed by the compiled I²C controller under each of two contracts, against a target that makes the most of what the contract allows</span></div>
+                <div><b>1.3 µs</b><span>the shortest bit the compiler offers when asked for Fast mode Plus at its full 1 MHz, with the chain of times that makes it so</span></div>
+                <div><b>39 of 107</b><span>library programs admitted by a kernel of 334 lines, which checks a certificate without trusting <code>escert</code></span></div>
+                <div><b>24</b><span>live replacements of one program in simulation while the other's pins and replies stayed the same, tick for tick</span></div>
+              </div>
+              <div className="cols">
+              <div className="prose">
+              <p>All 1,614 runs of the contract suites also pass on the RTL, and through the pins of a version 4 netlist
+                without delays and with extracted delays at three corners. That netlist is of the layout before the final
+                one, whose RTL differs only in the bus monitor, which no contract program uses.
+                <Sources><a href={`${REPO}-lab/actions/runs/51947910487`}>The netlist runs</a></Sources></p>
               </div>
               <div className="prose">
-              <p>In simulation the hand-written controller passed the same 740 runs. The generated images matched the
-                simulator on the RTL in all 1,614 runs of the oracle's suites. All 1,614 also pass through the netlist's pins, without delays and with SDF timing at 50 MHz at three corners: 6,456 runs in all. Those were on v3.4.1.
-                On v3.4.2 the directed cases passed on the RTL and through its own netlist at the same timings. The suites were
-                not repeated, because nothing v3.4.2 changed affects these images.</p>
-              <p>On the FPGA bench the compiled controller gave the model's outcome in all three
-                measured cases, its clock inside the contract's minima on the wire. Admission by certificate over the
-                real host link admitted one image and refused four without sending a frame. The I²C package served
-                every command while its SPI neighbour was replaced live four times, and the SPI target read the right
-                tape bytes at every address before and after. All of it passed on v3.4.1; admission and live reload passed
-                again on v3.4.2.
-                <Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-22-bench/RUNLOG.md`}>22 December run</a>
-                <a href={`${REPO}/blob/master/fpga/results/2026-12-23-bench/RUNLOG.md`}>23 December run</a></Sources></p>
+              <p>On the FPGA the compiled controller read late data and a stretched clock right and gave up on a held one.
+                One program was replaced four times while another served its bus. Admission by certificate over the real
+                host link took one image and refused four without sending a frame.
+                <Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-26-bench/RUNLOG.md`}>26 December run</a></Sources></p>
+              </div>
               </div>
               <CiResults />
             </div>
             <div className="cols" style={{ marginTop: "3rem" }}>
               <div className="prose">
                 <h3>Two models in lockstep</h3>
-                <p>The RTL and an independent Python simulator run side by side. The checker compares commit
-                  records, pin samples every tick, and debug-visible state and all 256 tape words at the end. On version 3.4.2, 200 random
-                  programs, 100 aimed at the specification's corners and the firmware cases, which cover 103 of the 107
-                  programs, agree with zero mismatches. </p>
-                <p>Two models that agree can still share a misreading of the specification, so a third reading checks
-                  both: a checker of every instruction, written from the specification alone, proved against the RTL
-                  at every commit and also run inside the co-simulation. It found one such misreading, in the
-                  specification itself: GETM sets the Z flag in both models, from the value it reads, as GETP, GETI and GETC do, but
-                  its row listed no flag. The row now says Z.</p>
-                <p>A 32-bit <strong>execution digest</strong> folds commit records, general-purpose register writes
-                  and sampled pin output changes into one word. The host can read it over SPI and compare it with the
-                  simulator’s prediction. Different traces can produce the same signature.</p>
-                <p>To check the tests themselves, faults are planted in the RTL one at a time, across every module,
-                  the line unit and the bus monitor included, and simulated on the PDK's standard-cell models. The
-                  v3.4.2 campaign plants 1,045. The tests catch 948, equivalence proves 35 to change no output,
-                  and 62 are excluded with a written reason. A new lockstep case checks that a context's restart
-                  leaves another's capture running, and one more reads all 32 bits of the CRC register.</p>
+                <p>The RTL and a simulator written separately from the same specification run side by side. They are
+                  compared on every commit and on every pin on every tick, and at the end of a run on the debug state, the
+                  digest and all 256 tape words. 198 random programs, 100 aimed at the corners of the specification and the
+                  library's 182 cases agree without a difference.</p>
+                <p>Two models that agree can still share a misreading, so a third reading checks both: a checker of every
+                  instruction, written from the specification alone, proved against the RTL at every commit and also run
+                  in the lockstep. Writing it found one mistake, in the specification itself. <code>GETM</code> sets the Z
+                  flag in both models, and its row had listed no flag.</p>
+                <p>None of this helps when the specification is wrong. A review found four such faults, fixed in version
+                  3.4.2, and one more in version 4. The chip is now also compared with itself: the same program after a
+                  short wait and a very long one, or after a restart and from reset.</p>
+                <p>A 32-bit <strong>execution digest</strong> folds every commit, register write and pin change of a run into
+                  one word. The host reads it over SPI and compares it with the simulator's prediction.</p>
+                <p>The tests are tested too. 1,145 faults were planted in the RTL one at a time. The suites catch 1,058, 26
+                  are proved to change no output, and 61 are excluded with a written argument, 57 of them with a
+                  proof.</p>
               </div>
               <ProofTable />
             </div>
             <div className="sub-head" id="microscope">
               <h3>Non-interference, under a microscope</h3>
-              <p>The RTL proof is accompanied by a gate-level experiment on the GDS read-back of the v3.4.2 layout, hardened locally with the pinned shuttle flow. </p>
+              <p>Which flip-flops and latches can one context's program reach? The proof answers for the RTL. This experiment
+                asks the netlist read back from the version 4 GDS.</p>
             </div>
             <Later h={420}><Microscope /></Later>
           </div>
         </section>
 
-        <Ruler n={5} />
+        <Ruler n={6} />
 
         <section id="silicon" className="band">
           <div className="wrap">
@@ -373,35 +413,35 @@ export default function App() {
             <Later h={520}><DieZoom /></Later>
 
             <p className="more"><a href={asset("silicon/")}>Down to the transistors and the layout history</a></p>
-            <h3 className="over-facts">v3.4.2 layout results</h3>
-            <div className="facts" aria-label="v3.4.2 layout results">
-              <div><b>42,080</b><span>standard cells</span></div>
-              <div><b>67.13%</b><span>core utilisation including SRAMs</span></div>
-              <div><b>2.40 m</b><span>of wire</span></div>
-              <div><b>17.2 ns</b><span>shortest passing period at the slow corner (20 ns sign-off, rated 50 MHz)</span></div>
-              <div><b>+0.038 ns</b><span>worst hold slack, fast corner, after uncertainty and derating</span></div>
-              <div><b>0</b><span>slew, capacitance, DRC, LVS and antenna errors</span></div>
+            <h3 className="over-facts">Sign-off of version 4</h3>
+            <div className="facts" aria-label="Sign-off of version 4">
+              <div><b>42,654</b><span>standard cells, and two SRAMs</span></div>
+              <div><b>66.0%</b><span>of the core used, SRAMs included</span></div>
+              <div><b>2.54 m</b><span>of wire</span></div>
+              <div><b>61.8 MHz</b><span>at the slow corner, 1.08 V and 125 °C; signed off at 50</span></div>
+              <div><b>+0.051 ns</b><span>smallest hold slack, at the fast corner, after uncertainty and derating</span></div>
+              <div><b>0</b><span>setup, hold, slew, capacitance, DRC, LVS and antenna violations</span></div>
             </div>
 
             <div className="cols" style={{ marginTop: "3rem" }}>
               <div className="prose">
-                <h3>Workload power at 25 MHz</h3>
-                <p>The ungated v1.1 trial used 8.61 mW sending UART and 7.99 mW stopped in a placement-based estimate.
-                  Flip-flops and the clock tree kept switching, and both SRAMs still read every cycle. The chart starts
-                  with the first routed release, which already had clock gating. Clock gating and on-demand
-                  SRAM reads cut those costs. Version 3.2 extended the gating and reused held instructions for
-                  waiting contexts. With the wiring estimated from placement, v3.1 used 4.42 mW sending UART and
-                  3.36 mW stopped, compared with v3.2’s 1.85 and 1.27 mW.</p>
-                <p>Against v3.4.1, v3.4.2 is estimated to use 1.1% less sending UART, 0.9% less capturing and 0.8% less
-                  stopped. OpenSTA uses switching activity from gate-level simulation and
-                  parasitics extracted from the routes. The totals count SRAM energy on read and write edges.</p>
+                <h3>What it draws</h3>
+                <p>A UART at 115,200 baud changes its pin at most once in 217 ticks, so what the chip draws while it waits
+                  matters more than what it draws while it computes. Of its 5,460 storage cells 5,275 are behind a clock
+                  gate, and a waiting context reads nothing from memory. Version 4 sends a UART for 28% less than version
+                  3.4.2, and stopped it draws 39% less.</p>
+                <p>With an understudy the same UART takes 2.11 mW, a third more. At 50 MHz it takes 3.13 mW without
+                  one.</p>
+                <p>These are estimates: switching activity from a gate-level simulation, wires extracted from the layout,
+                  the typical corner. The pads are not included.{" "}
+                  <a href={`${REPO}/blob/master/docs/15-POWER.md`}>Power</a></p>
               </div>
               <Power />
             </div>
           </div>
         </section>
 
-        <Ruler n={6} />
+        <Ruler n={7} />
 
         <section id="use">
           <div className="wrap">
@@ -411,7 +451,8 @@ export default function App() {
             <div className="cols">
               <ol className="steps">
                 <li><p><strong>Load.</strong> Over a four-wire SPI link, write the program memory, the tape and the
-                  configuration: which contexts run, where each starts, which pins each owns.</p></li>
+                  configuration: which contexts run, where each starts, which pins each owns, and which has an
+                  understudy.</p></li>
                 <li><p><strong>Run.</strong> START begins all contexts on the same tick. Each talks to the host through
                   its own two-word mailboxes, for example the bytes a UART should send.</p></li>
                 <li><p><strong>Watch.</strong> While it runs, read any context's registers and queue telemetry,
@@ -420,28 +461,30 @@ export default function App() {
                   prediction for the same program and inputs.</p></li>
               </ol>
               <div className="prose">
-                <p>A staged bring-up script for the Tiny Tapeout demo board's RP2350 tests the link, both memories,
-                  every pin and every firmware in order, and says what each failure most likely means. It has run on
-                  the RTL in an FPGA: <a href={asset("fpga/")}>the bench, its wiring and every result</a>,
+                <p>A bring-up script for the Tiny Tapeout demo board's RP2350 tests the link, both memories, every pin and
+                  every program in order, and says what each failure most likely means. It has run on the RTL in an
+                  FPGA: <a href={asset("fpga/")}>the bench, its wiring and every result</a>,
                   with the chip's pinout.</p>
                 <p>The chip is also an instrument. Its capture unit timestamps sampled changes of the watched pins to the
                   40 ns tick at 25 MHz. In stream mode, the host reads and acknowledges records during the run,
                   and capture stops with an overflow if the host falls behind. PulseView and sigrok-cli record from
-                  the chip through their existing Openbench Logic Sniffer driver. At 1 MHz sampling, the FPGA bench
-                  captured every edge of 10 kHz and 1 kHz square waves over 2 ms. A longer capture stopped at 2.9 ms
-                  when the host link fell behind.</p>
+                  the chip through their existing Openbench Logic Sniffer driver. On the bench it recorded 10 kHz and 1 kHz
+                  square waves for 2 ms at 1 MHz, every interval exact. An earlier run asked for 20 ms of the same waves
+                  and ended after 2.9 ms, when the tape was full.</p>
                 <p>Everything is open: RTL, firmware, assembler, simulator, certificate checker, proofs and the flow
                   configuration. Only the DOOM console's game side is kept separately.</p>
                 <ul className="links">
                   <li><a href="https://github.com/parthDOOM/escapement">Source: github.com/parthDOOM/escapement</a></li>
-                  <li><a href={`${REPO}#quick-start`}>Run <code>make quickstart</code></a> to assemble, certify,
+                  <li><a href={`${REPO}#run-it`}>Run <code>make quickstart</code></a> to assemble, certify,
                     simulate and run one example on the RTL.</li>
-                  <li><a href={PAPER}>Paper (PDF)</a></li>
+                  <li><a href={`${REPO}/blob/master/docs/00-WRITEUP.md`}>Write-up</a> and <a href={`${REPO}/blob/master/docs/30-TUTORIAL.md`}>tutorial</a></li>
+                  <li><a href={PAPER} target="_blank" rel="noopener">Paper (PDF)</a></li>
                   <li><a href={asset("isa/")}>Instruction set, bit by bit</a> and the <a href="https://github.com/parthDOOM/escapement/blob/master/docs/02-ISA.md">ISA reference</a></li>
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/14-FIRMWARE-GUIDE.md">Firmware guide</a></li>
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/16-BRING-UP.md">Bring-up</a></li>
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/17-INSTRUMENT.md">Capture, streaming and PulseView</a></li>
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/19-LINE-UNIT.md">Line unit and the USB keyboard</a></li>
+                  <li><a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md`}>The understudy</a></li>
                 </ul>
               </div>
             </div>
