@@ -1,317 +1,5 @@
-% References for paper/escapement.tex. Open-source tools are cited by their project pages;
-% papers by their published versions.
-
-@misc{janestreet,
-  author       = {{Jane Street}},
-  title        = {Protocol Emulator {ASIC} Competition},
-  howpublished = {\url{https://blog.janestreet.com/protocol-emulator-asic-competition/}},
-  year         = {2026}
-}
-
-@misc{asicpuzzle,
-  author       = {Anish Singhani and Benjamin Devlin},
-  title        = {Can you reverse engineer an {ASIC}?},
-  howpublished = {\url{https://blog.janestreet.com/can-you-reverse-engineer-an-asic/}},
-  note         = {Jane Street; results: \url{https://blog.janestreet.com/asic-puzzle-results/}},
-  year         = {2026}
-}
-
-@misc{tinytapeout,
-  title        = {Tiny {Tapeout}},
-  howpublished = {\url{https://tinytapeout.com}},
-  note         = {Shared-shuttle tapeout platform}
-}
-
-@misc{ihppdk,
-  author       = {{IHP GmbH}},
-  title        = {{IHP-Open-PDK}: Open Source Process Design Kit for the {IHP} 130 nm {SG13} Technologies},
-  howpublished = {\url{https://github.com/IHP-GmbH/IHP-Open-PDK}},
-  note         = {Commit 89d42ee6, the SG13CMOS5L kit}
-}
-
-@misc{yosys,
-  author       = {Claire Wolf},
-  title        = {Yosys Open {SYnthesis} Suite},
-  howpublished = {\url{https://yosyshq.net/yosys/}},
-  note         = {As built in the OSS CAD Suite release of 2026-10-04},
-  year         = {2026}
-}
-
-@misc{sby,
-  author       = {{YosysHQ}},
-  title        = {{SymbiYosys}: Front-End for Yosys-Based Formal Verification Flows},
-  howpublished = {\url{https://github.com/YosysHQ/sby}},
-  note         = {As built in the OSS CAD Suite release of 2026-10-04},
-  year         = {2026}
-}
-
-@inproceedings{abc,
-  author       = {Robert Brayton and Alan Mishchenko},
-  title        = {{ABC}: An Academic Industrial-Strength Verification Tool},
-  booktitle    = {Computer Aided Verification (CAV)},
-  series       = {LNCS},
-  volume       = {6174},
-  pages        = {24--40},
-  publisher    = {Springer},
-  year         = {2010}
-}
-
-@inproceedings{ic3,
-  author       = {Aaron R. Bradley},
-  title        = {{SAT}-Based Model Checking without Unrolling},
-  booktitle    = {Verification, Model Checking, and Abstract Interpretation (VMCAI)},
-  series       = {LNCS},
-  volume       = {6538},
-  pages        = {70--87},
-  publisher    = {Springer},
-  year         = {2011}
-}
-
-@inproceedings{pdr,
-  author       = {Niklas E{\'e}n and Alan Mishchenko and Robert Brayton},
-  title        = {Efficient Implementation of Property Directed Reachability},
-  booktitle    = {Formal Methods in Computer-Aided Design (FMCAD)},
-  pages        = {125--134},
-  year         = {2011}
-}
-
-@inproceedings{kinduction,
-  author       = {Mary Sheeran and Satnam Singh and Gunnar St{\aa}lmarck},
-  title        = {Checking Safety Properties Using Induction and a {SAT}-Solver},
-  booktitle    = {Formal Methods in Computer-Aided Design (FMCAD)},
-  series       = {LNCS},
-  volume       = {1954},
-  pages        = {108--125},
-  publisher    = {Springer},
-  year         = {2000}
-}
-
-@misc{ric3,
-  title        = {{rIC3}: A Hardware Model Checker},
-  howpublished = {\url{https://github.com/gipsyh/rIC3}}
-}
-
-@article{assumeguarantee,
-  author       = {Jayadev Misra and K. Mani Chandy},
-  title        = {Proofs of Networks of Processes},
-  journal      = {IEEE Transactions on Software Engineering},
-  volume       = {SE-7},
-  number       = {4},
-  pages        = {417--426},
-  year         = {1981}
-}
-
-@inproceedings{noninterference,
-  author       = {Joseph A. Goguen and Jos{\'e} Meseguer},
-  title        = {Security Policies and Security Models},
-  booktitle    = {IEEE Symposium on Security and Privacy},
-  pages        = {11--20},
-  year         = {1982}
-}
-
-@misc{opensta,
-  author       = {James Cherry},
-  title        = {{OpenSTA}: Parallax Static Timing Analyzer},
-  howpublished = {\url{https://github.com/parallaxsw/OpenSTA}},
-  note         = {Used through OpenROAD in the implementation flows}
-}
-
-@inproceedings{openroad,
-  author       = {Tutu Ajayi and others},
-  title        = {Toward an Open-Source Digital Flow: First Learnings from the {OpenROAD} Project},
-  booktitle    = {Design Automation Conference (DAC)},
-  year         = {2019},
-  url          = {https://doi.org/10.1145/3316781.3326334}
-}
-
-@inproceedings{openlane,
-  author       = {Mohamed Shalan and Tim Edwards},
-  title        = {Building {OpenLANE}: A 130nm {OpenROAD}-Based Tapeout-Proven Flow},
-  booktitle    = {International Conference on Computer-Aided Design (ICCAD)},
-  year         = {2020},
-  url          = {https://doi.org/10.1145/3400302.3415735}
-}
-
-@misc{librelane,
-  title        = {{LibreLane}: An {ASIC} Implementation Flow},
-  howpublished = {\url{https://github.com/librelane/librelane}},
-  note         = {Version 3.1.0.dev4 for the v3.4 shuttle flow}
-}
-
-@misc{klayout,
-  author       = {Matthias K{\"o}fferlein},
-  title        = {{KLayout}: {GDS} and {OASIS} Viewer and Editor},
-  howpublished = {\url{https://www.klayout.de}}
-}
-
-@misc{iverilog,
-  author       = {Stephen Williams},
-  title        = {Icarus {Verilog}},
-  howpublished = {\url{https://steveicarus.github.io/iverilog/}},
-  note         = {Version 13.0}
-}
-
-@misc{riscvformal,
-  author       = {Claire Wolf},
-  title        = {{riscv-formal}: {RISC-V} Formal Verification Framework},
-  howpublished = {\url{https://github.com/YosysHQ/riscv-formal}},
-  year         = {2017}
-}
-
-@misc{cocotb,
-  title        = {cocotb: Coroutine-Based Cosimulation Library for Writing {VHDL} and {Verilog} Testbenches in {Python}},
-  howpublished = {\url{https://www.cocotb.org}},
-  note         = {Version 2.1.0}
-}
-
-@inproceedings{nextpnr,
-  author       = {David Shah and Eddie Hung and Clifford Wolf and Serge Bazanski and Dan Gisselquist and Miodrag Milanovi{\'c}},
-  title        = {{Yosys+nextpnr}: An Open Source Framework from {Verilog} to Bitstream for Commercial {FPGAs}},
-  booktitle    = {IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM)},
-  year         = {2019},
-  pages        = {1--4},
-  url          = {https://doi.org/10.1109/FCCM.2019.00010}
-}
-
-@misc{apicula,
-  title        = {Project Apicula: Documentation and Open Source Tools for the {Gowin} {FPGA} Bitstream Format},
-  howpublished = {\url{https://github.com/YosysHQ/apicula}},
-  note         = {As built in the OSS CAD Suite release of 2026-10-04 (gowin\_pack, with nextpnr-himbaechel)},
-  year         = {2026}
-}
-
-@misc{pyodide,
-  title        = {Pyodide: {Python} with the Scientific Stack, Compiled to {WebAssembly}},
-  howpublished = {\url{https://pyodide.org}}
-}
-
-@misc{sigrok,
-  title        = {sigrok: Portable, Cross-Platform Signal Analysis Software Suite},
-  howpublished = {\url{https://sigrok.org}},
-  note         = {Including PulseView and the sigrok-dumps collection of recordings}
-}
-
-@inproceedings{usbip,
-  author       = {Takahiro Hirofuchi and Eiji Kawai and Kazutoshi Fujikawa and Hideki Sunahara},
-  title        = {{USB/IP}: A Peripheral Bus Extension for Device Sharing over {IP} Network},
-  booktitle    = {USENIX Annual Technical Conference, FREENIX Track},
-  year         = {2005},
-  pages        = {47--60},
-  url          = {https://www.usenix.org/legacy/events/usenix05/tech/freenix/hirofuchi.html}
-}
-
-@inproceedings{pret,
-  author       = {Stephen A. Edwards and Edward A. Lee},
-  title        = {The Case for the Precision Timed ({PRET}) Machine},
-  booktitle    = {Design Automation Conference (DAC)},
-  pages        = {264--265},
-  year         = {2007}
-}
-
-@inproceedings{pretimpl,
-  author       = {Isaac Liu and Jan Reineke and David Broman and Michael Zimmer and Edward A. Lee},
-  title        = {A {PRET} Microarchitecture Implementation with Repeatable Timing and Competitive Performance},
-  booktitle    = {IEEE International Conference on Computer Design (ICCD)},
-  pages        = {87--93},
-  year         = {2012},
-  doi          = {10.1109/ICCD.2012.6378622}
-}
-
-@inproceedings{flexpret,
-  author       = {Michael Zimmer and David Broman and Chris Shaver and Edward A. Lee},
-  title        = {{FlexPRET}: A Processor Platform for Mixed-Criticality Systems},
-  booktitle    = {IEEE Real-Time and Embedded Technology and Applications Symposium (RTAS)},
-  pages        = {101--110},
-  year         = {2014},
-  doi          = {10.1109/RTAS.2014.6925994}
-}
-
-@phdthesis{zimmerio,
-  author       = {Michael Patrick Zimmer},
-  title        = {Predictable Processors for Mixed-Criticality Systems and Precision-Timed {I/O}},
-  school       = {University of California, Berkeley},
-  note         = {UCB/EECS-2015-181, Sec.~3.6.1},
-  year         = {2015},
-  url          = {https://www2.eecs.berkeley.edu/Pubs/TechRpts/2015/EECS-2015-181.html}
-}
-
-@article{tta,
-  author       = {Hermann Kopetz and G{\"u}nther Bauer},
-  title        = {The Time-Triggered Architecture},
-  journal      = {Proceedings of the IEEE},
-  volume       = {91},
-  number       = {1},
-  pages        = {112--126},
-  year         = {2003}
-}
-
-@misc{xmos,
-  author       = {David May},
-  title        = {The {XMOS} {XS1} Architecture},
-  howpublished = {XMOS Ltd., Secs.~15.7 and 15.9--15.10},
-  url          = {https://www.xmos.com/download/The-XMOS-XS1-Architecture(1.0).pdf},
-  year         = {2009}
-}
-
-@manual{rp2040,
-  title        = {{RP2040} Datasheet},
-  organization = {Raspberry Pi Ltd},
-  note         = {Chapter 3, Programmable I/O (PIO); \url{https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf}}
-}
-
-@book{cdc6600,
-  author       = {James E. Thornton},
-  title        = {Design of a Computer: The {Control Data} 6600},
-  publisher    = {Scott, Foresman and Company},
-  year         = {1970}
-}
-
-@article{wcet,
-  author       = {Reinhard Wilhelm and others},
-  title        = {The Worst-Case Execution-Time Problem: Overview of Methods and Survey of Tools},
-  journal      = {ACM Transactions on Embedded Computing Systems},
-  volume       = {7},
-  number       = {3},
-  year         = {2008}
-}
-
-@article{mutation,
-  author       = {Yue Jia and Mark Harman},
-  title        = {An Analysis and Survey of the Development of Mutation Testing},
-  journal      = {IEEE Transactions on Software Engineering},
-  volume       = {37},
-  number       = {5},
-  pages        = {649--678},
-  year         = {2011}
-}
-
-@article{weakmutation,
-  author       = {William E. Howden},
-  title        = {Weak Mutation Testing and Completeness of Test Sets},
-  journal      = {IEEE Transactions on Software Engineering},
-  volume       = {SE-8},
-  number       = {4},
-  pages        = {371--379},
-  year         = {1982},
-  doi          = {10.1109/TSE.1982.235571}
-}
-
-@inproceedings{oracleassessment,
-  author       = {Gunel Jahangirova and David Clark and Mark Harman and Paolo Tonella},
-  title        = {Test Oracle Assessment and Improvement},
-  booktitle    = {Proceedings of the 25th International Symposium on Software Testing and Analysis (ISSTA)},
-  pages        = {247--258},
-  year         = {2016},
-  doi          = {10.1145/2931037.2931062}
-}
-
-@manual{usb20,
-  title        = {Universal Serial Bus Specification, Revision 2.0},
-  organization = {USB Implementers Forum},
-  url          = {https://www.usb.org/document-library/usb-20-specification},
-  year         = {2000}
-}
-
+% References for paper/escapement.tex, in the order they are cited. Papers were checked against their publishers'
+% records; open-source tools are cited by their project pages.
 @manual{i2c,
   title        = {{UM10204}: {I2C}-Bus Specification and User Manual},
   organization = {NXP Semiconductors},
@@ -319,7 +7,29 @@
   url          = {https://www.nxp.com/docs/en/user-guide/UM10204.pdf},
   year         = {2021}
 }
-
+@manual{usb20,
+  title        = {Universal Serial Bus Specification, Revision 2.0},
+  organization = {USB Implementers Forum},
+  url          = {https://www.usb.org/document-library/usb-20-specification},
+  year         = {2000}
+}
+@misc{janestreet,
+  author       = {{Jane Street}},
+  title        = {Protocol Emulator {ASIC} Competition},
+  howpublished = {\url{https://blog.janestreet.com/protocol-emulator-asic-competition/}},
+  year         = {2026}
+}
+@misc{tinytapeout,
+  title        = {Tiny {Tapeout}},
+  howpublished = {\url{https://tinytapeout.com}},
+  note         = {Shared-shuttle tapeout platform. Accessed Dec. 27, 2026}
+}
+@misc{ihppdk,
+  author       = {{IHP GmbH}},
+  title        = {{IHP-Open-PDK}: Open Source Process Design Kit for the {IHP} 130 nm {SG13} Technologies},
+  howpublished = {\url{https://github.com/IHP-GmbH/IHP-Open-PDK}},
+  note         = {Commit e73adb4, the SG13CMOS5L kit. Accessed Dec. 27, 2026}
+}
 @manual{ieee8023,
   title        = {{IEEE} Standard for {Ethernet} ({IEEE} Std 802.3-2022)},
   organization = {IEEE},
@@ -327,61 +37,6 @@
   url          = {https://standards.ieee.org/ieee/802.3/10422/},
   year         = {2022}
 }
-
-@misc{rp2040doom,
-  author       = {Graham Sanderson},
-  title        = {{rp2040-doom}: {DOOM} for the {Raspberry Pi} {RP2040}, based on {Chocolate Doom}},
-  howpublished = {\url{https://github.com/kilograham/rp2040-doom}}
-}
-
-@misc{irmp,
-  author       = {Frank Meyer},
-  title        = {{IRMP}: Infrared Multi Protocol Decoder},
-  howpublished = {\url{https://www.mikrocontroller.net/articles/IRMP}},
-  note         = {Run through libsigrokdecode's \texttt{ir\_irmp} decoder}
-}
-
-@misc{wireshark,
-  author       = {{Wireshark Foundation}},
-  title        = {Wireshark Network Protocol Analyzer},
-  howpublished = {\url{https://www.wireshark.org}},
-  note         = {Its dissectors run through \texttt{tshark}}
-}
-
-@misc{rtl433,
-  title        = {{rtl\_433}: Generic Data Receiver for {ISM} Band Devices},
-  howpublished = {\url{https://github.com/merbanan/rtl_433}}
-}
-
-@misc{rcswitch,
-  author       = {Suat {\"O}zg{\"u}r},
-  title        = {{rc-switch}: {Arduino} Library to Operate 315/433\,{MHz} Remote Control Devices},
-  howpublished = {\url{https://github.com/sui77/rc-switch}},
-  note         = {Version 2.6.4},
-  year         = {2022}
-}
-
-@inproceedings{cartography,
-  author       = {{\'E}tienne Andr{\'e} and Laurent Fribourg},
-  title        = {Behavioral Cartography of Timed Automata},
-  booktitle    = {Reachability Problems (RP 2010)},
-  series       = {LNCS},
-  pages        = {76--90},
-  publisher    = {Springer},
-  year         = {2010},
-  doi          = {10.1007/978-3-642-15349-5_5}
-}
-
-@article{hune,
-  author       = {Thomas Hune and Judi Romijn and Mari{\"e}lle Stoelinga and Frits Vaandrager},
-  title        = {Linear Parametric Model Checking of Timed Automata},
-  journal      = {Journal of Logic and Algebraic Programming},
-  volume       = {52--53},
-  pages        = {183--220},
-  year         = {2002},
-  doi          = {10.1016/S1567-8326(02)00037-1}
-}
-
 @inproceedings{dill,
   author       = {David L. Dill},
   title        = {Timing Assumptions and Verification of Finite-State Concurrent Systems},
@@ -393,7 +48,6 @@
   year         = {1990},
   doi          = {10.1007/3-540-52148-8_17}
 }
-
 @incollection{bengtssonyi,
   author       = {Johan Bengtsson and Wang Yi},
   title        = {Timed Automata: Semantics, Algorithms and Tools},
@@ -405,7 +59,6 @@
   year         = {2004},
   doi          = {10.1007/978-3-540-27755-2_3}
 }
-
 @article{uppaal,
   author       = {Kim G. Larsen and Paul Pettersson and Wang Yi},
   title        = {{UPPAAL} in a Nutshell},
@@ -416,7 +69,16 @@
   year         = {1997},
   doi          = {10.1007/s100090050010}
 }
-
+@inproceedings{cartography,
+  author       = {{\'E}tienne Andr{\'e} and Laurent Fribourg},
+  title        = {Behavioral Cartography of Timed Automata},
+  booktitle    = {Reachability Problems (RP 2010)},
+  series       = {LNCS},
+  pages        = {76--90},
+  publisher    = {Springer},
+  year         = {2010},
+  doi          = {10.1007/978-3-642-15349-5_5}
+}
 @inproceedings{pcc,
   author       = {George C. Necula},
   title        = {Proof-Carrying Code},
@@ -424,4 +86,271 @@
   pages        = {106--119},
   year         = {1997},
   doi          = {10.1145/263699.263712}
+}
+@misc{sby,
+  author       = {{YosysHQ}},
+  title        = {{SymbiYosys}: Front-End for Yosys-Based Formal Verification Flows},
+  howpublished = {\url{https://github.com/YosysHQ/sby}},
+  note         = {As built in the OSS CAD Suite release of 2026-10-04},
+  year         = {2026}
+}
+@misc{yosys,
+  author       = {Claire Wolf},
+  title        = {Yosys Open {SYnthesis} Suite},
+  howpublished = {\url{https://yosyshq.net/yosys/}},
+  note         = {As built in the OSS CAD Suite release of 2026-10-04},
+  year         = {2026}
+}
+@inproceedings{kinduction,
+  author       = {Mary Sheeran and Satnam Singh and Gunnar St{\aa}lmarck},
+  title        = {Checking Safety Properties Using Induction and a {SAT}-Solver},
+  booktitle    = {Formal Methods in Computer-Aided Design (FMCAD)},
+  series       = {LNCS},
+  volume       = {1954},
+  pages        = {127--144},
+  publisher    = {Springer},
+  year         = {2000},
+  doi          = {10.1007/3-540-40922-X_8}
+}
+@inproceedings{ic3,
+  author       = {Aaron R. Bradley},
+  title        = {{SAT}-Based Model Checking without Unrolling},
+  booktitle    = {Verification, Model Checking, and Abstract Interpretation (VMCAI)},
+  series       = {LNCS},
+  volume       = {6538},
+  pages        = {70--87},
+  publisher    = {Springer},
+  year         = {2011},
+  doi          = {10.1007/978-3-642-18275-4_7}
+}
+@inproceedings{pdr,
+  author       = {Niklas E{\'e}n and Alan Mishchenko and Robert Brayton},
+  title        = {Efficient Implementation of Property Directed Reachability},
+  booktitle    = {Formal Methods in Computer-Aided Design (FMCAD)},
+  pages        = {125--134},
+  year         = {2011}
+}
+@article{assumeguarantee,
+  author       = {Jayadev Misra and K. Mani Chandy},
+  title        = {Proofs of Networks of Processes},
+  journal      = {IEEE Transactions on Software Engineering},
+  volume       = {SE-7},
+  number       = {4},
+  pages        = {417--426},
+  year         = {1981},
+  doi          = {10.1109/TSE.1981.230844}
+}
+@inproceedings{noninterference,
+  author       = {Joseph A. Goguen and Jos{\'e} Meseguer},
+  title        = {Security Policies and Security Models},
+  booktitle    = {IEEE Symposium on Security and Privacy},
+  pages        = {11--20},
+  year         = {1982},
+  doi          = {10.1109/SP.1982.10014}
+}
+@misc{riscvformal,
+  author       = {Claire Wolf},
+  title        = {{riscv-formal}: {RISC-V} Formal Verification Framework},
+  howpublished = {\url{https://github.com/YosysHQ/riscv-formal}},
+  year         = {2017}
+}
+@inproceedings{abc,
+  author       = {Robert Brayton and Alan Mishchenko},
+  title        = {{ABC}: An Academic Industrial-Strength Verification Tool},
+  booktitle    = {Computer Aided Verification (CAV)},
+  series       = {LNCS},
+  volume       = {6174},
+  pages        = {24--40},
+  publisher    = {Springer},
+  year         = {2010},
+  doi          = {10.1007/978-3-642-14295-6_5}
+}
+@article{mutation,
+  author       = {Yue Jia and Mark Harman},
+  title        = {An Analysis and Survey of the Development of Mutation Testing},
+  journal      = {IEEE Transactions on Software Engineering},
+  volume       = {37},
+  number       = {5},
+  pages        = {649--678},
+  year         = {2011},
+  doi          = {10.1109/TSE.2010.62}
+}
+@misc{sigrok,
+  title        = {sigrok: Portable, Cross-Platform Signal Analysis Software Suite},
+  howpublished = {\url{https://sigrok.org}},
+  note         = {Including PulseView and the sigrok-dumps collection of recordings. Accessed Dec. 27, 2026}
+}
+@misc{wireshark,
+  author       = {{Wireshark Foundation}},
+  title        = {Wireshark Network Protocol Analyzer},
+  howpublished = {\url{https://www.wireshark.org}},
+  note         = {Its dissectors run through \texttt{tshark}. Accessed Dec. 27, 2026}
+}
+@misc{irmp,
+  author       = {Frank Meyer},
+  title        = {{IRMP}: Infrared Multi Protocol Decoder},
+  howpublished = {\url{https://www.mikrocontroller.net/articles/IRMP}},
+  note         = {Run through libsigrokdecode's \texttt{ir\_irmp} decoder}
+}
+@misc{rtl433,
+  title        = {{rtl\_433}: Generic Data Receiver for {ISM} Band Devices},
+  howpublished = {\url{https://github.com/merbanan/rtl_433}},
+  note         = {Accessed Dec. 27, 2026}
+}
+@misc{rcswitch,
+  author       = {Suat {\"O}zg{\"u}r},
+  title        = {{rc-switch}: {Arduino} Library to Operate 315/433\,{MHz} Remote Control Devices},
+  howpublished = {\url{https://github.com/sui77/rc-switch}},
+  note         = {Version 2.6.4},
+  year         = {2022}
+}
+@misc{librelane,
+  title        = {{LibreLane}: An {ASIC} Implementation Flow},
+  howpublished = {\url{https://github.com/librelane/librelane}},
+  note         = {Version 3.1.0. Accessed Dec. 27, 2026}
+}
+@inproceedings{openroad,
+  author       = {Tutu Ajayi and others},
+  title        = {Toward an Open-Source Digital Flow: First Learnings from the {OpenROAD} Project},
+  booktitle    = {Design Automation Conference (DAC)},
+  year         = {2019},
+  url          = {https://doi.org/10.1145/3316781.3326334}
+}
+@inproceedings{nextpnr,
+  author       = {David Shah and Eddie Hung and Clifford Wolf and Serge Bazanski and Dan Gisselquist and Miodrag Milanovi{\'c}},
+  title        = {{Yosys+nextpnr}: An Open Source Framework from {Verilog} to Bitstream for Commercial {FPGAs}},
+  booktitle    = {IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM)},
+  year         = {2019},
+  pages        = {1--4},
+  url          = {https://doi.org/10.1109/FCCM.2019.00010}
+}
+@misc{apicula,
+  title        = {Project Apicula: Documentation and Open Source Tools for the {Gowin} {FPGA} Bitstream Format},
+  howpublished = {\url{https://github.com/YosysHQ/apicula}},
+  note         = {As built in the OSS CAD Suite release of 2026-10-04 (gowin\_pack, with nextpnr-himbaechel)},
+  year         = {2026}
+}
+@manual{rp2040,
+  title        = {{RP2040} Datasheet},
+  organization = {Raspberry Pi Ltd},
+  note         = {Chapter 3, Programmable I/O (PIO); \url{https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf}. Accessed Dec. 27, 2026}
+}
+@manual{pru,
+  title        = {{PRU} Assembly Instruction User Guide},
+  organization = {Texas Instruments},
+  note         = {{SPRUIJ2}},
+  url          = {https://www.ti.com/lit/spruij2},
+  year         = {2018}
+}
+@misc{xmos,
+  author       = {David May},
+  title        = {The {XMOS} {XS1} Architecture},
+  howpublished = {XMOS Ltd., Secs.~15.7 and 15.9--15.10},
+  url          = {https://www.xmos.com/download/The-XMOS-XS1-Architecture(1.0).pdf},
+  year         = {2009}
+}
+@inproceedings{pret,
+  author       = {Stephen A. Edwards and Edward A. Lee},
+  title        = {The Case for the Precision Timed ({PRET}) Machine},
+  booktitle    = {Design Automation Conference (DAC)},
+  pages        = {264--265},
+  year         = {2007},
+  doi          = {10.1145/1278480.1278545}
+}
+@inproceedings{pretimpl,
+  author       = {Isaac Liu and Jan Reineke and David Broman and Michael Zimmer and Edward A. Lee},
+  title        = {A {PRET} Microarchitecture Implementation with Repeatable Timing and Competitive Performance},
+  booktitle    = {IEEE International Conference on Computer Design (ICCD)},
+  pages        = {87--93},
+  year         = {2012},
+  doi          = {10.1109/ICCD.2012.6378622}
+}
+@inproceedings{flexpret,
+  author       = {Michael Zimmer and David Broman and Chris Shaver and Edward A. Lee},
+  title        = {{FlexPRET}: A Processor Platform for Mixed-Criticality Systems},
+  booktitle    = {IEEE Real-Time and Embedded Technology and Applications Symposium (RTAS)},
+  pages        = {101--110},
+  year         = {2014},
+  doi          = {10.1109/RTAS.2014.6925994}
+}
+@misc{artiq,
+  author       = {{M-Labs}},
+  title        = {{ARTIQ} Manual: Real-Time Input and Output},
+  howpublished = {\url{https://m-labs.hk/artiq/manual/rtio.html}},
+  note         = {Accessed Dec. 27, 2026}
+}
+@inproceedings{timestamp,
+  author       = {John Hui and Kyle J. Edwards and Stephen A. Edwards},
+  title        = {Timestamp Peripherals for Precise Real-Time Programming},
+  booktitle    = {ACM-IEEE International Conference on Formal Methods and Models for System Design (MEMOCODE)},
+  pages        = {137--147},
+  year         = {2023},
+  doi          = {10.1145/3610579.3611084}
+}
+@inproceedings{nonstop,
+  author       = {Joel F. Bartlett},
+  title        = {A {NonStop} Kernel},
+  booktitle    = {ACM Symposium on Operating Systems Principles (SOSP)},
+  pages        = {22--29},
+  year         = {1981},
+  doi          = {10.1145/800216.806587}
+}
+@manual{s7rh,
+  title        = {{SIMATIC S7-1500R/H} Redundant System},
+  organization = {Siemens},
+  note         = {System manual A5E41814787. Accessed Dec. 27, 2026},
+  url          = {https://www.siemens.com/s7-1500-rh}
+}
+@misc{delayedlockstep,
+  author       = {Rainer Troppman and Bernard Fuessl},
+  title        = {Delayed Lock-Step {CPU} Compare},
+  howpublished = {Patent application WO 2008/119756, Texas Instruments Deutschland},
+  year         = {2008}
+}
+@misc{lockstepcont,
+  author       = {Jehoda Refaeli and Nancy Hing-Che Amedeo and Larry Alan Woodrum},
+  title        = {Data Processing System Having Lockstep Operation},
+  howpublished = {US Patent 10,802,932, NXP USA},
+  year         = {2020}
+}
+@article{tcls,
+  author       = {Xabier Iturbe and Balaji Venu and Emre Ozer and Jean-Luc Poupat and Gregoire Gimenez and Hans-Ulrich Zurek},
+  title        = {The {Arm} Triple Core Lock-Step ({TCLS}) Processor},
+  journal      = {ACM Transactions on Computer Systems},
+  volume       = {36},
+  number       = {3},
+  pages        = {1--30},
+  year         = {2018},
+  doi          = {10.1145/3323917}
+}
+@inproceedings{ftpret,
+  author       = {Christos Gkiokas and Martin Schoeberl},
+  title        = {A Fault-Tolerant Time-Predictable Processor},
+  booktitle    = {IEEE Nordic Circuits and Systems Conference (NORCAS)},
+  pages        = {1--6},
+  year         = {2019},
+  doi          = {10.1109/NORCHIP.2019.8906947}
+}
+@article{dsu,
+  author       = {Michael Hicks and Scott Nettles},
+  title        = {Dynamic Software Updating},
+  journal      = {ACM Transactions on Programming Languages and Systems},
+  volume       = {27},
+  number       = {6},
+  pages        = {1049--1096},
+  year         = {2005},
+  doi          = {10.1145/1108970.1108971}
+}
+@misc{rp2040doom,
+  author       = {Graham Sanderson},
+  title        = {{rp2040-doom}: {DOOM} for the {Raspberry Pi} {RP2040}, based on {Chocolate Doom}},
+  howpublished = {\url{https://github.com/kilograham/rp2040-doom}},
+  note         = {Accessed Dec. 27, 2026}
+}
+@misc{asicpuzzle,
+  author       = {Anish Singhani and Benjamin Devlin},
+  title        = {Can you reverse engineer an {ASIC}?},
+  howpublished = {\url{https://blog.janestreet.com/can-you-reverse-engineer-an-asic/}},
+  note         = {{Jane Street}; results: \url{https://blog.janestreet.com/asic-puzzle-results/}},
+  year         = {2026}
 }

@@ -11,7 +11,7 @@ Writes into paper/fig/:
   die_zoom.jpg   a 48 x 30 um window of standard cells in the shared pipeline
   blocks.pdf     the block map: each 5 um bin coloured by the part of the design with the
                  most cell area in it (site/public/data/floorplan.json), macros outlined
-The drawn figures (architecture, admission, barrel) are TikZ in escapement.tex.
+The drawn figures (takeover, admission, architecture, pair) are TikZ in escapement.tex.
 """
 import argparse
 import base64

@@ -1,5 +1,5 @@
-% Escapement: the paper. Build: latexmk -pdf escapement.tex (figures: python paper/figures.py GDS).
-% Keep reported results tied to their named revision and evidence.
+% Escapement: the paper. Build: latexmk -pdf escapement.tex (layout figures: python paper/figures.py GDS).
+% Describes version 4.0. Every figure quoted here is in docs/, with the command or the run that gives it.
 \documentclass[conference,letterpaper]{IEEEtran}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -10,16 +10,20 @@
 \usepackage{array}
 \usepackage{xcolor}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,calc,fit,decorations.pathreplacing,shapes.misc}
+\usetikzlibrary{positioning,arrows.meta,calc,decorations.pathreplacing,shapes.misc}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
-\newcommand{\NUM}[1]{\textcolor{red}{\texttt{\{\{NUM:\detokenize{#1}\}\}}}}
 \newcommand{\ins}[1]{\texttt{#1}}
+\newcommand{\us}{\,$\mu$s}
+\newcommand{\iic}{I\textsuperscript{2}C}
+\definecolor{lead}{RGB}{9,105,218}
+\definecolor{under}{RGB}{26,127,55}
+\definecolor{bad}{RGB}{207,34,46}
 
 \begin{document}
 
-\title{Escapement: A Programmable Protocol Engine\\ Whose Pin Edges Are Never Late}
+\title{Escapement: Pin Events That Are Never Late\\ and Outlive the Program That Queued Them}
 
 \author{\IEEEauthorblockN{parthDOOM, Pranav Jasoliya, Samhita Patil, Gahan Makwana and Dhruv Shah}
 \IEEEauthorblockA{\url{https://github.com/parthDOOM/escapement}}}
@@ -27,214 +31,154 @@
 \maketitle
 
 \begin{abstract}
-Escapement is a programmable protocol engine for Tiny Tapeout on IHP's 130\,nm
-SG13CMOS5L process. Firmware queues pin events with absolute deadlines. An admitted
-pin write takes effect at its deadline unless a stop or fault cancels it. An invalid
-pin deadline faults its context, while a late packet launch can be dropped with a
-status the firmware can read. The RTL proof rules out late scheduled edges for
-arbitrary firmware, and netlist equivalence connects the RTL to the checked layout.
-A separate checker derived from the specification covers all 53 instructions and
-found one error in the specification. Four contexts share a fixed-slot barrel
-pipeline. Within the live-reload rules, the non-interference proof preserves a
-running context's commits, state and pins while another context's program changes.
-A line unit, a capture unit and a bus timing monitor share the core's timebase.
-
-The design fits $8\times4$ Tiny Tapeout tiles, passes sign-off at 50\,MHz and is estimated at
-2.19\,mW sending a UART. We tested the central claim, that a new protocol is a program, by drawing
-eight protocols at random from a public pool of 24 after the hardware was tagged; all eight fit.
-On an FPGA the same RTL answered a laptop's ping, typed into it as a USB keyboard and debugged an
-RP2040.
+Firmware that makes a protocol's edges by toggling pins is on time only while it is fast enough, and
+when it stops, whatever it was sending stops with it. Escapement is a programmable protocol engine in
+which a program never drives a pin. It queues events with absolute deadlines. The hardware refuses an
+event whose deadline has passed, and applies an admitted one on the clock edge its deadline names, for
+as long as its program runs. A second hardware context, the \emph{understudy}, can run the same program one tick behind the first and
+hold the same events. When the first copy is stopped or faults, the understudy drives the pins from that
+clock edge on, and a running program can be replaced the same way. We prove, for every program, that no queued event is
+ever past its deadline, and, under stated assumptions, that the pins after a takeover are those of a run
+without one. The routed netlist is proved equivalent to the RTL. Before a program is loaded, a checker bounds how far ahead of
+its deadline each event is queued, for every input. The design has four contexts with six
+registers each, occupies 1.23\,mm\textsuperscript{2} in an open 130\,nm process, is signed off at
+50\,MHz and draws an estimated 1.58\,mW while sending a UART at 25\,MHz. On an FPGA, 12{,}000 takeovers
+recorded tick by tick left the pins unchanged, and an ESP32's \iic{} controller made 142{,}744 transfers
+through 1{,}300 takeovers and 500 program updates without an error. The library's 107 programs implement
+61 protocols, eight of them drawn at random from a list fixed before any was written.
 \end{abstract}
 
 \begin{IEEEkeywords}
-timing-predictable processors, protocol emulation, formal verification, open-source ASIC
-design, Tiny Tapeout
+precision-timed input/output, protocol emulation, fault tolerance, dynamic software updating, formal
+verification, open-source ASIC design
 \end{IEEEkeywords}
 
 % =====================================================================================
 \section{Introduction}
 
-A protocol is mostly a promise about time. A UART at 115{,}200\,baud has a nominal
-bit period of 8.68\,$\mu$s. For an unstretched Fast-mode I2C clock, a transmitting
-target has at most 900\,ns after SCL falls to make its data valid \cite{i2c}.
-A low-speed USB device must start its response within a few bit times \cite{usb20}.
-Software that toggles pins has to meet each deadline even when an interrupt fires
-or a loop takes a longer path. An overrun can produce a late edge that only the
-device at the other end detects.
+A protocol is mostly a promise about time. At 115{,}200\,baud a UART keeps each bit on the line for
+8.68\us. An \iic{} target in Fast mode has 900\,ns after the clock falls to show its data \cite{i2c}, and a
+low-speed USB device with a socket 6.5 bit times to begin its answer \cite{usb20}. A program that toggles pins
+breaks such a promise in two ways. It can be \emph{late}: an interrupt or a slow branch comes between it and an
+edge, and usually nothing on the device reports it. And it can \emph{end}: it crashes, or is stopped to be
+replaced, and the device at the other end is left with half a byte.
 
-The Jane Street protocol emulator competition \cite{janestreet} asks for a chip, built
-through Tiny Tapeout \cite{tinytapeout} on IHP's 130\,nm process with its open process
-design kit \cite{ihppdk}, that
-can stand in for the devices a test bench needs: a UART, an I2C target, an SPI device and
-so on. Escapement gives firmware the same timing mechanism for each protocol. The
-hardware can change an output or check an input at a specified tick. At admission
-it checks whether a newly requested event fits the current time and queue order.
+Both follow from making an edge at the moment the program reaches it. In Escapement a program decides
+an edge beforehand. It queues an \emph{event}, a set of pin levels with a 32-bit deadline, and the hardware
+applies the event on the clock edge that the deadline names. An edge that is known before it happens can
+be checked, so a late one is refused and never reaches the pin. It can also be held in a second place,
+so that a copy of the program can go on with it when the first copy ends (Fig.~\ref{fig:takeover}).
 
-The contributions are:
+The setting is the Jane Street protocol emulator competition \cite{janestreet}, which asks for a chip that
+can stand in for the devices of a test bench, built through Tiny Tapeout \cite{tinytapeout} in IHP's open
+130\,nm process \cite{ihppdk}. Escapement has no UART, \iic{} or USB block. A protocol is a program, and a new
+protocol is another program. Our contributions are:
+
 \begin{itemize}
-\item an execution model in which firmware schedules pin events at absolute deadlines
-  and hardware checks those deadlines before admission
-  (Section~\ref{sec:events});
-\item a four-context fixed-slot barrel with pair mode, program pages and live
-  reload checked against explicit isolation rules
-  (Section~\ref{sec:barrel});
-\item three shared units, a line unit for packet protocols, a capture unit and a bus
-  timing monitor, that keep the same timebase and admission discipline
-  (Section~\ref{sec:units});
-\item a verification structure in which every central claim has a mechanical check: an
-  unbounded proof that no edge is late for any program, a proof of every instruction
-  against the specification, a non-interference proof,
-  equivalence of the netlist to the RTL, an independent reference model in lockstep,
-  static timing certificates checked against the leads measured on the RTL, and mutation
-  testing
-  (Section~\ref{sec:verif});
-\item a 130\,nm implementation on an open-source flow and versioned FPGA evidence
-  for all 107 programs of the library (Section~\ref{sec:impl});
-\item a held-out test of the central claim: eight protocols drawn at random from a public
-  pool by a sealed draw, each written on the tagged design and checked like every other program,
-  and the pool's other sixteen in a second round (Section~\ref{sec:apps}).
+\item an execution model in which every pin event is checked against the clock when it is queued, and takes
+effect on its own tick (Section~\ref{sec:events}), on a machine whose four contexts cannot disturb each
+other's timing (Section~\ref{sec:machine});
+\item the understudy, a second context that takes over a program's pins at a clock edge, without
+comparison or resynchronisation, and lets a program be replaced while its device stays on the bus
+(Section~\ref{sec:understudy});
+\item a checker that certifies before loading that no input can make a program late, applied to the whole library at every clock
+its programs accept (Section~\ref{sec:cert});
+\item proofs of the first two for every program, within stated assumptions, carried to the netlist of the layout, and 258 planted
+bugs that show the proofs can fail (Section~\ref{sec:verif});
+\item a signed-off layout and an evaluation on an FPGA, against commercial controllers and
+on protocols we did not choose (Sections~\ref{sec:impl} and~\ref{sec:eval}), and what the chip does with them, from
+Ethernet to DOOM (Section~\ref{sec:apps}).
 \end{itemize}
-
-% =====================================================================================
-\section{Background and related work}
-\label{sec:related}
-
-The RP2040's PIO state machines execute I/O instructions with cycle-level timing
-\cite{rp2040}. XMOS XS1 ports can transfer data when a port timer reaches a specified
-value. A timed output request waits while the transfer register is full \cite{xmos}.
-The precision-timed machine work argues for execution timing as part of the ISA
-\cite{pret}. PTARM uses a thread-interleaved pipeline for repeatable execution
-\cite{pretimpl}. FlexPRET supports delay-until instructions and timer exceptions
-for deadline misses \cite{flexpret}. Zimmer also discusses ports that would read
-or write at a programmed time independently of instruction execution \cite{zimmerio}.
-The CDC~6600's ten peripheral processors shared execution hardware through
-interleaving \cite{cdc6600}. The time-triggered architecture schedules communication
-against a common timebase \cite{tta}.
-
-Escapement's admission check applies to individual hardware events at the point
-firmware queues them. Each context can queue four events, and hardware retires
-them at their absolute deadlines. That separation makes the deadline guarantee
-independent of static analysis. The certificate checker uses static analysis,
-in the spirit of worst-case execution time tools \cite{wcet}, to bound how far ahead of its deadline a particular program queues an event
-(Table~\ref{tab:related} compares the approaches).
-
-\begin{table}[t]
-\centering
-\caption{How an edge is timed, and what happens when the program is late}
-\label{tab:related}
-\footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\columnwidth}>{\raggedright\arraybackslash}p{0.36\columnwidth}>{\raggedright\arraybackslash}p{0.34\columnwidth}@{}}
-\toprule
-& An edge is timed by & A late program \\
-\midrule
-RP2040 PIO \cite{rp2040} & counting the state machine's instructions & moves the edge; nothing reports it \\
-XMOS XS1 \cite{xmos} & a port whose counter reaches a given value & the request waits for the counter \\
-PTARM, FlexPRET \cite{pretimpl,flexpret} & instructions of repeatable duration and a delay-until instruction & raises a timer exception (FlexPRET) \\
-Timed I/O proposal \cite{zimmerio} & a port programmed with a time, apart from execution & not implemented \\
-Escapement & an absolute deadline in each queued event & is refused at admission: a fault, or a dropped packet \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% =====================================================================================
-\section{Deciding an edge, and making it}
-\label{sec:events}
-
-Firmware requests pin actions by adding \emph{events} to its context's four-entry
-queue. Every event takes its absolute deadline from the context's timer register.
-During a run the 32-bit tick counter advances at every rising clock edge and wraps
-modulo $2^{32}$. Edge $E_t$ ends cycle $t$. An instruction that computes a deadline
-early and one that computes it later can both queue the same tick, provided that
-each meets admission.
-
-There are three kinds of event. A DRIVE sets the value and output enable of the masked
-pins. A SAMPLE shifts one
-synchronised input bit into the input shift register. A LINE event, made by SEND,
-can start a packet on the line unit
-(Section~\ref{sec:units}).
-
-All three kinds share the context's one queue, in one order: admission (below) orders
-entries by deadline whatever their kind, so at most one entry of a context retires on any
-tick. HALT waits until the FIFO is empty. An engaged line unit also holds its owner's HALT.
-A program checks that another device answers in time with WAITP, which gives up at the timer's
-tick, or with the monitor, which times the interval between sampled edges in the background
-(Section~\ref{sec:units}).
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[x=0.185cm,y=1cm,font=\scriptsize,
-    rej/.style={draw=red!70!black, cross out, thick, minimum size=5pt, inner sep=0pt}]
-  % axis, ticks 96..132
+\begin{tikzpicture}[x=0.60cm,y=0.5cm,font=\scriptsize]
+  % one UART byte, 0x4B, least significant bit first; stopped inside data bit 3
+  \foreach \b/\l [count=\i from 0] in {0/start,1/1,1/1,0/0,1/1,0/0,0/0,1/1,0/0,1/stop} {
+    \node[gray!60!black] at (\i+1.5,3.95) {\l}; \draw[gray!30] (\i+1,-1.35) -- (\i+1,3.6); }
+  \draw[gray!30] (11,-1.35) -- (11,3.6);
+  \draw[bad, densely dashed, thick] (5.5,-1.6) -- (5.5,3.6);
+  \node[bad, below] at (5.5,-1.5) {program stopped};
+  \draw[lead, very thick] (0.4,3) -- (1,3) -- (1,2) -- (2,2) -- (2,3) -- (4,3) -- (4,2) -- (5,2) -- (5,3) -- (5.5,3);
+  \draw[under, very thick] (5.5,3) -- (6,3) -- (6,2) -- (8,2) -- (8,3) -- (9,3) -- (9,2) -- (10,2) -- (10,3) -- (11.3,3);
+  \node[anchor=west] at (11.4,2.5) {\texttt{4B}};
+  \draw[lead, very thick] (0.4,0.6) -- (1,0.6) -- (1,-0.4) -- (2,-0.4) -- (2,0.6) -- (4,0.6) -- (4,-0.4) -- (5,-0.4) -- (5,0.6) -- (5.5,0.6);
+  \draw[bad, thick, densely dotted] (5.5,0.6) -- (11.3,0.6);
+  \node[anchor=west, bad] at (11.4,0.1) {lost};
+  \node[anchor=east, align=right] at (0.35,2.5) {with an\\understudy};
+  \node[anchor=east, align=right] at (0.35,0.1) {without};
+\end{tikzpicture}
+\caption{A UART transmitter stopped in the middle of a byte. Blue: driven by the first copy. Green: by the
+understudy. Dotted: released, held up by a pull-up.}
+\label{fig:takeover}
+\end{figure}
+
+% =====================================================================================
+\section{Events and deadlines}
+\label{sec:events}
+
+One 32-bit counter numbers the chip's clock cycles, its \emph{ticks}. Each program has a timer register
+\ins{tmr} that holds an absolute tick, and every event takes its deadline from it. This is the bit loop
+of the UART transmitter:
+
+\begin{center}\footnotesize
+\begin{tabular}{@{}l@{\quad}l@{}}
+\ins{bit: EMITX TX, LSB, TX} & queue the next bit for tick \ins{tmr} \\
+\ins{\phantom{bit: }ADDT~~BIT} & 217 ticks at 25\,MHz \\
+\ins{\phantom{bit: }DJNZ~~bit} & \\
+\end{tabular}
+\end{center}
+
+The loop takes 12 ticks for a bit that lasts 217. It soon fills the program's queue of four
+events, and \ins{EMITX} then waits for room. From there on the queue sets the pace, and the time the loop
+takes no longer shows on the pin.
+
+\textbf{Admission} happens when the instruction commits (Fig.~\ref{fig:admission}). The event's pins must
+belong to the program. Its deadline must be ahead of the current tick and of the last event in the queue.
+Comparisons are modulo $2^{32}$, and less than $2^{31}$ ticks counts as ahead, so the counter may wrap freely
+and the horizon is 43\,s at 50\,MHz. An event that fails faults its program: the queue is emptied,
+the pins are released, and the chip records the cause, the instruction and the tick. The one exception is
+the launch of a packet (Section~\ref{sec:machine}). A late one is dropped and the program told, because packet
+protocols recover from a missing reply but not from a late one.
+
+\textbf{Retirement} happens on the edge that ends the deadline's tick. There an event sets the levels and
+output enables of all its pins together, samples an input, or starts a packet. Because admission kept late
+events out, the head of a queue is never past due. The chip checks this anyway, and
+Section~\ref{sec:verif} shows that the check cannot fire.
+
+The ticks between admission and deadline are the event's \emph{lead}. The chip keeps the smallest lead of
+each run, so that a measurement can be held against the bound proved for the program
+(Section~\ref{sec:cert}).
+
+A 32-bit comparison followed by a pin update does not fit in 20\,ns. The chip therefore makes each
+comparison a cycle early, for the program that commits next and for the event that will be next in each queue,
+and registers the answer. Every such register is proved equal to its definition in the cycle that uses it.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.185cm,y=0.92cm,font=\scriptsize,
+    rej/.style={draw=bad, cross out, thick, minimum size=5pt, inner sep=0pt}]
   \draw[->] (95,0) -- (134,0) node[right]{tick};
   \foreach \t in {96,100,...,132} { \draw (\t,0.06) -- (\t,-0.06) node[below=1pt]{\t}; }
-  % the committing instruction
   \draw[dashed] (100,0) -- (100,2.05);
-  \node[above right=0pt and -2pt] at (100,2.05) {commit at $c=100$};
-  % the event already queued: the tail
+  \node[above right=0pt and -2pt] at (100,2.05) {commit at tick 100};
   \draw[gray!70!black, thick, -{Stealth[length=1.6mm]}] (112,0.75) -- (112,0.05);
-  \node[above, gray!40!black] at (112,0.75) {queued: tail 112};
-  % the admitted event
-  \draw[green!45!black, very thick, -{Stealth[length=1.8mm]}] (120,1.45) -- (120,0.05);
-  \node[above, green!35!black] at (120,1.45) {120: admitted};
-  % refused deadlines
-  \node[rej] at (108,1.25) {};  \node[above=2pt, red!60!black] at (108,1.25) {108: ORDER};
-  \node[rej] at (98,1.25) {};   \node[above left=2pt and -6pt, red!60!black] at (98,1.25) {98: PAST};
-  % lead
+  \node[above, gray!40!black] at (112,0.75) {queued: 112};
+  \draw[under, very thick, -{Stealth[length=1.8mm]}] (120,1.45) -- (120,0.05);
+  \node[above, under] at (120,1.45) {120: admitted};
+  \node[rej] at (108,1.25) {};  \node[above=2pt, bad] at (108,1.25) {108: order};
+  \node[rej] at (98,1.25) {};   \node[above left=2pt and -6pt, bad] at (98,1.25) {98: past};
   \draw[decorate, decoration={brace, mirror, amplitude=3pt}] (100,-0.62) -- (120,-0.62)
-    node[midway, below=3pt]{lead $=20$ ticks};
+    node[midway, below=3pt]{lead 20};
 \end{tikzpicture}
-\caption{Admission. A context commits an event-creating instruction at tick $c=100$ with
-one event already queued for tick 112. A deadline of 120 is strictly after both and is
-admitted. The event takes effect at the end of cycle 120, so its value is visible in cycle 121. A
-deadline of 108 (before the queue's tail) or 98 (already past) is refused, and the
-context stops with an ADMIT fault that flushes the queue. The \emph{lead} of an
-admitted event is how far ahead of its commit its deadline lies.}
+\caption{Admission at tick 100, with one event already queued for tick 112. A deadline of 120 is admitted.
+One of 98 has passed, and one of 108 would come before the last event in the queue. Both are refused.}
 \label{fig:admission}
 \end{figure}
 
-The check happens at \emph{admission} on the commit edge
-(Fig.~\ref{fig:admission}). The instruction waits if the queue is still full after
-that edge's retirement. A DRIVE must name at least one pin, and only
-pins its context owns and the line unit has left unclaimed. SEND checks
-for a configured owner with transmit pins and waits while the line unit is engaged.
-The deadline must be strictly after the commit tick and then after the remaining
-queue tail. In each comparison the modular difference must be in $[1,2^{31}-1]$,
-so the horizon is just under 43\,s at 50\,MHz. A failed check faults the
-context with its ADMIT subcode (MASK, OWNER, PAST or ORDER), flushes its
-queue and releases its pins.
-
-SEND handles the current-tick check differently after passing its earlier checks.
-If the deadline is outside the forward half-range, it completes with $Z=0$
-without an event or a telemetry update. If it passes that check but fails the
-queue-tail comparison, it faults with ORDER. An admitted SEND sets $Z=1$.
-\emph{Retirement} applies a due head on the edge that ends its deadline cycle
-unless a stop or fault cancels it. The RTL checks for LATE\_HEAD, and the proof in
-Section~\ref{sec:verif} shows that no head can reach that condition.
-
-A retiring DRIVE applies its pin change at the deadline. A program that falls behind its own schedule, for
-example because a computation took longer than the gap between two bits, produces a
-fault at a known point instead of a stretched bit.
-
-\textbf{Deciding a cycle early.} To shorten the commit path at the rated 50\,MHz,
-the chip works out in the stage before commit (X in Fig.~\ref{fig:barrel})
-what the context that commits next will need, and keeps it in registers. Two of them say
-whether its timer lies ahead of the next tick and of its queue's tail. A third says whether the timer has been reached, for WAITT. The rest hold the
-event's lead, saturated to 16 bits, for the telemetry; the instruction, decoded into one bit
-per instruction, with its legality; and both operands, read from the register bank.
-
-Each queue likewise decides in the cycle before whether its next head retires or is late, and
-registers that head's kind and payload, and the line unit registers its transmit pin
-writes and its configuration faults a cycle ahead. Which context occupies each stage is
-held in small registers counted beside the tick. Timer and operand writes follow the
-context's commit cadence. Queue retirement and stop or fault can also change the
-state before a later commit. The proofs check that the registered decisions equal
-their combinational definitions on the cycles that use them. The
-two versions that introduced these registers, 1.5 and 1.6, raised the rating from 25 to
-50\,MHz; between them they added 382 flip-flops.
-
 % =====================================================================================
-\section{Four contexts with fixed execution slots}
-\label{sec:barrel}
+\section{The machine}
+\label{sec:machine}
 
 \begin{figure*}[t]
 \centering
@@ -244,138 +188,74 @@ two versions that introduced these registers, 1.5 and 1.6, raised the rating fro
   blk/.default=white, ar/.style={-{Stealth[length=2mm]}},
   br/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]}},
   lab/.style={font=\scriptsize, fill=white, inner sep=1pt}]
-  % columns at x = 0, 3.6, 7.2, 10.8, 14.4; rows at y = 1.6, 0, -1.6, -3.0
-  \node[blk=gray!12]   (host) at (0,0)      {Host link\\SPI, 4 wires};
-  \node[blk=gray!12]   (hif)  at (3.6,0)    {Host interface\\commands, mailboxes};
-  \node[blk=blue!10]   (imem) at (7.2,1.6)  {Program store\\SRAM $1024\times32$, 4 pages};
-  \node[blk=orange!15] (core) at (7.2,0)    {Barrel core\\4 contexts, fixed slots};
-  \node[blk=orange!15] (tick) at (10.8,1.6) {Tick counter\\32 bit};
-  \node[blk=orange!15] (q)    at (10.8,0)   {Event queues\\4 per context};
-  \node[blk=green!12]  (pins) at (14.4,0)   {Pin banks\\A: 8 pins, B: 5 split};
-  \node[blk=blue!10]   (tape) at (7.2,-1.6) {Tape\\SRAM $256\times32$};
-  \node[blk=orange!15] (lu)   at (10.8,-1.6){Line unit\\coding, stuffing, CRC};
-  \node[blk=green!12]  (in)   at (14.4,-1.6){Input side\\synchronisers, half-tick};
-  \node[blk=green!12]  (cap)  at (10.8,-3.1){Capture unit\\timestamped edges};
-  \node[blk=green!12]  (mon)  at (14.4,-3.1){Bus timing monitor\\4 rules};
-  % host side
-  \draw[br] (host) -- (hif);
-  \draw[ar] (hif.north) |- (imem.west);
+  \node[blk=gray!12]   (hif)  at (0,0)      {Host interface\\SPI, mailboxes};
+  \node[blk=blue!10]   (imem) at (3.6,1.6)  {Program store\\SRAM $1024\times32$, 4 pages};
+  \node[blk=orange!15] (core) at (3.6,0)    {Barrel core\\4 contexts};
+  \node[blk=blue!10]   (tape) at (3.6,-1.6) {Tape\\SRAM $256\times32$};
+  \node[blk=orange!15] (tick) at (7.2,1.6)  {Tick counter\\32 bits};
+  \node[blk=orange!15] (q)    at (7.2,0)    {Event queues\\4 per context};
+  \node[blk=orange!15] (lu)   at (7.2,-1.6) {Line unit\\coding, stuffing, CRC};
+  \node[blk=under!30]  (pair) at (10.8,0)   {Pair registers\\lead or understudy};
+  \node[blk=under!30]  (dly)  at (10.8,1.6) {Tick and inputs\\of the cycle before};
+  \node[blk=yellow!10]  (pins) at (14.4,0)   {13 protocol pins\\one owner each};
+  \node[blk=yellow!10]  (in)   at (14.4,-1.6){Synchronisers\\to contexts and units};
+  \node[blk=yellow!10]  (obs)  at (10.8,-1.6){Capture unit,\\bus monitor};
   \draw[br] (hif) -- (core);
-  \draw[br] (hif.south) |- node[lab, pos=0.75]{host tape access} (tape.west);
-  % execution
+  \draw[ar] (hif.north) |- (imem.west);
+  \draw[br] (hif.south) |- (tape.west);
   \draw[ar] (imem) -- node[lab]{fetch} (core);
-  \draw[ar] (core) -- node[lab]{push} (q);
-  \draw[ar] (tick) -- node[lab]{now} (q);
-  \draw[ar] (q) -- node[lab]{drive} (pins);
-  \draw[br] (core) -- node[lab]{LDT / STT} (tape);
-  % line unit
-  \draw[ar] (q) -- node[lab, pos=0.25]{LINE} (lu);
-  \draw[br] (tape) -- node[lab]{packets} (lu);
-  \draw[ar] (in) -- node[lab]{line in} (lu);
-  \draw[ar] (in.north west) -- node[lab, pos=0.75]{inputs} ($(core.south)+(0.6,0)$);
-  \draw[ar] ($(lu.north east)+(-2mm,0)$) -- ++(0,0.5) -| ($(pins.south west)+(4mm,0)$);
-  \node[lab] at (12.6,-0.6) {pin writes};
-  % input side
-  \draw[ar] ($(pins.south)+(4mm,0)$) -- node[lab]{pads} ($(in.north)+(4mm,0)$);
-  \draw[ar] (in) -- node[lab]{edges} (mon);
-  \draw[ar] ($(in.south west)+(3mm,0)$) -- ++(0,-0.3) -| ($(cap.north east)+(-4mm,0)$);
-  \draw[ar] (cap.west) -| node[lab, pos=0.25]{records} (tape.south);
+  \draw[br] (core) -- node[lab]{load, store} (tape);
+  \draw[ar] (core) -- (q);
+  \draw[ar] (tick) -- node[lab, pos=0.25]{now} (q);
+  \draw[ar] (tick) -- (dly);
+  \draw[ar] ($(dly.south west)+(3mm,0)$) -- ++(0,-0.33) -| node[lab, pos=0.13]{to the understudy} ($(core.north east)+(-3mm,0)$);
+  \draw[ar] (q) -- node[lab]{levels} (pair);
+  \draw[ar] (q) -- node[lab]{packet} (lu);
+  \draw[br] (tape) -- (lu);
+  \draw[ar] (lu.north east) -- (pair.south west);
+  \draw[ar] (pair) -- (pins);
+  \draw[ar] (pins) -- (in);
+  \draw[ar] (in) -- (obs);
+  \draw[ar] (obs.south) -- ++(0,-0.28) -| node[lab, pos=0.2]{records} (tape.south);
+  \draw[ar] (in.south) -- ++(0,-0.62) -| (lu.south);
+  \draw[ar] (in.south) -- ++(0,-0.62) -| node[lab, pos=0.32]{inputs} ($(core.east)+(4.5mm,-2.6mm)$) -- ($(core.east)+(0,-2.6mm)$);
+  \draw[ar] (in.east) -- ++(0.35,0) |- (dly.east);
 \end{tikzpicture}
-\caption{Architecture}
+\caption{The chip. Green: what the understudy adds. The status that programs and the host read from the units is left out.}
 \label{fig:arch}
 \end{figure*}
 
-The core (Fig.~\ref{fig:arch}) runs four \emph{contexts}, each with its own program
-counter, four general registers, a shift register, a loop counter, a timer and an event
-queue. In the unpaired barrel, cycle $t$ belongs to context $t \bmod 4$. A running owner
-fetches in its slot and a valid instruction commits at the end of cycle $t+3$
-(Fig.~\ref{fig:barrel}). An instruction that waits can retry in the owner's slots, and
-other contexts keep their own cadence. In this schedule a context's next fetch follows
-its previous commit, so it needs no forwarding between those instructions. Pair mode
-gives a context two slots and checks its fetch prediction.
+\subsection{Contexts}
 
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}[x=0.78cm,y=0.42cm,font=\scriptsize]
-  \foreach \c in {0,...,9} { \node at (\c+0.5,0.6) {\c}; }
-  \node[left] at (0,0.6) {cycle};
-  \foreach \k in {0,...,3} {
-    \node[left] at (0,-\k-0.5) {ctx \k};
-    \foreach \c in {0,...,9} { \draw[gray!40] (\c,-\k) rectangle (\c+1,-\k-1); }
-  }
-  \foreach \k/\col in {0/orange!35,1/teal!30,2/violet!25,3/red!25} {
-    \foreach \s in {0,4,8} {
-      \pgfmathtruncatemacro{\f}{\s+\k}
-      \foreach \st/\o in {F/0,D/1,X/2,C/3} {
-        \pgfmathtruncatemacro{\cc}{\f+\o}
-        \ifnum\cc<10 \fill[\col] (\cc,-\k) rectangle (\cc+1,-\k-1); \node at (\cc+0.5,-\k-0.5) {\st}; \fi
-      }
-    }
-  }
-\end{tikzpicture}
-\caption{The unpaired barrel with four running contexts. In cycle $t$, context
-$t \bmod 4$ fetches (F). The word is latched (D), decoded beside its operand reads (X),
-and a valid instruction commits (C) at the end of cycle $t+3$.}
-\label{fig:barrel}
-\end{figure}
+Four hardware \emph{contexts} each run a program of their own (Fig.~\ref{fig:arch}). Context $k$ issues
+one instruction in every fourth cycle, those numbered $k$ modulo 4. It fetches in that cycle and commits three
+cycles later, before its next fetch, so at this rate there is nothing to forward and nothing to stall on. A context that
+waits, for a tick, a pin or a word from the host, keeps its slot and tries again; one that is off leaves its slot
+empty. The slot is not given to whoever could use it, because that program's timing would then depend on what the
+others do. As it is, a program's timing follows from its own code, and it stays the same whatever runs beside it.
 
-\textbf{Pair mode and pages.} A context configured to pair at START can use
-both slots if its partner $k \oplus 2$ is disabled, where $\oplus$ is bitwise XOR.
-The two slots are two ticks apart. An instruction reaches X after its immediate
-predecessor's commit, so X sees the committed operands.
-The context's next fetch is made while the instruction before it is in X. That
-instruction's own predecessor has committed by then, so its flags and loop counter are
-final and a branch, a call or a return resolves exactly; the one guess is that the
-instruction completes rather than waits. The fetched address travels with the
-instruction and must equal the context's program counter when it reaches X. When the
-guess was wrong, the mismatched fetch is discarded.
+A context has a program counter, a link register for one level of \ins{CALL}, the timer, a shift register, a loop counter,
+two flags and six general registers. Earlier versions had four. The 24 protocols of Section~\ref{sec:heldout}, which we did not
+choose for the chip, ran short of registers and program words before they ran short of time, and with all of them
+written, 80 of the 108 programs (the library's 107 and a replay player) used all four. The two registers added then
+cost 4.8\% of cell area in synthesis. They let the
+low-speed USB keyboard, which had needed two contexts, run in one, which leaves room for its understudy. Eight
+registers, beside the understudy, would have filled more of the die than we have ever been able to route.
 
-A waiting HALT can use the paired fetch to retry at its unchanged PC. A fault suppresses subsequent commits
-from that context. The paired
-fetch following an in-flight LDT is skipped because the load lands an edge after its
-commit. The WAITT prediction omits its timer comparison to keep the 32-bit compare off
-the program store's address path.
+The program store holds 1{,}024 words in four pages. Each context fetches from the page its configuration names,
+so programs are assembled separately and need no linker. If the context two places away is off, a program can
+take its slots, and issue every two cycles, or its page, for 512 words, or both. The 53 instructions are listed in
+Table~\ref{tab:isa}.
 
-The program store holds 1{,}024 words in four
-pages of 256, and each context fetches from the page its configuration names, so four
-programs assembled separately can each start at address 0 with no linking step. A program
-too long for one page can \emph{span} its disabled partner's page. The 9-bit PC
-and link register reach both pages. Pairing and spanning are separate choices.
-
-\textbf{Pins.} The 13 protocol lines use 18 package pins in two banks. Bank A has
-eight bidirectional pins, each configurable as push-pull or open-drain. Bank B
-has five split input/output pairs, with push-pull outputs. The same logical masks
-address either bank. A program can move unchanged between banks when its signal
-count and electrical assumptions fit both. Each protocol line has at most one
-owner context, and admission refuses a DRIVE from any other context. On a bank A
-open-drain pin the event's value requests the bus level. A 0 can pull the line
-low and a 1 releases it to its pull-up.
-
-\textbf{The instruction set.} Every instruction is one 32-bit word, an 8-bit opcode and a
-24-bit payload whose unused bits must be zero. The all-zero and all-one words are
-illegal too. Program SRAM powers up undefined and the host must load the program before
-starting it. The 53 instructions fall into eight groups
-(Table~\ref{tab:isa}). Instructions that wait, for a time, a pin pattern, a mailbox word,
-a free queue entry, the result of a queued SAMPLE, or the line unit and its use of the
-tape port, keep their program counter and retry after four ticks. Paired HALT retries
-after two ticks.
-
-Data instructions compute on the four registers and the shift register, and set the
-flags. Control instructions branch on the flags, loop on the loop counter, call and
-return, raise an interrupt to the host and halt. Time and input instructions read the
-tick, set and advance the timer, wait for a tick or a pin pattern, and read the pins, the
-bits gathered by SAMPLE events. Event instructions queue the three kinds
-of event. The tape instructions load and store tape words, and CAPT and GETC run the
-capture unit. The mailbox instructions exchange words with the host. LINE gives the line
-unit a job. GETL returns the status when the unit is idle, also putting its end
-tick in the timer. At the timer deadline it can return a busy status with $Z=0$.
-MON writes a monitor rule. GETM reads monitor state or the owning context's
-line-unit bit count and CRC. The repository's instruction-set document gives every
-encoding and effect.
+At two cycles an instruction is fetched while the one before it is still in the pipeline. It reads its registers in the
+stage before its commit, when the earlier one has committed, so nothing is forwarded here either, and by the time of a fetch the flags that decide
+a branch in flight are final. The fetch assumes only that the earlier instruction completes. If that one waits instead, the
+fetched word is discarded and the wait is tried again four cycles later. A load from the tape writes its register a
+cycle after its commit, so the slot behind it stays empty.
 
 \begin{table}[t]
 \centering
-\caption{The 53 instructions, by group}
+\caption{The 53 instructions}
 \label{tab:isa}
 \footnotesize
 \begin{tabular}{@{}p{0.27\columnwidth}>{\raggedright\arraybackslash}p{0.65\columnwidth}@{}}
@@ -394,1074 +274,561 @@ Bus monitor (2) & \ins{MON GETM} \\
 \end{tabular}
 \end{table}
 
-\textbf{Live reload.} The host can stop one context, rewrite its program and restart it
-while the others run. A program write waits for a slot whose owner is out of RUNNING.
-A grant comes within four cycles while such an owner remains stopped and the run
-continues without a restart. A restarted context begins at its first slot in a
-four-cycle rotation with reset registers and its timer set to that frame's first
-tick. The host checks isolation before reloading, including shared pages, tape
-data, pin inputs and peripheral ownership. Section~\ref{sec:verif} gives the
-non-interference proof and its assumptions.
+\subsection{Pins}
 
-\textbf{The host link.} The host talks to the chip over SPI mode 0, with no second clock
-domain: CS\_n, SCK and MOSI each pass through a two-flop synchroniser on the core clock,
-and the interface finds each SCK rise one flop later. MOSI goes through the same two
-flops as SCK, so it is read at the same point as the rise it belongs to, and MISO is a
-register that advances right after that detected rise. The host must hold SCK high and
-low for at least four core clocks each, and keep CS\_n's setup, hold and gap to four
-clocks as well, so SCK may run at up to an eighth of the core clock: 3.125\,MHz at the
-default 25\,MHz, 6.25\,MHz at 50\,MHz. MISO changes within four clocks of the rise that
-ends a bit, so it has settled at least four clocks before the host samples it at the next rise.
+Eight of the 13 protocol pins are bidirectional, each push-pull or open-drain, and five are pairs of an input
+and an output. A pin has one owner, set while the chip is stopped, and admission refuses an event on any other
+pin. On an open-drain pin an event can only pull low or let go, so no program can drive an \iic{} line
+high. Inputs pass two flip-flops before anything reads them.
 
-A proof compares the interface with a reference model written from the protocol
-document alone, with every pin free in every cycle these rules allow
-(Section~\ref{sec:verif}). The proof is a k-induction that holds the pins to these rules as written. It runs with the other
-property proofs on every change to the hardware, beside two reachability checks. One is that a run
-starts and a MISO bit is compared at the protocol's own timing, the other that every strobe and write the
-interface makes is reached.
-Its planted bugs run against one task per command class, which shortens the SCK phases
-to reach long frames sooner.
-A simulation also writes and reads back the whole program store with SCK at exactly an
-eighth of the clock. Both treat each pin as sampled cleanly on a clock edge: resolving a
-metastable first sample is what the synchronisers are for, and it lies outside the proof
-and the simulation, as for any synchronous design.
+\subsection{What a program cannot do bit by bit}
+
+A low-speed USB bit lasts 16 ticks at 24\,MHz, which is four instructions, too few to code it, stuff it
+and update a CRC. The \textbf{line unit} does that work. The first context to configure it owns it until the run ends or
+that context is restarted. It sends and receives packets
+with NRZI, Manchester or another pattern of cells, bit stuffing and a CRC of up to 32 bits, down to the four ticks that a bit of full-speed USB
+lasts at 48\,MHz. A packet starts at a deadline like any other event. If the deadline has passed, the packet is dropped, and \ins{SEND} says so in the zero flag. After a receive it holds the tick at which the packet ended, so a reply is
+scheduled a fixed time after the packet it answers, whatever the program did in between. For 10BASE-T
+\cite{ieee8023}, whose half bits last 50\,ns, the unit's decoder also uses a sample of each pin taken on the falling clock edge,
+which reaches it through two flip-flops of its own. With the jitter that the standard allows, one sample a tick could not tell the edge
+in the middle of a bit from the one at its boundary. No context sees these samples.
+
+Two units watch pins without a program's help. The \textbf{capture unit} writes changes with their ticks to the
+\emph{tape}, a 256-word memory that programs, units and host share. The \textbf{bus monitor} checks the time
+between chosen edges against up to four rules and keeps the first violation.
+
+\subsection{Loading and observing}
+
+A microcontroller loads and controls the chip over SPI, at up to an eighth of its clock. During a run it exchanges
+words with each context through mailboxes, takes interrupts that a program raises with \ins{IRQ}, reads the tape, and can stop, rewrite and restart one context while
+the others go on. The chip folds every commit, register write and pin change into a 32-bit digest that the simulator
+predicts, so that one word read back compares a whole run. Twelve of the proved properties are also watched in
+hardware, among them that no queue head is late, that no open-drain pin is driven high, and that no unowned pin and no pin of a faulted
+context is driven. Each has a flag that stays set, so a defect that breaks one is reported by name.
 
 % =====================================================================================
-\section{Work that firmware cannot do bit by bit}
-\label{sec:units}
+\section{The understudy}
+\label{sec:understudy}
 
-\textbf{The line unit.} At 24\,MHz a low-speed USB bit lasts 16 ticks, giving an
-unpaired context four instruction slots to encode NRZI, handle stuffing and update
-the CRC. The line unit handles that bit work for one owner. The first context whose
-CONFIG commits becomes the owner until the next START or its own restart. SEND queues a LINE event
-whose retirement starts transmission if the unit still has a pending packet.
-Three tape words, or five for the extended format, configure the pins, coding,
-stuffing, cell period and CRC width up to 32 bits. USB, CAN and 10BASE-T use
-different configurations of the same unit. CONFIG faults with OWNER for an invalid
-transmit pin claim, or with CONFIG for other invalid settings. A context stop
-at the completion edge takes precedence.
+An admitted event is on time, but it is lost if its program ends first. A fault, a stop by the host or a
+reload empties the queue and releases the pins in the middle of whatever was on the line. The understudy is a second
+context that holds the same events.
 
-On receive, the unit can recover a bit strobe, decode Manchester cells
-(as for 10BASE-T \cite{ieee8023}), or sample on an external clock edge. It
-removes stuffed bits, writes the received bits to tape and accumulates the CRC.
-Firmware or the host checks the resulting residue for protocols that use it.
-The unit records its receive end tick. GETL exposes that tick through the timer
-when the unit finishes. Firmware can add a fixed offset and SEND the reply at
-that deadline. The certifier bounds the lead between SEND's commit and the
-requested deadline.
+\subsection{Two copies without a comparison}
 
-A 10BASE-T bit lasts 100\,ns as two Manchester halves of 50\,ns. At 50\,MHz
-the cell decoder can combine rising- and falling-edge samples, 10\,ns apart
-at 50\% clock duty cycle. The capture unit, monitor and ordinary input instructions
-still use the rising-edge samples. Full-speed USB has a receive
-configuration of its own. It uses four ticks per bit at 48\,MHz,
-tolerates a one-tick differential crossover and checks that end-of-packet
-SE0 returns to J.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.52cm,y=0.40cm,font=\scriptsize]
+  \foreach \c in {0,...,13} { \node at (\c+0.5,0.6) {\c}; }
+  \node[left] at (0,0.6) {tick};
+  \foreach \k/\n in {0/lead,1/understudy} {
+    \node[left] at (0,-\k-0.5) {\n};
+    \foreach \c in {0,...,13} { \draw[gray!35] (\c,-\k) rectangle (\c+1,-\k-1); } }
+  \foreach \s in {0,4} { \foreach \st/\o in {F/0,D/1,X/2,C/3} {
+      \pgfmathtruncatemacro{\cc}{\s+\o}
+      \fill[lead!25] (\cc,0) rectangle (\cc+1,-1); \node at (\cc+0.5,-0.5) {\st}; } }
+  \fill[lead!25] (8,0) rectangle (9,-1); \node at (8.5,-0.5) {F};
+  \foreach \s in {1,5,9} { \foreach \st/\o in {F/0,D/1,X/2,C/3} {
+      \pgfmathtruncatemacro{\cc}{\s+\o}
+      \fill[under!25] (\cc,-1) rectangle (\cc+1,-2); \node at (\cc+0.5,-1.5) {\st}; } }
+  \draw[bad, thick, densely dashed] (9,0.2) -- (9,-11.2);
+  \node[bad, below] at (9,-11.1) {lead stopped};
+  % levels: events with deadlines 5 and 10
+  \node[left] at (0,-3.4) {lead's level};
+  \draw[lead, thick] (0,-3.8) -- (6,-3.8) -- (6,-3) -- (9,-3);
+  \node[left] at (0,-5.4) {a tick later};
+  \draw[lead, very thick] (0,-5.8) -- (7,-5.8) -- (7,-5) -- (9,-5);
+  \node[left] at (0,-7.4) {understudy's};
+  \draw[under, very thick] (0,-7.8) -- (7,-7.8) -- (7,-7) -- (12,-7) -- (12,-7.8) -- (14,-7.8);
+  \node[left] at (0,-9.9) {\textbf{pin}};
+  \draw[lead, very thick] (0,-10.3) -- (7,-10.3) -- (7,-9.5) -- (9,-9.5);
+  \draw[under, very thick] (9,-9.5) -- (12,-9.5) -- (12,-10.3) -- (14,-10.3);
+\end{tikzpicture}
+\caption{A pair around a stop of the lead at the end of tick 8. The program has queued a rise for tick 5 and a fall
+for tick 10. An instruction is fetched (F), its word arrives (D), its registers are read (X), and it commits (C). The lead's last fetch comes to nothing. The two copies of the level that reach the
+multiplexer are equal in every cycle, so the change of driver does not show on the pin.}
+\label{fig:pair}
+\end{figure}
 
-\textbf{The tape and the capture unit.} A second SRAM, the \emph{tape}, is shared by
-firmware loads and stores, the line unit, the capture unit and the host. A context
-uses the single port in its commit cycle. Scheduled line-unit accesses use the
-owner's cycles and can stall that owner's LDT or STT. The capture buffer drains
-when the port is free, and host reads use the cycles left after that. Host writes
-require the core to be stopped.
+Contexts 0 and 1, or 2 and 3, can form a pair that runs one program. The even one is the \emph{lead}. The
+barrel gives the other its slots exactly one tick after the lead's. If it read the same counter and the same
+inputs, that tick would pull the two apart: a poll could see an edge the other missed, and
+every deadline computed from the current time would differ by one. So the chip shows the understudy the counter and
+the inputs of the cycle before. In cycle $t+1$ it then has in front of it what the lead had in cycle $t$, and it commits
+the same instruction with the same result. By induction its whole state is the lead's of one tick ago. The two never
+exchange anything, so there is no comparison to get wrong and no resynchronisation to come late.
 
-The capture unit records sampled changes on one watched bank through a two-record
-staging FIFO. A record holds eight input levels and the low 24 bits of the tick.
-An epoch record at each wrap allows the host to reconstruct the full running
-time. In stream mode the drain holds when it would overwrite an unacknowledged
-record. If staging fills, the unit stops recording and flags the tick of the
-first dropped record. Replay converts recorded levels and ticks into new DRIVE
-events with a chosen pin mapping, output enables and a time offset. Admission
-still applies to the replay. Using the Openbench Logic Sniffer driver
-\cite{sigrok} at 1\,MHz sampling, the FPGA bench captured, last on v3.4.2, every edge of 10\,kHz
-and 1\,kHz square waves over 2\,ms. A longer capture reached overflow at 2.9\,ms
-when the host fell behind.
+Their pin levels are a tick apart as well, and one more register on the lead's side removes the difference
+(Fig.~\ref{fig:pair}). A multiplexer then chooses between two equal values, and moving its select changes nothing on the
+pin. The price is that a pair's edges come one tick later than the program's would alone, all by the same amount.
 
-\textbf{The bus timing monitor.} The monitor measures intervals between selected sampled edges on either pin bank,
-whether the chip or another device drives the lines. Each of four rules can specify
-a minimum interval and a timeout. A new from-edge restarts its timer. This covers
-checks such as setup and hold, pulse width, period and missing responses. Rules
-count violations, and the first since START or clear records the rule, tick and
-measured interval. The first context to commit MON owns the monitor for the run.
-The rules keep evaluating while the run continues, even if that context halts,
-faults or is stopped.
+Three things exist only once, and each needs a rule.
+\begin{itemize}
+\item \textbf{The tape.} Both copies execute every store, and only that of the copy which drives is written.
+\item \textbf{The mailboxes.} A word from the host reaches the lead's mailbox and, a tick later, the understudy's. The
+host reads the replies of the copy that drives.
+\item \textbf{The line unit} belongs to the pair and works on the understudy's tick. A request of the lead's waits
+one tick, so both copies ask the same thing at the same edge, and a packet under way when one copy ends goes on.
+A second line unit would have been simpler, but it is 15.5\% of the core.
+\end{itemize}
+The capture unit and the bus monitor have no such rule, and the host library refuses an understudy for a program that
+uses them. 86 of the 107 library programs can have one. A program that issues every two cycles can too, and the pair then
+fills the slots of all four contexts.
+
+\subsection{Changing the driver}
+
+\textbf{When the driver ends}, by a stop or a fault, the other copy drives from that clock edge. This needs nothing
+from the host.
+
+\textbf{A swap} changes the driver while both copies run. It is how a program is replaced without leaving the bus: the
+host writes the new build into the copy that is not driving, lets it follow the traffic, and asks for the swap. A new
+build makes its tape stores at other ticks than the old one, and a driver changed at an arbitrary moment could write a
+store twice or not at all. The chip therefore waits for a window in which neither copy completed an
+instruction that acts outside its own context, and changes the driver at the window's end. The host chooses the window,
+from 16 to 524{,}288 ticks, longer than any pause inside a transfer. Everything a transfer stores then
+comes from one build. If the traffic never pauses for that long, the chip goes on waiting, and the host library withdraws the request
+and reports it. Nothing in the chip checks that a new build has found its place on the bus. That is for the host to see before it asks: a flag
+records whether the two copies ever asked for different levels, and for a build that should behave the same it stays clear.
+
+\subsection{A copy that joins alone}
+
+Two copies started together are in step from the first tick. One that is restarted beside a running copy reads the same
+bus and usually falls in with it at the next transaction, but it can settle up to one instruction slot, four ticks, away.
+An edge timed from a polled input can then move by that much at a takeover, which is the uncertainty that
+polling has in any case. A tape store is less forgiving: a stop that falls between the two copies' stores loses one or
+makes it twice. The software CAN transmitter builds its frame on the tape, and in simulation 26 of 960 stops spoiled a
+frame after a copy had joined alone, against none of 480 with copies started together. Such a program is replaced by a
+swap, and after a crash both copies are started together at the next pause.
+
+% =====================================================================================
+\section{Certifying a program}
+\label{sec:cert}
+
+The chip refuses a late event, so a program that cannot keep its schedule fails where the host sees it. The checker
+\texttt{escert} answers the question before the program is loaded: can any input bring that about?
+
+It treats the program of one context as a timed automaton and explores it with zones \cite{dill,bengtssonyi}, as model
+checkers such as UPPAAL do \cite{uppaal}. A commit moves time by four ticks. With a second slot it is two, but still four after a tape load, and
+a wait is tried again every four at either rate. Pins, tape and mailbox words are unknown, and a branch on one is followed both ways.
+Contexts are analysed one at a time, which is sound because their slots are fixed: another context can reach this one only
+through data that is already unknown. The result is a bound: on every path, for every input, each event is queued at least
+$n$ ticks before its deadline. A certificate covers one image at one clock. It says when edges are queued and not whether they are the right edges.
+
+All 107 library programs certify. For the 98 that take the clock as a parameter we certified every integer kHz from
+4 to 50\,MHz, 3{,}617{,}447 builds. The assembler refuses another 890{,}651, where a bit time or a loop no longer fits.
+Neighbouring clocks are certified together and split where that fails, which is behavioural cartography \cite{cartography} over
+one parameter.
+
+The chip measures the quantity that \texttt{escert} bounds, so every run tests a certificate. In lockstep on the RTL
+(Section~\ref{sec:verif}) the library's cases measured 191 bounds. 168 were met to the tick and none was undercut.
+
+\textbf{How far to trust it.} \texttt{escert} is tested and not proved. We have found 27 soundness bugs in it, one of which had hidden
+a real fault in two Ethernet transmitters. Its mistakes cannot put a late edge on a pin, because admission does not consult it.
+It is also attacked on purpose. Of 1{,}026 changes planted in the library, each a wait or a delay deleted or cut, or a branch inverted, it refused 267.
+None of the 759 it certified faulted in simulation, against random pins and host words, the programs' own bus models, and benches aimed at the paths
+that those miss. For a host that would rather not trust it, a 334-line kernel checks a certificate when the image is
+loaded, in the manner of proof-carrying code \cite{pcc}. The kernel keeps less in a state than \texttt{escert} and so far accepts 39 of the programs. Of the other 68, 46 need a
+relation it does not keep, between a register and the timer or between two events where paths meet, and 22 use what it leaves out, such as a second slot or a unit. It is tested too:
+in 410{,}455 instructions of the 39, run against random input, the simulator was always in a state that the certificate lists.
+
+\textbf{Programs from tables and contracts.} A transmitter can be generated from a table of symbols and durations. \iic{} and SPI
+programs can also be compiled from a contract, a list of times that the chip and the other device must keep. If no program of the compiler's form can keep
+it, the answer is the chain of times that is too long: at 50\,MHz a 1\,MHz \iic{} controller is refused because its shortest bit comes to 65 ticks, 1.3\us.
 
 % =====================================================================================
 \section{Verification}
 \label{sec:verif}
 
-Table~\ref{tab:verif} summarises the methods and their results.
-
-\subsection{Proofs}
-
-The properties are written into the RTL and proved with SymbiYosys \cite{sby} on Yosys
-\cite{yosys}, using ABC's property-directed reachability \cite{abc,ic3,pdr}, k-induction
-\cite{kinduction} and, for one group of properties, the rIC3 model checker \cite{ric3}.
-The core safety harness allows arbitrary program words and an arbitrary starting tick
-phase, so the 32-bit wrap is reachable. The unbounded proofs establish the core safety
-properties under their stated assumptions. Separate bounded checks exercise reset
-and startup, at depth 20 for the main core and instruction checks and with individual
-depths for other harnesses.
-Table~\ref{tab:props} lists the properties behind the claims of this paper; the
-repository's verification document gives every one with its exact statement.
+One document defines the machine cycle by cycle. The RTL and a simulator were written from it separately and share only the instruction
+encodings. Table~\ref{tab:props} says what is proved and Table~\ref{tab:evidence} lists every kind of check. The repository gives every property, the command for every check
+and the run behind every figure.\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/docs/04-VERIFICATION.md}}
 
 \begin{table*}[t]
 \centering
-\caption{The proved properties behind the paper's claims}
+\caption{What is proved. Every row is unbounded: it holds in every reachable state.}
 \label{tab:props}
 \footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.65\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.47\textwidth}>{\raggedright\arraybackslash}p{0.35\textwidth}@{}}
 \toprule
-Property & Statement & Method \\
+Property & Statement & What it assumes or leaves out \\
 \midrule
-P2 & No event queue head is ever past its deadline & assume-guarantee \\
-P6, P8 & An admitted event is strictly ahead of its commit tick and of the queue's tail; every push meets the per-context proof's assumptions; faults and commits happen only in a run & PDR \\
-B1--B9, D1--D3 & Each value computed a cycle early equals its definition when used; D1: a head is due exactly when its deadline equals the tick & k-induction \\
-R1 & A retiring DRIVE sets the registers of the pins it names at its own edge, unless the line unit writes them then & PDR \\
-P7 & A commit belongs to the context that owns its slot & PDR \\
-P1, P3, P5 & No open-drain pin is driven high; no unowned pin is driven; a faulted context drives none of its pins & PDR \\
-L1, L2 & The line unit claims only its owner's pins and is idle while stopped; its registered pin writes equal their definitions & PDR; k-induction \\
-R2 & A retiring LINE entry reaches its owner's line unit on that edge and starts a pending packet & Unbounded reachability \\
-T1 & Every transmit boundary falls on the tick $B_k = d + k P_{\mathrm{int}} + \lfloor k P_{\mathrm{frac}}/256 \rfloor$ the specification defines ($k$ counting cells), and on no other & k-induction \\
-T2 & At each of those boundaries the unit writes each claimed pin with exactly the level and enable the specification gives, and between them no pin & k-induction \\
-T3 & A receive starts, samples and decodes each bit where the specification says & k-induction \\
-T4--T6 & What a receive does with each decoded bit, its destuffing and sync hunt, the bits it stores and its tape writes, its CRC and its end, cause and count, equal those of a second model of the specification & k-induction \\
-T7--T9 & A CONFIG's reads, faults, configuration in force, claimed pins and pin writes, and a CRC job's reads, register and result, equal those of a third model of the specification & k-induction \\
-C1--C5, C7--C13 & Capture writes only inside its region and preserves unread records in streaming mode. Record generation, drain, end, wrap and overflow follow the specification & PDR; k-induction \\
-M1--M15 & The monitor's counts never wrap, its record holds until a start or a clear, and its latch banks hold what was written; in every cycle it equals a model of its specification; the core evaluates it at every edge of a run but the stop edge and keeps its record's tick & k-induction \\
-X1--X10 & The host interface equals a model of the host protocol, written from the protocol document alone (seven points it left open later settled as the RTL has them, each marked), at every point the chip or the host observes: MISO, every strobe, every mailbox, tape and program write, the configuration & k-induction \\
-S1 & The configuration never changes during a run & PDR \\
-C6 & A live program write never meets a running context's fetch & induction, PDR \\
-Y1--Y9 & Every user of the tape port reads the word last written; no write is lost or reordered; a user denied the port waits as the specification says; the memory macro returns the word last written & k-induction, PDR; bounded (macro) \\
-NI & Under the live-reload assumptions, context $j$'s commits, architectural state and pins are equal under changes to other contexts & k-induction \\
-G1--G5 & Clock-gated and latch banks equal enabled flip-flops; no gated clock glitches & k-induction, PDR \\
-ISA, F & Each instruction has the specified effect. A committing word matches the store at its fetch PC and selected page, including a span into the partner's page & k-induction \\
-DG1--DG3 & The execution digest equals a model of its specification in every cycle after a start, and the host reads that value & k-induction \\
-TW & No tripwire ever sets & induction \\
+On time & No queue head is ever past its deadline. A due event sets its pin registers on the edge that ends its tick & A pin that the line unit has claimed follows the unit's own rules, and a stop or fault at that edge cancels the event \\
+Pins & No open-drain pin is driven high, no unowned pin is driven, and a faulted context drives none of its pins & \\
+Instructions & Each of the 53 instructions changes exactly the state the specification lists, for every operand and outcome & For a unit, what is handed over and what comes back. The units have proofs of their own \\
+Line unit & Every bit boundary of a packet falls on the specified tick with the specified level. What a receive samples, decodes, stores and reports is as specified & One request at an edge and only from the owner, which the core is proved to keep \\
+In step & Until one copy of a pair ends, the understudy is the lead of one tick ago, register by register, and the pins are the same whichever drives. A swap may come at any edge & Both hold the same words and configuration. Neither uses the capture unit or the monitor. Nobody else uses the line unit or changes a tape word between their two loads of it \\
+Takeover & Two chips that differ in everything done to the lead (its program words, stops, restarts, faults) give the understudy the same state, commits and pins, which are the chip's pins from the takeover on & The understudies hold the same words and configuration, and every tape word they load is the same. The pair uses neither the capture unit nor the monitor. On the line unit, also that the lead asks the same of it for as long as it drives \\
+Stores, swap & In step, every store of a pair is written exactly once. A swap changes the driver only at the end of a quiet window & \\
+Reload & Two chips that differ only in what is done to other contexts give a context the same commits, state and pins & The scope that the host library enforces: no shared page, unit, pin or tape word, and no use of the capture unit \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\textbf{Never late.} ``No queue head is ever past its deadline'' (P2) is proved unbounded
-by an assume-guarantee split \cite{assumeguarantee}. A per-context proof shows by
-k-induction that a queue fed only with admitted events never has a late head; the core
-proof shows by PDR that every event the core pushes satisfies those assumptions (P6, P8).
-The split is drawn so that neither side assumes what the other proves. A late head is
-itself a fault, so ``no fault on a commit'' contains P2; the core therefore proves that no
-\emph{other} fault coincides with a commit, the per-context proof assumes only that, and
-P2 completes the clause. The exception cannot hide a late head, because lateness depends
-on state alone, never on the inputs of the same cycle.
+\subsection{On time, for every program}
 
-P2 rules out a late event, and two more properties show that the event reaches the pins on
-its tick. A head is due exactly on the tick its deadline names, and retires then unless its
-context faults or is stopped (D1). A retiring DRIVE sets the registers of the pins it names at that
-same edge (R1). R1 excludes a pin the line unit claims or writes at that edge, because the
-specification orders those writes after a DRIVE. It also excludes a pin that another context's DRIVE or
-fault touches. A DRIVE can never name such a pin: it names only pins its context owns, and a
-pin has one owner. R1 restates the mapping
-from logical to physical pins rather than reusing the RTL's. A packet is carried the same
-way: a retiring LINE entry reaches the line unit from its owner and starts a pending
-packet on that edge (R2).
+The program memory is a free input of the proofs, so they hold for any firmware, and the tick counter may start anywhere, so
+its wrap is covered. SymbiYosys \cite{sby}, on Yosys \cite{yosys}, proves the properties by $k$-induction \cite{kinduction} and property-directed reachability
+\cite{ic3,pdr}.
 
-What the packet then does is held to a reference model that knows only the specification.
-Its bit timing is the next boundary as a tick, with a fractional accumulator, where the unit
-counts relative ticks and carries the fraction as one extra tick. The proof shows that every
-boundary of the packet's bits and cells falls on the model's tick and on no other (T1). The
-same model works out what is sent (T2). It numbers the packet's bits from the configuration
-words, as the specification's field table reads them, and takes each stream word from the
-unit's read of its tape address. It keeps its own CRC register, stuffing run, NRZI level and
-end-of-packet count, and applies the cell patterns and the idle state. At every boundary the
-unit's pin write must equal the model's levels, and between boundaries there is none.
+``No queue head is ever past its deadline'' is split in two \cite{assumeguarantee}. One proof takes a single queue, assumes that every event
+pushed into it is ahead of the clock and of the last entry, and shows by induction that its head is never late. The other shows that the core
+pushes nothing else. The division has to be drawn with care, because a late head is itself a fault, and ``no fault at a commit''
+would contain the claim. The core therefore proves that no \emph{other} fault meets a commit, and the queue's proof completes the
+clause. Lateness depends on state alone and never on the inputs of the same cycle, so the exception cannot hide a late head.
 
-A receive is held to a model of its own (T3): it starts on the tick the specification
-gives, samples on the ticks its bit timer, cell decoder or external clock gives, and
-decodes the bit the specification gives. A second model, also written from the
-specification alone, takes each decoded bit on: it destuffs and hunts for the sync
-pattern (T4), stores the bits and writes the tape words (T5), and keeps the CRC and ends
-the receive with the specification's cause and count (T6). These models found three bugs
-in the RTL, none reached by any program here and all fixed: two in 12- and 13-bit
-arithmetic near its limits, and a receive that could lose its last word
-(Section~\ref{sec:limits}).
+\subsection{A takeover leaves no trace}
 
-The guarantee needs other properties beside these. On the pins, an open-drain pin is never driven
-high, an unowned pin is never driven, and a faulted context drives none of its pins. In the
-core, a commit always belongs to the context that owns the slot, the configuration never
-changes during a run, and a live program write never touches a running context's fetch. Each
-register that holds a decision made a cycle early equals that decision made on time.
+The claim joins two properties. The first is an induction over a pair in one chip, and says that the understudy is the lead of one tick
+ago for as long as both run. The second compares two chips, in the way non-interference is stated \cite{noninterference}.
+Their understudies are treated alike, and everything about the leads may differ. It shows that the
+understudies cannot tell. Together they say that the pins after a takeover are those of the run in which it did not happen.
 
-\textbf{Non-interference.} A miter of two copies of the core sees the same inputs on
-everything a context $j$ can observe, but differs freely in every host command and
-program word aimed at the other contexts. The proof, in the sense of Goguen and Meseguer
-\cite{noninterference}, shows that $j$'s commits, architectural state and pins are equal
-in both copies at every cycle. It is unbounded, by induction over an inductive invariant
-that relates the two copies' state.
+Neither proof is about a particular way for the lead to end. A stop, a refused event and an illegal word are
+all just differences between the two leads. A lead that goes wrong \emph{without} ending is another matter. It keeps the pins, and what it stores on the
+tape or asks of the line unit reaches its understudy, which the assumptions in Table~\ref{tab:props} exclude. The chip then does no more than set the flag of
+Section~\ref{sec:understudy}, once a pin level or a request to the line unit differs.
 
-The claim has a stated scope. $j$ may use the line
-unit and the monitor under exclusive ownership. Only the owner can configure the unit
-once claimed, and other contexts cannot read its private state. The invariant can then
-relate the owned unit's state. The global digest and first-fault record are outside the
-comparison. $j$ does not use the capture unit: its drain waits for a free tape port, which every
-context's loads and stores take, so what it reports depends on the others' timing. And no
-program word is written into a page $j$ fetches from: its own page, and its partner's when
-$j$ spans. Both copies see the same pins. The hardware does not enforce this scope; the
-host software does. Its reload planner refuses a reload that changes the configuration, pairing and span
-included. It refuses one beside a context that can reach a capture instruction, or that uses
-the line unit or the monitor while another context can claim it. And it refuses one that
-writes a page another running context fetches from, its partner's page included when it spans. A
-program to be reloaded during a run is therefore given a page of its own.
+\subsection{Each instruction, and each unit}
 
-Two more refusals follow from what the proof assumes. It gives both copies the same tape read data, so the
-planner refuses a reload in which the reloaded context, before or after, can write the tape
-while another running context can read it. A read here is a load, or the line unit fetching
-its configuration or the words it sends. The proof also gives both copies the same pins, and a bank~A
-pin is bidirectional, so the planner refuses to reload a context that owns a bank~A pin beside a
-context that reads pins. Tape addresses and pin masks come from registers, so those checks are by
-instruction, not by address or pin, and refuse some reloads that would be safe. The proof found a fault during development. When the bus monitor was first added it
-failed, because any context could read monitor state that every other context could shape. The
-fix was to give the monitor an owner.
+A checker restates every instruction from the specification alone, in the manner of riscv-formal \cite{riscvformal}. At a commit it
+computes in its own logic every field that the instruction may change, and in the next cycle it compares them with the core. A field that the
+instruction does not list must be unchanged. The proof is by $k$-induction for every program, and the word executed is separately proved to
+be the one in the program store. Writing the checker found an error in the specification, a flag that the RTL and the simulator both set and the
+document did not list. Lockstep had agreed.
 
-\textbf{Non-interference under a microscope.} The proof is about the RTL; an experiment
-asks the layout the same question, borrowing the method of our solution to Jane Street's
-2026 ASIC reverse-engineering puzzle \cite{asicpuzzle}. The netlist is read back from the
-v3.4.2 layout's GDS (the local pinned-flow harden) with KLayout, every cell recognised by its shapes, and simulated
-gate by gate in 64 copies at once, each net an integer with one bit per copy; the
-copies take the same pins. Four unchanged firmware modules run, one per context, each in
-its own page and on its own pin. In each of 60 copies one bit of one context's program is
-flipped (15 copies a context), and only where the host's reload planner accepts the
-changed program for that context, so the copies differ from the first exactly as the
-proof's two cores may.
+The line unit, the capture unit, the bus monitor, the tape port and the host interface are each proved equal to a reference model of
+their part of the document.
 
-Over 20{,}000 cycles every flip-flop and latch is compared with the
-first copy, and takes the colour of the context whose changes reached it, or grey where
-several did (Fig.~\ref{fig:microscope}a). Each context's pin was reached by its own changes alone, and
-so was every one of the 715 reached latches whose sign-off name places it in a context's
-registers, timer, queues, mailboxes or held instruction. The 354 cells reached by two or
-more contexts are all flip-flops. The cells a context keeps
-to itself are scattered among the others': the contexts are kept apart by the logic, not
-by the floorplan. In three more copies, as a control, context 0 writes a tape word that
-contexts 1 and 2 read, which the planner refuses. Context 0 then reached 87 of their latches
-and context 1's pin (Fig.~\ref{fig:microscope}b). This is a measurement within one
-workload, not a proof, and it audits by name only the latches: the layout's netlist keeps
-no names for its flip-flops.
+\subsection{From the RTL to the layout}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{fig/microscope.pdf}
-\caption{Which contexts reach each of the 5{,}507 flip-flops and latches, drawn where the
-cells sit on the die. (a) Copies that change one context's program within the
-non-interference proof's scope. (b) The control: context 0 writes a tape word that
-contexts 1 and 2 read, outside the scope; in its colour, the cells it reached that its
-in-scope changes never did.}
-\label{fig:microscope}
-\end{figure*}
+The routed netlist is proved sequentially equivalent to the RTL with ABC \cite{abc}. Both are flattened into one circuit with the
+same pins, clock and memory data, and 337 bits are compared at every step: all outputs of the chip and all inputs of the two memories.
+Inside the flow, the layout is compared with the netlist. We compare them a second time without the flow's tools: every
+placed cell is recognised in the GDS by its shapes and not its name, the wiring is traced, and the netlist found this way is again proved equivalent
+to the RTL. A deleted via, a short between two signals and a short to a supply, drawn into the GDS on every run, are each caught.
 
-\textbf{The netlist is the design.} The gate-level netlist from the sign-off flow is
-proved sequentially equivalent to the RTL, so the properties hold for the netlist itself. Yosys flattens both designs into a miter
-that gives them the same pins, the same clock and the same SRAM read data, a shared free
-input. The miter compares 337 bits on every step: every chip output, every input of the SRAM macros (address, data
-and enables) and the reset synchroniser's output. The SRAM macro behaviour is
-checked separately with the bounded Y9 harness. ABC's \texttt{dprove} \cite{abc}
-searches 19 steps for a difference, then matches the two designs' registers by signal
-correspondence and closes the proof by induction. The RTL is read with the standard-cell
-define, as it is hardened, so the latch banks and clock gates are the same library cells
-in both designs and the miter covers them as logic. A separate proof (G1--G5) shows that each of those banks equals a flip-flop with an enable at every
-instant. In it the clock is left unconstrained, and the gated clock is never high while the clock is low
-and rises only on a clock edge, so it cannot glitch.
+The same netlist answers the question of the reload proof by experiment. 64 copies of it ran side by side for 20{,}000 cycles: a reference, 60 with one bit of one
+context's program changed, and three controls that break the rules of a reload. These must be seen to reach other contexts, and were. Of the 5{,}460 flip-flops and latches, 989 were reached by
+changes to one context only, 357 by changes to several, and 4{,}114 by none. The latches hold what belongs to a single context, 648 for each of the four, and none of these 2{,}592 was reached by a
+change to another. The 357 are all flip-flops, nearly all of them registers that the contexts use in turn, such as the pipeline's. Eight of the 357 do belong to one context: they are part of the
+register for the head of its queue, which takes whatever is on the shared write data while the queue is empty. An event loads it when it enters the queue, and before that nothing reads it.
 
-The
-gate-level chip tests pass on the v3.4.2 netlist without delays, and with SDF delays at 20\,ns
-at all three corners. Icarus omitted four output interconnect delays of 1 to 3\,ps at each corner,
-the wires into \texttt{uo\_out[3]}, \texttt{[5]}, \texttt{[6]} and \texttt{[7]}.
+\subsection{Checks that can fail}
 
-A GDS can also be read a second time, outside the flow whose LVS (Magic's extraction and
-Netgen) already checks it. KLayout extracts its nets with every placed cell recognised by
-a hash of its shapes against the PDK's and the memories' layouts, never by name. The
-v3.4.2 layout matched its netlist in 132{,}730 cells, 131{,}245 pins,
-41{,}723 nets and all 45 port labels. Both the routed and the GDS-extracted netlists
-were proved equivalent to the RTL across 337 output bits. The comparison caught the
-deleted via, signal short and short to power in its three controls. CI runs the same
-checks on every layout it hardens.
-CI's own harden of version 3.4.2 \href{https://github.com/parthDOOM/escapement/actions/runs/51469330239}{built the same layout}: a byte-identical netlist, and
-a GDS that differs only in its timestamps.
+A proof can pass because it says nothing. 258 bugs are therefore planted in the RTL, one at a time, and each must make its proof fail.
+174 of them give a counterexample from reset. The other 84 break the induction step, which shows that the proof depends on what the bug
+breaks and leaves open whether it can be reached. The simulation suites face 1{,}145 planted faults of their own \cite{mutation}.
 
-\textbf{Tripwires.} Twelve of the proved properties, among them never late, open-drain
-pins never driven high and unowned pins never driven, are also built into the chip
-as monitors that set a sticky flag the first time their property is seen broken. The
-proofs say no flag can ever set. A manufacturing defect or a wrong assumption about the
-environment that breaks one of these twelve properties therefore shows up as a named flag
-rather than as a puzzling failure; one that breaks none of them is not seen this way.
+\subsection{When the specification is wrong}
 
-\textbf{Every instruction does what the specification says.} The properties above say what
-the chip never does; they do not say that ADD adds. Checking a core one retired instruction
-at a time against a model of its instruction set is the method of riscv-formal
-\cite{riscvformal}, whose generated checks are bounded by default. A checker restates each of the 53
-instructions from the specification alone, written in a session that had not read the core's execute logic, as the effect it must have on its context's registers, flags, PC,
-event queue and telemetry, and on the unit it hands work to. In the commit cycle it
-computes every field the instruction may change; in the next it compares each with the
-core, and every field the instruction does not list must be unchanged. It is proved by
-k-induction for every program and every reachable state, assuming the design's other
-proved properties, and a separate proof shows that the word committed is the program's
-word at the committing context's own PC.
+The RTL, the simulator and the proofs then agree on the mistake. We have found four such faults in the text of the previous release and one in the
+understudy's rules, where a pair restarted together could lose a store at a later stop. All are fixed. Reading the text found most of them. The last came from a kind
+of test that needs no reference: it runs the chip twice under conditions that must not matter, such as a short wait and one of $2^{32}$ ticks, or a
+restart and a start from reset, and compares the runs.
 
-Covers reach each of its 253 cases, and 83
-planted bugs, one or more per instruction, each make it fail. For the fifteen
-instructions that use the pins, mailboxes, tape, capture unit, line unit or monitor
-(GETP, WAITP, GETI, POP, PUSH, RXREADY, TXREADY, LDT, STT, CAPT, GETC, LINE, GETL,
-MON and GETM), it
-checks what the instruction hands the unit and reads back, not what the unit does next.
-The units' own proofs cover that, and simulation besides. For the line unit, L1 and L2
-prove which pins it may claim and that its registered pin writes equal their definitions. T1 and T2 prove
-its transmission, T3 where a received bit is sampled and how it is decoded, T4 to T6 what is then done with it,
-and T7 to T9 the CONFIG and CRC jobs. C5 and C7 to C13 prove that the capture unit's
-records, drains and end conditions are those of a model written from the specification alone.
-M8 to M13 prove that the monitor equals a model of its specification in every cycle, and M14 and M15 check what the core
-hands it; and Y1 to Y9 that every user of the tape port reads the word last written and
-waits for the port exactly as the specification says.
-
-The proof found one error, and it was in the specification. GETM sets the Z flag in the RTL and in the simulator, like every other
-read of a unit's state, but the specification listed no flag for it. The co-simulation
-could not see this, because its two models agree.
-
-The proofs are 162 tasks: 92 proofs and covers, 50 of them of the core and unbounded, 58 bounded tasks covering 87 assertion
-lines to depth 20, and 12 further tasks covering tripwires, non-interference, and unit and datapath checks. To check that the proofs can fail, 207 bugs are planted one at a time, and each makes its proof fail. 123
-give a counterexample from reset. The other 84, the 80 in single instructions among them, fail in the induction step, which
-shows that the proof no longer closes and leaves open whether the fault is reachable.
-
-\subsection{Two implementations of one specification}
-
-The machine is defined once, cycle by cycle, in a normative specification, and
-implemented twice: in the RTL, and in a Python instruction-set simulator that shares
-nothing with it but the instruction encodings. The two were first written in separate AI-assisted
-sessions that could not read each other's code, so that a misreading of the specification
-is more likely to show up as a disagreement than as two identical bugs. It is not
-certain to: both sessions used the same kind of assistant, which can misread a sentence the same way
-twice, and an error the two models shared is described below.
-
-A co-simulation in cocotb \cite{cocotb} on Icarus Verilog \cite{iverilog} runs both side by side and
-compares commit records, the pins at each tick, and debug-visible state and all 256
-tape words at the end.
-Firmware cases also check bus behaviour against separate models. On v3.4.2 a \href{https://github.com/parthDOOM/escapement/actions/runs/51469330070}{run} of 200 random programs (20,839
-commits), 100 corner programs (178,757 commits) and 85 firmware cases found no difference on the behavioural RTL or the
-standard-cell build, and neither did the second held-out round's 96 cases on the behavioural RTL. Together the cases run all
-but four of the 107 programs. Separate tests cover those: the logic analyser in co-simulation, VGA Pong through the chip's
-pins, the full Modbus server's extra functions against a client in simulation, and a 16-second chime in simulation.
-
-The instruction checker adds a third reading of the specification at each commit. Giving its ADD the wrong
-carry makes it fail while the two models still agree. The same simulator runs in the project's web page under Pyodide
-\cite{pyodide}, so what a reader runs in the browser is the model the RTL is held to.
-
-The chip folds commits, general-purpose register writes and sampled output changes
-into a 32-bit \emph{execution digest}. After a board run the host reads it over SPI
-and compares it with the simulator's prediction. Different traces can produce the same
-signature. Lockstep compares the records directly.
-
-\subsection{Certificates, and the chip checking them}
-
-A static analyser, \texttt{escert}, proves a lower bound on how early each event is
-queued before its deadline. It treats a program as a timed automaton. As UPPAAL does
-\cite{uppaal}, it runs a zone analysis with difference-bound matrices \cite{dill,bengtssonyi}, here
-over every path and against every admission rule. It tracks what it knows of each register as
-an interval. At a loop head it joins the states that return, and widens a bound that keeps moving. For each context the static
-result is CHECKED, with a lead bound, or POSSIBLE. An optional simulator search changes
-POSSIBLE to REFUTED with a replayable fault, or to NOT\_PROVEN when it finds none.
-Only CHECKED certifies the analysed build and configuration. Under its assumptions
-it excludes faults at admission for arbitrary bus timing. MAY DROP identifies a SEND
-whose successful admission is conditional. The two Ethernet transmitters have proved
-leads of 13 ticks for frames and 48 for link pulses. The low-speed USB keyboard's
-replies are proved on time on a quiet line. A wait for an engaged line unit can leave a reply's deadline stale.
-
-The checker analyses each context alone, as the barrel allows. A commit moves time by four
-ticks, or two in pair mode. A WAITT moves it to the first slot at or after its deadline, and
-a wait for an input or a mailbox word by any amount. The pins, the tape and the mailboxes are
-unknown inputs. The exception is a tape word holding a line-unit configuration, which is read as a
-constant the host must not change during the run.
-
-The checker is not proved. Its soundness is tested with planted bugs and with the leads the chip
-measures, and the bugs found in it so far say what CHECKED is worth. There have been
-twenty-seven, each fixed with a test that fails on the old code. The first random programs
-and the chip's own telemetry found three. Planted timing bugs found two, and the reading they
-prompted one more. The held-out round found one (Section~\ref{sec:apps}) and the v3.4
-differential campaign six (Section~\ref{sec:history}). The other fourteen came from two later
-reviews, which read the checker against the simulator and tried its limits, such as a second line-unit
-configuration and a host silent for $2^{31}$ ticks.
-
-The chip measures the same
-quantity while it runs, the minimum lead of each context, so the certificate and the chip
-check each other. In the VGA Pong firmware, for example, the certificate proves that every edge of the
-video signal is queued at least 1{,}597 ticks early in the sync context and 8 ticks early in the picture
-context. The simulator, the RTL, the gate-level netlist and the FPGA all measure exactly
-1{,}597 and 8. All 107 programs are CHECKED, in 124 contexts. On the v3.4.2 RTL, the shipped programs' 85 co-simulation
-cases measure 86 finite bounds: the lead equals the bound in 69 and exceeds it in 17. The second held-out round's
-cases measure 105, 99 of them exactly. None is below its bound.
-
-\begin{samepage}
-On v3.4.2, the 98 clock-parameterised programs were certified at each integer kHz
-from 4 to 50\,MHz with default protocol rates. All 3{,}617{,}447 builds the assembler admits
-are CHECKED, and it refuses 890{,}651. Builds whose images differ only in
-immediates are proved together and split when they do not certify: behavioural
-cartography \cite{cartography} over one integer parameter, the clock, on the zone
-analysis parametric timed automata are checked with \cite{hune}. The programs are not
-shown to be of the form in which a parameter's good values are monotone \cite{hune}, so
-no floor is inferred: every admitted clock is certified. Fourteen programs were also swept at
-1--4{,}000\,kHz, where 42{,}388 builds are admitted, all CHECKED, and 13{,}612 refused.
-The repository's verification guide lists results by program.
-
-\end{samepage}
-
-\subsection{Checking the checks}
-
-To check the tests themselves, faults are planted in the RTL one at a time across every
-module and simulated on the process kit's standard-cell models \cite{mutation}. Each surviving fault is read against the
-RTL and either closed with a new test, proved to change no output, or excluded with a
-written argument. Of 1,045 faults in version 3.4.2, 948 are caught, 35 are proved to change no output and 62 are excluded,
-54 of those with a proof of their own (\href{https://github.com/parthDOOM/escapement/actions/runs/51469330011}{RTL campaign}).
-
-The certificate checker is tested the same way. Timing bugs of the kinds firmware authors
-make, such as a deleted wait or an inverted branch, are planted one at a time in the shipped programs, 1,024 in all.
-\texttt{escert} refuted 234 of them with reproducers, could not decide 35 and certified 755. Each certified variant was then run
-with random inputs, against its program's own bus models, and on benches aimed at paths those models do not
-reach, and none faulted. A certificate is about timing: the bus models rejected 232 of the 444 certified variants that have a
-bench, as broken protocol. \href{https://github.com/parthDOOM/escapement/actions/runs/51469330048}{Firmware campaign.}
-
-The bus models are judged too.
-The usual measure of an oracle is to mutate a check and see whether a test notices
-\cite{oracleassessment}. The models' checks are comparisons, so most of that is read off one
-instrumented run instead. Each comparison's closest approach to its limit, on each outcome, gives the
-weak-mutation result \cite{weakmutation} for every loosened or tightened limit at once. A
-report that no test reaches is a check nothing trips.
-
-The certified firmware mutants that pass every bench were then run beside their shipped
-programs and the pins compared. Most drive identical pins. Of those that only move edges,
-four showed gaps in the judges, now closed (a 1-Wire presence pulse never timed,
-write slots tested only at their gentlest, a stepper ramp checked for symmetry but not
-against its definition, an SD clock never checked against the 400\,kHz start-up limit).
-Reading the moved edges against the specifications also found two shipped programs wrong. The USB PD transmitter drove the line 3.3\,$\mu$s
-before its preamble, where the specification allows 1. The 1-Wire device missed read slots of
-the shortest legal length, because it worked out its next bit after the line rose instead of
-before. Both are corrected.
-
-A specification audit then read each of 28 bus models against the published timing limits of its bus, changed fifteen of
-them, and the stricter models found problems in the firmware, each fixed. The repository's protocol audit records the
-editions and limits.
-
-Models written from datasheets can share a misreading with the firmware they test, so
-recordings of real hardware, many of them from the sigrok-dumps collection \cite{sigrok},
-are used as oracles: a USB Power Delivery charger, a DS18B20 temperature sensor, an SD
-card and a model railway's DCC command station among them. They found real bugs. The
-UART receiver lost a byte sent straight after a stop bit by an STM32 at 460{,}800\,baud,
-and the I2C EEPROM firmware, standing in for a 24LC02B, faulted at clocks below 20\,MHz;
-the second showed the admission rule doing its job, since the firmware was refused, not
-run with a late edge. A recording of a PC, which holds a PS/2 keyboard's clock low after
-every frame, showed the PS/2 device firmware beginning a frame 2\,$\mu$s after the clock was
-released, where a device must see it high for 50\,$\mu$s. A test that judged I2C timing from the waveform itself rather than
-from the model found that the RTL and the simulator both measured monitor intervals one
-tick short, a bug that lockstep comparison cannot see because the two agreed. All
-four are fixed, and each has a test that fails on the old code.
-
-For every program whose protocol someone else's software can read, that software reads
-the pins of the simulated run and must decode what the test asked for: sigrok's decoders
-\cite{sigrok}, the IRMP infrared library \cite{irmp}, Wireshark's dissectors
-\cite{wireshark}, the rtl\_433 receiver \cite{rtl433} and rc-switch's receiver code
-\cite{rcswitch}. These decoders agree on 79 of the 91 programs outside the second held-out round. Of the other twelve, the
-puzzle chip has judges of its own (Section~\ref{sec:apps}), and no decoder we may run reads the rest. All 82 checks agree with
-the expected traffic and reject their corrupted recordings. The firmware cases also run with every pin delayed by up to three
-ticks each way, 60\,ns at 50\,MHz, a margin meant to cover the pads and the board, whose
-delay on this process has not been characterised, and every protocol still works.
+Protocols have the same trap, since a program and the model of the device at the other end can share a misreading. An audit therefore compared the models with the published timing tables limit by limit. Decoders written by other people,
+from sigrok \cite{sigrok}, Wireshark \cite{wireshark}, IRMP \cite{irmp}, rtl\_433 \cite{rtl433} and rc-switch \cite{rcswitch}, read the pins of 84 of the 107 programs, and
+each must refuse the same waveform with one pulse inverted. For the other 23 we found no usable decoder, or, as with VGA, there is no message to decode. Recordings of 21 real devices are played against the programs and
+the models. They found four faults, all fixed since: the UART receiver lost a byte sent straight after a stop bit, the \iic{} memory faulted below
+20\,MHz, the PS/2 device began a frame too soon after the host let go of the clock, and the model of a flash memory cleared its write enable too early.
 
 \begin{table}[t]
 \centering
-\caption{Verification methods and results, on v3.4.2 except where a row names another version.}
-\label{tab:verif}
+\caption{The checks of version 4.0}
+\label{tab:evidence}
 \footnotesize
-\begin{tabular}{@{}p{0.30\columnwidth}p{0.62\columnwidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\columnwidth}>{\raggedright\arraybackslash}p{0.66\columnwidth}@{}}
 \toprule
-Method & Result \\
+Check & Result \\
 \midrule
-Formal properties & 162 tasks pass, including 50 unbounded core tasks. All 207 planted bugs made their proof fail, 123 with a counterexample and 84 in the induction step. \href{https://github.com/parthDOOM/escapement/actions/runs/51469330037}{Formal CI} \\
-Instructions & All 53 proved against the specification under the documented RTL assumptions. One specification error found \\
-Netlist vs.\ RTL & Routed and GDS-extracted netlists proved sequentially equivalent with shared SRAM read data \\
-Lockstep co-simulation & every case passes in each of two builds, with the instruction checker applied at commit \\
-Timing certificates & 107 of 107 programs certified. On the RTL, 86 measured bounds in the shipped programs' cases, 69 exact, and 105 in round 2's, 99 exact; none below (\href{https://github.com/parthDOOM/escapement/actions/runs/51469330070}{run}) \\
-Mutation testing & 1,045 faults. 948 caught, 35 proved equivalent, 62 excluded with written reasons \\
-Outside judges & decoders by others agree on 79 of the 91 programs outside round 2; every control fails \\
-Planted firmware bugs & 1,024 timing bugs (\href{https://github.com/parthDOOM/escapement/actions/runs/51469330048}{run}). 234 refuted, 35 unproved, 755 certified. None of the certified mutants faulted in the checks \\
-Slower pins & all 85 firmware cases outside round 2 pass with up to three ticks of delay each way \\
-Test suites & 3,117 software passes, 7 skips. 12 chip tests pass on the RTL and on the netlist with SDF timing at three corners, and 9 firmware tests through the pins on both \\
-Held-out round & 8 of a public pool of 24 drawn at random, the draw sealed: all fit; all certified and co-simulated; 6 judged by sigrok; 7 judged on the bench from captures, on v3.1, v3.4.1 and v3.4.2, one of them against a live device \\
-Held-out round 2 & the pool's other 16, writer and judge not separated: every build certified; all 96 cases pass on the simulator and the RTL; 5 judged by sigrok; 4 cases miss a control, each explained, which marks two programs FAIL; on the bench, on v3.4.2, only as library programs without a device \\
-Contracts through the pins & on v3.4.1's netlist the 1{,}614 suite runs, without delays and with SDF at three corners: 6{,}456 runs, none failed. On v3.4.2's the directed cases, at the same timings; nothing v3.4.2 changed affects these images \\
-FPGA bench & 107 of 107 library programs match the model and their certificate bounds at 25\,MHz, 84 by digest and 23 by replay. The four faults v3.4.2 fixes show on v3.4.1 and not on v3.4.2, on the same board. Both refusal controls pass (Section~\ref{sec:apps}) \\
+Proofs & 174 tasks pass, and 258 planted bugs each make their proof fail \\
+Lockstep & RTL and simulator agree on every commit and every pin of 298 random programs, the directed cases and the library's 182 cases with their bus models \\
+Netlist, GDS & Both sequentially equivalent to the RTL, 337 bits compared. The GDS matches the netlist in 138{,}034 cells, 95{,}378 of them fillers, and 42{,}365 nets \\
+RTL mutation & Of 1{,}145 planted faults 1{,}058 are caught and 26 proved equivalent. For the other 61 there is a written argument that no output can show them, for 57 of those also a proof \\
+Gate level & 12 chip tests pass without delays and with extracted delays at three corners, and 9 firmware tests without \\
+Certificates & 107 of 107 programs. No measured lead below its bound \\
+Slower pins & 180 of 182 cases pass with every pin three ticks later each way. The low-speed USB keyboard passes with two, 83\,ns; an SSI encoder at the limit of its clock allows none \\
+Contracts & 1{,}614 runs through the chip's pins pass on a netlist, without delays and at three corners$^*$ \\
 \bottomrule
 \end{tabular}
+
+\vspace{2pt}\raggedright\scriptsize $^*$On the layout before the final one, whose RTL differs only in the bus monitor. Ten of the
+cases were repeated on the final layout.
 \end{table}
 
 % =====================================================================================
-\subsection{Contracts, generated firmware and checked admission}
-
-A contract states one operation as rules on the wire, each with its source: what the peer
-may do and what the chip must do in return. An oracle runs any image on the simulator
-against a peer that makes an independent worst-case choice on every clock inside the
-contract's envelope, and judges only the pins, the mailbox and the IRQ. For the measured
-I\textsuperscript{2}C register transaction it accepts both the hand-written controller and
-one compiled from the contract, at 50\,MHz on the measured profile and at 25\,MHz on
-UM10204 Fast-mode limits, over 740 runs each. The compiled controller samples SDA on
-every clock, so no branch reads the bus, and one run with every clock held to the served
-limit bounds every peer: 241{,}305 ticks to the reply with the payload write.
-
-A 1\,MHz Fast-mode Plus requirement is refused before any code is written, because the
-template's shortest worst-case bit period is 1.3\,$\mu$s; the contract edited to
-1.3\,$\mu$s compiles and passes. A compiler ablation that ignores the target's data-valid
-time is still certified CHECKED by \texttt{escert}, which cannot see the peer, and passes
-a target that answers at once; the oracle refutes it on its first run with a replayable witness.
-Generated SPI READ targets for modes 0 and 3 pass at their 416\,kHz bound and are refused
-just above it; the hand-written serial memory is twice as fast.
-
-An admission certificate binds an image's words, configuration, tape and declared clock
-and gives an abstract state for each reachable instruction and queue depth. The scheme is proof-carrying code's
-\cite{pcc}: an untrusted producer finds the certificate, and the host checks it at load. A 333-line kernel checks that
-the states are inductive under the instruction timing and that every admission meets the
-specification's rules; it does not search. It accepts 39 of the 108 programs in the firmware directory,
-including both I\textsuperscript{2}C controllers, and none that \texttt{escert} does not
-certify. In random runs of the 39, every one of 2{,}162{,}220 commit attempts lies inside its certified state. (An
-earlier kernel merged the states of different queue depths, and random programs showed that it admitted some that
-fault.)  Its soundness is tested, not proved.
-
-Two packages, the I\textsuperscript{2}C controller and an SPI target, run side by side. Over
-six seeds the SPI package is replaced live between frames 24 times, and the other's pin channels stay
-identical tick for tick. An update covering a shared page, one that changes the pin
-configuration and one asked for during a frame are refused. The generated images match the
-simulator on the RTL in all 1{,}614 runs of the oracle's suites. Loaded and
-commanded over the SPI host link, all 1{,}614 also pass through the pins of v3.4.1's netlist, without
-delays and with its SDF delays at 50\,MHz at each of three corners, 6{,}456 runs in all; the directed cases pass on v3.4.2's.
-On the FPGA bench the compiled controller
-gave the model's outcome in all three measured cases with its clock inside the contract's
-minima on the wire, \texttt{load\_checked} admitted one image and refused four over the real
-host link without sending a frame, and the SPI package was replaced live four times while the
-I\textsuperscript{2}C package served every command. Those reloads landed between
-transactions; a reload during one is covered by simulation only.
-
 \section{Implementation}
 \label{sec:impl}
 
-\subsection{Physical design}
-
-The design is implemented with LibreLane \cite{librelane}, the successor of OpenLane
-\cite{openlane}, on OpenROAD \cite{openroad}, for Tiny Tapeout's $8\times4$ tile slot on
-IHP SG13CMOS5L \cite{ihppdk}. Table~\ref{tab:silicon} reports the v3.4.2 layout,
-hardened locally with the pinned shuttle
-flow (LibreLane 3.1.0.dev4, PDK \texttt{89d42ee}). At 61.7\% placement density, clock-tree
-synthesis dropped one clock gate's clock input, an OpenROAD defect the project had met
-before; the layout uses 61.9\%, and its repair after global routing buffers wires over
-200\,$\mu$m with a 50\% slew margin to clear a detoured net's slew. The layout passes the
-shuttle's precheck.
-Figure~\ref{fig:die} shows the local GDS rendered with KLayout \cite{klayout}.
-
-\begin{table}[t]
-\centering
-\caption{The v3.4.2 layout, local pinned-flow harden}
-\label{tab:silicon}
-\footnotesize
-\begin{tabular}{@{}ll@{}}
-\toprule
-Tiles, die & $8\times4$, $1724.16\times710.64\,\mu$m \\
-Standard cells & 42{,}080 \\
-Core utilisation & 67.13\%, including SRAMs \\
-Memories & SRAM $1024\times32$ and $256\times32$ \\
-Wire & 2.40\,m \\
-Clock & passed at 20\,ns (50\,MHz) \\
-Setup (slow, 1.08\,V, 125\,$^\circ$C) & passes down to 17.2\,ns \\
-Hold slack (fast, 1.32\,V, $-40\,^\circ$C) & $+0.038$\,ns \\
-Slew, capacitance & no violation at any corner \\
-Library fanout flags & 17 at each corner \\
-LVS, DRC, antenna & clean \\
-\bottomrule
-\end{tabular}
-\end{table}
+The layout takes $8\times4$ tiles of a Tiny Tapeout shuttle in IHP's SG13CMOS5L and is built with LibreLane \cite{librelane} and
+OpenROAD \cite{openroad} at the shuttle's pinned revisions (Figs.~\ref{fig:layout} and~\ref{fig:blocks}, Table~\ref{tab:layout}).
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.66\textwidth]{fig/die.jpg}\hfill
-\includegraphics[width=0.32\textwidth]{fig/die_zoom.jpg}
-\caption{The v3.4.2 layout (local pinned-flow harden), $1724\times711\,\mu$m, and a $48\times30\,\mu$m window of its
-standard cells, from active area to Metal4}
-\label{fig:die}
+\includegraphics[width=0.665\textwidth]{fig/die.jpg}\hfill
+\includegraphics[width=0.325\textwidth]{fig/die_zoom.jpg}
+\caption{The layout, $1724\times711\,\mu$m, and a $48\times30\,\mu$m window of its standard cells, from the active area to Metal4}
+\label{fig:layout}
 \end{figure*}
-
-Routing capacity limits the layout. Four metal layers carry
-signals in a Tiny Tapeout block on this process, each SRAM blocks three of them over its
-footprint, and two run horizontally. Metal1 shares space with cell pins and
-power rails, and Metal3 carries the other horizontal routes. The first $8\times4$ layouts
-overflowed Metal3. The adopted floorplan puts both memories in one column on the east
-side, so the logic is a single rectangle with no macro across its horizontal paths, and
-timing-driven placement keeps the core's commit logic together. Fig.~\ref{fig:blocks}
-shows where each part of the design was placed.
-
-Version 3.0's layout still had slew and capacitance violations. Trial
-layouts traced them to the repair step, which took wire capacitance at about half of what
-extraction measured and judged slew only at the fast corner. With wire loads from
-extraction, margins for the detours of detailed routing, a tighter slew limit for repair
-and buffers before the memories' inputs, version 3.1 passed slew and capacitance checks
-at every corner, and so has every version since.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig/blocks.pdf}
-\caption{Placed logic in the local v3.4.2 layout. Each $5\,\mu$m bin is coloured by the part of the design with
-the most cell area in it (cell counts in brackets). Synthesis flattens the design, so the
-map is reconstructed from the net names the cells drive. It assigns 41{,}778 placed cells
-to blocks, omitting physical-only and unassigned cells.}
+\caption{Where each part of the design was placed. Each $5\,\mu$m bin has the colour of the part with the most cell area in it, with cell counts in brackets. 330 cells could not be assigned to a part.}
 \label{fig:blocks}
 \end{figure}
 
-Static timing analysis (OpenSTA~\cite{opensta}) of this routed netlist with its
-extracted parasitics passes setup, hold and pulse-width checks at the 20\,ns target at every corner,
-with a clock that is high for 40, 50 or 60\% of the period. Table~\ref{tab:headroom} gives the shortest
-period that passes, to 0.1\,ns. The hold slack in Table~\ref{tab:silicon} is one path's, after
-0.05\,ns of clock uncertainty and a 5\% derate on every delay; the next path has over 0.1\,ns.
-
-The half-tick sampler is the design's only falling-edge logic: one bank of 13
-flip-flops that samples the protocol pins on the falling edge, followed by two
-rising-edge stages that hand the sample to the line unit. It needs no timing exception.
-Static timing of the one clock treats the path from a pin into the falling-edge bank as
-a half-period path at 50\% duty cycle. The modelled input arrival takes 20\% of the
-period, leaving 30\% before clock and setup allowances. The path from that bank to
-the first rising-edge stage uses the other half period. The headroom sweep scales the period and the input delays
-together. Since the falling-edge bank is
-followed by two more flip-flops, a sample has one and a half periods to settle before
-the line unit reads it, half a period more than the rising-edge view of the same pins.
-
 \begin{table}[t]
 \centering
-\caption{Shortest passing period of the local v3.4.2 layout at 50\% duty cycle}
-\label{tab:headroom}
+\caption{The layout of version 4.0, with the previous release for comparison}
+\label{tab:layout}
 \footnotesize
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lrr@{}}
 \toprule
-Corner & Passes at & Clock & Fails at \\
+& 4.0 & 3.4.2 \\
 \midrule
-Slow, 1.08\,V, 125\,$^\circ$C & 17.2\,ns & 58.1\,MHz & 17.1\,ns \\
-Typical, 1.20\,V, 25\,$^\circ$C & 10.7\,ns & 93.5\,MHz & 10.6\,ns \\
-Fast, 1.32\,V, $-40\,^\circ$C & 7.1\,ns & 140.8\,MHz & 7.0\,ns \\
+Standard cells & 42{,}654 & 42{,}080 \\
+Flip-flops, latches & 2{,}676, 2{,}784 & 2{,}851, 2{,}656 \\
+Core used, memories included & 66.0\% & 67.1\% \\
+Clock limit, slow (1.08\,V, 125\,$^\circ$C) & 61.8\,MHz & 58.1\,MHz \\
+Worst hold slack, three corners & 0.051\,ns & 0.038\,ns \\
+Timing, slew, load, DRC, LVS violations & 0 & 0 \\
+\midrule
+Sending a UART, 25\,MHz & 1.58\,mW & 2.19\,mW \\
+Stopped, 25\,MHz & 0.85\,mW & 1.41\,mW \\
+The UART, and stopped, 50\,MHz & 3.13, 1.70\,mW & \\
+Sending 10BASE-T, 40\,MHz & 3.73\,mW & 4.54\,mW \\
+The UART with an understudy, 25\,MHz & 2.11\,mW & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Power}
+\textbf{Wiring limits the block, not area.} Below the top metal only Metal3 is a free horizontal layer, and the block is 2.4 times as wide as it
+is tall. Both memories therefore share a column at the right edge, and the logic is one region with no macro in its paths. With the settings
+of the previous release, six registers and the understudy missed timing. The repair after routing split nets that the one after placement had
+accepted, its cells crowded the middle of the block, and the clock's root nets went round by the edges. Hold repair then added thousands of delay cells
+for the uneven clock and crowded the same region again. Letting the two repairs agree on a limit and giving the router more of its tracks ended the loop, and
+the slow corner went from 47.9 to 61.4\,MHz on the same RTL. The final layout reaches 61.8.
 
-A 115{,}200\,baud UART uses about 217 clock cycles per bit at 25\,MHz. In the
-ungated v1.1 netlist every flip-flop saw every clock edge and both memories read
-every cycle. OpenSTA estimates from gate-level activity put stopped power at 93\%
-of the UART workload. In v3.4, 128 clock gates clock most register banks only
-when they write. Many large banks use latches that take 44\% less cell area than
-flip-flops. A context waiting on a \texttt{WAIT} reissues its held instruction,
-and each SRAM is selected only for an access. Table~\ref{tab:power} makes two
-comparisons, each within one method. With wiring estimated from placement after
-clock-tree synthesis, the way every version up to 3.2 was measured, v3.2 uses 4.7 to
-6.3 times less than the ungated v1.1 netlist. With wiring extracted from the routed
-layout, v3.4.2 uses 1.5 to 1.7 times less than the v1.1 release, which had the first
-clock gates. Routed wiring adds load, so an estimate and a routed figure are not
-compared with each other. The workload totals use SRAM read and write energy counted
-edge by edge in place of OpenSTA's macro subtotal.
+\textbf{Against 3.4.2.} Version 4.0 adds the understudy and two registers in each context. It drops an instruction that checked the answers to a program's own edges and
+held 15\% of a context's state, and that no program used. That is why it has fewer flip-flops. It also needs 1{,}290 fewer cells to repair timing.
 
-\begin{table}[t]
-\centering
-\caption{Workload power in mW at the typical corner, from gate-level activity. Estimated: wiring from placement after clock-tree synthesis. Routed: wiring extracted from the routed layout.}
-\label{tab:power}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
- & \multicolumn{2}{c}{Estimated, 25\,MHz} & \multicolumn{2}{c}{Routed, 25\,MHz} & 50\,MHz \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-6}
-Workload & v1.1, ungated & v3.2 & v1.1 & v3.4.2 & v3.4.2 \\
-\midrule
-Sending a UART & 8.61 & 1.85 & 3.25 & 2.19 & 4.36 \\
-Analyser capturing & 8.45 & 1.54 & 2.86 & 1.81 & 3.59 \\
-Stopped & 7.99 & 1.27 & 2.33 & 1.41 & 2.81 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\textbf{Power.} A protocol engine waits far more than it works, so what it draws while waiting matters most. 146 clock gates load
+registers only when they change, a waiting context holds its instruction and does not fetch it again, and the memories are selected only for a word that is
+used. An understudy costs a third more than the UART alone, since it runs the whole program. The figures are estimates at the typical corner, from
+gate-level activity and extracted wires, without the pads. Ethernet is the heaviest load we have estimated; none has four busy programs.
 
-On the v3.4.2 layout at 25\,MHz, a stopped chip's 1.41\,mW includes 0.72\,mW in
-flip-flops and latches and 0.69\,mW in the clock tree, with 0.006\,mW in logic; sending a
-UART adds 0.78\,mW: 0.48\,mW in logic, 0.19\,mW in flip-flops and latches, 0.10\,mW in
-the clock tree and 0.02\,mW in program-store reads. Leakage is about 0.01\,mW
-in every workload. At 50\,MHz each workload, with its UART at the same baud rate and the
-same 320\,$\mu$s window, costs about 1.99 times as much: nearly all of the power is
-switching and internal power, which scale with the clock. The busiest unit is the line
-unit. Sending one 60-byte 10BASE-T frame at 40\,MHz takes
-4.54\,mW: 1.90\,mW in flip-flops and latches, 1.49\,mW in the clock tree,
-1.12\,mW in logic and 0.03\,mW in the two memories. The v3.4 layout, signed off in CI,
-measured 1.6 to 2.5\% less in each workload (2.15, 1.77 and 1.38\,mW at 25\,MHz); the
-v3.4.2 layout has 6\% more standard cells.
+% =====================================================================================
+\section{What runs on it}
+\label{sec:apps}
 
-\subsection{On the bench}
+The library's 107 programs implement 61 protocols. Among them are UART, SPI, \iic{}, CAN, 1-Wire, SWD, JTAG, low-speed USB and 10BASE-T, and slower or odder ones
+such as DMX512, DALI, HDMI-CEC, infrared remotes and time signals. The programs below use the chip for more than one protocol at a time, or for something that is
+not a protocol. The bench results are from the session of Section~\ref{sec:eval}.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig/bench-setup.jpg}
-\caption{The FPGA bench}
+\includegraphics[height=23.6mm]{fig/doom-crop.jpg}\hfill
+\includegraphics[height=23.6mm]{fig/oled-crop.jpg}\hfill
+\includegraphics[height=23.6mm]{fig/vga-pong.png}
+\caption{DOOM and Pong on an OLED display, and VGA Pong as read from the simulator's pins}
+\label{fig:screens}
+\end{figure}
+
+\textbf{DOOM.} The game \cite{rp2040doom} runs on a Raspberry Pi Pico W, and the chip makes every signal of its display and its sound (Fig.~\ref{fig:screens}). One context
+sends each picture to an OLED over \iic{}. A second plays 11{,}023 samples a second as pulse widths on an 88\,kHz carrier. A third checks the display's bus against
+the limits of Fast mode while a fourth records the edges of the sound pin. The game produces its data unevenly, so both programs are written so that a late
+host cannot move an edge out of its limits: the display's clock waits low, and the sound falls silent. Their certificates cover both, whatever the Pico does. In about 62
+seconds of play on the bench the chip took 766 pictures and 170{,}255 words of sound, four samples to a word, without losing one. The Pico was the slow part. Over the run it
+sent about 2\% less sound than the chip had time to play, and in its worst two seconds 5\%, and the chip played silence instead.
+
+\textbf{Pong on two displays.} For VGA the chip has to place every edge of the picture. One context makes the sync signals, the other draws a frame buffer from the tape and
+plays the game between two pictures. No deadline depends on what is on the screen: each edge is a constant number of ticks from the start of the run. The certified leads are 1{,}597
+and 8 ticks, and the simulator, the RTL, the netlist and the FPGA measure exactly those. An OLED keeps its picture, and there four programs share the work,
+one in each context: a display driver, a text layer, the game and a menu. They are connected by queues on the tape, and each is certified by itself, with the tape unknown.
+
+\textbf{A chip known only from its layout.} Jane Street's 2026 puzzle \cite{asicpuzzle} published the layout and one waveform of a chip that judges Star Battle boards. We recovered its netlist
+from the layout, and one program stands in for the chip on all 13 of its signals, with two contexts that share the work through the tape. The model that judges the program is written
+twice, and one of the two is proved equal to the recovered netlist. On the bench 226 sequences of 226 gave the model's reply, at a clock of 2.3\,kHz. In simulation the program follows a clock of up to 176\,kHz.
+
+\textbf{Record it, speak it.} The capture unit records a transmitter that the chip has no program for. A host tool finds the code in the recording, choosing the model that describes all of it in the
+fewest bits, and generates a certified transmitter and receiver. The chip can then send a message that the original never sent. On the bench it recorded the frames of a 433\,MHz remote, played to it by a Pico from a
+recording of the real one. The receiver made from them read all eight frames, and the transmitter sent an address the recording does not have, which a decoder written by other people \cite{rcswitch} read back. In simulation,
+a generator drew 200 protocols at random, with pulse-distance, pulse-width, pulse-length and Manchester codes, time units from 2\us{} to 2\,ms and up to 5\% of jitter, and the tool recovered every word of every frame.
+
+\textbf{Watching a bus.} The chip also works as an instrument on a bus between other devices. PulseView records from it as from a logic analyser, and on the bench every interval of two square waves came
+out exact. The line unit decodes traffic by the bus's own clock. The bus monitor reports an \iic{} interval that breaks a limit, with its length and its tick. A
+probe asks a device which timing it still accepts: an SSD1306 display took a data setup time of 40\,ns, where Fast mode asks for 100, and refused 20.
+
+% =====================================================================================
+\section{Evaluation}
+\label{sec:eval}
+
+The RTL runs on a Sipeed Tang Primer 25K, an FPGA board, with a Raspberry Pi Pico W in place of the board that carries a Tiny
+Tapeout chip (Fig.~\ref{fig:bench}). It is built with Yosys and nextpnr \cite{nextpnr} on Project Apicula \cite{apicula}. One build of version 4 gave every number below, at 25\,MHz except where a protocol
+or a test needs another clock: 24\,MHz for low-speed USB and 48 for full speed, 40 for Ethernet, and 50 for some UART rates and the probe. On the board its UART programs ran without an error at up to 60\,MHz. The FPGA has flip-flops and block RAM where the chip has gated clocks, latches and SRAM macros, so
+those rest on the equivalence proof and the gate-level tests. The full logs, failed attempts included, are in the
+repository.\footnote{\url{https://github.com/parthDOOM/escapement/tree/master/fpga/results}}
+
+\begin{figure}[t]
+\centering
+\includegraphics[height=33mm]{fig/bench-setup.jpg}\hfill
+\includegraphics[height=33mm]{fig/bench.jpg}
+\caption{The bench: the FPGA board with the Pico W, and with the ESP32 added}
 \label{fig:bench}
 \end{figure}
 
-Every hardware measurement in this paper is from an FPGA running the chip's RTL (Fig.~\ref{fig:bench}). In this section ``the chip'' is the FPGA build. A Sipeed Tang
-Primer 25K (Gowin GW5A-25) plays the chip, built with Yosys and nextpnr \cite{nextpnr} on
-Project Apicula \cite{apicula}, with plain flip-flops in place of the clock gates and latch
-banks and block RAM in place of the memories. A Raspberry Pi Pico W plays the demo board
-and runs the repository's bring-up script unchanged through a small shim. The script
-tests the link, every memory and every pin, then loads every firmware, runs it, and
-compares the chip's digest, state and measured leads with the model's prediction and the
-certificate.
+\subsection{Takeovers}
 
-Two sessions cover this section. On 22 December every bench but the logic-analyser bridge ran on the v3.4.1 release bitstream, and each passed
-(\href{https://github.com/parthDOOM/escapement/blob/master/fpga/results/2026-12-22-bench/RUNLOG.md}{record}). On
-23 December the benches that depend on what v3.4.2 changed ran on its bitstream, and passed
-(\href{https://github.com/parthDOOM/escapement/blob/master/fpga/results/2026-12-23-bench/RUNLOG.md}{record}). The same programs
-showed the four faults that version fixes on the v3.4.1 bitstream and none of them on v3.4.2's. SWD, DOOM, Pong, probing and
-measured I\textsuperscript{2}C were not repeated, because nothing v3.4.2 changed affects them: their programs run the same,
-instruction for instruction, on both versions' simulators. Faults found on the way were in the breadboard and the bench's own
-scripts, and the records give each one.
+\begin{table*}[t]
+\centering
+\caption{Takeovers on the FPGA}
+\label{tab:takeover}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.36\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}@{}}
+\toprule
+Test & Takeovers & Result \\
+\midrule
+A program that makes its own edges, two pins recorded on 262{,}144 consecutive ticks around each takeover & 2{,}000 stops, 2{,}000 faults, 2{,}000 swaps & Every recording's checksums equal the undisturbed run's \\
+The same with packets from the line unit & 2{,}000 of each & The same \\
+UART, 115{,}200 baud, ten minutes & 2{,}981 stops, 2{,}930 swaps & 3{,}662{,}189 bytes, none wrong, missing or repeated \\
+ESP32 reading and writing an \iic{} memory at 400 and 100\,kHz & 845 stops, 402 of them inside a byte at 400\,kHz, and 455 swaps & 50{,}748 transfers without an error \\
+Its program replaced under the ESP32's traffic & 500 updates & 91{,}996 transfers without an error \\
+ESP32 receiving CAN at 250, 500 and 1{,}000\,kbit/s & 2{,}946 stops, 2{,}279 of them inside a frame & 3{,}000 of 3{,}000 frames right \\
+Low-speed USB keyboard on a laptop & 429 stops and 415 swaps, two before each key report and none inside a packet & Six runs of six typed exactly \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-All 107 library programs matched the model and met their certified lead bounds. 84 match a digest saved with the program. The
-other 23 neither halt nor settle into a pattern the Pico can store, so the board
-runs each for 40\,ms, stops it and exports its digest, state, registers, pins and first
-fault, and the simulator is replayed to the same digest and compared. Every sink of the build's clock is on the FPGA's global
-network, the half-tick sampler mapped onto its falling-edge flip-flops.
+Table~\ref{tab:takeover} gives the results. Without an understudy the same stops showed in 40 recordings of 40. The ESP32's \iic{} controller had a failed transfer after 39 stops of
+40, and its CAN controller lost 52 frames of 52. In the update test two builds alternate, one of which answers a tick later. In 376 of the 500 updates the two copies
+ran different builds side by side, and the flag of Section~\ref{sec:understudy} marked all 376. In the other 124 a random choice had picked the build that was already running, and the flag stayed clear.
 
-Clocked at 40\,MHz so that each 50\,ns Manchester half-bit is exactly two ticks, the chip
-exchanges 10BASE-T frames with a laptop. Only resistors, capacitors and a patch cable cut
-open at one end connect the Dock to the laptop's port.
-\texttt{eth\_tx} sent 20 of 20 test frames, counted by the laptop, and the receive bench took 25 of 25 frames with a good frame
-check sequence. An FPGA pin's input threshold stands in for the line
-receiver, and the capture unit, recording the line's edges at that pin, showed how to bias it.
-\texttt{eth\_trx} switches the one line unit between the two directions, which 10BASE-T's half
-duplex allows. With the Pico as the IP stack it answered 8 of 10 pings in each of two runs and echoed 19 and 18 of 20 UDP
-datagrams; the evening before, v3.4.1 answered 9 and echoed 19. A pull-down on each transmit line holds the lines while the
-chip has released them, and without it the laptop received none of its replies.
+The ESP32's controllers are Espressif's design and not ours, which is why they are there. They found a fault that every earlier check had
+passed. While the \iic{} memory waited for the clock to fall it compared all eight pins, so a change on an unrelated one could cost it a clock. With two
+unused pins floating, 205 of 8{,}250 transfers failed. The corrected program carried every transfer in the table.
 
-On the same bench the chip debugged a real RP2040 over Serial Wire Debug. Its debug port
-is multi-drop (SWD protocol version~2): two cores and a rescue port share the wires, start
-dormant, and answer only once woken and selected, which \texttt{swd\_idcode} now does. The
-chip read the port's ID, the AHB-AP's ID and a boot ROM word from either core. A
-third-party logic analyser firmware, running on the target Pico beside its debug port,
-recorded the wires. sigrok's \texttt{swd} decoder read all 15 accesses after the
-wake-up exactly as the chip reported them, with every SWCLK phase at the 640\,ns the
-firmware is built for. The control, one SWDIO pulse inverted, fails.
+\subsection{The library and other devices}
 
-The design uses its line unit and general-purpose pins in place of a dedicated USB PHY.
-Its two data pins go to a laptop's USB port through two 27\,$\Omega$ resistors, with a
-1.5\,k$\Omega$ pull-up that the Pico switches on once the firmware runs. \texttt{usb\_hid}
-enumerated as a low-speed keyboard and Windows read its descriptors and product string. In
-six runs out of six the chip typed the line it was given into a window exactly, up to 151 characters. Each line carried a number
-drawn on the laptop for that run, so only a working keyboard could have typed it. At 48\,MHz the chip typed lines as a
-full-speed keyboard too, six of six, the longest 165 characters and Enter.
+All 107 library programs match the simulator on the FPGA, and none measured a lead below its certificate. Two programs ask for the impossible, a
+bit too short to queue and a pin they do not own. Each was refused at the predicted instruction, and neither edge appeared on a pin.
 
-Two programs ask for
-the impossible: a UART whose bit is five ticks long, so its second edge cannot be queued
-before its deadline, and a drive on a pin its context does not own. \texttt{escert} refutes
-both before they run. On the bench each faulted at the instruction and tick the model
-predicts (ADMIT with subcode PAST at tick~35, and OWNER at tick~15), with the model's
-digest. While each run was still on, the Pico swapped its pull-ups on the program's pins for
-pull-downs and read them all low, which shows that the faulted context had let go of its pin and the
-unowned one was not driven. The chip's proof tripwires, its own monitors for a late FIFO
-head, an unowned drive and a faulted context driving, read zero.
+Against real devices the chip also sent and received every UART byte at eight rates up to 921{,}600 baud, received 9{,}000 CAN frames of 9{,}000, and
+read the debug port of both cores of an RP2040. As a low-speed USB keyboard it typed exactly in 12 runs of 12 on a Windows laptop. As a
+full-speed one, a bench program outside the library, it enumerated in all 11 runs and typed exactly in 7; in the other four the bench's window never had the focus, without which the bench does not type.
+Over 10BASE-T, through resistors and capacitors in place of a transceiver, it answered 48 pings of 50. The two others arrived while the Pico was
+still reading out the frame before.
 
-The Pico played the frames of a PT2262 433\,MHz
-socket remote, from a sigrok recording, onto one pin, and the capture unit recorded their
-200 edges. From that capture the host tool \texttt{esclearn} (Section~\ref{sec:apps})
-recovered the code (25 bits a frame, a 290\,$\mu$s or 920\,$\mu$s mark per bit) and all
-four of the remote's words, and the firmware generator \texttt{escgen} made a receiver
-and a transmitter from them, both certified. On the chip the
-receiver read 8 of 8 frames as their words. The transmitter sent an address the remote
-never had, and the learned model read it back from the Pico's timing of the pin. So did rc-switch, a decoder written by other people.
+After this session we corrected six library programs and the bus monitor, four of the programs by moving the point where a UART bit is sampled. A
+second build with the corrected monitor then repeated the takeovers recorded by the Pico, the ESP32's tests, all 107 library programs and the puzzle chip, and all
+passed. The CAN sender in the ESP32's tests was still the earlier program, which did not wait for an idle bus. The other results are from the first build.
+
+\subsection{Protocols we did not choose}
+\label{sec:heldout}
+
+``A new protocol is another program'' is easy to claim for protocols chosen by the claimant. We listed 24 that the library did not have,
+each with a public specification or interface reference, and drew eight at random. For three of the 24 the library had the other end of the wire. One of these, the PS/2 host, was drawn. The hash of the draw was committed before any of the eight was written. They were then
+written with the chip, assembler and simulator frozen, each against a model of the other device made in a separate session.
+
+All eight run: a MIL-STD-1553B terminal, an S/PDIF transmitter, Microwire, DHT22, BiSS~C and PS/2 hosts, a SNES pad reader and an M-Bus slave.
+No instruction was missing. What ran short was registers and program words. Their limits are listed with the results,\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/heldout/RESULTS.md}} and most
+come from bits of a few instructions: the 1553B terminal needs a clock of 40\,MHz, and the BiSS~C host clocks its sensor at up to 347\,kHz from 25\,MHz, where the standard allows 10\,MHz.
+A later audit against the specifications found faults in four of the programs, those for 1553B, BiSS~C, DHT22 and Microwire, most of them at the edge of a timing limit. The round's
+checks had missed them because each program's model shared them.
+
+The other sixteen protocols followed in a second round, so that nothing on the list was left out. There one session wrote both the programs and their
+tests, which makes it weaker evidence. All sixteen certify and pass their cases. Two, the ISO~7816 reader and the SMBus host, keep the round's FAIL mark, which is about their tests: four cases let through
+a control that the rules say they must catch. A review the next day found faults in thirteen of the programs that their own tests had passed.
+The faults found in the programs of both rounds are fixed. Both rounds were written for four registers, and the chip has six because of them.
+
+The experiment has two weak points. The hardware went on changing for three weeks after the draw, before it was frozen for the writing, so it rests on our word that nobody
+designed for the eight. And the list is ours.
 
 % =====================================================================================
-\section{What it does}
-\label{sec:apps}
+\section{Related work}
+\label{sec:related}
 
-One hundred and seven programs are written for the chip, for 62 protocols (69 counting signalling
-standards such as Morse code, VGA timing and SMBus). They include the 24 of the held-out pool, 23 of the 62 and SMBus, which were written in
-the two rounds at the end of this section. Among the protocols are UART, SPI, I2C, CAN, PS/2, WS2812, 1-Wire, JTAG, ARM SWD, DMX512,
-HDMI-CEC, DALI, SENT, DShot, low-speed USB and 10BASE-T Ethernet. Firmware implements the
-protocols using shared hardware for timed edges, packet coding and CRCs.
-
-\textbf{A USB keyboard.} The low-speed keyboard enumerated on a real Linux kernel
-through USB/IP \cite{usbip}, with the simulated chip at the other end, and on a laptop's
-USB port with the FPGA build. The audited firmware uses 249 words and checks
-packet framing before replying. The checker proves a deadline 72 ticks after the
-receiver's recorded packet end and reports the condition for admission. With the
-synchronised input, the host model sees 75 ticks between pin edges, or 4.69 bit times,
-within USB's 2 to 6.5 bit-time window \cite{usb20}. The full-speed keyboard was written for the bench. Each image passed the USB
-host model and was \texttt{CHECKED}, but its replies are marked MAY DROP: their timing was tested, not proved, and a
-capture of the wire has them 5.5 to 7.0 bit times after the host's packet. USB allows 7.5 for a device whose cable is
-wired in, as the bench's is, and 6.5 for one with a socket \cite{usb20}. Windows accepted them all; the connector's analogue signal was not measured.
-
-\textbf{Record it, speak it.} Pointed at a transmitter it has never seen, such as an
-infrared remote, the chip records the waveform, a host tool, \texttt{esclearn}, works out
-the protocol's timing table from the recording, a generator, \texttt{escgen}, turns the
-table into firmware that
-\texttt{escert} certifies, and the chip then sends new messages in that protocol. The same
-table also gives a receiver, which reads the remote's frames back, those never recorded
-included. A recording that fits no model is refused with the reason.
-
-\textbf{A chip known only from its layout.} Jane Street's 2026 ASIC puzzle
-\cite{asicpuzzle} published the layout of a small SkyWater 130\,nm chip and one waveform of
-it; the chip judges Star Battle boards sent one cell per clock and answers each with a
-16-byte message. One firmware program emulates it pin for pin at clocks up to about 176\,kHz, two
-paired contexts sharing the work through the tape across two pin banks. The reference
-model matches the recovered netlist after reset by 1-induction and an exhaustive search
-showing that exactly one board is valid. The firmware is tested separately against that
-model, the gate-level netlist and the puzzle's recorded waveform. One
-net of the layout is driven by nothing, and the published files do not decide its value,
-which changes four bytes of one reply. Both builds are tested. The FPGA bench
-matched 113 sequences per build at about 2.3\,kHz. The
-simulator tests the 176\,kHz limit at 25\,MHz core-clock rate with varied alignments.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.48\columnwidth]{fig/vga-pong.png}\hfill
-\includegraphics[width=0.48\columnwidth]{fig/oled-crop.jpg}
-\caption{VGA Pong from a simulated run's bank~B pins, and OLED Pong on the FPGA bench}
-\label{fig:pong}
-\end{figure}
-
-\textbf{Pong, on two screens.} Two contexts generate VGA at $640\times480$ and 59.5\,Hz
-on five bank B pins (Fig.~\ref{fig:pong}): one makes the syncs, the other draws a
-framebuffer from the tape and runs the game in the vertical blank. Every edge of the
-picture has a deadline fixed in advance and only the colours come from data, so the
-certificate proves that no edge is late. On the FPGA bench the same game runs on an
-SSD1306 OLED as four programs, one per context and page: a display driver that speaks I2C,
-a text layer, the game and a menu. They communicate only through queues on the tape, and
-every I2C edge stays certified.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.55\columnwidth]{fig/doom-crop.jpg}
-\caption{DOOM's title screen on the FPGA bench.}
-\label{fig:doom}
-\end{figure}
-
-\textbf{DOOM, with the chip as its input/output processor.} A Raspberry Pi Pico W runs the
-shareware DOOM \cite{rp2040doom} and hands every frame and every sound to the chip as words
-on the host link (Fig.~\ref{fig:doom}). One context streams each frame, averaged from
-$320\times200$ to $128\times64$ and dithered, to the OLED over I2C. A second plays the
-sound, 11{,}025 8-bit samples a second, as pulse-width modulation on an 88\,kHz carrier,
-through a low-pass filter into a laptop's headset jack. A third checks the I2C bus against
-Fast-mode limits, and a fourth can record the sound pin.
-
-A mailbox holds two words and STATUS reports whether it is full.
-The feeder pushes at most one word per context per STATUS read. A three-minute session
-logged 557{,}287 sound words and 2{,}488 frames, none dropped or lost. Two firmware additions made the console: the
-PWM sound program, with every edge certified, and a stream mode that lets the I2C writer
-send a frame from the mailbox while the host renders the next. A late word only holds SCL
-low: the chip is the bus's master, and I2C lets a master pause its clock.
-
-\textbf{Held-out protocols.} The project fixed a pool of 24 candidates on 4 November
-2026, using public specifications or published interface references. The pool excluded programs already in the firmware; three entries, the PS/2 host, the DMX512 receiver and the
-MIDI receiver, are the other end of a protocol the library already had, and the PS/2 host was drawn. Eight were drawn at random by Python's
-\texttt{random.sample} with a fresh 128-bit seed, and the SHA-256 of the drawn list, with
-a 256-bit salt, was committed before any was written; the pool was public, and the draw
-was sealed. The hash was committed on 5 November; the list was opened on 24 November to
-write the eight, and the sealed file was published on 25 November. Version 3's hardware
-was completed, and version 3.1's span added, while the list was sealed. The experiment
-relied on the owner keeping the list private during development.
-
-The eight were written
-on 24 November with the chip, assembler
-and simulator as tagged \texttt{v3.1}: a
-MIL-STD-1553B remote terminal, an S/PDIF transmitter, a Microwire EEPROM master, a DHT22
-host, a BiSS C encoder master, a PS/2 host, a SNES pad reader and an M-Bus slave. Each was
-tested against a bus model written in a separate session instructed to use the
-specification and supplied interface. The round caught all 25 planted variants
-and certified and co-simulated all eight. Sigrok decoded simulated pins for six.
-Seven programs passed capture checks on the FPGA, last on v3.4.2. The Pico acted as a live M-Bus
-master at logic level; the other six were judged on the chip's side of the bus, with no device attached. The 1553B terminal stayed idle during bring-up.
-
-All eight implementations fit within their tested scope using the existing ISA.
-Registers and program words constrained the designs. Two programs needed more
-than one page, and where a bit is only a few
-instructions the protocol sets a floor on the clock, 40\,MHz for the 1553B terminal.
-
-The 1553B terminal runs at 40 to 50\,MHz. It
-misses the specification's full receiver tolerance (every crossing moved by 150\,ns), and
-leaves out RT-to-RT transfers and several mode functions. The S/PDIF transmitter's frame
-rate follows the clock (48\,kHz needs 49.152\,MHz), it sends 16-bit samples only, and its
-per-frame SEND is marked MAY DROP. The Microwire master needs 16\,MHz or more for a 500\,kHz
-clock and reads one word per command. The BiSS C master clocks at most at
-$f_{\mathrm{clk}}/72$, 347\,kHz at 25\,MHz, and does no control communication or multi-slave
-chains. The M-Bus slave stretches each reply stop bit by about 30 ticks, takes telegrams of
-at most 64 characters and does no secondary addressing. The SNES reader serves one pad, the DHT22 host reads
-the tested sensor format, and the PS/2 host leaves keyboard commands to the host computer.
-
-The round found a missing line-unit configuration check in \texttt{escert}.
-The reported certificates use the corrected checker. A later specification audit
-found gaps shared by the firmware and bus models for 1553B, BiSS~C, DHT22 and
-Microwire. Both the firmware and its checks were corrected. The experiment
-covers a random sample from the chosen pool. The pool, seed, salt, seal and results are published with the
-design, so the draw can be repeated and the seal checked.
-
-\textbf{The second round.} The pool's other sixteen protocols were then written on the v3.4.1
-RTL, each with its bus model, cases and interface sheet. The first round's separation was
-dropped: the same session wrote both sides, so this round shows that the chip takes the sixteen, not
-that a program written without sight of its judge passes it. Every build handed in is CHECKED, and every one of the 96 cases passes on the simulator
-and in lockstep with the RTL. Of 186 planted timing bugs \texttt{escert} refused 48 and
-certified 138. None of the certified ones faulted in the searches, and the bus models caught 85 of them
-as broken protocol. On the FPGA bench all sixteen ran as library programs, with no device attached.
-
-Four cases miss a control the harness requires: in three a flipped SMBus bit reads as a target stretching the clock, which
-SMBus allows, and in one the reader's 2.5\,MHz card clock stays within ISO~7816's 1 to 5\,MHz
-at half and at twice the speed. The round found a bug in the assembler (an \texttt{.assert}
-message could not hold a comma), faults in the test setup, and one program built at clocks
-\texttt{escert} could not certify. A review afterwards found faults in the programs that their own cases had not
-shown, and checks their models stated but did not make. Each is fixed, and the results list them.
-
-% =====================================================================================
-\section{How it got here}
-\label{sec:history}
-
-The first proposal combined timestamped I/O with weighted scheduling and capture logic
-whose area had yet to be measured. A redesign kept timestamped I/O and adopted a fixed
-four-slot barrel, a deadline queue shared by input checks and output events, hardware
-measurement of scheduling margin, open-drain level semantics and a single clock domain.
-A $256\times32$ SRAM macro for the program store occupies about $49{,}488\,\mu$m$^2$,
-compared with an estimated $698{,}500\,\mu$m$^2$ for an equivalent flip-flop store.
-The name comes from the clock mechanism that releases a gear one tick at a time.
-
-The specification and its two implementations (Section~\ref{sec:verif}) came before any
-layout. Before the first layout, the implementations agreed tick for tick on the original
-firmware cases and a thousand generated programs. Admission caught four firmware errors:
-late first-bit deadlines in I2C and SPI, a stale deadline after a 1-Wire reset and an
-off-by-one error when re-anchoring a schedule. Later releases checked compatibility through
-firmware regressions (Table~\ref{tab:history}).
+\textbf{Edges at a given time.} The programmable I/O of the RP2040 \cite{rp2040} and TI's PRU \cite{pru} keep time by counting instructions. An edge
+comes out when the program reaches it, so its timing holds if every path to it takes the right number of cycles, and nothing reports one that does
+not. They are faster in return: a PIO state machine issues in every cycle, where a context here issues in every fourth or second, but it shares 32 instructions with three others, where a context has 256. XMOS processors have ports that wait for a given
+time \cite{xmos}. The precision-timed machines made timing part of the instruction set \cite{pret}, with interleaved threads that do not disturb each
+other \cite{pretimpl} and, in FlexPRET, an exception when a deadline is missed \cite{flexpret}. ARTIQ, a control system for physics experiments, queues outputs with
+timestamps and raises an exception for one in the past \cite{artiq}, and timestamped capture and output have been built from the RP2040's PIO
+\cite{timestamp}. Escapement makes the check part of queueing an event on every pin, and proves for all programs that what passes it is on time
+(Table~\ref{tab:related}).
 
 \begin{table}[t]
 \centering
-\caption{Layout milestones through v3.4.2}
-\label{tab:history}
+\caption{How an edge is timed, and what happens to a late one}
+\label{tab:related}
 \footnotesize
-\begin{tabular}{@{}lp{0.52\columnwidth}rr@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.23\columnwidth}>{\raggedright\arraybackslash}p{0.34\columnwidth}>{\raggedright\arraybackslash}p{0.33\columnwidth}@{}}
 \toprule
-Ver. & Added & Cells & Util. \\
+& Timed by & If the program is late \\
 \midrule
-1.0 & four contexts, events, admission & 28{,}749 & 55.6\% \\
-1.1 & tape, capture, digest, clock gating & 23{,}978 & 55.2\% \\
-1.2 & pin bank B (8 to 13 logical lines) & 25{,}864 & 58.9\% \\
-1.3 & streaming capture & 25{,}931 & 59.7\% \\
-1.4 & line unit; latch banks & 27{,}972 & 58.2\% \\
-1.5 & deadline tests a cycle early & 28{,}961 & 59.5\% \\
-1.6 & early decode and operands; 20\,ns & 32{,}239 & 65.9\% \\
-1.7 & pair mode, live reload & 32{,}147$^*$ & 66.0\%$^*$ \\
-2 & pages, tripwires; $8\times4$ & 34{,}222$^*$ & 58.6\%$^*$ \\
-3 & receive strobes, half-tick sampler, monitor & 37{,}230 & 61.9\% \\
-3.1 & span, reset synchroniser, electrical rules & 38{,}514 & 62.6\% \\
-3.2 & registers clocked only when written; parked waits & 39{,}588 & 64.4\% \\
-3.3 & the line unit's two fixes & 39{,}638 & 64.5\% \\
-3.4 & a receive's last word; a refused host frame & 39{,}699 & 64.8\% \\
-3.4.1 & four-tick USB receive; review fixes & 42{,}113 & 67.3\% \\
-3.4.2 & cancelled sends, restarts, passed timers & 42{,}080$^\dagger$ & 67.1\%$^\dagger$ \\
+PIO, PRU & counting instructions & the edge moves, and nothing reports it \\
+XMOS XS1 & a port that waits for its counter & the request waits for the counter \\
+FlexPRET & instructions that wait until a time & an exception \\
+ARTIQ & a timestamp on each queued output & an exception \\
+Escapement & a deadline in each queued event & refused, and the program stops with its pins released. A late packet is dropped and the program told \\
 \bottomrule
 \end{tabular}
-
-\vspace{2pt}\raggedright\scriptsize Versions 1.0 to 1.7 are $6\times4$ tiles.
-$^*$Versions 1.7 and 2 were not released; their features are part of version 3. Their
-figures are trial layouts: version 1.7's with pair mode only, before live reload, and
-for version 2 the layout frozen by its release campaign. $^\dagger$The local
-pinned-flow layout, which CI's harden reproduced.
 \end{table}
 
-Version 1.4 met timing up to 28.6\,MHz at the slow corner. Its longest paths combined
-a 32-bit deadline comparison with a pin update in the same cycle. Version 1.5 moved the
-comparisons a cycle earlier and reached 38.6\,MHz. Version 1.6 advanced decode and operand
-reads as well and signed off at 20\,ns. Routing on the $8\times4$ die required a new
-floorplan to close at 20\,ns (Section~\ref{sec:impl}). Version 3.2's clock gating and parked waits cut a stopped chip's
-estimated power from 3.36 to 1.27\,mW.
+\textbf{Going on after a fault.} Process pairs let a backup take over from its primary \cite{nonstop}, and plant controllers are sold in pairs of which one
+stands by \cite{s7rh}. Processors in delayed lockstep run a program a few cycles apart and compare their outputs \cite{delayedlockstep}, others
+continue on one processor when its partner fails \cite{lockstepcont}, and three behind a voter can outvote one \cite{tcls}. Lockstep has also been added to a processor built for predictable timing
+\cite{ftpret}. Escapement brings the two lines together at the pin. Because an edge is queued ahead of its tick, a second copy can hold it, and because the
+barrel already separates neighbouring contexts by one tick, the copies need neither a comparison nor a second pipeline. The takeover is then
+exact to the tick. In exchange, a wrong value in one copy is not outvoted but only flagged once it reaches a pin.
 
-From version 3.3 on, the changes came from looking for bugs. Each part of the design that no proof yet held to the
-specification got a reference model written from the text alone, and those proofs found the faults that versions 3.3 and 3.4
-fix. A differential campaign ran 15{,}174 random programs through the certifier and then the simulator. It found six
-soundness bugs in the certifier and two shipped programs whose certificates
-did not cover every length they accepted; all are fixed. Reviews found the faults that versions 3.4.1 and 3.4.2 fix.
+\textbf{Changing a running program.} Dynamic software updating replaces code at points where the program's state allows it \cite{dsu}. The swap's quiet
+window plays that part here. The new build is started afresh beside the old one, so no state is converted, and it learns the bus by watching it.
 
 % =====================================================================================
 \section{Limits}
 \label{sec:limits}
 
-The deadline proof ends at the digital registers that drive the pins. No queued head is
-past its deadline (P2), and a head is due on the tick named by its deadline (D1).
-Stopping or faulting the context can cancel a due event. A retiring DRIVE updates its
-owned pin registers on that tick (R1), with line-unit writes and releases taking
-priority. Stop, reset,
-fault release and line-unit control can also change pin values or output enables.
-A LINE entry from the owner starts a pending packet at retirement (R2). The line unit's
-bit and cell boundaries land on the specified ticks (T1), with the specified levels (T2).
-
-Separate line-unit proofs check sampling and decoding (T3), destuffing and sync hunt
-(T4), receive storage and tape writes (T5), CRC and end-of-packet reporting (T6), and
-the CONFIG and CRC jobs (T7--T9). Lockstep tests also exercise the line unit and core
-on concrete traces.
-
-Ten bugs have been found in the RTL since version 3.2, by these proofs and by reviews. None was reached by a program here, and
-all are fixed; the repository's verification guide lists them. The last four, found on the released RTL, need an unusual
-program or host. A packet could start at a cancelled packet's deadline. A context restart kept what the old program held. A
-timer more than $2^{31}$ ticks past was taken as ahead, and an \texttt{EXPECT}, an instruction version 4.0 removed, that long after the last one was refused. All
-were in the specification, so the simulator, the RTL and the proofs agreed on them. Tests that compare two runs of the chip
-that must look alike, such as one program after a short wait and after a long one, found the last ones and now run beside the
-others.
-
-The input model uses a two-tick synchroniser and a separate falling-edge sample for
-line-unit modes that use the half-tick sampler. Pulses between samples may be missed.
-In the digital model, two edges observed through the same rising-edge sampling path
-give an interval quantised to one tick. Metastability and the delays through the pads,
-Tiny Tapeout multiplexer, and external circuit are outside this tick-level result.
-Elapsed times at the connector depend on the supplied clock and those signal paths.
-
-Non-interference applies within the stated ownership and reload rules, including the
-exclusion of capture for the protected context and exclusive claims on the shared units
-it uses. The instruction proof checks the interface to the shared units. Separate proofs
-check the monitor (M8--M15), the capture records and their drain and overflow behaviour
-(C5, C7--C13), and the tape port (Y1--Y8). The SRAM wrapper check with the vendor model
-is bounded to 10 cycles (Y9). Certificates apply to the assembled image and its
-configuration under their stated assumptions. Ordinary FPGA bundles require a
-\texttt{CHECKED} certificate for each enabled context. The core's checks on ownership
-and event deadlines also apply to deliberately uncertified diagnostic programs.
-The FPGA bench exercises physical pins and the host interface. Gate-level tests,
-equivalence under the documented memory assumptions and routed timing analysis apply
-to the named ASIC netlists.
-
-A pin's value and its enable are two registers that meet in a gate, so a released pin first driven high can
-read low while one arrives before the other. In the v3.4.2 layout that lasts at most 0.16\,ns, at the
-slow corner and before the pad, and can happen on four of the 13 pins.
-
-The design has fixed capacities. One line unit and one bus timing monitor serve all four
-contexts, each owned by one context in a run. A fault stops its context and releases that
-context's pins; the chip does nothing to bring a bus it left mid-transaction back to a
-known state, which is left to the device at the other end and to the host. Each context
-has four general registers and a 256-word page, 512 when it spans. The chip runs at
-25\,MHz by default and is rated up to 50\,MHz. Its pads are Tiny Tapeout's plain digital
-I/O, so 10BASE-T and USB need the external parts the bench used, the resistors and
-capacitors of Section~\ref{sec:impl}.
+\begin{itemize}
+\item The guarantee ends at the pin registers. The delay of this process's pads is not characterised, and it lies outside the guarantee, as does the board's.
+\item An understudy covers a copy that is stopped, faults or is replaced. A copy that goes wrong without ending keeps the pins, and the chip only flags it. Nor does an understudy help when the program itself
+is wrong or the clock fails, since both copies share them. A pair takes two of the four contexts.
+\item An instruction every four ticks, or every two, bounds the bit rate of a protocol that has to be decided bit by bit, and some protocols need a fast clock for it.
+\item There is one line unit for all four contexts, and it belongs to its first user until the run ends or that user is restarted.
+\item Inputs pass a two-tick synchroniser, and a pulse shorter than a tick can be missed.
+\item A fault releases the program's pins. Without an understudy, recovering a bus that is left in the middle of a transaction is the host's task.
+\item On the bench, CAN ran on one open-drain wire without transceivers or a second sender. The full-speed keyboard's replies come 5.5 to 7.0 bit times after the
+host's packet, inside the 7.5 that USB allows a device with a captive cable and outside the 6.5 of one with a socket.
+\end{itemize}
 
 % =====================================================================================
 \section{Conclusion}
 
-Escapement checks scheduled pin writes against absolute deadlines at admission. The RTL
-proof carries each retiring DRIVE to its pin registers at the specified tick, and
-sequential equivalence relates the RTL to the corresponding ASIC netlists. Fixed
-instruction slots let firmware certificates bound scheduling lead, and the chip measures
-that lead at runtime. The library has 107 programs for 62 protocols, including eight drawn
-at random from a public pool in a sealed draw and the pool's other sixteen. The 130\,nm design fits in $8\times4$ Tiny
-Tapeout tiles. Its v3.4.2 layout, hardened locally with the pinned shuttle flow, is
-estimated at 2.19\,mW sending UART at 25\,MHz. The RTL, firmware, tools, proofs and flow configuration
-are open source. The DOOM console's game side is kept separately.
+A program that decides its edges ahead of time gives the hardware something to check and a second program something to hold. The first makes a
+late edge impossible at the pin registers, for any firmware, and the second lets a program be stopped, crash or be replaced while the device at the other end notices nothing. Both
+properties are proved for every program within the stated assumptions, and carried to the netlist of a 1.23\,mm\textsuperscript{2} layout. On an
+FPGA they held against controllers that are not ours, and protocols we had not chosen needed no new hardware. The price is one tick of delay, a second context, and
+an instruction rate below that of engines that count cycles.
+
+\section*{Availability}
+
+RTL, proofs, firmware, tools, flow settings, bench logs and this paper's source are at \url{https://github.com/parthDOOM/escapement}, under Apache-2.0. The browser
+version of the simulator is at \url{https://parthdoom.github.io/escapement/}.
+
+\section*{Contributions and use of AI}
+
+parthDOOM conceived the architecture, authored the specification, reviewed and integrated the changes, and ran the
+hardware bring-up and bench experiments. Samhita Patil led the first held-out round, Dhruv Shah and Gahan Makwana led the second, and parthDOOM reviewed the work of both. Pranav Jasoliya led the physical-design move to $8\times4$ tiles. AI coding assistants were used strictly as drafting
+tools for RTL, software, tests and prose, under human specification and review. All architectural, verification and
+sign-off decisions belong to the authors, and correctness is anchored in solver proofs, third-party decoders and real hardware
+rather than assistant output. The repository's \texttt{docs/29-AI-USE.md} details the division of work, the independent checks,
+and the faults caught and fixed during audits and bench testing. This work received no external funding, and the authors declare
+no conflict of interest.
 
 \section*{Acknowledgment}
 
-We thank the Tiny Tapeout project and IHP, whose shuttle and open process kit make
-fabrication possible; the developers of LibreLane, OpenROAD and Yosys, whose tools carried
-the design to a layout and through its proofs; and the contributors to sigrok-dumps, whose
-recordings of real hardware let the chip be judged against it. AI assistants wrote much of the code, tests and
-documentation, under the authors' direction; how, and how their work was checked, is in the repository's
-\texttt{docs/29-AI-USE.md}.
+We thank Tiny Tapeout and IHP for the shuttle and the open process kit, the developers of LibreLane, OpenROAD, Yosys and SymbiYosys, and the
+contributors to sigrok and sigrok-dumps, whose decoders and recordings let the chip be judged by other people's work.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
