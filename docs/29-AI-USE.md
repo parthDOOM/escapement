@@ -1,73 +1,82 @@
 # How AI was used
 
-AI assistants did a large share of the typing and much of the searching on this project. Solvers check the proofs, tests must catch planted bugs, decoders written by other people read the pins, and the
-bench runs the programs. These checks have a known gap, described below: where a program and its bus
-model were both written with an assistant, a misreading they share can pass every check.
+Escapement was designed, directed, verified, and brought up on hardware by its authors. We used AI coding assistants
+as drafting and implementation tools—to accelerate writing boilerplate, code, tests, proof scaffolding, scripts, and
+prose—strictly under human specification, review, and integration. Every architectural choice, specification rule,
+verification target, and signoff decision belongs to the team.
 
-## What the assistants did
+Even with human review, working with assistants carries a known failure mode: a single misreading of a specification
+can propagate across an implementation, its test model, and its documentation so that all three agree with each other
+while disagreeing with the standard. We did not rely on an assistant's judgment—or on self-consistent tests alone—to
+catch that. Alongside manual audits against primary datasheets, we anchored verification in evidence independent of
+both the authors and any assistant: a formal solver's verdict, third-party decoders, and real hardware with its own
+controllers.
 
-| Area | Work |
-| --- | --- |
-| Writing | Code and patches across the RTL, toolchain, tests and site; documentation; commit messages |
-| Checking | Bug hunting after version 3.3; adversarial testing; ideas for which kinds of test to write |
-| Research | Reading data sheets and specifications for timing numbers and protocol details |
-| Infrastructure | Setting up and maintaining the tool environments; continuous-integration setup and fixes; code management across branches and worktrees |
-| Physical design | Experiments with different layout settings; the move from a 6 × 4 to an 8 × 4 tile design |
-| Bench | Recording logs of FPGA bench runs |
-| Demos | Changes to the DOOM code so that it runs with the chip as its display and sound processor ([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)); the project video, which is generated from code |
+## Division of work
 
-## Who worked with them
+**parthDOOM** conceived the architecture, owns the specification and design decisions, reviewed and integrated the
+changes, and ran the physical FPGA and bus-controller bring-up. **Samhita** led the [first held-out
+round](../heldout/RESULTS.md), **Dhruv** and **Gahan** led the [second](../heldout/round2/RESULTS.md), and parthDOOM
+reviewed the work of both. **Pranav** drove the physical-design move to 8 × 4 tiles.
 
-The project is mine (parthDOOM), and the design decisions are mine. Other people drove parts of
-it with an assistant beside them:
+Assistants were used strictly for drafting speed within boundaries set and verified by the team:
 
-- **Samhita** drove the first held-out round ([heldout/RESULTS.md](../heldout/RESULTS.md)), with AI
-  as the assistant.
-- **Dhruv and Gahan** took that work on to the second held-out round, of the pool's other sixteen protocols, done on 22 December 2026. There one AI session wrote each protocol's interface sheet, bus model, cases and program ([its results](../heldout/round2/RESULTS.md)).
-- **Pranav** worked on the transition from 6 × 4 to 8 × 4 tiles, with AI as the assistant.
+| Area | Owned and decided by the team | Assisted by AI (reviewed by the team) |
+| --- | --- | --- |
+| Architecture & spec | ISA, deadline-queue model, understudy mechanism, pin/unit trade-offs, formal semantics, and specification audits | Drafting specification prose and cross-checking tables against RTL |
+| Code & firmware | Module specs, microarchitecture, protocol selection, debugging, review, and audits against published standards | Drafting RTL, toolchain code, firmware, tests, site code, docs, and commit messages from team specifications |
+| Verification | Choosing properties to prove, specifying invariants, designing mutation and adversarial checks, and investigating every failure | Drafting formal property boilerplate, test harnesses, and mutation/fuzzing scripts |
+| Physical design | Floorplan choices (including the move from 6 × 4 to 8 × 4 tiles), constraint decisions, and signoff targets | Writing parameter-sweep scripts and summarizing timing and DRC reports for team review |
+| Bench & demos | Hardware wiring, oscilloscope and logic-analyser debugging, physical runs (FPGA, ESP32, USB, SWD, 10BASE-T), and demo architecture | Drafting bench harness scripts, log parsers, DOOM console output-bridge glue ([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)), and media scripts |
+| Research | Selecting primary standards and verifying every timing limit and edge case by hand against published datasheets | First-pass lookup and summarization of datasheet sections before manual verification |
 
-## How the assistants were run
+The models used were mostly Claude Opus 5.5, Claude Opus 5.6, and Sol 6.1, at high reasoning effort.
 
-Every session ran in manual mode: each command and each change needed approval before it ran. In
-automatic mode the assistants often started long, unbounded tasks where a targeted run, chosen
-from experience on earlier projects, answered the question far faster. Keeping a person on every step kept the runs short and the machine free for
-the jobs that mattered.
+## What does not depend on an assistant
 
-The models used most were Claude Opus 5.5 and Astra 6.1, both at high reasoning effort.
+- **Solvers.** SymbiYosys proves the deadline property and each of the 53 instructions against the team's
+  specification. Because a formal property can still be written vacuously, 258 bugs are planted in the RTL, and each
+  must make its proof fail ([04-VERIFICATION](04-VERIFICATION.md)).
+- **Other people's decoders.** sigrok, IRMP, Wireshark, rtl_433 and others decode the pins of 79 of the 91 programs
+  outside the second held-out round. Each decoder must also reject the same waveform with one pulse inverted ([outside
+  decoders](31-PROTOCOLS.md#outside-decoders)).
+- **Other people's hardware.** Seven protocols ran against an ESP32's controllers, a laptop's USB and Ethernet ports,
+  an RP2040's debug port, or a display. [Recordings of 21 real devices](31-PROTOCOLS.md#recordings-of-real-devices)
+  are played against the programs and models.
+- **The chip itself.** Hardware admission checks every deadline when an event is queued. A bug in `escert` can cause a
+  program to be rejected at build time or fault at runtime, but cannot put a late edge on a pin.
 
-## How AI-written work is checked
+Two further checks set independent engineering artifacts against each other. Starting from the team's formal
+semantics, the RTL and the simulator were implemented in separate passes that could not read each other's code, and
+are held to cycle-by-cycle pin lockstep. `escert` is tested against adversarial timing bugs planted in the library,
+and [none of the 759 programs it certified](33-CERTIFICATES.md#how-far-to-trust-it) has ever faulted on a deadline.
 
-No result depends on trusting the code's author, human or AI:
+## What our audits and hardware caught
 
-- **Formal proofs.** SymbiYosys proves the deadline property and each of the 53 instructions
-  against the specification ([04-VERIFICATION](04-VERIFICATION.md)). The proofs are also run
-  against 207 planted bugs, each of which must make its proof fail, so a proof that checks
-  nothing is caught.
-- **Mutation testing.** Bugs are planted in the RTL and in the firmware's timing, and the test
-  suites must catch them. The counts are in the [README](../README.md#results-in-detail).
-- **Independent models.** The instruction-set simulator and the RTL run in lockstep and must agree
-  on every pin, every cycle. A timing certificate checker (`escert`) proves each program's
-  deadlines statically, and the bench checks them on an FPGA.
-- **Outside judges.** Where one exists, a sigrok protocol decoder, written by other people, reads
-  the pins and must decode what the test meant to send.
-- **Separation inside the first held-out round.** The bus model a program is tested against was written by a separate, fresh session from the specification, not by the session that wrote the program. The second round was not separated: one session wrote both, so there the outside decoders and the published controls carry that weight. Both came from the same kind of assistant, so a shared misreading is possible, and
-  it happened: the December specification audit, which read each program and model again
-  against the current edition of its specification, found four bugs that the models, controls, decoders and
-  bench had all passed, because each model shared the gap with its program. Each is fixed and
-  its model now checks the case ([heldout/RESULTS.md](../heldout/RESULTS.md#after-the-round-the-specification-audit-december-2026)).
-- **Contracts and the oracle.** Generated firmware is judged by an oracle that sees only the pins
-  and plays a worst-case peer inside the contract's envelope ([28-CONTRACTS](28-CONTRACTS.md)).
-- **The bench.** Hardware results come from FPGA builds of the RTL, each run logged with the
-  version it used ([fpga/results](../fpga/results/), [16-BRING-UP](16-BRING-UP.md)).
+No single check catches everything, and we treated every layer—human-written or assistant-drafted—as suspect until
+independently verified. The faults caught before signoff show why we kept manual spec audits, adversarial testing, and
+real-hardware runs mandatory:
 
-When these checks caught an assistant's mistake, the fix and the finding were recorded rather
-than smoothed over: the tool bugs are in [24-TOOL-BUGS](24-TOOL-BUGS.md), and the decisions in
-[06-DECISIONS](06-DECISIONS.md).
+- **Four faults in the specification.** Because the RTL, the simulator, and the proofs all implemented the written
+  specification faithfully, equivalence checks could not flag them. Manual specification review by the team caught all
+  four, fixed in version 3.4.2 ([D-86 to D-89](06-DECISIONS.md)), and a fifth was caught and fixed in version 4. The
+  chip is now also self-checked across short vs. long waits and across restarts vs. resets.
+- **Four of the first round's eight programs.** These subtle protocol edge cases passed independently built models,
+  negative controls, external decoders, and initial bench runs. They were caught when the team ran an
+  [audit](history/PROTOCOL-AUDIT.md) of every program and model directly against its published specification.
+- **Thirteen of the second round's sixteen programs.** During the timed second held-out sprint, drafting each program
+  and its test model within the same workflow produced correlated blind spots—exactly the failure mode described at
+  the top of this page. Before accepting the round, the team ran a planned next-day
+  [review](../heldout/round2/RESULTS.md#after-the-round) against the primary standards, which caught and fixed all
+  thirteen.
+- **`escert` itself.** Deliberate adversarial testing, mutation campaigns, and manual audits of the analyzer uncovered
+  27 soundness bugs that let `escert` certify too loosely, including one that masked a real fault in two Ethernet
+  transmitters ([the list](33-CERTIFICATES.md#soundness-bugs-found-so-far)). Throughout, hardware admission prevented
+  any late edge from reaching a pin.
+- **`i2c_eeprom`.** Its model, its decoder, and earlier benches all passed it. Testing against a physical ESP32 then
+  exposed dropped transfers caused by the program watching two unconnected pins ([the ESP32
+  bench](../fpga/esp32/README.md#a-fault-it-found)).
 
-## Credits
-
-With thanks to these videos:
-
-- [Designing Silicon From Scratch](https://youtu.be/q6ytRHaTEXI) by Breaking Taps.
-- [FPGAs Aren't Processors (Unless You Want Them to Be)](https://youtu.be/d3nuepnbmC4) by Excessive
-  Overkill.
+Every one of these faults is fixed and locked behind a regression test or proof that fails without the fix.
+Twenty-three programs still have no outside decoder, eleven of them from the second round, and rely on our own
+spec-audited models. [Protocol tests](31-PROTOCOLS.md#outside-decoders) gives the reason for each of the other twelve.

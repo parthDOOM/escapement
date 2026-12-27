@@ -1,0 +1,53 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 554' width='960' height='554' role='img' aria-label='The bits 0100000110 as the line unit sends them for USB, CAN, 10BASE-T, SPI and WS2812.'>
+<rect width='960' height='554' rx='10' fill='#ffffff' stroke='#d0d7de'/>
+<text x='20' y='44' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>from the tape</text>
+<line x1='330.0' x2='330.0' y1='28' y2='538' stroke='#eaeef2'/>
+<line x1='384.5' x2='384.5' y1='28' y2='538' stroke='#eaeef2'/>
+<line x1='439.1' x2='439.1' y1='28' y2='538' stroke='#eaeef2'/>
+<line x1='493.6' x2='493.6' y1='28' y2='538' stroke='#eaeef2'/>
+<line x1='548.2' x2='548.2' y1='28' y2='538' stroke='#eaeef2'/>
+<line x1='602.7' x2='602.7' y1='28' y2='538' stroke='#eaeef2'/>
+<line x1='657.3' x2='657.3' y1='28' y2='538' stroke='#eaeef2'/>
+<line x1='711.8' x2='711.8' y1='28' y2='538' stroke='#eaeef2'/>
+<line x1='766.4' x2='766.4' y1='28' y2='538' stroke='#eaeef2'/>
+<line x1='820.9' x2='820.9' y1='28' y2='538' stroke='#eaeef2'/>
+<line x1='875.5' x2='875.5' y1='28' y2='538' stroke='#eaeef2'/>
+<line x1='930.0' x2='930.0' y1='28' y2='538' stroke='#eaeef2'/>
+<text x='357.3' y='44' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='16' fill='#1f2328' text-anchor='middle'>0</text>
+<text x='411.8' y='44' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='16' fill='#1f2328' text-anchor='middle'>1</text>
+<text x='466.4' y='44' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='16' fill='#1f2328' text-anchor='middle'>0</text>
+<text x='520.9' y='44' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='16' fill='#1f2328' text-anchor='middle'>0</text>
+<text x='575.5' y='44' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='16' fill='#1f2328' text-anchor='middle'>0</text>
+<text x='630.0' y='44' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='16' fill='#1f2328' text-anchor='middle'>0</text>
+<text x='684.5' y='44' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='16' fill='#1f2328' text-anchor='middle'>0</text>
+<text x='739.1' y='44' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='16' fill='#1f2328' text-anchor='middle'>1</text>
+<text x='793.6' y='44' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='16' fill='#1f2328' text-anchor='middle'>1</text>
+<text x='848.2' y='44' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='16' fill='#1f2328' text-anchor='middle'>0</text>
+<path d='M 302.7 84 H 330.0 V 112 H 439.1 V 84 H 493.6 V 112 H 548.2 V 84 H 602.7 V 112 H 657.3 V 84 H 820.9 V 112 H 875.5 V 84 H 902.7' fill='none' stroke='#1a7f37' stroke-width='3'/>
+<text x='290.0' y='103' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='13' fill='#8c959f' text-anchor='end'>D−</text>
+<path d='M 302.7 158 H 330.0 V 130 H 439.1 V 158 H 493.6 V 130 H 548.2 V 158 H 602.7 V 130 H 657.3 V 158 H 820.9 V 130 H 875.5 V 158 H 902.7' fill='none' stroke='#0969da' stroke-width='3'/>
+<text x='290.0' y='149' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='13' fill='#8c959f' text-anchor='end'>D+</text>
+<text x='20' y='99' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='15' fill='#1f2328' text-anchor='start'>USB</text>
+<text x='20' y='118' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#57606a' text-anchor='start'>NRZI: a 0 is a change</text>
+<rect x='711.8' y='190' width='54.5' height='44' fill='#fff8c5'/>
+<path d='M 302.7 198 H 330.0 V 226 H 384.5 V 198 H 439.1 V 226 H 711.8 V 198 H 875.5 V 226 H 930.0' fill='none' stroke='#1a7f37' stroke-width='3'/>
+<text x='290.0' y='217' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='13' fill='#8c959f' text-anchor='end'>TXD</text>
+<text x='20' y='213' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='15' fill='#1f2328' text-anchor='start'>CAN</text>
+<text x='20' y='232' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#57606a' text-anchor='start'>a stuff bit after five equal</text>
+<path d='M 302.7 266 H 357.3 V 294 H 411.8 V 266 H 466.4 V 294 H 493.6 V 266 H 520.9 V 294 H 548.2 V 266 H 575.5 V 294 H 602.7 V 266 H 630.0 V 294 H 657.3 V 266 H 684.5 V 294 H 739.1 V 266 H 766.4 V 294 H 793.6 V 266 H 848.2 V 294 H 875.5 V 266 H 902.7' fill='none' stroke='#1a7f37' stroke-width='3'/>
+<text x='290.0' y='285' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='13' fill='#8c959f' text-anchor='end'>TD+</text>
+<path d='M 302.7 340 H 357.3 V 312 H 411.8 V 340 H 466.4 V 312 H 493.6 V 340 H 520.9 V 312 H 548.2 V 340 H 575.5 V 312 H 602.7 V 340 H 630.0 V 312 H 657.3 V 340 H 684.5 V 312 H 739.1 V 340 H 766.4 V 312 H 793.6 V 340 H 848.2 V 312 H 875.5 V 340 H 902.7' fill='none' stroke='#0969da' stroke-width='3'/>
+<text x='290.0' y='331' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='13' fill='#8c959f' text-anchor='end'>TD−</text>
+<text x='20' y='281' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='15' fill='#1f2328' text-anchor='start'>10BASE-T</text>
+<text x='20' y='300' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#57606a' text-anchor='start'>two cells: high-low, low-high</text>
+<path d='M 302.7 380 H 330.0 V 408 H 384.5 V 380 H 439.1 V 408 H 711.8 V 380 H 820.9 V 408 H 875.5 V 380 H 902.7' fill='none' stroke='#1a7f37' stroke-width='3'/>
+<text x='290.0' y='399' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='13' fill='#8c959f' text-anchor='end'>MOSI</text>
+<path d='M 302.7 454 H 357.3 V 426 H 384.5 V 454 H 411.8 V 426 H 439.1 V 454 H 466.4 V 426 H 493.6 V 454 H 520.9 V 426 H 548.2 V 454 H 575.5 V 426 H 602.7 V 454 H 630.0 V 426 H 657.3 V 454 H 684.5 V 426 H 711.8 V 454 H 739.1 V 426 H 766.4 V 454 H 793.6 V 426 H 820.9 V 454 H 848.2 V 426 H 875.5 V 454 H 902.7' fill='none' stroke='#0969da' stroke-width='3'/>
+<text x='290.0' y='445' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='13' fill='#8c959f' text-anchor='end'>SCK</text>
+<text x='20' y='395' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='15' fill='#1f2328' text-anchor='start'>SPI</text>
+<text x='20' y='414' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#57606a' text-anchor='start'>two cells, and a clock</text>
+<path d='M 302.7 522 H 330.0 V 494 H 343.6 V 522 H 384.5 V 494 H 411.8 V 522 H 439.1 V 494 H 452.7 V 522 H 493.6 V 494 H 507.3 V 522 H 548.2 V 494 H 561.8 V 522 H 602.7 V 494 H 616.4 V 522 H 657.3 V 494 H 670.9 V 522 H 711.8 V 494 H 739.1 V 522 H 766.4 V 494 H 793.6 V 522 H 820.9 V 494 H 834.5 V 522 H 902.7' fill='none' stroke='#1a7f37' stroke-width='3'/>
+<text x='290.0' y='513' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='13' fill='#8c959f' text-anchor='end'>DIN</text>
+<text x='20' y='509' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='15' fill='#1f2328' text-anchor='start'>WS2812</text>
+<text x='20' y='528' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#57606a' text-anchor='start'>four cells: 1000, 1100</text>
+</svg>

@@ -1,85 +1,147 @@
 # References
 
-## Competition and flow
+The work this design follows, and what its programs, proofs and checks were built from.
+
+[Earlier work](#earlier-work) · [Proof and certificates](#proof-and-certificates) · [Protocols](#protocols) ·
+[Recordings and decoders](#recordings-and-decoders) · [Process, shuttle and tools](#process-shuttle-and-tools)
+
+## Earlier work
+
+### Input and output at an exact time
+
+| Work | What it does |
+| --- | --- |
+| [RP2040 datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf), chapter 3 | The PIO: state machines that keep time by counting instructions and delays |
+| [Texas Instruments, PRU Assembly Instruction User Guide](https://www.ti.com/lit/spruij2), SPRUIJ2, 2018 | A small processor beside the main one, with instructions of known length |
+| D. May, [*The XMOS XS1 Architecture*](https://research-information.bris.ac.uk/en/publications/the-xmos-xs1-architecture/), XMOS, 2009 | Hardware threads whose ports have timers: an output can wait for a given time |
+| S. A. Edwards and E. A. Lee, [The Case for the Precision Timed (PRET) Machine](https://doi.org/10.1145/1278480.1278545), DAC 2007 | Timing as part of the instruction set, with deadline instructions |
+| I. Liu, J. Reineke, D. Broman, M. Zimmer and E. A. Lee, [A PRET Microarchitecture Implementation with Repeatable Timing and Competitive Performance](https://doi.org/10.1109/ICCD.2012.6378622), ICCD 2012 | Interleaved hardware threads that do not disturb each other's timing |
+| [ARTIQ manual, real-time input and output](https://m-labs.hk/artiq/manual/rtio.html) | Outputs queued with timestamps for physics experiments; one scheduled in the past raises an exception |
+| J. Hui, K. J. Edwards and S. A. Edwards, [Timestamp Peripherals for Precise Real-Time Programming](https://doi.org/10.1145/3610579.3611084), MEMOCODE 2023 | Capture and output at timestamps, built from the RP2040's PIO |
+
+### Going on after a fault
+
+| Work | What it does |
+| --- | --- |
+| J. F. Bartlett, [A NonStop Kernel](https://doi.org/10.1145/800216.806587), SOSP 1981 | Process pairs: a backup process takes over from its primary |
+| [Delayed lock-step CPU compare](https://patents.google.com/patent/WO2008119756A1/en), WO 2008/119756 | Two processors run the same program a few cycles apart, and their outputs are compared |
+| [Data processing system having lockstep operation](https://patents.google.com/patent/US10802932B2/en), US 10,802,932 | One processor carries on when the other of a pair fails |
+| X. Iturbe et al., [The Arm Triple Core Lock-Step (TCLS) Processor](https://doi.org/10.1145/3323917), ACM TOCS 36(3), 2019 | Three processors in lockstep behind a voter |
+| C. Gkiokas and M. Schoeberl, [A Fault-Tolerant Time-Predictable Processor](https://doi.org/10.1109/NORCHIP.2019.8906947), NORCAS 2019 | The same for a processor built for predictable timing |
+| Siemens, [SIMATIC S7-1500R/H](https://www.siemens.com/s7-1500-rh), system manual A5E41814787 | A plant controller and its backup, which takes over when the first one fails |
+| M. Hicks and S. Nettles, [Dynamic Software Updating](https://doi.org/10.1145/1108970.1108971), ACM TOPLAS 27(6), 2005 | Changing a program while it runs |
+
+## Proof and certificates
+
+| Work | Used for |
+| --- | --- |
+| M. Sheeran, S. Singh and G. Stålmarck, [Checking Safety Properties Using Induction and a SAT-Solver](https://doi.org/10.1007/3-540-40922-X_8), FMCAD 2000 | k-induction, one of the two methods of the unbounded [proofs](04-VERIFICATION.md#formal-proofs) |
+| A. R. Bradley, [SAT-Based Model Checking without Unrolling](https://doi.org/10.1007/978-3-642-18275-4_7), VMCAI 2011 | IC3, also called PDR, the other |
+| J. A. Goguen and J. Meseguer, [Security Policies and Security Models](https://doi.org/10.1109/SP.1982.10014), IEEE S&P 1982 | Non-interference, the property that lets one context be reloaded beside the others |
+| [riscv-formal](https://github.com/YosysHQ/riscv-formal) | The form of the instruction-set proof: one checker for each instruction, held against the core at every commit |
+| D. L. Dill, [Timing Assumptions and Verification of Finite-State Concurrent Systems](https://doi.org/10.1007/3-540-52148-8_17), LNCS 407, 1990 | Zones and difference bounds, on which [`escert`](33-CERTIFICATES.md) is built |
+| J. Bengtsson and W. Yi, [Timed Automata: Semantics, Algorithms and Tools](https://doi.org/10.1007/978-3-540-27755-2_3), LNCS 3098, 2004; K. G. Larsen, P. Pettersson and W. Yi, [UPPAAL in a Nutshell](https://doi.org/10.1007/s100090050010), STTT 1(1–2), 1997 | The algorithms on those zones |
+| T. Hune, J. Romijn, M. Stoelinga and F. Vaandrager, [Linear Parametric Model Checking of Timed Automata](<https://doi.org/10.1016/S1567-8326(02)00037-1>), JLAP 52–53, 2002; É. André and L. Fribourg, [Behavioral Cartography of Timed Automata](https://doi.org/10.1007/978-3-642-15349-5_5), RP 2010 | Timing with the clock as a parameter, for certificates that cover every clock |
+| G. C. Necula, [Proof-Carrying Code](https://doi.org/10.1145/263699.263712), POPL 1997 | The [admission kernel](28-CONTRACTS.md#admission-certificates): an untrusted tool finds the certificate, and the host checks it |
+
+## Protocols
+
+Which program implements what, and what checks each one, is in [Protocols](31-PROTOCOLS.md). [The audit of December
+2026](history/PROTOCOL-AUDIT.md) goes through the clauses and limits of the first 28 models. The programs for
+quadrature encoders and RC servos follow common practice, without a document. A row can hold several protocols, and a
+few rows are devices or formats that the list counts under the bus they use.
+
+The edition named is the one we read. Where the current standard is sold and we did not read it, the entry says so and
+names what we used instead.
+
+| Protocol | Source |
+| --- | --- |
+| 1-Wire | Maxim, DS18B20 datasheet 19-7487, rev. 6 (July 2019) |
+| 10BASE-T | [IEEE Std 802.3-2012, section one](https://www.my-wire.de/schnittstellenbeschreibung/ethernet.pdf), clauses 3, 4, 7 and 14, with the [2022 edition](https://standards.ieee.org/ieee/802.3/10422/)'s errata |
+| AVR serial programming | Microchip, [ATmega48A to ATmega328P datasheet](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU08/ProductDocuments/DataSheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf), DS40002061B (August 2020) |
+| BiSS C | [Protocol description](https://biss-interface.com/wp-content/uploads/2025/10/BiSS_C_protocol_D2en.pdf) rev. D2 (2023), [AN3](https://biss-interface.com/wp-content/uploads/2025/07/BiSS_AN3_appnote_E3en.pdf) rev. E3 (2025) for the CRC, [AN21](https://biss-interface.com/wp-content/uploads/2025/07/BiSS_AN21_appnote_A1en.pdf) rev. A1 (2017) for its test vectors |
+| CAN | Bosch, CAN Specification 2.0 (1991), part B; Hartwich and Bassemir, "The Configuration of the CAN Bit Timing", 6th iCC, 1999. ISO 11898-1:2024 is sold and was not read |
+| DALI | Renesas, [R01AN5396](https://www.renesas.com/en/document/apn/rx65n-group-application-note-dali-2-lighting-communication-using-rx65n-cloud-kit-control) (2022) and [R01AN4653](https://www.renesas.com/en/document/apn/rl78g13-dali-2-communication-driver-application-notes-rev101) (2019), and Microchip, [TB3200](https://onlinedocs.microchip.com/oxy/GUID-0CDBB4BA-5972-4F58-98B2-3F0408F3E10B-en-US-1/GUID-910C4B97-3A38-4F04-A78A-DF74EE1A3612.html), which reproduce the timing of IEC 62386-101 edition 2. The standard is sold and was not read |
+| DCF77 | PTB, [time code](https://www.ptb.de/cms/en/ptb/fachabteilungen/abt4/fb-44/ag-442/dissemination-of-legal-time/dcf77/dcf77-time-code.html) and [50 years of time dissemination with DCF77](https://www.ptb.de/cms/fileadmin/internet/fachabteilungen/abteilung_4/4.4_zeit_und_frequenz/pdf/2011_PTBMitt_50a_DCF77_engl.pdf), PTB-Mitteilungen 119 (2009) |
+| DHT22 | Aosong, [AM2302 technical manual](https://www.aosong.com/uploadfiles/2025/04/20250417105409216.pdf) V1.0 (March 2019) |
+| DMX512 | [ANSI E1.11-2024](https://tsp.esta.org/tsp/documents/published_docs.php) (ESTA) |
+| DShot | [DSHOT, the missing handbook](https://brushlesswhoop.com/dshot-and-bidirectional-dshot/). There is no official text |
+| EM4100 | EM Microelectronic, [EM4100 datasheet](https://docs.rs-online.com/6ee7/0900766b8161beae.pdf) (2004) and the compatible [EM4200](https://www.emmicroelectronic.com/sites/default/files/products/datasheets/em4200_ds.pdf) v3.2 (2013); [AN428](https://www.emmicroelectronic.com/sites/default/files/products/datasheets/an428.pdf) (2010) |
+| EV1527 | Silvan Chip, EV1527 datasheet |
+| FlexRay | FlexRay Communications System, Protocol Specification v2.1 rev. A and v3.0.1 |
+| HD44780 | Hitachi, HD44780U datasheet, ADE-207-272(Z) rev. 0.0 (1999) |
+| HDLC | [RFC 1662](https://www.rfc-editor.org/rfc/rfc1662), PPP in HDLC-like Framing (1994) |
+| HDMI-CEC | HDMI Specification 1.3 (2006), supplement 1. The CEC text of HDMI 1.4b and 2.1b goes to adopters and was not read |
+| I²C | NXP, [UM10204](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) rev. 7.0 (October 2021); Solomon Systech, SSD1306 datasheet rev. 1.1, for the display |
+| I²S | NXP, UM11732 rev. 3.0 (February 2022) |
+| Infrared: NEC | Vishay, [Data Formats for IR Remote Control](https://www.vishay.com/docs/80071/dataform.pdf), doc. 80071; [SB-Projects, NEC](https://www.sbprojects.net/knowledge/ir/nec.php) |
+| Infrared: JVC, RC5, RC6, RC-MM, Sharp, Sony SIRC | [SB-Projects](https://www.sbprojects.net/knowledge/ir/index.php), one page for each. The makers' own texts are not public |
+| Infrared: Panasonic | [IRMP](https://www.mikrocontroller.net/articles/IRMP) and [Arduino-IRremote](https://github.com/Arduino-IRremote/Arduino-IRremote), from their descriptions of the Kaseikyo frame |
+| Infrared: Samsung | Samsung, KS51840 datasheet; Arduino-IRremote |
+| IO-Link | [IO-Link Interface and System Specification](https://io-link.com) V1.1.4 (June 2024) |
+| ISO 7816-3 | [ETSI TS 102 221](https://www.etsi.org/deliver/etsi_ts/102200_102299/102221/) V18.4.0 (May 2026), which gives the same electrical layer, characters and T = 0. ISO/IEC 7816-3 is sold and was not read |
+| J1850 VPW | Freescale's and Texas Instruments' application notes on VPW. SAE J1850 is sold and was not read |
+| Joybus | N64brew wiki, [Joybus Protocol](https://n64brew.dev/wiki/Joybus_Protocol), revision 5942 (October 2026), made by measurement. Nintendo has published none |
+| JTAG | Texas Instruments, [SSYA002D, IEEE Std 1149.1 Testability Primer](https://www.ti.com/lit/an/ssya002d/ssya002d.pdf) (1997) and [LM3S2678 datasheet](https://www.ti.com/lit/ds/symlink/lm3s2678.pdf) (2014); AMD, [UG570](https://docs.amd.com/r/en-US/ug570-ultrascale-configuration/TAP-Controller-and-Architecture). IEEE 1149.1-2013 is sold and was not read |
+| KNX TP1 | KNX Association, "Serial Data Transmission and KNX Protocol" (tutor seminar, E0808f); onsemi, NCN5121/D rev. 5 (2026) |
+| LIN | LIN Specification Package, revision 2.2A (2010). ISO 17987-3:2025 is sold and was not read |
+| M-Bus | [The M-Bus: A Documentation](https://m-bus.com/documentation), rev. 4.8. EN 13757-2 is sold and was not read |
+| MAX7219 | Maxim, MAX7219/MAX7221 datasheet |
+| MDIO | IEEE Std 802.3 clause 22, from published accounts of it. We did not have the clause itself |
+| Microwire | Microchip, [93AA46/93LC46/93C46 datasheet](https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/93AA46A-B-C-93LC46A-B-C-93C46A-B-C-1-Kbit-Microwire-Compatible-Serial-EEPROM-Data-Sheet-DS20001749.pdf), DS20001749L (2022) |
+| MIDI | [MIDI 1.0 Electrical Specification Update](https://midi.org/specs), CA-033 (2014) |
+| MIL-STD-1553B | [MIL-STD-1553B](https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=36973) (1978) with notices 1, 2 and 4; its limits checked against revision C (2018) |
+| Modbus RTU | [MODBUS over Serial Line](https://www.modbus.org/modbus-specifications) V1.02 (2006) and MODBUS Application Protocol V1.1b3 |
+| Morse code | [Recommendation ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1677-1-200910-I/en) (2009) |
+| NMRA DCC | [NMRA S-9.1](https://nmra.org/index-nmra-standards-and-recommended-practices) (draft of June 2026) and S-9.2 |
+| nRF24L01+ | Nordic, nRF24L01+ Product Specification 1.0 |
+| Oregon Scientific v2.1 | "Oregon Scientific RF Protocol Description", versions 1.0, 2.1 and 3.0 (June 2011) |
+| PROFIBUS DP | The open-source master [profirust](https://github.com/rahix/profirust); Siemens, SIMATIC NET FDL Programming Interface. IEC 61158 is sold and was not read |
+| PS/2 | IBM, [Personal System/2 Hardware Interface Technical Reference](https://www.bitsavers.org/pdf/ibm/pc/ps2/84F9735_PS2_Hardware_Interface_Technical_Reference_Common_Interfaces_Oct90.pdf) (1990, with pages of 1991) and [Keyboards (101- and 102-Key)](https://ardent-tool.com/docs/pdf/ibm_hitrc11.pdf) (1990) |
+| Qi | [Qi Specification](https://www.wirelesspowerconsortium.com/knowledge-base/qi-specification/) v1.3, Communications Protocol and Physical Layer; NXP, AN4701 |
+| S.BUS | [bolderflight/sbus](https://github.com/bolderflight/sbus) and other open implementations. Futaba has published none |
+| S/PDIF | [EBU Tech 3250-E](https://tech.ebu.ch/docs/tech/tech3250.pdf), 3rd edition (2004), which has the same frame. IEC 60958 is sold and was not read |
+| SD card, in SPI mode | [SD Physical Layer Simplified Specification](https://www.sdcard.org/downloads/pls/) v9.10 (2023); [SanDisk product manual](https://www.brokentoaster.com/arduinomp3/files/Sandiskmanual-SecureDigital2.2.pdf#page=109) rev. 2.2 (2004), for the timing that the first leaves out |
+| SDI-12 | [SDI-12 standard](https://www.sdi-12.org/), version 1.4 (February 2023) |
+| SENT | NXP, [AN4219](https://www.nxp.com/docs/en/application-note/AN4219.pdf); Microchip, [the recommended J2716 CRC](https://onlinedocs.microchip.com/oxy/GUID-04B5982F-17EC-4A6E-B7FE-72DF0A5463B9-en-US-3/GUID-23F22D39-15E3-4B81-A752-CC095EE469F1.html). SAE J2716 is sold and was not read |
+| SMBus | [SMBus Specification](https://smbus.org/specs/) 3.2 (January 2022) |
+| SNES controller | [US patent 5,207,426](https://patents.google.com/patent/US5207426A/en); Texas Instruments, [CD4021B datasheet](https://www.ti.com/lit/gpn/cd4021b), SCHS024C; the bit order from the [SNES Development Manual](https://archive.org/details/snes_manual1), book I (1993) |
+| SPI | Microchip, 25AA020A/25LC020A datasheet, DS20001833H; Winbond, [W25Q80DV/DL datasheet](https://datasheet.lcsc.com/datasheet/pdf/a7f66f56b779e6b9f43a9efa6e77d65e.pdf?productCode=C115408), rev. H (2015) |
+| SSI | SICK, Technical Information 8027422, "SSI Interface Description" (February 2022) |
+| STEP/DIR | Allegro, A4988 datasheet |
+| SWD | Arm, [Debug Interface Architecture ADIv5.0 to ADIv5.2](https://support.arm.com/documentation/ihi0031/latest), IHI 0031G (2022) |
+| SWIM | STMicroelectronics, [UM0470](https://www.st.com/resource/en/user_manual/cd00173911-stm8-swim-communication-protocol-and-debug-module-stmicroelectronics.pdf) rev. 4 (2016) |
+| TM1637 | Titan Micro Electronics, TM1637 datasheet V2.4 |
+| UART | [Recommendation ITU-T V.14](https://www.itu.int/rec/T-REC-V.14/en) (March 1993), for how far a sender's rate may be off |
+| UDP over IPv4 | The formats of [RFC 768](https://www.rfc-editor.org/rfc/rfc768) and [RFC 791](https://www.rfc-editor.org/rfc/rfc791), checked by Wireshark |
+| USB, low and full speed | [Universal Serial Bus Specification 2.0](https://www.usb.org/document-library/usb-20-specification) (2000), in the bundle of June 2025 with its errata; [Device Class Definition for HID 1.11](https://www.usb.org/document-library/device-class-definition-hid-111) |
+| USB Power Delivery | [Specification revision 3.3, version 1.0](https://www.usb.org/document-library/usb-power-delivery) (16 October 2026), chapter 5 |
+| VGA | [The 640 × 480 timing at 60 Hz](https://en.wikipedia.org/wiki/Video_Graphics_Array#Signal_timings) |
+| Wiegand | [SIA AC-01-1996.10](https://www.securityindustry.org/industry-standards/sia-ac-01-1996-10/), its limits as reader makers quote them. The standard is sold and was not read |
+| WS2801 | Worldsemi, WS2801 datasheet |
+| WS2812 | Worldsemi, WS2812B-V5W datasheet V6.1 (2020) and WS2812B-V6 V1.1 (2025) |
+| XY2-100 | SCANLAB, "XY2-100 Standard"; Raylase, "XY2-100 protocol" |
+
+## Recordings and decoders
 
 | Source | Used for |
 | --- | --- |
-| [Jane Street: protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/) | Brief: IHP 130 nm CMOS5L via Tiny Tapeout, tile allocation, protocol targets |
-| [Tiny Tapeout IHP template, `main` @ 4b1204a](https://github.com/TinyTapeout/ttihp-verilog-template/tree/4b1204ab387b5ab94db1d57067051d8d89a2f83c) (v1.2-v1.6: `cmos5l` @ b86a2a7) | Repository layout, workflows, base flow configuration |
-| [tt-gds-action @ df73a1e](https://github.com/TinyTapeout/tt-gds-action/tree/df73a1e7b52e940423ff55f9354b2b8140d38cb7), the `ttihp27a` tag since 24 November 2026 (version 3.4 was signed off on `e7a50f8`, the tag before) (v1.2-v1.6: `ihp-cmos5l` @ 3412659) | CI harden, precheck and gate-level test actions |
-| [tt-support-tools, `main` @ bd9a819](https://github.com/TinyTapeout/tt-support-tools/tree/bd9a8196a1fbf380955e639ff566b0218d6208c7) (v1.2-v1.6: `ihp-sg13cmos5l` @ d66cf17) | Tile sizes (`tech/ihp-sg13cmos5l/tile_sizes.yaml`) and the precheck |
-| [LibreLane](https://github.com/librelane/librelane) and its [configuration reference](https://librelane.readthedocs.io/en/latest/reference/configuration.html) | RTL-to-GDS flow, version 3.1.0.dev4 (v1.2-v1.6: 3.1.0.dev3) |
-| [LibreLane issue #1039](https://github.com/librelane/librelane/issues/1039) | `-threads None` in 3.1.0.dev3 (D-23) |
-| [Tiny Tapeout local hardening guide](https://www.tinytapeout.com/guides/local-hardening/) | Local flow setup |
-| [Tiny Tapeout demo board](https://tinytapeout.com/specs/pcb-etr/) | RP2350 host, Pmod headers |
-| [Tiny Tapeout GPIO specification](https://www.tinytapeout.com/specs/gpio/) | Pin conventions |
-| [OpenROAD issue #9816](https://github.com/The-OpenROAD-Project/OpenROAD/issues/9816) | A clock gate disconnected in clock-tree synthesis, fixed upstream but not in the flow's release (D-45, D-61, D-65) |
-| [OpenROAD issue #11977](https://github.com/The-OpenROAD-Project/OpenROAD/issues/11977) | A crash of the resizer inside timing-driven global placement, on the flow's own OpenROAD commit; the same bug as this design's occasional placement crashes, with its reproducer ([24-TOOL-BUGS](24-TOOL-BUGS.md)) |
-| [OpenSTA issue #398](https://github.com/The-OpenROAD-Project/OpenSTA/issues/398) | An out-of-bounds access on the same rebuffering call chain, on an IHP design with SRAM ([24-TOOL-BUGS](24-TOOL-BUGS.md)) |
-| Icarus Verilog [#509](https://github.com/steveicarus/iverilog/issues/509), [#746](https://github.com/steveicarus/iverilog/issues/746), [#889](https://github.com/steveicarus/iverilog/issues/889), [#945](https://github.com/steveicarus/iverilog/issues/945) and [PR #1694](https://github.com/steveicarus/iverilog/pull/1694) | The SDF annotation gaps that `test/sdf_prep.py` works around ([24-TOOL-BUGS](24-TOOL-BUGS.md)) |
+| [sigrok-dumps](https://github.com/sigrokproject/sigrok-dumps) | Recordings of real devices, which [programs are run against](31-PROTOCOLS.md#how-they-are-tested) and from which [`esclearn`](20-LEARN.md) learns protocols |
+| [sigrok](https://sigrok.org), [IRMP](https://www.mikrocontroller.net/articles/IRMP), [Wireshark](https://www.wireshark.org), [rtl_433](https://github.com/merbanan/rtl_433), [rc-switch](https://github.com/sui77/rc-switch) and the [DCC](https://github.com/FrightRisk/sigrok-DCC-Protocoll) and [SENT](https://github.com/enp6s0/sent-decoder) decoders for sigrok | [Decoders written by others](31-PROTOCOLS.md#outside-decoders) that read the chip's pins |
+| [LogicAnalyzer](https://github.com/gusmanb/logicanalyzer), by gusmanb | The firmware of the second Pico that records the FPGA bench |
+| [rp2040-doom](https://github.com/kilograham/rp2040-doom), by Graham Sanderson, from [Chocolate Doom](https://github.com/chocolate-doom/chocolate-doom) | The game on the [DOOM console](25-DOOM-CONSOLE.md)'s Pico W |
+| [Jane Street's ASIC puzzle of 2026](https://github.com/janestreet/asic-puzzle-2026) | The chip that [one program stands in for](26-PUZZLE-CHIP.md) |
 
-## PDK and macros
+## Process, shuttle and tools
+
+[Toolchain](05-TOOLCHAIN.md#versions) has the revision of each tool, and [Tool bugs](24-TOOL-BUGS.md) the reports we
+rely on.
 
 | Source | Used for |
 | --- | --- |
-| [IHP-Open-PDK @ 89d42ee](https://github.com/IHP-GmbH/IHP-Open-PDK/tree/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008) (v1.2-v1.6: [2bbec755](https://github.com/IHP-GmbH/IHP-Open-PDK/tree/2bbec755dc67ca3db0261c3d6163e15735d66710)) | SG13CMOS5L standard cells, I/O and SRAM views (v2: the 1024x32 and 512x32 macros from ciel's install of 89d42ee) |
-| [SG13G2 SRAM views @ 89d42ee](https://github.com/IHP-GmbH/IHP-Open-PDK/tree/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13g2/libs.ref/sg13g2_sram), which the SG13CMOS5L tree re-exports as `sg13cmos5l_sram` (a link; first taken at [2bbec755](https://github.com/IHP-GmbH/IHP-Open-PDK/tree/2bbec755dc67ca3db0261c3d6163e15735d66710/ihp-sg13g2/libs.ref/sg13g2_sram)) | The `RM_IHPSG13_1P_1024x32_c2_bm_bist` (program store) and `RM_IHPSG13_1P_256x32_c2_bm_bist` (tape) macros, vendored unmodified in `macro/` |
-| [IHP SRAM documentation](https://ihp-open-pdk-docs.readthedocs.io/en/latest/contents/reference_libraries/sram.html) | Macro family and interface |
-| [Loom: CMOS5L SRAM integration notes](https://github.com/thomasgilbert481/tt_um_loom/blob/main/docs/tt_cmos5l_facts.md) (Apache-2.0) | The SRAM integration recipe and PDN script that ours is adapted from |
-| [Ken Pettit: IHP SRAM macro on a CMOS5L tile](https://kdp1965.github.io/ihp-um-janestreet-prism/ihp_sram_macro.html) | An alternative SRAM integration, KLayout DRC sign-off |
-
-## Protocols and prior art
-
-| Source | Used for |
-| --- | --- |
-| [NXP UM10204, I2C-bus specification, rev. 7](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) | I2C timing, open-drain behaviour, clock stretching |
-| [USB 2.0 rev. 2.0 (27 April 2000), USB-IF bundle of 3 June 2025](https://www.usb.org/document-library/usb-20-specification) | Low-speed signalling, source and receiver EOP, jitter, turnaround (7.1, Table 7-10), framing and CRCs (8.2–8.5), keep-alive (11.8.4.1). The audit also reads the two errata and the Connect Timing ECN (`usb_hid`, the USB host model). Full-speed signalling and the 6.5-bit-time turnaround (7.1.18.1) for 3.4.1's four-tick receive (D-84) |
-| [Device Class Definition for HID 1.11](https://www.usb.org/document-library/device-class-definition-hid-111) | Appendix B.1 for the eight-byte boot keyboard report in `usb_hid`. The [keyboard demonstration](19-LINE-UNIT.md#a-usb-keyboard) documents its control-request behaviour. |
-| [USB Power Delivery Release 3.3 Version 1.0 (16 October 2026)](https://www.usb.org/document-library/usb-power-delivery) | Chapter 5 for BMC, 4b5b, SOP and CRC, preamble polarity, output enable, both EOP tails, bit rate, drift and the frame gap (`usbpd_tx`, the CC judge). The audit also checks the bundled Release 3.2 Version 1.2 (19 August 2026) |
-| [MIL-STD-1553B (21 September 1978), Notices 1, 2 and 4, and Revision C (28 February 2018)](https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=36973) | The audit targets Revision B. Clauses 4.3.3, 4.4 and 4.5.2 and Figure 8 cover Manchester II, status, word validation, the command gap and response window, and zero-crossing tolerance (`mil1553_rt`, the bus controller model). The corresponding limits were checked against active Revision C |
-| [SD Physical Layer Simplified Specification, Part 1 v9.10 (1 December 2023)](https://www.sdcard.org/downloads/pls/) and [SanDisk SD Card Product Manual rev. 2.2 (2004)](https://www.brokentoaster.com/arduinomp3/files/Sandiskmanual-SecureDigital2.2.pdf#page=109) | SD sections 4.2.3.1, 4.3, 4.4, 4.6.2.1, 6.4.1 and 7.2 cover initialization, read timing and SPI CRC. The public simplified specification omits the detailed SPI timing table. SanDisk Table 5-5 supplies the eight-byte Ncr limit (`sd_spi`, the card model) |
-| [IEEE Std 802.3-2012, Section One](https://www.my-wire.de/schnittstellenbeschreibung/ethernet.pdf) | Clauses 3, 4, 7 and 14 for frame format and FCS, Manchester signaling rate, interpacket gap, TP_IDL, normal link pulses and receiver jitter (`eth_tx`, `eth_rx`, `udp_tx`). The [2022 edition](https://standards.ieee.org/ieee/802.3/10422/) is listed through IEEE GET. The audit used the full 2012 text and checked the publisher's 2022 errata |
-| Bosch, CAN Specification 2.0 (September 1991), part B; Hartwich and Bassemir, "The Configuration of the CAN Bit Timing" (Bosch, 6th iCC, 1999) | Frame formats, bit stuffing, CRC-15 polynomial 0x4599, intermission, bit timing and resynchronisation, oscillator tolerance (`can_tx`, `can_tx_lu`, `can_rx`, the CAN models). ISO 11898-1:2024 is the current standard; it is sold and was not read |
-| LIN Consortium, LIN Specification Package, Revision 2.2A (31 December 2010) | Break, delimiter and frame lengths, identifier parity, checksums, bit rate tolerances and bit sampling (`lin_tx`, `lin_resp`, the LIN models). ISO 17987-3:2025 is the current standard; it is sold and was not read |
-| ITU-T Recommendation V.14 (03/93) | Start-stop character timing: the sender's rate range, short stop elements (`uart_tx`, `uart_rx`, `uart_tx_gen`, the UART models) |
-| Maxim Integrated, DS18B20 datasheet 19-7487, Rev 6 (July 2019) | 1-Wire slot, reset and presence timing (`onewire`, `onewire_dev`, the 1-Wire models) |
-| Microchip 25AA020A/25LC020A, DS20001833H; Winbond W25Q80DV, Revision H | The SPI AC timing a controller is held to (`spi_ctrl`, `spi_tx`, the SPI target model) |
-| WorldSemi WS2812B-V5W (V6.1, July 2020) and WS2812B-V6 (V1.1, October 2025) | WS2812 bit and reset timing (`ws2812`, `ws2812_gen`, `ws2812_lu`, the WS2812 decoder) |
-| [Arm Debug Interface ADIv5.0 to ADIv5.2, ARM IHI 0031G](https://support.arm.com/documentation/ihi0031/latest) (25 February 2022, the last ADIv5 issue) | SWD packets, turnaround, ACK and parity, line reset, idle cycles, the JTAG-to-SWD and dormant sequences, multi-drop (`swd_idcode`, the SW-DP model). ADIv6 (IHI 0074) is not used |
-| [STMicroelectronics UM0470, STM8 SWIM communication protocol and debug module, rev. 4 (August 2016)](https://www.st.com/resource/en/user_manual/cd00173911-stm8-swim-communication-protocol-and-debug-module-stmicroelectronics.pdf) | Sections 3.2–3.6 and 3.10.1 for entry, synchronization, low-speed coding, framing and acknowledgement, target response and communication reset (`swim_host`, the SWIM target model). Section 3.9, Table 3 specifies the pin timings for its stated 10 MHz HSI condition |
-| [BiSS C Protocol Description rev. D2 (8 November 2023)](https://biss-interface.com/wp-content/uploads/2025/10/BiSS_C_protocol_D2en.pdf), [AN3 rev. E3 (4 April 2025)](https://biss-interface.com/wp-content/uploads/2025/07/BiSS_AN3_appnote_E3en.pdf) and [AN21 rev. A1 (12 April 2017)](https://biss-interface.com/wp-content/uploads/2025/07/BiSS_AN21_appnote_A1en.pdf) | D2 Table 10, Figures 22, 43 and 44, and the application hints for clock limits, INIT, ACK, line delay and jitter, processing and timeout. AN3 gives the data CRC and AN21 supplies check vectors (`biss_c`, the BiSS encoder model) |
-| [TI SSYA002D, IEEE Std 1149.1 Testability Primer (1997)](https://www.ti.com/lit/an/ssya002d/ssya002d.pdf), [TI LM3S2678 datasheet (17 July 2014)](https://www.ti.com/lit/ds/symlink/lm3s2678.pdf) and [AMD UG570, TAP Controller and Architecture](https://docs.amd.com/r/en-US/ug570-ultrascale-configuration/TAP-Controller-and-Architecture) | TAP state graph, reset, IDCODE/BYPASS and clock edges (`jtag_idcode`, `combo_two_banks`, the JTAG TAP model). TI Table 20-12 gives the device timing example. IEEE lists [1149.1-2013](https://standards.ieee.org/ieee/1149.1/4484/) as inactive-reserved with paid access |
-| [PTB, DCF77 time code](https://www.ptb.de/cms/en/ptb/fachabteilungen/abt4/fb-44/ag-442/dissemination-of-legal-time/dcf77/dcf77-time-code.html) and [50 years of time dissemination with DCF77, PTB-Mitteilungen 119 (2009), No. 3](https://www.ptb.de/cms/fileadmin/internet/fachabteilungen/abteilung_4/4.4_zeit_und_frequenz/pdf/2011_PTBMitt_50a_DCF77_engl.pdf) | Sections 5.2–5.3 and Figure 5 for mark lengths and cadence, the minute marker, the BCD fields, zone bits and their parity groups (`dcf77_tx`, the DCF77 receiver model) |
-| [Aosong, AM2302 Technical Manual V1.0 (March 2019)](https://www.aosong.com/uploadfiles/2025/04/20250417105409216.pdf) | Sections 4.3 and 5.1–5.4 and Table 7 for startup, sampling cadence, single-bus timing, data format, checksum and final release (`dht22`, the AM2302 sensor model) |
-| [Microchip, 93AA46A/B/C, 93LC46A/B/C and 93C46A/B/C, DS20001749L (July 2022)](https://ww1.microchip.com/downloads/aemDocuments/documents/MPD/ProductDocuments/DataSheets/93AA46A-B-C-93LC46A-B-C-93C46A-B-C-1-Kbit-Microwire-Compatible-Serial-EEPROM-Data-Sheet-DS20001749.pdf) | Table 1-2 and Figure 1-1 for timing by supply band. Tables 1-3 and 1-4 and sections 2.3–2.9 for x16 and x8 instruction framing, the dummy read bit, programming and ready/busy status (`microwire_93c46`, the EEPROM model) |
-| [EM Microelectronic, EM4100 (2004), manufacturer datasheet via RS](https://docs.rs-online.com/6ee7/0900766b8161beae.pdf), [EM4200 datasheet v3.2 (8 November 2013)](https://www.emmicroelectronic.com/sites/default/files/products/datasheets/em4200_ds.pdf) and [AN428 (2010)](https://www.emmicroelectronic.com/sites/default/files/products/datasheets/an428.pdf) | EM4100 pp. 3, 5 and 8 and the EM4200's compatible Manchester 64 mode give encoding, frame layout and timing (`em4100_tag`, the reader model). AN428 section 4 identifies the EM4100 as obsolete |
-| [Winbond, W25Q80DV/DL datasheet, Revision H (2 October 2015)](https://datasheet.lcsc.com/datasheet/pdf/a7f66f56b779e6b9f43a9efa6e77d65e.pdf?productCode=C115408) | DV standard SPI. Sections 7.1, 8.5 and 9.6 cover BUSY/WEL behavior, opcode framing, streaming reads, the page buffer, and read and programming timing (`spi_flash`, the Winbond flash model) |
-| [Microchip, ATmega48A/PA/88A/PA/168A/PA/328/P, DS40002061B (August 2020)](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU08/ProductDocuments/DataSheets/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf) | Section 28.8, Tables 28-18 and 28-19 and Table 29-13 for RESET and enable timing, clock and data timing, page loads and programming waits (`avr_isp`, the ATmega328P ISP model) |
-| [Vishay, Data Formats for IR Remote Control, doc. 80071](https://www.vishay.com/docs/80071/dataform.pdf) and [SB-Projects, NEC protocol](https://www.sbprojects.net/knowledge/ir/nec.php) | NEC carrier, burst and slot timing (`nec_tx`, `nec_rx`, `nec_tx_gen`) |
-| [ESTA, ANSI E1.11-2024 (DMX512-A)](https://tsp.esta.org/tsp/documents/published_docs.php) | DMX break, mark-after-break and slot timing (`dmx512_tx`, the DMX model) |
-| Modbus.org, [MODBUS over serial line specification and implementation guide V1.02](https://www.modbus.org/modbus-specifications) (20 December 2006) and MODBUS Application Protocol Specification V1.1b3 | RTU framing: characters, parity, t1.5 and t3.5 and their fixed values above 19200 baud, CRC-16; the functions and exceptions (`modbus_rtu`, `modbus_full`, the Modbus client model) |
-| HDMI Specification 1.3 (22 June 2006), Supplement 1, Consumer Electronics Control | HDMI-CEC start and data bit timing, blocks and acknowledgement, retransmission, line errors and their notification, arbitration, signal free time (`cec`, the CEC device model). The CEC 1.4 text (HDMI 1.4b, Supplement 1) goes to adopters or on an emailed request, and HDMI 2.1b, the current specification, to adopters; neither was read |
-| [brushlesswhoop.com, DSHOT: the missing handbook](https://brushlesswhoop.com/dshot-and-bidirectional-dshot/) | DShot600 timing, frame and CRC, bidirectional DShot (`dshot_tx`, the ESC model) |
-| [NXP AN4219, SENT/SPC driver for MPC5510](https://www.nxp.com/docs/en/application-note/AN4219.pdf) and [Microchip, recommended J2716 CRC](https://onlinedocs.microchip.com/oxy/GUID-04B5982F-17EC-4A6E-B7FE-72DF0A5463B9-en-US-3/GUID-23F22D39-15E3-4B81-A752-CC095EE469F1.html) | SENT pulse format, CRC-4 seed and table (`sent_tx`, the SENT receiver model) |
-| Renesas, [R01AN5396](https://www.renesas.com/en/document/apn/rx65n-group-application-note-dali-2-lighting-communication-using-rx65n-cloud-kit-control) (RX65N, Rev. 1.01, November 2022) and [R01AN4653](https://www.renesas.com/en/document/apn/rl78g13-dali-2-communication-driver-application-notes-rev101) (RL78/G13, Rev. 1.01, September 2019), with Microchip's [TB3200](https://onlinedocs.microchip.com/oxy/GUID-0CDBB4BA-5972-4F58-98B2-3F0408F3E10B-en-US-1/GUID-910C4B97-3A38-4F04-A78A-DF74EE1A3612.html) | DALI's frame format and IEC 62386-101 edition 2's timing tables as they reproduce them: transmitter and receiver bit timing, settling times, the stop condition (`dali`, the controller model). IEC 62386-101:2022 is the current standard; it is sold, as is every earlier edition, and was not read |
-| IBM, Personal System/2 Hardware Interface Technical Reference, Common Interfaces ([84F9735](http://www.bitsavers.org/pdf/ibm/pc/ps2/84F9735_PS2_Hardware_Interface_Technical_Reference_Common_Interfaces_Oct90.pdf), October 1990; Keyboard/Auxiliary Device Controller pages of September 1991), and IBM, [Keyboards (101- and 102-Key)](https://ardent-tool.com/docs/pdf/ibm_hitrc11.pdf) (October 1990) | PS/2 frames, Figure 8's and Figure 9's clock and data timing (T1 to T9), a host's inhibit, termination and request to send, the keyboard's Data Output and Data Input (`ps2_device`, `ps2_host`, the PS/2 host and keyboard models). PS/2 has no later standard |
-| Solomon Systech, SSD1306 datasheet | The OLED controller's I2C commands and display memory (OLED Pong, [23-OLED-PONG](23-OLED-PONG.md); the DOOM console's horizontal addressing, [25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)) |
-| [rp2040-doom](https://github.com/kilograham/rp2040-doom), Graham Sanderson's port of Chocolate Doom to the RP2040 | The game the DOOM console runs on its host, a Pico W ([25-DOOM-CONSOLE](25-DOOM-CONSOLE.md)) |
-| [sigrok-dumps](https://github.com/sigrokproject/sigrok-dumps) | Logic-analyser recordings of real devices that `esclearn` learns protocols from ([20-LEARN](20-LEARN.md)) |
-| [RP2040 datasheet, chapter 3 (PIO)](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf) | Prior art in deterministic I/O processors |
-| David May, *The XMOS XS1 Architecture*, XMOS Ltd., 2009 | Prior art: hardware threads with timed ports |
-| S. A. Edwards and E. A. Lee, "The Case for the Precision Timed (PRET) Machine", DAC 2007; I. Liu et al., "A PRET Microarchitecture Implementation with Repeatable Timing and Competitive Performance", ICCD 2012 | Prior art: repeatable instruction timing, deadline instructions and the thread-interleaved pipeline |
-| G. C. Necula, "Proof-Carrying Code", POPL 1997, [doi:10.1145/263699.263712](https://doi.org/10.1145/263699.263712) | The scheme of the admission kernel: an untrusted producer finds the certificate, and the host checks it at load ([28-CONTRACTS](28-CONTRACTS.md)) |
-| D. L. Dill, "Timing Assumptions and Verification of Finite-State Concurrent Systems", LNCS 407, 1990, [doi:10.1007/3-540-52148-8_17](https://doi.org/10.1007/3-540-52148-8_17); J. Bengtsson and W. Yi, "Timed Automata: Semantics, Algorithms and Tools", LNCS 3098, 2004, [doi:10.1007/978-3-540-27755-2_3](https://doi.org/10.1007/978-3-540-27755-2_3); K. G. Larsen, P. Pettersson and W. Yi, "UPPAAL in a Nutshell", STTT 1(1–2), 1997, [doi:10.1007/s100090050010](https://doi.org/10.1007/s100090050010) | Zones and difference-bound matrices, the analysis `escert` is built on ([04-VERIFICATION](04-VERIFICATION.md#timing-certificates)) |
-| [riscv-formal](https://github.com/YosysHQ/riscv-formal) | The shape of the instruction-set proof: a checker per instruction, held against the core at every commit ([04-VERIFICATION](04-VERIFICATION.md)) |
-
-## Outside judges
-
-| Source | Used for |
-| --- | --- |
-| [sigrok](https://sigrok.org): sigrok-cli 0.7.2 with its release's decoders and libsigrokdecode's current ones (commit 71f4514), and PulseView | The protocol decoders that judge the simulated pins, and the capture viewer ([04-VERIFICATION](04-VERIFICATION.md), [17-INSTRUMENT](17-INSTRUMENT.md)) |
-| [IRMP](https://www.mikrocontroller.net/articles/IRMP), Frank Meyer's infrared decoder, through libsigrokdecode's `ir_irmp` | The infrared judge |
-| [Wireshark](https://www.wireshark.org) and its `tshark` dissectors | The judge for 10BASE-T and UDP |
-| [rtl_433](https://github.com/merbanan/rtl_433) | A 433 MHz judge |
-| [rc-switch](https://github.com/sui77/rc-switch) | A 433 MHz judge, from its receiver code |
-| [gusmanb's LogicAnalyzer](https://github.com/gusmanb/logicanalyzer) | The firmware of the second Pico that records the FPGA bench as an outside logic analyser |
+| [Jane Street, protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/) | The brief |
+| Tiny Tapeout: [IHP template](https://github.com/TinyTapeout/ttihp-verilog-template), [GPIO](https://www.tinytapeout.com/specs/gpio/), [demo board](https://tinytapeout.com/specs/pcb-etr/), [clock](https://www.tinytapeout.com/specs/clock/) and [local hardening](https://www.tinytapeout.com/guides/local-hardening/) | The tile, its pins, and the board that carries the chip |
+| [LibreLane configuration reference](https://librelane.readthedocs.io/en/stable/reference/configuration.html) | The settings of the layout flow |
+| [IHP-Open-PDK](https://github.com/IHP-GmbH/IHP-Open-PDK) and its [SRAM documentation](https://ihp-open-pdk-docs.readthedocs.io/en/latest/contents/reference_libraries/sram.html) | Standard cells and the two memories |
+| [Loom, CMOS5L integration notes](https://github.com/thomasgilbert481/tt_um_loom/blob/main/docs/tt_cmos5l_facts.md) (Apache 2.0) | The recipe for placing, powering and extracting the memories, from which ours is adapted |
+| [K. Pettit, IHP SRAM macro on a CMOS5L tile](https://kdp1965.github.io/ihp-um-janestreet-prism/ihp_sram_macro.html) | Another way to integrate them |

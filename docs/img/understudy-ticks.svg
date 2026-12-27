@@ -1,0 +1,50 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 336' width='960' height='336' role='img' aria-label='Pin levels of a pair, tick by tick. The lead changes level one tick before the understudy; one register later the two are equal. When the lead is stopped the multiplexer selects the understudy and the pin does not change.'>
+<rect width='960' height='336' rx='10' fill='#ffffff' stroke='#d0d7de'/>
+<line x1='236.0' x2='236.0' y1='40' y2='312' stroke='#eaeef2'/>
+<text x='250.5' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>t</text>
+<line x1='265.0' x2='265.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='294.0' x2='294.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='323.0' x2='323.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='352.0' x2='352.0' y1='40' y2='312' stroke='#eaeef2'/>
+<text x='366.5' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>t+4</text>
+<line x1='381.0' x2='381.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='410.0' x2='410.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='439.0' x2='439.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='468.0' x2='468.0' y1='40' y2='312' stroke='#eaeef2'/>
+<text x='482.5' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>t+8</text>
+<line x1='497.0' x2='497.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='526.0' x2='526.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='555.0' x2='555.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='584.0' x2='584.0' y1='40' y2='312' stroke='#eaeef2'/>
+<text x='598.5' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>t+12</text>
+<line x1='613.0' x2='613.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='642.0' x2='642.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='671.0' x2='671.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='700.0' x2='700.0' y1='40' y2='312' stroke='#eaeef2'/>
+<text x='714.5' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>t+16</text>
+<line x1='729.0' x2='729.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='758.0' x2='758.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='787.0' x2='787.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='816.0' x2='816.0' y1='40' y2='312' stroke='#eaeef2'/>
+<text x='830.5' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>t+20</text>
+<line x1='845.0' x2='845.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='874.0' x2='874.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='903.0' x2='903.0' y1='40' y2='312' stroke='#eaeef2'/>
+<line x1='932.0' x2='932.0' y1='40' y2='312' stroke='#eaeef2'/>
+<text x='20' y='75' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>lead</text>
+<text x='20' y='125' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>lead, one tick later</text>
+<text x='20' y='175' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>understudy</text>
+<text x='20' y='231' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>multiplexer selects</text>
+<text x='20' y='285' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>the pin</text>
+<path d='M 236.0 84 H 323.0 V 56 H 555.0 V 84 H 700.0' fill='none' stroke='#1a7f37' stroke-width='3'/><line x1='700.0' x2='932.0' y1='70' y2='70' stroke='#8c959f' stroke-dasharray='5 5'/>
+<path d='M 236.0 134 H 352.0 V 106 H 584.0 V 134 H 729.0' fill='none' stroke='#1a7f37' stroke-width='3'/><line x1='729.0' x2='932.0' y1='120' y2='120' stroke='#8c959f' stroke-dasharray='5 5'/>
+<path d='M 236.0 184 H 352.0 V 156 H 584.0 V 184 H 816.0 V 156 H 932.0' fill='none' stroke='#0969da' stroke-width='3'/>
+<rect x='236.0' y='216' width='464.0' height='20' rx='3' fill='#1a7f37'/>
+<rect x='700.0' y='216' width='232.0' height='20' rx='3' fill='#0969da'/>
+<text x='246.0' y='231' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='13' fill='#ffffff' text-anchor='start'>lead</text>
+<text x='710.0' y='231' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='13' fill='#ffffff' text-anchor='start'>understudy</text>
+<path d='M 236.0 294 H 352.0 V 266 H 584.0 V 294 H 700.0' fill='none' stroke='#1a7f37' stroke-width='3'/>
+<path d='M 700.0 294 H 816.0 V 266 H 932.0' fill='none' stroke='#0969da' stroke-width='3'/>
+<line x1='700.0' x2='700.0' y1='44' y2='312' stroke='#cf222e' stroke-width='2'/>
+<text x='708.0' y='60' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='13' fill='#cf222e' text-anchor='start'>lead stopped</text>
+</svg>

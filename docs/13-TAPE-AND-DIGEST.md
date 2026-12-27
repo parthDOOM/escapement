@@ -1,168 +1,147 @@
 # The tape and the execution digest
 
-The **tape** is one shared, timestamped memory in place of a separate buffer for each job. The **execution digest** is a 32-bit signature of a whole run. The normative text is [11-SEMANTICS](11-SEMANTICS.md) §6.5, §7.3, §7.6 and §10.1, and the
-decisions are D-24 to D-26 in [06-DECISIONS](06-DECISIONS.md).
+The **tape** is a memory of 256 words that the programs, the line unit, the capture unit and the host all use. The
+**execution digest** is a 32-bit signature of a run's commits, register writes and outputs. The rules of both are in
+[11-SEMANTICS](11-SEMANTICS.md) (§6.5, §6.6, §7.6 and §10). This page explains the choices behind them.
 
-## The problem
+## One memory for four jobs
 
-A chip that only drives, samples and checks pins at exact ticks has nowhere to put
-anything. An emulated I2C EEPROM needs 256 bytes of memory; a logic analyser needs a
-buffer of timestamped edges; replaying a recorded waveform needs that buffer again as a
-source. Built separately in flip-flops, each 16-entry buffer would cost about 1,000
-flip-flops, add routing congestion, and still be too small to be useful.
-
-## One timestamped memory
-
-The tape is a second single-port SRAM macro of 256 words of 32 bits, 49,488 µm², about 4%
-of the core. Firmware, the line unit, the capture unit and the host share it:
+A chip that drives, samples and checks pins still needs somewhere to keep things. An emulated EEPROM needs its 256
+bytes, a logic analyser needs a buffer of timestamped edges, a packet has to wait somewhere until its CRC is known,
+and playing a recording back needs the recording. Only one of these is usually wanted at a time, and they all fit
+words of 32 bits, so they share one single-port SRAM macro of 49,488 µm², 4% of the block. In flip-flops the same
+8,192 bits would take more storage cells than the whole chip has (5,460).
 
 | User | Access | When |
 | --- | --- | --- |
-| Firmware | `LDT ra, rb, imm8` and `STT ra, rb, imm8`, at address `R[rb] + imm8` | In its own commit cycle |
-| Capture unit | One record `{levels[7:0], tick[23:0]}` per change of a watched pin | Any cycle the port is free |
-| Line unit | Packet data, read for transmission and written on receive | Its owner's commit cycles |
-| Host | `WRITE_TAPE`, `READ_TAPE` and `TAPE_ACK` ([12-HOST-PROTOCOL](12-HOST-PROTOCOL.md)) | Writes while stopped; reads in any cycle the core leaves free |
+| A program | `LDT` and `STT`, at a register plus a constant | In its own commit cycle |
+| Line unit | Packet data, configuration, CRC input | In its owner's commit cycles |
+| Capture unit | One record for each change of a watched pin, for the moment of arming and for each 2²⁴ ticks | In any cycle the first two leave free |
+| Host | `READ_TAPE`, during a run too; `WRITE_TAPE` only while stopped | A read in any cycle the others leave free. A write goes before records that capture has still to store |
 
-One memory then serves four jobs:
+- **A device's memory.** [`i2c_eeprom.asm`](../firmware/i2c_eeprom.asm) is a 24C02 whose 256 bytes are the tape, one
+  to a word, and [`spi_target.asm`](../firmware/spi_target.asm) serves the same words as a 256-byte SPI part of the
+  25xx kind.
+- **A packet buffer.** The line unit receives up to 1,024 bytes into the tape, and sends up to 8,191 bits from it.
+- **A logic analyser.** [`logic_analyzer.asm`](../firmware/logic_analyzer.asm) arms the capture unit and halts, four
+  instructions in all. [Capture and replay](17-INSTRUMENT.md) covers its use.
+- **A replay source.** A capture record holds a tick and the levels at it, which is what a DRIVE event needs too. So
+  `esctape.build_replay()` turns a capture into an image of [`replay.asm`](../firmware/replay.asm) that drives the
+  same edges at the same spacing, to the tick.
 
-- **Device emulation.** [`i2c_eeprom.asm`](../firmware/i2c_eeprom.asm) is a 24C02 whose
-  256 bytes live in the tape, at Standard and Fast mode.
-  [`spi_target.asm`](../firmware/spi_target.asm) serves the same kind of memory as a
-  25xx-style SPI part.
-- **Logic analyser.** [`logic_analyzer.asm`](../firmware/logic_analyzer.asm) is four
-  instructions long, because the capture unit does the work. Capture keeps running after
-  every context halts, until its region fills, or for ever in ring mode, which keeps the
-  history before a trigger. A live reload of the context that armed it ends it (3.4.2). In stream mode the host reads and acknowledges records during
-  the run, so the length of a capture is limited by the host link's rate, not by the
-  tape's 256 words.
-- **Record and replay.** A capture record has the same shape as a DRIVE event, a tick and
-  levels, so `sw/esctape.build_replay()` turns a capture directly into
-  [`replay.asm`](../firmware/replay.asm) and its tape contents. The replay is exact to the
-  tick, or it is refused if the trace is too dense to replay on time.
-- **Exact input timestamps.** Firmware can read capture records too, so it can learn the
-  exact tick of an input edge without the four-tick uncertainty of a wait.
+A program can read capture records too. Two of them give the interval between two input edges to the tick, where a
+wait would leave up to three ticks of doubt at each.
 
 ## Why sharing costs no determinism
 
-Four users share one port by a fixed rule. The only wait it causes is an owner's own load
-or store waiting for its line unit, which that owner's certificate counts, so no user makes
-another context wait:
+A shared memory usually means that one user can delay another, and then no program's timing can be known by itself.
+Here the port has a fixed order, and only one of its users can ever make an instruction wait.
 
-- **Firmware uses the port only in its own commit cycle**, and one context commits per
-  cycle, so loads and stores never conflict. STT writes at the commit edge. LDT reads at
-  the commit edge and writes its register one edge later, which no program can observe,
-  because the same context's next commit is four ticks away; in pair mode too, because a
-  paired context makes no fetch right after an LDT.
-- **The line unit uses its owner's commit cycles.** Only the owner's own loads and stores
-  can therefore wait for it, and only for one of the unit's accesses; the timing
-  certificate accounts for that wait, and no other context is affected.
-- **Capture fills the gaps.** A two-record staging buffer drains into any cycle without a
-  load or store. A burst that would need a third slot does not lose a record silently:
-  capture stops, records the tick at which it overflowed, and still writes the records
-  already staged, so the recording is complete up to a known point and the failure is
-  visible. This is the chip's refuse-rather-than-be-late rule applied to observation.
-- **The host takes what is left.** It writes the tape only while the chip is stopped. It
-  can read during a run, each word in a cycle the core leaves free, so a host read never
-  delays the core; a word it could not fetch in time is flagged, not returned wrong.
+- **Programs never meet.** A program uses the port only in its own commit cycle, and one context commits in a tick. A
+  store writes at the commit edge. A load reads there and writes its register one edge later, which no program can
+  observe, because that context's next commit is four ticks away, in pair mode too.
+- **The line unit meets only its owner.** It uses its owner's commit cycles, so the owner's own loads and stores can
+  wait for it and nobody else's can. The owner's [certificate](33-CERTIFICATES.md) counts that wait.
+- **Capture takes what is left.** Two staged records wait for a free cycle. If a third change comes before one is
+  free, capture stops, notes the tick, and still writes the two it has. The recording is then complete up to a known
+  tick, which is the same choice the chip makes for an edge that would be late: refuse it and say so.
+- **The host comes last.** Each word it reads during a run is fetched in a free cycle. If one could not be fetched in
+  time, host error tells the host not to trust the word it was sent.
 
-Whether a capture overflows is therefore a function of the programs and the inputs alone,
-and both the simulator and the RTL predict it. The random co-simulation provokes it on
-purpose, with bursts of loads and stores colliding with capture drains, and compares all
-256 tape words after every run.
+Whether a capture overflows depends on the programs and the inputs, and for a streamed one on when the host
+acknowledges, so the simulator predicts it. The lockstep runs provoke it both ways, with bursts of loads and stores
+and with a slow host, and compare the overflow flag, its tick and all 256 words.
 
-### The record format
+**A pair with an understudy** runs two copies of a program, and only the stores of the one that drives the pins are
+written. In step, the two make the same stores a tick apart, so none is lost or made twice when one copy ends. Two
+different builds store at different ticks, which is why a swap waits for a quiet moment ([the
+understudy](32-UNDERSTUDY.md)).
 
-- **Ticks modulo 2^24, with epoch records.** A record is one word, so the tape holds 256
-  edges. While capture runs, a record is also written at every 2^24-tick boundary, so
-  absolute time can be rebuilt from the words alone. An epoch is 0.67 s at 25 MHz and
-  0.34 s at 50 MHz.
-- **All eight levels, triggered by a mask.** Each record is a full snapshot of its bank's
-  eight pins, so it replays without context, but only the watched pins create records.
-- **A snapshot when capture is armed**, so a trace always starts from known levels.
+### Regions
 
-## The execution digest: a 32-bit signature of a run
+`CAPT` gives the capture a region of the tape, up to all of it, and one of three ways to use it.
 
-On every edge of a run where something happens (an instruction commits, a loaded
-register is written, or an output changes), the chip folds the pin state, the commit's
-outcome, context and program counter, and any register write data into a 32-bit
-multiple-input signature register using the CRC-32 polynomial. The exact rule is in
-[§10.1](11-SEMANTICS.md).
+- **Once through.** Capture ends when the region is full. All the records are kept, from the moment of arming.
+- **Ring.** The newest record overwrites the oldest, for the history before a trigger.
+- **Stream.** The region is a ring shared with the host, which reads records during the run and acknowledges them
+  ([12-HOST-PROTOCOL](12-HOST-PROTOCOL.md#reading-the-tape-during-a-run)). An unread record is never overwritten, so a
+  host that falls too far behind ends the capture instead of losing part of it. The length is then set by the SPI link
+  and not by the tape.
 
-The digest is useful in three ways:
+### The record
 
-- **A run against the model in one read.** Both the simulator and the RTL are exact to
-  the tick, so after a run the host reads one word (`READ_DBG` select 16), and the
-  simulator predicts the same word from the same image and inputs. Equality checks
-  one compact signature of the commit records, register writes and pin states.
-  Distinct traces can produce the same signature.
-- **Inputs come from the tape.** For a program whose behaviour depends on its inputs, the
-  capture records those inputs. Capture, the simulator and the digest together therefore
-  let the host check a run without a debug port. Replay the captured inputs in
-  the simulator and compare its digest with the board's.
-- **It is cheap**: 53 flip-flops, 32 for the signature and 21 for the previous outputs
-  (16 for `uio_out` and `uio_oe`, 5 since v1.2 for bank B).
+A record is one word, `{levels[7:0], tick[23:0]}`.
 
-The digest changes only on edges where something happens, so it stops changing once
-every context has stopped. A host STOP that arrives at an unpredictable moment of an SPI
-transfer therefore cannot change it.
+- **All eight levels, whichever pin changed.** A record can then be read, or replayed, without the ones before it. A
+  mask chooses which pins cause a record. On bank B, with five pins, the upper three levels are 0.
+- **24 bits of the tick, and a marker.** A full 32-bit tick would have needed a second word and halved the capture.
+  The short one wraps every 2²⁴ ticks (0.34 s at 50 MHz, 0.67 s at 25 MHz), and a record is written at each wrap, so
+  the absolute tick can be rebuilt from the words alone, as long as a ring has not overwritten a marker.
+- **A first record when capture is armed**, so that the levels at the start are known.
 
-## GETI waits for samples in flight
+## The execution digest
 
-GETI returns the bits that SAMPLE events have shifted into `ish`. In the first version of
-the machine, a GETI that committed on the same edge as the last SAMPLE's deadline returned
-the word without that bit, and the bit went into the next word. Firmware had to avoid this
-with an explicit wait, and an SPI routine once lost a bit by missing one. That is a silent
-failure in a design whose rule is that nothing fails silently, so GETI is wait-class: it
-waits while any SAMPLE is still in the queue, including one due in that cycle. The cost is
-one OR over the queue's four entry kinds.
+The simulator and the chip are both exact to the tick, so a run on the bench can be compared with its prediction.
+Reading out every commit and pin change would take far more than an SPI link has. The digest folds them into one word
+as they happen, and the host reads that word after the run (`READ_DBG` select 16).
+
+At every edge where something happens the chip folds in the pin levels and output enables, the committing context, its
+address and outcome, and any value written to a general register ([the exact
+fold](11-SEMANTICS.md#101-execution-digest)). "Something" is a commit, the arrival of a loaded word or a change of an
+output. At other edges the digest stays as it is. So it is final once every context has stopped and the queues are
+empty, and the moment at which the host's STOP arrives cannot change it.
+
+The register is shifted with the CRC-32 polynomial at each fold. That step can be undone, so a difference, once in the
+digest, does not fade: a run that differs from its prediction in one folded word always ends with another digest.
+Several differences can cancel, for unrelated ones with odds of about one in 2³². The lockstep tests therefore compare
+the records themselves, and the digest is for the bench and the finished chip, where the records cannot be seen.
+
+Three things are not in it.
+
+- **The tape's contents.** The host reads those directly.
+- **The inputs**, except through what the programs read. To check a program whose behaviour depends on its inputs,
+  capture them in the run itself, give the recording to the simulator as the input of the same image, capture
+  included, and compare the two digests. The recording has no half-tick samples, so it cannot stand in for the input
+  of a 10BASE-T receiver.
+- **Host commands.** A live reload or a swap falls on a tick the host cannot choose exactly, so after one the
+  prediction has to be made for the tick at which it happened.
 
 ## Cost
 
-| Item | Flip-flops | Area |
-| --- | ---: | --- |
-| Tape macro | – | 49,488 µm² (top right, [03-PHYSICAL-DESIGN](03-PHYSICAL-DESIGN.md)) |
-| Capture unit (`esc_cap.v`) | about 150 | mostly the staging buffer (64) and the overflow tick (32) |
-| Digest | 53 (48 before bank B) | |
-| LDT write-back, GETI wait | about 41 | the loaded word is held for the latch banks (since version 1.4) |
-| Host tape commands | about 44 | the read word (32), the acknowledged pointer (8) and four single bits |
+Counted in the source, in flip-flops:
 
-That is about 290 flip-flops in all, counted in today's source, against roughly 1,000 for a
-single 16-entry capture buffer in flip-flops, which would have a sixteenth of the depth, no data
-memory and no replay.
+| Part | Flip-flops | Mostly |
+| --- | ---: | --- |
+| Capture unit | 158 | two staged records (64) and the overflow tick (32) |
+| Digest | 53 | the signature (32) and the outputs of the cycle before (21) |
+| Host's tape reads and acknowledgements | 44 | the word being sent (32) |
+| Write-back of a loaded word | 42 | the word, held for the register's latches (32) |
+
+These are all flip-flops, none of them latches. The read address is not counted, since the host interface needs it
+anyway. The 297 bits would themselves hold nine records.
 
 ## Evidence
 
-- **Simulator tests derived by hand** (`sw/tests/test_v11.py`) cover addressing, ring
-  mode, a full region, overflow on a busy port, the epoch record, disabling and re-arming
-  capture, the timing of GETC, and a digest recomputed independently from the observation
-  records.
-- **The simulator against the RTL, tick for tick.** Random programs with heavy tape
-  traffic, and every protocol firmware, are compared commit by commit, pin by pin on every
-  tick, and on the digest, the capture state and all 256 tape words at the end.
-- **Formal.** Proved properties: capture never writes outside its region, the staging
-  buffer never holds more than two records, and records are generated only during a run.
-  Cover goals reach capture overflow, a full region, a ring wrap, and a drain together
-  with a new record while two are staged. Since version 3.4 the capture records (C5 to
-  C13), the tape path, read-back included (Y1 to Y9), and the digest (DG1 to DG3) are also
-  proved against models written from the specification
-  ([04-VERIFICATION](04-VERIFICATION.md)).
-- **Mutation.** Mutants of the digest, the tape port, the LDT write-back, GETI's wait and
-  the capture rules are killed by the suites ([04-VERIFICATION](04-VERIFICATION.md)).
-- **Record and replay** (`sw/tests/test_tape_replay.py`). A UART capture replays with
-  identical edge spacing, and a trace that is too dense is refused with ADMIT, not
-  replayed late. A one-shot capture that fills its region decodes whole: for all 256
-  words, `ptr` returns to `base` and only `full` says the tape is full (until 3.4.1 the
-  decoder returned no records then).
+- [Lockstep](04-VERIFICATION.md#two-implementations-of-one-specification) compares the digest, the capture state and
+  all 256 words at the end of every run, and reads the tape through the host port while programs run.
+- [Proofs](04-VERIFICATION.md#capture-unit-tape-and-digest) against models written from the specification: what each
+  record holds and when it is written (C1 to C5, C7 to C13), that every read returns the last word written and no
+  write is lost (Y1 to Y8), that a pair makes each store once (Y10), and the digest (DG1 to DG3). The memory macro's
+  wrapper has a bounded check (Y9).
+- [`test_v11.py`](../sw/tests/test_v11.py) and [`test_v13.py`](../sw/tests/test_v13.py) check the simulator against
+  values worked out by hand, and compute the digest again from the observation records alone.
+- [`test_tape_replay.py`](../sw/tests/test_tape_replay.py) captures a UART, replays it, both on the simulator, and
+  finds the same spacing at every edge. A trace too dense for the replay program is refused at admission and never
+  driven late.
 
 ## Limits
 
-- **Replay** covers one 2^24-tick epoch (0.67 s at 25 MHz) and costs ten instructions, 40
-  ticks, per record. A denser trace faults (ADMIT) at the first edge it cannot meet; the
-  four-entry queue absorbs short bursts.
-- **Capture** sees the synchronised inputs, so it has their two-tick lag, and a pulse
-  shorter than a tick may not be seen.
-- **The EEPROM** stretches the clock before each ACK and for each bit of a read, which a
-  real 24C02 does not. Its Fast-mode timing relies on holding SCL low within 18 ticks of
-  a falling edge (its context is paired), inside the 33-tick minimum low time at 25 MHz
-  with 15 to spare for the pads and the board. This is measured in simulation against the controller model. The firmware has also stood in for a real 24LC02B on a real bus
-  recording ([04-VERIFICATION](04-VERIFICATION.md)).
+- **Capture** sees the synchronised inputs. Every record is two ticks late, by the same amount, and a pulse shorter
+  than a tick can be missed. The half-tick samples are not recorded.
+- **One capture at a time**, of one pin bank. It is not covered by the [non-interference
+  proof](04-VERIFICATION.md#live-reload-and-non-interference), because every context can keep its port busy, and a
+  program that uses it cannot have an understudy.
+- **Replay** covers one span of 2²⁴ ticks and spends ten instructions, 40 ticks, on each record. The four-entry queue
+  absorbs short bursts. A record has no output enable, so the replay drives its pins throughout, or as open-drain
+  pins, where a 1 lets go.
+- **The tape is undefined at power-up**, and neither a reset nor a START clears it.

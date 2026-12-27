@@ -1,131 +1,87 @@
-# Silicon bring-up
+# Bring-up
 
-One checklist and one script take a Tiny Tapeout demo board with the Escapement chip from
-power-on to "every firmware's execution digest matches the simulator". The script is
-`sw/rp2350/bringup.py`. It runs in stages, prints PASS or FAIL for each with a
-diagnosis, and stops at the first failure.
+`sw/rp2350/bringup.py` takes a chip on a Tiny Tapeout demo board from power-on to a comparison of the program library
+with the simulator. It runs in stages, prints PASS or FAIL for each with a diagnosis, and stops at the first failure.
+The [tables](#the-stages) say what to measure next.
 
-The script has been run against a simulated demo board (the simulator behind a model of
-the host interface, with injected faults), against the RTL of the whole chip in
-simulation, and on the chip's RTL built for an FPGA, with a Raspberry Pi Pico W as the
-board's microcontroller; see [Simulated chips and the FPGA bench](#7-simulated-chips-and-the-fpga-bench).
+It has run against a simulated board with 28 injected faults, against the RTL of the whole chip, and on [an
+FPGA](../fpga/tangprimer25k/README.md) that carries that RTL. On 26 December 2026 version 4 passed there with all 107
+programs of the library, `westminster` from [a bundle of its own](#building-the-bundles). [Where the script has
+run](#where-the-script-has-run) says what each of the three leaves out.
 
-## 1. Equipment
+## Equipment
 
 | Item | Notes |
 | --- | --- |
-| Tiny Tapeout demo board with the Escapement chip on its carrier | ttDBv3, the ETR demo board (RP2350B), with tt-micropython-firmware v3.1.1 or later (v3.1.3 has the same board code), or an RP2040 board with v2.0.4, the last RP2040 release. The board API the script uses was checked in the source of both (section 9) |
-| USB cable and a PC | Python 3.10 or later with this repository (`pip install -r test/requirements.txt`), and `pip install mpremote` |
-| Oscilloscope | For the clock pin, `uo[0]` and the uio pins when a stage fails |
-| Logic analyser, 8 channels or more | For the host link (`ui[2:0]`, `uo[0]`) and to compare uio traces with the model. A sample rate of 100 MS/s or more resolves single 40 ns ticks |
+| Tiny Tapeout demo board with the chip on its carrier | The ETR board (ttDBv3, RP2350B), with a release of tt-micropython-firmware that [lists the shuttle](#the-boards-firmware) |
+| PC and USB cable | Python 3.10 or later with this repository, `pip install -r test/requirements.txt mpremote` |
+| Oscilloscope | For the clock pin, `uo[0]` and the uio pins when a stage fails, and for the [delays](#measuring-delay-and-speed) |
+| Logic analyser, eight channels, 100 MS/s or more | For the host link, and to compare a trace of uio with the model's, whose ticks are 40 ns |
 
-Before power-on:
+All I/O is 3.3 V. Before power-on, unplug all three Pmods and switch every input DIP switch off. The script needs to
+see each uio pin at 1 when the chip does not drive it, and the board's firmware refuses to drive a ui pin that reads
+high.
 
-- Unplug everything from the bidirectional (uio) Pmod. Stages 4 and 5 assume that each
-  uio pin reads 1 when the chip does not drive it, through the RP's pull-up.
-- Switch every input DIP switch off. The SDK refuses to drive a ui pin that reads high.
-- Leave the input and output Pmods empty.
+Power goes in through the USB-C port at the top right. Two LEDs light, marked USB and 3v3, and the board draws 180 to
+200 mA from the 5 V supply. It reads the chip's ROM and then counts in binary on the 7-segment display with the
+factory test project, which shows that the board, the multiplexer and another project on the same chip work before
+this one is selected.
 
-At first power-on, before copying anything (from Tiny Tapeout's ETR demo board guide,
-section 9):
+A firmware update (hold BOOT while plugging in, then copy the UF2 file) erases every file on the board, `config.ini`
+included, so it comes before the copying below.
 
-- Power through the USB-C port at the top right, with the chip's breakout seated. Two LEDs
-  light, marked USB and 3v3, and the board draws about 180 to 200 mA from 5 V.
-- The board reads the chip's ROM, then runs the factory test project, which counts in
-  binary on the 7-segment display. This shows the board, the mux and a project on this
-  chip working before Escapement is selected.
-- Updating the board's firmware (hold BOOT while plugging in, then copy the UF2 file)
-  erases every file on the board, `config.ini` included: copy the files of section 3 after
-  any update, not before.
-- All I/O is 3.3 V.
+## Building the bundles
 
-## 2. Build the bundles (on the PC)
-
-A bundle is one firmware image plus the model's prediction of what the chip will show.
+A bundle is one program with its configuration, its [certificates](33-CERTIFICATES.md) and the model's prediction of
+what the chip will hold afterwards.
 
 ```sh
-python sw/rp2350/make_bundle.py bundles            # one JSON file per firmware, for the board
-python sw/rp2350/make_bundle.py traces --trace     # PC only: also <name>.pins.csv, the model's uio trace
+python sw/rp2350/make_bundle.py bundles            # one JSON file per program, for the board
+python sw/rp2350/make_bundle.py traces --trace     # for the PC: also NAME.pins.csv, the model's uio trace
 ```
 
-Every `firmware/*.asm` except the replay template gets a bundle. The ISS runs each one in
-the demo board's environment, nothing on uio and the RP's pull-ups on, and records one of
-three predictions:
+A program gets a bundle only if every context it enables is CHECKED. Stage 5 looks for those records again before it
+loads anything. They describe the image in the bundle, so a program or a parameter that has changed needs a new one.
 
-| Kind | When | What the board checks |
-| --- | --- | --- |
-| `halt` | Every context halts or faults | The digest (`READ_DBG` sel 16), context states, PCs, r0–r3, the first-fault register and the uio levels |
-| `steady` | The program settles into a repeating pattern, usually waiting for a mailbox word or an input edge | The same state while it waits; then STOP, and the digest must lie on the model's orbit (below) |
-| `replay` | Neither within 2,000,000 ticks, or a pattern too long for the board to hold | Nothing on the board: it runs the program for 1,000,000 ticks (40 ms), stops it and records the digest, the state, the registers, the pins and the first fault in `proof.json`; `replay_check.py` judges the record afterwards on the PC (below) |
+The simulator runs each program as the board will, with the RP's pull-ups on uio and `ui[7:3]`, the inputs of bank B,
+held low, and predicts one of three things:
 
-A waiting context commits a WAIT outcome every 4 ticks (a paired context's waiting HALT
-every 2), and each one folds into the
-digest, so the digest of a waiting program depends on when the host stops it. The
-bundle records the digest at a tick `t0` after the pattern began and the values folded in
-one period. After STOP, the board starts from that digest and applies the period's folds
-until it reaches the chip's digest, within the run length it measured. A match means the
-chip did exactly what the model did up to `t0` and then repeated the same pattern until
-it was stopped.
+| Kind | Bundles | The program | What is compared |
+| --- | ---: | --- | --- |
+| `halt` | 4 | ends | The [digest](13-TAPE-AND-DIGEST.md), and each context's state, PC and r0 to r5, the first fault and the uio levels |
+| `steady` | 80 | settles into a pattern that repeats, usually a wait for the host or for an edge | The same after a STOP, with the digest anywhere on the model's orbit |
+| `replay` | 23 | does neither within what the board can store | The same, on the PC, after the run |
 
-For example, `uart_tx` and `logic_analyzer` halt, and firmware that waits for host
-commands or for a bus peer (`i2c_ctrl`, `spi_ctrl`, `i2c_eeprom`, `uart_rx`, `usb_hid`,
-...) is `steady`. Twenty-three never settle into a pattern the board can hold and are
-`replay`: the generated transmitters `dmx512_tx`, `ws2812_gen` and `ws2801_tx` re-anchor
-every packet, `seven_seg` waits 160 ms between frames, `dshot_tx` and `sent_tx` repeat
-over more than 8,192 ticks, `cec`, `dali`, `modbus_rtu`, `modbus_full`, `lin_resp` and
-`onewire_dev` look at the host every millisecond while the bus is idle, `vga_pong`
-changes its picture every frame, `eth_tx` and `udp_tx` send a link pulse every 16 ms,
-`servo` frames are 22 ms apart, `sbus_rx`, whose input idles low, keeps receiving bad
-frames from the board's pulled-up pins, `pwm_audio` counts every silent sample, and the
-held-out rounds' `spdif_tx`, `ps2_host`, `mbus_slave`, `iso7816_reader` and `ssi_master` repeat over 192 frames or look
-at their mailbox on a timer (the comment above `NO_PREDICT` in `make_bundle.py` gives
-each period). `westminster` (a 16 s tune) is too long for `make_bundle.py`, whose
-prediction runs out of memory over its 391 million ticks; its bundle comes from the halt
-branch of that prediction alone
-([the run](../fpga/tangprimer25k/results/2026-11-28-westminster/README.md)). The `replay`
-template is not bundled. `make_bundle.py` prints the kind and the predicted digest for each.
+**Steady.** A waiting instruction is tried again in every slot of its context, and each try folds into the digest, so
+the digest depends on when the STOP arrives. The bundle has the digest at a tick `t0`, after the pattern has begun,
+and the values that one period folds. The board applies those folds until it reaches the chip's digest, and gives up
+at the run length it measured. A match means that the chip did what the model did up to `t0` and then repeated the
+pattern until it was stopped. In 18 programs the pattern lies inside a timed wait and ends with it, so the bundle
+names that tick too. The board stops the chip a millisecond after `t0`, reckoned at the slowest clock it accepts, and
+a STOP that could have come after the end fails the program without judging the chip.
 
-A `replay` program is judged after the run. Every commit and every pin change folds into the
-digest, so between two such edges the digest and the architectural state stay constant, and the
-digest the chip holds after STOP names the stretch of the run in which it stopped.
-`replay_check.py` runs the ISS from the start of the same image to the end of the window of
-ticks in which the STOP landed (the board measures it from the START and STOP frame times and
-the clock rate). At each stretch that overlaps the window and where the model's digest is the
-chip's, it compares everything the board recorded.
+**Replay.** Some programs look at a mailbox on a timer, count something that never repeats, or have a period longer
+than 8,192 ticks, as `vga_pong` does with a new picture in every frame. The board runs each for 1,000,000 ticks, stops
+it, and writes what the chip holds and the window of ticks in which the STOP landed to `proof.json`. `replay_check.py`
+then runs the model over the same image. Every commit and every pin change alters the digest, so the chip's digest
+names the stretch of the run in which it stopped, and there the whole record must agree. A 32-bit digest can also
+occur by chance elsewhere, as one of `vga_pong` did, 800,000 ticks early. Only a stretch inside the window counts.
 
-A 32-bit digest can meet the chip's by chance earlier in the run: on 3 December `vga_pong`'s
-model held the chip's digest for three ticks at tick 201,997, long before the STOP, and again
-from tick 1,055,605, inside the window, where the record matched. A stretch outside the window
-is reported, not judged. The fields compared are every context's state (RUNNING reads as HALTED
-after STOP), PC and r0–r3, the first fault and its tick, and the pins, which may show any level
-the model drove in the time the board took to read them. A match means that the chip made every
-commit, register write and pin change the model made, in order and with the same values, for the
-whole 40 ms, as far as a 32-bit digest can tell: the same strength as the `halt` and `steady`
-checks.
+The digest has no tick numbers in it. Timing enters through what a program reads, such as the time or the outcome of a
+wait, through the window of the STOP, and through the least lead that the chip measured, which stage 5 holds against
+the certificate.
 
-The digest holds no tick numbers, so timing is checked through what the run folds in (a RDTIME
-result, a WAIT outcome every few ticks while a context waits) and through the STOP window. The
-ISS replays about 50,000 ticks a second, so each program takes some 20 seconds and all 23 about
-eight minutes.
+`westminster`, a tune of 16 s, is too long for `make_bundle.py`, and the [FPGA
+bench](../fpga/tangprimer25k/results/2026-11-28-westminster/README.md) has a bundle of its own for it. The 107 bundles
+above are the library's other 106 programs and the logic analyser in its streaming form.
 
-The bundle builder certifies the assembled image and writes ordinary bundles only
-when every enabled context is CHECKED. Stages 5 and 6 check the builder's certificate
-records before loading. Stage 5 also compares the measured lead with the certified
-bound. Regenerate the bundle after changing its firmware, parameters or toolchain
-so the records describe the image being loaded.
-
-## 3. Copy the files to the board
+## Running it
 
 ```sh
 mpremote fs cp sw/eschost/protocol.py :protocol.py
 mpremote fs cp sw/rp2350/bringup.py :bringup.py
 mpremote fs cp sw/rp2350/escapement_demo.py :escapement_demo.py    # optional
 mpremote fs cp -r bundles :
-```
-
-## 4. Run
-
-```sh
 mpremote repl
 >>> import bringup
 >>> bringup.run()
@@ -133,357 +89,282 @@ mpremote repl
 
 | Call | Effect |
 | --- | --- |
-| `bringup.run()` | Stages 0–5; stops at the first failure |
-| `bringup.run(keep_going=True)` | Runs every stage from 3 on even after a failure (0–2 always stop, because later stages need them) |
-| `bringup.run(optional=True)` | Adds stage 6, the UART smoke test |
-| `bringup.run(stages=(3,))` | Stages 0–2, then only the listed ones |
-| `bringup.run(quick=True)` | Fewer repetitions and patterns, for a fast re-check |
+| `bringup.run()` | Stages 0 to 5, up to the first failure |
+| `bringup.run(keep_going=True)` | From stage 3 on, continues after a failure. Later stages need 0 to 2, so those always stop it |
+| `bringup.run(optional=True)` | Adds stage 6 |
+| `bringup.run(stages=(3,))` | Stages 0 to 2 and the ones listed |
+| `bringup.run(quick=True)` | A tenth of the link's repetitions, no walking zero or checkerboard in stage 3, and a quarter of the samples in stage 4 |
+| `bringup.run(fast=False)` | The slower of the [two ways to a pin](#the-boards-firmware) for the host link |
 | `bringup.run(bundles="dir")` | Bundles from another directory |
 
-`bringup.LAST.results` keeps the last run's results. `escapement_demo.run("bundles/uart_tx.json")`
-runs a single bundle with telemetry. `escapement_demo.prove()` checks `uart_tx` the same
-way, then reloads the chip as the USB keyboard (24 MHz, the wiring in
-`firmware/usb_hid.asm`) and types the result into the computer it is plugged into, for
-example `Escapement uart_tx: digest 0x63114ed9 matches the model, min lead 0:9 (cert 9)`.
+`bringup.LAST.results` keeps the results. The bundles take about 0.6 MB on the board. On the FPGA bench 112 of them
+ran in 14 minutes, copying included, and most of that is loading. Each run of stage 5 writes a new `proof.json` over
+the last, and the replay programs are judged from it on the PC:
 
-A passing run on the simulated board looks like this. Times, the RP system clock and the
-measured clock rate will differ on hardware; the stage lines and verdicts are what to
-compare.
+```sh
+mpremote fs cp :proof.json proof.json
+python sw/rp2350/replay_check.py proof.json bundles --out replay.log --proof-out proof-judged.json
+```
+
+It prints `replay ok` or `replay FAIL` for each and exits nonzero if any differs. `python test/cosim/proof_table.py
+--board proof-judged.json` then sets the leads that the chip measured beside [the certificates and the
+simulators](33-CERTIFICATES.md#bounds-against-measurements).
+
+This is stages 0 to 4 on the FPGA bench on 26 December, where a Pico W takes the place of the demo board, and four of
+the lines that stage 5 printed that morning. A demo board shows its own SDK, shuttle and times.
 
 ```text
 [0] board and project ...
-[0] PASS  RP2350, SDK 3.1.1, shuttle ...
+[0] PASS  RP2040, SDK bare-pico, shuttle fpga
 [1] clock and reset ...
-[1] PASS  PWM 25000000 Hz (RP 100000000 Hz), uo = 11111000 in and after reset, uio released
+[1] PASS  PWM 25000000 Hz (RP 125000000 Hz), uo = 11111000 in and after reset, uio released
 [2] host link ...
-[2] PASS  STATUS 0c 00 0f 00 x 201; one pin write ... ns; SCK half period about ... ns (fast) and ... ns (slow)
+[2] PASS  STATUS 0c 00 0f 00 x 201; one pin write 36106 ns; SCK half period about 72199 ns (fast) and 324401 ns (slow)
 [3] memories ...
 [3] PASS  data lines at 2 addresses, 4 patterns x 256 words, in the four program pages and the tape; spaces independent; tape reads during a run while the core uses the port
 [4] pins and clock rate ...
-[4] PASS  uio[7:0] toggle as driven; chip clock 25.0000 MHz from a 25000-tick period; STOP releases pins; all 8 inputs read correctly; bank B: 5 outputs toggle and release high, 5 inputs read correctly; streaming capture: 16 edges through an 8-word ring
-[5] firmware digests ...
-    avr_isp.asm            steady ok    digest 0x147b9fd4 = model at tick 55404; min lead 0:33 (cert 21)
-    can_rx.asm             steady ok    digest 0x36256d33 = model at tick 54120
-    can_tx.asm             steady ok    digest 0x25b6b419 = model at tick 54932; min lead 0:3 (cert 3)
-    can_tx_lu.asm          steady ok    digest 0x4c2798c1 = model at tick 54596; min lead 0:none (cert 1)
-    cec.asm                replay rec   digest 0x... after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:13 (cert 4)
-    ...
-    uart_tx.asm            halt   ok    digest 0x63114ed9 model 0x63114ed9; min lead 0:9 (cert 9)
-    usb_hid.asm            steady ok    digest 0x4b37316f = model at tick 53948; min lead 0:none (cert 1)
-[5] PASS  ... of ... firmware match the model and their certificates; 23 more within their certificates, recorded for replay_check.py (proof.json)
-[6] UART smoke test (optional) ...
-    uart_tx.asm: RP UART received 55 4b 21 0a
-[6] PASS  1 UART smoke test(s) received exactly the model's bytes
+[4] PASS  uio[7:0] toggle as driven; chip clock 24.9938 MHz from a 25000-tick period; STOP releases pins; all 8 inputs read correctly; bank B: 5 outputs toggle and release high, 5 inputs read correctly; streaming capture: 16 edges through an 8-word ring
 bring-up PASSED
+
+    avr_isp.asm            steady ok    digest 0x5265055a = model at tick 57796; min lead 0:33 (cert 21)
+    can_rx.asm             steady ok    digest 0xf92c4eff = model at tick 56880
+    cec.asm                replay rec   digest 0xfaa9495d after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:13 (cert 4)
+    uart_tx.asm            halt   ok    digest 0x63114ed9 model 0x63114ed9; min lead 0:9 (cert 9)
 ```
 
-## 5. The stages
+`min lead 0:33 (cert 21)` is context 0: the closest it came to a deadline was 33 ticks, and its certificate promises
+at least 21.
+
+`escapement_demo.run("bundles/uart_tx.json")` runs a single bundle and prints its telemetry, and
+`escapement_demo.prove()` runs `uart_tx` in the same way, sets the clock to 24 MHz, reloads the chip as a USB
+keyboard, and types the result into the computer it is plugged into. It needs the cable and resistors of
+`firmware/usb_hid.asm` on `uio[1:0]`, which come off again before the stages.
+
+## The stages
+
+After stage 2 and every later one, the script also reads the [proof tripwires](04-VERIFICATION.md#proof-tripwires).
+`tripwires set after stage N` names an invariant that the proofs cover and that this chip broke. Report it with that
+line.
 
 ### Stage 0: board and project
 
-Sets the SDK to `ASIC_RP_CONTROL`, checks that `tt_um_escapement` is in the board's
-shuttle index and enables it, then drives `ui[2:0]` with four patterns and reads the pins
-back.
+Gives the RP control of the inputs, checks that `tt_um_escapement` is in the board's shuttle index, and enables it.
+Then it drives `ui[2:0]` with five patterns and reads the pins back. The chip is already clocked and sees them as
+traffic on its host link, which the reset of stage 1 clears.
 
-| FAIL message | Meaning | Next |
+| Message | Meaning | Next |
 | --- | --- | --- |
-| not in this board's shuttle index | The SDK's index does not list the design | Update tt-micropython-firmware; check which chip is on the carrier |
-| enable() did not select | The mux did not take the selection | Power-cycle; check `tt.shuttle.enabled` at the REPL |
-| ui[2:0] reads ... after driving ... | An input DIP switch is on, or something else drives the pin | Switch the DIP switches off; scope the named ui pin |
+| not in this board's shuttle index | The board's firmware does not list the design | Update it, and check which chip is on the carrier |
+| enable() did not select | The multiplexer did not take the selection | Power-cycle, and look at `tt.shuttle.enabled` at the REPL |
+| ui[2:0] reads ... after driving ... | A DIP switch is on, or something else drives the pin | Switch them all off, and scope the ui pin it names |
 
 ### Stage 1: clock and reset
 
-Starts the project clock with `tt.clock_project_PWM(25000000)` and checks the frequency
-the SDK reports. Holds `rst_n` low and checks that `uo_out` reads `0xF8`: MISO, IRQ and
-RUN low, and pin bank B (`uo[7:3]`) released, which is high. Then it releases reset and
-checks again (status bit 7, "running", drives MISO while CS_n is high and is 0 after
-reset). Then turns on the RP pull-ups on uio[7:0] and checks that every pin reads 1: after
-reset the chip drives no uio pin.
+Starts the project clock with `tt.clock_project_PWM(25000000)` and checks the frequency that the firmware reports.
+That shows only what the RP was asked for: stage 2 needs the clock to arrive, and stage 4 measures it.
 
-| FAIL message | Meaning | Next |
+With `rst_n` low, `uo_out` must read `0xF8`, which is MISO, IRQ and RUN low and the five outputs of bank B released
+high. It must read the same after reset, when MISO shows the running bit. The RP's pull-ups on uio then go on, and
+every pin must read 1, since the chip drives none after reset.
+
+| Message | Meaning | Next |
 | --- | --- | --- |
-| clock_project_PWM(25000000) reports ... Hz | The SDK set a different clock | Look for a `[tt_um_escapement]` section in `config.ini` that sets `clock_frequency` or `rp_clock_frequency` |
-| uo_out = ... while rst_n is low | An output differs from `0xF8` in reset | Scope the named `uo` pins: stuck or shorted, or another design is selected |
-| uo_out = ... after reset | Same, out of reset | As above; MISO (`uo[0]`) high here means status bit 7 is set |
-| uio pins ... read 0 with only the RP pull-ups | Something pulls the pin low | Unplug the uio Pmod; measure the pin. If it is still low, the chip drives it or it is shorted |
-
-The PWM check only proves that the RP was asked for 25 MHz. Whether the chip sees that
-clock is checked by stages 2 (no clock, no answer) and 4 (measured rate).
+| clock_project_PWM(25000000) reports ... Hz | The firmware set another clock | Look in `config.ini` for a `[tt_um_escapement]` section with `clock_frequency` or `rp_clock_frequency` |
+| uo_out = ... while rst_n is low, or after reset | An output is stuck or shorted, or another design is selected | Scope the `uo` pins it names. MISO high after reset means the running bit is set |
+| uio pins ... read 0 with only the RP pull-ups | Something pulls the pin low | Unplug the Pmod. If it is still low, the chip drives it or it is shorted |
 
 ### Stage 2: host link
 
-Everything else goes through this SPI link (`ui[0]` CS_n, `ui[1]` SCK, `ui[2]` MOSI,
-`uo[0]` MISO; [host protocol](12-HOST-PROTOCOL.md)). The RP bit-bangs it with
-tt-micropython-firmware's byte functions and samples MISO just before each SCK rise.
+Everything else goes through [the SPI link](12-HOST-PROTOCOL.md) on `ui[2:0]` and `uo[0]`. The RP drives it pin by pin
+and reads MISO just before each rise of SCK.
 
-1. Times 500 raw pin writes. The SCK high phase is one pin write and must be at least 4
-   core clocks (160 ns); the script requires 320 ns.
-2. Reads STATUS right after reset. The answer is known exactly: `0c 00 0f 00` (protocol
-   version 12, all contexts IDLE, all TX mailboxes empty, no IRQ). The chip answers two clock
-   cycles after `rst_n` rises, when its reset synchroniser lets go (D-63); the script waits
-   far longer than that.
-3. Sends an unknown command (0x99), which must set host error, then CLEAR_ERR, which must
-   clear it. This proves MOSI reaches the chip.
-4. Reads `READ_DBG` values that are known after reset: the digest `0xFFFFFFFF` and
-   `min_lead` `0xFFFF0000` in every context, through the 5-bit select.
-5. Repeats STATUS and a debug read 200 times with the fast byte functions, and 10 times
-   with the per-bit port API plus 50 µs per pin change.
+1. It times 500 pin writes. The high phase of SCK is one pin write and must last 4 core clocks, 160 ns. The script
+   asks for 320, at any clock.
+2. STATUS right after reset has one right answer, `0c 00 0f 00`: protocol version 12, every context IDLE, every TX
+   mailbox empty, no interrupt.
+3. An unknown command, 0x99, must set the host error, and CLEAR_ERR must clear it, which shows that MOSI arrives.
+4. The digest reads `0xFFFFFFFF` after reset, and debug select 9 of each context `0xFFFF0000`: no event yet, so the
+   least lead is `0xFFFF`, and no wait on a full queue.
+5. STATUS and a debug read are repeated 200 times at the fast rate, and 10 times with 50 µs after each pin change. The
+   log's `x 201` is the first STATUS and the 200.
 
-| FAIL message | Meaning | Next |
+| Message | Meaning | Next |
 | --- | --- | --- |
-| one pin write takes ... ns | The board is faster than the margin | Use `Link(io, fast=False)` or a lower RP clock |
-| MISO is always 0 | No answer at all | Scope the clk pin (25 MHz square wave); check `rst_n` is high; check CS_n and SCK toggle at the chip; check `uo[0]` |
-| MISO is always 1 | `uo[0]` stuck high or undriven | Scope `uo[0]`; compare with stage 1 |
-| one bit late / one bit early | Sampling phase | Logic analyser on all four lines: MISO must change within 4 clocks after an SCK rise, and the RP must sample before the next rise |
-| protocol version 5 to 11 / a different design | An older Escapement (v1.0 to v3.4.2; 9 is v1.7, without program pages, 10 is v2 or v3.0, without span, and 11 is v3.1 to v3.4.2, without understudies) or another design is answering | Check stage 0's selection |
-| did not decode STATUS / unknown command did not set host error | MOSI stuck high / low | Scope `ui[2]` at the chip |
-| N of M frames wrong | Intermittent | Errors only at the fast rate: SCK phase or MISO slew is marginal; at both rates: noise, ground or a loose connection |
+| one pin write takes ... ns | The board is faster than the margin allows | `bringup.run(fast=False)` |
+| MISO is always 0 | No answer | Scope the clock pin, check that `rst_n` is high, and that CS_n and SCK toggle at the chip |
+| MISO is always 1 | `uo[0]` is stuck or floats high | Scope it, and compare with stage 1 |
+| one bit late, or one bit early | The sampling phase | Logic analyser on all four lines. MISO changes within 4 clocks of a rise of SCK, and the RP must read it before the next one |
+| protocol version ... | An earlier Escapement or another design answers. Version 11 is 3.1 to 3.4.2 | Check the selection of stage 0 |
+| did not decode STATUS, or unknown command did not set host error | MOSI is stuck high, or low | Scope `ui[2]` at the chip |
+| N of M frames wrong | Intermittent | Only at the fast rate: the phase of SCK or the slew of MISO is marginal. At both: noise, ground or a loose wire |
 
 ### Stage 3: memories
 
-The program store's four pages, selected with IMEM_PAGE, and the tape, through
-WRITE/READ_IMEM and WRITE/READ_TAPE. The four pages share one 1024 × 32 macro, and each
-page is tested as its own memory, so a fault in the page select shows up as one page
-reading another:
+The program store is one macro of 1,024 words with four pages, and the tape one of 256. Each page is tested as a
+memory of its own.
 
-1. **Data lines.** Twelve words, written and read one at a time at address 0x00 and 0xFF.
-   Every data bit is seen at 0 and 1, and every pair of bits differs in at least one word,
-   so an address fault cannot fake or hide a data fault.
-2. **Address lines.** "Address in data": word `a` holds `a`, `~a`, `a`, `~a` in its four
-   bytes, written in ascending order. When an address line has no effect, address `a`
-   reads the word written to `a ^ 2^b`, and the word itself names `b`.
-3. **Cells.** Walking one, and (full run) walking zero and a checkerboard.
+1. **Data lines.** Twelve words, one at a time, at addresses 0x00 and 0xFF. Each data bit takes both values and each
+   pair of bits differs in at least one word, and with only two addresses in use an address fault cannot pass for a
+   data fault.
+2. **Address lines.** Word `a` holds `a`, `~a`, `a`, `~a` in its four bytes. If an address line has no effect, address
+   `a` returns the word written to another address, and the word says which.
+3. **Cells.** A walking one, and in a full run a walking zero and a checkerboard.
+4. **During a run.** The host reads 32 words of the tape while a program uses the tape's port in two of every three
+   instructions.
 
-Each program page gets each pattern under its own mask (0, 0x0F0F0F0F, 0xF0F0F0F0,
-0x3C3C3C3C) and the tape its inverse, all five written before any is read, which shows
-that the five spaces are separate. A page that reads another page's words names the page
-select bits that have no effect. A failing pattern is read a second time to separate a
-stored fault from an unstable read. The stage ends on page 0.
+In steps 2 and 3 each page has a mask of its own, and all five memories are written before any is read, so a page that
+returns another's words is caught, with the page bits at fault. A pattern that fails is read again, which separates a
+wrong cell from an unstable read.
 
-4. **Tape reads during a run.** A four-word program (STORM) uses the tape port in
-   two of every three of its commits while the host reads 32 words with READ_TAPE. Every
-   word must be right, and no host error may be set: each word is fetched in a cycle the
-   core leaves free, before it is sent.
-
-| FAIL message | Meaning | Next |
+| Message | Meaning | Next |
 | --- | --- | --- |
-| data bits ... never read 1 / never read 0 | A data line is stuck | If every memory shows the same fault, it is in the shared host path, not a macro |
-| data bits always equal (shorted) | Two data lines are bridged | Same |
-| address bit(s) ... have no effect | An address line is stuck or open | It appears in one memory only, so it is that macro's address path |
-| addresses alias across bit groups ... | Two address lines are bridged | Same |
-| it reads page q's words: page select bit(s) ... have no effect | A program page reads another page (v2) | The fault is in IMEM_PAGE or the store's page decode, not in a macro: report the chip |
-| some words are not any address's word | Cell faults | Rerun with `quick=False`; note which words; check the supply |
-| two reads of the same contents differ | Unstable reads | Supply voltage, temperature or read timing: rerun after a power cycle and compare chips |
-| tape read during a run: N of 32 words wrong | The words read correctly while stopped, so the fault is in the v1.3 port arbitration | Compare with a READ_TAPE of the same words after STOP; report the chip |
-| a tape read during a run was not fetched before it was due | The host's fetch request is never granted | Same |
-
-The program store is the IHP 1P 1024×32 SRAM and the tape the 256×32 one; the simulations
-use the vendor's behavioural model of each.
+| data bits ... never read 1, or 0 | A data line is stuck | The same fault in every memory is in the shared path from the host |
+| data bits always equal (shorted) | Two data lines are bridged | The same |
+| address bit(s) ... have no effect | An address line is stuck or open | In one memory only, it is that macro's own path |
+| addresses alias across bit groups ... | Two address lines are bridged | The same |
+| it reads page q's words | The page select has no effect | IMEM_PAGE or the page decoder, not the macro. Report the chip |
+| some words are not any address's word | Cell faults | Rerun in full, note which words, check the supply |
+| two reads of the same contents differ | Unstable reads | Supply, temperature or read timing. Rerun after a power cycle, and compare chips |
+| tape read during a run: N of 32 words wrong | The words were right while the chip was stopped, so the fault is in the sharing of the port | Read the same words after a STOP, and report the chip |
+| a tape read during a run was not fetched before it was due | The host's request is never granted | The same |
 
 ### Stage 4: pins and clock rate
 
-Two small programs, hand-assembled in the script (the tests check them against the
-assembler), run first on bank A and then on bank B:
+Small programs, kept in the script as machine words, run on bank A and then on bank B.
 
-- **SQUARE** owns all eight uio pins and drives `0x55` and `0xAA` alternately, 12,500
-  ticks each (500 µs at 25 MHz), with DRIVE events at exact ticks. The RP reads the uio
-  levels 400 times: only `0x55` and `0xAA` may appear. It then times 8 periods on uio[0]
-  with `machine.time_pulse_us`; one period is 25,000 core clocks, which gives the chip's
-  clock rate to better than 0.1%. After STOP every pin must read 1 again.
-- **GETP** owns no pin and copies the synchronised inputs into r0 every 8 ticks. The RP
-  drives 20 patterns on uio[7:0] and reads r0 back with `READ_DBG`. The chip cannot
-  drive a pin it does not own (formal property P3, proved unbounded), and the script
-  checks that every pin reads 1 before the RP drives anything.
-- **Bank B.** The same two programs with context 0 on bank B. SQUARE drives `10101` and
-  `01010` on `uo[7:3]`, which must read high again after STOP. GETP reads `ui[7:3]` as
-  logical pins 0–4 while the RP drives 14 patterns on them; logical pins 5–7 must read 0.
-  The host link keeps the pattern on `ui[7:3]` during its own transfers.
-- **Streaming capture.** The logic analyser streams uio[0] into an 8-word ring
-  while the RP drives 16 edges on it, reading and acknowledging the records after each
-  edge. All 17 records (the snapshot and 16 edges) must arrive in order, with no
-  overflow: more than twice what the ring holds without the acknowledgements.
+- **Outputs.** One owns all eight uio pins and drives `0x55` and `0xAA` in turn, 12,500 ticks each. The RP reads the
+  levels 400 times. It then times eight periods of `uio[0]`, which gives the chip's clock to better than 0.1%. After
+  STOP every pin must read 1 again.
+- **Inputs.** Another owns no pin and copies the inputs into r0. The RP drives 20 patterns on uio and reads r0 back.
+- **Bank B.** The same two on `uo[7:3]` and `ui[7:3]`, the inputs with 14 patterns. Logical pins 5 to 7 do not exist
+  in bank B and must read 0.
+- **Streaming capture.** The logic analyser streams `uio[0]` into a ring of eight words while the RP makes 16 edges
+  and acknowledges the records after each. All 17 records, the first level and the edges, must arrive in order.
 
-| FAIL message | Meaning | Next |
+| Message | Meaning | Next |
 | --- | --- | --- |
-| Pins ... never read 1 / never read 0 | Output driver dead, or a pin held by something stronger | Scope the pin: a 1 kHz square wave, in antiphase with its neighbours |
-| Pins i and i+1 always read the same | Neighbours shorted | Inspect the carrier and the Pmod header |
-| the chip runs at ... MHz | The clock reaching the chip is not 25 MHz | Scope the clk pin; check what reprograms the RP clock |
-| uio[0] did not toggle | No output at all | Check the program loaded (stage 3) and RUN (`uo[2]`) is high |
-| after STOP, uio pins ... still read 0 | STOP did not release the pins | Scope the pin across the STOP frame |
-| Input i stuck at 0/1, follows pad j | Input path fault | Scope the pad while the RP drives it |
-| bank B levels ... Outputs Bi (uo[n]) never read 1 / 0 | A bank B output is dead or held | Scope `uo[n]`. Stuck low is already caught by stage 1 |
-| after STOP, bank B outputs ... read 0 | A released bank B output is not high | Scope the pin across the STOP frame |
-| wrong bank B levels ... Input Bi stuck, follows pad Bj | A bank B input path fault, or an input DIP switch is on | Switch the DIP switches off; scope `ui[i+3]` |
-| Logical pins 5..7 read 1 | The context did not switch to bank B | WRITE_CFG byte 10 did not arrive: check that stage 2 reported version 12 |
-| streaming capture overflowed | The ring filled although every record was acknowledged | TAPE_ACK is not reaching the capture unit: READ_DBG sel 20 shows its `rptr` |
-| streaming capture: uio[0] levels ..., records lost | Edges missing | Compare with a stopped capture (logic_analyzer.asm without STREAM) of the same edges |
+| Pins ... never read 1, or 0 | The output driver is dead, or something stronger holds the pin | Scope it: a square wave, 1 kHz at 25 MHz, opposite to its neighbours |
+| Pins i and i+1 always read the same | Neighbours are shorted | Inspect the carrier and the Pmod header |
+| the chip runs at ... MHz | The clock at the chip is not 25 MHz | Scope the clock pin, and check what else sets the RP's clock |
+| uio[0] did not toggle | No output at all | Check that RUN, `uo[2]`, is high |
+| after STOP, uio pins, or bank B outputs, ... read 0 | STOP did not release the pins | Scope the pin across the STOP frame |
+| Input i stuck, or follows pad j | A fault in the input path | Scope the pad while the RP drives it. For bank B, first check the DIP switches |
+| Outputs Bi (uo[n]) never read 1, or 0 | An output of bank B is dead or held | Scope `uo[n]` |
+| Logical pins 5..7 read 1 | The context did not go to bank B | Byte 10 of WRITE_CFG did not arrive |
+| streaming capture overflowed | The ring filled although every record was acknowledged | TAPE_ACK does not reach the capture unit. `READ_DBG` 20 has `rptr`, which it moves |
+| streaming capture: ... records lost | Edges are missing | Capture the same edges with `logic_analyzer`, which stops when full |
 
-### Stage 5: firmware digests
+### Stage 5: the library
 
-For each bundle: STOP, load all 256 program words of page 0 (zero-filled, as in the model;
-a spanning program also fills page 1, selected with IMEM_PAGE), verify, load all 256 tape
-words (zero-filled plus the image's `.tape` words), verify, send the whole WRITE_CFG frame,
-with the pair, page and span bytes, so that no earlier program's settings stay in force,
-and START. Then, by kind:
+For each bundle the script stops the chip, writes and reads back every program page that the bundle has, 256 words
+each, and all 256 words of the tape. A bundle may have all four pages. Six of these have two, for a program that
+spans, and the rest one. It then sends the whole configuration, so that nothing of the program before stays in force,
+and starts. A `halt` program is polled until no context runs. A `steady` one is stopped a millisecond after `t0`, and
+a `replay` one after its million ticks.
 
-- `halt`: poll STATUS until no context is RUNNING, read the state, the digest and the
-  first fault, and compare them with the model.
-- `steady`: wait until the run is past `t0`, read the state while the program waits,
-  STOP, read the digest and search the model's orbit. A program that polls in a loop
-  (v1.6: `freq_meter`, for instance) has a different state at each point of its pattern, so its bundle carries the state at every fold of the period. The board reads the registers after STOP (when a running context reads as halted) and compares them with
-  the state at the fold where the orbit search matched, and the pins with those read
-  before STOP.
-- `replay`: wait the bundle's tick count, read the pins, STOP, and read the digest, the
-  state, the registers and the first fault. The board writes them to `proof.json` with
-  the STOP's tick window and prints `rec`; the leads are still checked against their
-  certificates on the board.
+Each program prints one line, and the stage fails if any differs.
 
-Each firmware prints one line; the stage fails if any firmware differs. Then, on the PC,
-with `proof.json` copied off the board:
+| Message | Meaning | Next |
+| --- | --- | --- |
+| CERTIFICATE REQUIRED | The bundle has no CHECKED certificate for each enabled context | Build it again |
+| LOAD FAILED | The words read back differ | Run stage 3 in full |
+| chip and model differ at the end: ... | The run diverged | Capture uio from START and compare it with `traces/NAME.pins.csv`. The first edge that differs shows where |
+| same end state, different history | A commit, a register or a pin differed on the way, or the digest itself is wrong | The same capture. If the pins agree throughout, suspect the digest's logic |
+| not on the model orbit | No digest of the pattern matched within the run | The same, and compare the clock rate of stage 4, which sets how far the search goes |
+| past the prediction's end | The STOP may have come after the program's timed wait had ended. The program fails, though the chip was not judged | A slow host. Run the program again alone |
+| uio levels ..., model ... | The registers agree and a pad does not | The results of stage 4, or a load on the pin |
+| ctx k min_lead m below the certified b | An event was queued closer to its deadline than the certificate allows for any input | Report the program and its bundle: the certificate checker or the chip is wrong |
+| ctx k queued no event, the model's lead is ... | The chip's lead counter shows no event where the model queued one | The same |
+| `replay FAIL digest ... not reached by the model` | The model never held the chip's digest up to the end of the window | The run diverged: the same capture |
+| `replay FAIL ... leaves digest ... before the STOP` | The digest matched too early in the run | The clock rate or the time of a frame is wrong |
 
-```sh
-python sw/rp2350/replay_check.py proof.json bundles --out replay.log --proof-out proof.json
+### Stage 6, optional: a UART from outside
+
+Runs `uart_tx` and receives its bytes with the RP's own UART on `uio[0]` at 115,200 baud. MicroPython insists on a
+transmit pin too, so the script gives it `ui[7]`, which this program does not read. It needs `uart_tx.json` among the
+bundles. Afterwards the script closes the UART and drives `ui[7]` low again. Garbled bytes point at the bit timing or
+the pad, and none at all at an undriven `uio[0]`.
+
+## Measuring delay and speed
+
+The layout's timing ends at the block's pins. What the multiplexer and the pads add is not in it, and can be measured
+once stage 4 has passed.
+
+**Delay from the clock to a pin.** This leaves the square wave of stage 4 running on uio:
+
+```python
+b = bringup.LAST
+b.load(bringup.SQUARE, bringup.SQUARE_CFG)
+b.host.start()
 ```
 
-prints one `replay ok` or `replay FAIL` line per `replay` program, in the stage's
-format, marks each record judged in `proof.json`, and exits nonzero if any differs.
-`proof_table.py` shows a `replay` program as not judged until this has run.
+Trigger an oscilloscope on `uio[0]` and look at the clock pin beside it. Each edge follows a rising edge of the clock
+by the whole way in and out: the pad and the multiplexer on the way in, the clock tree, the output flip-flop, and the
+multiplexer and the pad on the way out. The delay in nanoseconds stays the same when the clock changes. Measured at 25
+and at 33 MHz (`b.io.set_clock(33000000)`), one that is shorter than a period reads the same both times. The
+difference between two pins, measured in the same way, is the skew that a protocol sees.
 
-Every bundle also carries escert's certificate for each context: a lower bound on the
-chip's own `min_lead` telemetry (`READ_DBG` sel 9 [31:16], the least time between
-queuing an event and its deadline). After the run the board reads the telemetry, prints
-`min lead k:measured (cert bound)` per context ("none" when the context queued no
-event), and fails the firmware if a measured lead is below its bound: escert proved the
-bound for every input, so such a reading is a bug in escert or in the chip's admission
-path. The stage writes the telemetry of every firmware to `proof.json`, which
-`python test/cosim/proof_table.py --board proof.json` sets beside the certificates and the
-simulators' measurements ([verification](04-VERIFICATION.md#certificates-against-measurements)).
+**Speed.** The chip is rated for 50 MHz, and the script runs at 25 unless told otherwise:
 
-| Result | Meaning | Next |
+```python
+bringup.F_CLK = 50000000
+bringup.run(stages=(3, 4))
+```
+
+Stages 3 and 4 then exercise the memories, the host link and the pins at the rated speed. Stage 5 works at 50 MHz too,
+with the same bundles, because they count in ticks. A timed wait is over in half the time, though, so over a slow link
+the STOP can arrive after the end of the shortest ones, in `hd44780` and `sdi12_sensor`, and stage 5 then reports that
+it did not judge the run. Stage 6 needs 25 MHz for its baud rate. At 50 MHz the script has run on the simulated board
+only. The frequency at which a stage begins to fail is the limit of the paths it uses, at that supply and temperature.
+
+The board makes its clock by dividing the RP's own by a whole number, so every cycle has the same length. At 25 and 50
+MHz it divides 100 MHz, at 33 MHz it divides 132, and at 40 MHz 80. These divisors are even, which also makes the
+clock high for half of each cycle. The FPGA bench divides 125 MHz by 5 instead, and its clock is high for two fifths.
+For a frequency without such a divisor, 33.333 MHz for one, the firmware uses a fractional divider, which mixes cycles
+of two lengths.
+
+## What a pass does not show
+
+- **Most receivers wait.** The board has nothing connected, so a program that needs a peer runs up to its first wait.
+  A controller sends what it can, and a receiver's decoding is not exercised. The [FPGA
+  bench](../fpga/tangprimer25k/README.md) and the [ESP32 bench](../fpga/esp32/README.md) have the peers, wiring and
+  scripts for that, and any input can be [recorded and replayed](13-TAPE-AND-DIGEST.md).
+- **No understudy takes over.** The library's programs run without one. [The understudy](32-UNDERSTUDY.md) describes
+  how takeovers were tested on the bench.
+- **Levels only.** The RP reads a pin as 0 or 1. Drive strength, slew and thresholds need an oscilloscope. The clock
+  specification of Tiny Tapeout gives 66 MHz as the limit of its input pads, for those of another process.
+- **One supply and one temperature.** The memories and the latches are the parts most worth a second run at another.
+- **A slow link.** The protocol allows SCK up to an eighth of the clock. MicroPython is far slower: on the bench a bit
+  took 144 µs, and loading and reading back one program about 5 s.
+
+## Where the script has run
+
+| Where | What it shows | What it leaves out |
 | --- | --- | --- |
-| LOAD FAILED | Readback differs | Stage 3 should have failed; rerun it with `quick=False` |
-| chip and model differ at the end: ctx k PC / rN / state / first fault / uio levels | The run diverged | Capture uio[7:0] from START with the logic analyser and compare it with `traces/<name>.pins.csv` (ticks are 40 ns): the first differing edge shows where |
-| same end state, different history | A commit, register value or pin change differed during the run but the end state agrees, or the digest path itself is faulty | Same capture; if the pins agree everywhere, suspect the digest logic |
-| not on the model orbit | A steady firmware's digest never matched within the measured run length | As above; also check the clock rate from stage 4, since the search window depends on it |
-| `replay FAIL digest ... not reached by the model` | `replay_check.py` ran the model past the STOP window without meeting the chip's digest | The run diverged: capture uio from START and compare with `traces/<name>.pins.csv` |
-| `replay FAIL` with a state, PC, register, fault or pin, or `leaves digest ... before the STOP` | The digest matched but a register, state, fault or pin differs, or the match fell outside the STOP window | Same capture; a match outside the window means the clock rate or the frame times are wrong |
-| uio levels ..., model ... | The chip's registers agree but a pad does not | Stage 4's pin results; a load on the pin |
-| ctx k min_lead m below the certified b | The chip queued an event closer to its deadline than escert proved possible | Report it with the firmware name and the bundle: the certificate or the admission logic is wrong |
+| [Simulated board](../sw/tests/test_bringup.py), in the software tests | Every stage passes with the whole library, and the RP and the chip never drive a pin together. Each of 28 faults of the board or the chip fails the stage that should catch it, with its diagnosis: a DIP switch, a stuck MISO or MOSI, an earlier chip, shorted address lines of a memory, a dead output, a clock at half rate, a tripwire. Stale bundles, a wrong register bit, a fault in the digest alone and a lead below its certificate fail stage 5 | The chip is a model of the host interface around the simulator |
+| [The chip's RTL](../test/bringup/test_bringup_rtl.py), `make bringup-test` | The same script passes on the whole chip with four programs, and refuses a stale bundle. `BRINGUP_FIRMWARE=all` runs them all | The board is simulated |
+| [FPGA bench](../fpga/tangprimer25k/README.md) | On version 4, stages 0 to 4 pass, and all 107 library programs match, `westminster` among them, 84 by their digest on the board and 23 by replay. The script then read back r0 to r3 and left r4 and r5 to the digest. Five of the programs, `i2c_eeprom`, `uart_rx`, `sbus_rx`, `modbus_rtu` and `modbus_full`, have been [corrected since](00-WRITEUP.md#7-on-the-bench) | The SRAM macros, clock gates, latches and pads, for which the FPGA has its own |
 
-### Stage 6 (optional): UART smoke test
+## The board's firmware
 
-Runs `uart_tx` and receives its bytes with the RP's hardware UART on uio[0] at
-115,200 baud. MicroPython always assigns a TX pin to a UART, so the script uses `ui[7]`,
-bank B's B4 input, which `uart_tx` (a bank A program) never reads. The RP's UART must accept the pins: by the GPIO maps in the
-SDK and MicroPython's rule for the RP2 UART pins, uio[0] and ui[7] are UART1 RX and TX
-on the ttDBv3 board (GPIO 25 and 24) and on the RP2040 boards of SDK v2.0.4 (GPIO 21 and
-20). A board where MicroPython refuses the pins reports "could not open an RP UART".
-Garbled bytes point at bit timing or the pad; no bytes at an undriven uio[0].
+The script uses the board through tt-micropython-firmware, and was written against the source of its release v3.1.1.
+It also keeps to what v2.0.4 has, the last release for the older RP2040 boards, whose shuttles end at `tt08`. On 26
+December 2026 the latest release was v3.1.3, and the changes since v3.1.1 are to its release workflow, not to the code
+that the script calls.
 
-## 6. Known limits
+- **The shuttle.** A release carries an index of each shuttle it knows. That of `ttihp27a` was not published by then,
+  so stage 0 needs a later release than v3.1.3. The index is a file, `/shuttles/ttihp27a.json`, and once it is
+  published it can also be copied to the board by hand from `index.tinytapeout.com`.
+- **Selecting a design.** `enable()` stops the clock, resets a design that is loaded for the first time, and starts
+  the clock at the design's rate from the index, 25 MHz here. A section for the design in `config.ini` overrides that.
+- **Two ways to a pin.** `tt.ui_in[1] = 1` reads, changes and writes the port through a Python object.
+  `write_ui_in_byte` and `read_uo_out_byte` are one register access each. The fast link uses the second, the slow one
+  the first.
+- **A bit is an object.** `tt.uo_out[0]` takes `int()`, and `& 1` raises `TypeError`.
 
-- **Pads are uncharacterised.** The Tiny Tapeout clock specification gives a 66 MHz
-  input limit, but for the sky130 pads it describes, not for this IHP shuttle. Drive
-  strength, slew and input thresholds of the pads are unmeasured. The script sees only
-  logic levels as the RP reads them; analogue checks need a scope.
-- **The host link is slow.** The protocol allows SCK up to f_clk / 8 (3.125 MHz at 25 MHz, 6.25 MHz at 50 MHz). A
-  MicroPython pin write takes far longer than a core clock, so loads and memory tests
-  take seconds. The script measures and prints the pin write time and the SCK half period
-  instead of assuming them.
-- **Digests assume an empty uio Pmod.** The predictions use the ISS default board, which
-  is the RP pull-ups and nothing else. With protocol peers attached, input-dependent
-  firmware needs its input trace (capture and replay, [tape and digest](13-TAPE-AND-DIGEST.md)).
-- **Steady-state digests depend on a measured run length.** The orbit search runs up to
-  the wall-clock run length at the stage 4 clock rate plus 3%. A clock far from nominal
-  is caught by stage 4 first.
-- **What only silicon can confirm:** that the design is selected and powered by the
-  mux, the real clock path and duty cycle at the chip, pad behaviour on every pin, SRAM
-  behaviour across supply and temperature, MicroPython's actual pin-write timing on each
-  board, and that the RP's UART accepts the stage 6 pins.
-
-## 7. Simulated chips and the FPGA bench
-
-The same script runs under CPython against two simulated chips:
-
-| Command | Chip | What it shows |
-| --- | --- | --- |
-| `make sw-test` (`sw/tests/test_bringup.py`) | `sw/tests/demoboard_mock.py`: the host interface modelled cycle by cycle after `escapement_host.v`, the ISS as the core, both SRAMs, and faults | A correct chip passes stages 0–6 with every firmware, without the RP and the chip ever driving the same pin and with every SCK phase at least 4 clocks. 22 injected board and chip faults (selection, DIP switch, clock, reset state, MISO/MOSI stuck, a v1.0 or v1.1 chip, a too-fast host, SRAM address and data lines stuck or shorted, a dead output, a stuck input, a half-rate clock, a bank B output stuck low or high, a bank B input stuck) each fail the stage meant to catch them with the expected diagnosis; so do a stuck register bit, a fault in the digest path only, stale bundles and a certificate the chip's telemetry contradicts (stage 5) |
-| `make bringup-test` (`test/bringup/`, about 40 minutes; in CI's test workflow) | The RTL of the whole chip under cocotb, with the board's uio wiring in `tb_bringup.v` | Stages 0–6 pass on the RTL with four firmware (`BRINGUP_FIRMWARE=all` for every one); a stale bundle fails stage 5 |
-
-On hardware, the same script runs on an FPGA bench: the chip's RTL built for a Sipeed Tang
-Primer 25K, with a Raspberry Pi Pico W as the host on the chip's pins
-([`fpga/tangprimer25k`](../fpga/tangprimer25k/README.md)). The FPGA build replaces the IHP SRAM
-macros with block RAM of the same timing contract, and the clock gates and latch banks with
-plain flip-flops, so it checks the logic, the host protocol, the firmware and the script itself,
-not the hardened netlist, the silicon's pads, memories or timing.
-
-On version 3.4.2, on 23 December 2026, every stage passed and all 107 library programs matched the model: 84 by their digest
-on the board and 23 by replay ([the run](../fpga/results/2026-12-23-bench/RUNLOG.md); [earlier
-runs](../fpga/tangprimer25k/README.md#earlier-runs)). Stage 5 also earns its rule that a program without a certificate does
-not pass: on 19 November it refused one bench program, `eth_trx`, which ran without a fault but had no certificate, and the
-certificate checker's findings pointed at a real one, since fixed.
-
-The same bench also runs programs against real equipment. The chip exchanges 10BASE-T Ethernet
-frames with a laptop in both directions, answering its ARP requests, pings and UDP echo. It
-reads the debug ports of an RP2040 over Arm SWD. As a USB keyboard it is enumerated by the
-laptop and types a line into it, at low and at full speed, six times out of six each. The README
-there has these results and lists what a bench run does not show.
-
-The simulated board imitates the parts of tt-micropython-firmware the script uses,
-including microcotb's `Logic` type, which has no `&` with an integer.
-
-## 8. Clock, timing and the board
-
-From the tt-micropython-firmware source (section 9):
-
-- The project clock is a PWM output of the RP. `clock_project_PWM(hz)` picks an RP system
-  clock that divides to `hz` with an even PWM divisor. For 25 MHz its search settles on a
-  100 MHz system clock divided by 4, so the clock is exact with a 50% duty cycle; for
-  50 MHz, the rated maximum (D-5), on the same 100 MHz divided by 2, and for 33 MHz on
-  132 MHz divided by 4, both exact. Where no RP clock
-  divides exactly, it uses the closest fractional divider and prints `freq_jitter_free=`,
-  as for 33.333 MHz. The limit is half the maximum RP clock: 133 MHz by default, raised
-  automatically to twice the request (up to 250 MHz) for requests above 66.5 MHz, so up
-  to 125 MHz can be requested.
-- `enable()` of a design without a `config.ini` section stops the clock, toggles reset the
-  first time the design is loaded, and starts the clock at the design's `clock_hz` from
-  the shuttle index (25 MHz, from `info.yaml`).
-- Per-bit port access (`tt.ui_in[1] = 1`) reads, modifies and writes the whole port
-  through microcotb's `LogicArray`; the byte functions in `ttboard.util.platform`
-  (`write_ui_in_byte`, `read_uo_out_byte`) are single register accesses. The fast link
-  uses the byte functions; the slow link uses the port API.
-- `tt.uo_out[0]` is a microcotb `Logic`: `int()` works, `& 1` raises `TypeError`. The
-  earlier demo script used `& 1`; `bringup.py` uses `int()` and the byte functions.
-
-## 9. Sources checked
-
-On 2026-10-17:
-
-- tt-micropython-firmware, release v3.1.1 (main at `d485c7a`, 2026-09-08):
-  <https://github.com/TinyTapeout/tt-micropython-firmware> — `README.md`, `config.md`,
-  `src/ttboard/demoboard.py`, `src/ttboard/project_mux.py`, `src/ttboard/pins/pins.py`,
-  `src/ttboard/pins/standard.py`, `src/ttboard/pins/gpio_map_dbv3.py`,
-  `src/ttboard/util/platform/rp2040.py` and `rp2350.py`; release v2.0.4 for the RP2040
-  boards (`demoboard.py`, `util/platform.py`, `pins/gpio_map.py`, `pins/standard.py`).
-- microcotb at `81f2498` (the firmware's submodule): <https://github.com/psychogenic/microcotb>
-  — `src/microcotb/types/logic.py`, `handle.py`, `ports/io.py`.
-- MicroPython: <https://docs.micropython.org/en/latest/library/machine.html>
-  (`time_pulse_us`), `ports/rp2/machine_uart.c` and `extmod/machine_pulse.c` in
-  <https://github.com/micropython/micropython>, and
-  <https://docs.micropython.org/en/latest/reference/mpremote.html>.
-- Tiny Tapeout clock specification: <https://www.tinytapeout.com/specs/clock/>.
-
-Rechecked on 2026-12-15: the latest release is v3.1.3 (2026-12-11, after v3.1.2 on
-2026-12-04), and every commit on main since v3.1.1 (`15ba5ce`, `8aa13d7`, `b2aa210`,
-`f2e54eb`) changes only the release workflow, adding shuttles and pinning actions: the board
-code checked above is the same in all three releases. That workflow's `TT_RUNS_SUPPORTED`
-lists the shuttles whose index a release carries; the newest IHP entries are `ttihp26a` and
-`ttihp0p4`, and `ttihp27a` is not yet among them, so stage 0 needs a release made after this
-shuttle's index is published ("not in this board's shuttle index" until then).
-
-Rechecked on 2026-12-21: v3.1.3 is still the latest release. The first-power steps in
-section 1 come from Tiny Tapeout's ETR demo board guide,
-<https://tinytapeout.com/guides/get-started-demoboard-etr/>, which names the board's
-microcontroller as an RP2350B. The firmware has supported this board since v3.0.8 ("TT ETR DB
-v3.3 Support"). The guide's API calls (`tt.shuttle.<project>.enable()`, `tt.clock_project_PWM`,
-`RPMode.ASIC_RP_CONTROL`) are the ones `bringup.py` uses.
+Sources: [tt-micropython-firmware](https://github.com/TinyTapeout/tt-micropython-firmware) (`demoboard.py`,
+`project_mux.py`, `pins/`, `util/platform/`), its [microcotb](https://github.com/psychogenic/microcotb) at `81f2498`,
+MicroPython's [`machine`](https://docs.micropython.org/en/latest/library/machine.html) and
+[`mpremote`](https://docs.micropython.org/en/latest/reference/mpremote.html), and Tiny Tapeout's [demo board
+guide](https://tinytapeout.com/guides/get-started-demoboard-etr/) and [clock
+specification](https://www.tinytapeout.com/specs/clock/).

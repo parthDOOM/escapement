@@ -166,7 +166,8 @@ the model in bring-up. The first two attempts failed in five programs, the same 
 time: the analyser's inputs pull their nets down against the Pico W's equally weak pull-up, so
 each recorded line idled near the threshold and picked up its neighbour's edges. With an
 external pull-up on each recorded line, all seven passed. On 23 December all seven passed again on version
-3.4.2 ([the run](../fpga/results/2026-12-23-bench/RUNLOG.md), item 14).
+3.4.2 ([the run](../fpga/results/2026-12-23-bench/RUNLOG.md), item 14), and on 26 December on version 4.0 ([the
+run](../fpga/results/2026-12-26-bench/RUNLOG.md), item 19).
 
 The bench does not test any physical layer (the 1553B transformer coupling, the M-Bus line
 levels of a TSS721 transceiver, the RS-422 drivers of BiSS), and, M-Bus aside, it tests only
@@ -258,7 +259,7 @@ judges work around them.
 ## After the round: the specification audit (December 2026)
 
 The table above records the round as it ran on 24 and 25 November 2026. In December the
-specification audit ([`docs/27-PROTOCOL-AUDIT.md`](../docs/27-PROTOCOL-AUDIT.md)) read every
+specification audit ([`docs/history/PROTOCOL-AUDIT.md`](../docs/history/PROTOCOL-AUDIT.md)) read every
 bus model and its program again, against the current editions of their specifications. In
 four of the eight programs it found a bug that the round had passed. The round's bus models,
 negative controls, sigrok judges and bench all missed these bugs, because each model shared

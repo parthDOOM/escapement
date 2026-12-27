@@ -1,29 +1,24 @@
-# Record it, speak it
+# Learning a protocol from a recording
 
-Point the chip at a transmitter it has never seen: an IR remote, a 433 MHz socket
-remote, an LED strip controller, a serial device. It records the waveform, `sw/esclearn`
-works out the protocol's timing table from the recording, `escgen` turns the table into
-firmware that escert certifies, and the chip then sends **new** messages in that
-protocol, such as a button the remote never sent. A recording that fits no model is
-refused, with the reason, and can still be replayed unchanged (`esctape.build_replay`).
+`sw/esclearn` takes a recording of one pin and works out the code on it: the symbols, their lengths, the frames and
+the words in them. It writes a [timing table](18-PROTOCOLS-AS-DATA.md), and `escgen` makes a certified transmitter and
+receiver from it. The chip can then send a button that the remote control does not have.
 
-```text
+```sh
 python -m esclearn capture.sr                          # what it found, frame by frame
-python -m esclearn capture.sr -o remote.yaml           # the timing table (escgen's format)
+python -m esclearn capture.sr -o remote.yaml           # the timing table
 python -m esclearn capture.sr --send 10ff00 -o remote.yaml --check
-python -m escgen remote.yaml --out firmware/           # firmware, refused unless CHECKED
-python -m escgen remote.yaml --rx --out firmware/      # its receiver, <name>_rx.asm
+python -m escgen remote.yaml --out .                   # the transmitter
+python -m escgen remote.yaml --rx --out .              # its receiver
 ```
 
-The input is one pin of a chip capture ([instrument](17-INSTRUMENT.md)), a VCD or a
-sigrok session (`.sr`, from PulseView or sigrok-cli); `--pin` or `--signal` picks the
-channel. Everything is pure Python with only PyYAML, so the same code can run in the
-browser.
+The commands run from `sw/`. The recording is a [capture](17-INSTRUMENT.md) made by the chip, a VCD file or a sigrok
+session. `--pin` picks the channel by its number and `--signal` by its name. The
+[playground](https://parthdoom.github.io/escapement/#play) runs the same code in the browser.
 
-## An example
+## A remote control
 
-Twenty-one buttons of a NEC remote, recorded by a logic analyser at 1 MHz
-([`sw/tests/data/sigrok/nec_all.sr`](../sw/tests/data/sigrok/README.md)):
+A logic analyser recorded 21 buttons of an NEC remote at 1 MHz:
 
 ```text
 $ python -m esclearn tests/data/sigrok/nec_all.sr
@@ -36,24 +31,25 @@ byte 3 is the complement of byte 2
 frame 0xba45ff00
 frame 0xb946ff00
 ...
+30 frame(s) of another shape not modelled (raw replay sends them)
 the 30 frames of another shape are all alike: mark 9090.0 us, space 2220.0 us, mark 604.0 us
 ```
 
-The check byte is found from the data: in every frame, byte 3 is the complement of
-byte 2. Byte 1 is also the complement of byte 0, but the address never changes in this
-recording, so that rule is not claimed (a constant byte proves nothing). The held keys'
-repeat codes are not modelled, but they are reported as one shape with its timing.
-To send a command the remote never sent, give the address and the new command; the
-check byte is recomputed:
+Byte 3 is the complement of byte 2 in all 21 frames, so it is taken for a check byte. Byte 1 is the complement of byte
+0 too, but the address never changes in this recording, and a constant proves nothing, so that rule is not claimed.
+The 30 short frames are the repeat codes of held keys.
+
+The remote has no button with command 0x10. `--send` takes the words of a whole frame in hexadecimal, separated by
+commas, and overwrites the check bytes, wherever in the frame they are:
 
 ```text
 $ python -m esclearn tests/data/sigrok/nec_all.sr --send 10ff00 -o remote.yaml --check --clk-khz 2500
 send 0xef10ff00 (check bytes recomputed)
 table: remote.yaml (source constant)
-check: 3 frame(s) regenerated on the ISS, worst duration error 5.40% (750 ticks), decoded back: yes
+check: 3 frame(s) regenerated on the ISS, worst duration error 5.40% (30.0 us), decoded back: yes
 ```
 
-The table names every constant with the spread it was measured over:
+The table gives each length with the spread it was measured over:
 
 ```yaml
 constants:
@@ -74,266 +70,157 @@ source: {kind: constant, words: [4010868480]}
 packet: {before: [leader], after: [stop, gap]}
 ```
 
-## How it works
+`--check` runs the table's program on the simulator for the first three recorded frames, here at a clock of 2.5 MHz to
+save time. Every mark and space it sends must lie within the lengths recorded for that symbol, give or take two
+samples, and the same model must read the words back. For serial it compares the bit time. The printed error is
+another comparison, of each length sent with the one recorded at that place. It shows the remote's own spread: the
+program sends the typical space of 586 µs where one recorded space was 556.
 
-1. **Edges and runs.** One pin's edges become alternating runs. The idle level is the
-   level the recording starts and ends at; a mark is a run away from it. Durations are
-   ticks of the 25 MHz clock, and the recording's sample period is kept as its
-   resolution, so a 1 MHz recording is never asked for 40 ns agreement.
-2. **Carrier.** Short, regular pulses in bursts separated by spaces several periods
-   long are a carrier. Each burst becomes one mark of whole carrier periods (what
-   `escgen` sends), and the period and duty are kept. A raw IR channel at 38 kHz and the
-   demodulated channel of the same recording give the same frames.
-3. **Frames.** Frames end at gaps. Every jump of 4× or more among the sorted spaces is
-   a candidate gap; a leader's long space can make the first one, so which one ends
-   frames is decided with the models, in the next step.
-4. **Models.** Three learners try the frames at each candidate gap:
-   - *Manchester* (RC-5, DALI): every run is one or two half-bits and every bit has
-     opposite halves. The half-bit is the one most runs fit, so a ragged receiver
-     output or one bogus packet leaves that frame unread, not the recording.
-   - *Asynchronous serial* (UART, MIDI, DMX512): marks are whole numbers of one bit
-     time; nine formats from 8N1 to 5N1, parity, stop bits, standard baud rates, line
-     breaks and mark-after-break.
-   - *Pulse codes*: pulse distance (NEC, SIRC-like), pulse width (WS2812, PT2262),
-     pulse length, or any two symbols; leaders and trailers are the outliers at the
-     ends.
+## From edges to a table
 
-   Some signals fit more than one model. A WS2812 stream also reads as 9N2 serial at
-   3.125 Mbaud, idling low (its runs are whole 320 ns quarter-bits, and three of its bits
-   are one character), and NEC's runs are all whole
-   multiples of 562.5 µs, so it reads as serial too, with its leader as a line break.
-   The choice is by minimum description length: of every model at every framing, the
-   one that writes the recording down in the fewest bits. A NEC frame costs 32 bits as a
-   pulse code and about 100 as serial characters. A frame no model reads is written in
-   the model's own symbols, so one glitch costs little more than the glitch. Repeat
-   codes, and the gaps between frames, cost each distinct shape once. Times that are
-   whole multiples of the shortest one cost the multiple. Nothing in the rule names a
-   protocol.
+**Marks and spaces.** The level at the start and the end of the recording is idle, or that of the longest run if the
+two differ. A run at the other level is a mark. Short regular pulses in bursts are a carrier, and each burst becomes
+one mark. The raw output of an infrared diode and the output of a receiver module then give the same frames, but not
+the same transmitter. A table learned with a carrier sends the carrier, which an LED needs. One learned behind a
+receiver module, like the one above, sends the module's active-low level.
 
-Each learner also has to show that its reading is real. A serial character's edges must
-fall on bit boundaries, and a bit must span at least 4 samples. A pulse code's two
-symbols must be separated by a gap in length, not a cut through a continuous range. Some
-frame must mix both symbols. And a signal whose marks are all one length and whose
-spaces are all one length carries no data at all.
+**Frames.** A frame ends at a long space. Every jump of four times or more between the sorted lengths of the spaces is
+tried as the border, since the space of a leader can make one too. A recording without such a jump is one frame. The
+gap in its table is then a guess, and `esclearn` says so.
 
-5. **Words.** Bits are numbered as sent: the first bit sent is bit 0, a frame of up to 32
-bits is one word, a longer one words of its largest divisor from 32 down to 8. `--unit`
-and `--msb` number the same bits another way: `--unit 24 --msb` gives an LED strip's
-colours as its datasheet writes them, and the table sends MSB first.
-6. **Check bytes.** A byte that, in every frame, is the complement of an earlier byte, or
-the XOR, the 8-bit sum or the negated sum of all the bytes before it. A rule is believed
-only if its inputs take at least three values across the frames.
-7. **Check.** `--check` builds the table, runs it on the instruction-set simulator once per
-recorded frame, and compares every generated mark and space with the recording. A
-transmitter varies and the firmware sends each symbol's typical length, so a generated
-duration passes if it lies within the lengths the recording shows for that symbol, give
-or take two samples. The output is then decoded again by the same model. The "worst
-duration error" above is the remote's own spread: its shortest mark is 5% below the
-median.
+**Models.** Three learners read the frames at each border:
 
-## Real recordings
-
-esclearn's tests use twelve public-domain recordings from
-[sigrok-dumps](https://github.com/sigrokproject/sigrok-dumps), kept with the others the
-real-device tests use in [`sw/tests/data/sigrok`](../sw/tests/data/sigrok/README.md)
-([04-VERIFICATION](04-VERIFICATION.md#real-devices)). Where sigrok-cli has
-a decoder that reads the file, the tests compare its decode with esclearn's, frame by
-frame. That is a separate implementation reading the same samples. CI installs sigrok-cli.
-
-| Recording | esclearn | sigrok-cli 0.7.2 |
+| Model | What it asks of the runs | Examples |
 | --- | --- | --- |
-| Philips RC-5 VCR remote, buttons 1, 2 and standby | Manchester, 14 bits, 37 kHz carrier; address 5, commands 1, 2, 12 | ir_rc5: address 5, commands 1, 2, 12 |
-| The same, with one bogus packet | 4 frames read, 1 left unread | 4 frames |
-| Matsui TV remote (NEC), standby held | 3 frames: address 0x40, command 0x12, both complements; 13 repeat codes reported | ir_nec: address 0x40, command 0x12 (standby), 13 repeat codes |
-| Joy-IT remote (NEC), 21 buttons | 21 frames, the command's complement found | misreads it: the remote is outside the decoder's fixed 5% tolerance, as the recording's notes say |
-| Ceiling light remote (extended NEC) | 16-bit address 0xEA41; only the command's complement is claimed | address 0x41, then an address error: it does not know extended addresses |
-| Sony SIRC, PT2262 433 MHz socket remote | pulse length, 20 bits; pulse width, 25 bits, buttons A to D | no decoder |
+| Pulse code | Two symbols, each a mark and a space, that differ in the space (pulse distance), the mark (pulse length), or both, often with a constant sum (pulse width). A leader and a trailer are optional | NEC, SIRC, PT2262, WS2812 |
+| Manchester | Every run is one or two half bits, and the halves of every bit differ. A 1 rises in its middle, or with a carrier switches it on there. A leader of another length does not fit | RC-5, DALI |
+| Asynchronous serial | Every mark is a whole number of bits, and every edge inside a character falls on a bit boundary. The idle time between characters can have any length. Formats 8N, 8E, 8O, 7E, 7O, 7N, 9N, 6N and 5N with one or two stop bits, standard rates or not, and breaks | UART, MIDI, DMX512 |
 
-Four of them, NEC, SIRC, PT2262 and RC-5 on its carrier, are regenerated on the
-simulator and pass the check.
+A signal often fits more than one. NEC's lengths are all multiples of 562.5 µs, so it can be read as serial characters
+after a line break, and a WS2812 stream reads as 9N2 at 3.125 Mbaud. The choice is by minimum description length: the
+model that writes the whole recording down in the fewest bits, frames it cannot read included. An NEC frame costs 32
+bits as a pulse code and about 100 as characters. No rule names a protocol.
 
-## Protocols nobody designed
+**Reasons to refuse.** A half bit or a serial bit must span at least four samples. A pulse code has no such limit, but
+the two lengths that tell a 0 from a 1 must have a gap of more than one sample between them and not be a cut through
+one range. A frame carries at least four bits and some frame has both symbols. If every mark is alike and every space
+is alike, the signal carries no data. Glitches are not filtered: a frame with one is left unread, and the others are
+still read. When nothing fits, `esclearn` prints each model's reason, and the recording can still be [replayed as it
+is](17-INSTRUMENT.md).
 
-The tests also draw protocols at random
-([`sw/tests/protogen.py`](../sw/tests/protogen.py)):
-- **Coding:** pulse distance, pulse width, pulse length or Manchester.
-- **Timing:** a time unit from 2 µs to 2 ms, and a long symbol 2 to 4 times the short.
-- **Frames:** 8 to 64 bits, with or without a leader, random words.
-- **Line:** either idle level, a carrier or none.
-- **Damage:** jitter and coarse sampling.
+**Words.** The first bit sent is bit 0. A frame of up to 32 bits is one word, which the learned program takes from its
+host's mailbox. A longer one is cut into words of the largest size from 32 down to 8 that divides it, and a frame of
+37 bits is refused. Its table sends constants, the words of the first frame or those of `--send`. For serial a word is
+a character. `--unit 24 --msb` numbers the bits of an LED strip as its data sheet does.
 
-A protocol must be decoded word for word, or refused. A wrong word fails the test.
+**Check bytes.** The complement of an earlier byte, or the XOR, the sum or the negated sum of all bytes before it, in
+frames whose words are whole bytes. A rule counts only if its inputs took at least three values in the recording. The
+chip does not compute it: the program sends the word it is given, and `--send` or the host completes the word.
 
-| Test | Result |
-| --- | --- |
-| 200 random protocols (1,000 more in development runs) | every word of every frame, and the coding named |
-| 40 with the transmitter's clock drifting 10% across the recording | every word |
-| 120 under abuse: 8 to 12% jitter on every run, 5 to 8 samples a time unit | no wrong word; more than half still decode exactly, the rest are refused |
-| 50 random serial streams: any rate, standard or not, 5 formats, either idle level, gaps | every byte |
-| 50 recordings with two random protocols interleaved at different speeds | one of them read, or nothing; never a frame that is neither |
-| 120 signals with structure but no data: square waves, servo pulses of any width, tone bursts, equal pulses at random times | all refused |
-
-These tests were written after esclearn's first version, and it failed them:
-
-| On the same 200 random protocols | Exact | Partial | Wrong |
-| --- | --- | --- | --- |
-| First version | 169 | 27 | 4 |
-| Now | 200 | 0 | 0 |
-
-It also read square waves as serial, 30 of 30, servo pulses as a pulse-width code, 30
-of 30, and tone bursts and random pulse trains as data, 38 of 60. The causes:
-- A hand-made ranking of models.
-- A leader's long space taken for the gap between frames.
-- Serial characters whose edges were never checked against bit boundaries; on coarse
-  recordings, the sample grid itself was read as a bit clock.
-- Symbols cut out of a continuous range of lengths.
-
-Each is fixed by one of the principles above, not by a special case.
+**Related tools.** The analyser of [rtl_433](https://github.com/merbanan/rtl_433) measures pulses and suggests a
+decoder. [Universal Radio Hacker](https://github.com/jopohl/urh) finds the modulation of a radio signal, helps to
+label the fields of its messages, and sends changed ones through a software radio. `esclearn` starts from logic levels
+and ends in a program for the chip with a certificate for its timing.
 
 ## Receiving it too
 
-The same table gives a receiver. `escgen --rx` (`sw/escgen/rx.py`) turns a table into a
-program that listens on the table's pin and pushes to the host, for every packet it hears,
-the word the transmitter would have been given to send it:
+[`escgen --rx`](18-PROTOCOLS-AS-DATA.md#a-receiver-from-the-same-table) makes a receiver from the table of a pulse
+code, 63 instructions for this remote. Manchester and serial tables are refused. A length *d* is taken from 0.75 *d* −
+60 µs to 1.25 *d* + 60 µs, and `receive: {tolerance, slack_us}` in the table changes both. A run that fits no window
+drops the packet, and the receiver waits for the line to go quiet. The remote's repeat codes are dropped that way.
 
-```text
-$ python -m esclearn tests/data/sigrok/nec_all.sr -o remote.yaml
-$ python -m escgen remote.yaml --rx --out .
-remote.yaml: learned_nec_all_rx.asm (63 words, CHECKED)
-```
-
-The receiver reads pulse codes, where every phase boundary is an edge. The packet becomes a
-list of runs, marks and spaces, and the receiver measures each one edge to edge: a WAITP for
-the other level, its timeout longer than any run the packet accepts, then RDTIME.
-
-Where two fixed symbols in a row meet at one level, say a header that ends with a mark and a
-sync that begins with one, the wire has no edge between them, so they are one run and are
-measured as one (until 3.4.1 the receiver timed the first alone, found it too long and
-dropped every packet, though escert certified it). A run is accepted within 25% and 60 µs of
-its length, the slack an IR receiver module's pulse stretching needs. Both can be set per
-table (`receive: {tolerance, slack_us}`). For each bit the first run where its two symbols
-differ decides it, and the bit's other runs must fit either symbol.
-
-The windows of a deciding run are checked at assembly (`.assert`) to be disjoint at the
-build's clock, so a run is never read as both. A run outside every window drops the packet,
-and the receiver waits for the line to go quiet before it listens again. The NEC remote's
-repeat codes are dropped that way, since their 2.2 ms space fits no symbol.
-
-The receiver queues no events, so escert certifies it with nothing to refuse, and it reads
-the pin whoever owns it. The tests (`sw/tests/test_escgen_rx.py`) show it four ways:
-
-- **Against the recording.** The receiver built from the table that esclearn learned from
-  `nec_all.sr`, fed that recording, reports the 21 frames esclearn read, word for word, and
-  none for the 30 repeat codes.
-- **Against its transmitter.** A word the remote never sent (command 0x10) goes out from the
-  learned table's transmitter on one context and is read back by its receiver on another.
-- **Against the shipped tables.** The NEC, Samsung, JVC and Sony SIRC tables loop through a
-  demodulator model (active low, two carrier periods of delay) and EV1527 straight from
-  the pin. Each receiver reads back every word its transmitter sends.
-- **Across symbols that meet at one level.** A header ending with a mark, then a sync
-  beginning with one: the receiver reads back every word its transmitter sends.
-
-The other eleven tables are refused with the reason. RC-5, MIDI and UART are Manchester or
-asynchronous codes, whose equal bits merge into one run, so edges do not delimit them.
-Wiegand and WS2801 use two pins. DMX512 and Sharp pack four and two units into each host
-word, where the receiver pushes one word a frame. DCC and RC-6 have several fields that are
-not all LSB first (RC-6, a Manchester code, would be refused for that too). A WS2812 bit is
-too short to time with WAITP and RDTIME. The
-Panasonic receiver does not fit a 256-word page: the frame's first 20 bits are a fixed vendor
-code, and each of their runs is measured on its own.
+[The tests](../sw/tests/test_escgen_rx.py) play the recording of the remote to its receiver. It reports the 21 frames,
+word for word, and nothing for the 30 repeat codes. They also send command 0x10 with the learned transmitter and read
+it with the learned receiver, on two contexts of one simulated chip.
 
 ## On the chip
 
-`make pin-test` runs the whole loop on the RTL, and `make gl-pin-test` on the final
-gate-level netlist (`test_learned_nec_on_chip`):
+The chip can make the recording itself. On the FPGA bench of 26 December 2026 a Pico played four frames of a PT2262
+433 MHz remote, taken from a recording of the real one, onto a pin. The chip captured them, and `esclearn` found the
+code: 25 bits, 290 and 920 µs. The learned receiver then ran on the same chip and reported each of the four, played
+twice, as its own word. The learned transmitter sent an address that the recording does not have. Besides our own
+model, [rc-switch](https://github.com/sui77/rc-switch), a library that receives such remotes on microcontrollers, read
+that word from the marks the Pico had timed. The [bench page](../fpga/tangprimer25k/README.md#learned-on-the-bench)
+has the steps.
 
-1. A remote built from the NEC specification presses three buttons on `uio[1]`.
-2. The chip records them with the logic analyser firmware, and the host reads the tape.
-3. esclearn learns the protocol from the capture, and escgen builds firmware that
-   escert certifies.
-4. The host keeps the address, changes the command to one the remote never sent (the
-   complement follows), and the chip sends it on `uio[0]`.
-5. The specification's receiver decodes it and checks every mark and space against the
-   windows a real decoder accepts.
+The same loop is a test on the RTL and on the final netlist (`make pin-test` and `make gl-pin-test`,
+`test_learned_nec_on_chip`). A model of an NEC remote presses three buttons, the logic analyser program records them,
+and the chip sends a fourth command, which a receiver model written from the specification decodes and measures. Times
+are 20 times shorter there.
 
-Every duration is scaled down 20 times (the models take a tick as 800 ns) to keep the
-simulation short, as the other infrared tests on the RTL scale theirs. It takes about
-90 seconds in Icarus on the RTL, and 6 minutes on the netlist.
+## Tested against real recordings
 
-The same loop has run on the FPGA build, at full speed and with a recording of a real device
-instead of a model. A Pico played a PT2262 433 MHz socket remote's frames, from a sigrok-dumps
-recording, into a pin, and the chip captured them with its own capture unit. esclearn learned
-the protocol from that capture, and the transmitter and receiver escgen built from it ran on the
-same chip. The receiver took every frame played to it as its own word. The transmitter sent a
-word the recording never has, which read back correctly.
+Twelve public-domain recordings from [sigrok-dumps](https://github.com/sigrokproject/sigrok-dumps), kept in
+[`sw/tests/data/sigrok`](../sw/tests/data/sigrok/README.md). sigrok's decoders are a second reading of the same
+samples, by other people.
 
-The run has been repeated on each version: 3.1 on 24 November 2026, 3.2 on 27 November, 3.3 on
-29 November, 3.4 on 3 December, 3.4.1 on 22 December and 3.4.2 on 23 December. On 3.4.1, rc-switch, a decoder
-written by other people, read the transmitted word too, so the learned model was not its only
-judge ([the learning bench](../fpga/tangprimer25k/README.md#learned-on-the-bench)).
+| Recording | `esclearn` | sigrok 0.7.2 |
+| --- | --- | --- |
+| Philips RC-5 remote, three recordings | Manchester, 14 bits, a carrier measured at 37 kHz; address 5, commands 1, 2 and 12 | The same |
+| The same with one broken packet | 4 frames, 1 left unread | The same 4 |
+| Matsui remote (NEC) | 3 frames: address 0x40, command 0x12, both complements right; 13 repeat codes | The same |
+| Joy-IT remote (NEC), two recordings | 21 buttons, and one pressed five times | Misreads it: the timing is outside the decoder's fixed 5% |
+| Ceiling light (NEC, 16-bit address) | Address 0xEA41 | Reports an address error, since it knows only 8-bit addresses |
+| PT2262 socket remote, two recordings | 25 bits, buttons A to D | The same codes. In the second one it reads 25 frames whole and `esclearn` 15; the other ten have ragged ends |
+| Sony SIRC, two recordings | 20 bits | Has no decoder |
 
-## Asking instead of listening
+Five of them, NEC twice, SIRC, PT2262 and RC-5 on its carrier, are also sent again by the learned program on the
+simulator and pass `--check`.
 
-A recording shows what a transmitter sends. It cannot show what a receiver will accept,
-because nothing on the wire tells you how much shorter a pulse could have been before the
-device stopped answering. For that the chip has to ask. `sw/escprobe` does this for an I2C
-target. It generates four trial programs, one each for the SCL low phase, the SCL high
-phase, data setup and data hold. Each sends the target's address with that one phase
-shortened to a value the host chooses per transaction, and reports whether the target
-acknowledged. A search over the value finds the shortest phase the target still takes,
-repeating each value to tell a sharp edge from a fuzzy one. Every trial is also sent to an
-address nothing answers, so a target that acknowledges anything cannot pass for one that
-accepts every timing. Each trial program is certified by escert like any other firmware: it
-adds the value to its timer one bit at a time, the firmware guide's form for a computed
-delay, so every path has a bound.
+## Tested against protocols nobody designed
 
-The answer is a timing table of a kind esclearn does not produce: the device's acceptance
-window. `escprobe.emulate` turns that window back into firmware, an I2C target that
-acknowledges only when the window was kept. The bus timing monitor
-([22-BUS-MONITOR](22-BUS-MONITOR.md)) holds one rule per measured minimum, and the capture
-unit records the bus so that the bits are read exactly however short the phases are. Probed
-in its turn, the emulator has to give back the window it was built from. A window moved by
-some ticks has to move the answers by as many, and with no rules it must refuse nothing.
+[`protogen.py`](../sw/tests/protogen.py) draws protocols at random: pulse distance, width or length or Manchester, a
+time unit from 2 µs to 2 ms, 8 to 64 bits a frame, with or without leader and carrier, either idle level, up to 5%
+jitter, sampled at 1 or 10 MHz or exactly.
 
-On the FPGA build, a Pico's PIO first played a target with a window set on purpose: the
-probe found it exactly, at 25 and at 50 MHz, once the bus's rise time was below the window.
-Then the probe measured an SSD1306 display module. At 50 MHz it acknowledged an SCL high
-phase of 200 ns and a data setup of 40 ns, and took the shortest low phase and hold the chip
-can make (40 and 20 ns). The I2C specification's Fast-mode minimums for a controller are
-600 ns, 100 ns, 1.3 us and 0. The chip then probed its own emulator of that display, and an
-outside logic analyser confirmed on the wire what the chip reported
-([probing a device](../fpga/tangprimer25k/README.md#probing-a-device)).
+| Signal | Result |
+| --- | --- |
+| 200 random protocols | every word of every frame, and the coding named |
+| 40 with the sender's clock drifting by 10% | every word |
+| 120 with 8 to 12% jitter and 5 to 8 samples a unit | 88 exact, 2 with some frames left unread, 30 refused, no wrong word |
+| 50 random serial streams of 7 or 8 bits, with and without parity, one or two stop bits, standard rate or not | every byte |
+| 50 with two protocols taking turns on one pin | 27 read one of the two, 23 refused, no frame that is neither |
+| 90 of random edges | all refused |
+| 120 regular signals without data: square waves, servo pulses, tone bursts, equal pulses at random times | all refused |
 
-The window is the part's acceptance as the chip's pins drove it, on one bench, for one
-module. It is what that part took, not what every part of its kind will take, and the
-numbers for a phase the part accepted at the shortest value sent are bounds.
+## Asking a device
 
-## What it will not do
+A recording shows what a transmitter sends and not what a receiver would still accept. `sw/escprobe` asks an I²C
+target. It sends its address with one phase shortened to a chosen number of ticks and looks for the acknowledgement,
+for the clock's low and high phase, data setup and data hold in turn. A search finds the shortest phase the target
+takes five times out of five. Each trial is repeated with an address that nobody has, so that a line that always
+acknowledges is noticed. The four programs are certified, and the host loads them one after the other and gives each
+trial its value.
 
-- **Guess.** Random edges, a recording that is too short, and frames with no repeating
-  shape are refused: none of the 90 noise recordings in the tests (300 random edges
-  each, three distributions of spacing) yields a model. Neither does a signal with
-  structure but no data (above), nor a data signal that never changes: an LED strip
-  with every LED off is, on the wire, a clock.
-- **Tell apart what the waveform does not.** 7N1 with one idle bit between characters
-  is the same waveform as 7N2, and esclearn reports 7N2; the replay is identical. An 8N1 recording whose bytes are all 0x80 or above is also a 7N2 waveform: esclearn reports 7N2 and adds a note that says so, since the words, and any new message, differ. An
-  idle-high pin with no carrier can be a DALI line (a 1 rises mid-bit) or an IR
-  receiver's output (low while the carrier is on, so an RC-5 1 falls). esclearn uses
-  the first convention and prints the other reading as well.
-- **Resolve what was not sampled.** A Manchester half-bit and a serial bit must span at
-  least 4 samples. At 8 MHz, a WS2812 stream's runs fit some half-bit, so it stays a
-  pulse-width code (at 6 and 7 MHz its 320 and 640 ns marks are no longer told apart).
-  A raw carrier needs a few samples per pulse.
-- **Drive several wires, or receive codes that edges do not delimit.** It generates
-  transmitters for single-wire, self-timed codes, and receivers for the pulse codes among
-  them. Clocked buses (SPI, I2C) already have firmware, and checksums beyond the simple
-  check bytes above (CRCs) are not inferred: such a frame can be replayed but not changed,
-  and its receiver reports the bits without checking them.
+An SSD1306 display on the FPGA bench, 26 December 2026, at 50 MHz:
 
-## Prior work
+| Phase | Shortest accepted | I²C Fast-mode asks the controller for |
+| --- | --- | --- |
+| Clock high | 220 ns, with some acknowledgements below | 600 ns |
+| Data setup | 40 ns; 20 ns refused | 100 ns |
+| Clock low | 40 ns, two ticks, the shortest the probe sends | 1,300 ns |
+| Data hold | 20 ns, one tick, the shortest the probe sends | 0 |
 
-Radio tools analyse recordings too: rtl_433's analyser (`-A`) measures pulse timings
-and suggests a flex decoder, and Universal Radio Hacker detects modulation parameters
-and helps find message fields. Both decode. Here the learned protocol becomes a
-transmitter: firmware with a static timing certificate, run on a chip that cannot emit
-a late edge, and checked edge by edge against the recording it came from.
+`escprobe.emulate` turns the answer back into a device: a target that acknowledges only if the measured phases were
+kept. The [bus monitor](22-BUS-MONITOR.md) has a rule for each phase with a measured limit, here clock high and data
+setup, and the capture unit reads the bits. The probe was then run on the emulator, both on one chip: the probe owned
+SCL and SDA, and the emulator read them and acknowledged on a third pin, wired to SDA. With either limit moved by 10
+ticks as a control, its answer moved by 10. An analyser on the wire saw the same acknowledgements as the chip in four
+runs of four. The numbers are one module's on one bench, at the chip's pins. The clock line takes about 130 ns to
+rise, so the display itself sees a shorter high phase ([how it was
+measured](../fpga/tangprimer25k/README.md#probing-a-device)).
+
+## Limits
+
+- **One wire and three kinds of code.** A code of another kind is usually refused, but it can come out as one of the
+  three. Our recordings of DCC and USB PD are partly read as Manchester, and one wire of a Wiegand reader as serial at
+  2,611 baud. That Wiegand table even passes `--check`, since it reproduces the wire. The words are not the
+  protocol's, though, and a new message made from them means nothing. Clocked buses need a [program written for
+  them](14-FIRMWARE-GUIDE.md).
+- **What the waveform does not show.** 7N1 with an idle bit after each character is the same signal as 7N2. 8N1 reads
+  as 7N2 if every byte is 0x80 or above. An idle-high Manchester line can be DALI or the output of an infrared
+  receiver, whose bits are the inverse. `esclearn` picks one reading, and in the last two cases prints the other.
+- **Other checks.** CRCs are not found. Such a frame can be sent as recorded but not changed.
+- **Coarse recordings.** In a WS2812 stream sampled at 6 or 7 MHz the two pulse widths can no longer be told apart.
+- **Frames that vary.** The model is the commonest shape with bits in it. Frames of another shape are counted and not
+  read, and a frame cut by the start or the end of the recording is dropped.

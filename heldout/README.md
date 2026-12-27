@@ -1,29 +1,45 @@
 # Held-out protocols
 
-A test of the claim that Escapement takes protocols it was not designed for: eight
-protocols chosen before any of them is written, and sealed so the choice cannot change
-afterwards.
+Escapement is meant to take protocols that nobody had in mind when it was designed. To test that, we fixed a list of
+24 on 4 November 2026 and committed it the next day, before writing any of them. Each has a public specification or a
+published interface reference, and none was in [`firmware/`](../firmware). For three the library had the other end of
+the wire: the PS/2 device, the DMX512 transmitter and the MIDI transmitter. The list is [`pool.txt`](pool.txt).
 
-- [`pool.txt`](pool.txt) lists 24 protocols with public specifications or published
-  interface references. No program for any of them was in
-  [`firmware/`](../firmware) when the pool was fixed (2026-11-04, v1.6). For three, the firmware had
-  the other end of the protocol: the PS/2 device, the DMX512 transmitter and the MIDI transmitter.
-- Eight were drawn from the pool at random (Python's `random.Random(seed).sample(range(1, 25), 8)`
-  with a fresh 128-bit seed), not picked.
-- [`sealed.txt`](sealed.txt) holds a 256-bit random salt and the eight drawn lines. Its
-  SHA-256 is in [`SEAL.sha256`](SEAL.sha256), committed before any of the eight was
-  written. [`draw.json`](draw.json) records the draw: its date, the seed and both hashes.
+All 24 are written now, in two rounds. No round changed the chip, and no protocol was dropped.
 
-Each drawn protocol was then written from its specification, certified with `escert`,
-co-simulated against a model written in a separate session, and run on the FPGA bench. The list was opened
-on 24 November 2026; every outcome is in [`RESULTS.md`](RESULTS.md).
+| | First round | Second round |
+| --- | --- | --- |
+| Protocols | Eight, drawn at random and sealed | The other sixteen, so there was nothing to choose |
+| Written | 24 November, on version 3.1 | 22 December, on version 3.4.1 |
+| Who wrote the test | The program and the bus model that judges it came from separate sessions of an AI assistant. The model's session got the specification and the interface, and was told to use nothing else | Planned as two sessions that could not see each other's files, and [not done that way](round2/RESULTS.md): one session wrote both |
+| Led by | Samhita Patil | Dhruv Shah and Gahan Makwana |
+| Result | All eight run, each with stated limits | All sixteen run. `iso7816_reader` and `smbus_host` keep the round's FAIL, because four of their cases let through a control that the rules say they must catch |
+| Found later | An audit against the specifications found faults in four programs, which the models had missed because they shared them | A review the next day found faults in thirteen programs, which their cases had missed |
+| On the FPGA | Seven recorded on the pins, in November and on three later versions, [the last being version 4](../fpga/results/2026-12-26-bench/RUNLOG.md). The 1553B terminal is silent without a bus controller and is judged by its digest | In the library run on version 4, where each matches the simulator |
+| Pages | [Results](RESULTS.md), [briefs](BRIEFS.md) | [Rules fixed beforehand](round2/README.md), [results](round2/RESULTS.md), [briefs](round2/BRIEFS.md), [interface sheets](round2/sheets) |
 
-To check the seal and repeat the draw:
+parthDOOM reviewed the work of both rounds. Every fault in the table is fixed, and the 24 programs are now in the
+[library](../docs/31-PROTOCOLS.md) with the rest. The results pages keep what each round found at the time.
 
-    sha256sum -c SEAL.sha256
-    python3 -c "import random; print(random.Random('e3839cc985016dea828246d4a44981f5').sample(range(1, 25), 8))"
+The list is ours, so it shows what we thought of as a fair range of protocols and nothing wider. The first round's
+separation was an instruction to the sessions, not a barrier, and one kind of assistant wrote both sides. Where they
+exist, decoders by other people read the pins as well.
 
-The second line prints `[19, 9, 14, 24, 1, 21, 16, 6]`, the pool numbers in `sealed.txt`.
+## The draw
+
+[`draw.json`](draw.json) records the draw with its date, its 128-bit seed and both hashes. [`sealed.txt`](sealed.txt)
+holds the eight lines and a random salt, and [`SEAL.sha256`](SEAL.sha256) its hash, which was
+[committed](https://github.com/parthDOOM/escapement/commit/6269713cbf55f17db6fc3dfe6b5ef78874367cb0) before the first
+of the eight was written. The seal was opened on 24 November. From this folder:
+
+```sh
+sha256sum -c SEAL.sha256
+python3 -c "import random; print(random.Random('e3839cc985016dea828246d4a44981f5').sample(range(1, 25), 8))"
+```
+
+The second line prints `[19, 9, 14, 24, 1, 21, 16, 6]`, the numbers in the pool of the eight in `sealed.txt`. This
+shows that the seed gives this draw. It cannot show that no other seed was tried, and the second round makes that
+question moot by taking every protocol that was left.
 
 | File | SHA-256 |
 | --- | --- |

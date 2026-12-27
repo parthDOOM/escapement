@@ -1,0 +1,39 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 300' width='960' height='300' role='img' aria-label='A UART byte. The program driving the pin is stopped in its fourth data bit. With a second copy the byte is unchanged; without one the pin is released and the byte is lost.'>
+<rect width='960' height='300' rx='10' fill='#ffffff' stroke='#d0d7de'/>
+<line x1='273.7' x2='273.7' y1='40' y2='276' stroke='#eaeef2'/>
+<text x='303.4' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>start</text>
+<line x1='333.3' x2='333.3' y1='40' y2='276' stroke='#eaeef2'/>
+<text x='363.0' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>bit 0</text>
+<line x1='393.0' x2='393.0' y1='40' y2='276' stroke='#eaeef2'/>
+<text x='422.7' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>bit 1</text>
+<line x1='452.7' x2='452.7' y1='40' y2='276' stroke='#eaeef2'/>
+<text x='482.4' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>bit 2</text>
+<line x1='512.3' x2='512.3' y1='40' y2='276' stroke='#eaeef2'/>
+<text x='542.0' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>bit 3</text>
+<line x1='572.0' x2='572.0' y1='40' y2='276' stroke='#eaeef2'/>
+<text x='601.7' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>bit 4</text>
+<line x1='631.7' x2='631.7' y1='40' y2='276' stroke='#eaeef2'/>
+<text x='661.4' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>bit 5</text>
+<line x1='691.3' x2='691.3' y1='40' y2='276' stroke='#eaeef2'/>
+<text x='721.0' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>bit 6</text>
+<line x1='751.0' x2='751.0' y1='40' y2='276' stroke='#eaeef2'/>
+<text x='780.7' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>bit 7</text>
+<line x1='810.7' x2='810.7' y1='40' y2='276' stroke='#eaeef2'/>
+<text x='840.4' y='30' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='12' fill='#8c959f' text-anchor='middle'>stop</text>
+<line x1='870.3' x2='870.3' y1='40' y2='276' stroke='#eaeef2'/>
+<text x='20' y='72' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>first copy</text>
+<text x='20' y='104' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>second copy</text>
+<text x='20' y='160' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>the pin</text>
+<text x='20' y='236' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>the pin with</text>
+<text x='20' y='254' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>one copy only</text>
+<rect x='214.0' y='60' width='328.0' height='14' rx='3' fill='#1a7f37'/>
+<rect x='214.0' y='92' width='716.0' height='14' rx='3' fill='#b6d4fe'/>
+<rect x='542.0' y='92' width='388.0' height='14' rx='3' fill='#0969da'/>
+<text x='552.0' y='72' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#cf222e' text-anchor='start'>stopped</text>
+<path d='M 214.0 138 H 273.7 V 172 H 333.3 V 138 H 452.7 V 172 H 512.3 V 138 H 542.0' fill='none' stroke='#1a7f37' stroke-width='4'/>
+<path d='M 542.0 138 H 572.0 V 172 H 691.3 V 138 H 751.0 V 172 H 810.7 V 138 H 870.3 V 172 H 930.0' fill='none' stroke='#0969da' stroke-width='4'/>
+<path d='M 214.0 222 H 273.4 V 256 H 333.1 V 222 H 452.4 V 256 H 512.1 V 222 H 542.3' fill='none' stroke='#1f2328' stroke-width='3'/>
+<line x1='542.3' x2='930.0' y1='239' y2='239' stroke='#8c959f' stroke-dasharray='5 5'/>
+<text x='554.3' y='231' font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' font-size='14' fill='#57606a' text-anchor='start'>released, byte lost</text>
+<line x1='542.0' x2='542.0' y1='48' y2='276' stroke='#cf222e' stroke-width='2'/>
+</svg>

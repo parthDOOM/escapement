@@ -1,123 +1,94 @@
-# Writing Escapement firmware: idioms and one anti-pattern
+# Firmware guide
 
-These idioms come from the shipped firmware in [firmware/](../firmware). Every rule here is checked by the certificate checker,
-`python -m escert file.asm`, which should be run before trusting any timing; the machine
-itself is defined in [11-SEMANTICS](11-SEMANTICS.md).
+The idioms the [library](../firmware) is written with, and how to tell whether a protocol fits. The
+[tutorial](30-TUTORIAL.md) writes a first program from nothing, and [02-ISA](02-ISA.md) lists the instructions.
+Whatever a program does, `python -m escert file.asm` says whether every edge is queued in time
+([certificates](33-CERTIFICATES.md)).
 
-A transmitter that is only timing (framed serial, pulse-width and burst codes) need not
-be written by hand: describe it as a timing table and `python -m escgen` writes and
-certifies the firmware ([protocols as data](18-PROTOCOLS-AS-DATA.md)). The idioms below
-are what it generates, and what receivers and two-way buses still need by hand.
+A transmitter that is only timing, such as framed serial, pulse widths and bursts, does not have to be written by
+hand. `python -m escgen` makes and certifies the program from a table ([protocols as data](18-PROTOCOLS-AS-DATA.md)).
+The idioms are what it generates, and what receivers and two-way buses still need.
 
-## The timing model in one paragraph
+## Time in a program
 
-Each context commits one instruction every 4 ticks (40 ns ticks at 25 MHz), or every 2
-when it is paired (idiom 15). Wait-class instructions repeat on a 4-tick grid.
-Firmware schedules pin writes as DRIVE events and packet launches as SEND's LINE
-events, using absolute deadlines from `tmr`, and SAMPLE reads an input the same way.
-Admission checks the deadline against the commit tick and queue tail. A full queue
-makes the instruction wait. A SEND can also wait on an engaged line unit or drop
-a packet with an out-of-range commit deadline. Retiring events apply on their
-deadline ticks. Stop, fault and line-unit control also affect the pin registers.
-Firmware can schedule up to four events ahead.
+A context commits an instruction every 4 ticks, or every 2 when paired. An instruction that has to wait is tried again
+every 4, except a paired `HALT`, every 2. A tick is 40 ns at 25 MHz and 20 ns at 50 MHz.
 
-The chip is rated up to 50 MHz (D-5). Programs that take their timing from `CLK_KHZ` rebuild for
-another clock by defining it before the include, for example `.equ nec_tx.CLK_KHZ, 50000` then
-`.include "nec_tx.asm"`. The [clock-band
-sweep](04-VERIFICATION.md#every-clock-from-4-to-50-mhz) covers the 98 programs that use the
-parameter. At default rates, 89 certify at all four of 33, 33.333, 40 and 50 MHz. Of the rest,
-three use a fixed clock, VGA Pong uses 25.000–25.175 MHz, and `eth_rx`, `flexray_tx`,
-`mil1553_rt`, `xy2_100` and `profibus_master` have gaps between their clocks. The other nine programs
-count in ticks or follow another device's clock. These include the S/PDIF transmitter, whose
-clock must be 128 × fs × its cell length, and the puzzle chip, whose limits are in core ticks.
-The [below-4 MHz clock guards](04-VERIFICATION.md#every-clock-from-4-to-50-mhz) give the limits for
-fourteen low-clock programs. Require a CHECKED certificate for the exact image and configuration
-after any rebuild. A delay that fits at one clock can outgrow a 16-bit compare, ADDT's 24 bits
-or the 2^16-tick gap escert can bound at a faster one.
+A program does not change a pin. It queues the change for the tick in `tmr`, up to four of them ahead, and the pin
+then keeps the time by itself. A full queue makes the program wait. An event whose tick has come stops it, or for a
+`SEND` drops the packet. So the code that queues an event only has to be at least one tick early, and how early does
+not show on the pin.
+
+Programs that take their timing from the parameter `CLK_KHZ` can be built for another clock:
+
+```text
+.equ nec_tx.CLK_KHZ, 50000
+.include "nec_tx.asm"
+```
+
+Certify every build. A delay that fits at one clock can outgrow a 16-bit constant, the 24 bits of `ADDT`, a field of
+the line unit or the gap that `escert` can bound at a faster one, and a slower one can leave too few ticks for a bit.
+[Every clock from 4 to 50 MHz](33-CERTIFICATES.md#every-clock-from-4-to-50-mhz) has the range of each library program.
 
 ## Idioms
 
-**1. Accumulate for periodic streams.** For a fixed bit rate, add a constant to `tmr`
-per bit (`ADDT BIT`). When the FIFO fills, the loop paces itself on the hardware. Used
-by `uart_tx`, `ws2812`, `ps2_device` and `jtag_idcode`.
+**1. Accumulate for periodic streams.** For a fixed bit rate, add a constant to `tmr` for each bit (`ADDT BIT`). When
+the queue fills, the loop is paced by the hardware. (`uart_tx`, `ws2812`, `ps2_device`, `jtag_idcode`)
 
-**2. Re-anchor after anything unbounded.** After `WAITP`, `POP`, `PUSH` or a data-dependent
-loop, take a fresh time base:
+**2. Take a new time base after anything unbounded.** After a `WAITP`, a `POP`, a `PUSH` or a loop whose length
+depends on data, `tmr` may be long past:
 
 ```text
 RDTIME r1
-ADDI   r1, LAT        ; LAT = 4 * (instructions from RDTIME to the EMIT) + margin
+ADDI   r1, LAT
 SETT   r1
-EMIT   ...            ; 3 instructions after RDTIME: LAT >= 13; 14 gives lead 2
+EMIT   ...            ; 3 instructions after RDTIME, 12 ticks: LAT must be at least 13 (7 if paired)
 ```
 
-A short `LAT` is refused (ADMIT/PAST), never emitted late. escert reports the resulting
-lead exactly.
+`LAT` is 4 ticks for each instruction from the `RDTIME` to the `EMIT`, and at least one more. If it is too short the
+event is refused, and never sent late. The queue has to be empty, or its last deadline earlier still (idiom 3).
 
-A wait can also be long. Ticks compare over half the 32-bit range, 43 s at 50 MHz, so an old tick
-that a program keeps in a register, writes back with `SETT` after a wait and then waits for, or
-queues an event at, can compare as ahead. From chip version 3.4.2 the timer itself is safe: once it
-has passed it stays passed until it is written ([11-SEMANTICS](11-SEMANTICS.md) §7.3). So is the end
-tick a `GETL` loads, and a deadline counted from either with `ADDT`: it is late, and refused or, for a
-`SEND`, dropped. A tick saved in a register is not. Compare it by the time elapsed (`RDTIME`, `SUB`) or re-anchor.
+Ticks compare over half the 32-bit range, 43 s at 50 MHz. `tmr` itself is safe beyond that: once it has passed it
+stays passed until the program writes it, and an `ADDT` to it knows that it had ([up to 86
+s](11-SEMANTICS.md#73-time-and-input)). A tick that a program saves in a register and writes back later is not.
+Compare such a tick by the time elapsed (`RDTIME`, `SUB`), or take a new base.
 
-A chip before 3.4.2 does not remember, so there a `WAITT` that follows a `POP` can wait on the
-previous request's deadline for up to 43 s after a long silence. A program for such a chip does
-the `WAITT` before the `POP`, as `midi_tx` and `rcmm_tx` do. At least six library programs rely
-on 3.4.2 for this: `hd44780`, `joybus_console`, `smbus_host`, `swd_idcode`, `tm1637` and
-`usbpd_tx`. `sw/tests/test_firmware_faults.py` tests both ways.
+**3. Drain before the next transaction.** If a transaction ends with events still queued and the next one starts from
+`RDTIME`, its first deadline can lie before the last one's, and the chip refuses it (ADMIT/ORDER). End each
+transaction with `WAITT`, with `tmr` at the last event's deadline. That empties the queue. A packet that a `SEND` has
+started is still going out then, and `GETL` waits for its end. `escert` found this fault in `ps2_device` and
+`jtag_idcode`, which had passed all their tests because none sent two requests back to back. `swd_idcode` does the
+same inside a packet: each segment starts on an empty queue with its own time base, and is proved on its own.
 
-**3. Drain before re-anchoring (the anti-pattern this prevents).** A transaction that
-ends with events still queued, followed by a new transaction that re-anchors on
-`RDTIME`, puts new deadlines before old ones. The chip refuses the new transaction with
-ADMIT/ORDER. End each transaction with `WAITT`, so the next one starts on an empty
-queue. escert found this bug three times, in code that passed every test because the
-tests never sent two requests back to back:
-- `i2c_ctrl`: a timeout handler with `LAT` too short;
-- `ps2_device`: back-to-back scancodes;
-- `jtag_idcode`: back-to-back requests.
+**4. Make `WAITP` exact, and name only the pins you mean.** `WAITP` ends on a match or when `tmr` comes. With `tmr`
+far ahead it completes in the first slot that sees the edge. `ADDT 0xFFFFFF` after each `EMIT` does that, as long as
+each answer takes a new time base first. Added again and again to the same one, it would run past half the counter's
+range.
 
-`swd_idcode` applies the same rule inside one packet: each segment (request,
-turnaround and ACK, data, parity) starts on an empty queue with a fresh time base, so
-escert proves each segment on its own.
+The answer to an edge reaches the pin within 28 ticks, or 18 in a paired context: two for the synchroniser, up to
+three for the slot, five instructions (`JNZ`, `RDTIME`, `ADDI`, `SETT`, `EMIT`), a lead of two, and one for the pin
+register.
 
-**4. Make WAITP exact.** `WAITP` completes on a match or when `tmr` is reached. Keep
-`tmr` far in the future (`ADDT 0xFFFFFF` after each EMIT) and it completes on the first
-4-tick slot that sees the edge. Then it is a precise wait, not an 8-tick poll loop.
-`i2c_eeprom` meets Fast-mode I2C this way. Even with an exact wait, answering an edge takes
-up to 28 ticks (the pin's synchroniser, the 4-tick slot, three instructions and the 2-tick
-lead), so `i2c_eeprom` pairs its context (idiom 15), which brings that down to 18: the
-wait still retries every 4 ticks, but the three instructions take 2 each. At 25 MHz that
-is 0.72 µs, inside Fast-mode's 0.9 µs data valid time (UM10204, Table 11), but only from
-20 MHz up and with nothing left for the pads. So `i2c_eeprom` also holds SCL low while it
-puts each bit of a read on SDA, a clock stretch, which the specification allows a target:
-the bit then has to be on SDA tr(max) + tSU;DAT, 1,250 ns, before the clock is let go
-(the table's note [4]), at any clock. The stretch itself has to land inside the
-controller's shortest low, 33 ticks at 25 MHz: 18 leaves 15 for the pads and the board.
+The mask matters. `i2c_eeprom` once compared all eight pins while it waited for SCL, and a change on an unrelated pin
+that fell on the wrong tick cost it a clock. No test had moved the other pins. Two that floated on the bench showed
+it.
 
-**5. Let data choose the edge.** `EMITX` drives a pin from the shifted-out bit, so a
-data-dependent waveform needs no branch: WS2812 pulse widths, open-drain I2C data,
-SPI MOSI, JTAG TMS paths.
+**5. Let data choose the edge.** `EMITX` drives its pins with the bit shifted out, so a waveform that depends on data
+needs no branch: WS2812 pulse widths, open-drain I²C, SPI, JTAG.
 
-**6. Sample asynchronous inputs at exact ticks.** `SAMPLE pin` at a computed deadline
-(UART RX bit centres, the CAN ACK slot, JTAG TDO before the rising edge) has no
-quantisation. `GETI` waits until every queued SAMPLE has landed.
+**6. Sample inputs at exact ticks.** `SAMPLE` at a computed deadline has no slot to round to: the middle of a UART
+bit, a CAN acknowledge, JTAG's TDO before the rising edge. `GETI` waits until every queued sample has landed.
 
-**7. Compose, then play.** For frames that need computation (CRC, bit stuffing), build
-the bit stream in the tape first, with no deadline, then play it with one `EMITR` per
-bit. `can_tx` computes CRC-15 and stuffing this way and still runs at 250 kbit/s.
+**7. Compose, then play.** Where a frame needs computation, build its bits on the tape first, without a deadline, and
+then play them with one `EMITR` a bit. `can_tx` computes its CRC and stuff bits this way and runs at 250 kbit/s. The
+[line unit](19-LINE-UNIT.md) does both while it sends, and `can_tx_lu` reaches 1 Mbit/s with a third of the code.
 
-**8. Stretch, then think (clocked targets).** As an I2C target, hold SCL low as soon as
-the 8th falling edge is seen (≤ 18 ticks, paired), then do the slow work while the bus
-waits.
+**8. Stretch, then think.** An I²C target may hold SCL low. `i2c_eeprom`, which runs paired, does so within 18 ticks
+of the falling edge, and does the slow work while the bus waits.
 
-**9. Put each protocol on the bank that suits it.** Bank A pins are bidirectional and
-can be open-drain: I2C, PS/2, 1-Wire, SWD's SWDIO, anything that turns a line around.
-Bank B pins are push-pull and one-directional: clocks, chip selects, data out, data in.
-SPI controller, UART, JTAG, WS2812 and NEC fit bank B. A module needs no change to
-move: put `.bank CTX` before its `.include`, and its `.own PIN, CTX` names the bank B
-pin. A released bank B output is high, so drive active-high lines to their idle level
-first.
+**9. Put each protocol on the bank that suits it.** Bank A's pins are bidirectional and can be open-drain, for I²C,
+PS/2, 1-Wire or anything that turns a line around. Bank B's go one way and are always driven: clocks, selects, data
+out, data in. A module moves without a change:
 
 ```text
 .bank 2
@@ -127,69 +98,54 @@ first.
 .include "spi_ctrl.asm"
 ```
 
-**10. Reply from the line.** With the [line unit](19-LINE-UNIT.md), a reply's
-deadline is the end of the packet it answers plus a constant: `GETL` sets `tmr` to that
-end tick, so `ADDT TURN` then `SEND` puts the reply exactly TURN ticks after the
-packet, whatever ran in between. Three rules from `usb_hid` keep it on time:
+A released output of bank B is high, from reset until the program's first `EMIT` on it, so an active-high line on this
+bank needs a device that tolerates that.
 
-- *Re-arm first.* `LINE` RECV straight after `GETL`, before deciding what the packet was,
-  so a host that sends its next packet quickly is not missed. A path that goes back to
-  `GETL` without re-arming gets the old packet again.
-- *Keep the decision short.* The path from `GETL` to `SEND` must fit in TURN. A late
-  `SEND` is dropped rather than faulted, so no test failure shows a path that is too
-  long; the certificate does: escert reports the lead of every `SEND`, or "MAY DROP".
-- *Answer what comes.* Waiting for an ACK, any other packet is the host's next one:
-  dispatch it at once instead of waiting again.
+**10. Reply from the line.** With the line unit, `GETL` sets `tmr` to the tick on which the packet ended. `ADDT TURN`
+and `SEND` then start the reply exactly TURN ticks after it, whatever ran in between. From `usb_hid`:
 
 ```text
 next: ADDT  FAR
-      GETL  r1                ; a packet ended; tmr = its end tick
-      JNZ   next              ; (a timeout)
-      LDT   r2, r3, RXB
-      LDT   r0, r3, K_RECV
-      LINE  r0                ; armed again at once
-      ...                     ; what was it? (usb_hid: 9 to 14 instructions, GETL to SEND)
+      GETL  r1                ; Z = 1: a packet has ended, and tmr is its last tick
+      JNZ   next              ; Z = 0: only a timeout
+      LINE  r4                ; receive again at once
+      ...                     ; which packet was it?
+      LDT   r0, r3, INCMD
       ADDT  TURN
-      SEND  r0                ; exactly TURN after the host's packet
+      SEND  r0                ; TURN ticks after the end of the host's packet
 ```
 
-**11. Keep the host out of the timed context.** A `POP` waits for the host, so a timed loop may
-only pop where `RXREADY` has just seen a word. Only the context itself pops its mailbox, so the
-word is still there, and escert certifies that `POP` as not waiting (`servo` takes one update a
-frame this way, and `pwm_audio` one word of four samples a sample, into a ring on the tape).
-Even so, a frame built while values arrive can mix two of them. Give the host its own context:
-it takes words from the mailbox and stores them in the tape; the timed context reads the tape
-once per frame and waits on nothing but its own events. One `STT` is atomic, so a frame that
-fits in a word cannot mix values (`sent_tx`). For more, build the next frame in a second buffer,
-switch a pointer word, then wait one frame period before rebuilding the old buffer, so that no
-frame still reads it (`dshot_tx`, four motors from one context).
+- *Receive again first*, before deciding what the packet was, so that one that follows quickly is not missed. A path
+  back to `GETL` that has not done so reads the old packet again.
+- *Keep the decision short.* A late `SEND` is dropped and not faulted, and leaves no trace in the telemetry, so a test
+  may not show that a path is too long. The certificate does: `escert` gives the lead of every `SEND`, or says that it
+  may be dropped.
+- *Answer what comes.* While the program waits for an acknowledgement, any other packet is the host's next one. Handle
+  it and do not wait again.
 
-**12. Time a data-dependent length by its bits.** `ADDTR` with a computed value has no
-certificate. Test each bit of the value and `ADDT` its weight instead (`TSTI r1, 1`,
-`JZ`, `ADDT UT`, then 2, 4, 8): every path adds a constant, and escert stays exact
-(`sent_tx`'s nibble pulses and its pause pulse, `pwm_audio`'s high time of 8 + *s* ticks
-for an 8-bit sample *s*).
+**11. Keep the host out of the timed context.** A `POP` waits for the host. A timed loop may pop only after `RXREADY`
+has seen a word: nobody else takes words from that mailbox, so it is still there, and `escert` certifies the `POP` as
+one that does not wait (`servo`, `pwm_audio`).
 
-**13. Leave on failure; do not return a flag.** A subroutine that checks a timing window
-and returns Z for success merges both outcomes at its return site, and escert loses which
-one left the edge register fresh. Jump to the abort path from inside it instead (`cec`'s
-`edge`).
+A frame that is built while values arrive can still mix two sets of them. Give the host a context of its own, which
+stores what it gets on the tape, and let the timed context read the tape once a frame. A single `STT` cannot be seen
+half done, so a frame that fits one word needs nothing more (`sent_tx`). For a longer one build the next frame in a
+second buffer, change a pointer, and leave the old buffer alone for one frame period (`dshot_tx`, four motors from one
+context).
 
-**14. Start a far-off reply close to its deadline.** A reply 7.5 ms ahead queued at once
-leaves its events far ahead of the clock, and a loop of them loses escert's upper bound on
-the lead. Anchor, compute the reply, `WAITT` until shortly before it, then queue it (`dali`).
+**12. Time a length that depends on data by its bits.** `ADDTR` with a computed value has no certificate. Add the part
+that is always there, then test each bit of the value and add its weight (`TSTI r1, 1`, `JZ`, `ADDT UT`, then 2, 4, 8
+for a nibble). Every path then adds a constant, and the bound stays exact (`sent_tx`, `pwm_audio`).
 
-**15. Pair a busy context.** `.pair CTX` gives context CTX the slot of its partner,
-context CTX ^ 2 (0 with 2, 1 with 3), which must stay off: the context then commits every
-2 ticks instead of 4. Its code is unchanged; escert certifies it paired, so rerun it and
-take the new bound. The cost is the partner's context, so a chip has two fast contexts,
-or one fast and two normal, instead of four normal. Three things do not speed up: a wait
-(`WAITT`, `WAITP`, `POP`, a full FIFO) still retries every 4 ticks, the instruction after
-an `LDT` commits 4 ticks after it, and nothing timer-bound changes. On the ISS against the
-bus models, pairing lowers the minimum clock about 2x for instruction-bound firmware (SWD,
-JTAG, WS2812, DShot, I2C fast mode, SPI controller, CAN transmit) and leaves UART, SENT,
-PS/2, CEC and 1-Wire where they were. A paired image needs a chip that reports protocol
-version 9; `sw/eschost` refuses to load it onto an older one.
+**13. Leave on failure.** A subroutine that checks a time window and returns the result in Z joins both outcomes where
+it returns, and `escert` can no longer tell on which of them a register holds a fresh edge. Jump to the abort path
+from inside instead (`edge` in `cec`).
+
+**14. Start a distant reply close to its deadline.** A reply 7.5 ms ahead that is queued at once leaves its events far
+in front of the clock. The chip does not mind, but in a loop `escert` loses its bound on the lead. Compute the reply,
+`WAITT` until shortly before it, and queue it then (`dali`).
+
+**15. Pair a busy context.** `.pair CTX` gives a context the slots of its partner, CTX XOR 2, which must stay off:
 
 ```text
 .pair 0                          ; context 2 stays off
@@ -197,71 +153,82 @@ version 9; `sw/eschost` refuses to load it onto an older one.
 .include "swd_idcode.asm"
 ```
 
-**16. Count the lag from an input edge.** A `WAITP` that sees an edge commits 2 to 5 ticks
-after it: the 2-tick synchroniser, then up to one 4-tick slot. Each instruction after it
-adds 4 more, branches included. So an `RDTIME` taken k instructions after the `WAITP`
-reads the edge's tick + 3.5 + 4k on average. Subtract that, and what is left is the slot's
-quantisation: -1.5 to +1.5 ticks, or -2 to +1 when the target is a whole tick.
+The code does not change and has to be certified again. In simulation the slowest clock at which a program still works
+halves where instructions were the limit (SWD, JTAG, WS2812, DShot, I²C Fast mode, SPI, CAN) and stays where the time
+went into waiting (UART, SENT, PS/2, CEC, 1-Wire). A wait is still retried every 4 ticks, and the instruction after an
+`LDT` still commits 4 ticks later. A constant that counts instructions, as in the next idiom, has to be halved.
 
-- `uart_rx`, `sbus_rx` and `modbus_rtu` put their first sample 1.5 bits after the edge this
-  way: `RDTIME` two instructions after the `WAITP`, then `ADDI` of `(3 * BIT - 23) // 2`
-  (`uart_rx` writes it as `FIRST - 8`).
-- `test_receivers_sample_at_the_bit_centre` measures every phase.
-- The `JNZ` that handles a `WAITP` timeout counts. `uart_rx` once left it out, the other
-  two copied its constant, and all three sampled 3.5 ticks late on average.
+**16. Count the lag from an input edge.** A `WAITP` commits 2 to 5 ticks after the edge that ends it: two for the
+synchroniser, up to three for the slot. Each instruction after it adds 4 (2 if paired), branches included. An `RDTIME`
+*k* instructions after the `WAITP` therefore reads the edge's tick plus 3.5 + 4*k* on average, and once that is
+subtracted, an error of ±1.5 ticks remains.
 
-When the exact tick matters more than reaction time, use the capture unit. It stamps
-every change of a watched pin with its tick, all delayed alike by the synchroniser. That
-is how `freq_meter` measures to one tick.
+- The `JNZ` that handles the timeout counts as an instruction. `uart_rx` once left it out, and other receivers had
+  copied its constant.
+- A `SAMPLE` looks through the same synchroniser, so with deadline *d* it reads the pin as it was at *d* − 2. A sample
+  meant for the pin *x* ticks after the edge gets the deadline `RDTIME` − (3.5 + 4*k*) + *x* + 2. `uart_rx`,
+  `sbus_rx`, `modbus_rtu` and `modbus_full` do this, with the half ticks rounded, and read every bit within two ticks
+  of its middle. Their test compares that instant with the edge on the pin. An earlier one had looked at the deadline
+  alone, and passed while the pin was read two ticks early.
 
-**17. Check the other side's timing with the monitor.** When the chip only watches a bus, or a
-program has other work while it waits for an answer, write the datasheet's figures as monitor rules. A setup time is a rule from a data edge to the clock's sampling edge
-with a MIN, and a hold time is the reverse. A pulse width is a rule from a rise to a fall of one
-pin, and a period a rule from one rise to the next. A timeout is a rule with only a MAX. Write
-the rules once with MON and poll the record with GETM; clear it with a MON whose keep bit is
-set, so the clear rewrites no rule mid-pulse. GETM sets Z from the value it reads, as GETP,
-GETI and GETC do, so `GETM r0, 0` and a `JZ` skip the report while no rule has counted a
-violation; test the record's `valid` bit (bit 31) rather than the whole word, since a cleared
-record keeps its other fields. Limits are whole ticks, so round a minimum down: a bus inside its
-limits then never reports (`i2c_timing`, [22-BUS-MONITOR](22-BUS-MONITOR.md)).
+Where the exact interval matters more than a quick reaction, use the capture unit, which stamps every change with its
+tick and all with the same delay. `freq_meter` measures to one tick that way.
 
-**18. Choose the receive strobe by how the line is clocked.** With the line unit, a line with
-frequent edges in a known rhythm (UART-like, USB, CAN) uses the bit timer. A line whose every
-bit has a mid-bit edge (Manchester, 10BASE-T) uses the cell decoder, with S at about three
-quarters of a bit and both-edge sampling where the half-bit is not a whole number of ticks. A
-bus with its own clock (SPI, a clocked sensor) uses the external clock. That one starts at once
-when armed, so arm it at the frame's start, on chip select (`eth_rx`, `spi_sniff`,
-[19-LINE-UNIT](19-LINE-UNIT.md#receiving-three-strobes)).
+**17. Check the other side with the monitor.** A figure from a datasheet is a rule of the [bus
+monitor](22-BUS-MONITOR.md): a setup time goes from a data edge to the sampling clock edge with a MIN, a hold time the
+other way round, a pulse width from a rise to a fall of the same pin, a period from one rise to the next, and a
+timeout has only a MAX. Round a minimum down to whole ticks and a maximum up, so that a bus within its limits never
+reports. Edges of two pins on one tick are an interval of 0 and break any minimum.
 
-**19. Give each program its own page.** Four programs assembled separately can each start
-at address 0 and use 256 words; `escasm.paged()` places them on pages 0 to 3 and refuses
-two that claim the same context, pin or tape word. Programs that talk to each other do so
-through the tape, so agree on the shared words' addresses in one place and check them, as
-`test_oled_pong.py` does for the four files of [OLED Pong](23-OLED-PONG.md).
+Write the rules once with `MON`, and look with `GETM`, which sets Z from what it reads: `GETM r0, 0` and a `JZ` pass
+on while nothing has been counted. In the record test the `valid` bit (bit 31: `SHL r0, 1` moves it to C) and not the
+whole word, because a cleared record keeps its other fields. Clear with a `MON` whose *keep* bit is set, which leaves
+a rule in the middle of an interval alone (`i2c_timing`).
 
-**20. Span two pages when one program outgrows one.** `.span ctx` lets context `ctx` use 512
-words: its own page and the page of its partner, context `ctx ^ 2`, which the program must
-leave disabled. The assembler then accepts addresses up to 511 and branch targets with bit 8
-set, and `escasm.paged()` puts words 256 to 511 on the next page and makes it the partner's.
-Nothing else changes: the program runs straight on from word 255 to 256, and `escert`
-follows its branches across the boundary and certifies it like any other. Prefer one page
-where the program fits, since spanning costs the partner context. `modbus_full` serves the
-whole Modbus data model (functions 01 to 06, 15, 16 and 23, four tables) in 420 words on
-context 0 with context 2 off; `modbus_rtu` is the same server with holding registers only,
-in one page.
+**18. Choose the strobe by how the line is clocked.** For the line unit's receiver:
 
-## Budgeting a protocol
+- a line with frequent edges in a known rhythm (USB, CAN, UART-like) uses the bit timer; full-speed USB has one of its
+  own;
+- a line with an edge in the middle of every bit (Manchester, 10BASE-T) uses the cell decoder, with S at about three
+  quarters of a bit. Where a bit is only a few ticks long, as in 10BASE-T, jitter can make a boundary look like a
+  mid-bit edge at one sample a tick; both-edge sampling tells them apart, and then the period and S count half ticks
+  (`eth_rx`);
+- a bus with its own clock (SPI) uses the external clock. That receiver starts as soon as it is armed, so arm it at
+  chip select (`spi_sniff`).
 
-- One instruction takes 4 ticks (2 paired): a 3-instruction bit loop (`EMITX`, `ADDT`,
-  `DJNZ`) sustains up to 2 Mbit/s for a single pin at 25 MHz, twice that paired.
-- A target on a bus it cannot stretch must finish every bit within one clock period.
-  `spi_target` polls SCK in a 12-tick loop; its longest bit is 15 instructions, which
-  rates it at 416 kHz. Where the bus allows stretching, use idiom 8 instead.
-- `LDT`/`STT` take a register as base address; keep one register at 0 while working
-  with fixed scratch words (`can_tx`).
-- A page holds 256 words. Programs assembled into one image share a page, so `can_tx`
-  (193 words) and `can_rx` (178) do not fit in one image; assembled separately and placed
-  on two pages with `escasm.paged()`, they run side by side (idiom 19). One program longer
-  than a page spans two, at the cost of its partner context (idiom 20).
-- Four contexts run independently. A slow protocol in one context never changes another
-  context's timing, so concurrent images certify per context.
+A packet can also be *sent* on another device's clock, with `txs` ([19-LINE-UNIT](19-LINE-UNIT.md)).
+
+**19. Give each program its own page.** Four programs assembled separately can each start at address 0.
+`escasm.paged()` places them and refuses two that claim the same context, pin or tape word. It does not see two that
+want the line unit or the monitor; `escert` reports those, and on the chip the second faults. Programs that work
+together do so through the tape, so keep the addresses they share in one place and test that they agree, as
+`test_oled_pong.py` does for the four programs of [OLED Pong](21-PONG.md#on-an-oled).
+
+**20. Span two pages when one is not enough.** `.span ctx` gives a context 512 words, its own page and that of its
+partner, which has to stay off. The program has to start in its own page. Nothing else changes. `modbus_full` serves
+the whole Modbus data model in 420 words, and `modbus_rtu` the holding registers alone in one page.
+
+**21. Leave room for an understudy.** A second copy can [take over a program's pins](32-UNDERSTUDY.md) if the program
+leaves the capture unit and the monitor alone. The host library makes the copy from an image of one context and one
+page, paired or not. Two habits make the takeover cleaner:
+
+- *Keep the state of an unfinished transfer in registers.* The copies share the tape, and one that joined later stores
+  at other ticks. A hard stop between the two loses a store or makes it twice. `can_tx` builds its frame on the tape
+  and can lose one that way; `can_tx_lu` cannot.
+- *Have a pause between transfers.* A swap needs a stretch in which neither copy completes anything but arithmetic,
+  branches, `RDTIME`, `WAITT`, `GETP` and tests of the mailbox. A `WAITP` or a `POP` that is still waiting does not
+  break it, and one that ends does.
+
+## Does it fit?
+
+- **Instructions.** One takes 4 ticks, or 2 paired. A bit loop of three (`EMITX`, `ADDT`, `DJNZ`) sends 2 Mbit/s at 25
+  MHz, and twice that at 50 MHz or paired.
+- **A bus that cannot wait.** A target on such a bus has to finish each bit within one of the bus's clock periods. In
+  `spi_target` the longest way from one poll of the clock to the next is 15 instructions, 60 ticks, which limits it to
+  416 kHz at 25 MHz. Where the bus allows stretching, use idiom 8.
+- **Bits too short for instructions.** Below a few instructions a bit, use the line unit: USB, 10BASE-T, CAN at 1
+  Mbit/s.
+- **Registers.** Six for each context. `LDT` and `STT` address from a register, so keep one at 0 for fixed tape words.
+- **Program words.** 256 to a page. `can_tx` (193) and `can_rx` (178) do not fit one page together, and run side by
+  side on two.
+- **Contexts.** A slow protocol in one never changes another's timing, so each is certified by itself.

@@ -1,0 +1,23 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 451' width='960' height='451' role='img' aria-label='Floorplan: standard cells on the left, the two memories in one column at the right, their signal pins facing each other across a channel'>
+<rect width='960' height='451' rx='10' fill='#ffffff' stroke='#d0d7de'/>
+<rect x='49.0' y='52.0' width='862.1' height='355.3' fill='#f6f8fa' stroke='#1f2328'/>
+<rect x='670.7' y='207.2' width='240.4' height='200.1' fill='#eaeef2' stroke='none'/>
+<rect x='695.7' y='237.2' width='208.3' height='168.2' fill='#ddf4ff' stroke='#0969da'/>
+<line x1='695.7' x2='904.0' y1='237.2' y2='237.2' stroke='#bc4c00' stroke-width='4'/>
+<text x='799.8' y='319.3' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' font-size='14' fill='#1f2328' text-anchor='middle' font-weight='600'>Program store</text>
+<text x='799.8' y='336.3' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' fill='#57606a' text-anchor='middle' font-weight='400'>1,024 × 32</text>
+<text x='799.8' y='229.2' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' fill='#bc4c00' text-anchor='middle' font-weight='400'>signal pins</text>
+<rect x='670.7' y='52.0' width='240.4' height='92.4' fill='#eaeef2' stroke='none'/>
+<rect x='695.7' y='55.0' width='208.3' height='59.4' fill='#ddf4ff' stroke='#0969da'/>
+<line x1='695.7' x2='904.0' y1='114.4' y2='114.4' stroke='#bc4c00' stroke-width='4'/>
+<text x='799.8' y='82.7' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' font-size='14' fill='#1f2328' text-anchor='middle' font-weight='600'>Tape</text>
+<text x='799.8' y='99.7' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' fill='#57606a' text-anchor='middle' font-weight='400'>256 × 32</text>
+<text x='799.8' y='131.4' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' fill='#bc4c00' text-anchor='middle' font-weight='400'>signal pins</text>
+<line x1='63.9' x2='144.5' y1='52.0' y2='52.0' stroke='#bc4c00' stroke-width='4'/>
+<text x='104.2' y='72.0' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' fill='#bc4c00' text-anchor='middle' font-weight='400'>block pins</text>
+<text x='369.0' y='233.7' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' font-size='14' fill='#1f2328' text-anchor='middle' font-weight='600'>Standard cells</text>
+<text x='480.0' y='34.0' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' fill='#57606a' text-anchor='middle' font-weight='400'>1,724.16 µm</text>
+<text x='31' y='229.7' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' fill='#57606a' text-anchor='middle' transform='rotate(-90 31 229.7)'>710.64 µm</text>
+<rect x='49' y='423.3' width='16' height='11' fill='#eaeef2' stroke='#d0d7de'/>
+<text x='73.0' y='433.3' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' font-size='12' fill='#57606a' text-anchor='start' font-weight='400'>halo: no cell rows</text>
+</svg>

@@ -1,378 +1,289 @@
 # The line unit
 
-The line unit moves packets between the tape and the pins and does the line coding on the
-way: NRZI, bit stuffing, a sync prefix, a CRC of any width up to 32 bits, and an
-end-of-packet signal. Each bit can be a pattern of cells (Manchester, pulse-width codes),
-and the second pin can carry a clock, so USB, CAN, 10BASE-T Ethernet frames, SPI at
-10 Mb/s and LED strips are all configurations of the same block. On receive it takes its
-bit strobe from one of three sources: a clock recovered from the line's own edges (with a
-four-tick timer for full-speed USB since 3.4.1, below), a cell decoder for Manchester
-codes, or an external clock on a second pin.
+A context has four instructions in a low-speed USB bit, and at 1 Mbit/s six in a CAN bit, too few to encode one. The
+line unit does the work of the bit: NRZI, stuffing, cell patterns, CRC and clock recovery. Three or five configuration
+words describe the code of the line, and a program hands it whole packets. Apart from a receive timer for full-speed
+USB, nothing in it belongs to one protocol. One unit serves the chip and belongs to one context at a time.
 
-The division of labour is simple: firmware handles packets, the line unit handles bits.
-The unit also keeps the chip's timing model. A packet starts as an event at an absolute
-deadline, and a reception reports the tick on which its packet ended, so a reply can be
-scheduled a fixed number of ticks after the host's packet, exact to the tick.
+![Ten bits as the line unit sends them for USB, CAN, 10BASE-T, SPI and WS2812](img/line-unit-codes.svg)
 
-The normative definition is [11-SEMANTICS §6.6](11-SEMANTICS.md#66-line-unit-v14-one-global),
-and the RTL is `src/esc_line.v`, checked against the simulator's model on every cycle.
+It keeps the chip's timing rule. A packet starts at a deadline like any other event, and a received packet leaves the
+tick on which it ended, so an answer can start a fixed number of ticks after the question. [§6.6 of the
+semantics](11-SEMANTICS.md#66-line-unit) defines every field and every tick.
 
-```
-python -m escert firmware/usb_hid.asm      # the reply-timing certificate (below)
-sudo python -m escusbip "some text"        # from sw/, on Linux: a real kernel types through the chip
-```
+## Jobs
 
-## Why a line unit
+| Instruction | Job | Takes |
+| --- | --- | --- |
+| `LINE` 3, CONFIG | Load three configuration words from the tape, or five. The first one also makes the context the unit's owner | 9 ticks, or 17 |
+| `SEND` | Send a packet at tick `tmr`. The operand has the header byte, the number of bits, the first tape word and whether to append the CRC | the packet |
+| `LINE` 1, RECV | Wait for a packet and store it on the tape, up to a limit | until it ends |
+| `LINE` 2, CRC | Run the CRC over up to 255 bits of the tape. A flag asks for the result in the order it is sent | a tick a bit |
+| `LINE` 0, OFF | End any job at once, release the pins and forget the configuration. The context stays the owner | none |
 
-At 24 MHz a low-speed USB bit is 16 ticks, and a context commits one instruction every
-4 ticks: four instructions per bit. NRZI, stuffing and a running CRC-16 cost more than
-that per bit, so low-speed USB cannot be done in software on this chip (CAN
-transmission can, at modest bit rates: `firmware/can_tx.asm`).
-A small datapath does the bit work, and one block serves several roles:
+The unit does one job at a time. Except for OFF, a `LINE` or `SEND` waits until the running one is over, but it
+replaces a receiver still waiting for a packet. `GETL` waits for the end of a job, or until tick `tmr` if that comes
+first. It returns the status and, with Z = 1, sets `tmr` to the tick on which the job ended. The status holds the job,
+the cause, the low nine bits of the number of bits stored and the upper half of the CRC register. `GETM` reads the
+whole count and all 32 bits of the CRC.
 
-- **line coder** for transmission (`SEND`), with a read-back check that stops a packet at
-  the first bit that reads back wrong (CAN arbitration and acknowledgement);
-- **receiver** (`LINE` RECV): a strobe for each bit (below), destuffing, a hunt for the
-  sync pattern, the CRC, and the received bits written to the tape;
-- **CRC engine** on tape data (`LINE` CRC), which the USB firmware uses to compute its
-  own token CRC-5 when the host gives it an address.
+A `SEND` that comes too late for its deadline sends nothing and returns Z = 0. A device that missed its turn on a
+shared bus then stays silent, and its program goes on.
 
-Two design rules come from the rest of the chip:
+## Configuration
 
-- **A reply is on time or not at all.** After the queue-space and line-unit checks,
-  a `SEND` whose deadline is outside the strictly forward half-range of the commit
-  tick completes with Z = 0 and no queued packet. A deadline inside that range still
-  has to follow the remaining queue tail. Firmware can schedule a reply from the
-  receive end tick that `GETL` copies to `tmr`.
-- **One owner.** The first context whose `LINE` CONFIG commits owns the line unit until
-  the run ends or that context restarts (3.4.2), and only the line unit drives the pins it claims. The other contexts keep
-  their own pins and timing.
-
-## Programming model
-
-| Instruction | Effect |
+| Part | Choices |
 | --- | --- |
-| `LINE rs` **W** | `rs[31:28]` = 0 OFF, 1 RECV (buffer word `rs[7:0]`, limit `rs[12:8]` bytes, or units of 32 bytes in long mode), 2 CRC (word `rs[7:0]`, `rs[15:8]` bits, `rs[16]` result in sent order), 3 CONFIG (three words at `rs[7:0]`, five with `ext`). Waits while a job is running, except OFF. An OFF before a packet has started cancels it; its queue entry stays until its deadline, and a `SEND` waits for that (3.4.2). |
-| `SEND rs` **W** | a packet at deadline `tmr`: header `rs[23:16]`, append CRC `rs[15]`, `rs[14:8]` stream bits from word `rs[7:0]`. Z = 1 if queued, 0 if dropped as late. |
-| `GETL rd` **W** | waits for the job to end, then `rd` = status and `tmr` = its end tick, Z = 1; or at `tmr` first, `rd` = status, Z = 0 (a timeout). |
-| `GETM rd, 3` / `GETM rd, 4` | the whole received bit count (14 bits) and the whole 32-bit CRC register, for the owner; the status word has room for only 9 and 16 bits of them |
+| Pins | One pin, or two that carry complementary levels or data and clock. The line idles high or low, driven or released. The receive pin of a single line can be another one than it drives |
+| Bit | One to eight cells, each from 2 to 4,095 ticks and a fraction in 1/256 tick, with one pattern of levels for a 0 and one for a 1, whose lowest bit is the first cell. A bit of one cell needs 8 ticks |
+| Line code | NRZ or NRZI, either bit first. After *N* ones a 0 is stuffed, or after *N* equal bits their complement, *N* up to 7 |
+| Frame | A prefix byte other than 0 sent up to eight times, a header byte, up to 8,191 bits from the tape and the CRC. On a pair, then up to three symbols of SE0 and one of the idle level, or up to three of a high level |
+| CRC | Any polynomial of up to 32 bits, starting from zeros or ones, inverted or not when sent. Prefix and header are outside it |
+| Receiver | What marks a bit (below), the sample point, the idle time before a start, and whether a sync pattern is dropped |
 
-The status word holds the last job (RECV, CRC, CONFIG, SEND), its cause (OK, stuffing
-violation, SE0, buffer full, no sync, read-back mismatch), a bit count and the CRC
-register. A good USB DATA packet, for instance, ends with cause OK, 8 bits per byte and
-the CRC-16 residual 0x800D. A long receive or a CRC-32 does not fit those fields, which
-is what the two GETM selects are for.
+Cells, clock patterns, a low idle level, repeated prefixes, the last three receivers below, a CRC of more than 16 bits
+and a packet of more than 127 need the five-word form. A cell whose length is not a whole number of ticks lasts one of
+the two nearest whole numbers. Each cell starts less than a tick early, and this does not add up over a packet.
+Rounding the length to 1/256 tick does, by at most 1/512 of a tick a cell. The shortest bit it can send is two cells
+of 2 ticks, 12.5 Mbit/s at 50 MHz. A plain level can go out at that rate as two equal cells, which is what SPI does.
 
-A configuration is three tape words, or five with the extended part ([11-SEMANTICS](11-SEMANTICS.md) §6.6: symbol coding, a clock pattern, a CRC wider than 16 bits): pins (`d`, `n` for a differential pair, `r` for
-receive), NRZI, bit order, stuffing (N equal bits, then a 0 or their complement),
-end-of-packet SE0 length, idle drive, a sync byte, a bit period in ticks and 1/256 tick,
-a sample point, and a CRC polynomial with its start value and inversion. The USB
-low-speed profile in `firmware/usb_hid.asm`:
+## Two programs and a wire
 
-| Word | Fields |
-| --- | --- |
-| W0 | D− data, D+ complement, differential, NRZI, LSB first, stuff after 6 ones, 2 bit times of SE0, sync skip on receive, claim the pins, prefix 0x80 (the SYNC field) |
-| W1 | 16 ticks per bit (1.5 Mb/s at 24 MHz), sample 8 ticks into each bit |
-| W2 | CRC-16 0x8005, all-ones start, inverted, header byte (the PID) outside the CRC; a second block with CRC-5 0x2800 for the token computation |
+A link of our own: packets of 32 bits in Manchester code at 1 Mbit/s, with a preamble, a start byte and a CRC-8. A bit
+is 25 ticks at 25 MHz, so half a bit is 12½. The sender takes words from its host:
 
-The CRC is general. Tests check it against the catalogue check values for CRC-5/USB,
-CRC-15/CAN, CRC-16/USB, CRC-16/IBM-SDLC, CRC-16/XMODEM, CRC-16/IBM-3740, CRC-8/SMBUS
-and CRC-8/MAXIM-DOW.
+```asm
+.entry 0, main
+.own   0, 0
+.equ   CFG, 0xF0
+.tape  CFG, (0x55 << 24) | (1 << 20) | (1 << 18) | (1 << 11)  ; prefix 0x55; drive pin 0, idle too; low bit first
+.tape  CFG + 1, (128 << 12) | 12                              ; a cell of 12 + 128/256 ticks
+.tape  CFG + 2, (1 << 25) | (1 << 18)                         ; five words; a header byte
+.tape  CFG + 3, (0b10 << 11) | (0b01 << 3) | 1                ; two cells: a 1 is low-high, a 0 high-low
+.tape  CFG + 4, 0x0700                                        ; CRC-8: x^8 + x^2 + x + 1
 
-**Clock.** USB low speed allows 25 ns of jitter per data transition (USB 2.0, TDDJ1). At
-25 MHz a bit is 16⅔ ticks, and the 1/256-tick period makes edges land up to 40 ns early,
-so the USB firmware runs at 24 MHz, where a bit is exactly 16 ticks. The chip itself runs
-at 25 MHz by default and is rated up to 50 MHz.
+main:  MOVI   r0, CFG
+       MOVHI  r0, 0x3000
+       LINE   r0                  ; CONFIG
+       ADDT   0xFFFFFF
+       GETL   r1
+       MOVI   r3, 0xA000          ; append the CRC, 32 bits from tape word 0,
+       MOVHI  r3, 0x00D5          ; after the header 0xD5
+       MOVI   r0, 0
+next:  POP    r2
+       STT    r2, r0, 0
+       RDTIME r1
+       SETT   r1
+       ADDT   16
+       SEND   r3                  ; starts 16 ticks after RDTIME
+sent:  ADDT   0xFFFFFF
+       GETL   r1
+       JNZ    sent
+       JMP    next
+```
+
+The receiver drops everything up to the two 1s that end 0xD5, and stores the word and its CRC. Its period in the
+second word is a whole bit, where the sender's is a cell. A good packet leaves 0 in the CRC register, so one
+comparison checks the job, the cause, the length and the CRC:
+
+```asm
+.entry 0, main
+.equ   CFG, 0xF0
+.tape  CFG, (1 << 19) | (1 << 11)                             ; pin 0; drop the sync pattern; low bit first
+.tape  CFG + 1, (19 << 20) | 25                               ; a bit of 25 ticks; ignore edges for 19
+.tape  CFG + 2, 1 << 25
+.tape  CFG + 3, 1                                             ; two cells
+.tape  CFG + 4, (1 << 21) | 0x0700                            ; the cell decoder; the same CRC-8
+
+main:  MOVI   r0, CFG
+       MOVHI  r0, 0x3000
+       LINE   r0                  ; CONFIG
+       ADDT   0xFFFFFF
+       GETL   r1
+       MOVI   r3, 0
+arm:   MOVI   r0, 0x0600
+       MOVHI  r0, 0x1000
+       LINE   r0                  ; RECV to tape word 0, at most six bytes
+wait:  ADDT   0xFFFFFF
+       GETL   r1
+       JNZ    wait
+       MOVI   r2, 0
+       MOVHI  r2, 0x1028          ; RECV, cause OK, 40 bits, CRC register 0
+       CMP    r1, r2
+       JNZ    arm
+       LDT    r2, r3, 0
+       PUSH   r2
+       JMP    arm
+```
+
+[A test](../sw/tests/test_line_ext.py) takes both programs from this page, certifies them, sends words from one to the
+other and damages a packet, which the receiver drops.
+
+## In the library
+
+| Program | Line | Configuration | Bit |
+| --- | --- | --- | --- |
+| `usb_hid` | USB keyboard, 1.5 Mbit/s | Pair, NRZI, stuffing after six 1s, prefix 0x80, the packet's PID as header, CRC-16, two bits of SE0 | 16 ticks at 24 MHz |
+| `can_tx_lu` | CAN sender, up to 1 Mbit/s | Complement after five equal bits, CRC-15, read back and stop at a difference | 25 ticks at 25 MHz |
+| `can_rx` | CAN receiver, up to 1 Mbit/s | The same code, timed from recessive-to-dominant edges only, sampled at 75% | from 12 ticks |
+| `eth_tx`, `udp_tx` | 10BASE-T | Pair, two cells, prefix 0x55 seven times, header 0xD5, CRC-32, three bits high at the end. A second configuration sends the link pulse | 4 ticks at 40 MHz |
+| `eth_rx` | 10BASE-T | Cell decoder on both clock edges, CRC-32 | 4 or 5 ticks at 40 or 50 MHz |
+| `spi_tx` | SPI controller that only writes, any mode | Two equal cells, the clock's pattern on the second pin | 4 ticks |
+| `spi_sniff` | SPI between two other devices | Clocked by SCK | 2 ticks or more |
+| `ws2812_lu` | LED strip, up to 330 LEDs in one packet | Four cells of 316 ns, in time order `1000` and `1100`, idle low | 1.264 µs |
+| `spdif_tx` | S/PDIF, 48 kHz at 49.152 MHz | NRZI. The program writes the half bits of the biphase code to the tape | 8 ticks a half bit |
+| `mil1553_rt` | MIL-STD-1553B replies, 1 Mbit/s | Pair of complements. The program writes the half bits | 20 to 25 ticks a half bit |
+
+The last two show how to send a code whose frames contain symbols that no bit pattern gives, such as a 1553 sync: the
+stream is then a list of cells.
+
+## Sending
+
+Bits come from the tape 32 at a time, each word fetched before it is needed, so a packet has no gaps between words.
+Stuffing runs over everything from the prefix to the CRC and adds a last stuff bit if the packet ends on a full run.
+
+**Read back.** On a single line with one cell a bit, the unit can compare its receive pin with each bit it drives, at
+the sample point. At the first difference it returns the line to idle and ends with cause MISMATCH and the number of
+the bit. This is how `can_tx_lu` loses arbitration.
+
+**On another device's clock.** A device that answers on its controller's clock cannot use its own bit period. With
+`txs` the packet still starts at the `SEND`'s deadline, and every cell after the first follows an edge of the second
+pin, rising or falling, which is then an input. The data changes four ticks after the clock edge reaches the chip. A
+controller that samples half a clock period after its shifting edge therefore needs a half period longer than that,
+plus its own setup time. If the clock stops the packet waits, and only OFF, a stop or a fault ends it
+([D-91](06-DECISIONS.md#the-line-unit)). No library program uses it yet.
+
+## Receiving
+
+| What marks a bit | Ticks a bit | A packet starts | It ends |
+| --- | --- | --- | --- |
+| **Bit timer**, restarted by every edge or only by falling ones, which samples *S* ticks after each boundary | 8 or more | at the first 0 after an idle line | with SE0 on a pair; on one pin, at a stuffing violation or at the limit |
+| **Four-tick timer** for full-speed USB, 12 Mbit/s at 48 MHz | 4 | the same | with SE0, and with an error unless the idle level follows |
+| **Cell decoder** for two-cell codes with an edge in the middle of every bit | 4 or more | the same | after 1½ bits without such an edge |
+| **External clock** on the second pin, either edge | 2 or more | when armed | after 1½ configured periods without a clock edge |
+
+What follows is the same for all four: decoding, removing stuff bits, dropping the sync pattern, storing and the CRC.
+The sync pattern ends with the first 1, or with the cell decoder at the first two 1s in a row, as an Ethernet preamble
+does. Silence ends a packet only after its first bit, and the limit or a stuffing violation ends any packet on a
+single line. Each full word goes to the tape while the next one is already filling. The limit counts in bytes up to
+32, or in units of 32 bytes up to 1,024. A packet that reaches it is cut there and its status says FULL.
+
+**The four-tick timer** reads both pins. While a pair switches, one tick can show both low or both high, and the
+receiver passes over such a tick. It works only with full speed's configuration, and a CONFIG that asks for it with
+any other faults.
+
+**The cell decoder** needs no phase-locked loop, because every bit brings its own edge. After an edge it has taken as
+the middle of a bit it ignores the line for *S* ticks, about three quarters of a bit. The edge that may come at the
+bit boundary falls inside that time, and the next one it sees is the next middle.
+
+A 10BASE-T bit is only 5 ticks long at 50 MHz. The decoder can therefore also use the chip's [sample on the falling
+clock edge](01-ARCHITECTURE.md#seeing-the-inputs) and count in half ticks. `eth_rx` ignores edges for eight half ticks
+of 10 ns. The boundary is due 50 ns after a middle and the next middle 100 ns after it. If no edge is more than 10 ns
+from its place, the boundary comes after at most 70 ns, which is seven half ticks or fewer wherever the samples fall,
+and the middle after at least 80 ns, which is eight or more. With one sample a tick the same argument allows 5 ns, and
+at 40 MHz with both edges 6.25 ns. The simulator agrees: every frame decodes at these limits, and at 50 MHz the first
+ones fail at 10.5 ns. A clock with uneven halves costs half of the offset: 9 ns remain at a duty of 40%. The receiver
+test of IEEE 802.3 (14.3.1.3.1) moves edges by 13.5 ns, which `eth_rx` does not pass.
+
+**The external clock** and the data go through the same synchronisers, so they keep their order. The configured period
+only decides when the silence is long enough, so 1½ of it has to be longer than any pause inside a packet. `spi_sniff`
+arms the receiver when chip select falls, and the first clock edge must come at least 16 ticks later.
+
+## Answering
+
+`GETL` puts the end of the packet in `tmr`. `ADDT` and `SEND` then place the reply a fixed time after it, whatever the
+program did in between ([idiom 10](14-FIRMWARE-GUIDE.md)). What counts as the end depends on the receiver: the tick on
+which SE0 is over, the tick on which the silence has lasted 1½ bits, or the sample that broke the stuffing rule or
+filled the buffer.
+
+On the pins the reply comes three ticks later than the program asks, two for the input synchronisers and one for the
+pin register, or four for a pair with an understudy. `escert` knows the unit and says for each `SEND` whether it can
+be late ([certificates](33-CERTIFICATES.md#method)).
 
 ## A USB keyboard
 
-`firmware/usb_hid.asm` is a self-contained low-speed HID boot keyboard in 249
-instructions:
+[`usb_hid`](../firmware/usb_hid.asm) is a low-speed HID boot keyboard in 254 instructions and one context. The line
+unit handles bits and packets, and the program does the rest: descriptors, the address, data toggles, bus reset and
+the reports, which its host sends as two mailbox words each.
 
-- **Context 0** takes its partner's slot. It serves the descriptor and status tables,
-  tracks data toggles, applies SET_ADDRESS after the status stage, and handles bus reset.
-  Reads absent from the request table get STALL.
-- **Context 1** feeds key reports from its host mailbox into the tape, two words per
-  report.
+- **Replies** start 96 ticks after the end of the host's packet and 99 at the pins, or 100 with an understudy. That is
+  6.19 or 6.25 bit times, where USB allows 2 to 6.5. The certificate covers all four places from which the program
+  replies.
+- **Tokens** are recognised by comparing one word. When the host assigns an address, a CRC job computes the CRC-5 of
+  the IN token the keyboard will receive from then on, and the program keeps the finished word.
+- **The receiver is armed again** before the program looks at a packet, since the host may send the next one two bit
+  times later. If a token comes where an ACK was expected, it is answered as a token.
+- **Requests** for data that the tables do not have get a STALL. The program accepts every request in the other
+  direction, and does nothing with an LED report or a `SET_IDLE`.
 
-The keyboard demonstration keeps one fixed configuration. SET_IDLE completes its
-status stage and reports still come from the mailbox on IN polls. The firmware
-acknowledges a valid LED SET_REPORT transfer and discards its payload. The host-to-device
-path also acknowledges some requests through the same generic status stage.
+The clock is 24 MHz. At 25 MHz a bit would be 16⅔ ticks and the time between two edges up to 27 ns off. USB 2.0
+(7.1.13.1.1) allows a low-speed source 25 ns between consecutive edges and 10 ns between paired ones, beside the
+tolerance of its clock.
 
-Each reply's deadline is 72 ticks after the receiver's recorded packet end. The host
-model sees 75 ticks at the pins, or 4.69 bit times, inside USB's 2 to 6.5. The firmware
-re-arms reception when a packet ends, handles a new token in place of an expected ACK,
-and restarts endpoint 1's toggle on its SET_CONFIGURATION and CLEAR_FEATURE(ENDPOINT_HALT)
-paths (USB 2.0 9.4.5). The line unit computes the address-dependent token CRC-5.
+On the bench of 26 December 2026, a Windows laptop enumerated it and got the typed line exactly in 12 runs of 12, six
+of them with 844 takeovers between a pair of copies ([live devices](31-PROTOCOLS.md#live-devices)). The [bench
+page](../fpga/tangprimer25k/README.md#usb-keyboard) has the wiring, and also a full-speed keyboard that
+types at 12 Mbit/s. The USB IDs are the test pair 1209:0001 of pid.codes, for use on a bench only.
 
-VID:PID 1209:0001 is the pid.codes test ID. It is not unique and must not be used
-outside test environments.
+### On a real Linux kernel
 
-## A CAN receiver
+`escusbip` plugs the simulated chip into a running kernel through USB/IP. The kernel's host controller driver sends
+its requests over a socket, and the bridge carries out each one as USB packets on the pins of the simulator. Every
+descriptor and key the kernel sees has come from the firmware through the line unit.
 
-`firmware/can_rx.asm` (178 instructions) receives every frame on a CAN bus, standard and
-extended identifiers, data and remote frames, and hands each to the host with its CRC
-checked. It listens only: it drives no pin and never acknowledges, like an analyser in
-listen-only mode, so another node on the bus must acknowledge.
-
-- The configuration has no prefix and no NRZI: MSB first, a complement after five equal
-  bits, CRC-15 (`poly` 0x8B32), a resync on every recessive-to-dominant edge (`fall`) and
-  a sample at 75% of each bit. A reception starts on the start-of-frame edge after one
-  idle bit, and ends at the first stuffing violation, which in a good frame is the sixth
-  recessive bit: the ACK delimiter and five end-of-frame bits.
-- The firmware re-arms the receiver into the other of two buffers first, so the next frame
-  is caught however soon it starts.
-- It then reads the frame's format and DLC from the stored bits, so it knows how many bits
-  run from SOF to the end of the CRC (19 + 8n + 15 standard, 39 + 8n + 15 extended). Every
-  stored bit also went through the CRC register, which a good frame leaves at 0 at the end
-  of its CRC field. The bits stored after that are fixed: the CRC delimiter, the ACK slot
-  and the recessive bits up to the stuffing violation (1011111 with the ACK slot dominant,
-  otherwise one to six 1s). So the register a good frame leaves is one of eight values,
-  picked by how many bits were stored past the CRC field, and the firmware compares it
-  with a table of them. No second pass over the bits is needed.
-- Only then does it parse and push the frame, so a host that drains slowly costs frames,
-  never corrupts them. Frames back to back at Bosch's three bits of intermission are all
-  caught at every rate up to 1 Mbit/s at 25 MHz, from senders up to 1.58% fast or slow,
-  and at 250 kbit/s from 11 ticks a bit (an assert keeps 12).
-
-The first version ran the CRC engine over exactly SOF to the CRC field before re-arming, which
-took up to about 240 ticks. Frames back to back were caught at 250 kbit/s, but at 500 kbit/s the
-bus had to leave two more idle bits, and at 1 Mbit/s eight more. escert learnt to bound that CRC
-job, whose operand is known only down to bits 31:16 (`MOVHI`), as 0 to 255 ticks that write no
-tape word ([verification](04-VERIFICATION.md#timing-certificates)); a unit test keeps that case.
-
-## Symbols and cells: the extended configuration
-
-A configuration whose W2 has `ext` carries two more words, W3 and W4
-([§6.6](11-SEMANTICS.md#66-line-unit-v14-one-global)); without it everything above holds
-as written. One mechanism covers what would otherwise be separate blocks: each line bit becomes a **symbol** of up to eight **cells**, with one cell pattern
-for a 0 and one for a 1, and the cell period is W1's period (2 ticks or more).
-
-| Profile | Cells, patterns | Other fields | Result |
-| --- | --- | --- | --- |
-| 10BASE-T frame | 2 cells of 2 ticks at 40 MHz; 0 = high-low, 1 = low-high (802.3 Manchester) | prefix 0x55 seven times, SFD 0xD5 as the header, CRC-32 (`poly_hi` 0x04C1, `poly` 0x1DB7) from all ones, inverted, LSB first; end symbols L = 1 for 3 bit times; released when idle | preamble, SFD, frame, FCS and TP_IDL from one `SEND` |
-| 10BASE-T link pulse | as above | no prefix, header or data; one end symbol | one 100 ns pulse per `SEND` |
-| SPI controller, mode 0 | 2 cells; data held for both | `clk`: `n` carries the clock pattern 0 then 1, idle low (`cidle`) | MOSI and SCK at one bit per 4 ticks (10 Mb/s at 40 MHz) |
-| WS2812 | 4 cells of 316 ns; 0 = high one cell, 1 = high two | idle low (`ilow`) | a whole LED string from one `SEND` |
-
-Streams can be up to 8191 bits (the SEND operand's bits 29:24 extend the length), with
-the next tape word fetched halfway through the current one, so 4-tick bits never wait
-for the tape. The CRC register is 32 bits; a 16-bit configuration uses its top half.
-A RECV with more than one cell ends at once (cause VIOL) unless it uses one of the
-two-cell receive configurations below.
-
-`firmware/eth_tx.asm` is a 10BASE-T transmitter: link pulses every 16 ms while idle, and
-each frame the host sends through the mailbox as one packet, from 60 to 960 bytes before
-FCS. The host supplies the padding. A length outside that range halts the program before
-it writes the tape. Normal link pulses continue while the host supplies the frame or waits
-to read the status. The firmware leaves at least 96 bit times between frames. It needs a
-40 MHz clock (half-bits of exactly 2 ticks), plus a transformer or an RJ45 jack with
-magnetics on two pins. The assembler enforces the clock with an `.assert`.
-With the default tape layout, the frame buffer ends before the line-unit configuration.
-Keep these regions separate when overriding `FB` or `TB` so the certifier can establish
-that the configuration stays constant.
-
-## Sending on another device's clock
-
-A device that answers on its controller's clock cannot use its own bit period. With `txs` (W4 bit 26, version 4.0) and
-no `diff`, `n` is an input: the packet's first boundary is still the SEND's deadline, and each boundary after it comes from
-a rising edge of `n`, or a falling one with `rxpol`. A pin changes four ticks after the clock edge reaches the chip's pins,
-two of them in the synchroniser. While the clock stands still the packet waits, and only OFF, a stop or a fault ends it
-early. `abort` has no effect, because the next boundary may come before the line could be read back
-([§6.6](11-SEMANTICS.md#66-line-unit-v14-one-global), D-91).
-
-## Receiving: three strobes
-
-When to sample each bit depends on the protocol, so the unit offers three **strobe sources**, chosen by W4's
-`rxs` field. Everything after the strobe (decoding, destuffing, the sync hunt, the CRC and
-the tape writes) is shared.
-
-**A recovered clock** (`rxs` = 0, and the only source without `ext`). A bit timer runs at
-the configured bit period. Every transition on the line restarts it, optionally only
-falling ones (`fall`, which CAN needs), and the bit is sampled S ticks after each
-restart. This suits signals with frequent edges, where the timer never drifts far from
-the sender's clock: UART-like lines, USB with its bit stuffing, CAN with its stuff bits.
-
-**Full-speed USB** (`rxs` = 3) sends a bit as two cells of two ticks and receives with a
-four-tick timer: 12 Mb/s at 48 MHz. The receiver uses both pins to
-ignore a one-tick SE0 or SE1 during a differential transition. It checks the return to J
-when SE0 ends. A CONFIG that asks for it with other settings than full speed's faults
-([the configuration and sampling rules](11-SEMANTICS.md#recv-and-reception)).
-
-**A cell decoder** (`rxs` = 1) for two-cell codes such as 802.3 Manchester, where every
-bit has a transition in its middle and may have one at its boundary too. The decoder
-accepts an edge only if at least S ticks have passed since the last accepted one, with S
-set to about three quarters of a bit. Boundary edges therefore fall inside the ignored
-window, and each accepted edge is the next bit's middle; the bit is the level after it.
-No phase-locked loop is needed, because every bit's own edge re-anchors the decoder.
-After the preamble, the decoder hunts for two 1s in a row, the end of the 802.3
-start-of-frame delimiter, and a packet ends after one and a half bit times with no
-accepted edge, which is how 10BASE-T's end-of-transmission idle looks on the line.
-
-**An external clock** (`rxs` = 2) for clocked buses. The second pin `n` is the clock, and
-each rising edge of it (or falling, with `rxpol`) samples the data pin. Data and clock
-pass through the same synchronisers, so the skew between them is preserved to the tick,
-and a bit can arrive as often as every 2 ticks. A clocked bus has
-no start bit, so the receiver starts at once when armed, and a frame ends after one and a
-half configured bit times with no clock edge.
-
-**Both-edge sampling.** At 50 MHz a 10BASE-T bit is 5 ticks, and its two halves are
-2.5 ticks each, so a cell boundary falls between two ticks. The 802.3 standard lets each
-edge wander by about ±13.5 ns. With one sample per 20 ns tick, a boundary edge can be seen
-as late as 83.5 ns into the bit, past a three-quarter mask point at 75 ns, and the bit is
-misread. With `both`, the decoder also reads the line from the chip's half-tick sample,
-taken on the falling clock edge ([01-ARCHITECTURE](01-ARCHITECTURE.md#seeing-the-inputs)),
-and counts its timer, period and sample point in half ticks. Each edge is then placed to
-within 10 ns, which brings the latest boundary edge to 73.5 ns and the earliest mid-bit
-edge to 76.5 ns: inside the mask with 1.5 ns to spare on each side. That margin is
-small, and it is why the 10BASE-T receiver uses both-edge sampling by default.
-
-**Long receive.** A RECV's limit normally counts in bytes, up to 256 bits. With `long` it
-counts in units of 32 bytes, up to 1,024 bytes, enough for an Ethernet frame carrying a
-ping or an ARP request. The tape holds 256 words, so a full-size 1,518-byte frame is cut
-at the limit and reported as such rather than overwriting other data.
-
-Each received word is handed over as soon as its 32nd bit arrives and written in the
-owner's next commit cycle, while the following bits already go into a fresh word. With
-the faster strobes a bit can arrive before that write, and the hand-over is what keeps it
-from disturbing the finished word.
-
-### 10BASE-T receive
-
-`firmware/eth_rx.asm` captures 10BASE-T frames and reports them to the host with their FCS
-status. The line reaches the chip through a transformer and a comparator biased so that an
-idle line reads 1. The receive program leaves the jack's transmit pair free. The firmware
-uses a 40 or 50 MHz clock and defaults to both-edge sampling. The line unit runs CRC-32
-over the frame and its FCS, so a good frame leaves the fixed residue 0xC704DD7B. The host
-gets a header word (FCS good, cause, bits received) followed by the received words.
-The receiver rearms once those words have been pushed. At the minimum interpacket gap it
-can miss enough of the next frame for that frame to fail its FCS check.
-
-The simulator measures the margin with a transmitter 100 ppm off frequency. With both-edge
-sampling, the test frames decode with each edge moved by up to 10 ns. With one sample a
-tick, the test demonstrates up to 5 ns. The audit's frames fail at 13.5 ns. The RTL
-co-simulation needs both samples. [Receiver tests](../sw/tests/test_eth_rx.py)
-
-### SPI sniffing
-
-`firmware/spi_sniff.asm` logs every frame a controller sends to a target on a shared SPI
-bus, without driving anything. The firmware arms the receiver when chip select falls; the
-line unit then takes one bit from MOSI per SCK edge of the mode's sampling polarity, at
-the controller's own rate, up to one bit every 2 ticks (a 25 MHz SCK at 50 MHz). A frame
-ends when SCK has been quiet for one and a half configured periods, and the firmware
-pushes the bit count and the bytes to the host. Two limits come from the design: the
-first SCK edge must come at least 16 ticks after chip select falls (the time to arm the
-receiver, 320 ns at 50 MHz, inside most targets' own setup time), and the controller's
-pauses inside a frame must be shorter than the quiet time.
-
-## Reply timing, certified
-
-`escert` proves the firmware free of admission faults for any input, and reports when
-each reply leaves:
-
-```
-ctx 0: CHECKED, min_lead >= 1 (18 event sites, 2916 states)
-  SEND pc 62: deadline = ge + 72, lead >= 12: on time; may be dropped if the line was busy unwaited
-  SEND pc 79: deadline = ge + 72, lead >= 4: on time; may be dropped if the line was busy unwaited
-  SEND pc 120: deadline = ge + 72, lead >= 4: on time; may be dropped if the line was busy unwaited
-  GETL pc 25: waits within 258 ticks of the arm or its last timeout
-  GETL pc 94: waits within 8 ticks of the arm or its last timeout
-  GETL pc 126: waits within 40 ticks of the arm or its last timeout
-  GETL pc 208: waits within 44 ticks of the arm or its last timeout
-ctx 1: CHECKED, min_lead >= inf (0 event sites, 16 states)
-```
-
-- **The three replies** (data or NAK on endpoint 0, a report or NAK on endpoint 1, and
-  the handshake after a SETUP or OUT) have their deadline exactly 72 ticks after `ge`,
-  the end tick `GETL` returned, on every path. Each is admitted with at least 4 ticks
-  to spare whenever the packet it answers ended after its `GETL` began waiting.
-- **Every `GETL` that waits on a reception** begins waiting within 258 ticks of arming
-  the receiver (or of its previous timeout). The shortest packet the firmware answers
-  is a token: eight SYNC bits, 24 token bits and a receiver EOP of at least 670 ns.
-  At 24 MHz that is about 528 ticks for a host at its +500 ppm limit. That leaves ample
-  time for the waiting instruction to begin. A reply that misses its deadline is dropped
-  and the host retries.
-
-How it models the line unit: the zone also tracks the job's end tick, the tick the
-receiver was armed and the end tick `GETL` returned. The unit is idle, armed (a
-reception may be under way, its end an input), running a job the program started
-(CONFIG ends at c + 9, or c + 17 with `ext`, CRC at c + nb, a packet after its deadline) or unknown. `GETL`
-completes in the first slot after the job ends, one slot later after a reception, whose
-last tape word is written after its end. The owner's tape accesses wait on the unit's
-own. Tape words that no `STT` can write and no receive buffer covers are read as
-constants, so the analysis knows which `LINE` operation runs. A paired context can
-complete instructions two ticks apart and rechecks a waiting instruction every four
-ticks. The simulator tests cover the exact admission boundary and the fault one tick
-below it.
-
-## Verification
-
-| Suite | Tests | What |
-| --- | ---: | --- |
-| `sw/tests/test_line.py` | 175 | Every rule of §6.6 on the simulator: configuration timing and faults, waveforms against an independent USB model written from the USB 2.0 text, packets of 0 to 8 bytes, stuffing including after the CRC, fractional bit periods, reception at ±5% clock and with jitter, truncated SYNC, dribble bits, stuffing errors, keep-alives, resets, CAN frames through the CAN bus model, late `SEND`s dropped; and (3.4.1) the four-tick full-speed receive, with pin skew, one-tick crossovers and short EOPs, an EOP that must return to J, and the selection that needs exactly the full-speed configuration |
-| `sw/tests/test_usb_hid.py` | 95 | The keyboard against a reactive USB host. Exact descriptors, minimum gaps, both host clock limits and stress clocks, EOP as short as 17 ticks, keep-alive, dribble and malformed packets, reset detection and recovery, requests and report sequences |
-| `sw/tests/test_escert.py` | part of 547 | The certificate above, checked against measured leads; exact boundaries for CONFIG, CRC and reception waits; a CRC job of input-dependent length; the path after a dropped `SEND`; ownership (a `SEND` one tick before the first CONFIG completes, OFF, use before any CONFIG, no `tx_pins`); claimed pins and `tx_pins` taken from the configuration in force at each commit, so a context can switch between a transmit and a receive configuration (an `EMIT` on a pin the old one claims faults until the new one completes, as the simulator does); random programs on the line unit, with operands from the tape and from `MOVI`/`MOVHI` (wherever escert says CHECKED, the simulator never faults and measures no lead below the bound; every OWNER fault is flagged) |
-| `sw/tests/test_usbip.py` | 5 | The USB/IP bridge, with the test playing the kernel's side, including an LED report (HID `SET_REPORT`) between key reports: it shares its request number with `SET_CONFIGURATION` but restarts no data toggle (the bridge restarted its own there until 3.4.1 and dropped the next report) |
-| `sw/tests/test_line_ext.py`, `test_eth.py` | 6 + 10 | Symbol coding, 10BASE-T frame and FCS, SPI, WS2812, CRC-32 and RECV with cells. Ethernet length refusal, link pulses under host backpressure and the minimum interpacket gap |
-| `sw/tests/test_eth_rx.py` | 14 | Clock offsets, jitter, preamble loss at the minimum MAC gap, a frame cut at the buffer limit, sampling configuration and the falling-edge control |
-| `sw/tests/test_spi_sniff.py` | 6 | `spi_sniff.asm` logging every frame in all four SPI modes, bits two ticks apart, pauses inside a frame, and a quiet time past the bit timer still ending the frame |
-| `formal/esc_line.sby` (`make formal-props`, `make formal-v2`) | T1–T9 | The unit against reference models written from §6.6 alone: every transmit boundary on its tick with exactly the levels §6.6 gives (T1, T2); a receive's start, samples and decoded bits (T3); what it then does with each bit, through destuffing, the sync hunt, the stored bits and tape writes, the CRC and the end (T4–T6); and the CONFIG and CRC jobs (T7–T9). k-induction, and bounded from reset to depth 40; these proofs found the three RTL bugs fixed in versions 3.3 and 3.4 ([verification](04-VERIFICATION.md#formal-proofs)) |
-| `make line-test` (`test/line/`) | 20 runs (8 seeds, 12 profiled) | The line unit RTL against the simulator's model, every output on every cycle: configurations from USB-like, CAN-like, 10BASE-T, SPI-clock, pulse-code, full-speed USB (3.4.1) and random profiles, forced receive profiles for the cell decoder (with and without both-edge sampling) and the external clock, packets at offset clocks with jitter and glitches, noise, the unit's own pins read back, owner faults, stop and start, tape writes from elsewhere. On version 3.4.2 ([run](https://github.com/parthDOOM/escapement/actions/runs/51469330070)), 4.0 million edges with no difference, including 555 cell-decoder receives, 489 external-clock receives and 77 with both-edge sampling. |
-| `sw/tests/test_firmware.py` | 13 | `can_rx` against a bus model: every frame type, 40 random frames back to back from nodes 0.5% slow or fast, bad CRCs, error flags, DLC over 8, three bits of intermission at 500 kbit/s and 1 Mbit/s from nodes 1.58% slow or fast, and the 12-tick floor |
-| `make cosim` | 4 jobs more | The whole chip, RTL against simulator, tick for tick and the final state of every debug register: `usb_hid.asm` enumerating and sending key reports to the USB host model, `can_rx.asm` receiving standard, extended and remote frames back to back, 40 firmware-shaped line unit programs (receives, packets at end-tick deadlines, CRC jobs, GETL timeouts, owner LDT/STT in the unit's tape cycles, another context's traffic), and random programs with line unit instructions from any context; and (3.4.1) two directed full-speed USB transactions, a preloaded NAK to an IN token in all four slot phases and a SETUP/ACK exchange, each with the packets that must get no reply (`test_usb_full_speed_turnaround`, `test_usb_full_speed_setup_ack`) |
-
-Planted bugs check that these tests can fail. While the line unit was first built, 18 bugs planted by
-hand in the line unit model, 28 in the firmware and 9 in escert's line unit analysis were
-all caught; that campaign was not kept as a script. The planted bugs that can be rerun are
-the RTL mutants of `esc_line.v` in the mutation campaign (`make mutation`), and the timing
-bugs `make fw-mutants` plants in the line unit programs (90 mutants in the 11 programs in
-[version 3.4.2's run](https://github.com/parthDOOM/escapement/actions/runs/51469330048): 77 certified, 13 refuted with a
-reproducer, none certified and then faulting). The tests and the
-certificate found real problems that earlier tests had passed: the firmware missed a
-token sent two bit times after the host's ACK on a transfer's last packet, could send a
-report with a stale data toggle after a reset, and went back to wait without re-arming
-the receiver after a corrupt DATA stage. The comparison with measured leads found that
-escert assumed a reception's `GETL` woke as early as any other job's, and a directed test
-found that it read a negative constant added to a deadline as a large positive one.
-
-## On a real Linux kernel
-
-`python -m escusbip` (as root) plugs the simulated keyboard into the running kernel.
-`vhci_hcd`, the kernel's USB/IP host controller, takes one end of a socket pair through
-its sysfs `attach` file and sends every URB over it; the bridge answers each one by
-running the USB transactions, packet by packet, on the pins of the simulator running
-`usb_hid.asm`, decoding the chip's line states, and returning what the firmware sent.
-Nothing is stubbed: every descriptor and key report the kernel sees was produced by the
-firmware through the line unit. Simulated time stands still while the kernel has
-nothing outstanding. It runs in WSL2 too.
-
-```
+```text
+# python -m escusbip 'The quick brown fox: 0123456789, jumps; over the lazy dog?!'
 attached to vhci_hcd port 0 as a low-speed device
-enumerated in 1.6 s as 1-1; input device /dev/input/event0
+enumerated in 3.4 s as 1-1; input device /dev/input/event0
 Bus 001 Device 002: ID 1209:0001 Generic pid.codes Test PID
-typed 'The quick brown fox: 0123456789, jumps; over the lazy dog?!\n'; the kernel reported 'The quick brown fox: 0123456789, jumps; over the lazy dog?!\n'
+typed 'The quick brown fox: 0123456789, jumps; over the lazy dog?!'; the kernel reported 'The quick brown fox: 0123456789, jumps; over the lazy dog?!'
 usb 1-1: new low-speed USB device number 2 using vhci_hcd
-input: Escapement as /devices/platform/vhci_hcd.0/usb1/1-1/1-1:1.0/0003:1209:0001.0001/input/input0
 hid-generic 0003:1209:0001.0001: input,hidraw0: USB HID v1.11 Keyboard [Escapement] on usb-vhci_hcd.0-1/input0
 PASS
 ```
 
-The real kernel also found bugs in the bridge that its first stand-in for the kernel
-had hidden: USB/IP returns no data for OUT transfers, and the bridge could stall when
-keys arrived while it was idle. Both are fixed, and the test now reads replies exactly
-as `vhci_hcd` does.
+It runs from `sw/` as root and needs the kernel module `vhci_hcd`, which Microsoft's WSL2 kernel 6.6 has.
 
-## On a real USB port
+## Receiving CAN frames back to back
 
-The same firmware runs on the FPGA build of the chip, clocked at 24 MHz by the bench's Pico
-W, with its two data pins wired to a laptop's USB port through two 27 Ω resistors. Windows
-enumerated it as a keyboard with the product string `Escapement`, and in six runs out of six
-the chip typed exactly the line it was given, up to 151 characters, into a window on the
-laptop. The 1.5 kΩ pull-up that announces a low-speed device hangs from a Pico pin, so the
-keyboard appears only once the firmware is running. These runs were on version 3.1, rerun
-on version 3.3 with the same result, unlogged, and again, logged, on version 3.4.1 on 22 December
-and on version 3.4.2 on 23 December. At 48 MHz the line unit's four-tick receive let a
-probe written for the bench type lines at full speed too, six of six on each of those two
-([3.4.1](../fpga/results/2026-12-22-bench/RUNLOG.md), [3.4.2](../fpga/results/2026-12-23-bench/RUNLOG.md)). The circuit, the runs and the commands
-are in [the bench README](../fpga/tangprimer25k/README.md#usb-keyboard-2026-11-22).
+A CAN node may start a frame three bits after the last one. The reception of a frame ends two bits before the frame
+does, at the fifth of its seven closing bits, which breaks the stuffing rule. That leaves five bits, about 130 ticks
+at 1 Mbit/s and 25 MHz, and a CRC job over the longest frame would take 118 of them.
+[`can_rx`](../firmware/can_rx.asm) does without the job, because every stored bit has already gone through the CRC
+register.
+
+A good frame leaves 0 in the register at the end of its CRC field. What is stored after that is `1011111` if a node
+acknowledged, and otherwise one to six 1s, depending on the bits the CRC ended with. The final value is therefore one
+of seven. The program arms the receiver on a second buffer, reads the frame's length from its first bits, and compares
+the register with the value that belongs to the number of bits stored after the CRC. It has kept up with frames three
+bits apart from senders 1.58% fast or slow, the most CAN allows, at every rate tried up to 1 Mbit/s at 25 MHz.
+
+## Verification
+
+The [lockstep tests](04-VERIFICATION.md) compare the RTL of the unit with the simulator's model on 4.0 million clock
+edges, every output on every one, and again as part of the whole chip. [Nine groups of
+proofs](04-VERIFICATION.md#the-line-unit) compare it with models written from the specification: every boundary and
+level of a transmission, and every sample, stored bit, tape write and CRC of a reception.
+
+The programs are judged by bus models written from each standard, by sigrok's decoders and by the devices of [the
+bench](31-PROTOCOLS.md#how-they-are-tested).
+
+## Limits
+
+- **One unit, half duplex.** Two programs that need it cannot run side by side, and one that sends and receives
+  reconfigures it in between if the two directions need different words. USB does not, 10BASE-T does. OFF does not
+  give the unit to another context; only the end of the run or a restart of its owner does. A pair with an understudy
+  [shares it](32-UNDERSTUDY.md).
+- **Packets live on the tape.** 256 words hold 1,024 bytes, configuration and other programs' data included, so a
+  full-size Ethernet frame does not fit.
+- **The program judges the CRC.** The unit computes it and does not compare it. A CRC is sent from its highest power
+  down and starts from all zeros or all ones.
+- **Stuffing covers the whole packet.** HDLC, whose flags are not stuffed, and CAN FD, whose CRC field has a rule of
+  its own, do not fit it.
+- **A single line with the bit timer has no end by silence.** Without stuffing, a reception there ends only at its
+  limit.
+- **Symbols of more than two cells can only be sent.** The unit cannot receive WS2812.
+- **The cell decoder** needs packets that begin with Manchester bits. MIL-STD-1553B begins with a sync that is not, so
+  `mil1553_rt` receives with timed samples.
+- **At the pins** the unit gives logic levels. USB needs its series resistors and pull-up, CAN a transceiver, and
+  10BASE-T a transformer or capacitors and a biased receiver.
