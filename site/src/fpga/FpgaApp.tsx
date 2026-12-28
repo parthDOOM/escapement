@@ -10,6 +10,7 @@ import HeldoutCircuit from "./HeldoutCircuit";
 import UsbCircuit from "./UsbCircuit";
 import UsbFsCircuit from "./UsbFsCircuit";
 import DoomCircuit from "./DoomCircuit";
+import CanBusCircuit from "./CanBusCircuit";
 import EspCircuit from "./EspCircuit";
 import Pinout from "../components/Pinout";
 import { scrollToSection, useJson } from "../lib/util";
@@ -56,12 +57,7 @@ const KIND: Record<Firmware["kind"], string> = {
   none: "fault and lead checks",
 };
 const BENCH_PAGE_SIZE = 10;
-const RECORD = `${REPO}/blob/master/fpga/results/2026-12-26-bench/RUNLOG.md`;
-/** "2026-12-22" as "22 December 2026"; anything else as it is. */
-const longDate = (iso: string) => {
-  const t = /^\d{4}-\d\d-\d\d$/.test(iso) ? new Date(iso + "T00:00:00Z") : null;
-  return t ? t.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : iso;
-};
+const RECORD = `${REPO}/blob/master/fpga/results/2026-12-28-bench/RUNLOG.md`;
 const n = (v: number) => v.toLocaleString("en");
 
 export default function FpgaApp() {
@@ -100,11 +96,11 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">A Sipeed Tang Primer 25K plays the chip, and a Raspberry Pi Pico W plays the Tiny Tapeout
               demo board. Around them stand a laptop's USB and Ethernet ports, an OLED, another Pico's debug port and an
               ESP32.
-              <span className="run-dates">One build of version 4 ran every bench on this page on {longDate(d.date)}.</span></p>
+              <span className="run-dates">Version 4, 27 and 28 December 2026.</span></p>
             <p className="hero-hw">
                 <Sources><a href="#takeovers">Takeovers, tick by tick</a>
               <a href="#esp32">An ESP32's own controllers</a>
-              <a href="#trace">What ran, and what changed since</a></Sources></p>
+              <a href="#trace">Exactly what ran</a></Sources></p>
           </div>
           <figure className="panel photo">
             <img src="../img/bench-setup.jpg" width={1600} height={1101}
@@ -115,9 +111,9 @@ function Page({ d }: { d: Fpga }) {
             <div className="facts">
               <div><b>{lib} of {lib}</b><span>library programs match the simulator, and no measured lead is below its certificate</span></div>
               <div><b>{n(recorded)}</b><span>takeovers recorded on consecutive ticks, all equal to an undisturbed run</span></div>
-              <div><b>142,744</b><span>I²C transfers with an ESP32 through 1,300 takeovers and 500 live updates, none in error</span></div>
-              <div><b>12 of 12</b><span>lines typed exactly on a laptop as a USB keyboard</span></div>
-              <div><b>48 of 50</b><span>pings answered over 10BASE-T; the bench missed the other two while reading out earlier frames</span></div>
+              <div><b>146,196</b><span>I²C transfers with an ESP32 through 1,300 takeovers and 500 live updates, none in error</span></div>
+              <div><b>22 of 22</b><span>lines typed exactly on a laptop as a USB keyboard, 12 at low and 10 at full speed</span></div>
+              <div><b>100 of 100</b><span>Ethernet frames reached a laptop whole although the copy that sent each was stopped on the way</span></div>
               <div><b>{d.clock_mhz?.toFixed(2)} MHz</b><span>the clock, as the chip's own tick counter measured it</span></div>
             </div>
         </div>
@@ -203,12 +199,12 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">Its I²C, CAN and UART controllers and its pulse units are Espressif's hardware, so what they
               accept has been accepted by a design that is not ours. The bench runs library programs against them, and stops,
               swaps and rewrites those programs while the traffic goes on.
-              <span className="run-dates">Version 4, 26 December 2026.</span></p>
+              <span className="run-dates">Version 4, 27 and 28 December 2026.</span></p>
           </div>
           <div className="facts">
-            <div><b>142,744</b><span>transfers read and written by its I²C controller, none in error</span></div>
+            <div><b>146,196</b><span>transfers read and written by its I²C controller, none in error</span></div>
             <div><b>500</b><span>times a new build was swapped in under that traffic</span></div>
-            <div><b>2,279</b><span>of 2,946 stops fell inside a CAN frame; 3,000 of 3,000 frames right</span></div>
+            <div><b>2,273</b><span>of 2,946 stops fell inside a CAN frame; 3,000 of 3,000 frames right</span></div>
             <div><b>921,600</b><span>baud, the fastest of eight UART rates, every byte right in both directions</span></div>
           </div>
           <TableBox label="The ESP32's tests" stack>
@@ -230,14 +226,42 @@ function Page({ d }: { d: Fpga }) {
                 looked again when they differed. Two unused pins were floating, and a change on either could cost it a
                 clock: 205 of 8,250 transfers failed. Every earlier check had passed. The program now tests SCL and SDA
                 alone, and the transfers above are the corrected program's.</p>
-              <p>CAN runs on one open-drain wire that stands for the bus and both transceivers, and the chip never competes
-                with another sender, so arbitration is not tested here.</p>
               <p>In the update test two builds alternate, one of which answers a tick later. In 376 of the 500 updates the two
                 copies ran different builds side by side, and the chip's difference flag marked all 376.
                 <Sources><a href={`${REPO}/blob/master/fpga/esp32/README.md`}>The bench, its scripts and its limits</a>
-                <a href={`${REPO}/tree/master/fpga/results/2026-12-26-esp32`}>Record</a></Sources></p>
+                <a href={`${REPO}/blob/master/fpga/results/2026-12-28-bench/RUNLOG.md`}>Record</a></Sources></p>
             </div>
           </div>
+          <div className="sub-head" id="can-bus">
+            <h3>One CAN bus, three senders</h3>
+            <p>The ESP32 always has its next frame waiting, and in two of the runs a third node too: a Raspberry Pi Pico with
+              can2040, a CAN controller in software by Kevin O'Connor. Each node acknowledges the others.
+              <span className="run-dates">Version 4, 28 December 2026.</span></p>
+          </div>
+          <div className="cols">
+            <figure className="panel photo">
+              <img src="../img/can-bus-bench.jpg" width={1100} height={1244} loading="lazy" alt="The shared CAN bus" />
+            </figure>
+            <div className="prose">
+              <TableBox label="Seven runs on the shared CAN bus" stack>
+                <table>
+                  <thead><tr><th>Run</th><th>The chip's frames, right at both</th><th>Beside them</th></tr></thead>
+                  <tbody>{CANBUS.map(([a, b, c]) => <tr key={a}><td>{a}</td><td><b>{b}</b></td><td>{c}</td></tr>)}</tbody>
+                </table>
+              </TableBox>
+              <p>All 663,374 frames of the ESP32 arrived right too. 24 frames failed on the wire, because two nodes had
+                started out of step, and the chip sent them again.</p>
+              <p>The first runs had lost such frames, up to 5 in 2,000 with two senders and 168 with three on a slowly rising
+                wire, and the chip had reported them as delivered. <code>can_tx_lu</code> had taken another node's error flag
+                for an acknowledgement. It now watches the bus to the last bit of the end of frame and repeats what a node
+                rejects.
+                <Sources><a href={`${REPO}/blob/master/fpga/esp32/README.md#a-bus-with-three-senders-28-december-2026`}>The bench</a>
+                <a href={`${REPO}/tree/master/fpga/results/2026-12-28-can`}>Record, failed runs included</a></Sources></p>
+            </div>
+          </div>
+          <figure className="panel" style={{ marginTop: "2rem" }}>
+            <div className="scroll-x"><CanBusCircuit /></div>
+          </figure>
         </div>
       </section>
 
@@ -251,11 +275,11 @@ function Page({ d }: { d: Fpga }) {
               the shared line unit, with two general-purpose pins wired to the laptop through resistors. Windows enumerates
               it, and it types a line into a window: at low speed, 1.5 Mbit/s, with the library's <code>usb_hid</code>, and
               at full speed, 12 Mbit/s, with a program written for the bench.
-              <span className="run-dates">Version 4, 26 December 2026. First run on version 3.1, 22 November, at low speed.</span></p>
+              <span className="run-dates">Version 4, 28 December 2026.</span></p>
           </div>
           <div className="facts">
             <div><b>12 of 12</b><span>runs typed exactly the line the chip was given</span></div>
-            <div><b>844</b><span>takeovers between two copies of the keyboard in six of them, two before every key report</span></div>
+            <div><b>948</b><span>takeovers between two copies of the keyboard in seven of them, two before every key report</span></div>
             <div><b>6.19</b><span>bit times from the host's packet to the reply, where USB allows 2 to 6.5; 6.25 with an understudy</span></div>
             <div><b>24 MHz</b><span>the chip's clock: 16 ticks a bit, the Pico's 144 MHz divided by 6</span></div>
           </div>
@@ -304,8 +328,8 @@ function Page({ d }: { d: Fpga }) {
               types whole lines, judged as the low-speed bench judges them.</p>
           </div>
           <div className="facts">
-            <div><b>11 of 11</b><span>runs enumerated by Windows</span></div>
-            <div><b>7</b><span>of them typed the line exactly; in the other four the bench's window never got the focus, and the bench types nothing without it</span></div>
+            <div><b>10 of 10</b><span>runs typed exactly the line the chip was given</span></div>
+            <div><b>1,036</b><span>takeovers in seven of them, two for every key report, one of the two with the report still to be sent</span></div>
             <div><b>218</b><span>key reports in the longest line, 108 characters, every one acknowledged</span></div>
             <div><b>48 MHz</b><span>the chip's clock: the Pico's 144 MHz divided by 3</span></div>
           </div>
@@ -320,11 +344,13 @@ function Page({ d }: { d: Fpga }) {
             <div className="prose">
               <p><strong>A bench program.</strong> It is not in the library. <code>escert</code> certifies its pins but marks
                 its replies MAY DROP: it cannot show that each one starts in time, and a late one would be left out. Their
-                timing was tested instead, on 96 cases of a USB host model, 128 of the line, and on the wire.</p>
-              <p><strong>Its margin.</strong> The replies begin 5.5 to 7.0 bit times after the host's packet. USB 2.0 allows 7.5
-                at the plug for a device with its cable wired in, as here, and 6.5 for one with a socket.
-                <Sources><a href={RECORD}>Record, item 13</a>
-                <a href={`${REPO}/blob/master/fpga/results/2026-12-20-usb-full-speed/RUNLOG.md`}>Timing on the wire, 20 December</a></Sources></p>
+                timing is tested instead, with a model of a USB host and on the wire, where they start 5.7 to 6.3 bit times after
+                the host's packet. USB 2.0 allows 6.5.</p>
+              <p><strong>Written again for its understudy.</strong> The program before it answered at the limit, which left no
+                tick for a second copy. This one compares a token as one word and answers three ticks sooner.
+                With both copies stopped after ten key reports, as a control, the window got five letters and nothing more.
+                <Sources><a href={RECORD}>Record</a>
+                <a href={`${REPO}/tree/master/fpga/tangprimer25k#full-speed`}>Circuit and program</a></Sources></p>
             </div>
           </div>
         </div>
@@ -339,13 +365,13 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">At 40 MHz the chip sends and receives Ethernet through resistors, capacitors and a patch
               cable cut open at one end. Each direction was checked on its own, and then <code>eth_trx</code>, which switches
               the line unit between them, answered the laptop's pings and echoed its UDP datagrams.
-              <span className="run-dates">Version 4, 26 December 2026. First run on version 3, 16 November.</span></p>
+              <span className="run-dates">Version 4, 28 December 2026.</span></p>
           </div>
           <div className="facts">
-            <div><b>60 of 60</b><span>frames sent, as the laptop's port counted them</span></div>
-            <div><b>31 of 31</b><span>frames received in a minute with a good FCS</span></div>
-            <div><b>48 of 50</b><span>pings answered</span></div>
-            <div><b>34 of 35</b><span>UDP datagrams returned intact</span></div>
+            <div><b>200 of 200</b><span>frames sent, as the laptop's port counted them</span></div>
+            <div><b>69 of 69</b><span>frames received in a minute with a good FCS</span></div>
+            <div><b>29 of 30</b><span>pings answered</span></div>
+            <div><b>20 of 20</b><span>UDP datagrams returned intact</span></div>
           </div>
           <figure className="panel">
             <div className="scroll-x"><EthCircuit /></div>
@@ -364,11 +390,11 @@ function Page({ d }: { d: Fpga }) {
           <div className="cols" style={{ marginTop: "2rem" }}>
             <div className="prose">
               <p><strong>What was missed.</strong> The Pico is the network stack. It reads each frame out of the chip over a
-                bit-banged link, which takes 0.7 s for one of 342 bytes, and a frame that comes meanwhile is missed. The two
-                pings and the datagram without an answer are of that kind: every request that the chip took in was answered,
-                and the laptop counted all 85 replies. A reply takes 139 to 293 ms, almost all of it on that link.</p>
-              <p>Three earlier runs answered nothing. Version 3.4.2 failed on the same wires in the same way, and the cause
-                was a pull-down on TD+ that was not in contact.</p>
+                bit-banged link, which takes 0.7 s for one of 342 bytes, and a frame that comes meanwhile is missed. The
+                ping without an answer is of that kind: every request that the chip took in was answered, and the laptop
+                counted all 52 replies. A ping's reply took 146 to 276 ms, almost all of it on that link.</p>
+              <p>In the first runs RXP rested at 1.13 V by calculation, and 9 of 75 frames came in damaged. At 1.2 V none of
+                317 did.</p>
             </div>
             <div className="prose">
               <p><strong>What the circuit lacks.</strong> The transmitter gives the laptop about 1.3 to 1.5 V peak where the
@@ -379,10 +405,22 @@ function Page({ d }: { d: Fpga }) {
                 needs a 40 MHz oscillator of its own.</p>
             </div>
           </div>
-          <p className="note" style={{ marginTop: "1.5rem" }}>
+          <div className="sub-head" id="ethernet-takeovers">
+            <h3>Stopped inside a frame</h3>
+            <p>The Pico pushes a frame, waits a random time and stops the copy of the program that is sending it. The
+              understudy sees the frame out. Before about half of the frames a swap had made the understudy the sender, and
+              then the first copy took over.</p>
+          </div>
+          <TableBox label="Ethernet frames with a stop inside" stack>
+            <table>
+              <thead><tr><th>Sent</th><th>The stop</th><th>At the laptop</th></tr></thead>
+              <tbody>{ETHSTOP.map(([a, b, c]) => <tr key={a}><td>{a}</td><td>{b}</td><td><b>{c}</b></td></tr>)}</tbody>
+            </table>
+          </TableBox>
+          <p className="note" style={{ marginTop: "1.5rem" }}>40 of the 100 long frames were captured on the laptop, every byte as sent.
 
                 <Sources><a href={`${REPO}/tree/master/fpga/tangprimer25k#ethernet`}>Circuits, captures and commands</a>
-            <a href={RECORD}>Record, item 14</a></Sources></p>
+            <a href={RECORD}>Record</a></Sources></p>
         </div>
       </section>
 
@@ -395,7 +433,7 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">The firmware <code>swd_idcode</code> is an Arm Serial Wire Debug host. Here it debugs a
               second Raspberry Pi Pico through that Pico's 3-pin debug header, as a debug probe would, while a logic
               analyser that is not ours records the two wires and sigrok's decoder reads them.
-              <span className="run-dates">Version 4, 26 December 2026. First run on version 3, 17 November.</span></p>
+              <span className="run-dates">Version 4, 28 December 2026.</span></p>
           </div>
           <div className="facts">
             <div><b>0x0BC12477</b><span>the RP2040's debug port ID, read by the chip</span></div>
@@ -471,16 +509,16 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">A Pico W runs the game and hands the chip words over the host link. One context sends each
               picture to an OLED over I²C, a second plays the sound as pulse widths, a third checks the display's bus against
               Fast mode's limits, and a fourth records the sound pin.
-              <span className="run-dates">Version 4, 26 December 2026. First run on version 3.1, 23 November.</span></p>
+              <span className="run-dates">Version 4, 28 December 2026.</span></p>
             <p className="lede"><em>A couple of our team members have been lifelong DOOM fans. The game has run on nearly anything
               that computes since MS-DOS, and lab-grown neurons have played it. Once the bench worked, the chip had to have its
               turn.</em></p>
           </div>
           <div className="facts">
-            <div><b>766</b><span>pictures in 65 seconds of play, about 12 a second, every byte acknowledged by the display</span></div>
-            <div><b>0 of 170,255</b><span>sound words lost, four samples to a word</span></div>
+            <div><b>768</b><span>pictures in 65 seconds of play, about 12 a second, every byte acknowledged by the display</span></div>
+            <div><b>0 of 170,728</b><span>sound words lost, four samples to a word</span></div>
             <div><b>11,023</b><span>samples a second played by <code>pwm_audio</code>, 8 bits on an 88 kHz carrier</span></div>
-            <div><b>35,413</b><span>words a second the host link carried when measured alone; the game at 35 pictures a second needs 11,751</span></div>
+            <div><b>173 to 176</b><span>edges a millisecond on the sound pin, as the Pico counted them; the program makes 176</span></div>
           </div>
           <div className="cols">
             <figure className="panel photo">
@@ -518,7 +556,7 @@ function Page({ d }: { d: Fpga }) {
               <h3>Pong, without a host</h3>
               <p>On the same display four programs play Pong on the chip: one is the I²C controller, one the game, one its text
                 and one the menus. They hand each other work through the tape. On the bench the game went from its title
-                through 380 steps of play and back, with a paddle moved by its button, and the display refused no byte.</p>
+                through 381 steps of play and back, with a paddle moved by its button, and the display refused no byte.</p>
               <p>A second Pong draws on a VGA monitor's timing, where the chip has to make every pixel at its own time.
                 No monitor was attached here: its picture is read from the simulator's pins.{" "}
                 <a href={`${REPO}/blob/master/docs/21-PONG.md`}>Both games</a></p>
@@ -536,7 +574,7 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">Two programs exercise the chip's refusal checks. A UART with a five-tick bit period
               misses the deadline for queueing its second edge. Another program tries to drive an unowned pin.
               The certificate checker refutes both, and the FPGA records each fault where the model predicts it.
-              <span className="run-dates">Version 4, 26 December 2026. Run on every version since 3.1.</span></p>
+              <span className="run-dates">Version 4, 27 December 2026.</span></p>
           </div>
           <div className="facts">
             <div><b>2 of 2</b><span>refused at the instruction and tick the model predicts, with its digest</span></div>
@@ -571,7 +609,7 @@ function Page({ d }: { d: Fpga }) {
               onto one of the chip's pins. The chip never sees the file, only the pin: its capture unit records the
               frames, <code>esclearn</code> learns the code from that capture, and <code>escgen</code> generates a
               receiver and a transmitter, both certified, which then run on the same chip.
-              <span className="run-dates">Version 4, 26 December 2026. Run on every version since 3.1.</span></p>
+              <span className="run-dates">Version 4, 27 December 2026.</span></p>
           </div>
           <div className="facts">
             <div><b>200</b><span>edges of four frames recorded by the chip, with the line's level at START</span></div>
@@ -608,7 +646,7 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">The held-out round wrote eight protocols drawn at random from a public pool by a sealed draw, on
               version 3.1 as tagged. A second Pico recorded the FPGA's digital pins. The host Pico W also
               acted as the M-Bus master at logic level.
-              <span className="run-dates">Version 4, 26 December 2026. First run on version 3.1, 25 November.</span></p>
+              <span className="run-dates">Version 4, 28 December 2026.</span></p>
           </div>
           <div className="facts">
             <div><b>8 of 8</b><span>programs match the model on the board, three of them by replay</span></div>
@@ -638,7 +676,7 @@ function Page({ d }: { d: Fpga }) {
               <p><strong>The recorder loads the bus.</strong> Its inputs pull their nets down against the Pico W's
                 equally weak pull-up, so a recorded line idles near the threshold and picks up its neighbour's edges.
                 Each recorded line therefore has a pull-up of its own.{" "}
-                <Sources><a href={RECORD}>Record, item 19</a></Sources></p>
+                <Sources><a href={RECORD}>Record</a></Sources></p>
             </div>
           </div>
         </div>
@@ -655,7 +693,7 @@ function Page({ d }: { d: Fpga }) {
               answers with a 16-byte message. <code>puzzle_chip</code> makes the chip behave as that one,
               pin for pin. Here the Pico plays the puzzle's tester: it drives the clock, reset, enable and data bit on
               bank B, and reads the byte on <code>uio[7:0]</code> and the success flag just before every rising edge.
-              <span className="run-dates">Version 4, 26 December 2026. First run on version 3.4, 6 December.</span></p>
+              <span className="run-dates">Version 4, 27 December 2026.</span></p>
           </div>
           <div className="facts">
             <div><b>113 of 113</b><span>sequences matched on each image. The outputs are read before every rising edge but the first.</span></div>
@@ -674,7 +712,7 @@ function Page({ d }: { d: Fpga }) {
             </div>
             <div className="prose">
               <p><strong>Behaviour here, speed in simulation.</strong> MicroPython plays the clock at about 2.3 kHz
-                (a shortest period of 416 µs), so the bench shows what the chip answers, not how fast. The rating, a
+                (a shortest period of 412 µs), so the bench shows what the chip answers, not how fast. The rating, a
                 period down to 5.68 µs, about 176 kHz, is checked on the simulator at every alignment with the
                 firmware's two loops, the checker's poll and the mirror's copy. The same program, at that rated clock, is in
                 the <a href="../#play">playground</a>.
@@ -707,7 +745,7 @@ function Page({ d }: { d: Fpga }) {
               <h3>One design, two forms</h3>
               <p>The version 4 RTL as a GW5A bitstream and as the IHP SG13CMOS5L layout. The FPGA column counts each block
                 with its boundaries kept ({n(d.hierarchy.total.lut4)} LUT4 in all); the bitstream itself, flattened
-                and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off layout, which has the bus monitor corrected since.</p>
+                and optimised across blocks, uses {n(lut[0])}. The silicon column is the signed-off layout.</p>
               <p className="note">{d.pnr.hold_flags === 0 ? "nextpnr reported no hold flags for this build." :
                 `nextpnr reported ${d.pnr.hold_flags} hold flags for this build.`} The build script requires
                 a global clock, at most 0.05 ns of skew and an estimate of at least 50 MHz
@@ -739,13 +777,10 @@ function Page({ d }: { d: Fpga }) {
               <p>The netlist that went into place and route is <a href={`${REPO}/blob/master/docs/04-VERIFICATION.md#the-tang-primer-fpga-synthesis-netlist`}>proved
                 equivalent to the RTL</a>. The FPGA has flip-flops where the chip has gated clocks and latches, and block RAM
                 where it has SRAM macros. Those rest on the gate-level tests and the equivalence proofs of the layout.</p>
-              <p><strong>Corrected since.</strong> After this session we corrected six library programs and the bus monitor,
-                four of the programs by moving the point where a UART bit is sampled. A second build with the corrected monitor
-                then repeated the takeovers recorded by the Pico, the ESP32's tests, all 107 library programs and the puzzle
-                chip, and all passed. The CAN sender in the ESP32's tests was still the earlier program, which did not wait for an
-                idle bus.</p>
+              <p><strong>Two placements.</strong> I²C at its timing limits, SPI, SWD and the held-out programs ran on another
+                placement of the same netlist, because at 50 MHz this one was too slow for one path of the compiled I²C controller. <Sources><a href={`${REPO}/blob/master/fpga/tangprimer25k/README.md#the-image`}>The image</a></Sources></p>
               <p>To repeat the run, follow <a href={`${REPO}/tree/master/fpga/tangprimer25k`}>fpga/tangprimer25k</a>: two boards, 32
-                jumper wires and the OSS CAD Suite. The runs before version 4 are in{" "}
+                jumper wires and the OSS CAD Suite. Earlier runs are in{" "}
                 <a href={`${REPO}/blob/master/docs/history/BENCH.md`}>the history</a>.</p>
             </div>
           </div>
@@ -756,7 +791,7 @@ function Page({ d }: { d: Fpga }) {
   );
 }
 
-/** The judged SWD session (fpga/results/2026-12-26-bench/swd/judge/swdjudge.log):
+/** The judged SWD session (fpga/results/2026-12-28-bench/swd/judge.log):
  *  access, what the chip reported, what sigrok's swd decoder read from the recording. */
 const SWD_STEPS: [string, string, string][] = [
   ["Wake from dormant, TARGETSEL core 0 (0x01002927)", "no ACK, as none comes", "not judged: no dormant state or TARGETSEL in the decoder"],
@@ -766,7 +801,7 @@ const SWD_STEPS: [string, string, string][] = [
   ["DP write: SELECT 0", "OK", "W SELECT OK 0x00000000"],
   ["DP write: ABORT, clear the sticky flags", "OK", "W ABORT OK 0x0000001e"],
   ["DP write: CTRL/STAT, power-up request", "OK", "W CTRL/STAT OK 0x50000000"],
-  ["DP read: CTRL/STAT, both power-up ACKs", "OK 0xF0000000", "R CTRL/STAT OK 0xf0000000"],
+  ["DP read: CTRL/STAT, both power-up ACKs", "OK 0xF0000040", "R CTRL/STAT OK 0xf0000040"],
   ["DP write: SELECT AP 0, bank 0xF", "OK", "W SELECT OK 0x000000f0"],
   ["AP read: IDR (posted)", "OK", "R APc OK"],
   ["DP read: RDBUFF, the AP's IDR", "OK 0x04770031", "RDBUFF OK 0x04770031"],
@@ -778,14 +813,29 @@ const SWD_STEPS: [string, string, string][] = [
 ];
 
 const ESP: [string, string, string, string][] = [
-  ["I²C", "i2c_eeprom at 400 kHz, the driving copy stopped or swapped", "1,000 takeovers, 402 of the 643 stops inside a byte; 42,642 transfers, no error", "Without an understudy: 39 of 40 stops seen"],
-  ["I²C", "The same at 100 kHz", "300 takeovers; 8,106 transfers, no error", "The same"],
-  ["I²C", "A build written into the idle copy and swapped in", "500 updates; 91,996 transfers, no error", "The same"],
-  ["CAN", "can_tx at 250 kbit/s and can_tx_lu at 500 and 1,000, stopped once in each frame", "2,946 stops, 2,279 inside a frame; 3,000 of 3,000 frames right", "Without an understudy: 52 of 52 frames lost"],
+  ["I²C", "i2c_eeprom at 400 kHz, the driving copy stopped or swapped", "1,000 takeovers, 432 of the 643 stops inside a byte; 43,064 transfers, no error", "Without an understudy: 38 of 40 stops seen"],
+  ["I²C", "The same at 100 kHz", "300 takeovers; 8,020 transfers, no error", "The same"],
+  ["I²C", "A build written into the idle copy and swapped in", "500 updates; 95,112 transfers, no error", "The same"],
+  ["CAN", "can_tx at 250 kbit/s and can_tx_lu at 500 and 1,000, stopped once in each frame", "2,946 stops, 2,273 inside a frame; 3,000 of 3,000 frames right", "Without an understudy: 52 of 52 frames lost"],
   ["CAN", "can_tx at 250 kbit/s", "10,000 of 10,000 frames acknowledged and right", "No acknowledgement, a wrong CRC and a rate 5% fast, each reported"],
   ["CAN", "can_rx at 250, 500 and 1,000 kbit/s, standard and extended", "9,000 of 9,000 frames right", ""],
-  ["UART", "uart_tx_gen and uart_rx at eight rates from 9,600 to 921,600 baud", "Every byte, singly and in bursts", "The ESP32 8% fast: 30 of 10,000 bytes right"],
+  ["UART", "uart_tx_gen and uart_rx at eight rates from 9,600 to 921,600 baud", "Every byte, singly and in bursts", "The ESP32 8% fast: 31 of 10,000 bytes right"],
   ["Infrared", "nec_tx timed pulse by pulse; frames to nec_rx at 93, 100 and 107% of their length", "40 of 40 frames each way", "Frames at 125% refused"],
+];
+
+const ETHSTOP: [string, string, string][] = [
+  ["100 frames of 900 bytes, 730 µs each", "0.2 to 0.7 ms after the Pico's last word", "100 of 100"],
+  ["149 replies to ARP, ping and UDP, 58 to 69 µs each", "26 to 61 µs after the last word", "149 of 149"],
+  ["30 frames of 900 bytes, no understudy", "as in the first row", "0 of 30"],
+];
+const CANBUS: [string, string, string][] = [
+  ["250 kbit/s", "2,000 of 2,000", "31,164 frames of the ESP32"],
+  ["500 kbit/s", "2,000 of 2,000", "60,422"],
+  ["1 Mbit/s", "2,000 of 2,000", "114,340"],
+  ["500 kbit/s, the driving copy stopped 2,000 times", "2,000 of 2,000", "138,645"],
+  ["1 Mbit/s, the driving copy stopped 2,000 times", "2,000 of 2,000", "260,158"],
+  ["500 kbit/s, three senders", "2,000 of 2,000", "10,148, and 66,725 of the third node"],
+  ["1 Mbit/s, three senders", "2,000 of 2,000", "48,497, and 93,730 of the third node"],
 ];
 
 const PAIR: Record<string, string> = { pair_edges: "Edges of its own", pair_line: "Packets from the line unit" };
@@ -803,7 +853,7 @@ function TakeoverSection({ t }: { t: Takeovers }) {
             <a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md`}>understudy</a>, and in the middle of the recording it stops the
             copy that drives, makes it fault, or swaps the two. The recording has to equal that of an undisturbed run in every
             sample.
-            <span className="run-dates">Version 4, 26 December 2026.</span></p>
+            <span className="run-dates">Version 4, 27 December 2026.</span></p>
         </div>
         <TableBox label="The recorded takeovers">
           <table>

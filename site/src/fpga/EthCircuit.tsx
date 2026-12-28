@@ -2,9 +2,9 @@
 // the wires coming in from the Dock on the left, the patch cable's conductors to the laptop on
 // the right. Transmit: TD+ and TD- through a series resistor and a coupling capacitor each to
 // the laptop's receive pair. Receive: the laptop's transmit pair, terminated, through a coupling
-// capacitor and a series resistor to RXP, biased to 1.12 V by 1.5 kΩ with two 10 kΩ across it
+// capacitor and a series resistor to RXP, biased to 1.2 V by 1.5 kΩ with 10 kΩ and 4.7 kΩ across it
 // to 3V3 and 600 Ω to GND: the circuit of the version 3.1 runs (22 November); on 16 November,
-// without the two 10 kΩ, the bias was 0.94 V. A pull-down on each TD line (1 kΩ on TD+, 10 kΩ on
+// without those two, the bias was 0.94 V. A pull-down on each TD line (1 kΩ on TD+, 10 kΩ on
 // TD-) holds the lines while the chip has released them: eth_trx's frames reach the laptop only
 // with them (22 December, fpga/results/2026-12-22-bench, item 25).
 
@@ -90,7 +90,7 @@ export default function EthCircuit() {
   const D = 420, A = 760, P = 280, RX = 60;
   return (
     <svg className="fig-svg" viewBox="0 0 1110 620" role="img"
-      aria-label="The Ethernet bench's breadboard circuits. Transmit: TD+ from J6 top column 6 through 47 ohms and 100 nanofarads to the cable's green-white wire, the laptop's RX+. TD- from J6 top column 5 goes the same way to the green wire, RX-. On the chip side of the series resistors, TD+ has 1 kilohm and TD- 10 kilohms to ground, which hold the lines while the chip has released them. Receive: the cable's orange-white (laptop TX+) and orange (TX-) wires have 100 ohms across them. Orange-white goes through 100 nanofarads and 100 ohms to RXP on J6 top column 4. The RXP pull-up is 1.5 kilohms and two 10 kilohm resistors, all in parallel to 3V3 from J6 column 1. The pull-down is 1 kilohm in parallel with 1.5 kilohms to ground from J4 bottom column 2. RXP idles at about 1.12 volts. Orange goes through 100 nanofarads to ground.">
+      aria-label="The Ethernet bench's breadboard circuits. Transmit: TD+ from J6 top column 6 through 47 ohms and 100 nanofarads to the cable's green-white wire, the laptop's RX+. TD- from J6 top column 5 goes the same way to the green wire, RX-. On the chip side of the series resistors, TD+ has 1 kilohm and TD- 10 kilohms to ground, which hold the lines while the chip has released them. Receive: the cable's orange-white (laptop TX+) and orange (TX-) wires have 100 ohms across them. Orange-white goes through 100 nanofarads and 100 ohms to RXP on J6 top column 4. The RXP pull-up is 1.5, 10 and 4.7 kilohms in parallel to 3V3 from J6 column 1. The pull-down is 1 kilohm in parallel with 1.5 kilohms to ground from J4 bottom column 2. RXP idles at about 1.2 volts. Orange goes through 100 nanofarads to ground.">
       {/* the two sides */}
       <text x={20} y={30} fontSize={13} fill="var(--fg-3)">From the Dock</text>
       <text x={800} y={30} fontSize={13} fill="var(--fg-3)">Patch cable to the laptop</text>
@@ -127,11 +127,11 @@ export default function EthCircuit() {
       <DockPin y={gnd} sig="GND" where="J4 bottom row, col 2" />
       {/* 3V3 rail and the pull-up */}
       <W d={`M237 ${rail} H${D}`} />
-      <W d={`M${D} ${rail} V${rail + 6}`} /><Res x={D} y={rail + 6} len={40} vertical label="1.5 kΩ" sub="and two 10 kΩ in parallel" side="left" />
+      <W d={`M${D} ${rail} V${rail + 6}`} /><Res x={D} y={rail + 6} len={40} vertical label="1.5 kΩ" sub="and 10 kΩ, 4.7 kΩ in parallel" side="left" />
       <W d={`M${D} ${rail + 46} V${sig}`} />
       {/* RXP node D */}
       <W d={`M237 ${sig} H${D}`} /><Dot x={D} y={sig} />
-      <text x={D - 12} y={sig + 22} fontSize={12} fontWeight={600} fill="var(--brass)" textAnchor="end">≈ 1.1 V idle</text>
+      <text x={D - 12} y={sig + 22} fontSize={12} fontWeight={600} fill="var(--brass)" textAnchor="end">≈ 1.2 V idle</text>
       {/* pull-down: 1 kΩ ∥ 1.5 kΩ */}
       <W d={`M${D} ${sig} V378`} /><Dot x={D} y={378} />
       <W d={`M${D - 30} 378 H${D + 30}`} />

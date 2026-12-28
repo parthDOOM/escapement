@@ -164,6 +164,6 @@ at the head of the firmware.
 | --- | --- | --- |
 | Simulator | Sync timing; every pixel of two frames, black outside them; 14 single steps, each also against an outcome written down by hand | After every step the whole display memory; the font; all screens and the way from one to the next; a display that does not acknowledge. The display's model checks I²C Fast-mode timing on every edge |
 | RTL | The first frame off the chip's pins and both leads, on the netlist too | Lockstep with the simulator, the title and a game under way |
-| FPGA, 26 December 2026 | A million ticks: the digest is the simulator's, both leads equal their bounds | Title, countdown, a paddle moved by its button, 380 steps of play, back to the title; no byte refused, no fault |
+| FPGA, 28 December 2026 | A million ticks: the digest is the simulator's, both leads equal their bounds | Title, countdown, a paddle moved by its button, 381 steps of play, back to the title; no byte refused, no fault |
 
 On the FPGA the VGA signal was compared through the [digest](13-TAPE-AND-DIGEST.md) and not shown on a monitor.

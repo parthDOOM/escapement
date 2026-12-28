@@ -1,0 +1,22 @@
+target: chip
+built: 2026-12-27T19:34:39+05:30
+mapping: sort; read_verilog -overwrite -specify -lib fpga/tangprimer25k/gw5a_cells.v; read_verilog -icells -lib -specify +/abc9_model.v; abc9 -lut fpga/tangprimer25k/gw5a.lut -W 450 -script +&scorr;&sweep;&dc2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-g,-K,6,-C,16;&synch2;&if,-W,450,-C,32,-D,17200,-A,4,-F,3,-v;&mfs;&ps,-l; clean
+synthesis: synth_gowin -nowidelut -family gw5a -top escapement_board
+tools: Yosys 0.69+190 (git sha1 0e8336b4e, Release, Clang /usr/bin/clang++ 21.1.8); "nextpnr-himbaechel" -- Next Generation Place and Route (Version nextpnr-0.11.1-47-ge2fe86b3)
+repo: version 4 with the monitor's zero interval (src md5 f55209d8cd8f)
+136a123f0417ace821315eb44907fc29440ba19307cec96955676ef63cb29241  src/project.v
+e7758297bc396e1de45d58bac051534ce08204d948c6e6ba892bb697fc5116af  src/escapement_host.v
+3c580c228a5568447b9f667d64dd1fb715b9f8ac2609643c253a7d7c0d633059  src/esc_core.v
+c11e59b1403b793bd367d3018b2728602c416f1d26b396c7a9c113ad895d691d  src/esc_ctx.v
+e51fe936efd7faf000671c54404f815addd0a3e347f8f23085238b6944a51da7  src/esc_pins.v
+4e038762b916677857c29344c8fc0adcc3bbef53be6735c4b2fc17fad4f6f69f  src/esc_cap.v
+9011355b3d080a203f4392248b8d27746654ca7b7b6f37d68486975b6b70b0bf  src/esc_mon.v
+7804e07e4685992366207fb8e8f67413c319a0092b9fa8337586d3714e339a3f  src/esc_line.v
+90c32ef3f16438e3c693c894fbf7f3d337df0a3c8ce7b6ba24623775a6109d87  src/esc_greg.v
+d2c43c93797f02ebafcf0ded016b1bf0cf8728bded5c3c481cac77c119a740e7  fpga/escapement_sram_fpga.v
+8b2bc7b423c98980c83efea7255a28377a1b15bba9a18f6721d230a1dcda659d  fpga/escapement_board.v
+9f071ed43908aaf81c865a5cede369a65283cf224237c8b6a0e619769c40c0d7  fpga/tangprimer25k/gw5a.lut
+e913c5f91b6b619eff3b6467035a4fc54440977a50918d0426d6534a08540337  fpga/tangprimer25k/gw5a_cells.v
+timing: clock skew 0.000 ns; 0 hold flags, all on block RAM address pins; Max frequency for clock 'chip.clk': 54.27 MHz (PASS at 25.00 MHz)
+a855e31d3791903e1b9b62638055ab9aa8dbd8f92ca20ee182dc8918a68fe9d7  chip.cst
+f636c0de77f8a057fc0dc68bd2d11dbf397fdb7e91336aaaeba1e14520e04df3  chip.fs

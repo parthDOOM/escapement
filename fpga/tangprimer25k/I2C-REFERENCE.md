@@ -25,7 +25,7 @@ SCL is `uio[2]` and SDA `uio[3]`, both open-drain. A tick is 20 ns. SCL stays lo
 These are Fast-mode limits and those measured on a real display, whichever is longer ([the
 bench](README.md#measured-controller-and-a-target-at-the-timing-limits)).
 
-[`i2c_reference.json`](i2c_reference.json) names the recordings of 13 December 2026 in which this ran on the FPGA.
+[`i2c_reference.json`](i2c_reference.json) names four recordings of this transaction on the FPGA.
 `replay_measured_i2c.py` rebuilds those programs with today's assembler, compares their hashes, and judges the four
 recordings and the simulator by one rule. A recording with its last NACK turned into an ACK is refused.
 
@@ -140,19 +140,19 @@ mailbox, and from the first START on both lines and the interrupt pin change at 
 
 The bench puts a target on context 1 that holds SCL at the second address bit for a set number of ticks
 ([`i2c_limit_target.asm`](i2c_limit_target.asm)), with the controller unchanged, and a second Pico records both lines
-at 100 MHz. On 26 December 2026, on version 4 ([record](../results/2026-12-26-bench/connector/judge.log)):
+at 100 MHz. On 28 December 2026, on version 4 ([record](../results/2026-12-28-bench/i2c/connector/judge-filtered.log)):
 
 | Hold (ticks) | Simulator | Wire | SCL low for longer by, ±20 ns |
 | ---: | --- | --- | ---: |
 | 0 | served | served | 0 |
-| 4,920 | served | served | 98,400 ns |
+| 4,920 | served | served | 98,410 ns |
 | 4,997 | served | gave up | 99,950 ns |
 | 4,999 | served | gave up | 99,990 ns |
 | 5,000 | gave up | gave up | 100,010 ns |
-| 5,080 | gave up | gave up | 101,590 ns |
+| 5,080 | gave up | gave up | 101,630 ns |
 
-The run of 22 December gave the same six answers. On this wire the limit lies between 4,920 and 4,997 ticks, below the
-4,999 of the arithmetic at this phase. The likely cause is the pull-up. The controller counts the time SCL takes to
+On this wire the limit lies between 4,920 and 4,997 ticks,
+below the 4,999 of the arithmetic at this phase. The likely cause is the pull-up. The controller counts the time SCL takes to
 rise as part of the hold, and the analyser records levels only, so it did not measure that time. A design that counts
 on 4,997 ticks has to take its own rise time off it.
 

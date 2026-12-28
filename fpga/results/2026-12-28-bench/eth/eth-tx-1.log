@@ -1,0 +1,48 @@
+start 2026-12-28 08:52:13  tx count=40, interval_ms=300, settle_ms=8000
+laptop before: {"SentUnicastPackets": "198", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "274", "SentMulticastPackets": "7258", "SentBroadcastPackets": "1774", "ReceivedUnicastPackets": "173", "Status": "Disconnected", "LinkSpeed": "10 Mbps"}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_tx running, link pulses every 16 ms; burst delay 0
+eth: link pulses only for 8000 ms, for the link partner
+frame 1: 60 bytes on the wire, status 0x40004b93 (SEND, OK), upload 1.0 ms
+frame 2: 60 bytes on the wire, status 0x4000af73 (SEND, OK), upload 0.9 ms
+frame 3: 60 bytes on the wire, status 0x400017cc (SEND, OK), upload 0.9 ms
+frame 4: 60 bytes on the wire, status 0x4000dd03 (SEND, OK), upload 0.9 ms
+frame 5: 60 bytes on the wire, status 0x400065bc (SEND, OK), upload 0.9 ms
+frame 6: 60 bytes on the wire, status 0x4000815c (SEND, OK), upload 0.9 ms
+frame 7: 60 bytes on the wire, status 0x400039e3 (SEND, OK), upload 0.9 ms
+frame 8: 60 bytes on the wire, status 0x4000e43b (SEND, OK), upload 0.9 ms
+frame 9: 60 bytes on the wire, status 0x40005c84 (SEND, OK), upload 0.9 ms
+frame 10: 60 bytes on the wire, status 0x4000b42c (SEND, OK), upload 0.9 ms
+frame 11: 60 bytes on the wire, status 0x400036f4 (SEND, OK), upload 0.9 ms
+frame 12: 60 bytes on the wire, status 0x4000f540 (SEND, OK), upload 0.9 ms
+frame 13: 60 bytes on the wire, status 0x40007798 (SEND, OK), upload 0.9 ms
+frame 14: 60 bytes on the wire, status 0x400016fa (SEND, OK), upload 0.9 ms
+frame 15: 60 bytes on the wire, status 0x40009422 (SEND, OK), upload 0.9 ms
+frame 16: 60 bytes on the wire, status 0x40005796 (SEND, OK), upload 0.9 ms
+frame 17: 60 bytes on the wire, status 0x4000d54e (SEND, OK), upload 0.9 ms
+frame 18: 60 bytes on the wire, status 0x4000e547 (SEND, OK), upload 0.9 ms
+frame 19: 60 bytes on the wire, status 0x4000679f (SEND, OK), upload 0.9 ms
+frame 20: 60 bytes on the wire, status 0x400050cc (SEND, OK), upload 0.9 ms
+frame 21: 60 bytes on the wire, status 0x4000d214 (SEND, OK), upload 0.9 ms
+frame 22: 60 bytes on the wire, status 0x400011a0 (SEND, OK), upload 0.9 ms
+frame 23: 60 bytes on the wire, status 0x40009378 (SEND, OK), upload 0.9 ms
+frame 24: 60 bytes on the wire, status 0x4000f21a (SEND, OK), upload 0.9 ms
+frame 25: 60 bytes on the wire, status 0x400070c2 (SEND, OK), upload 0.9 ms
+frame 26: 60 bytes on the wire, status 0x4000b376 (SEND, OK), upload 0.9 ms
+frame 27: 60 bytes on the wire, status 0x400031ae (SEND, OK), upload 0.9 ms
+frame 28: 60 bytes on the wire, status 0x400001a7 (SEND, OK), upload 0.9 ms
+frame 29: 60 bytes on the wire, status 0x4000837f (SEND, OK), upload 0.9 ms
+frame 30: 60 bytes on the wire, status 0x4000e873 (SEND, OK), upload 0.9 ms
+frame 31: 60 bytes on the wire, status 0x40006aab (SEND, OK), upload 0.9 ms
+frame 32: 60 bytes on the wire, status 0x4000a91f (SEND, OK), upload 0.9 ms
+frame 33: 60 bytes on the wire, status 0x40002bc7 (SEND, OK), upload 0.9 ms
+frame 34: 60 bytes on the wire, status 0x40004aa5 (SEND, OK), upload 0.9 ms
+frame 35: 60 bytes on the wire, status 0x4000c87d (SEND, OK), upload 0.9 ms
+frame 36: 60 bytes on the wire, status 0x40000bc9 (SEND, OK), upload 0.9 ms
+frame 37: 60 bytes on the wire, status 0x40008911 (SEND, OK), upload 0.9 ms
+frame 38: 60 bytes on the wire, status 0x4000b918 (SEND, OK), upload 0.9 ms
+frame 39: 60 bytes on the wire, status 0x40003bc0 (SEND, OK), upload 0.9 ms
+frame 40: 60 bytes on the wire, status 0x400022bc (SEND, OK), upload 0.9 ms
+eth: 40 frame(s) sent, tripwires clear. Wireshark: eth.type == 0x88b5. The chip keeps sending link pulses until the Pico resets it.
+laptop after:  {"SentUnicastPackets": "198", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "314", "SentMulticastPackets": "7348", "SentBroadcastPackets": "1794", "ReceivedUnicastPackets": "173", "Status": "Up", "LinkSpeed": "10 Mbps"}
+laptop change: {"ReceivedBroadcastPackets": 40, "ReceivedUnicastPackets": 0, "ReceivedPacketErrors": 0, "SentBroadcastPackets": 20, "SentMulticastPackets": 90, "SentUnicastPackets": 0}
+end 2026-12-28 08:52:44 rc=0 -> eth/eth-tx-1.log

@@ -220,8 +220,8 @@ The clock is 24 MHz. At 25 MHz a bit would be 16⅔ ticks and the time between t
 (7.1.13.1.1) allows a low-speed source 25 ns between consecutive edges and 10 ns between paired ones, beside the
 tolerance of its clock.
 
-On the bench of 26 December 2026, a Windows laptop enumerated it and got the typed line exactly in 12 runs of 12, six
-of them with 844 takeovers between a pair of copies ([live devices](31-PROTOCOLS.md#live-devices)). The [bench
+On the bench, a Windows laptop enumerated it and got the typed line exactly in 12 runs of 12, seven of them with 948
+takeovers between a pair of copies ([live devices](31-PROTOCOLS.md#live-devices)). The [bench
 page](../fpga/tangprimer25k/README.md#usb-keyboard) has the wiring, and also a full-speed keyboard that
 types at 12 Mbit/s. The USB IDs are the test pair 1209:0001 of pid.codes, for use on a bench only.
 

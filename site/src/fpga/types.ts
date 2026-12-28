@@ -1,4 +1,4 @@
-/** public/data/fpga.json, written by tools/fpga_bench.py from fpga/results/2026-12-26-bench/. */
+/** public/data/fpga.json, written by tools/fpga_bench.py from fpga/results/2026-12-28-bench/. */
 export type Wire = {
   sig: string; gpio: number | null; pico: number; dock: "J3" | "J4" | "J5" | "J6";
   row: "top" | "bottom" | "inner" | "outer"; col: number; pin: number; ball: string;

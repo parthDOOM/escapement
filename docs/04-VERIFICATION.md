@@ -22,18 +22,18 @@ jobs too long to repeat on every push.
 
 | Check | Result | Command |
 | --- | --- | --- |
-| [Formal proofs](#formal-proofs) | 174 tasks pass. 258 planted bugs each make their proof fail, 174 with a counterexample from reset and 84 in the induction step ([run](https://github.com/parthDOOM/escapement/actions/runs/51911809160)) | `make formal formal-v2 formal-teeth` |
-| [Lockstep](#two-implementations-of-one-specification) | RTL and simulator agree on every commit and pin of 198 random programs, 100 aimed at corners, the directed cases, and the library's 182 cases with their bus models ([run](https://github.com/parthDOOM/escapement/actions/runs/51911809143)) | `make cosim-parallel` |
-| [Netlist against RTL](#rtl-to-netlist-equivalence) | Sequentially equivalent, 337 bits compared | `make equiv` |
+| [Formal proofs](#formal-proofs) | 174 tasks pass. 258 planted bugs each make their proof fail, 174 with a counterexample from reset and 84 in the induction step ([run](https://github.com/parthDOOM/escapement/actions/runs/52144095663)) | `make formal formal-v2 formal-teeth` |
+| [Lockstep](#two-implementations-of-one-specification) | RTL and simulator agree on every commit and pin of 198 random programs, 100 aimed at corners, the directed cases, and the library's 182 cases with their bus models ([run](https://github.com/parthDOOM/escapement/actions/runs/52144095705)) | `make cosim-parallel` |
+| [Netlist against RTL](#rtl-to-netlist-equivalence) | Sequentially equivalent, 337 bits compared ([run](https://github.com/parthDOOM/escapement/actions/runs/52144095612)) | `make equiv` |
 | [GDS read back](#the-netlist-read-back-from-the-gds) | The sign-off netlist's 138,034 cells (42,654 standard cells, 95,378 fillers and the two SRAMs), 136,379 pins and 42,365 nets, and sequentially equivalent to the RTL. A deleted via, a short and a short to power are each caught | `make gds-equiv` |
-| [RTL mutation](#mutation-testing) | 1,145 planted faults: 1,058 caught, 26 proved equivalent, 61 excluded with an argument, 57 of those with a proof | `make mutation` |
+| [RTL mutation](#mutation-testing) | 1,146 planted faults: 1,059 caught, 26 proved equivalent, 61 excluded with an argument, 57 of those with a proof ([run](https://github.com/parthDOOM/escapement/actions/runs/52144095584)) | `make mutation` |
 | Chip tests | 12 through the pins on the RTL, on the netlist, and on the netlist with its delays at three corners; 9 firmware tests on the RTL and the netlist | `make test gl-test pin-test gl-pin-test` |
 | [Certificates](33-CERTIFICATES.md) | 107 of 107 programs. No lead measured on the RTL is below its bound | `make cert proof-table` |
-| [Timing bugs in firmware](33-CERTIFICATES.md#how-far-to-trust-it) | 1,026 planted, 759 of them certified, none of which faulted | `make fw-mutants` |
+| [Timing bugs in firmware](33-CERTIFICATES.md#how-far-to-trust-it) | 1,023 planted, 757 of them certified, none of which faulted | `make fw-mutants` |
 | [Outside decoders](31-PROTOCOLS.md#outside-decoders) | All 87 checks agree with the chip and reject a damaged recording. They cover 84 of the 107 programs: 79 of the 91 outside the second held-out round and 5 of its 16 | `make judges sw-test` |
 | [Slower pins](31-PROTOCOLS.md#slower-pins) | 180 of 182 cases pass with every pin three ticks late each way; the USB keyboard passes with two, and an SSI encoder at the limit of its clock allows none | `make pad-audit` |
 | [Timed contracts](28-CONTRACTS.md) | All 1,614 runs of the contract suites pass on the RTL, on the netlist, and at three corners ([run](https://github.com/parthDOOM/escapement-lab/actions/runs/51947910487)) | `make contracts contract-rtl` |
-| Software tests | 3,195 pass, 7 skipped by design ([run](https://github.com/parthDOOM/escapement-lab/actions/runs/51880245198)) | `make sw-test` |
+| Software tests | 3,284 pass, 7 skipped by design ([run](https://github.com/parthDOOM/escapement/actions/runs/52144095705)) | `make sw-test` |
 
 ## Two implementations of one specification
 
@@ -232,7 +232,7 @@ safe.
 | --- | --- | --- |
 | UN | Until one of a pair ends, the understudy is its lead of one tick ago, and the pins are the same whichever drives, with a swap allowed at any edge | *k*-induction |
 | UE | Nothing done to the lead, by its program, a stop, a restart or a fault, reaches the understudy | *k*-induction |
-| Y10 | A pair's tape store is written exactly when its context drives after that edge, so in step none is lost or made twice | *k*-induction |
+| Y10 | A pair's tape store is written exactly when its context drives after that edge, so in step none is made twice, and none is lost when the lead ends | *k*-induction |
 | Y11 | A swap changes the driver only at the end of a whole quiet window, and at most two windows after the pair last acted | *k*-induction |
 
 UN and UE together say that the pins after a takeover are those of the run in which it did not happen. They cover
@@ -347,9 +347,9 @@ compared at their pins.
 
 ### The Tang Primer FPGA synthesis netlist
 
-The [bench](../fpga/tangprimer25k/README.md) is evidence about the chip only if its image is the chip. For the image
-that ran on [26 December](../fpga/results/2026-12-26-bench/RUNLOG.md), the netlist that went into place and route is
-proved equivalent to the RTL, by the method and in the three steps of [an earlier
+The [bench](../fpga/tangprimer25k/README.md) is evidence about the chip only if its image is the chip. The two images
+of the [runs of 27 and 28 December](../fpga/results/2026-12-28-bench/RUNLOG.md) are placements of one netlist, and that
+netlist is proved equivalent to the RTL, by the method and in the three steps of [an earlier
 image](../fpga/results/2026-12-10-spec-audit/FPGA-EQUIVALENCE.md): the line unit's recoding, the logic up to flip-flop
 mapping, and the mapping onto the FPGA's cells. The FPGA has flip-flops where the chip has gated clocks and latches,
 which G1 to G4 show to be the same, and block RAM where the chip has SRAM macros, with the same port behaviour proved
@@ -398,7 +398,7 @@ the semantics from the cell library, and the question is asked of every state ce
 The planted bugs above test the proofs. [`run_mutants.py`](../test/mutation/run_mutants.py) tests the tests. It plants
 one fault at a time in the RTL and runs every suite that can see the file, cheapest first, until one fails.
 
-Of the 1,145 faults, 67 are written by hand, aimed at features such as the early comparisons, pin bank B, streaming
+Of the 1,146 faults, 67 are written by hand, aimed at features such as the early comparisons, pin bank B, streaming
 capture and the latch banks. The others are generated across the whole RTL: an operator swapped, an inversion dropped,
 a constant changed, a condition negated, a register that keeps its value. A hash of the source line picks 30% of the
 possible sites, so editing one line changes only that line's faults.
@@ -428,12 +428,12 @@ have a test. The thirteenth was a fault that did not compile, and was repaired a
 
 | Suite | Tests | Runs |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,202 | Seven are skipped by design: five cover functions that only `modbus_full` has, and two need a hardened GDS |
+| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,291 | Seven are skipped by design: five cover functions that only `modbus_full` has, and two need a hardened GDS |
 | Chip (`make test`, `make gl-test`) | 12 | Through the real pins: load over SPI, run, decode the pins, compare the digest |
 | Firmware through the pins (`make pin-test`, `make gl-pin-test`) | 9 | SWD, SPI target, NEC at three clocks, both pin banks, VGA Pong, a learned protocol |
 | Core (`make unit-test`), host interface (`make host-test`), monitor (`make mon-test`) | 41, 30, 1 | On the RTL, also as the baseline of the mutation campaign |
 | Bring-up script (`make bringup-test`) | 3 | The board script against the RTL |
-| FPGA bench scripts (`make bench-test`) | 303 | Every bench against a simulated chip |
+| FPGA bench scripts (`make bench-test`) | 336 | Every bench against a simulated chip |
 | Lint (`make lint`) | | Verilator with every warning, clean |
 
 Gate-level runs without delays show that the gates compute what the RTL computes. With the layout's extracted delays

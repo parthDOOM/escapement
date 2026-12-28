@@ -1,0 +1,6 @@
+ATTACHED
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/remote/usbfsline.py", line 126, in run
+RuntimeError: host did not set configuration 1
+Local directory <bench>\usbfs-pair\stage is mounted at /remote

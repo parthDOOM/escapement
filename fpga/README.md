@@ -40,7 +40,7 @@ OSS CAD Suite 2026-10-04 as pinned in `scripts/versions.txt`):
 | Lattice iCE40 | 14,682 LUT4 | 5,228 | 10 RAM40 | none: the UP5K (5,280) and HX8K (7,680) are too small |
 
 On the bench's Gowin GW5A-25 the image takes 15,043 of 23,040 LUTs (65%), 5,226 flip-flops and
-three block RAMs, and meets timing at 57.3 MHz ([how it is built](../docs/05-TOOLCHAIN.md#fpga-image)).
+three block RAMs, and runs at 50 MHz ([how it is built](../docs/05-TOOLCHAIN.md#fpga-image)).
 
 `synth_xilinx` keeps the module hierarchy unless told to flatten, so about 250 flip-flops that
 the other two families merge or remove across module boundaries survive there. In all three the
@@ -93,8 +93,8 @@ MOSI, and reads MISO, IRQ and RUN. Every pin is 3.3 V; connect the grounds.
 ## On hardware
 
 [`tangprimer25k/`](tangprimer25k/README.md) is the bench: a Raspberry Pi Pico W runs the repository's bring-up script
-against the chip on a Sipeed Tang Primer 25K Dock (Gowin GW5A-25). On 26 December 2026 one image of version 4 ran all
-of it ([record](results/2026-12-26-bench/RUNLOG.md)): the whole library, 12,000 takeovers recorded tick by tick, USB
+against the chip on a Sipeed Tang Primer 25K Dock (Gowin GW5A-25). On 27 and 28 December 2026 version 4 ran all
+of it ([record](results/2026-12-28-bench/RUNLOG.md)): the whole library, 12,000 takeovers recorded tick by tick, USB
 keyboards at both speeds, Ethernet, a debug probe, Pong and DOOM. The [ESP32 bench](esp32/README.md) adds a second
 company's I²C, CAN, UART and infrared hardware to the same wires. The [bench
 page](https://parthdoom.github.io/escapement/fpga/) of the site draws every wire.

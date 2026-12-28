@@ -1,5 +1,5 @@
 """The hardware bench page's data (public/data/fpga.json), from the committed evidence of the
-latest bench run, fpga/results/2026-12-26-bench/ (version 4.0), and the bench sources.
+latest bench run, fpga/results/2026-12-28-bench/ (version 4.0), and the bench sources.
 
     python site/tools/fpga_bench.py [out.json]
 
@@ -168,13 +168,12 @@ def takeovers(run):
 
 def measured_i2c():
     """Read the adjusted wire capture and the FPGA's separate timeout observation."""
-    run = ROOT / "fpga" / "results" / "2026-12-11-i2c-measured"
-    captured = json.loads((run / "witness.json").read_text())["adjusted"]
-    late = captured["late-data"]
-    stretch = captured["stretch"]
+    run = RUN
+    late, stretch = (json.loads((run / "i2c" / "measured" / "witness" / f"{case}-result.json").read_text())
+                     for case in ("late-data", "stretch"))
     observations = [
         json.loads(line.removeprefix("probe-obs "))["measured"]
-        for line in (run / "bench.log").read_text().splitlines()
+        for line in (run / "i2c" / "measured" / "console.log").read_text(encoding="utf-8").splitlines()
         if line.startswith("probe-obs ")
     ]
     timeout = next(obs for obs in observations if obs["case"] == "timeout")
@@ -195,8 +194,8 @@ def measured_i2c():
     }
 
 
-# The latest session that ran every bench on one build, on version 4.0.
-RUN = ROOT / "fpga" / "results" / "2026-12-26-bench"
+# The latest session, on version 4.0.
+RUN = ROOT / "fpga" / "results" / "2026-12-28-bench"
 
 
 def stage5(text):

@@ -95,24 +95,22 @@ alone, on version 3.1, it carried 35,413 words a second and lost none of 102,400
 
 ## On the bench
 
-Version 4 on the [FPGA bench](../fpga/tangprimer25k/README.md), 26 December 2026. A script started a game, walked and
+Version 4 on the [FPGA bench](../fpga/tangprimer25k/README.md), 28 December 2026. A script started a game, walked and
 fired for 65 seconds, and the Pico printed its counts 31 times, a little over two seconds apart:
 
 | | |
 | --- | --- |
-| Pictures | 766, about 12 a second. The display acknowledged every byte |
-| Sound | 170,255 words. The Pico reads 172 to 176 edges a millisecond on the pin; the program makes 176 |
+| Pictures | 768, about 12 a second. The display acknowledged every byte |
+| Sound | 170,728 words. The Pico reads 173 to 176 edges a millisecond on the pin; the program makes 176 |
 | Host link | No word lost. Just under 6,000 a second, a sixth of the 35,413 measured |
 | Memory | At least 28,352 bytes free of the 54,404 that the game has for a level's data, out of the Pico's 264 KB |
 
-Then it was played by hand, with the sound connected and heard. The longest run in the
-[records](../fpga/tangprimer25k/results/2026-12-03/doom-console.txt) is three minutes of play on version 3.4, again
-without a lost word.
+Then it was played by hand, with the sound connected and heard.
 
 **The Pico was the slow part.** In this run it served the mailboxes once a millisecond, and the two words in one last
 0.18 ms, on the bus as in the sound. In between the bus stood with its clock low, so a picture took far longer than
-its 24 ms and the next one had to wait. The sound had next to nothing to spare: in at least 12 of the 30 intervals the
-Pico sent less than the chip played. In the worst it sent 5,233 words where at least 5,511 were due, and the missing
+its 24 ms and the next one had to wait. The sound had next to nothing to spare: in at least 10 of the 30 intervals the
+Pico sent less than the chip played. In the worst it sent 5,250 words where at least 5,511 were due, and the missing
 5% was silence. A model of the two mailboxes gives the same 12 pictures and a loss of 6% when a picture takes the Pico
 23 ms to prepare. The Pico now serves them twice as often, as described above. In the model that gives the whole sound
 and 18 pictures.

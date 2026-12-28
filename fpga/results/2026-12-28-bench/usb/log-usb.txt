@@ -1,0 +1,103 @@
+== usb plain-1, usbbench, 28 December 2026, 07:57:52
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usb: typed 26 characters in 52 key reports, no fault: 'escapement usb_hid 828414\n'; detached
+windows: keyboard enumerated after 8.5 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 828414', the line the chip was given
+07:58  usb plain-1 (usbbench)  PASS  16 s
+== usb plain-2, usbbench, 28 December 2026, 07:58:27
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usb: typed 26 characters in 52 key reports, no fault: 'escapement usb_hid 601845\n'; detached
+windows: keyboard enumerated after 8.1 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 601845', the line the chip was given
+07:58  usb plain-2 (usbbench)  PASS  15 s
+== usb plain-3, usbbench, 28 December 2026, 07:58:49
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usb: typed 26 characters in 52 key reports, no fault: 'escapement usb_hid 113401\n'; detached
+windows: keyboard enumerated after 8.4 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 113401', the line the chip was given
+07:59  usb plain-3 (usbbench)  PASS  15 s
+== usb plain-4, usbbench, 28 December 2026, 07:59:10
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usb: typed 26 characters in 52 key reports, no fault: 'escapement usb_hid 831432\n'; detached
+windows: keyboard enumerated after 9.2 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 831432', the line the chip was given
+07:59  usb plain-4 (usbbench)  PASS  15 s
+== usb plain-5, usbbench, 28 December 2026, 07:59:32
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usb: typed 26 characters in 52 key reports, no fault: 'escapement usb_hid 382083\n'; detached
+windows: keyboard enumerated after 8.1 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 382083', the line the chip was given
+07:59  usb plain-5 (usbbench)  PASS  15 s
+== usb pair-1, usbpair, 28 December 2026, 07:59:53
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usbpair: {'starts': 104, 'stop': 56, 'swap': 48} in 52 key reports
+usb: typed 26 characters in 52 key reports, no fault: 'escapement usb_hid 326255\n'; detached
+windows: keyboard enumerated after 10.7 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 326255', the line the chip was given
+08:00  usb pair-1 (usbpair)  PASS  27 s
+== usb pair-2, usbpair, 28 December 2026, 08:00:23
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usbpair: {'starts': 104, 'stop': 56, 'swap': 48} in 52 key reports
+usb: typed 26 characters in 52 key reports, no fault: 'escapement usb_hid 327304\n'; detached
+windows: keyboard enumerated after 10.6 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 327304', the line the chip was given
+08:00  usb pair-2 (usbpair)  PASS  27 s
+== usb pair-3, usbpair, 28 December 2026, 08:00:52
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usbpair: {'starts': 104, 'stop': 45, 'swap': 59} in 52 key reports
+usb: typed 26 characters in 52 key reports, no fault: 'escapement usb_hid 399477\n'; detached
+windows: keyboard enumerated after 10.4 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 399477', the line the chip was given
+08:01  usb pair-3 (usbpair)  PASS  27 s
+== usb pair-4, usbpair, 28 December 2026, 08:01:21
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usbpair: {'starts': 104, 'stop': 48, 'swap': 56} in 52 key reports
+usb: typed 26 characters in 52 key reports, no fault: 'escapement usb_hid 352688\n'; detached
+windows: keyboard enumerated after 10.3 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 352688', the line the chip was given
+08:01  usb pair-4 (usbpair)  PASS  27 s
+== usb pair-5, usbpair, 28 December 2026, 08:01:51
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usbpair: {'starts': 104, 'stop': 45, 'swap': 59} in 52 key reports
+usb: typed 26 characters in 52 key reports, no fault: 'escapement usb_hid 832054\n'; detached
+windows: keyboard enumerated after 10.5 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 832054', the line the chip was given
+08:02  usb pair-5 (usbpair)  PASS  27 s
+== usb pair-long, usbpair, 28 December 2026, 08:02:20
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usbpair: {'starts': 324, 'stop': 179, 'swap': 145} in 162 key reports
+usb: typed 81 characters in 162 key reports, no fault: 'escapement usb_hid 930422 the quick brown fox jumps over the lazy dog 0123456789\n'; detached
+windows: keyboard enumerated after 10.3 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 930422 the quick brown fox jumps over the lazy dog 0123456789', the line the chip was given
+08:03  usb pair-long (usbpair)  PASS  49 s
+== usb pair-6, usbpair, 28 December 2026, 08:03:19
+usb: chip at 24.000 MHz (RP system clock 144 MHz); usb_hid running
+usb: D- pull-up on (GP9 high): the keyboard is attached
+usb: waiting 6000 ms for the computer to enumerate the keyboard
+usbpair: {'starts': 104, 'stop': 54, 'swap': 50} in 52 key reports
+usb: typed 26 characters in 52 key reports, no fault: 'escapement usb_hid 190706\n'; detached
+windows: keyboard enumerated after 10.8 s: USB Input Device (USB\VID_1209&PID_0001\<instance>), status OK, product string 'Escapement'
+USB: PASS  the window received 'escapement usb_hid 190706', the line the chip was given
+08:03  usb pair-6 (usbpair)  PASS  27 s

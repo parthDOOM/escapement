@@ -4,7 +4,7 @@ import Sources from "../components/Sources";
 import TableBox from "../components/TableBox";
 import I2cCircuit from "./I2cCircuit";
 
-const EVIDENCE = `${REPO}/blob/e906d180bbb248bb8094cb963f2c70e3abc1a3b8`;
+const EVIDENCE = `${REPO}/blob/master`;
 const hexByte = (value: number) => `0x${value.toString(16).toUpperCase().padStart(2, "0")}`;
 
 export default function MeasuredI2c({ result }: { result: Measurement }) {
@@ -17,11 +17,11 @@ export default function MeasuredI2c({ result }: { result: Measurement }) {
           <p className="lede">One Escapement context runs the controller. A second acts as the target on the same
             FPGA, deliberately delaying its ACK and read data or holding SCL low. An independent
             logic analyser records the physical bus.
-            <span className="run-dates">Measured on {new Date(result.date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}; repeated on version 4, 26 December 2026.</span></p>
+            <span className="run-dates">Measured on {new Date(result.date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}, on version 4.</span></p>
         </div>
         <div className="cols">
           <div className="prose">
-            <p>The laptop uses the earlier SSD1306 address-probe measurements and the Fast-mode limits to
+            <p>The limits that the chip's probe found on an SSD1306, and Fast mode's where they are longer,
               set <code>i2c_ctrl</code>’s low, high and data-hold schedule. The certified image uses
               <strong> {result.low_ticks} / {result.high_ticks} / {result.hold_ticks} ticks</strong> at
               {" "}{result.clock_mhz} MHz.</p>
@@ -41,7 +41,7 @@ export default function MeasuredI2c({ result }: { result: Measurement }) {
             <p>Both reads completed after a repeated START and ended with a controller NACK. The wire
               measurements have one {result.sample_ns} ns analyser sample of uncertainty.</p>
             <p><Sources><a href={`${path}/RUNLOG.md`}>Bench record</a>
-              <a href={`${path}/witness.json`}>Independent measurements</a>
+              <a href={`${path}/i2c/measured/witness.log`}>Independent measurements</a>
               <a href={`${EVIDENCE}/fpga/tangprimer25k/README.md#measured-controller-and-a-target-at-the-timing-limits`}>Wiring and commands</a></Sources></p>
           </div>
           <figure className="panel photo">

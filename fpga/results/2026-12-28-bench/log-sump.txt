@@ -1,0 +1,18 @@
+== sump, 27 December 2026, 21:41:23
+Up to date: sump.py
+Up to date: olsstart.py
+sha256sum :sump.py
+50d613b5c7f49e0cff3ef1a6fbdd575879b4f5f09162ced7653fe43be71ecf3f
+sha256sum :olsstart.py
+5eaa4620a30823f7b50d7500df2d826a51cedb9b09a26820a39051da94d01276
+sha256sum :sumponce.py
+1ae9b7f4c682ad6f9893d1fca92a5209691eff45395164e64a95341a66408508
+3 files on the Pico, 0 wrong []
+attempt 1 pty /dev/pts/3 rc=1: Invalid channel '3'. 
+attempt 2 pty /dev/pts/3 rc=0: 
+converted
+-rwxrwxrwx 1 root root 8000 Dec 27 21:41 /mnt<bench>/sump/cap.bin
+-rwxrwxrwx 1 root root  510 Dec 27 21:41 /mnt<bench>/sump/cap.sr
+
+2000 samples; uio[2]: 40 edges, gaps [50] (50 set); uio[3]: 3 edges, gaps [500] (500 set); other channels with edges []
+21:41  sump         PASS  14 s

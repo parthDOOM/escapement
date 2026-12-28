@@ -1,0 +1,11 @@
+judge: high at 0x3d: 10 trials, threshold None ticks (None ns), rejects hi
+judge: high at 0x3d: 10 trials, threshold None ticks (None ns), rejects hi
+judge: hold at 0x3d: 10 trials, threshold None ticks (None ns), rejects hi
+judge: low at 0x3d: 10 trials, threshold None ticks (None ns), rejects hi
+judge: setup at 0x3d: 10 trials, threshold None ticks (None ns), rejects hi
+judge: setup at 0x3d: 10 trials, threshold None ticks (None ns), rejects hi
+judge:   emulator hold, no rule: None ticks (rejects hi), not the shortest the probe sends
+judge:   emulator low, no rule: None ticks (rejects hi), not the shortest the probe sends
+judge:   emulator high: a run found no threshold
+judge:   emulator setup: a run found no threshold
+judge: FAIL

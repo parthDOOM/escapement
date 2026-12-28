@@ -1,0 +1,115 @@
+08:32:34.598 start
+08:32:35.405 keyboard listed HID\VID_1209&PID_0001\<instance>
+08:32:35.590 showing
+08:32:35.699 armed: box focused, report-go written; foreground powershell 22300
+08:32:35.833 text e
+08:32:36.072 text es
+08:32:36.334 text esc
+08:32:36.582 text esca
+08:32:36.816 text escap
+08:32:37.056 text escape
+08:32:37.328 text escapem
+08:32:37.568 text escapeme
+08:32:37.815 text escapemen
+08:32:38.072 text escapement
+08:32:38.318 text escapement 
+08:32:38.567 text escapement f
+08:32:38.806 text escapement fs
+08:32:39.054 text escapement fs 
+08:32:39.304 text escapement fs h
+08:32:39.536 text escapement fs hi
+08:32:39.775 text escapement fs hid
+08:32:40.048 text escapement fs hid 
+08:32:40.295 text escapement fs hid 5
+08:32:40.536 text escapement fs hid 58
+08:32:40.775 text escapement fs hid 589
+08:32:41.047 text escapement fs hid 5899
+08:32:41.288 text escapement fs hid 58997
+08:32:41.520 text escapement fs hid 589971
+08:32:41.799 text escapement fs hid 589971 
+08:32:42.039 text escapement fs hid 589971 t
+08:32:42.288 text escapement fs hid 589971 th
+08:32:42.536 text escapement fs hid 589971 the
+08:32:42.808 text escapement fs hid 589971 the 
+08:32:43.062 text escapement fs hid 589971 the q
+08:32:43.304 text escapement fs hid 589971 the qu
+08:32:43.543 text escapement fs hid 589971 the qui
+08:32:43.790 text escapement fs hid 589971 the quic
+08:32:44.054 text escapement fs hid 589971 the quick
+08:32:44.296 text escapement fs hid 589971 the quick 
+08:32:44.543 text escapement fs hid 589971 the quick b
+08:32:44.800 text escapement fs hid 589971 the quick br
+08:32:45.046 text escapement fs hid 589971 the quick bro
+08:32:45.286 text escapement fs hid 589971 the quick brow
+08:32:45.544 text escapement fs hid 589971 the quick brown
+08:32:45.781 text escapement fs hid 589971 the quick brown 
+08:32:46.015 text escapement fs hid 589971 the quick brown f
+08:32:46.254 text escapement fs hid 589971 the quick brown fo
+08:32:46.511 text escapement fs hid 589971 the quick brown fox
+08:32:46.743 text escapement fs hid 589971 the quick brown fox 
+08:32:46.983 text escapement fs hid 589971 the quick brown fox j
+08:32:47.239 text escapement fs hid 589971 the quick brown fox ju
+08:32:47.504 text escapement fs hid 589971 the quick brown fox jum
+08:32:47.733 text escapement fs hid 589971 the quick brown fox jump
+08:32:47.984 text escapement fs hid 589971 the quick brown fox jumps
+08:32:48.232 text escapement fs hid 589971 the quick brown fox jumps 
+08:32:48.489 text escapement fs hid 589971 the quick brown fox jumps o
+08:32:48.743 text escapement fs hid 589971 the quick brown fox jumps ov
+08:32:48.983 text escapement fs hid 589971 the quick brown fox jumps ove
+08:32:49.255 text escapement fs hid 589971 the quick brown fox jumps over
+08:32:49.495 text escapement fs hid 589971 the quick brown fox jumps over 
+08:32:49.736 text escapement fs hid 589971 the quick brown fox jumps over t
+08:32:49.984 text escapement fs hid 589971 the quick brown fox jumps over th
+08:32:50.239 text escapement fs hid 589971 the quick brown fox jumps over the
+08:32:50.480 text escapement fs hid 589971 the quick brown fox jumps over the 
+08:32:50.719 text escapement fs hid 589971 the quick brown fox jumps over the l
+08:32:50.950 text escapement fs hid 589971 the quick brown fox jumps over the la
+08:32:51.210 text escapement fs hid 589971 the quick brown fox jumps over the laz
+08:32:51.455 text escapement fs hid 589971 the quick brown fox jumps over the lazy
+08:32:51.703 text escapement fs hid 589971 the quick brown fox jumps over the lazy 
+08:32:51.959 text escapement fs hid 589971 the quick brown fox jumps over the lazy d
+08:32:52.215 text escapement fs hid 589971 the quick brown fox jumps over the lazy do
+08:32:52.446 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog
+08:32:52.695 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog 
+08:32:52.951 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog a
+08:32:53.199 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog an
+08:32:53.446 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and
+08:32:53.696 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and 
+08:32:53.941 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and t
+08:32:54.183 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and ty
+08:32:54.447 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and typ
+08:32:54.678 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and type
+08:32:54.934 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types
+08:32:55.175 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types 
+08:32:55.423 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a
+08:32:55.687 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a 
+08:32:55.918 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a l
+08:32:56.159 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a lo
+08:32:56.400 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a lon
+08:32:56.656 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long
+08:32:56.903 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long 
+08:32:57.144 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long l
+08:32:57.384 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long li
+08:32:57.632 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long lin
+08:32:57.871 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line
+08:32:58.119 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line 
+08:32:58.351 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line o
+08:32:58.622 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on
+08:32:58.863 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on 
+08:32:59.104 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on t
+08:32:59.371 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on th
+08:32:59.640 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the
+08:32:59.873 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the 
+08:33:00.127 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the f
+08:33:00.366 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the fp
+08:33:00.598 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the fpg
+08:33:00.856 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the fpga
+08:33:01.087 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the fpga 
+08:33:01.343 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the fpga b
+08:33:01.599 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the fpga be
+08:33:01.838 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the fpga ben
+08:33:02.096 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the fpga benc
+08:33:02.322 text escapement fs hid 589971 the quick brown fox jumps over the lazy dog and types a long line on the fpga bench
+08:33:02.560 Enter
+08:33:02.564 form closing after Enter
+08:33:02.569 closed

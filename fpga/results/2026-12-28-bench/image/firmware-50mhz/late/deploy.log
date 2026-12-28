@@ -1,0 +1,5 @@
+sha256sum :/esc_some_1798438827/b/hd44780.json
+7779f302ebab87a3db5096cad4c454b09b5338102a11c79e881c1afd6914bd7b
+sha256sum :/esc_some_1798438827/b/sdi12_sensor.json
+7c7663c438c20215f527b2f0f5ff5f4528ec28c3dc877ba2081adaf5e28e6644
+cp :/esc_some_1798438827/proof.json <bench>\firmware50\seed13\late\proof.json

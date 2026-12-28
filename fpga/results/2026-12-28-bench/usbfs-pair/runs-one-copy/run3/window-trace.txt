@@ -1,0 +1,31 @@
+09:41:04.697 start
+09:41:05.414 keyboard listed HID\VID_1209&PID_0001\<instance>
+09:41:05.610 showing
+09:41:05.803 armed: box focused, report-go written; foreground powershell 36296
+09:41:05.888 text e
+09:41:05.904 text es
+09:41:05.949 text esc
+09:41:05.978 text esca
+09:41:06.023 text escap
+09:41:06.044 text escape
+09:41:06.075 text escapem
+09:41:06.107 text escapeme
+09:41:06.145 text escapemen
+09:41:06.173 text escapement
+09:41:06.221 text escapement 
+09:41:06.252 text escapement f
+09:41:06.284 text escapement fs
+09:41:06.319 text escapement fs 
+09:41:06.350 text escapement fs h
+09:41:06.382 text escapement fs hi
+09:41:06.430 text escapement fs hid
+09:41:06.453 text escapement fs hid 
+09:41:06.495 text escapement fs hid 3
+09:41:06.527 text escapement fs hid 32
+09:41:06.558 text escapement fs hid 321
+09:41:06.597 text escapement fs hid 3216
+09:41:06.646 text escapement fs hid 32165
+09:41:06.664 text escapement fs hid 321652
+09:41:06.711 Enter
+09:41:06.711 form closing after Enter
+09:41:06.729 closed

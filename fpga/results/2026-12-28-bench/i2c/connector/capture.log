@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "<bench>\connector\replay.py", line 12, in <module>
+    sys.exit(r.main())
+  File "<repo>/fpga/tangprimer25k\i2c_connector_replay.py", line 243, in main
+    report = read_capture_set(load_plan(args.plan), args.out)
+  File "<repo>/fpga/tangprimer25k\i2c_connector_replay.py", line 141, in read_capture_set
+    result = judge_capture(saved["capture"], saved["telemetry"], plan["expected_frame"])
+  File "<repo>/fpga/tangprimer25k\i2c_connector_replay.py", line 52, in judge_capture
+    wire = check_capture(cap, expected_frame)
+  File "<repo>\fpga\tangprimer25k\replay_measured_i2c.py", line 37, in check_capture
+    wire = measured_transfer(cap, cap["rate"])
+  File "<repo>\fpga\tangprimer25k\probewitness.py", line 113, in measured_transfer
+    raise ValueError("expected START, repeated START and STOP")
+ValueError: expected START, repeated START and STOP

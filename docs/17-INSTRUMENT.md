@@ -79,11 +79,10 @@ and expands them at that rate only when it sends them. The trigger is the first 
 asked for, the one at arming included. The window is placed around it as PulseView's pre-trigger setting says, and if
 it begins before the first record, that record's levels fill it.
 
-On 26 December 2026, on version 4 on the FPGA bench, sigrok-cli recorded 2 ms at 1 MHz of two square waves on `uio[2]`
-and `uio[3]`, 10 kHz and 1 kHz. Every interval was exactly 50 and 500 samples. [An earlier
-run](../fpga/tangprimer25k/results/2026-11-28-sump/README.md) asked that link for 20 ms of the same two waves, up to
-22,000 changes a second, and the capture ended after 2.9 ms, when the ring was full. The protocol has no way to say
-so: PulseView shows the last level to the end of the window. The bridge writes a line for each capture to `sump.log`
+On 27 December 2026, on version 4 on the FPGA bench, sigrok-cli recorded 2 ms at 1 MHz of two square waves on `uio[2]`
+and `uio[3]`, 10 kHz and 1 kHz. Every interval was exactly 50 and 500 samples. A
+longer capture can overflow. At 22,000 changes a second the ring is full after 2.9 ms on that link, and the capture ends
+there. The protocol has no way to say so: PulseView shows the last level to the end of the window. The bridge writes a line for each capture to `sump.log`
 on the board, and the overflow is in it.
 
 - **The chip** is taken over. The bridge loads its own program, watches bank A, and runs at the clock the board

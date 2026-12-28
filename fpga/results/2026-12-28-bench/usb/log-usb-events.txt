@@ -1,0 +1,38 @@
+events plain-1: arrivals 3, removals 3; 1@10.5s 2@10.5s 1@10.5s 2@10.5s 2@10.5s 1@10.5s 1@18.5s 3@19.0s 3@19.0s 3@19.0s
+events plain-2: arrivals 3, removals 3; 1@9.1s 2@9.1s 1@9.1s 1@9.1s 2@9.1s 2@9.1s 1@9.1s 1@17.0s 3@17.6s 3@17.6s 3@17.6s
+events plain-3: arrivals 3, removals 3; 1@9.1s 2@9.1s 1@9.1s 1@9.1s 2@9.1s 2@9.1s 1@9.1s 1@17.1s 3@17.6s 3@17.6s 3@17.6s
+events plain-4: arrivals 3, removals 3; 1@9.0s 2@9.0s 1@9.0s 2@9.0s 2@9.0s 1@9.0s 1@17.0s 3@17.5s 3@17.5s 3@17.5s
+events plain-5: arrivals 3, removals 3; 1@9.1s 2@9.1s 1@9.1s 1@9.1s 2@9.1s 2@9.1s 1@9.1s 1@17.1s 3@17.6s 3@17.6s 3@17.6s
+events pair-1: arrivals 3, removals 0; 1@11.2s 2@11.2s 1@11.2s 1@11.2s 2@11.2s 2@11.2s 1@11.2s
+events pair-2: arrivals 3, removals 0; 1@11.4s 2@11.4s 1@11.4s 2@11.4s 2@11.4s 1@11.4s
+events pair-3: arrivals 3, removals 3; 3@0.0s 3@0.0s 3@0.0s 1@11.2s 2@11.2s 1@11.2s 2@11.2s 2@11.2s 1@11.2s
+events pair-4: arrivals 3, removals 3; 3@0.0s 3@0.0s 3@0.0s 1@11.2s 2@11.2s 1@11.2s 2@11.2s 2@11.2s 1@11.2s
+events pair-5: arrivals 3, removals 2; 3@0.0s 3@0.0s 1@11.3s 2@11.3s 1@11.3s 1@11.3s 2@11.3s 2@11.3s 1@11.3s
+events pair-long: arrivals 3, removals 0; 1@11.2s 2@11.2s 1@11.2s 2@11.2s 2@11.2s 1@11.2s
+events pair-6: arrivals 3, removals 3; 1@11.2s 2@11.2s 1@11.2s 2@11.2s 2@11.2s 1@11.2s 1@28.7s 3@29.2s 3@29.2s 3@29.2s
+events fs-1: arrivals 4, removals 4; 1@9.0s 2@9.0s 1@9.0s 2@9.0s 2@9.0s 1@9.0s 1@18.3s 3@18.9s 3@18.9s 3@18.9s 2@20.5s 1@20.5s 1@20.5s 3@20.5s 1@20.5s 1@21.0s 1@21.0s
+events fs-2: arrivals 4, removals 4; 1@8.9s 2@8.9s 1@8.9s 1@8.9s 2@8.9s 2@8.9s 1@8.9s 1@16.0s 3@16.5s 3@16.5s 3@16.5s 2@18.1s 3@18.1s 1@18.1s 1@18.1s 1@18.7s 1@18.7s
+events fs-3: arrivals 4, removals 4; 1@9.0s 2@9.0s 1@9.0s 1@9.0s 2@9.0s 2@9.0s 1@9.0s 1@16.3s 3@16.8s 3@16.8s 3@16.8s 1@18.4s 2@18.4s 3@18.4s 1@18.4s 1@18.9s
+events fs-4: arrivals 4, removals 4; 1@9.0s 2@9.0s 1@9.0s 1@9.0s 2@9.0s 2@9.0s 1@9.0s 1@15.9s 3@16.4s 3@16.4s 3@16.4s 1@18.1s 2@18.1s 3@18.1s 1@18.1s 1@18.4s
+events fs-5: arrivals 4, removals 4; 1@9.0s 2@9.0s 1@9.0s 1@9.0s 2@9.0s 2@9.0s 1@9.0s 1@16.1s 3@16.7s 3@16.7s 3@16.7s 1@18.3s 2@18.3s 3@18.3s 1@18.3s 1@18.7s 1@18.7s
+events fs-6: arrivals 4, removals 4; 1@9.1s 2@9.1s 1@9.1s 1@9.1s 2@9.1s 2@9.1s 1@9.1s 1@19.1s 3@19.6s 3@19.6s 3@19.6s 2@21.3s 3@21.3s 1@21.3s 1@21.3s 1@21.8s
+events fspair-1: arrivals 4, removals 4; 1@9.4s 2@9.4s 1@9.4s 2@9.4s 2@9.4s 1@9.4s 1@24.8s 3@25.3s 3@25.3s 3@25.3s 1@26.9s 2@26.9s 1@26.9s 3@26.9s 1@26.9s 1@27.4s 1@27.4s
+events fspair-2: arrivals 4, removals 4; 1@8.9s 2@8.9s 1@8.9s 2@8.9s 2@8.9s 1@8.9s 1@21.2s 3@21.7s 3@21.7s 3@21.7s 1@23.3s 2@23.3s 1@23.3s 3@23.3s 1@23.3s 1@23.6s 1@23.6s
+events fspair-3: arrivals 4, removals 4; 1@8.8s 2@8.8s 1@8.8s 2@8.8s 2@8.8s 1@8.8s 1@21.0s 3@21.5s 3@21.5s 3@21.5s 1@23.1s 2@23.1s 1@23.1s 3@23.1s 1@23.1s 1@23.5s 1@23.5s
+events fspair-4: arrivals 4, removals 4; 1@8.8s 2@8.8s 1@8.8s 1@8.8s 2@8.8s 2@8.8s 1@8.8s 1@21.1s 3@21.7s 3@21.7s 3@21.7s 1@23.3s 2@23.3s 1@23.3s 3@23.3s 1@23.3s 1@23.6s 1@23.6s
+events fspair-5: arrivals 4, removals 4; 1@9.0s 2@9.0s 1@9.0s 2@9.0s 2@9.0s 1@9.0s 1@21.5s 3@22.0s 3@22.0s 3@22.0s 1@23.6s 2@23.6s 1@23.6s 3@23.6s 1@23.6s 1@23.9s 1@23.9s
+events fspair-6: arrivals 4, removals 4; 1@8.8s 2@8.8s 1@8.8s 2@8.8s 2@8.8s 1@8.8s 1@41.8s 3@42.3s 3@42.3s 3@42.3s 1@44.0s 2@44.0s 1@44.0s 3@44.0s 1@44.0s 1@44.2s 1@44.2s
+events fspair-99: arrivals 3, removals 3; 1@8.9s 2@8.9s 1@8.9s 2@8.9s 2@8.9s 1@8.9s 1@14.9s 3@15.5s 3@15.5s 3@15.5s
+events fspair-1: arrivals 0, removals 0; 
+events fspair-1: arrivals 0, removals 0; 1@10.9s 1@10.9s 1@10.9s 1@10.9s
+events fspair-1: arrivals 4, removals 4; 1@9.3s 2@9.3s 1@9.3s 2@9.3s 2@9.3s 1@9.3s 1@22.0s 3@22.6s 3@22.6s 3@22.6s 1@24.2s 2@24.2s 3@24.2s 1@24.2s 1@24.7s
+events fspair-2: arrivals 4, removals 4; 1@9.3s 2@9.3s 1@9.3s 2@9.3s 2@9.3s 1@9.3s 1@21.9s 3@22.4s 3@22.4s 3@22.4s 1@24.0s 2@24.0s 3@24.0s 1@24.0s 1@24.6s 1@24.6s
+events fspair-3: arrivals 4, removals 4; 1@9.3s 2@9.3s 1@9.3s 2@9.3s 2@9.3s 1@9.3s 1@22.1s 3@22.6s 3@22.6s 3@22.6s 1@24.2s 2@24.2s 3@24.2s 1@24.2s 1@24.6s 1@24.6s
+events fspair-4: arrivals 4, removals 4; 1@9.0s 2@9.0s 2@9.0s 1@9.0s 2@9.0s 1@9.0s 1@21.2s 3@21.7s 3@21.7s 3@21.7s 1@23.4s 2@23.4s 3@23.4s 1@23.4s 1@23.9s
+events fspair-5: arrivals 4, removals 4; 1@9.2s 2@9.2s 1@9.2s 2@9.2s 1@9.2s 2@9.2s 1@21.5s 3@22.0s 3@22.0s 3@22.0s 1@23.6s 2@23.6s 1@23.6s 3@23.6s 1@23.6s 1@24.2s
+events fspair-6: arrivals 4, removals 4; 1@9.2s 2@9.2s 1@9.2s 2@9.2s 1@9.2s 2@9.2s 1@42.9s 3@43.4s 3@43.4s 3@43.4s 1@45.0s 2@45.0s 3@45.0s 1@45.0s 1@45.5s 1@45.5s
+events fspair-99: arrivals 3, removals 3; 1@9.2s 2@9.2s 1@9.2s 2@9.2s 2@9.2s 1@9.2s 1@15.8s 3@16.3s 3@16.3s 3@16.3s
+events fsone-1: arrivals 4, removals 4; 1@9.0s 2@9.0s 1@9.0s 2@9.0s 2@9.0s 1@9.0s 1@16.4s 3@16.9s 3@16.9s 3@16.9s 1@18.5s 2@18.5s 3@18.5s 1@18.5s 1@19.0s 1@19.0s
+events fsone-2: arrivals 4, removals 4; 1@8.8s 2@8.8s 1@8.8s 2@8.8s 2@8.8s 1@8.8s 1@15.5s 1@15.5s 3@16.0s 3@16.0s 3@16.0s 1@17.7s 2@17.7s 3@17.7s 1@17.7s 1@18.2s 1@18.2s
+events fsone-3: arrivals 4, removals 4; 1@9.0s 2@9.0s 1@9.0s 2@9.0s 2@9.0s 1@9.0s 1@16.1s 3@16.6s 3@16.6s 3@16.6s 1@18.2s 2@18.2s 3@18.2s 1@18.2s 1@18.7s 1@18.7s
+events fspair-7: arrivals 4, removals 4; 1@9.4s 2@9.4s 1@9.4s 2@9.4s 2@9.4s 1@9.4s 1@21.7s 3@22.2s 3@22.2s 3@22.2s 1@23.8s 2@23.8s 1@23.8s 1@23.8s 3@23.8s

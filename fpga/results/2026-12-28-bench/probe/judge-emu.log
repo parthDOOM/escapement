@@ -1,0 +1,9 @@
+judge: high at 0x3d: 90 trials, threshold 22 ticks (440 ns), sharp
+judge: high at 0x3d: 90 trials, threshold 32 ticks (640 ns), sharp
+judge: hold at 0x3d: 20 trials, threshold 1 ticks (20 ns), accepts lo
+judge: low at 0x3d: 20 trials, threshold 2 ticks (40 ns), accepts lo
+judge: setup at 0x3d: 90 trials, threshold 13 ticks (260 ns), sharp
+judge: setup at 0x3d: 80 trials, threshold 2 ticks (40 ns), sharp
+judge: emulator high: rules 10 and 20 -> thresholds 22 and 32, 10 apart, set 10; the bench adds 12
+judge: emulator setup: rules 2 and 12 -> thresholds 2 and 13, 11 apart, set 10; the bench adds 0
+judge: PASS

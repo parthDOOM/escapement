@@ -35,7 +35,10 @@ at 50 MHz. The delay is the same for every edge and both drivers.
 Three things exist only once, and each needs a rule:
 
 - **The tape.** Both copies execute every store, and only the driver's is written. While the two are in step the tape
-  gets every store exactly once, whichever ends and whenever.
+  gets every store exactly once, and a lead that ends loses none, since the understudy makes the same store a tick
+  later. In the other direction one tick is open. When the understudy drives, after a swap or a restart of the lead,
+  the lead's store has already passed without effect, and a stop of the understudy in the tick between the two loses
+  that store. A program that cannot afford this makes the store twice.
 - **The mailboxes.** The host addresses the pair as the lead. A word it pushes reaches the lead's mailbox and, a cycle
   later, the understudy's. A pop takes a word from both in the same way and returns the driver's. The IRQ the host
   sees is the driver's too, and clearing it clears both.
@@ -148,21 +151,26 @@ lockstep run had agreed with a rule under which a pair restarted together could 
 
 ## Measurements
 
-All on one FPGA build, 26 December 2026.
+On the FPGA bench, 27 and 28 December 2026.
 
 | Test | Takeovers | Result |
 | --- | ---: | --- |
 | A program that makes its own edges, two pins recorded on 262,144 consecutive ticks | 2,000 stops, 2,000 crashes, 2,000 swaps | every recording's checksums equal the undisturbed run's |
 | The same with packets from the line unit | 2,000 of each | the same |
-| UART at 115,200 baud for ten minutes, each byte computed from the tick, the lost copy restarted after each | 2,981 stops, 2,930 swaps | 3,662,189 bytes, none wrong, missing or repeated |
-| USB keyboard on a laptop | 429 stops and 415 swaps, two before every key report | six runs of six typed exactly |
-| ESP32 reading and writing `i2c_eeprom` at 400 kHz | 643 stops, 402 of them inside a byte, and 357 swaps | 42,642 transfers without an error |
-| The same at 100 kHz | 202 stops, 98 swaps | 8,106 transfers without an error |
-| A program rebuilt and swapped in under the ESP32's traffic | 500 updates | 91,996 transfers without an error |
-| ESP32 receiving CAN at 250, 500 and 1,000 kbit/s | 2,946 stops, 2,279 of them inside a frame | 3,000 of 3,000 frames right |
+| UART at 115,200 baud for ten minutes, each byte computed from the tick, the lost copy restarted after each | 2,979 stops, 2,926 swaps | 3,662,605 bytes, none wrong, missing or repeated |
+| Low-speed USB keyboard on a laptop | 483 stops and 465 swaps, two before every key report | seven runs of seven typed exactly |
+| Full-speed USB keyboard on the laptop, 12 Mbit/s | 786 stops and 250 swaps: one between two key reports, one stop with a report still to be sent | seven runs of seven typed exactly |
+| 10BASE-T frames of 900 bytes to the laptop | 100 stops, one while each frame is on the wire | 100 of 100 frames arrived; the 40 that were captured had every byte |
+| ARP, ping and UDP echo replies over 10BASE-T | 149 stops, one inside each reply | 149 of 149 replies arrived |
+| ESP32 reading and writing `i2c_eeprom` at 400 kHz | 643 stops, 432 of them inside a byte, and 357 swaps | 43,064 transfers without an error |
+| The same at 100 kHz | 202 stops, 98 swaps | 8,020 transfers without an error |
+| A program rebuilt and swapped in under the ESP32's traffic | 500 updates | 95,112 transfers without an error |
+| ESP32 receiving CAN at 250, 500 and 1,000 kbit/s | 2,946 stops, 2,273 of them inside a frame | 3,000 of 3,000 frames right |
+| `can_tx_lu` on a bus that the ESP32 fills with its own frames, 500 and 1,000 kbit/s | 4,000 stops, one for each frame | 4,000 of 4,000 frames right at the ESP32 and at a third node |
 
 Each has a control that stops the program without an understudy. The recordings showed 40 stops of 40, the ESP32's I²C
-controller had 39 failed transfers from 40 stops, and its CAN controller lost 52 frames of 52. The update test has two
+controller had 38 failed transfers from 40 stops, its CAN controller lost 52 frames of 52, and none of 30 Ethernet
+frames reached the laptop. The update test has two
 builds, one of which answers a tick later. The idle copy got the other build at every second update and one drawn at
 random in between, so 376 of the 500 updates ran two different builds side by side, and the difference flag marked all
 376. The recordings take one sample a tick, so a glitch shorter than that would not show in them. The [ESP32

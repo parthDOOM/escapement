@@ -1,0 +1,9 @@
+start 2026-12-28 09:04:52  edges 
+laptop before: {"SentUnicastPackets": "395", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "414", "SentMulticastPackets": "8237", "SentBroadcastPackets": "2106", "ReceivedUnicastPackets": "355", "Status": "Disconnected", "LinkSpeed": "10 Mbps"}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_edges running, link pulses every 16 ms; burst delay 0
+eth: RXP high runs (ticks:count) 2:44 3:27 4:56, mean 77 ns
+eth: RXP low runs  (ticks:count) 2:43 4:31, mean 71 ns
+eth: 0 run(s) over 5 ticks; clean: highs and lows alike, no missed edge
+laptop after:  {"SentUnicastPackets": "395", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "414", "SentMulticastPackets": "8241", "SentBroadcastPackets": "2108", "ReceivedUnicastPackets": "355", "Status": "Disconnected", "LinkSpeed": "10 Mbps"}
+laptop change: {"ReceivedBroadcastPackets": 0, "ReceivedUnicastPackets": 0, "ReceivedPacketErrors": 0, "SentBroadcastPackets": 2, "SentMulticastPackets": 4, "SentUnicastPackets": 0}
+end 2026-12-28 09:05:02 rc=0 -> eth/eth-edges-5.log

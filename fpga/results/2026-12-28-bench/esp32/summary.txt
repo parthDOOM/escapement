@@ -1,0 +1,10 @@
+19:32  wiring    PASS  1 s
+19:32  i2c400    PASS  18 s
+19:32  i2c100    PASS  9 s
+19:33  update    PASS  38 s
+19:33  i2calone  PASS  5 s
+19:35  uart      PASS  130 s
+19:35  ir        PASS  20 s
+19:36  can       PASS  62 s
+19:38  canpair   PASS  94 s
+19:39  canrx     PASS  65 s

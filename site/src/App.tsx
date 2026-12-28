@@ -181,7 +181,7 @@ export default function App() {
                   itself. With a window longer than any pause inside a transfer, everything a transfer stores comes from
                   one build.</p>
                 <p>On the FPGA we recorded 12,000 stops, crashes and swaps on consecutive ticks, and every recording
-                  matched an undisturbed run. An ESP32's I²C controller made 142,744 transfers without an error through
+                  matched an undisturbed run. An ESP32's I²C controller made 146,196 transfers without an error through
                   1,300 takeovers and 500 live updates.{" "}
                   <a href={asset("fpga/#esp32")}>The ESP32 bench</a></p>
                 <p>An understudy does not help when the program itself is wrong, since both copies run it.{" "}
@@ -329,15 +329,15 @@ export default function App() {
               <div className="cols">
               <div className="prose">
               <p>Version 4 passes 174 formal proof, cover and bounded-check tasks, every lockstep case against the
-                simulator on two builds of the RTL, and 3,195 <strong>software tests</strong>, with seven skipped by design.
+                simulator on two builds of the RTL, and 3,284 <strong>software tests</strong>, with seven skipped by design.
                 Each of 258 bugs planted in the RTL makes its proof fail.
-                <Sources><a href={`${REPO}/actions/runs/51911809160`}>Proofs</a>
-                <a href={`${REPO}/actions/runs/51911809143`}>Lockstep</a>
-                <a href={`${REPO}-lab/actions/runs/51880245198`}>Software tests</a></Sources></p>
+                <Sources><a href={`${REPO}/actions/runs/52144095663`}>Proofs</a>
+                <a href={`${REPO}/actions/runs/52144095705`}>Lockstep</a>
+                <a href={`${REPO}/actions/runs/52144095705`}>Software tests</a></Sources></p>
               </div>
               <div className="prose">
               <p>The routed netlist and a netlist read back from the GDS are each proved equivalent to the RTL.
-                Of 1,026 timing bugs planted in the library's programs, <code>escert</code> certified 759, and none of
+                Of 1,023 timing bugs planted in the library's programs, <code>escert</code> certified 757, and none of
                 those faulted.
                 <Sources><a href={`${AUDIT}#results`}>Every check, its result and its command</a></Sources></p>
               </div>
@@ -365,7 +365,7 @@ export default function App() {
               <p>On the FPGA the compiled controller read late data and a stretched clock right and gave up on a held one.
                 One program was replaced four times while another served its bus. Admission by certificate over the real
                 host link took one image and refused four without sending a frame.
-                <Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-26-bench/RUNLOG.md`}>26 December run</a></Sources></p>
+                <Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-28-bench/RUNLOG.md`}>28 December run</a></Sources></p>
               </div>
               </div>
               <CiResults />
@@ -386,7 +386,7 @@ export default function App() {
                   short wait and a very long one, or after a restart and from reset.</p>
                 <p>A 32-bit <strong>execution digest</strong> folds every commit, register write and pin change of a run into
                   one word. The host reads it over SPI and compares it with the simulator's prediction.</p>
-                <p>The tests are tested too. 1,145 faults were planted in the RTL one at a time. The suites catch 1,058, 26
+                <p>The tests are tested too. 1,146 faults were planted in the RTL one at a time. The suites catch 1,059, 26
                   are proved to change no output, and 61 are excluded with a written argument, 57 of them with a
                   proof.</p>
               </div>
@@ -469,8 +469,7 @@ export default function App() {
                   40 ns tick at 25 MHz. In stream mode, the host reads and acknowledges records during the run,
                   and capture stops with an overflow if the host falls behind. PulseView and sigrok-cli record from
                   the chip through their existing Openbench Logic Sniffer driver. On the bench it recorded 10 kHz and 1 kHz
-                  square waves for 2 ms at 1 MHz, every interval exact. An earlier run asked for 20 ms of the same waves
-                  and ended after 2.9 ms, when the tape was full.</p>
+                  square waves for 2 ms at 1 MHz, every interval exact.</p>
                 <p>Everything is open: RTL, firmware, assembler, simulator, certificate checker, proofs and the flow
                   configuration. Only the DOOM console's game side is kept separately.</p>
                 <ul className="links">

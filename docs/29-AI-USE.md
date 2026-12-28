@@ -49,7 +49,7 @@ The models used were mostly Claude Opus 5.5, Claude Opus 5.6, and Sol 6.1, at hi
 Two further checks set independent engineering artifacts against each other. Starting from the team's formal
 semantics, the RTL and the simulator were implemented in separate passes that could not read each other's code, and
 are held to cycle-by-cycle pin lockstep. `escert` is tested against adversarial timing bugs planted in the library,
-and [none of the 759 programs it certified](33-CERTIFICATES.md#how-far-to-trust-it) has ever faulted on a deadline.
+and [none of the 757 programs it certified](33-CERTIFICATES.md#how-far-to-trust-it) has ever faulted on a deadline.
 
 ## What our audits and hardware caught
 

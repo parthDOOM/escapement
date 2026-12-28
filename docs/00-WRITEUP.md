@@ -86,7 +86,7 @@ than any pause inside a transfer. Everything a transfer stores then comes from o
 
 On the FPGA we recorded the pins of a pair on 262,144 consecutive ticks around each of 12,000 stops, crashes and
 swaps, half of them with the line unit transmitting. The checksums of every recording matched those of an undisturbed
-run. A UART transmitter then ran for ten minutes at 115,200 baud through 5,911 takeovers and sent 3,662,189 bytes with
+run. A UART transmitter then ran for ten minutes at 115,200 baud through 5,905 takeovers and sent 3,662,605 bytes with
 none wrong, missing or repeated.
 
 A copy restarted while the other runs may settle up to one instruction slot away from it. A hard stop in that state
@@ -147,7 +147,7 @@ which makes them hold for any program:
   finished GDS with tools the flow does not use.
 
 A proof can pass because it says nothing, so 258 bugs are planted in the RTL one at a time, and each must stop its
-proof from passing. The test suites face 1,145 planted faults of their own, and each is either caught or shown, by
+proof from passing. The test suites face 1,146 planted faults of their own, and each is either caught or shown, by
 proof or written argument, to change no behaviour. `escert` faces [timing bugs planted in the
 library](33-CERTIFICATES.md#how-far-to-trust-it), and none of the programs it certified faulted under any search.
 
@@ -188,31 +188,34 @@ are fixed.
 
 ![The FPGA bench](img/bench-setup.jpg)
 
-The RTL runs on a Tang Primer 25K, with a Pico W in place of the demo board that carries a Tiny Tapeout chip. On 26
-December 2026 one build of version 4 ran everything:
+The RTL runs on a Tang Primer 25K, with a Pico W in place of the demo board that carries a Tiny Tapeout chip. These
+are the runs of 27 and 28 December 2026 on version 4:
 
 | Bench | Result |
 | --- | --- |
 | Library | 107 of 107 programs match the simulator; no measured lead below its certificate |
 | Refusal | A late event and a write to a pin the program does not own, both refused at the predicted instruction, neither edge on a pin |
 | ESP32: UART, NEC infrared, CAN | Every byte at eight rates up to 921,600 baud; 40 of 40 frames each way; 10,000 frames sent and 9,000 received without an error |
-| USB keyboard, low speed | 12 of 12 runs typed exactly; six of them with 844 takeovers between key reports |
-| USB keyboard, full speed | Enumerated in all 11 runs and typed exactly in 7; in the other four the bench's text window never got the focus, and the bench types nothing until it does |
-| 10BASE-T | 60 of 60 frames sent, 48 of 50 pings and 34 of 35 UDP datagrams answered, once a loose pull-down had been found; the bench missed the other three requests while reading out earlier frames |
+| USB keyboard, low speed | 12 of 12 runs typed exactly; seven of them with 948 takeovers between key reports |
+| USB keyboard, full speed | 10 of 10 runs typed exactly at 12 Mbit/s; seven of them with 1,036 takeovers, half of them with a key report still to be sent |
+| 10BASE-T | 100 of 100 frames of 900 bytes reached a laptop whole although the copy that sent each was stopped on the way, against 0 of 30 without an understudy. 149 replies to ping, ARP and UDP, each with a stop inside it, all arrived |
 | SWD | Both cores of an RP2040 identified; an outside decoder read the same 15 accesses off the wire |
 
 [The ESP32](../fpga/esp32/README.md) also found a fault that every earlier check had passed. While `i2c_eeprom` waited
 for SCL to fall it compared all eight pins, so a change on an unrelated one could cost it a clock. With two unused
-pins floating, 205 of 8,250 transfers failed. The corrected program carried the ESP32's 134,638 transfers without an
-error. It was corrected after the library run in the table, which has the earlier text. So have `uart_rx`, `sbus_rx`,
-`modbus_rtu` and `modbus_full`, which since read each bit two ticks later, in its middle, and the bus monitor with its
-program `i2c_timing` ([D-101](06-DECISIONS.md#the-bus-monitor)).
+pins floating, 205 of 8,250 transfers failed. The corrected program carried the ESP32's 146,196 transfers without an
+error.
+
+On 28 December the chip shared [one CAN wire](../fpga/esp32/README.md#a-bus-with-three-senders-28-december-2026) with the
+ESP32, which always had its next frame waiting, and in two of seven runs with a third controller that did the same. All
+14,000 of the chip's frames arrived right at both, 4,000 of them through a takeover. The first attempts lost frames that
+the chip had reported as delivered: `can_tx_lu` took another node's error flag for an acknowledgement. It now watches the
+bus to the end of the frame and repeats what a node rejects.
 
 The FPGA replaces the chip's SRAM macros and clock gates, so those rest on the gate-level tests and the equivalence
-proof. CAN ran on one open-drain wire, without transceivers or a second sender. The full-speed keyboard is a bench
-program: its replies come 5.5 to 7.0 bit times after the host's packet, inside USB's 7.5 for a device with a captive
-cable and outside the 6.5 for one with a socket. The [bench page](../fpga/tangprimer25k/README.md) has the wiring and
-the records of each run.
+proof. CAN ran on one open-drain wire, without transceivers. The full-speed keyboard is a bench program. On the wire its
+replies start 5.7 to 6.3 bit times after the host's packet, where USB allows 6.5. The [bench
+page](../fpga/tangprimer25k/README.md) has the wiring and the records of each run.
 
 ## 8. Layout
 

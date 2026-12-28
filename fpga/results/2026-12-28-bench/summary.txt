@@ -1,0 +1,50 @@
+20:58  core         PASS  23 s
+20:58  wiring       PASS  5 s
+21:00  new          PASS  73 s
+21:01  bringup      PASS  81 s
+21:26  pairs        PASS  1491 s
+21:39  firmware     FAIL  820 s
+21:39  judge        FAIL  0 s
+21:40  refusal      PASS  43 s
+21:41  learn        PASS  28 s
+21:41  puzzle       FAIL  1 s
+21:41  loadchecked  PASS  3 s
+21:41  wired        PASS  11 s
+21:41  sump         PASS  14 s
+21:48  puzzle       PASS  56 s
+07:58  usb plain-1 (usbbench)  PASS  16 s
+07:58  usb plain-2 (usbbench)  PASS  15 s
+07:59  usb plain-3 (usbbench)  PASS  15 s
+07:59  usb plain-4 (usbbench)  PASS  15 s
+07:59  usb plain-5 (usbbench)  PASS  15 s
+08:00  usb pair-1 (usbpair)  PASS  27 s
+08:00  usb pair-2 (usbpair)  PASS  27 s
+08:01  usb pair-3 (usbpair)  PASS  27 s
+08:01  usb pair-4 (usbpair)  PASS  27 s
+08:02  usb pair-5 (usbpair)  PASS  27 s
+08:03  usb pair-long (usbpair)  PASS  49 s
+08:03  usb pair-6 (usbpair)  PASS  27 s
+08:05  usbfs 1  PASS  22 s
+08:06  usbfs 2  PASS  18 s
+08:06  usbfs 3  PASS  17 s
+08:06  usbfs 4  PASS  17 s
+08:07  usbfs 5  PASS  17 s
+08:07  usbfs 6  PASS  20 s
+08:30  usbfs pair-1  PASS  26 s
+08:30  usbfs pair-2  PASS  22 s
+08:31  usbfs pair-3  PASS  22 s
+08:31  usbfs pair-4  PASS  22 s
+08:32  usbfs pair-5  PASS  23 s
+08:33  usbfs pair-6  PASS  43 s
+08:35  usbfs pair-99  FAIL  91 s
+09:36  usbfs pair-1  PASS  24 s
+09:37  usbfs pair-2  PASS  23 s
+09:37  usbfs pair-3  PASS  23 s
+09:37  usbfs pair-4  PASS  23 s
+09:38  usbfs pair-5  PASS  22 s
+09:39  usbfs pair-6  PASS  44 s
+09:39  usbfs pair-99  FAIL  38 s
+09:40  usbfs one-1  PASS  18 s
+09:40  usbfs one-2  PASS  17 s
+09:41  usbfs one-3  PASS  17 s
+09:45  usbfs pair-7  PASS  22 s

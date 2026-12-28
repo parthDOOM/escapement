@@ -1,0 +1,12 @@
+above-guard SCL: 10 level changes, 4 edges, longest flicker 40 ns
+above-guard SDA: 12 level changes, 4 edges, longest flicker 80 ns
+below-guard SCL: 326 level changes, 94 edges, longest flicker 80 ns
+below-guard SDA: 140 level changes, 40 edges, longest flicker 80 ns
+envelope-edge SCL: 18 level changes, 4 edges, longest flicker 80 ns
+envelope-edge SDA: 16 level changes, 4 edges, longest flicker 60 ns
+first-timeout SCL: 12 level changes, 4 edges, longest flicker 80 ns
+first-timeout SDA: 10 level changes, 4 edges, longest flicker 60 ns
+last-match SCL: 12 level changes, 4 edges, longest flicker 80 ns
+last-match SDA: 14 level changes, 4 edges, longest flicker 60 ns
+unstretched SCL: 272 level changes, 94 edges, longest flicker 80 ns
+unstretched SDA: 138 level changes, 40 edges, longest flicker 80 ns

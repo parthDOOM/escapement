@@ -110,11 +110,11 @@ the tools, how each shows itself, and what we do about it.
 ## FPGA image
 
 [`fpga/`](../fpga/README.md) builds the chip's RTL for an FPGA. Clock gates and latches become plain flip-flops
-(`ESC_NO_CG`), and each SRAM becomes block RAM with the same timing. Every bench runs one image, for the Sipeed Tang
-Primer 25K, built with Yosys and nextpnr by [`fpga/tangprimer25k/build.sh`](../fpga/tangprimer25k/build.sh).
+(`ESC_NO_CG`), and each SRAM becomes block RAM with the same timing. Every bench runs on the Sipeed Tang
+Primer 25K, with an image built with Yosys and nextpnr by [`fpga/tangprimer25k/build.sh`](../fpga/tangprimer25k/build.sh).
 
 With the tools' defaults the version 4.0 image reached 45.1 MHz, too slow for full-speed USB, which runs it at 48 MHz.
-Three changes took it to 59.2:
+Three changes took the estimate to 59.2:
 
 - Yosys maps logic for every Gowin family with the delays of the GW1N, two to three times those of the GW5A on this
   board. The build gives it the GW5A's.
@@ -122,8 +122,8 @@ Three changes took it to 59.2:
 - nextpnr's router took detours of 3 to 6 ns between neighbouring tiles. On one placement, slower than the 45.1 MHz
   one, its alternative weights alone gave 49.6 MHz instead of 35.8.
 
-The image with the corrected bus monitor (D-101) takes 15,043 LUTs and reaches 57.3 MHz, the best of 18 placement
-seeds.
+The image with the corrected bus monitor (D-101) takes 15,043 LUTs. Which placement of it runs at 50 MHz is decided on
+the board, because nextpnr's estimate is [no guide](../fpga/tangprimer25k/README.md#the-image).
 
 The build fails if the image is slower than 50 MHz, if its clock leaves the global network, if the clock's skew
 exceeds 0.05 ns, or if the half-tick sampler's path takes more than half a cycle. nextpnr's report leaves that path

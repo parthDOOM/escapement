@@ -261,11 +261,11 @@ The [records of 27 December](../contracts/results/2026-12-27) have the runs of t
 
 ### On the FPGA bench
 
-Version 4 on 26 December 2026, at 50 MHz unless noted:
+Version 4 on 27 and 28 December 2026, at 50 MHz unless noted:
 
 | | Result |
 | --- | --- |
-| Compiled I²C controller, against a target on the same chip | Late data and a stretched clock both read right, and a held clock timed out. On the wire SCL is high for 680 ns or more, low for 2,060 and has a period of 2,760, where the contract asks for 600, 1,760 and 2,500 |
+| Compiled I²C controller, against a target on the same chip | Late data and a stretched clock both read right, and a held clock timed out. On the wire SCL is high for 620 ns or more, low for 2,000 and has a period of 2,700, where the contract asks for 600, 1,760 and 2,500 |
 | Compiled SPI target, modes 0 and 3 | Eight reads at eight addresses, right at the Pico and on the wire |
 | Four replacements of the SPI target while I²C runs | All five I²C commands and all 15 SPI reads right. Each takes 0.70 s, because the Pico clocks the host link in software; the chip takes up to [6.25 MHz](12-HOST-PROTOCOL.md) there |
 | `load_checked` through the real host link, 25 MHz | `uart_tx` admitted. Four refused with nothing sent: no certificate, a state missing, another image's certificate, the wrong clock |

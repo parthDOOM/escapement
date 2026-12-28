@@ -1,4 +1,4 @@
-# The FPGA bench before version 4
+# Earlier runs of the FPGA bench
 
 The [bench](../../fpga/tangprimer25k/README.md) has run every version since 1.6. Each run's folder has its logs, raw
 telemetry and the hashes of what was loaded. "Matched" means that a program's whole state equals the model's, by the
@@ -6,7 +6,8 @@ digest on the board or by [replay](../16-BRING-UP.md#building-the-bundles) after
 
 | Run | Version | Library programs | Also | Record |
 | --- | --- | --- | --- | --- |
-| 23 December 2026 | 3.4.2 (`a36e185`) | 107 of 107 matched | the four faults of 3.4.1 side by side, refusals, learning, the puzzle chip, admission by certificate, the logic-analyser bridge, live reload, the held-out round, USB at both speeds, Ethernet | [run](../../fpga/results/2026-12-23-bench/RUNLOG.md) |
+| 26 December 2026 | 4.0 | 107 of 107 matched | every bench on one image, 12,000 takeovers recorded, and an ESP32 at the other end of the wire | [run](../../fpga/results/2026-12-26-bench/RUNLOG.md), [ESP32](../../fpga/results/2026-12-26-esp32) |
+| 23 December | 3.4.2 (`a36e185`) | 107 of 107 matched | the four faults of 3.4.1 side by side, refusals, learning, the puzzle chip, admission by certificate, the logic-analyser bridge, live reload, the held-out round, USB at both speeds, Ethernet | [run](../../fpga/results/2026-12-23-bench/RUNLOG.md) |
 | 22 December | 3.4.1, its release bitstream | 91 of 91 matched | every bench but the logic-analyser bridge | [run](../../fpga/results/2026-12-22-bench/RUNLOG.md) |
 | 20 December | 3.4.1 | | the first full-speed USB keyboard | [run](../../fpga/results/2026-12-20-usb-full-speed/RUNLOG.md) |
 | 18 December | 3.4.1 (`ce3139c`) | 91 of 91 matched | both refusals | [run](../../fpga/results/2026-12-18-v341-regression/RUNLOG.md) |

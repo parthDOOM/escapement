@@ -89,18 +89,18 @@ const CHECKS = [
   ["Lockstep with the simulator, on two builds of the RTL", "198 random, 100 aimed at corners, 182 library cases", "No difference on any commit or pin. The second round's 97 cases run on one build"],
   ["Netlist against RTL, sequential equivalence", "337 bits", "Proved"],
   ["GDS read back against the sign-off netlist", "138,034 cells, 42,365 nets", "All agree, and the netlist read back is proved equal to the RTL"],
-  ["Planted RTL faults, on standard-cell models", "1,145", "1,058 caught, 26 proved equivalent, 61 excluded with an argument, 57 of those with a proof"],
+  ["Planted RTL faults, on standard-cell models", "1,146", "1,059 caught, 26 proved equivalent, 61 excluded with an argument, 57 of those with a proof"],
   ["Chip tests through the pins", "12", "Pass on the RTL, on the netlist, and on the netlist with extracted delays at three corners"],
   ["Firmware tests through the pins", "9", "Pass on the RTL and the netlist"],
   ["Library programs with a timing certificate", "107", "All CHECKED"],
   ["Certified leads against leads measured on the RTL", "191", "168 equal to the tick, 23 above, 0 below"],
-  ["Timing bugs planted in the library's programs", "1,026", "234 refuted, 33 not proved, 759 certified. None of the certified ones faulted"],
+  ["Timing bugs planted in the library's programs", "1,023", "233 refuted, 33 not proved, 757 certified. None of the certified ones faulted"],
   ["Decoders by other people (sigrok, Wireshark, IRMP, rtl_433 and others) on the pins", "84 programs", "All 87 checks agree with the chip and reject a damaged recording"],
   ["Recordings of real devices, against programs and bus models", "21 entries", "Pass"],
   ["Cases with every pin three ticks slower each way", "182", "180 pass. The USB keyboard passes with two ticks, and an SSI encoder at the limit of its clock allows none"],
   ["Contract suites on the RTL, the netlist and at three corners", "1,614 runs", "All pass"],
   ["The puzzle chip's reference model against the netlist recovered from the puzzle", "4 proofs, 5 controls", "Equivalent, and every control fails"],
-  ["Software tests: assembler, simulator, certificates, models, bench scripts", "3,195", "Pass, with 7 skipped by design"],
+  ["Software tests: assembler, simulator, certificates, models, bench scripts", "3,284", "Pass, with 7 skipped by design"],
 ];
 const CHECKS_PER_PAGE = 8;
 

@@ -287,15 +287,15 @@ at paths the others miss.
 
 | `escert`'s answer | Mutants |
 | --- | ---: |
-| `REFUTED`, with a reproducer | 234 |
+| `REFUTED`, with a reproducer | 233 |
 | `NOT_PROVEN` | 33 |
-| `CHECKED` | 759 |
+| `CHECKED` | 757 |
 | `CHECKED`, and then faulted | 0 |
 
-The [results](../test/mutation/results-2026-12-27/fw-mutants.json) join [this
-run](https://github.com/parthDOOM/escapement/actions/runs/51911809187) with a rerun of the seven programs changed
+The [results](../test/mutation/results-2026-12-28/fw-mutants.json) join [this
+run](https://github.com/parthDOOM/escapement/actions/runs/52144095648) with a rerun of `can_tx_lu`, which has changed
 since; `fw_mutants.py --merge` prints them as tables. A certificate is about timing alone, and the campaign shows it:
-447 of the certified mutants also ran against their program's bus models, and 231 of them break the protocol. The rest
+445 of the certified mutants also ran against their program's bus models, and 230 of them break the protocol. The rest
 have no such run: their program has no case of its own, or its case sets parameters or tape words and so runs another
 image than the certified one.
 

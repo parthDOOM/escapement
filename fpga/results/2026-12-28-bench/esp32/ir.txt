@@ -1,0 +1,248 @@
+== ir, 2026-12-27 19:35:29
+>> s.open('nec')
+pico: {"clock": 25000000, "phase_ns": 658, "free": 76880, "understudy": false, "open": "nec"}
+> iropen
+esp32: {"ok":true,"cmd":"iropen","err":"ESP_OK"}
+>> s.ir([33481, 46993, 3801, 61030, 32643, 6796, 20558, 14838, 48731, 61481, 32318, 49906, 13365, 32680, 1718, 28407, 53497, 36632, 23865, 51044, 20919, 9428, 18188, 58305, 16606, 17333, 232, 696, 27453,
+pico: {"got": [], "sent": 40}
+esp32: {"ev":"nec","word":"7d8236c9","since_us":78718,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"48b76e91","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"f10e26d9","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"11ee9966","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"807f7c83","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"e51a738c","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"af50b14e","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"c63909f6","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"41bea45b","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"0ff0d629","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"817ec13e","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"3dc20df2","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"cb34ca35","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"807f57a8","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"f90649b6","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"916e08f7","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"2fd006f9","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"708fe718","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"a25dc639","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"38c79b64","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"ae5148b7","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"db242bd4","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"b847f30c","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"1ce33ec1","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"bf4021de","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"bc434ab5","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"ff0017e8","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"fd0247b8","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"946bc23d","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"916eac53","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"ab5414eb","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"aa55c23d","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"6b94e01f","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"5fa06996","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"9a652bd4","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"976827d8","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"a25dfc03","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"9b6432cd","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"3bc4ca35","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+esp32: {"ev":"nec","word":"679805fa","since_us":108002,"lead":342,"pulses":22,"on_ns":[8750,8762],"period_ns":[26312,26325]}
+> stat
+esp32: {"job":"ir","frames":40,"repeats":0,"bad_shape":0,"lost_edges":0,"lost_bursts":0,"sent":0,"busy":false,"timer_hz":80000000,"edges":85440,"late_ns":5125}
+  ok    the chip sent 40 frames, the ESP32 decoded 40, all as sent
+  ok    carrier period 26312 to 26325 ns (26,316 is 38 kHz), pulses 8750 to 8762 ns, leader and bit pulses [(342, 22)]
+  ok    no edge lost
+> irtx f40bf40b 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["000b000b"], "sent": 0}
+> irtx 47b812ed 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00b800ed"], "sent": 0}
+> irtx 2bd4916e 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00d4006e"], "sent": 0}
+> irtx ab5407f8 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["005400f8"], "sent": 0}
+> irtx b54a6699 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["004a0099"], "sent": 0}
+> irtx 7887ed12 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00870012"], "sent": 0}
+> irtx de21a659 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00210059"], "sent": 0}
+> irtx 56a917e8 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00a900e8"], "sent": 0}
+> irtx 659ab44b 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["009a004b"], "sent": 0}
+> irtx fe0144bb 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["000100bb"], "sent": 0}
+> irtx 52adff00 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00ad0000"], "sent": 0}
+> irtx de2132cd 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["002100cd"], "sent": 0}
+> irtx 619e4db2 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["009e00b2"], "sent": 0}
+> irtx 4ab50ff0 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00b500f0"], "sent": 0}
+> irtx 639c4bb4 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["009c00b4"], "sent": 0}
+> irtx 9f6db24 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00f60024"], "sent": 0}
+> irtx 5ea150af 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00a100af"], "sent": 0}
+> irtx a15e659a 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["005e009a"], "sent": 0}
+> irtx 9f69d62 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00f60062"], "sent": 0}
+> irtx ef10ff0 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00f100f0"], "sent": 0}
+> irtx a55ad32c 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["005a002c"], "sent": 0}
+> irtx e21dd02f 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["001d002f"], "sent": 0}
+> irtx 7c83d52a 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["0083002a"], "sent": 0}
+> irtx f40b4ab5 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["000b00b5"], "sent": 0}
+> irtx 48b7e21d 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00b7001d"], "sent": 0}
+> irtx 31ce00ff 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00ce00ff"], "sent": 0}
+> irtx f609bf40 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00090040"], "sent": 0}
+> irtx 29d68f70 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00d60070"], "sent": 0}
+> irtx 44bb837c 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00bb007c"], "sent": 0}
+> irtx 3fc04db2 100 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00c000b2"], "sent": 0}
+  ok    the ESP32's frames at 100% of their length: nec_rx reads 30 of 30
+> irtx fb045aa5 107 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["000400a5"], "sent": 0}
+> irtx 18e727d8 107 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00e700d8"], "sent": 0}
+> irtx e81713ec 107 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["001700ec"], "sent": 0}
+> irtx a35c5ea1 107 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["005c00a1"], "sent": 0}
+> irtx 9b64619e 107 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["0064009e"], "sent": 0}
+  ok    the ESP32's frames at 107% of their length: nec_rx reads 5 of 5
+> irtx c33c0ff0 93 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["003c00f0"], "sent": 0}
+> irtx 827d00ff 93 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["007d00ff"], "sent": 0}
+> irtx 13ec59a6 93 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00ec00a6"], "sent": 0}
+> irtx 4fb0ad52 93 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00b00052"], "sent": 0}
+> irtx 4ab558a7 93 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": ["00b500a7"], "sent": 0}
+  ok    the ESP32's frames at 93% of their length: nec_rx reads 5 of 5
+> irtx 7f808a75 125 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": [], "sent": 0}
+> irtx 13ec05fa 125 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": [], "sent": 0}
+> irtx c837ad52 125 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": [], "sent": 0}
+> irtx 43bcf10e 125 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": [], "sent": 0}
+> irtx 6897847b 125 0 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 200)
+pico: {"got": [], "sent": 0}
+  ok    the ESP32's frames at 125% of their length: nec_rx refuses 5 of 5
+> irtx ff00a55a 100 2 60
+esp32: {"ok":true,"cmd":"irtx","err":"ESP_OK"}
+>> s.ir([], 500)
+pico: {"got": ["0000005a", "80000000", "80000000"], "sent": 0}
+  ok    a held key, a frame and two repeat codes: ['0000005a', '80000000', '80000000']
+> off
+esp32: {"job":"ir","frames":40,"repeats":0,"bad_shape":0,"lost_edges":0,"lost_bursts":0,"sent":48,"busy":false,"timer_hz":80000000,"edges":85440,"late_ns":5125}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    no fault, tripwires clear
+19:35  ir        PASS  20 s

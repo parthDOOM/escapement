@@ -1,0 +1,4 @@
+ID before: b'1ALS'
+bytes while it waits, 5 s: 0
+bytes after Stop: 3
+the board's log: stopped by the PC after 5 records

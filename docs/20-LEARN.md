@@ -135,7 +135,7 @@ it with the learned receiver, on two contexts of one simulated chip.
 
 ## On the chip
 
-The chip can make the recording itself. On the FPGA bench of 26 December 2026 a Pico played four frames of a PT2262
+The chip can make the recording itself. On the FPGA bench of 27 December 2026 a Pico played four frames of a PT2262
 433 MHz remote, taken from a recording of the real one, onto a pin. The chip captured them, and `esclearn` found the
 code: 25 bits, 290 and 920 µs. The learned receiver then ran on the same chip and reported each of the four, played
 twice, as its own word. The learned transmitter sent an address that the recording does not have. Besides our own
@@ -192,11 +192,11 @@ takes five times out of five. Each trial is repeated with an address that nobody
 acknowledges is noticed. The four programs are certified, and the host loads them one after the other and gives each
 trial its value.
 
-An SSD1306 display on the FPGA bench, 26 December 2026, at 50 MHz:
+An SSD1306 display on the FPGA bench, 28 December 2026, at 50 MHz:
 
 | Phase | Shortest accepted | I²C Fast-mode asks the controller for |
 | --- | --- | --- |
-| Clock high | 220 ns, with some acknowledgements below | 600 ns |
+| Clock high | 200 ns; 180 ns refused | 600 ns |
 | Data setup | 40 ns; 20 ns refused | 100 ns |
 | Clock low | 40 ns, two ticks, the shortest the probe sends | 1,300 ns |
 | Data hold | 20 ns, one tick, the shortest the probe sends | 0 |
@@ -205,7 +205,7 @@ An SSD1306 display on the FPGA bench, 26 December 2026, at 50 MHz:
 kept. The [bus monitor](22-BUS-MONITOR.md) has a rule for each phase with a measured limit, here clock high and data
 setup, and the capture unit reads the bits. The probe was then run on the emulator, both on one chip: the probe owned
 SCL and SDA, and the emulator read them and acknowledged on a third pin, wired to SDA. With either limit moved by 10
-ticks as a control, its answer moved by 10. An analyser on the wire saw the same acknowledgements as the chip in four
+ticks as a control, its answer moved by 10 and by 11. An analyser on the wire saw the same acknowledgements as the chip in four
 runs of four. The numbers are one module's on one bench, at the chip's pins. The clock line takes about 130 ns to
 rise, so the display itself sees a shorter high phase ([how it was
 measured](../fpga/tangprimer25k/README.md#probing-a-device)).

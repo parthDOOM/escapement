@@ -1,0 +1,13 @@
+/remote/bringup.py /remote/protocol.py
+[0] board and project ...
+[0] PASS  RP2040, SDK bare-pico, shuttle fpga
+[1] clock and reset ...
+[1] PASS  PWM 50000000 Hz (RP 100000000 Hz), uo = 11111000 in and after reset, uio released
+[2] host link ...
+[2] PASS  STATUS 0c 00 0f 00 x 201; one pin write 48496 ns; SCK half period about 91177 ns (fast) and 387464 ns (slow)
+[5] firmware digests ...
+    hd44780.asm            replay rec   digest 0x94229a3d after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:7 (cert 5)
+    sdi12_sensor.asm       replay rec   digest 0x33c936ed after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:33 (cert 8)
+[5] PASS  0 of 2 firmware match the model and their certificates; 2 more within their certificates, recorded for replay_check.py (/esc_some_1798438827/proof.json)
+bring-up PASSED
+Local directory <bench>\stage is mounted at /remote

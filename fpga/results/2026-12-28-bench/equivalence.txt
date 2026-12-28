@@ -1,0 +1,12 @@
+The netlist placed with seed 15 against the RTL (formal/fpga_equiv.py):
+Checked block RAM wiring and mode for chip.u_tape
+Checked block RAM wiring and mode for chip.u_sram
+PASS line.
+PASS rtl-logic.
+PASS mapping.
+The netlist placed with seed 13 against the RTL (formal/fpga_equiv.py):
+Checked block RAM wiring and mode for chip.u_tape
+Checked block RAM wiring and mode for chip.u_sram
+PASS line.
+PASS rtl-logic.
+PASS mapping.

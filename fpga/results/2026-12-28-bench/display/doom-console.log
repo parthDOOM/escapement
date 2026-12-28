@@ -1,0 +1,49 @@
+doom-console: sound: 177 mixer buffers, samples 128..128 (0 clipped), 5589 words to the chip (queue 75, dropped 0); uio[6] high 48%, 174 edges/ms | panel: 26 frames, 41 bursts, 0 errors, lost 0
+doom-console: sound: 349 mixer buffers, samples 128..128 (0 clipped), 11091 words to the chip (queue 77, dropped 0); uio[6] high 47%, 174 edges/ms | panel: 51 frames, 66 bursts, 0 errors, lost 0
+doom-console: zone low-water 28352 of 54404 bytes free
+doom-console: sound: 521 mixer buffers, samples 128..128 (0 clipped), 16589 words to the chip (queue 83, dropped 0); uio[6] high 47%, 173 edges/ms | panel: 76 frames, 91 bursts, 0 errors, lost 0
+doom-console: sound: 685 mixer buffers, samples 128..128 (0 clipped), 21854 words to the chip (queue 66, dropped 0); uio[6] high 48%, 175 edges/ms | panel: 100 frames, 115 bursts, 0 errors, lost 0
+doom-console: sound: 850 mixer buffers, samples 128..128 (0 clipped), 27123 words to the chip (queue 77, dropped 0); uio[6] high 47%, 174 edges/ms | panel: 124 frames, 139 bursts, 0 errors, lost 0
+input t=10.00s usage=0x28 down=1
+input t=10.15s usage=0x28 down=0
+input t=10.65s usage=0x28 down=1
+input t=10.80s usage=0x28 down=0
+input t=11.30s usage=0x28 down=1
+input t=11.45s usage=0x28 down=0
+doom-console: sound: 1025 mixer buffers, samples 65..189 (0 clipped), 32738 words to the chip (queue 62, dropped 0); uio[6] high 46%, 176 edges/ms | panel: 149 frames, 164 bursts, 0 errors, lost 0
+input t=11.95s usage=0x28 down=1
+input t=12.10s usage=0x28 down=0
+doom-console: sound: 1190 mixer buffers, samples 36..220 (0 clipped), 38009 words to the chip (queue 71, dropped 0); uio[6] high 48%, 176 edges/ms | panel: 173 frames, 188 bursts, 0 errors, lost 0
+input t=15.00s usage=0x52 down=1
+doom-console: sound: 1354 mixer buffers, samples 128..128 (0 clipped), 43259 words to the chip (queue 69, dropped 0); uio[6] high 47%, 176 edges/ms | panel: 197 frames, 212 bursts, 0 errors, lost 0
+input t=16.50s usage=0xe0 down=1
+doom-console: sound: 1520 mixer buffers, samples 128..128 (0 clipped), 48554 words to the chip (queue 86, dropped 0); uio[6] high 47%, 176 edges/ms | panel: 221 frames, 236 bursts, 0 errors, lost 0
+input t=19.00s usage=0x52 down=0
+doom-console: sound: 1687 mixer buffers, samples 65..189 (0 clipped), 53915 words to the chip (queue 69, dropped 0); uio[6] high 46%, 174 edges/ms | panel: 245 frames, 260 bursts, 0 errors, lost 0
+doom-console: sound: 1854 mixer buffers, samples 65..189 (0 clipped), 59251 words to the chip (queue 77, dropped 0); uio[6] high 44%, 176 edges/ms | panel: 269 frames, 284 bursts, 0 errors, lost 0
+input t=22.00s usage=0xe0 down=0
+doom-console: sound: 2022 mixer buffers, samples 65..189 (0 clipped), 64631 words to the chip (queue 73, dropped 0); uio[6] high 47%, 174 edges/ms | panel: 293 frames, 308 bursts, 0 errors, lost 0
+doom-console: sound: 2196 mixer buffers, samples 128..128 (0 clipped), 70216 words to the chip (queue 56, dropped 0); uio[6] high 47%, 174 edges/ms | panel: 318 frames, 333 bursts, 0 errors, lost 0
+input t=26.00s usage=0x50 down=1
+input t=26.75s usage=0x50 down=0
+doom-console: sound: 2371 mixer buffers, samples 128..128 (0 clipped), 75819 words to the chip (queue 53, dropped 0); uio[6] high 48%, 176 edges/ms | panel: 343 frames, 358 bursts, 0 errors, lost 0
+doom-console: sound: 2547 mixer buffers, samples 128..128 (0 clipped), 81428 words to the chip (queue 76, dropped 0); uio[6] high 47%, 174 edges/ms | panel: 368 frames, 383 bursts, 0 errors, lost 0
+input t=31.00s usage=0xe0 down=1
+doom-console: sound: 2721 mixer buffers, samples 65..189 (0 clipped), 87000 words to the chip (queue 72, dropped 0); uio[6] high 46%, 175 edges/ms | panel: 393 frames, 408 bursts, 0 errors, lost 0
+input t=34.00s usage=0xe0 down=0
+doom-console: sound: 2896 mixer buffers, samples 65..189 (0 clipped), 92615 words to the chip (queue 57, dropped 0); uio[6] high 49%, 173 edges/ms | panel: 418 frames, 433 bursts, 0 errors, lost 0
+doom-console: sound: 3070 mixer buffers, samples 94..166 (0 clipped), 98171 words to the chip (queue 69, dropped 0); uio[6] high 48%, 175 edges/ms | panel: 443 frames, 458 bursts, 0 errors, lost 0
+doom-console: sound: 3244 mixer buffers, samples 128..128 (0 clipped), 103740 words to the chip (queue 68, dropped 0); uio[6] high 48%, 174 edges/ms | panel: 468 frames, 483 bursts, 0 errors, lost 0
+doom-console: sound: 3418 mixer buffers, samples 128..128 (0 clipped), 109316 words to the chip (queue 60, dropped 0); uio[6] high 47%, 174 edges/ms | panel: 493 frames, 508 bursts, 0 errors, lost 0
+doom-console: sound: 3592 mixer buffers, samples 128..128 (0 clipped), 114876 words to the chip (queue 68, dropped 0); uio[6] high 48%, 175 edges/ms | panel: 518 frames, 533 bursts, 0 errors, lost 0
+doom-console: sound: 3766 mixer buffers, samples 128..128 (0 clipped), 120461 words to the chip (queue 51, dropped 0); uio[6] high 47%, 175 edges/ms | panel: 543 frames, 558 bursts, 0 errors, lost 0
+doom-console: sound: 3941 mixer buffers, samples 128..128 (0 clipped), 126033 words to the chip (queue 79, dropped 0); uio[6] high 47%, 174 edges/ms | panel: 568 frames, 583 bursts, 0 errors, lost 0
+doom-console: sound: 4115 mixer buffers, samples 128..128 (0 clipped), 131608 words to the chip (queue 72, dropped 0); uio[6] high 48%, 174 edges/ms | panel: 593 frames, 608 bursts, 0 errors, lost 0
+doom-console: sound: 4290 mixer buffers, samples 128..128 (0 clipped), 137211 words to the chip (queue 69, dropped 0); uio[6] high 48%, 174 edges/ms | panel: 618 frames, 633 bursts, 0 errors, lost 0
+doom-console: sound: 4464 mixer buffers, samples 128..128 (0 clipped), 142773 words to the chip (queue 75, dropped 0); uio[6] high 47%, 175 edges/ms | panel: 643 frames, 658 bursts, 0 errors, lost 0
+doom-console: sound: 4638 mixer buffers, samples 128..128 (0 clipped), 148336 words to the chip (queue 80, dropped 0); uio[6] high 47%, 175 edges/ms | panel: 668 frames, 683 bursts, 0 errors, lost 0
+doom-console: sound: 4813 mixer buffers, samples 128..128 (0 clipped), 153946 words to the chip (queue 70, dropped 0); uio[6] high 47%, 175 edges/ms | panel: 693 frames, 708 bursts, 0 errors, lost 0
+doom-console: sound: 4987 mixer buffers, samples 128..128 (0 clipped), 159515 words to the chip (queue 69, dropped 0); uio[6] high 48%, 174 edges/ms | panel: 718 frames, 733 bursts, 0 errors, lost 0
+doom-console: sound: 5162 mixer buffers, samples 128..128 (0 clipped), 165127 words to the chip (queue 57, dropped 0); uio[6] high 47%, 175 edges/ms | panel: 743 frames, 758 bursts, 0 errors, lost 0
+doom-console: sound: 5337 mixer buffers, samples 128..128 (0 clipped), 170728 words to the chip (queue 56, dropped 0); uio[6] high 48%, 174 edges/ms | panel: 768 frames, 783 bursts, 0 errors, lost 0
+DOOM CONSOLE BENCH PASS (31 status lines)

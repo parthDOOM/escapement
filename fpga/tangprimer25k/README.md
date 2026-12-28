@@ -10,34 +10,32 @@ another Pico's debug port and [an ESP32](../esp32/README.md).
 [Results](#results) · [Setting it up](#setting-it-up) · [Wiring](#wiring) · [Library and refusals](#the-library) ·
 [Takeovers](#takeovers) · [Learning](#learned-on-the-bench) · [Puzzle chip](#the-puzzle-chip) · [USB](#usb-keyboard) ·
 [Ethernet](#ethernet) · [SWD](#swd) · [Display and sound](#display-and-sound) · [Probing](#probing-a-device) ·
-[Held-out round](#held-out-round) · [The image](#the-image) · [Files](#files) · [Earlier versions](#earlier-versions)
+[Held-out round](#held-out-round) · [The image](#the-image) · [Files](#files) · [Earlier runs](#earlier-runs)
 
 ## Results
 
-26 December 2026, version 4.0. One image ran everything here, and [the record](../results/2026-12-26-bench/RUNLOG.md)
-has the logs, with the attempts that failed. The [ESP32's results](../esp32/README.md#result-26-december-2026) are on
-its own page.
+27 and 28 December 2026, version 4.0. [The record](../results/2026-12-28-bench/RUNLOG.md) has the logs, with the attempts that
+failed. Two [placements of one netlist](#the-image) ran them. The [ESP32's
+results](../esp32/README.md#results-27-and-28-december-2026) are on its own page.
 
 | Bench | Result | Control, which has to fail |
 | --- | --- | --- |
 | [Library](#the-library) | 107 of 107 programs match the simulator, 84 by their digest on the board and 23 by replay. No measured lead below its certificate | |
 | [Refusals](#the-chip-refuses) | A late event and a pin that is not the program's, refused at the predicted instruction and tick. Neither edge on a pin | |
 | [Takeovers](#takeovers) | 12,000 recordings of two pins, tick by tick, equal to an undisturbed run | The same stops without an understudy, 40 of 40 seen |
-| [UART through takeovers](#takeovers) | 3,662,189 bytes in ten minutes and 5,911 takeovers, none wrong, missing or repeated | |
+| [UART through takeovers](#takeovers) | 3,662,605 bytes in ten minutes and 5,905 takeovers, none wrong, missing or repeated | |
 | [Learning](#learned-on-the-bench) | 8 of 8 frames received, and the learned transmitter's word read back | |
 | [Puzzle chip](#the-puzzle-chip) | 226 of 226 sequences | The other build's reply, 84 of 84 |
-| [USB, low speed](#usb-keyboard) | 12 of 12 lines typed exactly, six of them through 844 takeovers | |
-| [USB, full speed](#full-speed) | Enumerated in 11 of 11 runs and typed exactly in 7. In the other four the bench's window had no focus, and the bench types nothing without it | |
-| [Ethernet](#ethernet) | 60 of 60 frames sent, 31 of 31 received, 48 of 50 pings and 34 of 35 UDP datagrams answered | |
+| [USB, low speed](#usb-keyboard) | 12 of 12 lines typed exactly, seven of them through 948 takeovers | |
+| [USB, full speed](#full-speed) | 10 of 10 lines typed exactly, seven of them through 1,036 takeovers | Both copies stopped after ten key reports: nothing more is typed |
+| [Ethernet](#ethernet) | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered | |
+| [Ethernet through takeovers](#stopped-inside-a-frame) | 100 of 100 frames of 900 bytes and 149 of 149 replies arrived, each with a stop while it was on the wire | The same stops without an understudy, 0 of 30 frames arrived |
 | [SWD](#swd) | Both cores of an RP2040, and 15 accesses read off the wire by sigrok | A port that does not exist; a recording with one pulse inverted |
-| [Pong and DOOM](#display-and-sound) | 380 steps of play; 766 pictures and 170,255 sound words, none lost | |
+| [Pong and DOOM](#display-and-sound) | 381 steps of play; 768 pictures and 170,728 sound words, none lost | |
 | [Probing](#probing-a-device) | The limits of a known target, of an SSD1306 and of the chip's emulator of it | An address nobody has; a limit moved by 10 ticks |
 | [Held-out round](#held-out-round) | 7 of 7 captured programs | Each capture with one pulse inverted |
 | [Contracts](../../docs/28-CONTRACTS.md#on-the-fpga-bench) | Compiled I²C controller and SPI target, a program replaced four times beside a running one, admission by certificate | [As described there](../../docs/28-CONTRACTS.md#on-the-fpga-bench) |
 | [Logic-analyser bridge](../../docs/17-INSTRUMENT.md#live-in-pulseview) | 2,000 samples through PulseView's driver, every interval exact | |
-
-Five library programs have been corrected since that day, and so has the bus monitor with its program `i2c_timing`
-([write-up, section 7](../../docs/00-WRITEUP.md#7-on-the-bench)).
 
 **What an FPGA cannot show.** Its netlist comes from another synthesis tool, it has flip-flops where the chip has
 gated clocks and latches, and block RAM where the chip has SRAM macros. Those rest on the [gate-level tests and the
@@ -88,7 +86,7 @@ tangprimer25k build/chip/chip.fs`, and on the Pico run `import pinid; pinid.run(
 bringup.run(io=barepico.open_io(), keep_going=True)`. [`barepico.py`](barepico.py) stands in for the demo board's
 firmware.
 
-- **A load can report DONE and not run.** On 23 December this happened in 2 of 15 loads: every output read 0. With
+- **A load can report DONE and not run.** Every output then reads 0. With
   `rst_n` low, `uo_out` must read `11111000`, and bring-up stage 1 checks that. Loading the file again cured it.
 - **The bitstream is lost with the power.** Handling the boards can be enough.
 - **The Pico's flash is small.** The bundles do not fit beside the files of every bench. Clear `bundles/` or `puzzle/`
@@ -173,7 +171,7 @@ No pin was driven, and the chip's own [tripwires](../../docs/04-VERIFICATION.md)
 ## Takeovers
 
 The Pico makes the chip's clock, so it can sample two pins once in every tick.
-[`pairbench.py`](../results/2026-12-26-bench/pairbench.py) records 262,144 consecutive ticks of a program with an
+[`pairbench.py`](../results/2026-12-28-bench/pairbench.py) records 262,144 consecutive ticks of a program with an
 [understudy](../../docs/32-UNDERSTUDY.md), and in the middle of the recording stops the copy that drives, makes it
 fault, or swaps the two. The recording has to equal that of an undisturbed run in every sample.
 
@@ -183,7 +181,7 @@ fault, or swaps the two. The recording has to equal that of an undisturbed run i
 | Packets from the line unit | 2,000 equal | 2,000 equal | 2,000 equal | 20 of 20 differ |
 
 A third program sends a UART stream without a pause at 115,200 baud. In ten minutes the bench stopped the driving copy
-2,981 times and swapped the two 2,930 times, starting the other copy again each time, and the Pico received 3,662,189
+2,979 times and swapped the two 2,926 times, starting the other copy again each time, and the Pico received 3,662,605
 bytes in unbroken order.
 
 One sample a tick cannot show a glitch shorter than a tick, or a pin that is let go for one tick while its own
@@ -263,8 +261,8 @@ receives exactly the line, so a dropped, doubled or wrong key fails it. Windows 
 The chip runs at 24 MHz, where a bit is 16 ticks. The Pico's system clock is set to 144 MHz, which its PLL makes
 exactly, and divided by 6.
 
-In six of the twelve runs the keyboard had an understudy, and the bench handed the pins over twice before every key
-report ([`usbpair.py`](../results/2026-12-26-bench/usbpair.py)). Windows' device events are the same in both.
+In seven of the 12 runs the keyboard had an understudy, and the bench handed the pins over twice before every key
+report ([`usbpair.py`](../results/2026-12-28-bench/usb/usbpair.py)). Windows' device events are the same in both.
 
 ### Full speed
 
@@ -275,15 +273,26 @@ side.
 
 ![The full-speed USB bench](../../docs/img/usb-fs-bench.jpg)
 
-The seven lines, the longest of 108 characters in 218 reports, arrived exactly, with every report acknowledged and no
-fault. The scripts are in [the record](../results/2026-12-26-bench/usbfs/).
+| 28 December 2026 | Runs typed exactly | Key reports | Takeovers |
+| --- | ---: | ---: | --- |
+| With an understudy | 7 of 7 | 518 | 786 stops, 250 swaps |
+| One copy | 3 of 3 | 150 | |
+| Control: both copies stopped after the tenth report | the first five letters | 10 | |
 
-`escert` certifies this program's pins but marks its replies MAY DROP: it cannot show that each one starts in time,
-and a late one would be left out. Their timing was tested instead, with the [model of a USB
-host](../../sw/escmodels/usb.py) and on the wire, where they begin 5.5 to 7.0 bit times after the host's packet ([20
-December](../results/2026-12-20-usb-full-speed/RUNLOG.md)). USB 2.0 (7.1.18.1) allows 7.5 at the plug for a device
-with its cable wired in, as here, and 6.5 for one with a socket. `make bench-test` repeats the 96 cases of the model,
-the 128 of the line and the certificate.
+There are two takeovers a report. The first, a swap or a stop at random, comes while the laptop polls an empty mailbox.
+The second is a stop right after the report has been pushed, so the copy left over sends it. The stopped copy starts
+again each time and is watched for 25 ms. Every report was acknowledged, and Windows saw the keyboard arrive once and
+leave once a run. The scripts are in [the record](../results/2026-12-28-bench/RUNLOG.md).
+
+**The replies** start 5.8 to 6.0 bit times after the host's packet with one copy, and 5.7 to 6.3 with an understudy, where
+USB 2.0 (7.1.18.1) allows 6.5 for a device with a socket. That is measured at the chip's end of the cable, on 17 and 22
+replies, with the Pico's GP18 and GP19 listening to D− and D+ 72 million times a second, a sixth of a bit apart. In the
+model of the bus they take 21 or 23 ticks, 22 or 24 with an understudy, at four ticks a bit.
+
+`escert` certifies the program's pins but marks its replies
+MAY DROP: it cannot show that each one starts in time, and a late one would be left out. Their timing is tested instead,
+on the wire and with the [model of a USB host](../../sw/escmodels/usb.py). `make bench-test` repeats the 96 cases of the enumeration, the
+128 of the line, an understudy's takeovers at random ticks, tokens with each of the 255 other PIDs, and the certificate.
 
 ## Ethernet
 
@@ -300,7 +309,7 @@ Manchester half bit is 2 ticks, so the chip runs at 40 MHz, a quarter of the 160
 
 ```text
 laptop TX+  orange-white ──┬──┤├ 100 nF ──[100 Ω]──┬── J6 top row, col 4: uio[2], RXP
-                        [100 Ω]                    ├──[1.5 kΩ ∥ 10 kΩ ∥ 10 kΩ]── J6 col 1 (3.3 V)
+                        [100 Ω]                    ├──[1.5 kΩ ∥ 10 kΩ ∥ 4.7 kΩ]── J6 col 1 (3.3 V)
 laptop TX−  orange ────────┴──┤├ 100 nF ── GND     └──[1 kΩ ∥ 1.5 kΩ]── GND
 ```
 
@@ -317,10 +326,11 @@ transformer isolates, which is enough for a short cable to one laptop, and **nev
 - **The transmitter** gives the laptop about 1.3 to 1.5 V peak. The standard asks for 2.2 V, and for a receiver that
   accepts 585 mV.
 - **The receiver has no comparator.** The FPGA pin's own threshold decides, somewhere between the 0.8 and 2.0 V of its
-  data sheet and on this board between about 1.0 and 1.2. The divider biases the line at 1.12 V. Another board may
-  need another value.
+  data sheet. The divider biases the line at 1.2 V. With 10 kΩ in place of the 4.7, 1.13 V by calculation, 9 of 75
+  frames had a bad FCS on 28 December, and 6 of 72 in a ping run; at 1.2 V none of 317 did. Another board may need
+  another value.
 - **The pull-downs matter.** `eth_trx` lets the pair go between frames. Without them its replies do not reach the
-  laptop, although `eth_tx` works on the same wires. This has failed twice, once through a resistor with a loose end.
+  laptop, although `eth_tx` works on the same wires.
 
 ```powershell
 .\bench.ps1 eth -Opts "count=60"        # send 60 frames, one a second
@@ -337,11 +347,26 @@ capture the frames have EtherType 0x88B5 and the text `escapement eth_tx <n>`. F
 ARP and multicast traffic is enough.
 
 The Pico is the network stack. It reads each frame out over a bit-banged link, which takes 0.7 s for one of 342 bytes,
-and a frame that comes meanwhile is missed. The two pings and the datagram without an answer are of that kind: every
-request that the chip took in was answered, and the laptop counted all 85 replies. A reply takes 139 to 293 ms, almost
-all of it on that link.
+and a frame that comes meanwhile is missed. The ping without an answer is of that kind. Every request that the chip took
+in was answered, and the laptop counted all 52 replies. A ping's reply took 146 to 276 ms, almost all of it on that link.
 
 When it does not work, `ethedges` helps. A good line has only runs of 50 and 100 ns, as many low as high.
+
+### Stopped inside a frame
+
+`eth_tx` and `eth_trx` with an [understudy](../../docs/32-UNDERSTUDY.md), both copies running from the same page.
+[`ethpair.py`](../results/2026-12-28-bench/eth/ethpair.py) pushes a frame, waits a random time and stops the copy that
+drives. The other one sees the frame out and reports it. Then both start again together. Before about half of the frames
+a swap makes the understudy the driver, so that both copies are the one stopped.
+
+| Sent | Stops | At the laptop |
+| --- | --- | --- |
+| 100 frames of 900 bytes, 730 µs each | at 0.2 to 0.7 ms | 100, no error; 40 of them captured, every byte as sent |
+| 149 replies to ARP, ping and UDP, 58 to 69 µs each | 26 to 61 µs after the last word | 149, no error |
+| 30 frames of 900 bytes, no understudy | the same | none |
+
+With the stops in every reply the laptop had 44 of 50 pings and all 50 datagrams answered. The six are requests that the
+chip did not take in, since after each reply both copies start again and the Pico is busy.
 
 | Symptom | Cause |
 | --- | --- |
@@ -430,9 +455,9 @@ and the probe then rightly fails.
 
 **The emulator.** [`escprobe.emulate`](../../sw/escprobe/emulate.py) turns the display's limits into a target that
 runs on context 1 beside the probe and answers 0x3D on `uio[7]`, which a wire joins to SDA. With the rule for SCL's
-high phase moved from 10 to 20 ticks the probe's answer moved by 10, and the same for data setup. Its answers lie
-above the rules by a fixed amount, 13 ticks for the high phase, which begins for the emulator only when SCL has risen,
-and 1 for the setup.
+high phase moved from 10 to 20 ticks the probe's answer moved by 10, and by 11 with that for data setup moved from 2 to
+12. For the high phase the answers lie 12 ticks above the rules, since it begins for the emulator only when SCL has
+risen; for the setup they lie at most 1 above.
 
 **From outside.** [`probewitness.py`](probewitness.py) replays a trial at its limit and one below while a second Pico
 records both lines, and compares the acknowledgements on the wire with those the chip reported. They agreed in four
@@ -491,25 +516,33 @@ python heldoutjudge.py --la COM12 --host COM8 --tc <TerminalCapture.exe> --out <
 
 `build.sh chip` builds [`escapement_board.v`](../escapement_board.v) around the chip's own sources, with flip-flops
 for the gated register banks (`ESC_NO_CG`) and [block RAM](../escapement_sram_fpga.v) for the SRAMs. It refuses an
-image unless it meets 50 MHz, the clock reaches every flip-flop on the global network within 0.05 ns, and the 13
-falling-edge flip-flops of the half-tick sampler are timed.
-
-| Image | LUTs | Flip-flops | Block RAM | Clock |
-| --- | ---: | ---: | ---: | ---: |
-| 26 December, which ran the results above | 15,084 (65%) | 5,226 | 3 | 59.2 MHz |
-| The present RTL, after [the monitor's correction](../../docs/06-DECISIONS.md#the-bus-monitor) | 15,043 (65%) | 5,226 | 3 | 57.3 MHz |
-
-The netlist of each is [proved equal to the
+image unless nextpnr's estimate meets 50 MHz, the clock reaches every flip-flop on the global network within 0.05 ns,
+and the 13 falling-edge flip-flops of the half-tick sampler are timed. The netlist takes 15,043 LUTs (65%), 5,226
+flip-flops and 3 block RAMs, and is [proved equal to the
 RTL](../../docs/04-VERIFICATION.md#the-tang-primer-fpga-synthesis-netlist).
+
+**The estimate is not enough.** nextpnr places the netlist differently for every seed, and what it promises is not what
+the board does. We therefore measured the placements on the board with two tests: the library's UART programs with the
+ESP32 at rising clocks, and [the I²C controller compiled from a contract](../../docs/28-CONTRACTS.md#on-the-fpga-bench), whose reply shows
+an input register that is not cleared in time.
+
+| Seed | Estimate | UART right up to | Compiled I²C controller |
+| ---: | ---: | ---: | --- |
+| 13, which `build.sh` uses | 53.3 MHz | 53 MHz | right up to 53 MHz |
+| 15 | 54.3 MHz | 60 MHz | right up to 48 MHz, wrong at 50, 52 and 54 |
+| 44 | 56.0 MHz | | wrong at 52 MHz |
+
+Seed 13's image ran I²C at its timing limits, SPI, live reload, SWD and the held-out round, and seed 15's everything else.
+The results on seed 15's stand, since a path that is too slow does not turn a wrong answer into a right one. Seed 13's image also ran every
+library program at 50 MHz, twice the clock of the library's bench.
 
 - **The clock enters on ball L3.** nextpnr 0.11.1 cannot take the neighbouring L4 to the global clock network of this
   FPGA. With the clock there it used general wires, with a skew of 5.5 ns and 191 hold violations.
 - **Expected warnings.** `rst_n` and `ui_in[3]` also sit on clock-capable balls. nextpnr first tries the clock wiring
   for them and says "Failed to route net ... using dedicated routing" where it leads to logic, and then routes them as
   any other signal.
-- **Hold flags at the block RAM's address pins** come and go with the placement; both images have none. A single
-  counter in front of a block RAM gets them too, so they are the tool's model of the RAM. Bring-up stage 3 tests every
-  address on the board.
+- **Hold flags at the block RAM's address pins** come and go with the placement. A single counter in front of a block
+  RAM gets them too, so they are the tool's model of the RAM. Bring-up stage 3 tests every address on the board.
 
 ## Files
 
@@ -532,11 +565,6 @@ RTL](../../docs/04-VERIFICATION.md#the-tang-primer-fpga-synthesis-netlist).
 `make bench-test` runs all of these scripts against the simulated chip, with the wiring of the bare Pico and models of
 the devices, and with a control for each check.
 
-## Earlier versions
-
-| Run | Version | |
-| --- | --- | --- |
-| [23 December](../results/2026-12-23-bench/RUNLOG.md) | 3.4.2 | 107 of 107 programs. The four faults that this version corrects, shown on 3.4.1 and gone here |
-| [22 December](../results/2026-12-22-bench/RUNLOG.md) | 3.4.1 | 91 of 91 programs, and every bench but the logic-analyser bridge |
+## Earlier runs
 
 The runs since version 1.6, and what they taught, are in [the history](../../docs/history/BENCH.md).

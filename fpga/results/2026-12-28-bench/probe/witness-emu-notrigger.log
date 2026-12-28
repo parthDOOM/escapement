@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<repo>\fpga\tangprimer25k\probewitness.py", line 264, in <module>
+    sys.exit(main())
+  File "<repo>\fpga\tangprimer25k\probewitness.py", line 226, in main
+    cap, chip_ack = la.capture(plan, lambda v=v: bench.result(f"print(json.dumps(s.ack({ADDR}, {v})))"))
+  File "<repo>\fpga\tangprimer25k\heldoutjudge.py", line 598, in capture
+    raise RuntimeError("the analyser never triggered") from None
+RuntimeError: the analyser never triggered

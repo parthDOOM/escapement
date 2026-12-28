@@ -1,0 +1,12 @@
+09:39:30.964 start
+09:39:31.640 keyboard listed HID\VID_1209&PID_0001\<instance>
+09:39:31.835 showing
+09:39:31.970 armed: box focused, report-go written; foreground powershell 24480
+09:39:32.111 text e
+09:39:32.367 text es
+09:39:32.615 text esc
+09:39:32.862 text esca
+09:39:33.102 text escap
+09:39:56.860 cutoff
+09:39:56.910 form lost focus: report-stop written; foreground now Code 32648
+09:39:56.911 closed

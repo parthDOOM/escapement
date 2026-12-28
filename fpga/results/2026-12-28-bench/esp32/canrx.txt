@@ -1,0 +1,98 @@
+== canrx, 2026-12-27 19:38:25
+>> s.open('canrx_250_wire')
+pico: {"clock": 25000000, "phase_ns": 808, "free": 76080, "understudy": false, "open": "canrx_250_wire"}
+> canopen 250 self 25 25 0 0
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+> cantx 290 1500 4000 1 700
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+>> s.canrx(290, 1500, 26000)
+pico: {"wrong": 0, "of": 1500, "missed": 0, "words": 4994, "received": 1500, "crc": 0}
+> stat
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+> off
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+>> s.open('canrx_250_wire')
+pico: {"clock": 25000000, "phase_ns": 653, "free": 76080, "understudy": false, "open": "canrx_250_wire"}
+> canopen 250 self 25 25 0 0
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+> cantx 291 1500 4000 1 700
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+>> s.canrx(291, 1500, 26000)
+pico: {"wrong": 0, "of": 1500, "missed": 0, "words": 4977, "received": 1500, "crc": 0}
+> stat
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+> off
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    250 kbit/s: the ESP32 sent 3000, can_rx read 3000 of 3000, 0 wrong, 0 CRC errors
+>> s.open('canrx_500_wire')
+pico: {"clock": 25000000, "phase_ns": 803, "free": 76080, "understudy": false, "open": "canrx_500_wire"}
+> canopen 500 self 25 25 0 0
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+> cantx 540 1500 4000 1 700
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+>> s.canrx(540, 1500, 26000)
+pico: {"wrong": 0, "of": 1500, "missed": 0, "words": 4967, "received": 1500, "crc": 0}
+> stat
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+> off
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+>> s.open('canrx_500_wire')
+pico: {"clock": 25000000, "phase_ns": 649, "free": 76080, "understudy": false, "open": "canrx_500_wire"}
+> canopen 500 self 25 25 0 0
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+> cantx 541 1500 4000 1 700
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+>> s.canrx(541, 1500, 26000)
+pico: {"wrong": 0, "of": 1500, "missed": 0, "words": 4994, "received": 1500, "crc": 0}
+> stat
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+> off
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    500 kbit/s: the ESP32 sent 3000, can_rx read 3000 of 3000, 0 wrong, 0 CRC errors
+>> s.open('canrx_1000_wire')
+pico: {"clock": 25000000, "phase_ns": 664, "free": 76080, "understudy": false, "open": "canrx_1000_wire"}
+> canopen 1000 self 25 25 0 0
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+> cantx 1040 1500 4000 1 700
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+>> s.canrx(1040, 1500, 26000)
+pico: {"wrong": 0, "of": 1500, "missed": 0, "words": 4991, "received": 1500, "crc": 0}
+> stat
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+> off
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+>> s.open('canrx_1000_wire')
+pico: {"clock": 25000000, "phase_ns": 658, "free": 76080, "understudy": false, "open": "canrx_1000_wire"}
+> canopen 1000 self 25 25 0 0
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+> cantx 1041 1500 4000 1 700
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+>> s.canrx(1041, 1500, 26000)
+pico: {"wrong": 0, "of": 1500, "missed": 0, "words": 5020, "received": 1500, "crc": 0}
+> stat
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+> off
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":1500,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    1000 kbit/s: the ESP32 sent 3000, can_rx read 3000 of 3000, 0 wrong, 0 CRC errors
+19:39  canrx     PASS  65 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

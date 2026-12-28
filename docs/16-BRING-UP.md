@@ -5,7 +5,7 @@ with the simulator. It runs in stages, prints PASS or FAIL for each with a diagn
 The [tables](#the-stages) say what to measure next.
 
 It has run against a simulated board with 28 injected faults, against the RTL of the whole chip, and on [an
-FPGA](../fpga/tangprimer25k/README.md) that carries that RTL. On 26 December 2026 version 4 passed there with all 107
+FPGA](../fpga/tangprimer25k/README.md) that carries that RTL. On 27 December 2026 version 4 passed there with all 107
 programs of the library, `westminster` from [a bundle of its own](#building-the-bundles). [Where the script has
 run](#where-the-script-has-run) says what each of the three leaves out.
 
@@ -110,7 +110,7 @@ It prints `replay ok` or `replay FAIL` for each and exits nonzero if any differs
 --board proof-judged.json` then sets the leads that the chip measured beside [the certificates and the
 simulators](33-CERTIFICATES.md#bounds-against-measurements).
 
-This is stages 0 to 4 on the FPGA bench on 26 December, where a Pico W takes the place of the demo board, and four of
+This is stages 0 to 4 on the FPGA bench on 27 December, where a Pico W takes the place of the demo board, and four of
 the lines that stage 5 printed that morning. A demo board shows its own SDK, shuttle and times.
 
 ```text
@@ -119,16 +119,16 @@ the lines that stage 5 printed that morning. A demo board shows its own SDK, shu
 [1] clock and reset ...
 [1] PASS  PWM 25000000 Hz (RP 125000000 Hz), uo = 11111000 in and after reset, uio released
 [2] host link ...
-[2] PASS  STATUS 0c 00 0f 00 x 201; one pin write 36106 ns; SCK half period about 72199 ns (fast) and 324401 ns (slow)
+[2] PASS  STATUS 0c 00 0f 00 x 201; one pin write 38714 ns; SCK half period about 67996 ns (fast) and 324785 ns (slow)
 [3] memories ...
 [3] PASS  data lines at 2 addresses, 4 patterns x 256 words, in the four program pages and the tape; spaces independent; tape reads during a run while the core uses the port
 [4] pins and clock rate ...
-[4] PASS  uio[7:0] toggle as driven; chip clock 24.9938 MHz from a 25000-tick period; STOP releases pins; all 8 inputs read correctly; bank B: 5 outputs toggle and release high, 5 inputs read correctly; streaming capture: 16 edges through an 8-word ring
+[4] PASS  uio[7:0] toggle as driven; chip clock 24.9906 MHz from a 25000-tick period; STOP releases pins; all 8 inputs read correctly; bank B: 5 outputs toggle and release high, 5 inputs read correctly; streaming capture: 16 edges through an 8-word ring
 bring-up PASSED
 
-    avr_isp.asm            steady ok    digest 0x5265055a = model at tick 57796; min lead 0:33 (cert 21)
-    can_rx.asm             steady ok    digest 0xf92c4eff = model at tick 56880
-    cec.asm                replay rec   digest 0xfaa9495d after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:13 (cert 4)
+    avr_isp.asm            steady ok    digest 0x3fdc8d33 = model at tick 57564; min lead 0:33 (cert 21)
+    can_rx.asm             steady ok    digest 0x1600586f = model at tick 56256
+    cec.asm                replay rec   digest 0x890fd3ce after about 1000000 ticks: recorded, judged against the model by replay_check.py; min lead 0:13 (cert 4)
     uart_tx.asm            halt   ok    digest 0x63114ed9 model 0x63114ed9; min lead 0:9 (cert 9)
 ```
 

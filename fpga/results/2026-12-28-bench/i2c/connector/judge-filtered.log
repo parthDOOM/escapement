@@ -1,0 +1,6 @@
+unstretched: complete, added low 0 ± 20 ns
+below-guard: complete, added low 98410 ± 20 ns
+envelope-edge: timeout, added low 99950 ± 20 ns
+last-match: timeout, added low 99990 ± 20 ns
+first-timeout: timeout, added low 100010 ± 20 ns
+above-guard: timeout, added low 101630 ± 20 ns

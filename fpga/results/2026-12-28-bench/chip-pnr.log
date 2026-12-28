@@ -1,0 +1,399 @@
+Info: Using uarch 'gowin' for device 'GW5A-LV25MG121NC1/I0'
+
+Info: Reading constraints...
+Info: Create constant nets...
+Info: Modify LUTs...
+Info: Pack IOBs...
+Info: Pack I3C IOs...
+Info: Pack MIPI IOs...
+Info: Pack diff IOBs...
+Info: Pack FFs into IO cells...
+Info: Pack IODELAY...
+Info: Pack Input Edge Monitors...
+Info: Pack IO logic...
+Info: Pack DESER16 logic...
+Info: Pack GSR...
+Info: Pack PINCFG...
+Info: Pack HCLK cells...
+Info: Pack DLLDLYs...
+Info: Pack wide LUTs...
+Info: Packed MUX2_LUT8:0, MUX2_LU7:0, MUX2_LUT6:0, MUX2_LUT5:0
+Info: Pack ALUs...
+Info: Pack SSRAMs...
+Info: Constrained 2250 LUTFF pairs.
+Info: Pack PLL...
+Info: Pack ADC...
+Info: Pack GW JTAG...
+Info: Pack BSRAMs...
+Info: Pack DSP...
+Info: Pack INV...
+Info: Pack buffered nets...
+Info: Pack EMCU and UserFlash cells...
+Info: Pack UserFlash cells...
+Info: Pack DQCE cells...
+Info: Pack DCS cells...
+Info: Checksum: 0x81d8e548
+
+Info: Device utilisation:
+Info: 	                 VCC:       1/      1   100%
+Info: 	                 IOB:      18/    240     7%
+Info: 	                LUT4:   15043/  23040    65%
+Info: 	            IOLOGICI:       0/    230     0%
+Info: 	            IOLOGICO:       0/    230     0%
+Info: 	           MUX2_LUT5:       0/  11520     0%
+Info: 	           MUX2_LUT6:       0/   5760     0%
+Info: 	           MUX2_LUT7:       0/   2880     0%
+Info: 	           MUX2_LUT8:       0/   2880     0%
+Info: 	                 ALU:    1172/  17280     6%
+Info: 	                 GND:       1/      1   100%
+Info: 	                 DFF:    5226/  23040    22%
+Info: 	               BSRAM:       3/     56     5%
+Info: 	           MULT12X12:       0/     56     0%
+Info: 	        MULTALU27X18:       0/     28     0%
+Info: 	     MULTADDALU12X12:       0/     28     0%
+Info: 	                 GSR:       1/      1   100%
+Info: 	              PINCFG:       1/      1   100%
+Info: 	                OSCA:       0/      1     0%
+Info: 	                PLLA:       0/      6     0%
+Info: 	                 ADC:       0/      1     0%
+Info: 	                BUFG:       1/      5    20%
+Info: 	                 DCS:       0/      8     0%
+Info: 	              CLKDIV:       0/     16     0%
+Info: 	             CLKDIV2:       0/     16     0%
+
+Info: Running custom HCLK placer...
+Info: Placed 0 cells based on constraints.
+Info: Creating initial analytic placement for 16960 cells, random placement wirelen = 1008104.
+Info:     at initial placer iter 0, wirelen = 3198
+Info:     at initial placer iter 1, wirelen = 3597
+Info:     at initial placer iter 2, wirelen = 4577
+Info:     at initial placer iter 3, wirelen = 4718
+Info: Running main analytical placer, max placement attempts per cell = 57646953.
+Info:     at iteration #1, type ALL: wirelen solved = 3906, spread = 280442, legal = 540806; time = 15.82s
+Info:     at iteration #2, type ALL: wirelen solved = 16376, spread = 196692, legal = 313009; time = 6.18s
+Info:     at iteration #3, type ALL: wirelen solved = 50122, spread = 146850, legal = 198599; time = 4.51s
+Info:     at iteration #4, type ALL: wirelen solved = 60917, spread = 114006, legal = 151650; time = 1.53s
+Info:     at iteration #5, type ALL: wirelen solved = 65674, spread = 107605, legal = 144791; time = 1.58s
+Info:     at iteration #6, type ALL: wirelen solved = 69139, spread = 101489, legal = 134395; time = 1.42s
+Info:     at iteration #7, type ALL: wirelen solved = 71531, spread = 100038, legal = 126954; time = 0.94s
+Info:     at iteration #8, type ALL: wirelen solved = 74449, spread = 98788, legal = 124481; time = 1.07s
+Info:     at iteration #9, type ALL: wirelen solved = 76115, spread = 96325, legal = 119321; time = 0.74s
+Info:     at iteration #10, type ALL: wirelen solved = 77809, spread = 96878, legal = 116010; time = 0.56s
+Info:     at iteration #11, type ALL: wirelen solved = 79582, spread = 94107, legal = 113472; time = 0.59s
+Info:     at iteration #12, type ALL: wirelen solved = 80670, spread = 93779, legal = 114757; time = 0.74s
+Info:     at iteration #13, type ALL: wirelen solved = 82142, spread = 94135, legal = 113883; time = 0.74s
+Info:     at iteration #14, type ALL: wirelen solved = 82901, spread = 94897, legal = 113929; time = 0.72s
+Info:     at iteration #15, type ALL: wirelen solved = 84256, spread = 95634, legal = 113342; time = 0.66s
+Info:     at iteration #16, type ALL: wirelen solved = 85506, spread = 96510, legal = 113220; time = 0.62s
+Info:     at iteration #17, type ALL: wirelen solved = 86810, spread = 97378, legal = 114756; time = 0.75s
+Info:     at iteration #18, type ALL: wirelen solved = 87875, spread = 97932, legal = 116371; time = 0.91s
+Info:     at iteration #19, type ALL: wirelen solved = 89464, spread = 99462, legal = 116344; time = 0.92s
+Info:     at iteration #20, type ALL: wirelen solved = 90646, spread = 100634, legal = 117765; time = 0.86s
+Info:     at iteration #21, type ALL: wirelen solved = 92156, spread = 99840, legal = 122881; time = 1.03s
+Info: HeAP Placer Time: 44.96s
+Info:   of which solving equations: 5.67s
+Info:   of which spreading cells: 0.71s
+Info:   of which strict legalisation: 37.45s
+
+Info: Running simulated annealing placer for refinement.
+Info:   at iteration #1: temp = 0.000000, timing cost = 260, wirelen = 113220
+Info:   at iteration #5: temp = 0.000000, timing cost = 150, wirelen = 100054
+Info:   at iteration #10: temp = 0.000000, timing cost = 129, wirelen = 95603
+Info:   at iteration #15: temp = 0.000000, timing cost = 123, wirelen = 92504
+Info:   at iteration #20: temp = 0.000000, timing cost = 121, wirelen = 90721
+Info:   at iteration #25: temp = 0.000000, timing cost = 122, wirelen = 90008
+Info:   at iteration #30: temp = 0.000000, timing cost = 121, wirelen = 89729
+Info:   at iteration #31: temp = 0.000000, timing cost = 121, wirelen = 89692 
+Info: SA placement time 23.36s
+
+Info: Max frequency for clock 'chip.clk': 48.25 MHz (PASS at 25.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: * represents 16 endpoint(s)
+Info:          + represents [1,16) endpoint(s)
+Info: [ 19274,  20298) |**+
+Info: [ 20298,  21322) |**+
+Info: [ 21322,  22346) |***+
+Info: [ 22346,  23370) |*+
+Info: [ 23370,  24394) |*+
+Info: [ 24394,  25418) |***+
+Info: [ 25418,  26442) |**+
+Info: [ 26442,  27466) |*******+
+Info: [ 27466,  28490) |*****************+
+Info: [ 28490,  29514) |**************+
+Info: [ 29514,  30538) |*************+
+Info: [ 30538,  31562) |**************+
+Info: [ 31562,  32586) |***************+
+Info: [ 32586,  33610) |*************+
+Info: [ 33610,  34634) |*********************+
+Info: [ 34634,  35658) |********************+
+Info: [ 35658,  36682) |*****************************************+
+Info: [ 36682,  37706) |******************************+
+Info: [ 37706,  38730) |***************************+
+Info: [ 38730,  39754) |************************************************************ 
+Info: Checksum: 0xad2427b2
+Info: Routing globals...
+Info:     'chip.clk' net was routed.
+Warning: Failed to route net 'chip.ui_in[3]' from X0Y4/F5 to X2Y7/D2 using dedicated routing.
+Warning: Failed to route net 'chip.ui_in[3]' from X0Y4/F5 to X49Y6/D6 using dedicated routing.
+Warning: Failed to route net 'chip.rst_n' from X91Y30/F5 to X81Y22/A7 using dedicated routing.
+Info: Running router2...
+Info: Setting up routing resources...
+Info: Running main router loop...
+Info:     iter=1 wires=209165 overused=1913 overuse=1940 archfail=NA
+Info:     iter=2 wires=209623 overused=878 overuse=882 archfail=NA
+Info:     iter=3 wires=209867 overused=568 overuse=568 archfail=NA
+Info:     iter=4 wires=209994 overused=383 overuse=383 archfail=NA
+Info:     iter=5 wires=210130 overused=307 overuse=307 archfail=NA
+Info:     iter=6 wires=210246 overused=261 overuse=262 archfail=NA
+Info:     iter=7 wires=210316 overused=224 overuse=224 archfail=NA
+Info:     iter=8 wires=210392 overused=168 overuse=168 archfail=NA
+Info:     iter=9 wires=210450 overused=148 overuse=148 archfail=NA
+Info:     iter=10 wires=210507 overused=122 overuse=122 archfail=NA
+Info:     iter=11 wires=210552 overused=132 overuse=132 archfail=NA
+Info:     iter=12 wires=210614 overused=119 overuse=120 archfail=NA
+Info:     iter=13 wires=210644 overused=108 overuse=108 archfail=NA
+Info:     iter=14 wires=210666 overused=87 overuse=87 archfail=NA
+Info:     iter=15 wires=210689 overused=77 overuse=77 archfail=NA
+Info:     iter=16 wires=210692 overused=68 overuse=69 archfail=NA
+Info:     iter=17 wires=210710 overused=54 overuse=54 archfail=NA
+Info:     iter=18 wires=210728 overused=45 overuse=45 archfail=NA
+Info:     iter=19 wires=210739 overused=46 overuse=46 archfail=NA
+Info:     iter=20 wires=210733 overused=41 overuse=41 archfail=NA
+Info:     iter=21 wires=210729 overused=40 overuse=40 archfail=NA
+Info:     iter=22 wires=210750 overused=35 overuse=35 archfail=NA
+Info:     iter=23 wires=210753 overused=33 overuse=33 archfail=NA
+Info:     iter=24 wires=210774 overused=25 overuse=25 archfail=NA
+Info:     iter=25 wires=210771 overused=23 overuse=23 archfail=NA
+Info:     iter=26 wires=210774 overused=20 overuse=20 archfail=NA
+Info:     iter=27 wires=210773 overused=22 overuse=22 archfail=NA
+Info:     iter=28 wires=210784 overused=16 overuse=16 archfail=NA
+Info:     iter=29 wires=210776 overused=17 overuse=17 archfail=NA
+Info:     iter=30 wires=210786 overused=14 overuse=14 archfail=NA
+Info:     iter=31 wires=210788 overused=12 overuse=12 archfail=NA
+Info:     iter=32 wires=210790 overused=11 overuse=11 archfail=NA
+Info:     iter=33 wires=210792 overused=10 overuse=10 archfail=NA
+Info:     iter=34 wires=210791 overused=9 overuse=9 archfail=NA
+Info:     iter=35 wires=210790 overused=11 overuse=11 archfail=NA
+Info:     iter=36 wires=210799 overused=6 overuse=6 archfail=NA
+Info:     iter=37 wires=210801 overused=9 overuse=9 archfail=NA
+Info:     iter=38 wires=210806 overused=7 overuse=7 archfail=NA
+Info:     iter=39 wires=210797 overused=6 overuse=6 archfail=NA
+Info:     iter=40 wires=210794 overused=4 overuse=4 archfail=NA
+Info:     iter=41 wires=210793 overused=4 overuse=4 archfail=NA
+Info:     iter=42 wires=210794 overused=5 overuse=5 archfail=NA
+Info:     iter=43 wires=210796 overused=4 overuse=4 archfail=NA
+Info:     iter=44 wires=210797 overused=3 overuse=3 archfail=NA
+Info:     iter=45 wires=210798 overused=4 overuse=4 archfail=NA
+Info:     iter=46 wires=210800 overused=4 overuse=4 archfail=NA
+Info:     iter=47 wires=210803 overused=5 overuse=5 archfail=NA
+Info:     iter=48 wires=210805 overused=5 overuse=5 archfail=NA
+Info:     iter=49 wires=210803 overused=4 overuse=4 archfail=NA
+Info:     iter=50 wires=210804 overused=6 overuse=6 archfail=NA
+Info:     iter=51 wires=210805 overused=8 overuse=8 archfail=NA
+Info:     iter=52 wires=210806 overused=6 overuse=6 archfail=NA
+Info:     iter=53 wires=210807 overused=7 overuse=7 archfail=NA
+Info:     iter=54 wires=210806 overused=6 overuse=6 archfail=NA
+Info:     iter=55 wires=210806 overused=6 overuse=6 archfail=NA
+Info:     iter=56 wires=210806 overused=5 overuse=5 archfail=NA
+Info:     iter=57 wires=210806 overused=6 overuse=6 archfail=NA
+Info:     iter=58 wires=210806 overused=8 overuse=8 archfail=NA
+Info:     iter=59 wires=210805 overused=8 overuse=8 archfail=NA
+Info:     iter=60 wires=210804 overused=10 overuse=10 archfail=NA
+Info:     iter=61 wires=210811 overused=5 overuse=5 archfail=NA
+Info:     iter=62 wires=210811 overused=4 overuse=4 archfail=NA
+Info:     iter=63 wires=210817 overused=3 overuse=3 archfail=NA
+Info:     iter=64 wires=210818 overused=3 overuse=3 archfail=NA
+Info:     iter=65 wires=210820 overused=3 overuse=3 archfail=NA
+Info:     iter=66 wires=210820 overused=4 overuse=4 archfail=NA
+Info:     iter=67 wires=210825 overused=2 overuse=2 archfail=NA
+Info:     iter=68 wires=210823 overused=2 overuse=2 archfail=NA
+Info:     iter=69 wires=210824 overused=2 overuse=2 archfail=NA
+Info:     iter=70 wires=210825 overused=1 overuse=1 archfail=NA
+Info:     iter=71 wires=210824 overused=1 overuse=1 archfail=NA
+Info:     iter=72 wires=210824 overused=1 overuse=1 archfail=NA
+Info:     iter=73 wires=210825 overused=2 overuse=2 archfail=NA
+Info:     iter=74 wires=210825 overused=2 overuse=2 archfail=NA
+Info:     iter=75 wires=210827 overused=2 overuse=2 archfail=NA
+Info:     iter=76 wires=210827 overused=2 overuse=2 archfail=NA
+Info:     iter=77 wires=210827 overused=1 overuse=1 archfail=NA
+Info:     iter=78 wires=210826 overused=1 overuse=1 archfail=NA
+Info:     iter=79 wires=210827 overused=1 overuse=1 archfail=NA
+Info:     iter=80 wires=210827 overused=1 overuse=1 archfail=NA
+Info:     iter=81 wires=210830 overused=4 overuse=4 archfail=NA
+Info:     iter=82 wires=210828 overused=4 overuse=4 archfail=NA
+Info:     iter=83 wires=210826 overused=6 overuse=6 archfail=NA
+Info:     iter=84 wires=210822 overused=7 overuse=7 archfail=NA
+Info:     iter=85 wires=210823 overused=6 overuse=6 archfail=NA
+Info:     iter=86 wires=210827 overused=5 overuse=5 archfail=NA
+Info:     iter=87 wires=210825 overused=5 overuse=5 archfail=NA
+Info:     iter=88 wires=210829 overused=6 overuse=6 archfail=NA
+Info:     iter=89 wires=210836 overused=5 overuse=5 archfail=NA
+Info:     iter=90 wires=210839 overused=6 overuse=6 archfail=NA
+Info:     iter=91 wires=210830 overused=7 overuse=7 archfail=NA
+Info:     iter=92 wires=210830 overused=5 overuse=5 archfail=NA
+Info:     iter=93 wires=210832 overused=8 overuse=8 archfail=NA
+Info:     iter=94 wires=210839 overused=5 overuse=5 archfail=NA
+Info:     iter=95 wires=210850 overused=3 overuse=3 archfail=NA
+Info:     iter=96 wires=210850 overused=5 overuse=5 archfail=NA
+Info:     iter=97 wires=210852 overused=4 overuse=4 archfail=NA
+Info:     iter=98 wires=210857 overused=3 overuse=3 archfail=NA
+Info:     iter=99 wires=210857 overused=2 overuse=2 archfail=NA
+Info:     iter=100 wires=210856 overused=2 overuse=2 archfail=NA
+Info:     iter=101 wires=210859 overused=1 overuse=1 archfail=NA
+Info:     iter=102 wires=210859 overused=1 overuse=1 archfail=NA
+Info:     iter=103 wires=210859 overused=1 overuse=1 archfail=NA
+Info:     iter=104 wires=210859 overused=1 overuse=1 archfail=NA
+Info:     iter=105 wires=210859 overused=1 overuse=1 archfail=NA
+Info:     iter=106 wires=210860 overused=1 overuse=1 archfail=NA
+Info:     iter=107 wires=210861 overused=2 overuse=2 archfail=NA
+Info:     iter=108 wires=210860 overused=1 overuse=1 archfail=NA
+Info:     iter=109 wires=210860 overused=1 overuse=1 archfail=NA
+Info:     iter=110 wires=210860 overused=1 overuse=1 archfail=NA
+Info:     iter=111 wires=210860 overused=1 overuse=1 archfail=NA
+Info:     iter=112 wires=210858 overused=1 overuse=1 archfail=NA
+Info:     iter=113 wires=210858 overused=0 overuse=0 archfail=0
+Info: Checksum: 0x481b2068
+Info: Router2 time 22.23s
+
+Info: Critical path report for clock 'chip.clk' (posedge -> posedge):
+Info:       type curr  total name
+Info:   clk-to-q  0.23  0.23 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_2_F_LUT4_F_I0_LUT4_I0_F_LUT3_F_I1_LUT3_F_I1_ALU_COUT_I0_ALU_SUM_CIN_ALU_COUT_CIN_ALU_COUT_I1_ALU_I1_SUM_LUT3_I2_F_ALU_I1_CIN_ALU_COUT_I0_DFFCE_Q_D_LUT3_F_I0_LUT4_I1_F_LUT4_F_2_I0_LUT3_I0_F_DFFCE_D_Q_LUT2_I0_F_DFFCE_Q.Q
+Info:    routing  2.46  2.69 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_SUM[0] (62,11) -> (62,13)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.I1
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.57  3.26 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
+Info:    routing  0.00  3.26 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN (62,13) -> (63,13)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT.CIN
+Info:                          Defined in:
+Info:                               src/esc_line.v:450.55-450.77
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/arith_map.v:57.7-63.5
+Info:                               fpga/tangprimer25k/gw5a_cells.v:67.25-67.29
+Info:      logic  0.04  3.29 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT.COUT
+Info:    routing  0.00  3.29 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3_ALU_COUT_CIN (63,13) -> (63,13)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3_ALU_COUT.CIN
+Info:                          Defined in:
+Info:                               src/esc_line.v:450.55-450.77
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/arith_map.v:57.7-63.5
+Info:                               fpga/tangprimer25k/gw5a_cells.v:67.25-67.29
+Info:      logic  0.04  3.33 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3_ALU_COUT.COUT
+Info:    routing  0.00  3.33 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3_ALU_COUT_TAIL_ALULC (63,13) -> (63,13)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3_ALU_COUT_TAIL_ALULC.CIN
+Info:      logic  0.47  3.80 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3_ALU_COUT_TAIL_ALULC.SUM
+Info:    routing  0.17  3.96 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F_I3 (63,13) -> (64,13)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F.I3
+Info:                          Defined in:
+Info:                               src/esc_line.v:450.55-450.77
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/arith_map.v:57.7-63.5
+Info:                               fpga/tangprimer25k/gw5a_cells.v:67.25-67.29
+Info:      logic  0.37  4.33 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3_LUT4_F.F
+Info:    routing  0.14  4.47 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F_I3[3] (64,13) -> (64,13)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F.I3
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.37  4.84 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F_LUT4_F.F
+Info:    routing  0.67  5.51 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I3_F_LUT4_I3_F_LUT3_F_I1_LUT3_I0_F[3] (64,13) -> (55,14)
+Info:                          Sink uio_IOBUF_IO_1_I_LUT3_I2_F_LUT3_I2_F_LUT4_F_I3_LUT3_F_1_I2_LUT4_F_I3_LUT3_F_I0_LUT4_F_I0_LUT4_I0_F_ALU_SUM_COUT_ALU_CIN_SUM_LUT4_F_I0_LUT4_I0_F_LUT3_I0_F_LUT4_I3_F_LUT4_I3_F_LUT4_F_I2_ALU_SUM_CIN_ALU_COUT_SUM_LUT4_I1_F_DFFCE_D_Q_LUT3_I2_F_LUT4_F_1_I0_DFFCE_Q_D_LUT4_F_I2_LUT3_F_I1_LUT3_F_I2_LUT4_F_I1_LUT3_I2_F_LUT4_F.I3
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.37  5.89 Source uio_IOBUF_IO_1_I_LUT3_I2_F_LUT3_I2_F_LUT4_F_I3_LUT3_F_1_I2_LUT4_F_I3_LUT3_F_I0_LUT4_F_I0_LUT4_I0_F_ALU_SUM_COUT_ALU_CIN_SUM_LUT4_F_I0_LUT4_I0_F_LUT3_I0_F_LUT4_I3_F_LUT4_I3_F_LUT4_F_I2_ALU_SUM_CIN_ALU_COUT_SUM_LUT4_I1_F_DFFCE_D_Q_LUT3_I2_F_LUT4_F_1_I0_DFFCE_Q_D_LUT4_F_I2_LUT3_F_I1_LUT3_F_I2_LUT4_F_I1_LUT3_I2_F_LUT4_F.F
+Info:    routing  0.17  6.05 Net uio_IOBUF_IO_1_I_LUT3_I2_F_LUT3_I2_F_LUT4_F_I3_LUT3_F_1_I2_LUT4_F_I3_LUT3_F_I0_LUT4_F_I0_LUT4_I0_F_ALU_SUM_COUT_ALU_CIN_SUM_LUT4_F_I0_LUT4_I0_F_LUT3_I0_F_LUT4_I3_F_LUT4_I3_F_LUT4_F_I2_ALU_SUM_CIN_ALU_COUT_SUM_LUT4_I1_F_DFFCE_D_Q_LUT3_I2_F_LUT4_F_1_I0_DFFCE_Q_D_LUT4_F_I2_LUT3_F_I1_LUT3_F_I2_LUT4_F_I1_LUT3_I2_F[1] (55,14) -> (55,14)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT3_I2_F_LUT4_I1_F_LUT4_F_1_I3_LUT4_I3_F_LUT4_F_1_I2_LUT4_I2_F_LUT4_F_I3_LUT4_F_I3_LUT3_I2_F_LUT4_I3_I0_LUT4_I2_F_LUT4_I3_F_LUT4_F.I1
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.57  6.62 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT3_I2_F_LUT4_I1_F_LUT4_F_1_I3_LUT4_I3_F_LUT4_F_1_I2_LUT4_I2_F_LUT4_F_I3_LUT4_F_I3_LUT3_I2_F_LUT4_I3_I0_LUT4_I2_F_LUT4_I3_F_LUT4_F.F
+Info:    routing  0.77  7.39 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_F_LUT4_F_I1_LUT4_I0_F_LUT4_I1_I2_LUT4_F_I1[1] (55,14) -> (41,14)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT3_I2_F_LUT4_I1_1_F_LUT4_F_I2_LUT3_F_I2_LUT4_I2_F_LUT3_F_I2_LUT4_F_1_I0_LUT4_I0.I2
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.46  7.85 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT3_I2_F_LUT4_I1_1_F_LUT4_F_I2_LUT3_F_I2_LUT4_I2_F_LUT3_F_I2_LUT4_F_1_I0_LUT4_I0.F
+Info:    routing  0.24  8.09 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_F_LUT4_F_I1[3] (41,14) -> (41,14)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_F_LUT4_F_I1_LUT4_I0.I3
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.37  8.46 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_F_LUT4_F_I1_LUT4_I0.F
+Info:    routing  0.17  8.63 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_F_LUT4_F_I1_LUT4_I0_F[1] (41,14) -> (41,15)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_F_LUT4_F_I1_LUT4_I0_F_LUT4_I1.I1
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.57  9.19 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_F_LUT4_F_I1_LUT4_I0_F_LUT4_I1.F
+Info:    routing  0.40  9.60 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_F_LUT4_F_I1_LUT4_I0_F_LUT4_I1_F[0] (41,15) -> (44,15)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_I1_F_LUT4_I1_I0_LUT4_I0_F_LUT2_I1_F_LUT4_F.I0
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.55  10.15 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_I1_F_LUT4_I1_I0_LUT4_I0_F_LUT2_I1_F_LUT4_F.F
+Info:    routing  0.64  10.79 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_I1_F_LUT4_I1_I0_LUT4_I0_F_LUT2_I1_F[0] (44,15) -> (49,15)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT4_I1_F_LUT4_I3_F_LUT4_F.I0
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.55  11.34 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT4_I1_F_LUT4_I3_F_LUT4_F.F
+Info:    routing  0.60  11.94 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_F_LUT4_I3_F_LUT4_I2_F_LUT3_F_I1_LUT3_I2_F_LUT4_I2_F_LUT4_F_I1_LUT4_F_I0_LUT4_I0_F_LUT3_I2_F_LUT4_F_I3_LUT4_I3_F_LUT3_I2_F_DFFCE_D_Q_LUT4_F_1_I0_LUT4_F_I0_LUT4_I2_I3_LUT4_F_I1_LUT4_I1_F_LUT4_I3_I2_LUT3_I2_F[2] (49,15) -> (58,16)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_COUT_ALU_CIN_SUM_LUT4_F_I3_LUT3_I2_I1_LUT4_F_I0_LUT2_I0_F_LUT4_I3_F_LUT4_I0_F_LUT3_F_I2_LUT3_F_I2_LUT3_F_I2_LUT4_I3_F_LUT2_I1_F_LUT4_I3_1_F_DFFCE_D_Q_ALU_I1_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I1_F_LUT4_I3_F_DFFPE_D_Q_LUT4_F.I3
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.37  12.31 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_COUT_ALU_CIN_SUM_LUT4_F_I3_LUT3_I2_I1_LUT4_F_I0_LUT2_I0_F_LUT4_I3_F_LUT4_I0_F_LUT3_F_I2_LUT3_F_I2_LUT3_F_I2_LUT4_I3_F_LUT2_I1_F_LUT4_I3_1_F_DFFCE_D_Q_ALU_I1_COUT_ALU_CIN_COUT_ALU_CIN_COUT_LUT4_I1_F_LUT4_I3_F_DFFPE_D_Q_LUT4_F.F
+Info:    routing  0.74  13.05 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_F_LUT4_I3_F_LUT4_I2_F_LUT3_F_I1_LUT3_I2_F_LUT4_I2_F_LUT4_F_I1_LUT4_F_I0_LUT4_I0_F_LUT3_I2_F_LUT4_F_I3_LUT4_I3_F_LUT3_I2_F_DFFCE_D_Q_LUT4_F_1_I0_LUT4_F_I0_LUT4_I2_F[2] (58,16) -> (66,16)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_2_F_LUT4_F_I0_LUT4_I0_F_LUT3_F_I1_LUT3_F_I1_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT4_I1_1_F_LUT3_I1_F_LUT4_F_I1_DFFCE_D_Q_LUT3_I2_F_LUT4_F.I2
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.46  13.51 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_2_F_LUT4_F_I0_LUT4_I0_F_LUT3_F_I1_LUT3_F_I1_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_SUM_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT4_I1_1_F_LUT3_I1_F_LUT4_F_I1_DFFCE_D_Q_LUT3_I2_F_LUT4_F.F
+Info:    routing  0.40  13.91 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT3_I2_F_LUT4_I3_I2_LUT3_F_1_I1_ALU_SUM_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_SUM_LUT3_I2_F_LUT4_F_I0_ALU_SUM_COUT_ALU_CIN_SUM_LUT4_F_I3_LUT3_I2_I1_LUT4_F_I0_LUT2_I0_F_LUT4_I3_F_LUT4_I0_F_LUT3_F_I2_LUT3_F_I2_LUT3_F_I2_LUT4_I3_F_LUT2_I1_F_LUT4_I3_1_F_DFFCE_D_Q[2] (66,16) -> (66,19)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT4_I3_I2_LUT3_I2_F_LUT4_I2_I1_LUT4_I2_F_LUT4_F.I3
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.37  14.28 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT4_I3_I2_LUT3_I2_F_LUT4_I2_I1_LUT4_I2_F_LUT4_F.F
+Info:    routing  0.17  14.45 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_1_I1_LUT2_I1_F_LUT4_I3_I2_LUT3_I2_F_LUT4_I2_I1_LUT4_I2_F[1] (66,19) -> (66,19)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_2_F_LUT4_F_I0_LUT4_I0_F_LUT3_F_I1_LUT3_F_I1_LUT4_I2_F_LUT4_F.I3
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.37  14.82 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_2_F_LUT4_F_I0_LUT4_I0_F_LUT3_F_I1_LUT3_F_I1_LUT4_I2_F_LUT4_F.F
+Info:    routing  1.27  16.09 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_2_F_LUT4_F_I0_LUT4_I0_F_LUT3_F_I1[2] (66,19) -> (52,24)
+Info:                          Sink uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_2_F_LUT4_F_I0_LUT4_I0_F_LUT3_F_I1_LUT3_F_I1_LUT4_I2_F_LUT4_I3.I3
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.37  16.46 Source uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_2_F_LUT4_F_I0_LUT4_I0_F_LUT3_F_I1_LUT3_F_I1_LUT4_I2_F_LUT4_I3.F
+Info:    routing  1.02  17.48 Net uo_out_OBUF_O_7_I_DFFCE_Q_D_LUT3_F_I2_LUT4_F_I0_LUT4_I2_F_LUT3_I1_F_LUT4_F_I3_LUT4_I0_I2_LUT4_F_I1_LUT3_I2_F_LUT3_I2_2_F_DFFCE_D_Q_DFFCE_Q_D_LUT3_F_I1_LUT2_I0_F_LUT2_I1_1_F_LUT2_F_I1_LUT2_F_I0_LUT4_I0_F_LUT4_I3_F_LUT4_F_I2_LUT4_F_I3_LUT2_I1_F_LUT4_I2_I1_LUT2_I1_F_LUT4_I0_F_LUT4_F_I1_LUT4_I0_F_LUT4_I2_2_F_LUT4_F_I0_LUT4_I0_F_LUT3_F_I1_LUT3_F_I1_LUT4_I2_F_LUT4_I3_F[3] (52,24) -> (48,25)
+Info:                          Sink chip.u_sram.mem.0.1_DI_LUT4_F_I1_LUT4_I0_F_LUT4_I3_F_DFFCE_D_Q_DFFCE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT2_I0_1_F_LUT4_F.I3
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.37  17.85 Source chip.u_sram.mem.0.1_DI_LUT4_F_I1_LUT4_I0_F_LUT4_I3_F_DFFCE_D_Q_DFFCE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT2_I0_1_F_LUT4_F.F
+Info:    routing  0.17  18.02 Net chip.u_sram.mem.0.1_DI_LUT4_F_I1_LUT4_I0_F_LUT4_I3_F_DFFCE_D_Q_DFFCE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT2_I0_1_F[3] (48,25) -> (48,25)
+Info:                          Sink chip.u_sram.mem.0.1_DI_LUT4_F_I1_LUT4_I0_F_LUT4_I3_F_DFFCE_D_Q_DFFCE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT2_I0_1_F_LUT4_I3.I3
+Info:                          Defined in:
+Info:                               /root/eda/oss-cad-suite/lib/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.37  18.39 Source chip.u_sram.mem.0.1_DI_LUT4_F_I1_LUT4_I0_F_LUT4_I3_F_DFFCE_D_Q_DFFCE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT2_I0_1_F_LUT4_I3.F
+Info:    routing  0.00  18.39 Net chip.u_sram.mem.0.1_DI_LUT4_F_I1_LUT4_I0_F_LUT4_I3_F_DFFCE_D_Q_DFFCE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT2_I0_1_F_LUT4_I3_F (48,25) -> (48,25)
+Info:                          Sink chip.u_sram.mem.0.1_DI_LUT4_F_I1_LUT4_I0_F_LUT4_I3_F_DFFCE_D_Q_DFFCE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT2_I0_1_F_LUT4_I3_F_DFFCE_D.D
+Info:      setup  0.04  18.42 Source chip.u_sram.mem.0.1_DI_LUT4_F_I1_LUT4_I0_F_LUT4_I3_F_DFFCE_D_Q_DFFCE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT2_I0_1_F_LUT4_I3_F_DFFCE_D.D
+Info: 8.23 ns logic, 10.19 ns routing
+
+Info: Max frequency for clock 'chip.clk': 54.27 MHz (PASS at 25.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: * represents 10 endpoint(s)
+Info:          + represents [1,10) endpoint(s)
+Info: [ 21575,  22463) |***+
+Info: [ 22463,  23351) |***+
+Info: [ 23351,  24239) |***+
+Info: [ 24239,  25127) |**+
+Info: [ 25127,  26015) |**+
+Info: [ 26015,  26903) |*+
+Info: [ 26903,  27791) |+
+Info: [ 27791,  28679) |+
+Info: [ 28679,  29567) |+
+Info: [ 29567,  30455) |*+
+Info: [ 30455,  31343) |**+
+Info: [ 31343,  32231) |*****+
+Info: [ 32231,  33119) |***********+
+Info: [ 33119,  34007) |******************************+
+Info: [ 34007,  34895) |************************************************************ 
+Info: [ 34895,  35783) |***********************************+
+Info: [ 35783,  36671) |************************+
+Info: [ 36671,  37559) |**********************************+
+Info: [ 37559,  38447) |**********************************+
+Info: [ 38447,  39335) |**************+
+
+3 warnings, 0 errors
+
+Info: Program finished normally.

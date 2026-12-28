@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/remote/usbfsline.py", line 91, in run
+RuntimeError: unexpected starting status {'fault': True, 'ctx_state': 255, 'version': 15, 'rx_full': 15, 'host_err': True, 'irq': True, 'tx_empty': 15, 'running': True, 'irq_pending': 15}
+Local directory <bench>\usbfs-pair\stage is mounted at /remote

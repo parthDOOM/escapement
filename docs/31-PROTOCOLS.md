@@ -121,31 +121,29 @@ rising order of independence.
 | Recordings | Logic-analyser captures of real devices, from sigrok-dumps, in 21 entries | 10 programs directly, and 12 models |
 | Live devices | An FPGA build of the chip wired to real equipment | 7 protocols |
 
-All 107 programs also ran on an FPGA build of version 4 on 26 December 2026 and [matched the
-simulator](16-BRING-UP.md), most of them [with nothing connected](16-BRING-UP.md#what-a-pass-does-not-show). Five,
-`i2c_eeprom`, `uart_rx`, `sbus_rx`, `modbus_rtu` and `modbus_full`, have been [corrected
-since](00-WRITEUP.md#7-on-the-bench), and the build ran their earlier text.
+All 107 programs also ran on an FPGA build of version 4 on 27 December 2026 and [matched the
+simulator](16-BRING-UP.md), most of them [with nothing connected](16-BRING-UP.md#what-a-pass-does-not-show).
 
 ## Live devices
 
-Bench of 26 December 2026, version 4.0. The device at the other end runs its own hardware controller or its own
+Benches of 27 and 28 December 2026, version 4.0. The device at the other end runs its own hardware controller or its own
 firmware.
 
 | Protocol | Programs | At the other end | Result |
 | --- | --- | --- | --- |
 | UART | `uart_tx_gen`, `uart_rx` | ESP32's UART | every byte at eight rates from 9,600 to 921,600 baud |
-| I²C target | `i2c_eeprom` | ESP32's I²C controller, 100 and 400 kHz | 142,744 transfers without an error |
+| I²C target | `i2c_eeprom` | ESP32's I²C controller, 100 and 400 kHz | 146,196 transfers without an error |
 | I²C controller | `oled_disp`, `i2c_burst` | SSD1306 display | Pong and DOOM played on it, no NACK |
-| CAN | `can_tx`, `can_tx_lu`, `can_rx` | ESP32's CAN controller, 250 kbit/s to 1 Mbit/s | 13,000 frames sent and 9,000 received, all right |
+| CAN | `can_tx`, `can_tx_lu`, `can_rx` | ESP32's CAN controller, 250 kbit/s to 1 Mbit/s; a second one, [can2040](https://github.com/KevinOConnor/can2040) on a Pico, for the shared bus | 13,000 frames sent and 9,000 received, all right. On a bus shared with both, 14,000 of 14,000 |
 | NEC infrared | `nec_tx`, `nec_rx` | ESP32's pulse and capture units | 40 of 40 frames each way |
 | USB, low speed | `usb_hid` | a Windows laptop | enumerated and typed exactly in 12 of 12 runs |
-| 10BASE-T | `eth_tx`, `eth_rx`; the bench's `eth_trx` for the pings | the laptop's Ethernet port | 60 of 60 frames sent, 31 of 31 received, 48 of 50 pings answered: the bench missed two requests while reading out earlier frames |
+| 10BASE-T | `eth_tx`, `eth_rx`; the bench's `eth_trx` for the pings | the laptop's Ethernet port | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered |
 | SWD | `swd_idcode` | an RP2040's debug port | both cores identified, the exchange read off the wire by sigrok |
 
 CAN ran on one open-drain wire in place of two transceivers, and the chip was the only sender. A full-speed USB
 keyboard also typed on the laptop, but it is a bench program and not in the library.
 
-The programs of the [first held-out round](../heldout/RESULTS.md) ran on the same build with nothing real at the other
+The programs of the [first held-out round](../heldout/RESULTS.md) ran there too, with nothing real at the other
 end. An outside logic analyser recorded seven of the eight, which were judged from the recording, the M-Bus slave
 while a Pico acted as its master.
 
@@ -243,7 +241,7 @@ reviewed [after that round](../heldout/round2/RESULTS.md#after-the-round).
 A model that cannot fail would pass a broken program. `test/mutation/judge_probe.py` instruments every comparison in
 the models and records how close each case came to it, which shows the checks that no test has tripped and the limits
 that no case approaches. Between them the tests trip 230 of the models' 238 protocol checks. The mutation campaign of
-the [certificates](33-CERTIFICATES.md#how-far-to-trust-it) is the other half: 231 programs with a planted bug that
+the [certificates](33-CERTIFICATES.md#how-far-to-trust-it) is the other half: 230 programs with a planted bug that
 kept their timing were caught by a model because the protocol broke. Reading the ones that no model caught showed gaps
 in four models, and closing them exposed two faulty programs. `usbpd_tx` drove its line 3.3 µs before the preamble,
 where the standard allows 1 µs, and `onewire_dev` missed read slots at the shortest times a master may use. Both are
@@ -287,7 +285,7 @@ fixed.
 | HDMI-CEC adapter: follower and initiator | `cec` | CEC device model held to HDMI 1.3's CEC supplement: every bit in its windows, acknowledgement of its own address only, broadcast never driven, line errors notified with a 3.6 ms low, sending with arbitration (the loser follows and acknowledges the winning frame, then retries), retransmission after a refusal or a notified error, Table 4's signal free time before every frame (7 to 10 bit periods after its own, 5 to 7 as a new initiator, 3 to 5 for a retry), a host-set logical address; a real Sony TV and Denon amplifier read block for block as the model reads them |
 | DALI control gear (IEC 62386-102 commands and queries) | `dali` | Controller model held to IEC 62386-101 edition 2's tables as Renesas reproduces them: the gear driven at nominal and ±10% bit timing and at the receiver's corners (every half bit 333.3 or 500 µs, alternating, or at random between); levels, OFF, RECALL, queries answered 7.5 ms after the forward frame's last edge, every backward-frame interval inside the transmitter's half and double half bit; no frame taken before its stop condition; other addresses, groups, broadcast |
 | USB 1.1 low-speed HID keyboard on the line unit | `usb_hid` | USB 2.0 rev. 2.0, 7.1, Table 7-10 and 8.4: device symbol timing, EOP, packet framing and turnaround. Minimum host gaps, receiver EOP down to 17 ticks, reset, keep-alive, dribble, clock stress and planted controls. Sigrok decodes the packets, and Linux enumerates the simulated chip over USB/IP and receives typed text |
-| CAN 2.0A at 1 Mbit/s on the line unit | `can_tx_lu` | CAN bus model held to Bosch CAN 2.0 part B (resynchronises, destuffs, checks the CRC-15, acknowledges, measures the rate) at 40 MHz. On a bus shared with a second sending node, back to back and with pauses, at 250, 500 and 1,000 kbit/s: no frame of either disturbed or lost, and the lower identifier first when both start in one bit |
+| CAN 2.0A at 1 Mbit/s on the line unit | `can_tx_lu` | CAN bus model held to Bosch CAN 2.0 part B (resynchronises, destuffs, checks the CRC-15, acknowledges, measures the rate) at 40 MHz. On a bus shared with a second sending node, back to back and with pauses, at 250, 500 and 1,000 kbit/s: no frame of either disturbed or lost, and the lower identifier first when both start in one bit. A frame that a node rejects, up to the last bit of its end, is sent again |
 | 10BASE-T Ethernet transmitter: link pulses, preamble, SFD, the CRC-32 frame check sequence | `eth_tx` | IEEE 802.3-2012 clauses 4, 7 and 14. Digital Manchester, minimum frame and gap, TP_IDL and normal link pulses during host pauses, with sigrok's `ook` decoder and `tshark` as outside judges |
 | 10BASE-T Ethernet receiver on the line unit's cell decoder, with both-edge sampling | `eth_rx` | At 50 MHz the test frames decode byte for byte with relative clock offsets of 100 or 200 ppm either way and up to 10 ns of jitter per edge. The tests check the FCS against zlib |
 | UDP over IPv4 over 10BASE-T | `udp_tx` | The same line checks as `eth_tx`, plus the IPv4 header and checksum, UDP header and payload, and `tshark` |

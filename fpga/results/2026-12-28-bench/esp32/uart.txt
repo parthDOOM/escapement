@@ -1,0 +1,774 @@
+== uart, 2026-12-27 19:33:19
+> uopen 9600
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('lib_9600_25')
+pico: {"clock": 25000000, "phase_ns": 666, "free": 77600, "understudy": false, "open": "lib_9600_25"}
+> uecho
+esp32: {"ok":true,"cmd":"uecho","err":"ESP_OK"}
+>> s.uart(200, 9600)
+pico: {"bytes": 200, "bad": 0, "uart": 9600}
+> off
+esp32: {"job":"uart","baud":9600,"sent":0,"got":230,"good":0,"wrong":0,"first_wrong":-1,"echoed":230,"framing":0,"overflow":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> uopen 9600
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_9600_25')
+pico: {"clock": 25000000, "phase_ns": 812, "free": 77344, "understudy": false, "open": "echo_9600_25"}
+> urun 9600 19200 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":3840,"got":384,"good":384,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":736,"good":736,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":1120,"good":1120,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":1536,"good":1536,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":1952,"good":1952,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":2368,"good":2368,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":2816,"good":2816,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":3200,"good":3200,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":3648,"good":3648,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":4064,"good":4064,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":7936,"got":4480,"good":4480,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":4896,"good":4896,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":5344,"good":5344,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":5760,"good":5760,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":6176,"good":6176,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":6592,"good":6592,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":7040,"good":7040,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":7456,"good":7456,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":7872,"good":7872,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":11520,"got":8288,"good":8288,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12032,"got":8704,"good":8704,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":9120,"good":9120,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":9536,"good":9536,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":9952,"good":9952,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":10368,"good":10368,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":10816,"good":10816,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":11232,"good":11232,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":11648,"good":11648,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":12064,"good":12064,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":15872,"got":12480,"good":12480,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16128,"got":12896,"good":12896,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":13312,"good":13312,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":13696,"good":13696,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":14048,"good":14048,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":14400,"good":14400,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":14848,"good":14848,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":15264,"good":15264,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":15680,"good":15680,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":16096,"good":16096,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":16512,"good":16512,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":16928,"good":16928,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":17344,"good":17344,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":17760,"good":17760,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":18208,"good":18208,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":18624,"good":18624,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":19040,"good":19040,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":19200,"good":19200,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":19200,"good":19200,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    9600 baud, chip at 25 MHz: 200 bytes there and back, 0 bad
+  ok    9600 baud, chip at 25 MHz: 19200 of 19200 back in bursts, 0 wrong, 0 framing errors
+> uopen 19200
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('lib_19200_25')
+pico: {"clock": 25000000, "phase_ns": 828, "free": 77600, "understudy": false, "open": "lib_19200_25"}
+> uecho
+esp32: {"ok":true,"cmd":"uecho","err":"ESP_OK"}
+>> s.uart(200, 19200)
+pico: {"bytes": 200, "bad": 0, "uart": 19200}
+> off
+esp32: {"job":"uart","baud":19200,"sent":0,"got":224,"good":0,"wrong":0,"first_wrong":-1,"echoed":224,"framing":0,"overflow":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> uopen 19200
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_19200_25')
+pico: {"clock": 25000000, "phase_ns": 817, "free": 77344, "understudy": false, "open": "echo_19200_25"}
+> urun 19200 38400 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":4096,"got":704,"good":704,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":4096,"got":1568,"good":1568,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":4096,"got":2400,"good":2400,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":4096,"got":3264,"good":3264,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":7424,"got":4096,"good":4096,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":8192,"got":4928,"good":4928,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":8192,"got":5792,"good":5792,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":8192,"got":6624,"good":6624,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":8192,"got":7328,"good":7328,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":8192,"got":8160,"good":8160,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":12288,"got":9024,"good":9024,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":12288,"got":9888,"good":9888,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":12288,"got":10752,"good":10752,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":12288,"got":11456,"good":11456,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":12288,"got":12192,"good":12192,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":16384,"got":13024,"good":13024,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":16384,"got":13856,"good":13856,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":16384,"got":14720,"good":14720,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":16384,"got":15552,"good":15552,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":19712,"got":16384,"good":16384,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":20480,"got":17216,"good":17216,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":20480,"got":18048,"good":18048,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":20480,"got":18752,"good":18752,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":20480,"got":19584,"good":19584,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":20480,"got":20416,"good":20416,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":24576,"got":21280,"good":21280,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":24576,"got":22112,"good":22112,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":24576,"got":22944,"good":22944,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":24576,"got":23776,"good":23776,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":27904,"got":24608,"good":24608,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":28672,"got":25312,"good":25312,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":28672,"got":26016,"good":26016,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":28672,"got":26880,"good":26880,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":28672,"got":27712,"good":27712,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":28672,"got":28576,"good":28576,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":32768,"got":29408,"good":29408,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":32768,"got":30272,"good":30272,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":32768,"got":31104,"good":31104,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":32768,"got":31936,"good":31936,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":36096,"got":32768,"good":32768,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":36864,"got":33664,"good":33664,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":36864,"got":34496,"good":34496,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":36864,"got":35328,"good":35328,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":36864,"got":36160,"good":36160,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":38400,"got":37024,"good":37024,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":38400,"got":37856,"good":37856,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":19200,"sent":38400,"got":38400,"good":38400,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":19200,"sent":38400,"got":38400,"good":38400,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    19200 baud, chip at 25 MHz: 200 bytes there and back, 0 bad
+  ok    19200 baud, chip at 25 MHz: 38400 of 38400 back in bursts, 0 wrong, 0 framing errors
+> uopen 38400
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('lib_38400_25')
+pico: {"clock": 25000000, "phase_ns": 662, "free": 77600, "understudy": false, "open": "lib_38400_25"}
+> uecho
+esp32: {"ok":true,"cmd":"uecho","err":"ESP_OK"}
+>> s.uart(400, 38400)
+pico: {"bytes": 400, "bad": 0, "uart": 38400}
+> off
+esp32: {"job":"uart","baud":38400,"sent":0,"got":438,"good":0,"wrong":0,"first_wrong":-1,"echoed":438,"framing":0,"overflow":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> uopen 38400
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_38400_25')
+pico: {"clock": 25000000, "phase_ns": 808, "free": 77344, "understudy": false, "open": "echo_38400_25"}
+> urun 38400 60000 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":4096,"got":1600,"good":1600,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":4096,"got":3328,"good":3328,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":8192,"got":5024,"good":5024,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":8192,"got":6720,"good":6720,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":11776,"got":8384,"good":8384,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":12288,"got":10080,"good":10080,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":12288,"got":11776,"good":11776,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":16384,"got":13472,"good":13472,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":16384,"got":15168,"good":15168,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":20224,"got":16864,"good":16864,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":20480,"got":18528,"good":18528,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":20480,"got":20192,"good":20192,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":24576,"got":21888,"good":21888,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":24576,"got":23584,"good":23584,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":28672,"got":25216,"good":25216,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":28672,"got":26720,"good":26720,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":28672,"got":28416,"good":28416,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":32768,"got":29856,"good":29856,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":32768,"got":31328,"good":31328,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":36352,"got":32960,"good":32960,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":36864,"got":34688,"good":34688,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":36864,"got":36384,"good":36384,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":40960,"got":38048,"good":38048,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":40960,"got":39776,"good":39776,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":44800,"got":41408,"good":41408,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":45056,"got":43104,"good":43104,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":45056,"got":44800,"good":44800,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":49152,"got":46464,"good":46464,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":49152,"got":48128,"good":48128,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":53248,"got":49792,"good":49792,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":53248,"got":51488,"good":51488,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":53248,"got":53152,"good":53152,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":57344,"got":54784,"good":54784,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":57344,"got":56416,"good":56416,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":60000,"got":58112,"good":58112,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":60000,"got":59744,"good":59744,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":38400,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":38400,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    38400 baud, chip at 25 MHz: 400 bytes there and back, 0 bad
+  ok    38400 baud, chip at 25 MHz: 60000 of 60000 back in bursts, 0 wrong, 0 framing errors
+> uopen 57600
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('lib_57600_25')
+pico: {"clock": 25000000, "phase_ns": 821, "free": 77600, "understudy": false, "open": "lib_57600_25"}
+> uecho
+esp32: {"ok":true,"cmd":"uecho","err":"ESP_OK"}
+>> s.uart(400, 57600)
+pico: {"bytes": 400, "bad": 0, "uart": 57600}
+> off
+esp32: {"job":"uart","baud":57600,"sent":0,"got":437,"good":0,"wrong":0,"first_wrong":-1,"echoed":437,"framing":0,"overflow":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> uopen 57600
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_57600_25')
+pico: {"clock": 25000000, "phase_ns": 657, "free": 77344, "understudy": false, "open": "echo_57600_25"}
+> urun 57600 60000 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":4096,"got":2464,"good":2464,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":8192,"got":4960,"good":4960,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":8192,"got":7520,"good":7520,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":12288,"got":9984,"good":9984,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":15872,"got":12512,"good":12512,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":16384,"got":15040,"good":15040,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":20480,"got":17568,"good":17568,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":20480,"got":20032,"good":20032,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":24576,"got":22560,"good":22560,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":28416,"got":25120,"good":25120,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":28672,"got":27616,"good":27616,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":32768,"got":30112,"good":30112,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":32768,"got":32608,"good":32608,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":36864,"got":35168,"good":35168,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":40960,"got":37664,"good":37664,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":40960,"got":40160,"good":40160,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":45056,"got":42752,"good":42752,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":48640,"got":45280,"good":45280,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":49152,"got":47712,"good":47712,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":53248,"got":50240,"good":50240,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":53248,"got":52768,"good":52768,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":57344,"got":55360,"good":55360,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":60000,"got":57536,"good":57536,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":57600,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":57600,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    57600 baud, chip at 25 MHz: 400 bytes there and back, 0 bad
+  ok    57600 baud, chip at 25 MHz: 60000 of 60000 back in bursts, 0 wrong, 0 framing errors
+> uopen 115200
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('lib_115200_25')
+pico: {"clock": 25000000, "phase_ns": 656, "free": 77600, "understudy": false, "open": "lib_115200_25"}
+> uecho
+esp32: {"ok":true,"cmd":"uecho","err":"ESP_OK"}
+>> s.uart(400, 115200)
+pico: {"bytes": 400, "bad": 0, "uart": 115200}
+> off
+esp32: {"job":"uart","baud":115200,"sent":0,"got":437,"good":0,"wrong":0,"first_wrong":-1,"echoed":437,"framing":0,"overflow":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> uopen 115200
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_115200_25')
+pico: {"clock": 25000000, "phase_ns": 664, "free": 77344, "understudy": false, "open": "echo_115200_25"}
+> urun 115200 60000 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":8192,"got":4864,"good":4864,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":12288,"got":9856,"good":9856,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":16384,"got":15072,"good":15072,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":20480,"got":20256,"good":20256,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":27904,"got":24608,"good":24608,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":32768,"got":29728,"good":29728,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":36864,"got":34688,"good":34688,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":40960,"got":39712,"good":39712,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":45056,"got":44864,"good":44864,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":53248,"got":49888,"good":49888,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":57344,"got":54816,"good":54816,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":60000,"got":59200,"good":59200,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":115200,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    115200 baud, chip at 25 MHz: 400 bytes there and back, 0 bad
+  ok    115200 baud, chip at 25 MHz: 60000 of 60000 back in bursts, 0 wrong, 0 framing errors
+> uopen 230400
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('lib_230400_25')
+pico: {"clock": 25000000, "phase_ns": 822, "free": 77600, "understudy": false, "open": "lib_230400_25"}
+> uecho
+esp32: {"ok":true,"cmd":"uecho","err":"ESP_OK"}
+>> s.uart(400, 230400)
+pico: {"bytes": 400, "bad": 0, "uart": 230400}
+> off
+esp32: {"job":"uart","baud":230400,"sent":0,"got":457,"good":0,"wrong":0,"first_wrong":-1,"echoed":457,"framing":0,"overflow":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> uopen 230400
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_230400_25')
+pico: {"clock": 25000000, "phase_ns": 820, "free": 77344, "understudy": false, "open": "echo_230400_25"}
+> urun 230400 60000 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":230400,"sent":12288,"got":10208,"good":10208,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":230400,"sent":20480,"got":20000,"good":20000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":230400,"sent":32000,"got":28704,"good":28704,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":230400,"sent":40704,"got":37248,"good":37248,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":230400,"sent":49152,"got":47264,"good":47264,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":230400,"sent":57344,"got":57312,"good":57312,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":230400,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":230400,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    230400 baud, chip at 25 MHz: 400 bytes there and back, 0 bad
+  ok    230400 baud, chip at 25 MHz: 60000 of 60000 back in bursts, 0 wrong, 0 framing errors
+> uopen 460800
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('lib_460800_25')
+pico: {"clock": 25000000, "phase_ns": 666, "free": 77600, "understudy": false, "open": "lib_460800_25"}
+> uecho
+esp32: {"ok":true,"cmd":"uecho","err":"ESP_OK"}
+>> s.uart(400, 460800)
+pico: {"bytes": 400, "bad": 0, "uart": 460800}
+> off
+esp32: {"job":"uart","baud":460800,"sent":0,"got":493,"good":0,"wrong":0,"first_wrong":-1,"echoed":493,"framing":0,"overflow":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> uopen 460800
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_460800_25')
+pico: {"clock": 25000000, "phase_ns": 665, "free": 77344, "understudy": false, "open": "echo_460800_25"}
+> urun 460800 60000 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":460800,"sent":20224,"got":16960,"good":16960,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":460800,"sent":36864,"got":33888,"good":33888,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":460800,"sent":57344,"got":53952,"good":53952,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":460800,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":460800,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    460800 baud, chip at 25 MHz: 400 bytes there and back, 0 bad
+  ok    460800 baud, chip at 25 MHz: 60000 of 60000 back in bursts, 0 wrong, 0 framing errors
+> uopen 9600
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('lib_9600_50')
+pico: {"clock": 50000000, "phase_ns": 822, "free": 77600, "understudy": false, "open": "lib_9600_50"}
+> uecho
+esp32: {"ok":true,"cmd":"uecho","err":"ESP_OK"}
+>> s.uart(200, 9600)
+pico: {"bytes": 200, "bad": 0, "uart": 9600}
+> off
+esp32: {"job":"uart","baud":9600,"sent":0,"got":224,"good":0,"wrong":0,"first_wrong":-1,"echoed":224,"framing":0,"overflow":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> uopen 9600
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_9600_50')
+pico: {"clock": 50000000, "phase_ns": 654, "free": 77344, "understudy": false, "open": "echo_9600_50"}
+> urun 9600 19200 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":3840,"got":416,"good":416,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":832,"good":832,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":1248,"good":1248,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":1664,"good":1664,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":2048,"good":2048,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":2464,"good":2464,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":2880,"good":2880,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":3296,"good":3296,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":4096,"got":3712,"good":3712,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":7424,"got":4128,"good":4128,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":7936,"got":4576,"good":4576,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":4992,"good":4992,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":5408,"good":5408,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":5824,"good":5824,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":6240,"good":6240,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":6656,"good":6656,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":7072,"good":7072,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":7488,"good":7488,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":8192,"got":7936,"good":7936,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":11776,"got":8352,"good":8352,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12032,"got":8768,"good":8768,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":9184,"good":9184,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":9632,"good":9632,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":10048,"good":10048,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":10464,"good":10464,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":10880,"good":10880,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":11296,"good":11296,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":11712,"good":11712,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":12288,"got":12128,"good":12128,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":15872,"got":12544,"good":12544,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16128,"got":12896,"good":12896,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":13312,"good":13312,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":13664,"good":13664,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":14080,"good":14080,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":14496,"good":14496,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":14912,"good":14912,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":15296,"good":15296,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":15712,"good":15712,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":16384,"got":16128,"good":16128,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":16544,"good":16544,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":16960,"good":16960,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":17344,"good":17344,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":17760,"good":17760,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":18176,"good":18176,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":18592,"good":18592,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":18976,"good":18976,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":19200,"good":19200,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":9600,"sent":19200,"got":19200,"good":19200,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    9600 baud, chip at 50 MHz: 200 bytes there and back, 0 bad
+  ok    9600 baud, chip at 50 MHz: 19200 of 19200 back in bursts, 0 wrong, 0 framing errors
+> uopen 115200
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('lib_115200_50')
+pico: {"clock": 50000000, "phase_ns": 808, "free": 77600, "understudy": false, "open": "lib_115200_50"}
+> uecho
+esp32: {"ok":true,"cmd":"uecho","err":"ESP_OK"}
+>> s.uart(400, 115200)
+pico: {"bytes": 400, "bad": 0, "uart": 115200}
+> off
+esp32: {"job":"uart","baud":115200,"sent":0,"got":570,"good":0,"wrong":0,"first_wrong":-1,"echoed":570,"framing":0,"overflow":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> uopen 115200
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_115200_50')
+pico: {"clock": 50000000, "phase_ns": 813, "free": 77344, "understudy": false, "open": "echo_115200_50"}
+> urun 115200 60000 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":8192,"got":4768,"good":4768,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":12288,"got":9792,"good":9792,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":16384,"got":14240,"good":14240,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":20480,"got":19104,"good":19104,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":24576,"got":24224,"good":24224,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":32768,"got":29344,"good":29344,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":36864,"got":34400,"good":34400,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":40960,"got":39232,"good":39232,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":45056,"got":44320,"good":44320,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":52736,"got":49376,"good":49376,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":57344,"got":54336,"good":54336,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":60000,"got":59360,"good":59360,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":115200,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":115200,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    115200 baud, chip at 50 MHz: 400 bytes there and back, 0 bad
+  ok    115200 baud, chip at 50 MHz: 60000 of 60000 back in bursts, 0 wrong, 0 framing errors
+> uopen 460800
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('lib_460800_50')
+pico: {"clock": 50000000, "phase_ns": 833, "free": 77600, "understudy": false, "open": "lib_460800_50"}
+> uecho
+esp32: {"ok":true,"cmd":"uecho","err":"ESP_OK"}
+>> s.uart(400, 460800)
+pico: {"bytes": 400, "bad": 0, "uart": 460800}
+> off
+esp32: {"job":"uart","baud":460800,"sent":0,"got":667,"good":0,"wrong":0,"first_wrong":-1,"echoed":667,"framing":0,"overflow":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> uopen 460800
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_460800_50')
+pico: {"clock": 50000000, "phase_ns": 663, "free": 77344, "understudy": false, "open": "echo_460800_50"}
+> urun 460800 60000 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":460800,"sent":20480,"got":19744,"good":19744,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":460800,"sent":40192,"got":36928,"good":36928,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":460800,"sent":57088,"got":53824,"good":53824,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":460800,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":460800,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    460800 baud, chip at 50 MHz: 400 bytes there and back, 0 bad
+  ok    460800 baud, chip at 50 MHz: 60000 of 60000 back in bursts, 0 wrong, 0 framing errors
+> uopen 921600
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('lib_921600_50')
+pico: {"clock": 50000000, "phase_ns": 819, "free": 77600, "understudy": false, "open": "lib_921600_50"}
+> uecho
+esp32: {"ok":true,"cmd":"uecho","err":"ESP_OK"}
+>> s.uart(400, 921600)
+pico: {"bytes": 400, "bad": 0, "uart": 921600}
+> off
+esp32: {"job":"uart","baud":921600,"sent":0,"got":1235,"good":0,"wrong":0,"first_wrong":-1,"echoed":1235,"framing":0,"overflow":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> uopen 921600
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_921600_50')
+pico: {"clock": 50000000, "phase_ns": 823, "free": 77344, "understudy": false, "open": "echo_921600_50"}
+> urun 921600 60000 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":921600,"sent":36608,"got":33216,"good":33216,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":921600,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":921600,"sent":60000,"got":60000,"good":60000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    921600 baud, chip at 50 MHz: 400 bytes there and back, 0 bad
+  ok    921600 baud, chip at 50 MHz: 60000 of 60000 back in bursts, 0 wrong, 0 framing errors
+> uopen 497664
+esp32: {"ok":true,"cmd":"uopen","err":"ESP_OK"}
+>> s.open('echo_460800_25')
+pico: {"clock": 25000000, "phase_ns": 829, "free": 77344, "understudy": false, "open": "echo_460800_25"}
+> urun 5 10000 4096
+esp32: {"ok":true,"cmd":"urun","err":"ESP_OK"}
+> stat
+esp32: {"job":"uart","baud":497664,"sent":8192,"got":7215,"good":26,"wrong":7189,"first_wrong":0,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":497664,"sent":10000,"got":8806,"good":31,"wrong":8775,"first_wrong":0,"echoed":0,"framing":0,"overflow":0,"done":0}
+> stat
+esp32: {"job":"uart","baud":497664,"sent":10000,"got":8806,"good":31,"wrong":8775,"first_wrong":0,"echoed":0,"framing":0,"overflow":0,"done":1}
+> off
+esp32: {"job":"uart","baud":497664,"sent":10000,"got":8806,"good":31,"wrong":8775,"first_wrong":0,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    the control, the ESP32 8% fast: 31 of 10000 right
+19:35  uart      PASS  130 s

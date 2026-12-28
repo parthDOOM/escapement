@@ -488,6 +488,14 @@ host that nobody had acknowledged it. At 250 kbit/s none did. `CanNode` sends, a
 errors as part B 3.1, 3.2 and 6 define, and `test_can_lu.py` runs it against the program with and without pauses at
 250, 500 and 1,000 kbit/s. The program is 67 words (63 before) and CHECKED at the same clocks.
 
+**28 December, `can_tx_lu` again.** On a wire shared with an ESP32 and a third node it reported frames as acknowledged that
+no node had accepted. Part B 5 makes a message valid for its sender "if there is no error until the end of END OF FRAME".
+The program looked at the ACK slot alone, where an error flag for a fault in the CRC delimiter is dominant too, and a flag
+for a CRC error comes only after the ACK delimiter (part B 7.2). It now reads the delimiter, watches RXD to the last bit
+of the end of frame and sends the frame again after a flag, acknowledged or not. `test_can_lu.py` places a flag at five
+offsets, two of them also without an acknowledgement, and the earlier program fails all seven. 73 words, CHECKED at the
+same clocks.
+
 ## LIN
 
 Model: `escmodels.lin`: `LinReceiver`, which reads every frame on the bus as a responder sees it and judges `lin_tx`

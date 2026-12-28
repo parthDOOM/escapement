@@ -1,0 +1,60 @@
+start 2026-12-28 09:06:33
+
+Pinging 169.254.0.42 with 32 bytes of data:
+Reply from 169.254.0.42: bytes=32 time=276ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=158ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=156ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=146ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=154ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=157ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=156ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=159ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=146ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=146ms TTL=64
+Request timed out.
+Reply from 169.254.0.42: bytes=32 time=155ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=148ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=159ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=147ms TTL=64
+
+Ping statistics for 169.254.0.42:
+    Packets: Sent = 30, Received = 29, Lost = 1 (3% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 146ms, Maximum = 276ms, Average = 154ms
+udp 1: 32 bytes back in 157 ms
+udp 2: 32 bytes back in 149 ms
+udp 3: 32 bytes back in 161 ms
+udp 4: 32 bytes back in 148 ms
+udp 5: 32 bytes back in 162 ms
+udp 6: 32 bytes back in 148 ms
+udp 7: 32 bytes back in 157 ms
+udp 8: 32 bytes back in 150 ms
+udp 9: 32 bytes back in 155 ms
+udp 10: 32 bytes back in 148 ms
+udp 11: 32 bytes back in 157 ms
+udp 12: 32 bytes back in 147 ms
+udp 13: 32 bytes back in 158 ms
+udp 14: 32 bytes back in 147 ms
+udp 15: 32 bytes back in 159 ms
+udp 16: 32 bytes back in 148 ms
+udp 17: 32 bytes back in 157 ms
+udp 18: 32 bytes back in 147 ms
+udp 19: 32 bytes back in 158 ms
+udp 20: 32 bytes back in 147 ms
+udp: 20 of 20 datagrams echoed intact (run ba0eb772)
+end 2026-12-28 09:07:17

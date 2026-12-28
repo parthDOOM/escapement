@@ -1,0 +1,43 @@
+Output of getimax.py on 28 December, a transaction a bracket: the controller's reply (0xa5 is right), whether the target read the right register
+and data, and the first fault. Lines of the same clock are from separate runs.
+
+26 December's image, seed 3 (129edc2a)
+50 MHz [('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0)]
+
+seed 15 (f636c0de)
+40 MHz [('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0)]
+44 MHz [('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0)]
+46 MHz [('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0)]
+48 MHz [('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0)]
+50 MHz [('0x10aa5', True, 0), ('0x102a5', True, 0), ('0x10aa5', True, 0), ('0x10aa5', True, 0), ('0x102a5', True, 0), ('0x102a5', True, 0)]
+50 MHz [('0x10aa5', True, 0), ('0x10aa5', True, 0), ('0x10aa5', True, 0), ('0x10aa5', True, 0), ('0x10aa5', True, 0), ('0x102a5', True, 0)]
+50 MHz [('0x10aa5', True, 0), ('0x102a5', True, 0), ('0x10aa5', True, 0), ('0x10aa5', True, 0), ('0x10aa5', True, 0), ('0x10aa5', True, 0)]
+50 MHz [('0x10aa5', True, 0), ('0x10aa5', True, 0), ('0x10aa5', True, 0), ('0x10aa5', True, 0)]
+52 MHz [('0x808a5', True, 0), ('0x8a5', True, 0), ('0x8a5', True, 0), ('0x8a5', True, 0)]
+54 MHz [('0x2000a5', True, 0), ('0xa5', True, 0), ('0x2000a5', True, 0), ('0xa5', True, 0)]
+56 MHz [('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0)]
+60 MHz [('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0)]
+60 MHz [('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0), ('0xa5', True, 0)]
+
+seed 13 (20bf9e1e)
+50 MHz [('0xa5', True, 0), ('0xa5', True, 0)]
+52 MHz [('0xa5', True, 0), ('0xa5', True, 0)]
+53 MHz [('0xa5', True, 0), ('0xa5', True, 0)]
+54 MHz [('0x15e5', True, 0), ('0x1a5', True, 0)]
+
+other placements
+seed 13: 50 MHz [('0xa5', True, 0), ('0xa5', True, 0)]
+seed 5: 50 MHz [(None, False, 2214592636), (None, False, 2214592636)]
+seed 14: 50 MHz no answer: the chip's status reads 0
+seed 18: 50 MHz [('0xfff', False, 2214658194), ('0xfff', False, 2214658194)]
+seed 16: 50 MHz [(None, False, 2214658194), (None, False, 2214658194)]
+seed 19: 50 MHz [('0xa5', True, 0), ('0xa5', True, 0)]
+seed 25: 50 MHz [(None, False, 2214658194), (None, False, 2214658194)]
+seed 22: 50 MHz [('0x200', False, 0), ('0x300', False, 0)]
+seed 44: 52 MHz [(None, False, 2214592592), (None, False, 2214592592)]
+seed 50: 52 MHz [('0x90850', False, 0), ('0x80360', False, 0)]
+seed 52: 52 MHz [(None, False, 2214658199), (None, False, 2214658199)]
+seed 66: 52 MHz [('0x0', False, 0), ('0x0', False, 0)]
+seed 55: 52 MHz [('0x80000', False, 2214658199), ('0x80000', False, 2214658199)]
+seed 26: 52 MHz [('0x800', False, 0), (None, False, 2200961025)]
+seed 38: 52 MHz [('0x0', False, 0), ('0x0', False, 0)]

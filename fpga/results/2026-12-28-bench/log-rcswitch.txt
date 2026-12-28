@@ -1,0 +1,3 @@
+judge: the learned model reads 0xa8888: the word sent, 0xa8888
+judge: rc-switch (outside decoder) reads: 0x111150 (24 bits): the word sent, bits in rc-switch's order
+True

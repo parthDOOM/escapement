@@ -43,7 +43,7 @@ without one. The routed netlist is proved equivalent to the RTL. Before a progra
 its deadline each event is queued, for every input. The design has four contexts with six
 registers each, occupies 1.23\,mm\textsuperscript{2} in an open 130\,nm process, is signed off at
 50\,MHz and draws an estimated 1.58\,mW while sending a UART at 25\,MHz. On an FPGA, 12{,}000 takeovers
-recorded tick by tick left the pins unchanged, and an ESP32's \iic{} controller made 142{,}744 transfers
+recorded tick by tick left the pins unchanged, and an ESP32's \iic{} controller made 146{,}196 transfers
 through 1{,}300 takeovers and 500 program updates without an error. The library's 107 programs implement
 61 protocols, eight of them drawn at random from a list fixed before any was written.
 \end{abstract}
@@ -424,8 +424,8 @@ The chip measures the quantity that \texttt{escert} bounds, so every run tests a
 
 \textbf{How far to trust it.} \texttt{escert} is tested and not proved. We have found 27 soundness bugs in it, one of which had hidden
 a real fault in two Ethernet transmitters. Its mistakes cannot put a late edge on a pin, because admission does not consult it.
-It is also attacked on purpose. Of 1{,}026 changes planted in the library, each a wait or a delay deleted or cut, or a branch inverted, it refused 267.
-None of the 759 it certified faulted in simulation, against random pins and host words, the programs' own bus models, and benches aimed at the paths
+It is also attacked on purpose. Of 1{,}023 changes planted in the library, each a wait or a delay deleted or cut, or a branch inverted, it refused 266.
+None of the 757 it certified faulted in simulation, against random pins and host words, the programs' own bus models, and benches aimed at the paths
 that those miss. For a host that would rather not trust it, a 334-line kernel checks a certificate when the image is
 loaded, in the manner of proof-carrying code \cite{pcc}. The kernel keeps less in a state than \texttt{escert} and so far accepts 39 of the programs. Of the other 68, 46 need a
 relation it does not keep, between a register and the timer or between two events where paths meet, and 22 use what it leaves out, such as a second slot or a unit. It is tested too:
@@ -458,7 +458,7 @@ Instructions & Each of the 53 instructions changes exactly the state the specifi
 Line unit & Every bit boundary of a packet falls on the specified tick with the specified level. What a receive samples, decodes, stores and reports is as specified & One request at an edge and only from the owner, which the core is proved to keep \\
 In step & Until one copy of a pair ends, the understudy is the lead of one tick ago, register by register, and the pins are the same whichever drives. A swap may come at any edge & Both hold the same words and configuration. Neither uses the capture unit or the monitor. Nobody else uses the line unit or changes a tape word between their two loads of it \\
 Takeover & Two chips that differ in everything done to the lead (its program words, stops, restarts, faults) give the understudy the same state, commits and pins, which are the chip's pins from the takeover on & The understudies hold the same words and configuration, and every tape word they load is the same. The pair uses neither the capture unit nor the monitor. On the line unit, also that the lead asks the same of it for as long as it drives \\
-Stores, swap & In step, every store of a pair is written exactly once. A swap changes the driver only at the end of a quiet window & \\
+Stores, swap & In step, every store of a pair is written exactly once, and none is lost when the lead ends. A swap changes the driver only at the end of a quiet window & While the understudy drives, a stop in the tick between the lead's store and its own loses that store \\
 Reload & Two chips that differ only in what is done to other contexts give a context the same commits, state and pins & The scope that the host library enforces: no shared page, unit, pin or tape word, and no use of the capture unit \\
 \bottomrule
 \end{tabular}
@@ -517,7 +517,7 @@ register for the head of its queue, which takes whatever is on the shared write 
 
 A proof can pass because it says nothing. 258 bugs are therefore planted in the RTL, one at a time, and each must make its proof fail.
 174 of them give a counterexample from reset. The other 84 break the induction step, which shows that the proof depends on what the bug
-breaks and leaves open whether it can be reached. The simulation suites face 1{,}145 planted faults of their own \cite{mutation}.
+breaks and leaves open whether it can be reached. The simulation suites face 1{,}146 planted faults of their own \cite{mutation}.
 
 \subsection{When the specification is wrong}
 
@@ -544,7 +544,7 @@ Check & Result \\
 Proofs & 174 tasks pass, and 258 planted bugs each make their proof fail \\
 Lockstep & RTL and simulator agree on every commit and every pin of 298 random programs, the directed cases and the library's 182 cases with their bus models \\
 Netlist, GDS & Both sequentially equivalent to the RTL, 337 bits compared. The GDS matches the netlist in 138{,}034 cells, 95{,}378 of them fillers, and 42{,}365 nets \\
-RTL mutation & Of 1{,}145 planted faults 1{,}058 are caught and 26 proved equivalent. For the other 61 there is a written argument that no output can show them, for 57 of those also a proof \\
+RTL mutation & Of 1{,}146 planted faults 1{,}059 are caught and 26 proved equivalent. For the other 61 there is a written argument that no output can show them, for 57 of those also a proof \\
 Gate level & 12 chip tests pass without delays and with extracted delays at three corners, and 9 firmware tests without \\
 Certificates & 107 of 107 programs. No measured lead below its bound \\
 Slower pins & 180 of 182 cases pass with every pin three ticks later each way. The low-speed USB keyboard passes with two, 83\,ns; an SSI encoder at the limit of its clock allows none \\
@@ -639,7 +639,7 @@ not a protocol. The bench results are from the session of Section~\ref{sec:eval}
 sends each picture to an OLED over \iic{}. A second plays 11{,}023 samples a second as pulse widths on an 88\,kHz carrier. A third checks the display's bus against
 the limits of Fast mode while a fourth records the edges of the sound pin. The game produces its data unevenly, so both programs are written so that a late
 host cannot move an edge out of its limits: the display's clock waits low, and the sound falls silent. Their certificates cover both, whatever the Pico does. In about 62
-seconds of play on the bench the chip took 766 pictures and 170{,}255 words of sound, four samples to a word, without losing one. The Pico was the slow part. Over the run it
+seconds of play on the bench the chip took 768 pictures and 170{,}728 words of sound, four samples to a word, without losing one. The Pico was the slow part. Over the run it
 sent about 2\% less sound than the chip had time to play, and in its worst two seconds 5\%, and the chip played silence instead.
 
 \textbf{Pong on two displays.} For VGA the chip has to place every edge of the picture. One context makes the sync signals, the other draws a frame buffer from the tape and
@@ -665,16 +665,17 @@ probe asks a device which timing it still accepts: an SSD1306 display took a dat
 \label{sec:eval}
 
 The RTL runs on a Sipeed Tang Primer 25K, an FPGA board, with a Raspberry Pi Pico W in place of the board that carries a Tiny
-Tapeout chip (Fig.~\ref{fig:bench}). It is built with Yosys and nextpnr \cite{nextpnr} on Project Apicula \cite{apicula}. One build of version 4 gave every number below, at 25\,MHz except where a protocol
-or a test needs another clock: 24\,MHz for low-speed USB and 48 for full speed, 40 for Ethernet, and 50 for some UART rates and the probe. On the board its UART programs ran without an error at up to 60\,MHz. The FPGA has flip-flops and block RAM where the chip has gated clocks, latches and SRAM macros, so
+Tapeout chip (Fig.~\ref{fig:bench}). It is built with Yosys and nextpnr \cite{nextpnr} on Project Apicula \cite{apicula}. Two placements of one netlist, both of version 4, gave the numbers below, at 25\,MHz except where a protocol
+or a test needs another clock: 24\,MHz for low-speed USB and 48 for full speed, 40 for Ethernet, and 50 for some UART rates and the probe. The FPGA has flip-flops and block RAM where the chip has gated clocks, latches and SRAM macros, so
 those rest on the equivalence proof and the gate-level tests. The full logs, failed attempts included, are in the
 repository.\footnote{\url{https://github.com/parthDOOM/escapement/tree/master/fpga/results}}
 
 \begin{figure}[t]
 \centering
-\includegraphics[height=33mm]{fig/bench-setup.jpg}\hfill
-\includegraphics[height=33mm]{fig/bench.jpg}
-\caption{The bench: the FPGA board with the Pico W, and with the ESP32 added}
+\includegraphics[height=23.8mm]{fig/bench-setup.jpg}\hfill
+\includegraphics[height=23.8mm]{fig/bench.jpg}\hfill
+\includegraphics[height=23.8mm]{fig/can-bus.jpg}
+\caption{The bench: the FPGA board with the Pico W, with the ESP32 added, and with a third CAN node}
 \label{fig:bench}
 \end{figure}
 
@@ -691,17 +692,21 @@ Test & Takeovers & Result \\
 \midrule
 A program that makes its own edges, two pins recorded on 262{,}144 consecutive ticks around each takeover & 2{,}000 stops, 2{,}000 faults, 2{,}000 swaps & Every recording's checksums equal the undisturbed run's \\
 The same with packets from the line unit & 2{,}000 of each & The same \\
-UART, 115{,}200 baud, ten minutes & 2{,}981 stops, 2{,}930 swaps & 3{,}662{,}189 bytes, none wrong, missing or repeated \\
-ESP32 reading and writing an \iic{} memory at 400 and 100\,kHz & 845 stops, 402 of them inside a byte at 400\,kHz, and 455 swaps & 50{,}748 transfers without an error \\
-Its program replaced under the ESP32's traffic & 500 updates & 91{,}996 transfers without an error \\
-ESP32 receiving CAN at 250, 500 and 1{,}000\,kbit/s & 2{,}946 stops, 2{,}279 of them inside a frame & 3{,}000 of 3{,}000 frames right \\
-Low-speed USB keyboard on a laptop & 429 stops and 415 swaps, two before each key report and none inside a packet & Six runs of six typed exactly \\
+UART, 115{,}200 baud, ten minutes & 2{,}979 stops, 2{,}926 swaps & 3{,}662{,}605 bytes, none wrong, missing or repeated \\
+ESP32 reading and writing an \iic{} memory at 400 and 100\,kHz & 845 stops, 432 of them inside a byte at 400\,kHz, and 455 swaps & 51{,}084 transfers without an error \\
+Its program replaced under the ESP32's traffic & 500 updates & 95{,}112 transfers without an error \\
+ESP32 receiving CAN at 250, 500 and 1{,}000\,kbit/s & 2{,}946 stops, 2{,}273 of them inside a frame & 3{,}000 of 3{,}000 frames right \\
+CAN on a wire that the ESP32 fills with frames of its own, 500 and 1{,}000\,kbit/s & 4{,}000 stops, one for each frame & 4{,}000 of 4{,}000 frames right at both other nodes \\
+Low-speed USB keyboard on a laptop & 483 stops and 465 swaps, two before each key report and none inside a packet & Seven runs of seven typed exactly \\
+Full-speed USB keyboard on a laptop, 12\,Mbit/s & 786 stops and 250 swaps, two for each key report, one of them with the report still to be sent & Seven runs of seven typed exactly \\
+10BASE-T frames of 900 bytes to a laptop & 100 stops, each while a frame is on the wire & 100 of 100 frames arrived \\
+ARP, ping and UDP echo replies over 10BASE-T & 149 stops, one inside each reply & 149 of 149 replies arrived \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:takeover} gives the results. Without an understudy the same stops showed in 40 recordings of 40. The ESP32's \iic{} controller had a failed transfer after 39 stops of
-40, and its CAN controller lost 52 frames of 52. In the update test two builds alternate, one of which answers a tick later. In 376 of the 500 updates the two copies
+Table~\ref{tab:takeover} gives the results. Without an understudy the same stops showed in 40 recordings of 40. The ESP32's \iic{} controller had a failed transfer after 38 stops of
+40, its CAN controller lost 52 frames of 52, and none of 30 Ethernet frames reached the laptop. In the update test two builds alternate, one of which answers a tick later. In 376 of the 500 updates the two copies
 ran different builds side by side, and the flag of Section~\ref{sec:understudy} marked all 376. In the other 124 a random choice had picked the build that was already running, and the flag stayed clear.
 
 The ESP32's controllers are Espressif's design and not ours, which is why they are there. They found a fault that every earlier check had
@@ -715,13 +720,14 @@ bit too short to queue and a pin they do not own. Each was refused at the predic
 
 Against real devices the chip also sent and received every UART byte at eight rates up to 921{,}600 baud, received 9{,}000 CAN frames of 9{,}000, and
 read the debug port of both cores of an RP2040. As a low-speed USB keyboard it typed exactly in 12 runs of 12 on a Windows laptop. As a
-full-speed one, a bench program outside the library, it enumerated in all 11 runs and typed exactly in 7; in the other four the bench's window never had the focus, without which the bench does not type.
-Over 10BASE-T, through resistors and capacitors in place of a transceiver, it answered 48 pings of 50. The two others arrived while the Pico was
+full-speed one, a bench program outside the library, it typed exactly in ten runs of ten, and its replies started 5.7 to 6.3 bit times after the host's packet, where USB allows 6.5.
+Over 10BASE-T, through resistors and capacitors in place of a transceiver, it answered 29 pings of 30. The other arrived while the Pico was
 still reading out the frame before.
 
-After this session we corrected six library programs and the bus monitor, four of the programs by moving the point where a UART bit is sampled. A
-second build with the corrected monitor then repeated the takeovers recorded by the Pico, the ESP32's tests, all 107 library programs and the puzzle chip, and all
-passed. The CAN sender in the ESP32's tests was still the earlier program, which did not wait for an idle bus. The other results are from the first build.
+The chip also shared one CAN wire with the ESP32, which always had its next frame waiting, and in two of seven runs with a third
+controller, can2040 \cite{can2040} on another Pico, that did the same. All 14{,}000 of the chip's frames arrived right at both, and so did the ESP32's 663{,}374. The first
+attempts lost up to 168 frames in 2{,}000, and the chip had reported each as delivered. The program had taken another node's error flag for an acknowledgement. It now watches
+the bus to the end of the frame and repeats what a node rejects, which happened 24 times in the 14{,}000.
 
 \subsection{Protocols we did not choose}
 \label{sec:heldout}
@@ -797,8 +803,7 @@ is wrong or the clock fails, since both copies share them. A pair takes two of t
 \item There is one line unit for all four contexts, and it belongs to its first user until the run ends or that user is restarted.
 \item Inputs pass a two-tick synchroniser, and a pulse shorter than a tick can be missed.
 \item A fault releases the program's pins. Without an understudy, recovering a bus that is left in the middle of a transaction is the host's task.
-\item On the bench, CAN ran on one open-drain wire without transceivers or a second sender. The full-speed keyboard's replies come 5.5 to 7.0 bit times after the
-host's packet, inside the 7.5 that USB allows a device with a captive cable and outside the 6.5 of one with a socket.
+\item On the bench, CAN ran on one open-drain wire without transceivers.
 \end{itemize}
 
 % =====================================================================================

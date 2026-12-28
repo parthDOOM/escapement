@@ -1,0 +1,26 @@
+cec.asm PASS digest 0xaac10584 = model at tick 1150960
+lin_resp.asm PASS digest 0xb0f71ca7 = model at tick 1144644
+hd44780.asm PASS digest 0x94229a3d = model at tick 1145608
+eth_tx.asm PASS digest 0x487527eb = model at tick 1141016
+dshot_tx.asm PASS digest 0x173370ec = model at tick 1151805
+iso7816_reader.asm PASS digest 0xbc7af06d = model at tick 1155785
+dali.asm PASS digest 0x8e99c09e = model at tick 1151028
+sdi12_sensor.asm PASS digest 0x33c936ed = model at tick 1151264
+onewire_dev.asm PASS digest 0x15e0530d = model at tick 1151040
+dmx512_tx.asm PASS digest 0x5560b804 = model at tick 1151380
+modbus_rtu.asm PASS digest 0xb205cca6 = model at tick 1145972
+mbus_slave.asm PASS digest 0x854d6255 = model at tick 1150820
+sbus_rx.asm PASS digest 0x26a3d66d = model at tick 1152468
+ps2_host.asm PASS digest 0xf167d15a = model at tick 1151348
+pwm_audio.asm PASS digest 0x8f3a4170 = model at tick 1150889
+sent_tx.asm PASS digest 0xe8153e79 = model at tick 1145345
+modbus_full.asm PASS digest 0x608eb72b = model at tick 1183400
+udp_tx.asm PASS digest 0x3534e053 = model at tick 1143500
+seven_seg.asm PASS digest 0x5d7c98f8 = model at tick 1144772
+ws2801_tx.asm PASS digest 0xc2548e79 = model at tick 1150876
+ssi_master.asm PASS digest 0x3a77eca9 = model at tick 1150660
+servo.asm PASS digest 0xed27f540 = model at tick 1150724
+spdif_tx.asm PASS digest 0xdcabb9c6 = model at tick 1142184
+vga_pong.asm PASS digest 0x7e3e367e = model at tick 1142728
+ws2812_gen.asm PASS digest 0x4218a1de = model at tick 1152231
+{('library', 'steady', True): 78, ('library', 'replay', True): 25, ('fixture', 'steady', True): 3, ('fixture', 'none', True): 1, ('library', 'halt', True): 4, ('fixture', 'halt', True): 1} failed 0

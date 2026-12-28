@@ -58,7 +58,7 @@ capture unit or the bus monitor, so programs that use those run without one.
 The layout is 1.23 mm², 8 × 4 Tiny Tapeout tiles in IHP's 130 nm SG13CMOS5L process, with 42,654 standard cells and
 two SRAMs. It is [signed off](docs/03-PHYSICAL-DESIGN.md) at 50 MHz and closes at 61.8 MHz in the slow corner. Sending
 a UART at 25 MHz, it draws an estimated 1.58 mW. On the bench's FPGA, a Tang Primer 25K, the same RTL uses 15,043
-LUTs, 5,226 flip-flops and three block RAMs, and meets timing at 57 MHz.
+LUTs, 5,226 flip-flops and three block RAMs, and runs at 50 MHz.
 
 ## Evidence
 
@@ -75,17 +75,20 @@ planted in the library](docs/33-CERTIFICATES.md#how-far-to-trust-it), none that 
 programs' pins are also read by decoders from sigrok, Wireshark, IRMP and rtl_433, and recordings of 21 real devices
 are played against the programs and their bus models.
 
-One FPGA build of the RTL ran every bench on 26 December 2026. [An ESP32's own bus controllers](fpga/esp32/README.md)
-show what an understudy changes:
+On an FPGA the RTL ran every bench on 27 and 28 December 2026. [An ESP32's own bus
+controllers](fpga/esp32/README.md) show what an understudy changes:
 
 | ESP32 controller | With an understudy | The same stops without one |
 | --- | --- | --- |
-| I²C | 1,000 takeovers and 500 live updates in 134,638 transfers, no error | 39 of 40 stops disturbed the bus |
-| CAN, up to 1 Mbit/s | 2,946 takeovers, 2,279 of them inside a frame; 3,000 of 3,000 frames right | 52 of 52 frames lost |
+| I²C | 1,000 takeovers and 500 live updates in 138,176 transfers, no error | 38 of 40 stops disturbed the bus |
+| CAN, up to 1 Mbit/s | 2,946 takeovers, 2,273 of them inside a frame; 3,000 of 3,000 frames right | 52 of 52 frames lost |
 
-The same build enumerated on a laptop as a keyboard at low-speed and full-speed USB, debugged both cores of an RP2040
-over SWD, and drove DOOM's display and sound. Over 10BASE-T it answered 48 of 50 pings, which is every request it took
-in: the bench misses a frame that arrives while its microcontroller is still reading out the one before.
+In another CAN bench the chip shared the wire with the ESP32, which sent without a pause, and in two of seven runs
+with a third sender. All 14,000 of the chip's frames arrived right at both other nodes, through 4,000 takeovers.
+
+As a low-speed and a full-speed USB keyboard the chip typed on a laptop through 1,984 takeovers. It debugged both cores of
+an RP2040 over SWD, and drove DOOM's display and sound. Over 10BASE-T the driving copy was stopped in the middle of 100 frames of
+900 bytes, and all 100 reached the laptop whole; without an understudy none of 30 did.
 
 Eight protocols came from a [sealed random draw](heldout/RESULTS.md) over a list of 24 and were written with the chip
 frozen. All eight fit, as did the other sixteen in a second round.

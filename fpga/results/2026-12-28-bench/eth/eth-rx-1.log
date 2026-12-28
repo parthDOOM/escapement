@@ -1,0 +1,82 @@
+start 2026-12-28 08:54:50  rx seconds=60
+laptop before: {"SentUnicastPackets": "239", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "354", "SentMulticastPackets": "7538", "SentBroadcastPackets": "1838", "ReceivedUnicastPackets": "211", "Status": "Up", "LinkSpeed": "10 Mbps"}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_rx_bench running, link pulses every 16 ms; burst delay 0
+rx 1: 342 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 2: 90 bytes + FCS, FCS good  <laptop> -> 33:33:00:00:00:16  type 0x86dd  IPv6 next header 0
+rx 3: 122 bytes + FCS, FCS good  <laptop> -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 4: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has <laptop>, from 0.0.0.0
+rx 5: 179 bytes + FCS, FCS good  <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 59791 -> 1900
+rx 6: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has <laptop>, from 0.0.0.0
+rx 7: 85 bytes + FCS, FCS good  <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 8: 85 bytes + FCS, FCS good  <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 9: 179 bytes + FCS, FCS good  <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 59791 -> 1900
+rx 10: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has <laptop>, from <laptop>
+rx 11: 87 bytes + FCS, FCS good  <laptop> -> 33:33:00:01:00:03  type 0x86dd  IPv6 next header 17
+rx 12: 179 bytes + FCS, FCS good  <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 59791 -> 1900
+rx 13: 85 bytes + FCS, FCS good  <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 14: 179 bytes + FCS, FCS good  <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 59791 -> 1900
+rx 15: 110 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 <laptop> -> <laptop> proto 17 UDP 137 -> 137
+rx 16: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has <laptop>, from <laptop>
+rx 17: 220 bytes + FCS, FCS good  <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 18: 179 bytes + FCS, FCS good  <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 59791 -> 1900
+rx 19: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 20: 82 bytes + FCS, FCS good  <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 21: 60 bytes + FCS, FCS BAD  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 22: 82 bytes + FCS, FCS good  <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 23: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 24: 179 bytes + FCS, FCS good  <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 59791 -> 1900
+rx 25: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 26: 82 bytes + FCS, FCS good  <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 27: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 28: 60 bytes + FCS, FCS BAD  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 29: 342 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 30: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 31: 122 bytes + FCS, FCS good  <laptop> -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 32: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 33: 60 bytes + FCS, FCS BAD  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 34: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 35: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 36: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 37: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 38: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 39: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 40: 60 bytes + FCS, FCS BAD  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 41: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 42: 60 bytes + FCS, FCS BAD  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 43: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 44: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 45: 60 bytes + FCS, FCS BAD  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 46: 342 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 47: 122 bytes + FCS, FCS good  <laptop> -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 48: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 49: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 50: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 51: 60 bytes + FCS, FCS BAD  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 52: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 53: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 54: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 55: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 56: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 57: 90 bytes + FCS, FCS good  <laptop> -> 33:33:00:00:00:16  type 0x86dd  IPv6 next header 0
+rx 58: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 59: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 60: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 61: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 62: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 63: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 64: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 65: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 66: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 67: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 68: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 69: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 70: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 71: 60 bytes + FCS, FCS BAD  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 72: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 73: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 74: 60 bytes + FCS, FCS good  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+rx 75: 60 bytes + FCS, FCS BAD  <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>
+eth: 75 frame(s) received, 66 with a good FCS, tripwires clear
+laptop after:  {"SentUnicastPackets": "239", "ReceivedPacketErrors": "0", "ReceivedBroadcastPackets": "354", "SentMulticastPackets": "7640", "SentBroadcastPackets": "1913", "ReceivedUnicastPackets": "211", "Status": "Up", "LinkSpeed": "10 Mbps"}
+laptop change: {"ReceivedBroadcastPackets": 0, "ReceivedUnicastPackets": 0, "ReceivedPacketErrors": 0, "SentBroadcastPackets": 75, "SentMulticastPackets": 102, "SentUnicastPackets": 0}
+end 2026-12-28 08:55:58 rc=0 -> eth/eth-rx-1.log

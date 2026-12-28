@@ -1,0 +1,24 @@
+ATTACHED
+CAPTURE refined-configured-24 24000000 81920
+CAPTURE refined-control-ready-24 24000000 81920
+CONTROL READY 1 0x3020680 0x4b
+READY_FOR_REPORT
+PUSH 69 524288 0 0 0 1
+PUSH 198 0 0 0 0 2
+PUSH 336 1441792 0 0 0 2
+PUSH 457 0 0 0 0 3
+PUSH 584 393216 0 0 0 4
+PUSH 715 0 0 0 0 5
+PUSH 836 262144 0 0 0 6
+PUSH 954 0 0 0 0 7
+PUSH 1077 1245184 0 0 0 9
+PUSH 1195 0 0 0 0 9
+CONTROL: both copies stopped
+PUSH 1270 524288 0 0 0 10
+PUSH 1288 0 0 1 0 10
+DIAG {"line": 270061564, "tripwires": 0, "tape": [13, 10489133, 10489193, 10489313, 270049306, 1, 0, 1, 1, 1084777, 270050868, 12828685, 10, 0, 0, 50464384, 10489133, 0, 4964365, 0, 33980611, 4278454531, 14391040, 0, 11189157, 4278454531, 14391040, 0, 210, 0, 0, 0, 75, 0, 0, 0], "status": {"fault": false, "ctx_state": 10, "version": 12, "rx_full": 3, "host_err": false, "irq": false, "tx_empty": 15, "running": true, "irq_pending": 0}, "ctx": 1084777}
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "/remote/usbfsline.py", line 201, in run
+RuntimeError: report mailbox stayed full
+Local directory <bench>\usbfs-pair\stage is mounted at /remote

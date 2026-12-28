@@ -155,7 +155,7 @@ diodes. Its hash has to be the one the proofs were made with.
 
 The model and the netlist are compared with `O` and `success` just before every rising edge.
 
-On the bench a Pico W plays the puzzle's tester. On 26 December 2026, on version 4, all 226 runs gave what the model
+On the bench a Pico W plays the puzzle's tester. On 27 December 2026, on version 4, all 226 runs gave what the model
 says, 18,847 readings for each build. In 42 of the 113 sequences the reply depends on `net_589`, and there each build
 showed its own text and not the other's. No context faulted. The Pico, in MicroPython, makes a clock of about 2.3 kHz,
 so this shows what the chip answers, and the simulator shows how fast.

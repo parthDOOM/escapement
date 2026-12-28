@@ -1,0 +1,7 @@
+2026-12-28 09:12:12 single count=10, gap_ms=30, hi=560, seed=12
+before {'ReceivedUnicastPackets': '507', 'SentUnicastPackets': '552', 'ReceivedDiscardedPackets': '0', 'ReceivedBroadcastPackets': '474', 'Status': 'Up', 'ReceivedPacketErrors': '0'}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_tx running, link pulses every 16 ms; burst delay 0
+ethpair: {'joint starts': 10, 'stop': 10, 'swap': 0}; stops 190 to 686 us after the last word, middle 347
+ethpair: 10 frames started, 0 reported as sent (control, no understudy)
+after  {'ReceivedUnicastPackets': '507', 'SentUnicastPackets': '552', 'ReceivedDiscardedPackets': '0', 'ReceivedBroadcastPackets': '474', 'Status': 'Up', 'ReceivedPacketErrors': '0'}
+laptop change ReceivedBroadcastPackets 0, ReceivedUnicastPackets 0, ReceivedPacketErrors 0, ReceivedDiscardedPackets 0, SentUnicastPackets 0

@@ -1,0 +1,11 @@
+2026-12-28 11:59:23
+RP2040, SDK bare-pico, shuttle fpga
+PWM 25000000 Hz (RP 125000000 Hz), uo = 11111000 in and after reset, uio released
+status {'fault': False, 'ctx_state': 0, 'version': 12, 'rx_full': 0, 'host_err': False, 'irq': False, 'tx_empty': 15, 'running': False, 'irq_pending': 0}
+pulse.asm              halt   ok    digest 0x0fa363d1 model 0x0fa363d1; min lead 0:9 (cert 9)
+ctx 0 min_lead 9 wait_full 62
+ctx 1 min_lead 65535 wait_full 0
+ctx 2 min_lead 65535 wait_full 0
+ctx 3 min_lead 65535 wait_full 0
+first fault none
+THE CHIP MATCHES THE MODEL
