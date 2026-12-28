@@ -1,9 +1,12 @@
-"""The film (the release's video asset) as HLS for the site, and its poster.
+"""A film (one of the release's two video assets) as HLS for the site, and its poster.
 
-    python site/tools/film_hls.py VIDEO.mp4 site/public [--tag TAG] [--url URL] [--poster-at S]
+    python site/tools/film_hls.py VIDEO.mp4 site/public [--tag TAG] [--url URL] [--poster-at S] [--data NAME]
 
 Writes site/public/film/<hash>/ (master.m3u8, one playlist and fMP4 segments per rendition,
-poster.jpg) and site/public/data/film.json, which tells the page where they are. The
+poster.jpg) and site/public/data/NAME.json, which tells the page where they are: film for the
+home page's short film, watch for the long one of /watch/. A video with chapters in it, as the
+long film has, also gets them in the JSON, and previews.jpg, a sheet of small pictures one
+every two seconds for the player's bar. The
 directory name is derived from the video's SHA-256. The rendition ladder is 1080p, 720p
 and 480p. It stops at the source height, with one rung at source size for a smaller input.
 Video uses H.264 and starts each roughly four-second segment with a keyframe. When the
@@ -13,26 +16,41 @@ Needs ffmpeg and ffprobe on the PATH. CI runs it in site.yaml; the outputs are n
 import argparse
 import hashlib
 import json
+import math
 import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-# height, video bitrate, peak, audio bitrate
-LADDER = [(1080, "4500k", "5000k", "128k"), (720, "2500k", "2800k", "128k"), (480, "1000k", "1200k", "96k")]
+# height, video bitrate at most, audio bitrate
+LADDER = [(1080, "5000k", "128k"), (720, "2800k", "128k"), (480, "1200k", "96k")]
+CRF = 20           # quality: a still picture takes far less than the peak
 SEG = 4            # seconds per segment
 
 
 def probe(path: Path) -> dict:
     out = subprocess.run(["ffprobe", "-v", "error", "-print_format", "json", "-show_streams",
-                          "-show_format", str(path)], capture_output=True, check=True, text=True).stdout
+                          "-show_format", "-show_chapters", str(path)], capture_output=True, check=True, text=True).stdout
     j = json.loads(out)
     v = next(s for s in j["streams"] if s["codec_type"] == "video")
     num, den = (int(x) for x in v["r_frame_rate"].split("/"))
     return {"w": int(v["width"]), "h": int(v["height"]), "fps": num / den,
             "duration": float(j["format"]["duration"]),
-            "audio": any(s["codec_type"] == "audio" for s in j["streams"])}
+            "audio": any(s["codec_type"] == "audio" for s in j["streams"]),
+            "chapters": [{"title": c["tags"]["title"], "start": round(float(c["start_time"]), 2)} for c in j["chapters"]]}
+
+
+def previews(video: Path, out: Path, info: dict) -> dict:
+    """Small pictures, one every two seconds and each from the middle of its two, on one sheet."""
+    every, cols, w = 2, 10, 240
+    h = round(w * info["h"] / info["w"] / 2) * 2
+    count = math.ceil(info["duration"] / every)
+    rows = math.ceil(count / cols)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(every / 2), "-i", str(video), "-frames:v", "1", "-an",
+                    "-vf", f"fps=1/{every}:round=up,scale={w}:{h}:flags=lanczos,tile={cols}x{rows}",
+                    "-q:v", "5", str(out / "previews.jpg")], check=True)
+    return {"file": "previews.jpg", "every": every, "cols": cols, "rows": rows, "count": count, "w": w, "h": h}
 
 
 def check_playlists(out: Path) -> str:
@@ -55,6 +73,7 @@ def main() -> None:
     ap.add_argument("--tag", default="", help="the release the video comes from")
     ap.add_argument("--url", default="", help="where the video itself can be downloaded")
     ap.add_argument("--poster-at", type=float, default=2.0, help="the poster's time in seconds")
+    ap.add_argument("--data", default="film", choices=("film", "watch"), help="the JSON's name in public/data/")
     a = ap.parse_args()
 
     sha = hashlib.sha256()
@@ -72,15 +91,15 @@ def main() -> None:
 
     gop = max(1, round(info["fps"] * SEG))
     n = len(rungs)
-    cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(a.video),
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(a.video), "-map_chapters", "-1",
            "-filter_complex",
            f"[0:v]split={n}" + "".join(f"[s{i}]" for i in range(n)) + ";"
            + ";".join(f"[s{i}]scale=-2:{h}:flags=lanczos[v{i}]" for i, (h, *_x) in enumerate(rungs))]
-    for i, (h, vb, peak, ab) in enumerate(rungs):
+    for i, (h, peak, ab) in enumerate(rungs):
         cmd += ["-map", f"[v{i}]"]
         if info["audio"]:
             cmd += ["-map", "0:a:0"]
-        cmd += [f"-c:v:{i}", "libx264", f"-b:v:{i}", vb, f"-maxrate:v:{i}", peak,
+        cmd += [f"-c:v:{i}", "libx264", f"-crf:v:{i}", str(CRF), f"-maxrate:v:{i}", peak,
                 f"-bufsize:v:{i}", f"{2 * int(peak[:-1])}k"]
         if info["audio"]:
             cmd += [f"-c:a:{i}", "aac", f"-b:a:{i}", ab, f"-ac:a:{i}", "2"]
@@ -119,9 +138,11 @@ def main() -> None:
             "duration": round(info["duration"], 2), "width": info["w"], "height": info["h"],
             "renditions": [f"{h}p" for h, *_x in rungs], "tag": a.tag, "url": a.url,
             "sha256": digest}
+    if info["chapters"]:
+        film |= {"chapters": info["chapters"], "previews": previews(a.video, out, info)}
     data = a.public / "data"
     data.mkdir(parents=True, exist_ok=True)
-    (data / "film.json").write_text(json.dumps(film, indent=1) + "\n", encoding="utf-8", newline="\n")
+    (data / f"{a.data}.json").write_text(json.dumps(film, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"film {a.video.name}: {', '.join(film['renditions'])}, {info['duration']:.1f} s, "
           f"{size / 1e6:.1f} MB in {out}")
 

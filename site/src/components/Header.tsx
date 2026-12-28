@@ -12,7 +12,7 @@ export const SECTIONS = [
 ] as const;
 
 type Sections = readonly (readonly [string, string])[];
-export type Page = "chip" | "isa" | "silicon" | "fpga";
+export type Page = "chip" | "isa" | "silicon" | "fpga" | "watch";
 
 // the site's pages, relative to its root (each page's esc-root meta says where that is)
 const PAGES: readonly (readonly [Page, string, string])[] = [

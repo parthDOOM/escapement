@@ -73,6 +73,7 @@ export function tryInPlayground(sid: string, edit?: [string, string]) {
 
 export default function App() {
   const [film] = useJson<FilmInfo>("data/film.json");
+  const [long] = useJson<FilmInfo>("data/watch.json");
   return (
     <>
       <Header />
@@ -102,7 +103,7 @@ export default function App() {
           </div>
         </section>
 
-        {film && <Film info={film} />}
+        {film && <Film info={film} long={long} />}
 
         <Ruler n={1} />
 

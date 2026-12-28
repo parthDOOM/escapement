@@ -120,41 +120,49 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python site/tools/ci_results.py site/public/data/ci.json
 
-      # The film: the latest release's video asset, as HLS for the page's player
-      # (site/tools/film_hls.py). The cache includes the asset identity and release metadata,
-      # which are needed when restoring the film's download link. No video asset: no film.
-      - name: Film (the latest release's video)
-        id: film
+      # The films: the latest release's video assets, as HLS for the site's players
+      # (site/tools/film_hls.py). NAME-long-video.mp4 is the film of /watch/. The home page's is
+      # NAME-short-video.mp4, or in an older release its only NAME-video.mp4. The cache's key has
+      # the assets' names, links and digests, since the JSON beside the streams repeats them.
+      # No video asset: no film.
+      - name: Films (the latest release's videos)
+        id: films
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view -R "$GITHUB_REPOSITORY" --json tagName,assets \
-            -q '.tagName as $t | [.assets[] | select(.name | endswith("-video.mp4"))][0]
-                | select(. != null) | "tag=\($t)\nname=\(.name)\nurl=\(.url)\nasset_id=\(.id)\ndigest=\(.digest)"' \
-            >> "$GITHUB_OUTPUT"
+          gh release view -R "$GITHUB_REPOSITORY" --json tagName,assets -q '
+            .tagName as $tag
+            | [.assets[] | select(.name | endswith("-video.mp4"))] as $v
+            | [$v[] | select(.name | endswith("-long-video.mp4"))] as $long
+            | [$v[] | select(.name | endswith("-short-video.mp4"))] as $short
+            | [["film", (($short + ($v - $long))[0])], ["watch", $long[0]]][]
+            | select(.[1] != null) | "\(.[0]) \($tag) \(.[1].name) \(.[1].url) \(.[1].digest)"' > films.txt
+          cat films.txt
+          echo "count=$(wc -l < films.txt)" >> "$GITHUB_OUTPUT"
+          echo "key=$(cat films.txt site/tools/film_hls.py | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
 
       - name: Film cache
-        if: steps.film.outputs.name != ''
+        if: steps.films.outputs.count != '0'
         id: filmcache
         uses: actions/cache@v4
         with:
           path: |
             site/public/film
             site/public/data/film.json
-          key: film-${{ steps.film.outputs.asset_id }}-${{ steps.film.outputs.tag }}-${{ steps.film.outputs.name }}-${{ steps.film.outputs.digest }}-${{ hashFiles('site/tools/film_hls.py') }}
+            site/public/data/watch.json
+          key: films-${{ steps.films.outputs.key }}
 
-      - name: Film as HLS
-        if: steps.film.outputs.name != '' && steps.filmcache.outputs.cache-hit != 'true'
+      - name: Films as HLS
+        if: steps.films.outputs.count != '0' && steps.filmcache.outputs.cache-hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.film.outputs.tag }}
-          NAME: ${{ steps.film.outputs.name }}
-          URL: ${{ steps.film.outputs.url }}
         run: |
           sudo apt-get update -q
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q ffmpeg
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$NAME" -D film_src
-          python site/tools/film_hls.py "film_src/$NAME" site/public --tag "$TAG" --url "$URL"
+          while read -r data tag name url digest; do
+            gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$name" -D film_src < /dev/null
+            python site/tools/film_hls.py "film_src/$name" site/public --tag "$tag" --url "$url" --data "$data" < /dev/null
+          done < films.txt
 
       - name: Build
         working-directory: site

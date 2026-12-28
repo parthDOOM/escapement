@@ -1,27 +1,24 @@
 import { useEffect, useRef, useState } from "react";
+import { attachStream, prefetchHls } from "../lib/hls";
 import { asset, scrollToSection } from "../lib/util";
 
-// data/film.json, written in CI by site/tools/film_hls.py from the latest release's video
+// data/film.json (the short film) and data/watch.json (the long one, with its chapters and preview
+// pictures), written in CI by site/tools/film_hls.py from the latest release's videos
+export type Chapter = { title: string; start: number };
 export type FilmInfo = {
   dir: string; master: string; poster: string; duration: number; width: number; height: number;
   renditions: string[]; tag: string; url: string;
+  chapters?: Chapter[];
+  previews?: { file: string; every: number; cols: number; rows: number; count: number; w: number; h: number };
 };
 
-function filmTime(seconds: number) {
-  const total = Math.round(seconds);
+export function filmTime(seconds: number) {
+  const total = Math.max(0, Math.floor(seconds + 0.01));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-const HLS_MIME = "application/vnd.apple.mpegurl";
-type HlsMod = typeof import("hls.js");
-let hlsMod: Promise<HlsMod> | null = null;
-const loadHls = () => (hlsMod ??= import("hls.js").catch((error) => {
-  hlsMod = null;
-  throw error;
-}));
-
 /** Show the poster and wait for an explicit play request before loading the stream. */
-export default function Film({ info }: { info: FilmInfo }) {
+export default function Film({ info, long }: { info: FilmInfo; long: FilmInfo | null }) {
   const video = useRef<HTMLVideoElement>(null);
   const stop = useRef<(() => void) | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "playing" | "error">("idle");
@@ -31,73 +28,32 @@ export default function Film({ info }: { info: FilmInfo }) {
     return () => stop.current?.();
   }, []);
 
-  const src = asset(info.dir + info.master);
   const time = filmTime(info.duration);
 
-  function prefetchPlayer() {
-    if (!video.current?.canPlayType(HLS_MIME)) void loadHls().catch(() => {});
-  }
-
-  async function play() {
-    if (!video.current || stop.current) return;
-    const v: HTMLVideoElement = video.current;
+  function play() {
+    const v = video.current;
+    if (!v || stop.current) return;
     setState("loading");
-    let hls: { destroy(): void } | undefined;
-
-    function teardown() {
+    const fail = () => {
       stop.current = null;
-      v.removeEventListener("error", fail);
-      hls?.destroy();
       v.controls = false;
-      v.removeAttribute("src");
-      v.load();
-    }
-
-    function fail() {
-      if (stop.current !== teardown) return;
-      teardown();
       setState("error");
-    }
-
-    async function start() {
-      if (stop.current !== teardown) return;
+    };
+    const start = async () => {
       v.controls = true;
       try {
         await v.play();
       } catch (error) {
         // A browser may require another gesture after the asynchronous manifest load.
         if (!(error instanceof DOMException) || error.name !== "NotAllowedError") {
-          fail();
+          stop.current?.();
+          if (stop.current) fail();
           return;
         }
       }
-      if (stop.current === teardown) setState("playing");
-    }
-
-    stop.current = teardown;
-    v.addEventListener("error", fail);
-    if (v.canPlayType(HLS_MIME)) {
-      v.src = src;
-      void start();
-      return;
-    }
-    try {
-      const { default: Hls } = await loadHls();
-      if (stop.current !== teardown) return;
-      if (!Hls.isSupported()) {
-        fail();
-        return;
-      }
-      // Keep the forward buffer small when a viewer stops early.
-      const player = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 20, maxMaxBufferLength: 30 });
-      hls = player;
-      player.on(Hls.Events.ERROR, (_event, data) => { if (data.fatal) fail(); });
-      player.on(Hls.Events.MANIFEST_PARSED, () => { void start(); });
-      player.loadSource(src);
-      player.attachMedia(v);
-    } catch {
-      fail();
-    }
+      if (stop.current) setState("playing");
+    };
+    stop.current = attachStream(v, asset(info.dir + info.master), () => queueMicrotask(start), fail);
   }
 
   return (
@@ -116,7 +72,7 @@ export default function Film({ info }: { info: FilmInfo }) {
                 </div>
               ) : (
                 <button type="button" className="film-play" onClick={play}
-                        onPointerEnter={prefetchPlayer} onFocus={prefetchPlayer}
+                        onPointerEnter={() => prefetchHls(video.current)} onFocus={() => prefetchHls(video.current)}
                         aria-label={`Play the film, ${time}`} aria-busy={state === "loading"}>
                   <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 17 L50 32 L24 47 Z" /></svg>
                 </button>
@@ -124,7 +80,14 @@ export default function Film({ info }: { info: FilmInfo }) {
             </div>
           )}
         </div>
-        <p className="film-cap">The film, {time}</p>
+        <div className="film-cap">
+          <span>The film, {time}</span>
+          {long && (
+            <a className="run-btn" href={asset("watch/")} target="_blank" rel="noopener">
+              Watch the full film, {filmTime(long.duration)}
+            </a>
+          )}
+        </div>
       </div>
     </section>
   );

@@ -2,7 +2,7 @@
 
 The source of [parthdoom.github.io/escapement](https://parthdoom.github.io/escapement/): what the chip does and how,
 with its programs running live in the browser. It is written in React, TypeScript and three.js, and Vite builds it
-into a static folder with four pages.
+into a static folder with five pages.
 
 | Page | Entry | Source |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ into a static folder with four pages.
 | The instruction set | `isa/` | `src/isa/` |
 | The layout | `silicon/` | `src/silicon/` |
 | The FPGA bench | `fpga/` | `src/fpga/` |
+| The full film | `watch/` | `src/watch/` |
 
 ```sh
 cd site
@@ -83,6 +84,7 @@ python tools/die_assets.py path/to/tt_um_escapement.gds public/die      # --comm
 [`site.yaml`](../.github/workflows/site.yaml) builds the site when the last workflow of a commit on master ends,
 passed or not, and when a release is published. It goes to GitHub Pages, and to Netlify or Vercel too if their secrets
 are set, which the workflow names. Files whose names carry a hash are cached for good, and the browser asks again for
-the others ([`public/_headers`](public/_headers), [`public/vercel.json`](public/vercel.json)). If the latest release
-has a `-video.mp4`, [`tools/film_hls.py`](tools/film_hls.py) turns it into streams for the home page, which links to
-the release's file when they do not play.
+the others ([`public/_headers`](public/_headers), [`public/vercel.json`](public/vercel.json)). [`tools/film_hls.py`](tools/film_hls.py)
+turns the latest release's videos into streams: `*-short-video.mp4` (or an only `*-video.mp4`) for the home page, and
+`*-long-video.mp4` for [`/watch/`](watch/index.html). The long film's chapters are written in its MP4, and the player's
+bar and the list under it come from there. Both pages link to the release's file when a stream does not play.

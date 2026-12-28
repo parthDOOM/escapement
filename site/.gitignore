@@ -16,3 +16,4 @@ public/data/ci.json
 # The film as HLS, made in CI from the latest release's video (site/tools/film_hls.py)
 public/film/
 public/data/film.json
+public/data/watch.json
