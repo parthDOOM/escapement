@@ -22,14 +22,14 @@ results](../esp32/README.md#results-27-and-28-december-2026) are on its own page
 | --- | --- | --- |
 | [Library](#the-library) | 107 of 107 programs match the simulator, 84 by their digest on the board and 23 by replay. No measured lead below its certificate | |
 | [Refusals](#the-chip-refuses) | A late event and a pin that is not the program's, refused at the predicted instruction and tick. Neither edge on a pin | |
-| [Takeovers](#takeovers) | 12,000 recordings of two pins, tick by tick, equal to an undisturbed run | The same stops without an understudy, 40 of 40 seen |
+| [Takeovers](#takeovers) | 12,000 recordings of two pins, tick by tick, equal to an undisturbed run | The understudy switched off: 40 of 40 stops seen |
 | [UART through takeovers](#takeovers) | 3,662,605 bytes in ten minutes and 5,905 takeovers, none wrong, missing or repeated | |
 | [Learning](#learned-on-the-bench) | 8 of 8 frames received, and the learned transmitter's word read back | |
 | [Puzzle chip](#the-puzzle-chip) | 226 of 226 sequences | The other build's reply, 84 of 84 |
 | [USB, low speed](#usb-keyboard) | 12 of 12 lines typed exactly, seven of them through 948 takeovers | |
 | [USB, full speed](#full-speed) | 10 of 10 lines typed exactly, seven of them through 1,036 takeovers | Both copies stopped after ten key reports: nothing more is typed |
 | [Ethernet](#ethernet) | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered | |
-| [Ethernet through takeovers](#stopped-inside-a-frame) | 100 of 100 frames of 900 bytes and 149 of 149 replies arrived, each with a stop while it was on the wire | The same stops without an understudy, 0 of 30 frames arrived |
+| [Ethernet through takeovers](#stopped-inside-a-frame) | 100 of 100 frames of 900 bytes and 149 of 149 replies arrived, each with a stop while it was on the wire | The understudy switched off: each of 30 stops cut its frame off |
 | [SWD](#swd) | Both cores of an RP2040, and 15 accesses read off the wire by sigrok | A port that does not exist; a recording with one pulse inverted |
 | [Pong and DOOM](#display-and-sound) | 381 steps of play; 768 pictures and 170,728 sound words, none lost | |
 | [Probing](#probing-a-device) | The limits of a known target, of an SSD1306 and of the chip's emulator of it | An address nobody has; a limit moved by 10 ticks |
@@ -175,7 +175,7 @@ The Pico makes the chip's clock, so it can sample two pins once in every tick.
 [understudy](../../docs/32-UNDERSTUDY.md), and in the middle of the recording stops the copy that drives, makes it
 fault, or swaps the two. The recording has to equal that of an undisturbed run in every sample.
 
-| Program | Stopped | Crashed | Swapped | Stopped without an understudy |
+| Program | Stopped | Crashed | Swapped | To compare: stopped with the understudy switched off |
 | --- | ---: | ---: | ---: | ---: |
 | Edges of its own | 2,000 equal | 2,000 equal | 2,000 equal | 20 of 20 differ |
 | Packets from the line unit | 2,000 equal | 2,000 equal | 2,000 equal | 20 of 20 differ |
@@ -363,7 +363,7 @@ a swap makes the understudy the driver, so that both copies are the one stopped.
 | --- | --- | --- |
 | 100 frames of 900 bytes, 730 µs each | at 0.2 to 0.7 ms | 100, no error; 40 of them captured, every byte as sent |
 | 149 replies to ARP, ping and UDP, 58 to 69 µs each | 26 to 61 µs after the last word | 149, no error |
-| 30 frames of 900 bytes, no understudy | the same | none |
+| To compare, 30 frames of 900 bytes with the understudy switched off | the same | none, each cut off by its stop |
 
 With the stops in every reply the laptop had 44 of 50 pings and all 50 datagrams answered. The six are requests that the
 chip did not take in, since after each reply both copies start again and the Pico is busy.

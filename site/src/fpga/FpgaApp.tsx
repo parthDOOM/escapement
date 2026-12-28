@@ -516,7 +516,7 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <div className="facts">
             <div><b>768</b><span>pictures in 65 seconds of play, about 12 a second, every byte acknowledged by the display</span></div>
-            <div><b>0 of 170,728</b><span>sound words lost, four samples to a word</span></div>
+            <div><b>170,728</b><span>sound words, four samples to a word, none lost</span></div>
             <div><b>11,023</b><span>samples a second played by <code>pwm_audio</code>, 8 bits on an 88 kHz carrier</span></div>
             <div><b>173 to 176</b><span>edges a millisecond on the sound pin, as the Pico counted them; the program makes 176</span></div>
           </div>
@@ -813,20 +813,20 @@ const SWD_STEPS: [string, string, string][] = [
 ];
 
 const ESP: [string, string, string, string][] = [
-  ["I²C", "i2c_eeprom at 400 kHz, the driving copy stopped or swapped", "1,000 takeovers, 432 of the 643 stops inside a byte; 43,064 transfers, no error", "Without an understudy: 38 of 40 stops seen"],
+  ["I²C", "i2c_eeprom at 400 kHz, the driving copy stopped or swapped", "1,000 takeovers, 432 of the 643 stops inside a byte; 43,064 transfers, no error", "The understudy switched off: 38 of 40 stops broke a transfer"],
   ["I²C", "The same at 100 kHz", "300 takeovers; 8,020 transfers, no error", "The same"],
   ["I²C", "A build written into the idle copy and swapped in", "500 updates; 95,112 transfers, no error", "The same"],
-  ["CAN", "can_tx at 250 kbit/s and can_tx_lu at 500 and 1,000, stopped once in each frame", "2,946 stops, 2,273 inside a frame; 3,000 of 3,000 frames right", "Without an understudy: 52 of 52 frames lost"],
+  ["CAN", "can_tx at 250 kbit/s and can_tx_lu at 500 and 1,000, stopped once in each frame", "2,946 stops, 2,273 inside a frame; 3,000 of 3,000 frames right", "The understudy switched off: each of 52 stops cut its frame off"],
   ["CAN", "can_tx at 250 kbit/s", "10,000 of 10,000 frames acknowledged and right", "No acknowledgement, a wrong CRC and a rate 5% fast, each reported"],
   ["CAN", "can_rx at 250, 500 and 1,000 kbit/s, standard and extended", "9,000 of 9,000 frames right", ""],
-  ["UART", "uart_tx_gen and uart_rx at eight rates from 9,600 to 921,600 baud", "Every byte, singly and in bursts", "The ESP32 8% fast: 31 of 10,000 bytes right"],
+  ["UART", "uart_tx_gen and uart_rx at eight rates from 9,600 to 921,600 baud", "Every byte, singly and in bursts", "The ESP32 set 8% too fast, so that bytes must garble: 31 of 10,000 bytes right"],
   ["Infrared", "nec_tx timed pulse by pulse; frames to nec_rx at 93, 100 and 107% of their length", "40 of 40 frames each way", "Frames at 125% refused"],
 ];
 
 const ETHSTOP: [string, string, string][] = [
   ["100 frames of 900 bytes, 730 µs each", "0.2 to 0.7 ms after the Pico's last word", "100 of 100"],
   ["149 replies to ARP, ping and UDP, 58 to 69 µs each", "26 to 61 µs after the last word", "149 of 149"],
-  ["30 frames of 900 bytes, no understudy", "as in the first row", "0 of 30"],
+  ["To compare, 30 frames with the understudy switched off", "as in the first row", "each cut off by its stop"],
 ];
 const CANBUS: [string, string, string][] = [
   ["250 kbit/s", "2,000 of 2,000", "31,164 frames of the ESP32"],
@@ -857,7 +857,7 @@ function TakeoverSection({ t }: { t: Takeovers }) {
         </div>
         <TableBox label="The recorded takeovers">
           <table>
-            <thead><tr><th>Program</th><th>Stopped</th><th>Crashed</th><th>Swapped</th><th>Stopped without an understudy</th></tr></thead>
+            <thead><tr><th>Program</th><th>Stopped</th><th>Crashed</th><th>Swapped</th><th>To compare: stopped with the understudy switched off</th></tr></thead>
             <tbody>{t.recorded.map((r) => (
               <tr key={r.program}><td>{PAIR[r.program]}</td><td>{of(r.stop)}</td><td>{of(r.crash)}</td><td>{of(r.swap)}</td>
                 <td>{r.control[0]} of {r.control[1]} differ</td></tr>

@@ -198,7 +198,7 @@ are the runs of 27 and 28 December 2026 on version 4:
 | ESP32: UART, NEC infrared, CAN | Every byte at eight rates up to 921,600 baud; 40 of 40 frames each way; 10,000 frames sent and 9,000 received without an error |
 | USB keyboard, low speed | 12 of 12 runs typed exactly; seven of them with 948 takeovers between key reports |
 | USB keyboard, full speed | 10 of 10 runs typed exactly at 12 Mbit/s; seven of them with 1,036 takeovers, half of them with a key report still to be sent |
-| 10BASE-T | 100 of 100 frames of 900 bytes reached a laptop whole although the copy that sent each was stopped on the way, against 0 of 30 without an understudy. 149 replies to ping, ARP and UDP, each with a stop inside it, all arrived |
+| 10BASE-T | 100 of 100 frames of 900 bytes reached a laptop whole although the copy that sent each was stopped on the way. To compare, 30 were sent with the understudy switched off, and each stop cut its frame off. 149 replies to ping, ARP and UDP, each with a stop inside it, all arrived |
 | SWD | Both cores of an RP2040 identified; an outside decoder read the same 15 accesses off the wire |
 
 [The ESP32](../fpga/esp32/README.md) also found a fault that every earlier check had passed. While `i2c_eeprom` waited

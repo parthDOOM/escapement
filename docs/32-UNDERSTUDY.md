@@ -168,9 +168,9 @@ On the FPGA bench, 27 and 28 December 2026.
 | ESP32 receiving CAN at 250, 500 and 1,000 kbit/s | 2,946 stops, 2,273 of them inside a frame | 3,000 of 3,000 frames right |
 | `can_tx_lu` on a bus that the ESP32 fills with its own frames, 500 and 1,000 kbit/s | 4,000 stops, one for each frame | 4,000 of 4,000 frames right at the ESP32 and at a third node |
 
-Each has a control that stops the program without an understudy. The recordings showed 40 stops of 40, the ESP32's I²C
-controller had 38 failed transfers from 40 stops, its CAN controller lost 52 frames of 52, and none of 30 Ethernet
-frames reached the laptop. The update test has two
+To compare, the benches also made such stops with the understudy switched off, where a stop has to do damage. The
+recordings showed 40 of 40 stops. On the ESP32's I²C bus 38 of 40 stops broke a transfer, on CAN each of 52 cut its
+frame off, and so did each of 30 on Ethernet. The update test has two
 builds, one of which answers a tick later. The idle copy got the other build at every second update and one drawn at
 random in between, so 376 of the 500 updates ran two different builds side by side, and the difference flag marked all
 376. The recordings take one sample a tick, so a glitch shorter than that would not show in them. The [ESP32

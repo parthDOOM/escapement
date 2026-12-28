@@ -16,16 +16,16 @@ Version 4.0. Every step ran in order on 27 December, and `can` and `canpair` aga
 have each step's log ([all steps](../results/2026-12-28-bench/RUNLOG.md#the-esp32-27-december-1931-to-1939),
 [CAN](../results/2026-12-28-can/RUNLOG.md)).
 
-| Step | What runs | Result | Control |
+| Step | What runs | Result | Control, which has to fail |
 | --- | --- | --- | --- |
 | `i2c400` | the ESP32 reads and writes `i2c_eeprom` at 400 kHz while the driving copy is stopped or swapped | 1,000 takeovers, 432 of the 643 stops inside a byte; 43,064 transfers, 249,326 bytes, no error | `i2calone` |
 | `i2c100` | the same at 100 kHz | 300 takeovers, 8,020 transfers, no error | `i2calone` |
 | `update` | one of two builds is written into the idle copy and swapped in, under traffic; one of them answers a tick later. Every second update writes the other build, the rest one drawn at random | 500 updates, 95,112 transfers, no error; the other build flagged 376 times of 376 | `i2calone` |
-| `i2calone` | the same stops without an understudy | | the ESP32 saw 38 of 40 |
-| `uart` | `uart_tx_gen` and `uart_rx` at 25 and 50 MHz, eight rates from 9,600 to 921,600 baud, byte by byte and in bursts sent back without a pause | every byte | the ESP32 8% fast: 31 of 10,000 bytes right |
+| `i2calone` | the same stops with the understudy switched off, to compare | | 38 of 40 stops broke a transfer |
+| `uart` | `uart_tx_gen` and `uart_rx` at 25 and 50 MHz, eight rates from 9,600 to 921,600 baud, byte by byte and in bursts sent back without a pause | every byte | the ESP32 set 8% too fast, so that bytes must garble: 31 of 10,000 bytes right |
 | `ir` | `nec_tx` timed pulse by pulse by the ESP32; its frames to `nec_rx` at 93, 100 and 107% of their length | 40 of 40 each way; carrier period 26,312 to 26,325 ns against 26,316 for 38 kHz | frames at 125% refused |
 | `can` | `can_tx` at 250 kbit/s, 0 to 8 random bytes | 10,000 of 10,000 acknowledged and right, no bus error | nobody acknowledges; a wrong CRC; a bit rate 5% fast: each reported |
-| `canpair` | `can_tx` at 250 kbit/s and `can_tx_lu` at 500 kbit/s and 1 Mbit/s, the driving copy stopped once in each frame | 2,946 takeovers, 2,273 inside a frame; 3,000 of 3,000 frames right | the same stops without an understudy: 52 of 52 frames lost |
+| `canpair` | `can_tx` at 250 kbit/s and `can_tx_lu` at 500 kbit/s and 1 Mbit/s, the driving copy stopped once in each frame | 2,946 takeovers, 2,273 inside a frame; 3,000 of 3,000 frames right | the understudy switched off: each of 52 stops cut its frame off |
 | `canrx` | the ESP32 sends standard and extended frames to `can_rx` at 250, 500 and 1,000 kbit/s | 9,000 of 9,000 right | |
 
 In the 250 kbit/s part of `canpair` the two copies start together after each stop, because `can_tx` keeps its frame on the

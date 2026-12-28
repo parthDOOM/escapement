@@ -76,19 +76,21 @@ programs' pins are also read by decoders from sigrok, Wireshark, IRMP and rtl_43
 are played against the programs and their bus models.
 
 On an FPGA the RTL ran every bench on 27 and 28 December 2026. [An ESP32's own bus
-controllers](fpga/esp32/README.md) show what an understudy changes:
+controllers](fpga/esp32/README.md) show what an understudy changes. To compare, we switched it off and made the same
+stops:
 
-| ESP32 controller | With an understudy | The same stops without one |
+| ESP32 controller | With an understudy | The understudy switched off |
 | --- | --- | --- |
-| I²C | 1,000 takeovers and 500 live updates in 138,176 transfers, no error | 38 of 40 stops disturbed the bus |
-| CAN, up to 1 Mbit/s | 2,946 takeovers, 2,273 of them inside a frame; 3,000 of 3,000 frames right | 52 of 52 frames lost |
+| I²C | 1,000 takeovers and 500 live updates in 138,176 transfers, no error | 38 of 40 stops broke a transfer |
+| CAN, up to 1 Mbit/s | 2,946 takeovers, 2,273 of them inside a frame; 3,000 of 3,000 frames right | each of 52 stops cut its frame off |
 
 In another CAN bench the chip shared the wire with the ESP32, which sent without a pause, and in two of seven runs
 with a third sender. All 14,000 of the chip's frames arrived right at both other nodes, through 4,000 takeovers.
 
 As a low-speed and a full-speed USB keyboard the chip typed on a laptop through 1,984 takeovers. It debugged both cores of
-an RP2040 over SWD, and drove DOOM's display and sound. Over 10BASE-T the driving copy was stopped in the middle of 100 frames of
-900 bytes, and all 100 reached the laptop whole; without an understudy none of 30 did.
+an RP2040 over SWD, and drove DOOM's display and sound. Over 10BASE-T the driving copy was stopped in the middle of
+100 frames of 900 bytes, and the understudy sent the rest: all 100 reached the laptop whole. With the understudy
+switched off, each of 30 such stops cut its frame off.
 
 Eight protocols came from a [sealed random draw](heldout/RESULTS.md) over a list of 24 and were written with the chip
 frozen. All eight fit, as did the other sixteen in a second round.

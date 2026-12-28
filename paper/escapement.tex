@@ -705,8 +705,8 @@ ARP, ping and UDP echo replies over 10BASE-T & 149 stops, one inside each reply 
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:takeover} gives the results. Without an understudy the same stops showed in 40 recordings of 40. The ESP32's \iic{} controller had a failed transfer after 38 stops of
-40, its CAN controller lost 52 frames of 52, and none of 30 Ethernet frames reached the laptop. In the update test two builds alternate, one of which answers a tick later. In 376 of the 500 updates the two copies
+Table~\ref{tab:takeover} gives the results. As a control the same stops were made with the understudy switched off, where a stop has to do damage. It showed in 40 recordings of 40. On the ESP32's \iic{} bus 38 stops of
+40 broke a transfer, and each of 52 on CAN and of 30 on Ethernet cut its frame off. In the update test two builds alternate, one of which answers a tick later. In 376 of the 500 updates the two copies
 ran different builds side by side, and the flag of Section~\ref{sec:understudy} marked all 376. In the other 124 a random choice had picked the build that was already running, and the flag stayed clear.
 
 The ESP32's controllers are Espressif's design and not ours, which is why they are there. They found a fault that every earlier check had
