@@ -27,7 +27,7 @@ jobs too long to repeat on every push.
 | [Netlist against RTL](#rtl-to-netlist-equivalence) | Sequentially equivalent, 337 bits compared ([run](https://github.com/parthDOOM/escapement/actions/runs/52144095612)) | `make equiv` |
 | [GDS read back](#the-netlist-read-back-from-the-gds) | The sign-off netlist's 138,034 cells (42,654 standard cells, 95,378 fillers and the two SRAMs), 136,379 pins and 42,365 nets, and sequentially equivalent to the RTL. A deleted via, a short and a short to power are each caught | `make gds-equiv` |
 | [RTL mutation](#mutation-testing) | 1,146 planted faults: 1,059 caught, 26 proved equivalent, 61 excluded with an argument, 57 of those with a proof ([run](https://github.com/parthDOOM/escapement/actions/runs/52144095584)) | `make mutation` |
-| Chip tests | 12 through the pins on the RTL, on the netlist, and on the netlist with its delays at three corners; 9 firmware tests on the RTL and the netlist | `make test gl-test pin-test gl-pin-test` |
+| Chip tests | Through the pins, 12 of 12 pass on the RTL and 11 of 11 on the netlist, without delays and with them at three corners. The other one checks that a stopped chip reads its memories only for the host, by watching their enable pins inside the RTL. 9 firmware tests pass on the RTL and the netlist | `make test gl-test pin-test gl-pin-test` |
 | [Certificates](33-CERTIFICATES.md) | 107 of 107 programs. No lead measured on the RTL is below its bound | `make cert proof-table` |
 | [Timing bugs in firmware](33-CERTIFICATES.md#how-far-to-trust-it) | 1,023 planted, 757 of them certified, none of which faulted | `make fw-mutants` |
 | [Outside decoders](31-PROTOCOLS.md#outside-decoders) | All 87 checks agree with the chip and reject a damaged recording. They cover 84 of the 107 programs: 79 of the 91 outside the second held-out round and 5 of its 16 | `make judges sw-test` |
@@ -429,7 +429,7 @@ have a test. The thirteenth was a fault that did not compile, and was repaired a
 | Suite | Tests | Runs |
 | --- | ---: | --- |
 | Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,298 | Seven are skipped by design: five cover functions that only `modbus_full` has, and two need a hardened GDS |
-| Chip (`make test`, `make gl-test`) | 12 | Through the real pins: load over SPI, run, decode the pins, compare the digest |
+| Chip (`make test`, `make gl-test`) | 12 | Through the real pins: load over SPI, run, decode the pins, compare the digest. 11 of them run on a netlist too. The other one finds the memories' enable pins by their names in the RTL, which a netlist does not keep |
 | Firmware through the pins (`make pin-test`, `make gl-pin-test`) | 9 | SWD, SPI target, NEC at three clocks, both pin banks, VGA Pong, a learned protocol |
 | Core (`make unit-test`), host interface (`make host-test`), monitor (`make mon-test`) | 41, 30, 1 | On the RTL, also as the baseline of the mutation campaign |
 | Bring-up script (`make bringup-test`) | 3 | The board script against the RTL |

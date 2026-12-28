@@ -90,7 +90,7 @@ const CHECKS = [
   ["Netlist against RTL, sequential equivalence", "337 bits", "Proved"],
   ["GDS read back against the sign-off netlist", "138,034 cells, 42,365 nets", "All agree, and the netlist read back is proved equal to the RTL"],
   ["Planted RTL faults, on standard-cell models", "1,146", "1,059 caught, 26 proved equivalent, 61 excluded with an argument, 57 of those with a proof"],
-  ["Chip tests through the pins", "12", "Pass on the RTL, on the netlist, and on the netlist with extracted delays at three corners"],
+  ["Chip tests through the pins", "12", "12 of 12 pass on the RTL, and 11 of 11 on the netlist, without delays and with extracted ones at three corners. The other one watches the memories’ enable pins inside the RTL"],
   ["Firmware tests through the pins", "9", "Pass on the RTL and the netlist"],
   ["Library programs with a timing certificate", "107", "All CHECKED"],
   ["Certified leads against leads measured on the RTL", "191", "168 equal to the tick, 23 above, 0 below"],
