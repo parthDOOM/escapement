@@ -1,8 +1,5 @@
-"""The full-speed keyboard probe that typed lines on the bench (usb_fs_line.asm; README.md,
-USB keyboard, A line typed at full speed), against the USB host model of sw/escmodels/usb.py.
-
-The gates it passed before every bench run on 22 December
-(fpga/results/2026-12-22-bench/usbfs/prepare-line.py), here as tests:
+"""The full-speed keyboard that types lines on the bench (usb_fs_line.asm; README.md, USB
+keyboard, Full speed), against the USB host model of sw/escmodels/usb.py.
 
   1. the 96 model cases of the 20 December probe, unchanged, with the image's default limit of
      two reports: Windows' enumeration at addresses 1 and 28, four slot phases and three
@@ -14,12 +11,21 @@ The gates it passed before every bench run on 22 December
      reports the host receives must type the line exactly with alternating DATA0/DATA1, a lost
      ACK must give the same report again, and the device must halt with every report
      acknowledged and no fault;
-  3. escert CHECKED.
+  3. escert CHECKED;
+  4. with an understudy: a quarter of the first cases, a line typed through a stop at a random
+     tick after every report, the stopped copy started again each time, and the control in
+     which nothing takes over;
+  5. every reply 21 or 23 ticks after the host's packet, 22 or 24 with an understudy (USB allows
+     2 to 6.5 bit times, 26 ticks);
+  6. tokens for the keyboard's endpoint with each of the 255 other PID bytes, which must stay
+     unanswered.
 
 The host model enumerates as Windows does on the bench; the descriptors are usb_hid's, with
 endpoint zero's packet size at 64 bytes for full speed.
 """
+import copy
 import itertools
+import random
 import re
 from pathlib import Path
 
@@ -66,6 +72,21 @@ def image(limit=None):
     if limit is not None:
         im.tape[LIMIT] = limit
     return im
+
+
+def pair(im):
+    """The image with an understudy: contexts 0 and 1 run it from the same two pages, each with its partner's slots
+    (escasm.understudy takes one-page programs only)."""
+    v = copy.copy(im)
+    v.entry_pcs = [im.entry_pcs[0]] * 2 + [0, 0]
+    v.ctx_enable, v.ctx_pair, v.ctx_span = ([True, True, False, False] for _ in range(3))
+    v.ctx_page = [im.ctx_page[0]] * 2 + [im.ctx_page[2]] * 2
+    v.ctx_under = [True, False]
+    return v
+
+
+def turnarounds(h):
+    return {r.turnaround for r in h.replies}
 
 
 def control_read(h, addr, req):
@@ -258,8 +279,9 @@ def test_image_defaults_and_certificate():
     im = image()
     assert im.tape[LIMIT] == 2
     assert not any(im.words[512:]), "the bench loads two pages"
-    certs = certify(im)
-    assert certs and all(c.status == "CHECKED" for c in certs), [str(c) for c in certs]
+    for v, copies in ((im, 1), (pair(im), 2)):
+        certs = certify(v)
+        assert len(certs) == copies and all(c.status == "CHECKED" for c in certs), [str(c) for c in certs]
 
 
 PRESS = list(itertools.product((1, 28), range(4), (2, 4.25, 12), (False, True), (False, True)))
@@ -272,6 +294,123 @@ def test_press_release(addr, phase, gap, lost, led):
     assert out.get("reports"), out
     assert not host.errors and not machine.ff.valid
     assert machine.tape[ACKED] == 2
+    assert turnarounds(host) == {21, 23}
+
+
+@pytest.mark.parametrize("addr,phase,gap,lost,led", PRESS[1::4])
+def test_press_release_with_an_understudy(addr, phase, gap, lost, led):
+    host, machine, out = simulate(pair(image()), phase, gap, addr,
+                                  lambda h, m, out, a: press_release(h, m, out, a, lost), send_led=led)
+    assert out.get("reports"), out
+    assert not host.errors and not machine.ff.valid
+    assert machine.tape[ACKED] == 2 and not machine.differ[0]
+    assert turnarounds(host) == {22, 24}
+
+
+def type_through_stops(h, m, out, addr, reports, rng, alone):
+    """Each report is pushed, and the copy that drives is stopped 2 to 900 ticks later, at any point up to the end of
+    the report's transfer. The stopped copy then starts again and must be in step within a few polls."""
+    observe, plan = h._observe, {"at": None}
+
+    def stop(t, st, chip, both):
+        observe(t, st, chip, both)
+        if plan["at"] is not None and t >= plan["at"]:
+            plan["at"], plan["copy"] = None, 0 if alone else m.driver[0]
+            m.host_ctx_stop(1 << plan["copy"])
+            out["stops"] += 1
+            out["inside"] += chip or bool(h.drive)
+    h._observe = stop
+
+    def poll():
+        r = yield from usb.in_txn(h, addr, 1)
+        yield ("idle", 200 + rng.randrange(8))
+        return r
+
+    out.update(stops=0, inside=0)
+    if not (yield from idle_naks(h, addr, out)):
+        return
+    toggle, received = "DATA0", []
+    for k, rep in enumerate(reports):
+        m.host_rx_push(0, int.from_bytes(rep[:4], "little"))
+        plan["at"] = h._t + rng.randrange(2, 900)
+        yield ("idle", rng.randrange(1, 300))
+        for _ in range(12):
+            r = yield from poll()
+            if r is not None and r.packet.name != "NAK":
+                break
+        else:
+            out["silent"] = k
+            return
+        if r.packet.name != toggle or r.packet.body[:-2] != rep:
+            out["report_failed"] = (k, toggle, rep.hex(), r.packet.name, r.packet.body.hex())
+            return
+        received.append(rep)
+        toggle = "DATA1" if toggle == "DATA0" else "DATA0"
+        while plan["at"] is not None:
+            yield ("idle", 50)
+        if k == len(reports) - 1:                         # after the last report the program ends
+            break
+        m.host_ctx_start(1 << plan["copy"])
+        for _ in range(2):
+            yield from poll()
+        m.host_irq_clear(2)
+        yield ("idle", 5)
+        for _ in range(2):
+            yield from poll()
+        if m.differ[0]:
+            out["not in step"] = k
+            return
+    out["typed"] = usb.keyboard_text(received)
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_types_through_takeovers(seed):
+    rng, reports = random.Random(seed), usb.keyboard_reports("takeover %d\n" % seed)
+    host, machine, out = simulate(pair(image(len(reports))), rng.randrange(4), rng.choice((2, 4.25, 12)), 1,
+                                  lambda h, m, out, a: type_through_stops(h, m, out, a, reports, rng, False),
+                                  send_led=True, budget=130_000)
+    assert out.get("typed") == "takeover %d\n" % seed, out
+    assert out["stops"] == len(reports) and out["inside"] and not host.errors and not machine.ff.valid
+    assert machine.tape[ACKED] == len(reports)
+
+
+def test_a_stop_without_an_understudy_ends_the_keyboard():
+    rng, reports = random.Random(1), usb.keyboard_reports("ab\n")
+    _, machine, out = simulate(image(len(reports)), 0, 2, 1,
+                               lambda h, m, out, a: type_through_stops(h, m, out, a, reports, rng, True), send_led=True)
+    assert "typed" not in out and out["stops"] == 1, out
+
+
+def other_pids():
+    """The IN token for address 1, endpoint 1 with every other PID byte. The line unit's CRC starts after the PID, so
+    all of them give the receive status of the IN token. SETUP is the last: it takes the keyboard out of the reports."""
+    token = sum(b << i for i, b in enumerate(usb.token("IN", 1, 1)[8:]))
+    setup = usb.PID["IN"] ^ usb.PID["SETUP"]
+    return [token ^ err for err in range(1, 256) if err != setup] + [token ^ setup]
+
+
+@pytest.mark.parametrize("understudy", [False, True])
+def test_only_an_in_token_is_answered(understudy):
+    im = image(2)
+    seen = {"answered": 0, "silent": 0}
+
+    def test(h, m, out, addr):
+        if not (yield from idle_naks(h, addr, out)):
+            return
+        tokens = other_pids()
+        for k, w in enumerate(tokens):
+            yield ("idle", 200 + k % 4)
+            if w == tokens[-1]:
+                r = yield from usb.in_txn(h, addr, 1)
+                out["after"] = r.packet.name if r else None
+                yield ("idle", 200)
+            yield from usb.send(h, usb.SYNC_BITS + [w >> i & 1 for i in range(24)], "BAD")
+            r = yield from usb.listen(h)
+            seen["silent" if r is None else "answered"] += 1
+
+    host, machine, out = simulate(pair(im) if understudy else im, 0, 2, 1, test, send_led=True, budget=180_000)
+    assert seen == {"answered": 0, "silent": 255}
+    assert out["after"] == "NAK" and not host.errors and not machine.ff.valid
 
 
 LINE_CASES = list(itertools.product(range(len(LINES)), (1, 28), (0, 3), (2, 12), (None, 7), (True, False),
@@ -291,6 +430,7 @@ def test_type_line(line, addr, phase, gap, lost_at, led, slow):
     assert not host.errors and not machine.ff.valid
     assert machine.tape[ACKED] == len(reports)
     assert lost_at is None or out.get("resent") == lost_at
+    assert turnarounds(host) == {21, 23}
 
 
 def test_case_counts():

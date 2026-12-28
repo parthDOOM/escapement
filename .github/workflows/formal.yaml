@@ -129,10 +129,19 @@ jobs:
       - name: checkout repo
         uses: actions/checkout@v6
 
+      # upload-artifact leaves out the folders that all of an artifact's files share, so the
+      # property logs come without formal/ and the other two with it
       - name: The shares' logs
         uses: actions/download-artifact@v4
         with:
-          pattern: formal-*-logs-*
+          pattern: formal-props-logs-*
+          path: shares/formal
+          merge-multiple: true
+
+      - name: The core proofs' logs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: formal-[pb][dm]*-logs-*
           path: shares
           merge-multiple: true
 
@@ -147,3 +156,7 @@ jobs:
         with:
           name: ci-summary-formal
           path: shares/results/summary.json
+
+      # every proof ran and passed, or this run is red
+      - name: Nothing missing
+        run: python3 -c "import json, sys; sys.exit(any(c['status'] != 'pass' for c in json.load(open('shares/results/summary.json'))['checks']))"

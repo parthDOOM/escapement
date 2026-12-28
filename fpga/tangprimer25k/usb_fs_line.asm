@@ -1,12 +1,22 @@
-; A full-speed (12 Mb/s) USB keyboard probe for the bench, at 48 MHz: it types one line, then
-; halts (README.md, USB keyboard, A line typed at full speed). Not a library program: written for
-; the bench, from the 20 December probe (fpga/results/2026-12-20-usb-full-speed/hid-report-resume.asm)
-; with two changes. It halts after REPORT_LIMIT acknowledged reports, a tape word the bench sets
-; to the number of reports in the line (default 2, one key pressed and released), and it takes
-; one mailbox word per report: a boot report with one key has a zero second half, which it
-; stores from r3 (0 on every path into report_take) instead of waiting for a second word.
+; A full-speed (12 Mb/s) USB keyboard for the bench, at 48 MHz: it types one line, then halts
+; (README.md, USB keyboard, Full speed). Not a library program. It halts after REPORT_LIMIT
+; acknowledged reports, a tape word the bench sets to the number of reports in the line (default
+; 2, one key pressed and released), and it takes one mailbox word per report: a boot report with
+; one key has a zero second half, which it stores from r3 (0 on every path into report_take).
 ; It answers the enumeration requests Windows makes, the LED request, NAKs endpoint 1 while
 ; the mailbox is empty, and sends each report again when its ACK is lost.
+;
+; It can have an understudy (docs/32), which adds a tick to every reply, so it replies early:
+; - An IN token is recognised by its word alone, which holds PID, address, endpoint and CRC-5,
+;   and the word is cleared after each reply, so an old one cannot match. A data packet with a
+;   good CRC-16 is acknowledged whatever its toggle (8.6.4), and the PID is read after the SEND.
+;   Replies start 21 or 23 ticks after the host's packet, 22 or 24 with an understudy: 6 bit
+;   times at most, where USB 2.0 allows 6.5 for a device with a socket (7.1.18.1).
+; - A copy that starts again beside a running one goes back to the reports, not to the
+;   enumeration, once the computer has read the report descriptor or set the LEDs.
+; - REPORT_DATA, REPORTS_ACKED and REPORT_COMMAND are stored twice: when the understudy drives
+;   and is stopped in the tick between the lead's store and its own, that store is lost.
+; The program spans two pages; a pair runs both copies from the same two (test_usbfs_line.py).
 ; Checked by test_usbfs_line.py against the USB host model; escert CHECKED.
 .own 0, 0
 .own 1, 0
@@ -36,10 +46,12 @@
 
 main:
     MOVI  r3, 0
+    MOVI  r4, 0
     MOVI  r1, CFG
     MOVHI r1, 0x3000
     LINE  r1
     GETL  r1
+    JMP   return_interrupt        ; to the enumeration, or a copy that joins to the reports
 
 setup_arm:
     RXREADY
@@ -196,13 +208,13 @@ first_in:
 in_wait_phase:
     ADDT  FAR
     GETL  r1
-    CMP   r1, r3
-    JNZ   in_arm
     LDT   r1, r0, (IN_RX - 0x69) & 0xff
-    CMP   r1, r0
+    CMP   r1, r0                  ; the whole token: PID, address, endpoint, CRC-5
     JNZ   in_arm
-    ADDT  23
+    ADDT  20
     SEND  r2
+    STT   r4, r0, (IN_RX - 0x69) & 0xff     ; so that only a new token can match
+    STT   r4, r0, (IN_RX - 0x69) & 0xff
     MOVI  r3, 0
     LDT   r2, r3, REQUEST
     CMPI  r2, 4
@@ -283,11 +295,11 @@ out_wait_phase:
     GETL  r1
     CMP   r1, r0
     JNZ   setup_arm
+    ADDT  20
+    SEND  r2
     LDT   r1, r3, OUT_RX
     CMPI  r1, 0x4b
     JNZ   setup_arm
-    ADDT  23
-    SEND  r2
     LDT   r0, r3, 0x0f
     MOVI  r1, 0x0681
     MOVHI r1, 0x2200
@@ -356,12 +368,12 @@ led_aligned:
     GETL  r1
     CMP   r1, r0
     JNZ   led_retry
+    ADDT  20
+    SEND  r2
     LDT   r1, r3, (IN_RX - 0xff) & 0xff
     AND   r1, r3
     CMPI  r1, 0x4b
     JNZ   led_retry
-    ADDT  23
-    SEND  r2
     MOVI  r3, 0
     MOVI  r1, 0x1000 | IN_RX
     MOVHI r1, 0x1000
@@ -418,6 +430,7 @@ report_idle:
 report_take:
     POP   r1
     STT   r1, r3, REPORT_DATA
+    STT   r1, r3, REPORT_DATA
     STT   r3, r3, REPORT_DATA + 1
 
 report_load:
@@ -450,13 +463,13 @@ report_phase_wait:
 report_wait:
     ADDT  FAR
     GETL  r1
-    CMP   r1, r3
-    JNZ   report_arm
     LDT   r1, r0, (IN_RX - 0x69) & 0xff
-    CMP   r1, r0
+    CMP   r1, r0                  ; the whole token: PID, address, endpoint, CRC-5
     JNZ   report_arm
-    ADDT  23
+    ADDT  20
     SEND  r2
+    STT   r4, r0, (IN_RX - 0x69) & 0xff     ; so that only a new token can match
+    STT   r4, r0, (IN_RX - 0x69) & 0xff
 
     MOVI  r3, 0
     TSTI  r2, 0x8000
@@ -479,6 +492,7 @@ report_wait:
     LDT   r1, r3, REPORTS_ACKED
     ADDI  r1, 1
     STT   r1, r3, REPORTS_ACKED
+    STT   r1, r3, REPORTS_ACKED
     LDT   r0, r3, REPORT_LIMIT
     CMP   r1, r0
     JZ    report_done
@@ -486,6 +500,7 @@ report_wait:
     MOVI  r1, 0
     MOVHI r1, 0x0088
     XOR   r2, r1
+    STT   r2, r3, REPORT_COMMAND
     STT   r2, r3, REPORT_COMMAND
     JMP   report_idle
 report_nak_sent:

@@ -51,7 +51,7 @@ QUICK = [
     ("esc_core_park_cover", "Parked fetch cover"),
     # (the instruction proof in nine parts)
     ("esc_core_isa_flow", "Each committed instruction does what the semantics say: the commit observed, its outcome, the state, PC and link (k-induction)"),
-    ("esc_core_isa_regs", "Each committed instruction does what the semantics say: the four registers and the result written (isa_rd) (k-induction)"),
+    ("esc_core_isa_regs", "Each committed instruction does what the semantics say: the registers and the result written (isa_rd) (k-induction)"),
     ("esc_core_isa_vals", "Each committed instruction does what the semantics say: sh, lc, tmr and ish (k-induction)"),
     ("esc_core_isa_time", "Each committed instruction does what the semantics say: the timer-passed flag (k-induction)"),
     ("esc_core_isa_head", "Each committed instruction does what the semantics say: the event FIFO's count and first two entries (k-induction)"),
