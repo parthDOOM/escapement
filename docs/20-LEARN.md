@@ -206,7 +206,8 @@ kept. The [bus monitor](22-BUS-MONITOR.md) has a rule for each phase with a meas
 setup, and the capture unit reads the bits. The probe was then run on the emulator, both on one chip: the probe owned
 SCL and SDA, and the emulator read them and acknowledged on a third pin, wired to SDA. With either limit moved by 10
 ticks as a control, its answer moved by 10 and by 11. An analyser on the wire saw the same acknowledgements as the chip in four
-runs of four. The numbers are one module's on one bench, at the chip's pins. The clock line takes about 130 ns to
+runs of four. The numbers are one module's on one bench, at the chip's pins. Two
+[placements of the FPGA](../fpga/tangprimer25k/README.md#the-image) gave the same four. The clock line takes about 130 ns to
 rise, so the display itself sees a shorter high phase ([how it was
 measured](../fpga/tangprimer25k/README.md#probing-a-device)).
 

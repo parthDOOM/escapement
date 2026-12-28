@@ -20,8 +20,8 @@ five signalling conventions: Morse code, VGA timing, RC servo pulses, STEP/DIR a
 row of the table. The other 11 are listed below it, with the bench's replay player, which is not one of the 107.
 
 The last column has the strongest partner that any program of the row was tested with: a [live device](#live-devices)
-in 7 rows, a [recording](#recordings-of-real-devices) of one in 6, and a [model](#bus-models) in 55. Of those models,
-8 have themselves been checked on recordings. Another program or role of the same row may have met only a model.
+in 8 rows, a [recording](#recordings-of-real-devices) of one in 6, and a [model](#bus-models) in 54. Of those models,
+7 have themselves been checked on recordings. Another program or role of the same row may have met only a model.
 
 | Protocol | Programs | Tested with |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ in 7 rows, a [recording](#recordings-of-real-devices) of one in 6, and a [model]
 | SMBus † | [`smbus_host`](../firmware/smbus_host.asm) | Model |
 | SNES controller | [`snes_pad`](../firmware/snes_pad.asm) | Model |
 | Sony SIRC infrared | [`sirc_tx`](../firmware/sirc_tx.asm) | Model |
-| SPI | [`avr_isp`](../firmware/avr_isp.asm), [`max7219`](../firmware/max7219.asm), [`nrf24_tx`](../firmware/nrf24_tx.asm), [`sd_spi`](../firmware/sd_spi.asm), [`spi_ctrl`](../firmware/spi_ctrl.asm), [`spi_flash`](../firmware/spi_flash.asm), [`spi_sniff`](../firmware/spi_sniff.asm), [`spi_target`](../firmware/spi_target.asm), [`spi_tx`](../firmware/spi_tx.asm) | Model, checked on SD cards, a flash chip and MAX7219s |
+| SPI | [`avr_isp`](../firmware/avr_isp.asm), [`max7219`](../firmware/max7219.asm), [`nrf24_tx`](../firmware/nrf24_tx.asm), [`sd_spi`](../firmware/sd_spi.asm), [`spi_ctrl`](../firmware/spi_ctrl.asm), [`spi_flash`](../firmware/spi_flash.asm), [`spi_sniff`](../firmware/spi_sniff.asm), [`spi_target`](../firmware/spi_target.asm), [`spi_tx`](../firmware/spi_tx.asm) | **Live:** W25Q32 flash (chip as controller), ESP32 (chip listening) |
 | SSI | [`ssi_master`](../firmware/ssi_master.asm) | Model |
 | STEP/DIR † | [`stepper`](../firmware/stepper.asm) | Model, checked on Smoothieware and GRBL |
 | STM8 SWIM | [`swim_host`](../firmware/swim_host.asm) | Model |
@@ -119,7 +119,7 @@ rising order of independence.
 | Bus models | Models of the device at the other end, in `sw/escmodels`, written from the published specification and enforcing its timing limits | All 107 programs |
 | Outside decoders | Protocol decoders written by other people, reading the pins | 79 of the 91 programs outside the second held-out round, and 5 of its 16 |
 | Recordings | Logic-analyser captures of real devices, from sigrok-dumps, in 21 entries | 10 programs directly, and 12 models |
-| Live devices | An FPGA build of the chip wired to real equipment | 7 protocols |
+| Live devices | An FPGA build of the chip wired to real equipment | 8 protocols |
 
 All 107 programs also ran on an FPGA build of version 4 on 27 December 2026 and [matched the
 simulator](16-BRING-UP.md), most of them [with nothing connected](16-BRING-UP.md#what-a-pass-does-not-show).
@@ -134,9 +134,12 @@ firmware.
 | UART | `uart_tx_gen`, `uart_rx` | ESP32's UART | every byte at eight rates from 9,600 to 921,600 baud |
 | I²C target | `i2c_eeprom` | ESP32's I²C controller, 100 and 400 kHz | 146,196 transfers without an error |
 | I²C controller | `oled_disp`, `i2c_burst` | SSD1306 display | Pong and DOOM played on it, no NACK |
+| I²C between two others | `i2c_timing` | an ESP32 writing to the SSD1306, 100 and 400 kHz | 99.9% of the clocks at 400 kHz reported as too short for Standard-mode; nothing at 100 kHz or against Fast-mode |
+| SPI controller | `spi_flash` | Winbond W25Q32, read back by the ESP32 | 40 KB erased, written and read, none wrong |
+| SPI between two others | `spi_sniff` | an ESP32 and the W25Q32, 1, 5 and 10 MHz | 746 of 746 frames at each clock, and a write of 4 KB |
 | CAN | `can_tx`, `can_tx_lu`, `can_rx` | ESP32's CAN controller, 250 kbit/s to 1 Mbit/s; a second one, [can2040](https://github.com/KevinOConnor/can2040) on a Pico, for the shared bus | 13,000 frames sent and 9,000 received, all right. On a bus shared with both, 14,000 of 14,000 |
 | NEC infrared | `nec_tx`, `nec_rx` | ESP32's pulse and capture units | 40 of 40 frames each way |
-| USB, low speed | `usb_hid` | a Windows laptop | enumerated and typed exactly in 12 of 12 runs |
+| USB, low speed | `usb_hid` | a Windows laptop | enumerated and typed exactly in 12 of 12 runs, and in two more beside a display |
 | 10BASE-T | `eth_tx`, `eth_rx`; the bench's `eth_trx` for the pings | the laptop's Ethernet port | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered |
 | SWD | `swd_idcode` | an RP2040's debug port | both cores identified, the exchange read off the wire by sigrok |
 

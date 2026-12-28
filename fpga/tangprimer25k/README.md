@@ -264,6 +264,10 @@ exactly, and divided by 6.
 In seven of the 12 runs the keyboard had an understudy, and the bench handed the pins over twice before every key
 report ([`usbpair.py`](../results/2026-12-28-bench/usb/usbpair.py)). Windows' device events are the same in both.
 
+The same program also typed [beside an OLED
+display](../esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) that showed each character, with an
+understudy for both.
+
 ### Full speed
 
 At 12 Mbit/s a bit is 4 ticks of 48 MHz, 144 divided by 3. [`usb_fs_line.asm`](usb_fs_line.asm) is a keyboard for this
@@ -279,10 +283,11 @@ side.
 | One copy | 3 of 3 | 150 | |
 | Control: both copies stopped after the tenth report | the first five letters | 10 | |
 
-There are two takeovers a report. The first, a swap or a stop at random, comes while the laptop polls an empty mailbox.
-The second is a stop right after the report has been pushed, so the copy left over sends it. The stopped copy starts
-again each time and is watched for 25 ms. Every report was acknowledged, and Windows saw the keyboard arrive once and
-leave once a run. The scripts are in [the record](../results/2026-12-28-bench/RUNLOG.md).
+There are two takeovers a report, and where in a USB packet they fell was not recorded. The first, a swap or a stop at
+random, comes while the laptop polls an empty mailbox. The second is a stop right after the report has been pushed, so
+the copy left over sends it. The stopped copy starts again each time and is watched for 25 ms. Every report was
+acknowledged, and Windows saw the keyboard arrive once and leave once a run. The scripts are in [the
+record](../results/2026-12-28-bench/RUNLOG.md).
 
 **The replies** start 5.8 to 6.0 bit times after the host's packet with one copy, and 5.7 to 6.3 with an understudy, where
 USB 2.0 (7.1.18.1) allows 6.5 for a device with a socket. That is measured at the chip's end of the cable, on 17 and 22
@@ -532,8 +537,11 @@ an input register that is not cleared in time.
 | 15 | 54.3 MHz | 60 MHz | right up to 48 MHz, wrong at 50, 52 and 54 |
 | 44 | 56.0 MHz | | wrong at 52 MHz |
 
-Seed 13's image ran I²C at its timing limits, SPI, live reload, SWD and the held-out round, and seed 15's everything else.
-The results on seed 15's stand, since a path that is too slow does not turn a wrong answer into a right one. Seed 13's image also ran every
+Seed 13's image ran I²C at its timing limits, SPI, live reload, SWD, the held-out round and [the flash, display and
+keyboard](../esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026), and seed 15's everything else. The
+right answers on seed 15's stand, since a path that is too slow does not produce them. A refusal could come from such a
+path, so [the SSD1306's limits](#probing-a-device) were measured on both images, [with the same
+result](../results/2026-12-28-flash-display/RUNLOG.md#the-displays-limits-again). Seed 13's image also ran every
 library program at 50 MHz, twice the clock of the library's bench.
 
 - **The clock enters on ball L3.** nextpnr 0.11.1 cannot take the neighbouring L4 to the global clock network of this

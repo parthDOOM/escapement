@@ -20,6 +20,14 @@ static inline Can canFrame(uint32_t seed, uint32_t i, uint8_t mixed) {
   for (int k = 0; k < f.dlc; k++) f.d[k] = (k < 4 ? b : c) >> (8 * (3 - (k & 3)));
   return f;
 }
+// SPI frame i of a sequence that a W25Q flash only reads for: its identification, its status, Write Disable, or Read Data with 1 to 64 bytes. The bytes
+// after the instruction and address are random, since the flash ignores them. true: `hide`, /CS stays high and nobody may take the frame
+static inline int spiFrame(uint32_t seed, uint32_t i, uint8_t *d, bool &hide) {
+  uint32_t a = rnd(seed, 2 * i), b = rnd(seed, 2 * i + 1); int k = a & 7, n = k == 0 ? 4 : k == 1 ? 2 : k == 2 ? 1 : 5 + (int)(a >> 8 & 63);
+  hide = a >> 28 == 0; for (int j = 1; j < n; j++) d[j] = byteAt(b, j);
+  d[0] = k == 0 ? 0x9F : k == 1 ? 0x05 : k == 2 ? 0x04 : 0x03; if (k > 2) d[1] &= 0x3F;
+  return n;
+}
 static inline bool sameCan(const Can &x, const Can &y) { return x.id == y.id && x.ext == y.ext && x.dlc == y.dlc && !memcmp(x.d, y.d, x.dlc); }
 
 // The frames that arrive are frames next, next + 1, ... of a sequence: count what is missing, doubled or changed

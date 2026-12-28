@@ -91,9 +91,10 @@ none wrong, missing or repeated.
 
 A copy restarted while the other runs may settle up to one instruction slot away from it. A hard stop in that state
 can lose or repeat a word stored on the tape. `can_tx` builds its frame there, and in simulation 26 of 960 such stops
-spoiled a frame, against none of 480 when both copies had started together. A swap does not have the problem, because
-it waits for the window. An understudy also cannot help when the program itself is wrong, or the clock is, since both
-copies share them.
+spoiled a frame, against none of 480 when both copies had started together, after which the lead drives. Even in step
+one tick is open while the understudy drives: a stop between the lead's store and its own loses that store. A swap has
+neither problem, because it waits for the window. An understudy also cannot help when the program itself is wrong, or
+the clock is, since both copies share them.
 
 [The understudy](32-UNDERSTUDY.md) covers its use, its proofs and every measurement, and [D-90 to
 D-98](06-DECISIONS.md#the-understudy) the alternatives we rejected.
@@ -121,9 +122,11 @@ loop no longer fits.
 script](16-BRING-UP.md) loads it and compares. The chip folds every commit, register write and pin change into a
 32-bit [digest](13-TAPE-AND-DIGEST.md), so one word read back over SPI compares a whole run with its prediction.
 
-The same machinery supports three further tools. [`esclearn`](20-LEARN.md) derives a timing table from a recording; on
-the bench the chip recorded frames of a 433 MHz remote, played to it from a recording, and the transmitter made from
-them sent a valid frame for an address the remote never sent. [Timed contracts](28-CONTRACTS.md) compile I²C and SPI
+The same machinery supports further tools. [`esclearn`](20-LEARN.md) derives a timing table from a recording; on the
+bench the chip recorded frames of a 433 MHz remote, played to it from a recording, and the transmitter made from them
+sent a valid frame for an address the remote never sent. [PulseView](17-INSTRUMENT.md#live-in-pulseview) can take such
+recordings too, as from any logic analyser. The chip can also [measure an I²C device](20-LEARN.md#asking-a-device): it
+finds the shortest clock phases that the device still answers to. [Timed contracts](28-CONTRACTS.md) compile I²C and SPI
 programs from rules on the wire, or return the bound that makes a rule unreachable. And a host that does not want to
 trust `escert` can check a certificate at load time with a 334-line kernel, which so far accepts 39 of the library's
 programs.
@@ -146,10 +149,12 @@ which makes them hold for any program:
 - **Netlist.** The routed netlist is sequentially equivalent to the RTL, and so is a netlist we extract from the
   finished GDS with tools the flow does not use.
 
-A proof can pass because it says nothing, so 258 bugs are planted in the RTL one at a time, and each must stop its
-proof from passing. The test suites face 1,146 planted faults of their own, and each is either caught or shown, by
-proof or written argument, to change no behaviour. `escert` faces [timing bugs planted in the
-library](33-CERTIFICATES.md#how-far-to-trust-it), and none of the programs it certified faulted under any search.
+A proof can pass because it says nothing, so 258 bugs are planted in the RTL one at a time, and each must stop its proof
+from passing. The test suites face 1,146 planted faults of their own, and each is either caught or shown, by proof or
+written argument, to change no behaviour. The chip also watches twelve of the proved properties as it runs, so a
+manufacturing defect that breaks one is [reported by name](04-VERIFICATION.md#proof-tripwires). `escert` faces [timing
+bugs planted in the library](33-CERTIFICATES.md#how-far-to-trust-it), and none of the programs it certified faulted
+under any search.
 
 `escert` is itself unproved. We have found [27 soundness bugs](33-CERTIFICATES.md#soundness-bugs-found-so-far) in it,
 one of which had hidden a real fault in the two Ethernet transmitters. Its mistakes cannot produce a late edge,
@@ -198,8 +203,13 @@ are the runs of 27 and 28 December 2026 on version 4:
 | ESP32: UART, NEC infrared, CAN | Every byte at eight rates up to 921,600 baud; 40 of 40 frames each way; 10,000 frames sent and 9,000 received without an error |
 | USB keyboard, low speed | 12 of 12 runs typed exactly; seven of them with 948 takeovers between key reports |
 | USB keyboard, full speed | 10 of 10 runs typed exactly at 12 Mbit/s; seven of them with 1,036 takeovers, half of them with a key report still to be sent |
+| USB keyboard and OLED at once, all four contexts | 67 characters typed on a laptop and drawn on the display, both driving copies stopped at each: every key and every picture right |
+| W25Q32 flash | 32 KB erased, written and read through 264 takeovers, no byte wrong. To compare, 16 stops were made with the understudy switched off, and each broke its page |
+| Listening to an ESP32 | Its SPI traffic with the flash heard right at up to 10 MHz, 746 of 746 frames. Its 400 kHz I²C clock reported as too fast for Standard-mode and within Fast-mode's limits |
 | 10BASE-T | 100 of 100 frames of 900 bytes reached a laptop whole although the copy that sent each was stopped on the way. To compare, 30 were sent with the understudy switched off, and each stop cut its frame off. 149 replies to ping, ARP and UDP, each with a stop inside it, all arrived |
 | SWD | Both cores of an RP2040 identified; an outside decoder read the same 15 accesses off the wire |
+
+![The keyboard, display and flash bench](img/flash-display-bench.jpg)
 
 [The ESP32](../fpga/esp32/README.md) also found a fault that every earlier check had passed. While `i2c_eeprom` waited
 for SCL to fall it compared all eight pins, so a change on an unrelated one could cost it a clock. With two unused
@@ -207,7 +217,7 @@ pins floating, 205 of 8,250 transfers failed. The corrected program carried the 
 error.
 
 On 28 December the chip shared [one CAN wire](../fpga/esp32/README.md#a-bus-with-three-senders-28-december-2026) with the
-ESP32, which always had its next frame waiting, and in two of seven runs with a third controller that did the same. All
+ESP32, which always had its next frame waiting, and a third controller, which sent too in two of the seven runs. All
 14,000 of the chip's frames arrived right at both, 4,000 of them through a takeover. The first attempts lost frames that
 the chip had reported as delivered: `can_tx_lu` took another node's error flag for an acknowledgement. It now watches the
 bus to the end of the frame and repeats what a node rejects.

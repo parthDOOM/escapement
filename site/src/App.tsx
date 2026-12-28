@@ -183,7 +183,8 @@ export default function App() {
                   one build.</p>
                 <p>On the FPGA we recorded 12,000 stops, crashes and swaps on consecutive ticks, and every recording
                   matched an undisturbed run. An ESP32's I²C controller made 146,196 transfers without an error through
-                  1,300 takeovers and 500 live updates.{" "}
+                  1,300 takeovers and 500 live updates. With two pairs at once the chip typed on a laptop and drew the same
+                  characters on a display, and nothing was lost when both driving copies were stopped at each.{" "}
                   <a href={asset("fpga/#esp32")}>The ESP32 bench</a></p>
                 <p>An understudy does not help when the program itself is wrong, since both copies run it.{" "}
                   <a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md#limits`}>Its other limits</a></p>
@@ -271,7 +272,8 @@ export default function App() {
                 simulator of version 3.1 frozen, each against a model of the other device made in a separate session. All
                 eight fit, certify and match the RTL in lockstep. Six could be read by a sigrok decoder, and seven were
                 recorded on the FPGA's pins.</p>
-              <p>What ran short was registers and program words: two programs needed a second page. The round found one
+              <p>What ran short was registers and program words: two programs needed a second page. Version 4 answers the
+                first with six registers in place of four. The round found one
                 missing check in <code>escert</code>, and a later audit against the specifications found faults in the
                 programs for 1553B, BiSS C, DHT22 and Microwire, which their models had shared.{" "}
                 <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/RESULTS.md">Every result and
@@ -330,11 +332,11 @@ export default function App() {
               <div className="cols">
               <div className="prose">
               <p>Version 4 passes 174 formal proof, cover and bounded-check tasks, every lockstep case against the
-                simulator on two builds of the RTL, and 3,284 <strong>software tests</strong>, with seven skipped by design.
+                simulator on two builds of the RTL, and 3,291 <strong>software tests</strong>, with seven skipped by design.
                 Each of 258 bugs planted in the RTL makes its proof fail.
                 <Sources><a href={`${REPO}/actions/runs/52144095663`}>Proofs</a>
-                <a href={`${REPO}/actions/runs/52144095705`}>Lockstep</a>
-                <a href={`${REPO}/actions/runs/52144095705`}>Software tests</a></Sources></p>
+                <a href={`${REPO}/actions/runs/52250460449`}>Lockstep</a>
+                <a href={`${REPO}/actions/runs/52250460449`}>Software tests</a></Sources></p>
               </div>
               <div className="prose">
               <p>The routed netlist and a netlist read back from the GDS are each proved equivalent to the RTL.
@@ -471,6 +473,8 @@ export default function App() {
                   and capture stops with an overflow if the host falls behind. PulseView and sigrok-cli record from
                   the chip through their existing Openbench Logic Sniffer driver. On the bench it recorded 10 kHz and 1 kHz
                   square waves for 2 ms at 1 MHz, every interval exact.</p>
+                <p>It can also <a href="https://github.com/parthDOOM/escapement/blob/master/docs/20-LEARN.md#asking-a-device">measure
+                  an I²C device</a>: it finds the shortest clock phases that the device still answers to.</p>
                 <p>Everything is open: RTL, firmware, assembler, simulator, certificate checker, proofs and the flow
                   configuration. Only the DOOM console's game side is kept separately.</p>
                 <ul className="links">

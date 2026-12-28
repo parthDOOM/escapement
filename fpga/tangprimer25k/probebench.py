@@ -17,6 +17,7 @@ control address CONTROL7, which nothing on the bus answers.
             threshold; it is set to each of `low_ns` in turn and only SCL low is probed.
             The thresholds found must differ by the difference set, to within a tick.
   ssd1306   the display at 0x3C on the same bus: all four quantities.
+  eeprom    the same for an AT24C256 at 0x50. The probe writes nothing: it only sends the address.
   emu       the display emulated (escprobe.emulate) by the chip itself, at 0x3D: one image
             holds the probe on context 0 and the emulator on context 1, which reads SCL and
             SDA and acknowledges on uio[7], wired to SDA. Low and hold (no rule) must be
@@ -46,7 +47,7 @@ F_CHIP = 25_000_000
 SYS_FOR = {25_000_000: 125_000_000, 50_000_000: 100_000_000}
 CONTROL7 = 0x55                     # an address no device on the bus has
 OBS = "probe-obs "
-ADDR = {"pio": 0x0C, "ssd1306": 0x3C, "emu": 0x3D}
+ADDR = {"pio": 0x0C, "ssd1306": 0x3C, "eeprom": 0x50, "emu": 0x3D}
 
 
 class ProbeBench:

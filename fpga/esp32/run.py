@@ -2,6 +2,8 @@
 
     python run.py                    every step in order; stops if the wiring check fails
     python run.py i2c400 uart        only these steps (each checks the wiring it needs first)
+    python run.py flash              the steps with a flash or a display, one or more by name: usboled monitor sniff flash flashpair
+    python run.py eeprom eepair      the same with an AT24C256 on the display's two wires, and eekeep after its power has been off
     python run.py --list
     python run.py --sim [steps]      the same steps, short, on the simulated board and a simulated ESP32
 
@@ -10,10 +12,11 @@ where they are not found by themselves."""
 import datetime, hashlib, json, os, queue, subprocess, sys, threading, time
 from pathlib import Path
 H = Path(__file__).resolve().parent; OUT = H / "build"; sys.dont_write_bytecode = True; sys.path.insert(0, str(H))
-from espdata import frame
+from espdata import frame, spi_frame
 SIM = "--sim" in sys.argv
 FULL = dict(stops=1000, slow=300, updates=500, controls=40, lib=400, stream=60000, frames=10000, canstops=1000, canlu=1000, canrx=3000, share=2000, ir=40, back=30)
-SHORT = dict(stops=4, slow=2, updates=5, controls=3, lib=4, stream=120, frames=6, canstops=12, canlu=12, canrx=5, share=6, ir=1, back=1)
+FULL.update(eepages=512, eestops=64, eereads=256, eealone=16); FULL.update(shows=3000, listen=800, sectors=8, size=4096, line="escapement types this line and draws it 0123456789\n"); SHORT = dict(stops=4, slow=2, updates=5, controls=3, lib=4, stream=120, frames=6, canstops=12, canlu=12, canrx=5, share=6, ir=1, back=1, shows=12, listen=12, sectors=1, size=512, line="ab\n")
+SHORT.update(eepages=2, eestops=1, eereads=2, eealone=1)
 N = SHORT if SIM else FULL
 WAY = "xcvr" if "--xcvr" in sys.argv else "wire"
 log = None; rows = []
@@ -41,7 +44,7 @@ class Esp:
         import serial
         self.s = s = serial.Serial(); s.port, s.baudrate, s.timeout = port, 115200, 0.1; s.dtr = s.rts = False; s.open()   # (its reset circuit hangs on DTR and RTS)
         self.q = queue.Queue(); threading.Thread(target=self.read, daemon=True).start(); time.sleep(1.5); self.drain()
-        r = self.cmd("id", "id"); assert "escbench" in r["id"], r
+        r = self.cmd("id", "id"); assert "escbench 3" in r["id"], f"{r['id']}: python prep.py esp32 writes the present one"
 
     def read(self):
         b = b""
@@ -76,7 +79,7 @@ class Esp:
 class Pico:
     def __init__(self, port):
         from mpremote.transport_serial import SerialTransport
-        self.t = SerialTransport(port, 115200); self.t.enter_raw_repl(soft_reset=True); self.run("import sys, json; sys.path.insert(0, '/pb'); import espside; s = espside.Side()")
+        self.t = SerialTransport(port, 115200); self.t.enter_raw_repl(soft_reset=True); self.run("import sys, json; sys.path.insert(0, '/pb'); " + ("import espmore; s = espmore.More()" if MORE & set(sys.argv) else "import espside; s = espside.Side()"))
 
     def run(self, code):
         """Runs it, keeps its rows as they come and returns them; a Python error there is one here"""
@@ -105,16 +108,17 @@ def want(ok, what):
 
 # ---------------------------------------------------------------- the steps
 WIRES = {22: 2, 21: 3, 16: 0, 17: 1, 25: 4}                         # ESP32 pin: uio
+FLASH = {18: 4, 23: 5, 19: 6, 5: 7}                                  # the flash's SCK, MOSI, MISO and /CS
 if WAY == "xcvr": WIRES = {k: v for k, v in WIRES.items() if k != 25}  # (a transceiver sits between)
 
 
 def s_wiring(only=None):
     """The chip in reset; the ESP32 pulls one line low at a time, and only that one may fall at the Pico. Then the pull-ups."""
     pico.run("s.rest()"); esp.cmd("off"); ok = True
-    for p, u in WIRES.items():
-        if only and p not in only: continue
+    for p, u in {**WIRES, **FLASH}.items():
+        if p not in (only or WIRES): continue
         esp.cmd(f"low {p}"); v = pico.one("s.say(uio=s.levels(True))", "uio")["uio"]
-        low = [k for k in range(8) if not v >> k & 1 and k in WIRES.values()]
+        low = [k for k in range(8) if not v >> k & 1 and k in {(FLASH if p in FLASH else WIRES)[q] for q in (only or WIRES)}]
         ok &= want(low == [u], f"ESP32 pin {p} low: uio[{u}] low and no other" + ("" if low == [u] else f"; low at the Pico: {['uio[%d]' % k for k in low] or 'none'}"))
     esp.cmd("off"); r = esp.cmd("lines", "lines")["lines"]
     for p, name in ((22, "SCL"), (21, "SDA")) + (((25, "the CAN line"),) if WAY == "wire" else ()):
@@ -284,9 +288,179 @@ def s_canshare(kinds=((250, False, False), (500, False, False), (1000, False, Fa
     return ok
 
 
+# ---------------------------------------------------------------- a bus monitor, a listener, a flash, and a keyboard with a display
+def s_monitor():
+    """i2c_timing listens while the ESP32 writes to the SSD1306, at 100 kHz and at 400. The ESP32 counts its own clocks, and the Pico records the wires a
+    sample a tick: the chip must report what they show and nothing else. Then a clock that the ESP32 holds low"""
+    ok = True; rules = ("clock high", "clock low", "data setup", "clock period")
+    for khz, name, limit in ((100, "mon_std", (100, 117, 6, 250)), (400, "mon_std", (100, 117, 6, 250)), (400, "mon_std", (100, 117, 6, 250)), (400, "mon_fast", (15, 32, 2, 62)), (100, "mon_fast", (15, 32, 2, 62))):
+        what = f"{khz} kHz against {'Standard' if name == 'mon_std' else 'Fast'}-mode's limits"; n = N["shows"] // (4 if khz == 100 else 2 if name == "mon_std" else 1)      # (two halves: the Pico keeps 2,730 reports)
+        want(esp.cmd(f"oled {khz} 31 {60 if khz == 400 else 200}")["ok"], "the display acknowledges its address"); pico.run(f"s.open('{name}')"); esp.cmd(f"oledgo {n} {300 if not SIM else 0}")
+        r = pico.one(f"s.reports({n * 4 + 3000 if not SIM else 14})", "reports"); e = esp.cmd("stat", "job"); esp.cmd("oledgo 0 0"); w = pico.one(f"s.shortest({40 if not SIM else 2})", "shortest"); esp.cmd("off"); c = pico.one("s.close()", "closed")
+        ok &= want(e["done"] and not e["bad"] and w["clocks"] > 50 and r["room"] and not r["bad"], f"{what}: {e['ops']} writes, {e['clocks']} clocks, none refused by the display")
+        for k in range(4):
+            seen, m = r["counts"][k], w["shortest"][k]; short = m is not None and m < limit[k]
+            if seen and r["least"][k] is None: ok &= want(short and r["counts"][k - 2], f"  {rules[k]}: {seen} reports, each together with one of {rules[k - 2]}, whose interval the record keeps; on the wire {m}, the limit {limit[k]}"); continue
+            line = f"  {rules[k]}: {seen} reports, the shortest {r['least'][k] if seen else '-'} ticks of 40 ns; on the wire {m}, the limit {limit[k]}"
+            ok &= want(abs(r["least"][k] - m) <= 5 if seen else not short or limit[k] - m <= 3, line)
+        if khz == 400 and name == "mon_std": ok &= want(0.99 * e["clocks"] <= r["counts"][0] <= e["clocks"], f"  every clock is too short for Standard-mode: {r['counts'][0]} counted of {e['clocks']} sent")
+        if khz == 100: ok &= want(sum(r["counts"]) == 0 or name == "mon_std", f"  {sum(r['counts'])} reports in all, {r['times_late']} of a clock held too long")
+        ok &= want(not c["fault"] and not c["tripwires"], "  no fault, tripwires clear")
+    esp.cmd("off"); pico.run("s.open('mon_std')"); esp.wait(0.05 if not SIM else 0.0001); esp.cmd("low 22"); r = pico.one(f"s.reports({1500 if not SIM else 8})", "reports"); esp.cmd("off"); pico.run("s.close()")
+    return ok & want(r["late"][:1] == [[1, 25000]] and r["times_late"] == 1, f"SCL held low: {r['times_late']} report, after {r['late'][0][1] * 40 // 1000 if r['late'] else '-'} us")
+
+
+def s_sniff():
+    """spi_sniff listens while the ESP32 reads a W25Q flash, at three clocks: the chip must report every byte that the ESP32 sent, and nothing of a frame
+    whose /CS stays high. The control is a frame with one bit changed. Then the ESP32 writes 4 KB, and the chip's report has to hold them"""
+    ok = True; n = N["listen"]; esp.cmd("off")
+    for khz, flip in ((1000, -1), (5000, -1), (10000, -1), (10000, n // 2))[2 if SIM else 0:]:
+        while flip >= 0 and spi_frame(51, flip)[1]: flip += 1
+        esp.cmd(f"spiopen {khz}"); pico.run("s.open('sniff')"); esp.cmd(f"spirun 51 {n} {3000 if not SIM else 2600} {flip} {300 if not SIM else 0}"); r = pico.one(f"s.heard(51, {n}, {n * 8 + 3000 if not SIM else 60})", "heard"); e = esp.cmd("stat", "job"); esp.cmd("off"); c = pico.one("s.close()", "closed")
+        shown = n - r["hidden"]; good = r["heard"] == shown - (flip >= 0) and r["n_wrong"] == (flip >= 0) and (flip < 0 or r["wrong"] == [flip]) and not r["missed"] and not r["left"]
+        ok &= want(good and e["done"] and e["frames"] == n and e["hidden"] == r["hidden"], f"SCK {khz // 1000} MHz" + (f", the control, one bit changed in frame {flip}: noticed in {r['wrong']}" if flip >= 0 else "") + f": {r['heard']} of {shown} frames heard right, {r['bytes']} bytes; {r['hidden']} with /CS high, none taken")
+        ok &= want(not e["id_bad"] and not e["err"] and e["id"][2:] != "0000", f"  the flash answers {e['id']} each time") & want(not c["fault"] and not c["tripwires"], "  no fault, tripwires clear")
+    esp.cmd("spiopen 10000"); pico.run("s.open('sniff')"); esp.cmd(f"spiprog 52 {AT} {3000 if not SIM else 1600} {300 if not SIM else 0}"); r = pico.one(f"s.heard_program(52, {AT}, {8000 if not SIM else 400})", "program"); e = esp.cmd("stat", "job"); k = esp.cmd(f"spicheck 52 {AT} {Z}", "check"); esp.cmd("off"); pico.run("s.close()")
+    return ok & want(e["done"] and not k["wrong"], f"the ESP32 erased and wrote {Z} bytes, {k['wrong']} read back wrong") & want(r["program"] == r["bytes"] == Z and r["erased"], f"  the chip heard the erase and {r['program']} of the {Z} bytes")
+
+
+Z = N["size"]; AT = 0x3F0000                                                      # the flash's last 64 KB
+
+
+def flash_ok(p, n, what):
+    ok = want(p["flash"][:2] in ("ef",) and p["flash"][4:] == "16" or SIM, f"the flash is {p['flash']}: Winbond (ef), 32 Mbit (16)")
+    return ok & want(not (p["n_refused"] or p["pages_read_wrong"] or p["bad"] or p["apart"]), f"{what}: {n} times {Z} bytes erased, written and read back, {p['commands']} commands; {p['n_refused']} refused, {p['pages_read_wrong']} pages read wrong")
+
+
+def s_flash():
+    """spi_flash.asm on a real W25Q32: what it writes, the ESP32 reads; what the ESP32 writes, it reads"""
+    esp.cmd("off"); pico.run("s.open('flash')"); p = pico.one(f"s.flash({AT}, 61, {min(2, N['sectors'])}, size={Z})", "flash"); c = pico.one("s.close()", "closed"); ok = flash_ok(p, p["sectors"], "the chip"); wrong = []
+    esp.cmd("spiopen 5000")
+    for s in range(p["sectors"]): k = esp.cmd(f"spicheck {61 + s} {AT + 4096 * s} {Z}", "check"); wrong.append(k["wrong"])
+    ok &= want(k["id"] == p["flash"] and not any(wrong), f"the ESP32 reads the same identification, {k['id']}, and the chip's bytes with {wrong} wrong"); esp.cmd(f"spiprog 62 {AT + 0x8000} {3000 if not SIM else 100} 0")
+    end = time.time() + 60
+    while not esp.cmd("stat", "job")["done"] and time.time() < end: esp.wait(0.5 if not SIM else 0.005)
+    esp.cmd("off"); pico.run("s.open('flash')"); r = pico.one(f"s.read({AT + 0x8000}, 62, {Z})", "read"); d = pico.one("s.close()", "closed")
+    return ok & want(r["wrong_words"] == 0, f"the chip reads the ESP32's {Z} bytes with {r['wrong_words']} words wrong") & want(not any((c["fault"], c["tripwires"], d["fault"], d["tripwires"])), "no fault, tripwires clear")
+
+
+def s_flashpair():
+    """The same, the copy that drives stopped once in every erase, page write and read; then the same stops with the understudy switched off"""
+    esp.cmd("off"); pico.run("s.open('flash', True)"); p = pico.one(f"s.flash({AT}, 71, {N['sectors']}, True, size={Z})", "flash"); c = pico.one("s.close()", "closed"); ok = flash_ok(p, p["sectors"], f"{p['stops']} takeovers, {p['in_transfer']} of them inside a transfer, {p['while_clocking']} while its clock ran"); esp.cmd("spiopen 5000")
+    ks = [esp.cmd(f"spicheck {71 + s} {AT + 4096 * s} {Z}", "check")["wrong"] for s in range(p["sectors"])]; ok &= want(not any(ks) and not c["fault"] and not c["tripwires"], f"the ESP32 reads {Z * len(ks)} bytes, {sum(ks)} wrong; no fault, tripwires clear")
+    ok &= want(SIM or p["in_transfer"] >= p["stops"] // 3, "a third of the stops or more fell inside a transfer"); esp.cmd("off"); pico.run("s.open('flash')"); pico.run(f"s.flash_alone({AT + 0x9000}, 81, size={Z})"); pico.run("s.close()"); esp.cmd("spiopen 5000"); k = esp.cmd(f"spicheck 81 {AT + 0x9000} {Z}", "check"); esp.cmd("off")
+    return ok & want(k["wrong_pages"] == Z // 256, f"to compare, the understudy switched off: each stop broke its page, {k['wrong_pages']} of {Z // 256}")
+
+
+EE = 32768; OWN = 24576                                                             # the ESP32 writes the last 8 KB of an AT24C256
+
+
+def ee_there():
+    """An address jumper in the other place shows here, and a write protection in the first check"""
+    f = esp.cmd("eefind", "found")["found"]
+    return want(80 in f, f"I2C addresses that answer: {', '.join('0x%02x' % a for a in f) or 'none'}" + ("" if 80 in f else ". The memory must be 0x50: A0, A1 and A2 to GND, VCC 3.3 V, SCL and SDA the right way round"))
+
+
+def s_eeprom():
+    """An AT24C256: i2c_burst fills it, the ESP32 reads all of it back and writes the last quarter, and i2c_ctrl reads every byte"""
+    if not ee_there(): return False
+    esp.cmd("off"); pages = N["eepages"]; own = OWN if not SIM else 64 * pages; more = 8192 if not SIM else 64
+    pico.run("s.open('eewrite')"); w = pico.one(f"s.ee_write(0, 91, {pages})", "wrote"); c = pico.one("s.close()", "closed")
+    ok = want(not w["n_refused"] and w["busy_seen"], f"the chip wrote {w['wrote']} bytes in {w['transfers']} transfers, {w['n_refused']} refused; it saw the memory busy {w['busy_seen']} times")
+    want(esp.cmd("eeopen 400")["ok"], "the ESP32 opens it at 400 kHz"); k = esp.cmd(f"eecheck 91 0 {w['wrote']}", "check"); ok &= want(not k["wrong"] and not k["err"], f"the ESP32 reads {k['bytes']} bytes, {k['wrong']} wrong" + (". All of them wrong: is WP on?" if k["wrong"] > k["bytes"] // 2 else ""))
+    p = esp.cmd(f"eeprog 92 {own} {more}", "prog"); ok &= want(not p["err"], f"the ESP32 writes {p['bytes']} bytes, the longest write {p['longest_write_us']} us"); esp.cmd("off")
+    pico.run("s.open('eeread')"); r = pico.one(f"s.ee_read({((0, own, 91), (own, more, 92)) if not SIM else ((60, 8, 91), (own, 6, 92))})", "wrong"); d = pico.one("s.close()", "closed")
+    ok &= want(not r["wrong"] and not r["refused"], f"the chip reads {r['bytes']} bytes, each by a random read of its own, {r['wrong']} wrong, {r['refused']} refused")
+    return ok & want(not any((c["fault"], c["tripwires"], d["fault"], d["tripwires"])), "no fault, tripwires clear")
+
+
+def s_eepair():
+    """The driving copy stopped once in every write and in every read; then the same stops in the writes with the understudy switched off"""
+    if not ee_there(): return False
+    esp.cmd("off"); n = N["eestops"]; pico.run("s.open('eewrite', True)"); w = pico.one(f"s.ee_write(0, 93, {n}, True)", "wrote"); c = pico.one("s.close()", "closed")
+    ok = want(w["stops"] == 2 * n and not w["bad"] and not w["n_refused"] and not w["apart"], f"writing: {w['stops']} takeovers, {w['in_transfer']} inside a transfer, {w['in_byte']} of them inside a byte; {w['n_refused']} transfers refused")
+    esp.cmd("eeopen 400"); k = esp.cmd(f"eecheck 93 0 {64 * n}", "check"); ok &= want(not k["wrong"] and not k["err"], f"the ESP32 reads {k['bytes']} bytes, {k['wrong']} wrong"); esp.cmd("off")
+    pico.run("s.open('eeread', True)"); r = pico.one(f"s.ee_stops({N['eereads']}, 0, {64 * n}, 93)", "reads"); d = pico.one("s.close()", "closed")
+    ok &= want(not r["wrong"] and not r["bad"] and not r["apart"], f"reading: {r['stops']} takeovers, {r['in_transfer']} inside a transfer, {r['in_byte']} of them inside a byte; {r['wrong']} bytes wrong")
+    ok &= want(SIM or (w["in_transfer"] + r["in_transfer"]) * 2 >= w["stops"] + r["stops"], "half of the stops or more fell inside a transfer") & want(not any((c["fault"], c["tripwires"], d["fault"], d["tripwires"])), "no fault, tripwires clear")
+    m = N["eealone"]; at = 8192 if not SIM else 64 * n; pico.run("s.open('eewrite')"); pico.run(f"s.ee_alone({at}, 94, {m})"); pico.run("s.close()"); esp.cmd("eeopen 400"); k = esp.cmd(f"eecheck 94 {at} {64 * m}", "check"); esp.cmd("off")
+    return ok & want(k["wrong_pages"] == m, f"to compare, the understudy switched off: each stop broke its page, {k['wrong_pages']} of {m}")
+
+
+def s_eekeep():
+    """After its power has been off: what s_eeprom left and s_eepair does not touch"""
+    if not ee_there(): return False
+    esp.cmd("off"); parts = ((9216, OWN - 9216, 91), (OWN, EE - OWN, 92)) if not SIM else ((0, 8, 91),); esp.cmd("eeopen 400"); ks = [esp.cmd(f"eecheck {s} {x} {y}", "check") for x, y, s in parts]; esp.cmd("off")
+    ok = want(not any(k["wrong"] or k["err"] for k in ks), f"the ESP32 reads {sum(k['bytes'] for k in ks)} bytes, {sum(k['wrong'] for k in ks)} wrong"); pico.run("s.open('eeread')"); r = pico.one(f"s.ee_read({parts})", "wrong"); pico.run("s.close()")
+    return ok & want(not r["wrong"] and not r["refused"], f"the chip reads {r['bytes']} bytes, {r['wrong']} wrong")
+
+
+class Window:
+    """A window on this laptop that takes one line, kept in front, and Windows' own count of devices that come and go meanwhile"""
+    TITLE = "escapement keyboard"
+
+    def __init__(self, seconds):
+        import ctypes, tempfile
+        self.file = Path(tempfile.gettempdir()) / "escapement-usb-typed.txt"; self.file.unlink(missing_ok=True); self.u = ctypes.WinDLL("user32"); self.u.FindWindowW.argtypes = (ctypes.c_wchar_p,) * 2; self.u.FindWindowW.restype = self.u.GetForegroundWindow.restype = ctypes.c_void_p; self.u.SetForegroundWindow.argtypes = (ctypes.c_void_p,)
+        ps = ["powershell", "-NoProfile", "-Command"]; self.ev = subprocess.Popen(ps + [f"Register-CimIndicationEvent -ClassName Win32_DeviceChangeEvent -SourceIdentifier dev | Out-Null; Start-Sleep {seconds}; @(Get-Event -SourceIdentifier dev -ErrorAction SilentlyContinue | ForEach-Object {{ '' + $_.SourceEventArgs.NewEvent.EventType + '@' + [int64]($_.TimeGenerated.Ticks / 10000) }}) -join ' '"], stdout=subprocess.PIPE, text=True)
+        self.p = subprocess.Popen(ps + [f"$Host.UI.RawUI.WindowTitle = '{self.TITLE}'; $l = Read-Host 'the chip types here'; Set-Content -Encoding ascii -Path '{self.file}' -Value $l"], creationflags=subprocess.CREATE_NEW_CONSOLE)
+        self.on = True; self.front = self.lost = 0; threading.Thread(target=self.hold, daemon=True).start(); end = time.time() + 15
+        while not self.front and time.time() < end: time.sleep(0.1)
+        if not self.front: raise OSError("the window does not come to the front")
+
+    def hold(self):
+        while self.on:
+            h = self.u.FindWindowW(None, self.TITLE)
+            if h and self.u.GetForegroundWindow() == h: self.front = 1
+            elif h: self.lost += self.front; self.u.keybd_event(0x12, 0, 0, 0); self.u.keybd_event(0x12, 0, 2, 0); self.u.SetForegroundWindow(h)
+            time.sleep(0.1)
+
+    def line(self):
+        end = time.time() + 5
+        while not self.file.exists() and time.time() < end: time.sleep(0.2)
+        time.sleep(0.3); return self.file.read_text(encoding="ascii", errors="replace").strip() if self.file.exists() else None
+
+    def close(self):
+        self.on = False
+        if self.p.poll() is None: subprocess.run(["taskkill", "/F", "/T", "/PID", str(self.p.pid)], capture_output=True)
+
+    def events(self):
+        """Arrivals and removals as moments: one keyboard is three devices to Windows (USB, HID, keyboard), so three events at once are one arrival"""
+        t = sorted((int(b), a) for a, b in (x.split("@") for x in self.ev.communicate(timeout=120)[0].split())); out = []
+        for kind in "23":
+            groups = []
+            for ms, a in t:
+                if a == kind and groups and ms - groups[-1][0] < 1000: groups[-1].append(ms)
+                elif a == kind: groups.append([ms])
+            out.append([len(g) for g in groups])
+        return out
+
+
+def s_usboled():
+    """One image: usb_hid types a line on this laptop and i2c_burst draws it on the SSD1306, each with an understudy, so all four contexts work. For every
+    character the copy that drives the display is stopped inside a transfer and the one that drives the keyboard while the laptop polls it. Leave the keyboard alone meanwhile"""
+    esp.cmd("off"); ok = True
+    for name, line, seed in ((("usboled", N["line"], 3),) if SIM else (("usboled1", "escapement\n", 5), ("usboled", f"escapement {time.time_ns() // 1000 % 1000000:06d}\n", 4), ("usboled", N["line"], 3))):
+        w = Window(28) if not SIM else None; alone = name == "usboled1"
+        try:
+            pico.run(f"s.usb_open('{name}'{', attach=None' if SIM else ''})"); time.sleep(6 if not SIM else 0); p = pico.one(f"s.type({line!r}, {seed}{', 1, 1' if SIM else ''}{', alone_after=5' if alone else ''})", "stopped_at" if alone else "typed")
+            if alone: time.sleep(1); pico.run("s.usb_close()"); w.u.keybd_event(0x0D, 0, 0, 0); w.u.keybd_event(0x0D, 0, 2, 0)
+            got = w.line() if w else esp.typed(line); c = {} if alone else pico.one("s.usb_close()", "closed")
+        finally:
+            if w: w.close()
+        if alone: ok &= want(got is not None and "escapement".startswith(got) and len(got) <= 6 and p["display_whole"] == 0, f"to compare, the understudies switched off: both stop at character 5, the laptop has {got!r} and the display's transfer is cut off"); continue
+        n = len(line) - 1; ok &= want(got == line.strip(), f"the laptop received {got!r}" + ("" if got == line.strip() else f", not {line.strip()!r}"))
+        ok &= want(p["right"] == p["shown"] == n, f"the display's {p['shown']} pictures, as recorded on its wires: {p['right']} right, byte for byte, with a takeover in each"); ok &= want(p["in_transfer"] >= n - 1 and not p["bad"], f"{p['display']} takeovers of the display, {p['in_transfer']} inside a transfer, {p['in_byte']} inside a byte; {p['keyboard']} of the keyboard")
+        ok &= want(p["ctx"] == 0x55 and not p["host_error"] and not c["fault"] and not c["tripwires"], "all four contexts still run; no fault, tripwires clear")
+        if w: a, r = w.events(); ok &= want((a, r) == ([3], [3]), f"Windows saw the keyboard arrive {len(a)} and leave {len(r)} time, as {a} and {r} devices")
+        elif SIM: ok &= want(not esp.errors(), f"the USB host model: {esp.errors()[:3]}")
+    return ok
+
+
 STEPS = [("wiring", s_wiring), ("i2c400", s_i2c400), ("i2c100", s_i2c100), ("update", s_update), ("i2calone", s_i2calone), ("uart", s_uart), ("ir", s_ir), ("can", s_can), ("canpair", s_canpair), ("canrx", s_canrx), ("canshare", s_canshare)]
 if SIM: STEPS.pop()                                              # (canshare needs three real nodes; sw/tests/test_can_lu.py has the bus in simulation)
-NEED = {"i2c": (21, 22), "update": (21, 22), "uart": (16, 17), "ir": (16, 17), "can": (25,)}
+LATER = [("usboled", s_usboled), ("monitor", s_monitor), ("sniff", s_sniff), ("flash", s_flash), ("flashpair", s_flashpair), ("eeprom", s_eeprom), ("eepair", s_eepair), ("eekeep", s_eekeep)]; MORE = {n for n, _ in LATER}   # (a wiring of their own)
+NEED = {"monitor": (21, 22), "ee": (21, 22), "sniff": (18, 23, 19, 5), "flash": (18, 23, 19, 5), "i2c": (21, 22), "update": (21, 22), "uart": (16, 17), "ir": (16, 17), "can": (25,)}
 
 
 def ports():
@@ -303,14 +477,14 @@ def ports():
 
 
 if __name__ == "__main__":
-    if "--list" in sys.argv: print(*(n for n, _ in STEPS)); sys.exit()
-    todo = [a for a in sys.argv[1:] if not a.startswith("-")] or [n for n, _ in STEPS]; assert set(todo) <= {n for n, _ in STEPS}, todo
+    if "--list" in sys.argv: print(*(n for n, _ in STEPS + LATER)); sys.exit()
+    todo = [a for a in sys.argv[1:] if not a.startswith("-")] or [n for n, _ in STEPS]; assert set(todo) <= {n for n, _ in STEPS + LATER}, todo; assert not MORE & set(todo) or set(todo) <= MORE, "these need another wiring: run them apart"
     D = OUT / ("logs-sim" if SIM else "logs"); D.mkdir(parents=True, exist_ok=True); log = (D / ("start.txt" if not SIM else f"start-{todo[0]}.txt")).open("a", encoding="utf-8", newline="\n")
     say(f"== {datetime.datetime.now():%F %T}  run.py {hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]}, {' '.join(todo)}, {'simulated' if SIM else 'bench'}, CAN by {WAY}")
     if SIM: import sim; pico, esp = sim.boards(keep, say)
     else: a, b = ports(); esp = Esp(b); pico = Pico(a)
     bad = []; checked = set()
-    for name, f in STEPS:
+    for name, f in STEPS + LATER:
         if name not in todo: continue
         STEP = name; log = (D / f"{name}.txt").open("a", encoding="utf-8", newline="\n"); t = time.time(); say(f"== {name}, {datetime.datetime.now():%F %T}"); why = ""
         try:

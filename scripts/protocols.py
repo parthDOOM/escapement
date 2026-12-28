@@ -108,13 +108,13 @@ SIGNALLING = ("Morse code", "VGA timing", "RC servo pulses", "STEP/DIR", "Quadra
 # the device. MODEL_RECORDED: the model that judges the program, checked on a recording.
 LIVE = {"UART": "ESP32", "I2C": "ESP32 (chip as target), SSD1306 display (chip as controller)", "CAN": "ESP32", "NEC infrared": "ESP32",
         "USB (low speed)": "a Windows laptop", "10BASE-T Ethernet": "a laptop's Ethernet port",
-        "ARM Serial Wire Debug": "RP2040"}
+        "ARM Serial Wire Debug": "RP2040", "SPI": "W25Q32 flash (chip as controller), ESP32 (chip listening)"}
 RECORDED = {"1-Wire": "an STM32 reading two DS18B20s", "DALI": "a Rako controller and a ballast",
             "HDMI-CEC": "a Sony TV with two amplifiers", "Modbus RTU": "a PC polling a Brainchild IO-16DO",
             "PS/2": "a keyboard on a PC", "Wiegand": "a 13.56 MHz reader"}
 MODEL_RECORDED = {"DCF77 time code": "a receiver off the air", "EM4100 RFID": "eleven tags",
                   "NMRA DCC": "a tams command station", "Qi communications": "a Nexus 5",
-                  "SENT": "a position sensor", "SPI": "SD cards, a flash chip and MAX7219s",
+                  "SENT": "a position sensor",
                   "STEP/DIR": "Smoothieware and GRBL", "USB Power Delivery": "laptops and a phone with their chargers"}
 # programs that are not a protocol of their own
 OTHER: dict[str, tuple[str, ...]] = {

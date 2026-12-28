@@ -40,8 +40,8 @@ The models used were mostly Claude Opus 5.5, Claude Opus 5.6, and Sol 6.1, at hi
 - **Other people's decoders.** sigrok, IRMP, Wireshark, rtl_433 and others decode the pins of 79 of the 91 programs
   outside the second held-out round. Each decoder must also reject the same waveform with one pulse inverted ([outside
   decoders](31-PROTOCOLS.md#outside-decoders)).
-- **Other people's hardware.** Seven protocols ran against an ESP32's controllers, a laptop's USB and Ethernet ports,
-  an RP2040's debug port, or a display. [Recordings of 21 real devices](31-PROTOCOLS.md#recordings-of-real-devices)
+- **Other people's hardware.** Eight protocols ran against an ESP32's controllers, a laptop's USB and Ethernet ports,
+  an RP2040's debug port, a flash chip, or a display. [Recordings of 21 real devices](31-PROTOCOLS.md#recordings-of-real-devices)
   are played against the programs and models.
 - **The chip itself.** Hardware admission checks every deadline when an event is queued. A bug in `escert` can cause a
   program to be rejected at build time or fault at runtime, but cannot put a late edge on a pin.

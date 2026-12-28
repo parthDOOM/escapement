@@ -1,7 +1,8 @@
 """prep.py: the software the ESP32 bench needs on its boards; run.py comes after it.
 
     python prep.py esp32      builds escbench and writes it to the ESP32, which then tests itself with nothing connected to its pins
-    python prep.py pico       assembles and certifies the 42 programs, compiles the Pico's modules, copies both and compares their SHA-256
+    python prep.py pico       assembles and certifies the 50 programs, compiles the Pico's modules, copies both and compares their SHA-256
+    python prep.py more       as pico, but only what the steps with a flash or a display need
     python prep.py build      the same without a board: builds everything into build/
 
 The ESP32 needs arduino-cli with the esp32 core 4.0.0 (ARDUINO_CLI names it if it is not on the PATH). The Pico W runs MicroPython 1.24.1; its
@@ -15,6 +16,7 @@ from espdata import byte_at, frame, rnd
 
 CLI, BOARD = os.environ.get("ARDUINO_CLI", "arduino-cli"), "esp32:esp32:esp32"
 MODULES = [R / "sw/rp2350/bringup.py", R / "sw/eschost/protocol.py", R / "fpga/tangprimer25k/barepico.py", H / "espdata.py", H / "espside.py"]
+MORE = [R / "sw/rp2350/escapement_demo.py", H / "espmore.py"]; NEW = ("eeread", "eewrite", "flash", "mon_std", "mon_fast", "sniff", "usboled", "usboled1")
 
 
 def sketch(port=None):
@@ -25,7 +27,7 @@ def sketch(port=None):
 def programs():
     if subprocess.run([sys.executable, str(H / "bundles.py")]).returncode: return False
     (OUT / "mpy").mkdir(parents=True, exist_ok=True)
-    return all(subprocess.run([sys.executable, "-m", "mpy_cross", "-march=armv6m", "-o", str(OUT / f"mpy/{m.stem}.mpy"), "-s", m.name, str(m)]).returncode == 0 for m in MODULES)
+    return all(subprocess.run([sys.executable, "-m", "mpy_cross", "-march=armv6m", "-o", str(OUT / f"mpy/{m.stem}.mpy"), "-s", m.name, str(m)]).returncode == 0 for m in MODULES + MORE)
 
 
 def esp32():
@@ -46,13 +48,14 @@ def esp32():
     return ok
 
 
-def pico():
+def pico(more=False):
     from serial.tools import list_ports
     if not programs(): return False
     port = os.environ.get("ESC_PICO") or next((x.device for x in list_ports.comports() if x.vid == 0x2E8A and x.pid == 5), None)
     if not port: raise SystemExit("no MicroPython Pico found")
     mp = lambda *a: subprocess.run(["mpremote", "connect", port, *a], capture_output=True, text=True)
     files = {f"pb/{p.name}": p for p in sorted((OUT / "mpy").glob("*.mpy"))}; files.update({f"bundles/{p.name}": p for p in sorted((OUT / "bundles").glob("*.json"))})
+    if more: files = {r: p for r, p in files.items() if p.suffix == ".mpy" or p.stem in NEW}
     mp("exec", "import os\nfor d in ('pb','bundles'):\n try: os.mkdir(d)\n except OSError: pass"); have = sums(mp); todo = {r: l for r, l in files.items() if have.get(r) != sha(l)}; print(f"{len(files)} files, {len(todo)} to copy", flush=True)
     for r, l in todo.items():
         p = mp("fs", "--no-verbose", "cp", str(l), ":" + r)
@@ -74,5 +77,5 @@ def build(): return sketch() and programs()
 if __name__ == "__main__":
     for n in sys.argv[1:] or ["esp32", "pico"]:
         print("==", n, flush=True)
-        if not {"esp32": esp32, "pico": pico, "build": build}[n](): print(f"{n}: FAIL"); sys.exit(1)
+        if not {"esp32": esp32, "pico": pico, "more": lambda: pico(True), "build": build}[n](): print(f"{n}: FAIL"); sys.exit(1)
     print("ready")

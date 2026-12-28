@@ -1,0 +1,59 @@
+== whole-chip erase, two patterns, sector erases, rules and speeds, from the Pico alone
+ok   identification                     ef4016
+ok   DO let go while CS is high         follows the Pico's pull both ways
+ok   whole-chip erase                   9.0 s
+ok   empty after it                     0 of 1,048,576 words not empty
+RESULT: ALL RIGHT
+  1 of 4 MB written, 7 s
+  2 of 4 MB written, 15 s
+  3 of 4 MB written, 22 s
+  4 of 4 MB written, 30 s
+BAD  16,384 pages written               676 / 885 / 14090 us, least, mean, most
+ok   4 MB read back                     0 of 1,048,576 words wrong
+RESULT: BAD: 16,384 pages written
+  256 of 1024 sectors, 14 s
+  512 of 1024 sectors, 28 s
+  768 of 1024 sectors, 42 s
+  1024 of 1024 sectors, 56 s
+ok   1,024 sectors erased one by one    49.8 / 54.0 / 63.9 ms, least, mean, most
+ok   empty after it                     0 words not empty
+RESULT: ALL RIGHT
+  1 of 4 MB written, 8 s
+  2 of 4 MB written, 17 s
+  3 of 4 MB written, 26 s
+  4 of 4 MB written, 35 s
+ok   16,384 pages written               853 / 889 / 1059 us, least, mean, most; over 3 ms: none
+ok   4 MB read back                     0 of 1,048,576 words wrong
+RESULT: ALL RIGHT
+ok   pattern there                      first 256 KB
+ok   4 KB erase                         57 ms; inside 0 words left, outside 0 touched
+ok   32 KB erase                        167 ms; inside 0 words left, outside 0 touched
+ok   64 KB erase                        213 ms; inside 0 words left, outside 0 touched
+ok   erase without write enable         ignored, as it should be
+ok   second write only clears bits      f0 then 3c gives 30
+ok   write past a page's end            wraps to the page's start
+ok   sleep and wake                     silent asleep, answers awake
+ok   reset command                      answers after it
+ok   read past the end                  goes on at address 0
+ok   status registers                   00 02 60, unchanged
+RESULT: ALL RIGHT
+ok   read at 1.0 MHz                    0 words wrong in 1 MB, identification 200 of 200
+ok   read at 5.0 MHz                    0 words wrong in 4 MB, identification 200 of 200
+ok   read at 10.0 MHz                   0 words wrong in 4 MB, identification 200 of 200
+ok   read at 15.6 MHz                   0 words wrong in 4 MB, identification 200 of 200
+ok   read at 20.8 MHz                   0 words wrong in 4 MB, identification 200 of 200
+ok   fast read (0Bh) at 20.8 MHz        0 words wrong in 4 MB
+ok   written at 1.0 MHz                 0 words wrong in 64 KB, read back at 1 MHz
+ok   written at 10.0 MHz                0 words wrong in 64 KB, read back at 1 MHz
+ok   written at 20.8 MHz                0 words wrong in 64 KB, read back at 1 MHz
+ok   55 aa pattern, 20.8 MHz            0 of 50 reads wrong
+ok   00 ff pattern, 20.8 MHz            0 of 50 reads wrong
+ok   01 fe pattern, 20.8 MHz            0 of 50 reads wrong
+ok   all 0 pattern, 20.8 MHz            0 of 50 reads wrong
+ok   dual read (3Bh), DI and DO         0 of 64 words wrong
+ok   identification at the end          ef4016
+RESULT: ALL RIGHT
+== after the power had been off
+ok   identification                     ef4016
+ok   the first 4,032 KB still there     0 of 1,032,192 words wrong
+RESULT: ALL RIGHT

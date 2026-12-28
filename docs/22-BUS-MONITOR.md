@@ -123,6 +123,11 @@ chosen clock pulses, works out from the edges alone which rules they break, and 
 Pulses of exactly the legal length are among them, and so is data that changes on the tick of the clock's rise. With a
 host that reads nothing until the traffic is over, every violation still has to be counted once.
 
+On the [bench](../fpga/esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) it listened to an ESP32
+that wrote to a display. At 400 kHz against Standard-mode's limits it reported 138,842 and 138,819 of 138,942 clocks, and
+the shortest high and low were those of a recording made beside it, to the tick. The rest fits the four ticks in which
+the program cannot count. Against Fast-mode's limits it reported none of 282,897, and a clock held low came up after 1 ms.
+
 ## Limits
 
 - **Four rules.** All of I²C's figures need more, so a program takes the four that matter, or changes them in turn.

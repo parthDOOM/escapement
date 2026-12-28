@@ -76,9 +76,10 @@ def test_the_ground_truth_is_found_and_moves(bundles, capsys):
     assert probe_bundles.judge(console) == 0, capsys.readouterr().out
 
 
-def test_the_display_windows_are_found(bundles):
-    oled = WindowTarget(2, 3, 0x3C, min_low=21, min_high=11, min_setup=4, min_hold=3)
-    res, log, _ = bench(bundles, "ssd1306", [oled])
+@pytest.mark.parametrize("device, address", [("ssd1306", 0x3C), ("eeprom", 0x50)])
+def test_a_devices_windows_are_found(bundles, device, address):
+    part = WindowTarget(2, 3, address, min_low=21, min_high=11, min_setup=4, min_hold=3)
+    res, log, _ = bench(bundles, device, [part])
     assert log.endswith("probe: PASS"), log
     assert {r["mode"]: r["ticks"] for r in res} == {"low": 21, "high": 11, "setup": 4, "hold": 3}, log
 

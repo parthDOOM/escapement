@@ -1,0 +1,12 @@
+== usboled, 2026-12-28 16:14:01
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.usb_open('usboled')
+pico: {"clock": 24000000, "phase_ns": 508, "free": 59232, "understudy": false, "open": "usboled"}
+pico: {"ctx": 85, "attached": true}
+>> s.type('escapement types this line and draws it 0123456789\n', 3)
+OSError: on the Pico: OSError: context 0 takes no word
+16:14  usboled   FAIL  9 s  OSError
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

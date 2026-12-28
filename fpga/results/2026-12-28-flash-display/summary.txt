@@ -1,0 +1,10 @@
+16:09  monitor    FAIL  the Pico's buffer was full before the traffic ended
+16:10  monitor    PASS
+16:11  sniff      PASS
+16:12  flash      PASS
+16:12  flashpair  PASS
+16:14  usboled    FAIL  the laptop did not see the keyboard
+16:30  usboled    FAIL  the bench expected one Windows event for an arrival
+16:33  usboled    PASS
+17:36  probe      PASS  the SSD1306, with the ESP32 on the bus
+17:39  probe      PASS  the SSD1306 without it

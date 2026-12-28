@@ -3,7 +3,7 @@ import hashlib, json, sys
 from pathlib import Path
 H = Path(__file__).resolve().parent; REPO = H.parents[1]; FW = REPO / "firmware"; TO = H / "build/bundles"
 sys.dont_write_bytecode = True; sys.path[:0] = [str(REPO / "sw")]
-from escasm import assemble, understudy
+from escasm import assemble, paged, understudy
 from escert import certify
 from eschost.live import plan_update, with_understudy
 
@@ -24,7 +24,7 @@ OUT = {}
 
 
 def bundle(name, src, clk=25000, pair=False, **more):
-    im = assemble(src, base_dir=FW, name=name + ".asm"); certs = certify(im)
+    im = assemble(src, base_dir=FW, name=name + ".asm") if isinstance(src, str) else src; certs = certify(im)
     assert certs and all(c.status == "CHECKED" for c in certs), (name, [str(c) for c in certs])
     last = max(i for i, w in enumerate(im.words) if w) + 1
     d = {"name": name, "clk": clk * 1000, "words": im.words[:last], "tape": {str(a): im.tape[a] for a in im.tape_used}, "cfg": cfg(im), "cert": [[c.ctx, c.status] for c in certs]}
@@ -35,6 +35,18 @@ def bundle(name, src, clk=25000, pair=False, **more):
     s = json.dumps(d); (TO / f"{name}.json").write_text(s, encoding="utf-8", newline="\n")
     print(f"{name:14s} {last:3d} words, {', '.join(c.status for c in certs)}{', with an understudy' if pair else ''}")
     return im
+
+
+def more_bundles():
+    """The second set of steps (espmore.py): the watchers run in context 1, whose words the Pico's fastest loop takes"""
+    watch = ".equ i2c_timing.CTX, 1\n.equ i2c_timing.SCL, 2\n.equ i2c_timing.SDA, 3\n.equ i2c_timing.CLK_KHZ, 25000\n"
+    fast = "".join(f".equ i2c_timing.{k}_NS, {v}\n" for k, v in (("THIGH", 600), ("TLOW", 1300), ("TSU", 100), ("TPER", 2500)))
+    bundle("mon_std", watch + '.include "i2c_timing.asm"\n'); bundle("mon_fast", watch + fast + '.include "i2c_timing.asm"\n')
+    bundle("sniff", ".equ spi_sniff.CTX, 1\n.equ spi_sniff.SCK, 4\n.equ spi_sniff.MOSI, 5\n.equ spi_sniff.CS, 7\n" + '.include "spi_sniff.asm"\n')
+    bundle("flash", text("spi_flash"), pair=True)
+    bundle("eewrite", '.equ i2c_burst.ADDR, 0x50\n.include "i2c_burst.asm"\n', pair=True); bundle("eeread", text("i2c_ctrl"), pair=True)      # an AT24C256
+    keys = assemble(text("usb_hid"), base_dir=FW, name="usb_hid.asm"); show = assemble('.equ i2c_burst.CLK_KHZ, 24000\n.equ i2c_burst.CTX, 2\n.equ i2c_burst.STW, 0x50\n.include "i2c_burst.asm"\n', base_dir=FW, name="i2c_burst.asm")
+    bundle("usboled", paged({0: understudy(keys), 1: understudy(show)}), 24000); bundle("usboled1", paged({0: keys, 1: show}), 24000)
 
 
 if __name__ == "__main__":
@@ -73,5 +85,6 @@ if __name__ == "__main__":
             bundle(f"canrx_{kbps}_{way}", swap_in(rx, (".default RX, 1 ", f".default RX, {r} ", 0), (".default RX, 1\n", f".default RX, {r}\n", 1), (".default KBPS, 250\n", f".default KBPS, {kbps}\n", 1)), kbps=kbps)
         bundle(f"canbad_{way}", swap_in(pins(can, "TX_PIN", "RX_PIN"), ("MOVI  r2, 0x4599", "MOVI  r2, 0x4598", 0), ("0x4599  ", "0x4589  ", 1)), kbps=250)
         bundle(f"canfast_{way}", swap_in(pins(can, "TX_PIN", "RX_PIN"), (".default BAUD, 250000", ".default BAUD, 262500", 1)), kbps=250)
+    more_bundles()
     (TO / "SHA256").write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in sorted((TO).glob("*.json"))), encoding="utf-8", newline="\n")
     print(len(OUT), "programs, all CHECKED")

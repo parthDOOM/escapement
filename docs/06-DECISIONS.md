@@ -99,7 +99,9 @@ used all four registers. `r4` and `r5` are equal to the others in every instruct
 
 - *What they buy.* The low-speed USB keyboard had needed two contexts, one of them at double rate. It now runs in one
   context at the normal rate, answers 96 ticks after the host's packet where USB allows 104, and can have an
-  understudy with two contexts still free.
+  understudy with two contexts still free. The I²C timing monitor, [`i2c_timing`](../firmware/i2c_timing.asm), keeps
+  its violation counts in `r4` while it clears the checker for the next record. In the takeover bench, the
+  [packet program](../fpga/results/2026-12-28-bench/pair_line.asm) uses all six.
 - *What they cost.* 4.8% more cell area in synthesis. Storage is the smaller part: a context reads three operands at
   once, and every register adds an input to three 32-bit multiplexers. Removing `EXPECT` had freed more than that.
 - *Old programs keep their encoding.* A register field gains a third bit from bits that had been 0. The numbers 6 and

@@ -223,7 +223,8 @@ tolerance of its clock.
 On the bench, a Windows laptop enumerated it and got the typed line exactly in 12 runs of 12, seven of them with 948
 takeovers between a pair of copies ([live devices](31-PROTOCOLS.md#live-devices)). The [bench
 page](../fpga/tangprimer25k/README.md#usb-keyboard) has the wiring, and also a full-speed keyboard that
-types at 12 Mbit/s. The USB IDs are the test pair 1209:0001 of pid.codes, for use on a bench only.
+types at 12 Mbit/s. In [another run](../fpga/esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) it
+typed beside a program that drew on a display, and `spi_sniff` followed an ESP32's SPI at 10 MHz. The USB IDs are the test pair 1209:0001 of pid.codes, for use on a bench only.
 
 ### On a real Linux kernel
 

@@ -11,6 +11,13 @@
 //   iropen | irtx WORD PERCENT REPEATS START_MS    infrared: decodes frames with their carrier; sends demodulated frames
 //   canopen KBPS ack|listen|self|share TX RX SEED MIXED  CAN controller (TX and RX the same pin: one open-drain wire); checks what arrives against sequence SEED
 //   cantx SEED COUNT GAP_US MIXED START_MS         sends that sequence
+//   oled KHZ SEED GAP_US | oledgo COUNT START_MS    controller of an SSD1306 at 0x3C: COUNT writes of 1 to 16 random picture bytes (0: until off)
+//   eefind                            every address on the I2C bus that acknowledges
+//   eeopen KHZ | eeprog SEED ADDR BYTES | eecheck SEED ADDR BYTES    controller of an AT24C256 at 0x50: writes byte ADDR + k of the sequence there, or compares
+//   spiopen KHZ                       controller of a W25Q flash, mode 0
+//   spirun SEED COUNT GAP_US FLIP START_MS         sends the frames of sequence SEED that only read; bit 0 of the last byte of frame FLIP is inverted (-1: none)
+//   spiprog SEED ADDR GAP_US START_MS              erases the 4 KB at ADDR and writes them, 64 bytes at a time
+//   spicheck SEED ADDR BYTES          compares the memory from ADDR with those bytes
 //   drive N                           how hard SDA and SCL pull low from the next i2c on: 0 (5 mA) to 3 (40 mA), 2 as the board starts
 //   tries N                           how often one transfer is tried before the job gives up (400); above 400 the driver's messages are off
 //   stat                              the counters of the job
@@ -20,19 +27,21 @@
 #include "driver/mcpwm_cap.h"
 #include "driver/rmt_tx.h"
 #include "driver/rmt_encoder.h"
+#include "driver/spi_master.h"
 #include "driver/uart.h"
 #include "esp_twai.h"
 #include "esp_twai_onchip.h"
 #include "esp_rom_gpio.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_system.h"
 #include "freertos/semphr.h"
 #include <stdarg.h>
 
-#define BUILD "escbench 1, " __DATE__ " " __TIME__
-static const int SDA_P = 21, SCL_P = 22, FROM_CHIP = 16, TO_CHIP = 17, CAN_P = 25, CAN_RX_P = 26;
-static const int PINS[] = {SDA_P, SCL_P, FROM_CHIP, TO_CHIP, CAN_P, CAN_RX_P};
-enum Job { NONE, I2C, UART, IR, CAN };
+#define BUILD "escbench 3, " __DATE__ " " __TIME__
+static const int SDA_P = 21, SCL_P = 22, FROM_CHIP = 16, TO_CHIP = 17, CAN_P = 25, CAN_RX_P = 26, SCK_P = 18, MOSI_P = 23, MISO_P = 19, CS_P = 5;
+static const int PINS[] = {SDA_P, SCL_P, FROM_CHIP, TO_CHIP, CAN_P, CAN_RX_P, SCK_P, MOSI_P, MISO_P, CS_P};
+enum Job { NONE, I2C, UART, IR, CAN, OLED, SPI, EEP };
 static volatile Job job = NONE; static volatile bool quit = false, busy = false; static TaskHandle_t task = nullptr; static SemaphoreHandle_t pr;
 
 static void out(const char *f, ...) {
@@ -289,12 +298,109 @@ static void canStat() {
       cGot, chk.good, chk.missed, chk.twice, chk.wrong, cLost, cTx, cTxBad, (int)s.state, s.tx_error_count, s.rx_error_count, r.bus_err_num, cErr[0], cErr[1], cErr[2], cErr[3], cErr[4], cPassive, cOff, cOther, busy ? "true" : "false");
 }
 
+// ---------------------------------------------------------------- the display: I2C traffic between two devices that are not the chip
+struct { volatile uint32_t ops, clocks, bad, done; uint32_t khz, seed, gap, n, start; } O;
+static i2c_master_bus_handle_t obus; static i2c_master_dev_handle_t odev;
+static esp_err_t oledOpen(uint8_t to = 0x3C, uint32_t khz = 0) {
+  i2c_master_bus_config_t bc = {}; bc.i2c_port = I2C_NUM_0; bc.sda_io_num = (gpio_num_t)SDA_P; bc.scl_io_num = (gpio_num_t)SCL_P; bc.clk_source = I2C_CLK_SRC_DEFAULT;
+  bc.glitch_ignore_cnt = 7; bc.flags.enable_internal_pullup = 1;
+  i2c_device_config_t dc = {}; dc.dev_addr_length = I2C_ADDR_BIT_LEN_7; dc.device_address = to; dc.scl_speed_hz = (khz ? khz : O.khz) * 1000;
+  esp_err_t e = i2c_new_master_bus(&bc, &obus); if (e != ESP_OK) { obus = nullptr; return e; }
+  if ((e = i2c_master_bus_add_device(obus, &dc, &odev)) != ESP_OK) return e;
+  return i2c_master_probe(obus, to, 50);                         // the display answers, before anything is counted
+}
+static void oledClose() { if (!obus) return; if (odev) i2c_master_bus_rm_device(odev); i2c_del_master_bus(obus); obus = nullptr; odev = nullptr; }
+static void oledTask(void *) {
+  wait_ms(O.start); uint8_t b[17]; b[0] = 0x40;
+  for (uint32_t i = 0; (!O.n || i < O.n) && !quit; i++) {
+    int n = 1 + (rnd(O.seed, i) & 15); for (int k = 0; k < n; k++) b[k + 1] = byteAt(O.seed ^ 0x5A5A5A5Au, 16 * i + k);
+    if (i2c_master_transmit(odev, b, n + 1, 50) == ESP_OK) O.clocks += 9 * (n + 2); else O.bad++;     // address, control byte and data, each with its ACK
+    O.ops = i + 1; if (O.gap >= 2000) delay(O.gap / 1000); else esp_rom_delay_us(O.gap);
+  }
+  O.done = 1; endTask();
+}
+static void oledStat() { out("{\"job\":\"oled\",\"ops\":%u,\"clocks\":%u,\"bad\":%u,\"done\":%u}", O.ops, O.clocks, O.bad, O.done); }
+
+// ---------------------------------------------------------------- an AT24C256: two address bytes, pages of 64
+static void eeFind() {
+  char s[400]; int n = 0; s[0] = 0; esp_log_level_set("i2c.master", ESP_LOG_NONE); esp_err_t e = oledOpen(0x50, 100);
+  if (obus) { i2c_master_bus_reset(obus); for (int a = 8; a < 0x78; a++) if (i2c_master_probe(obus, a, 20) == ESP_OK) n += snprintf(s + n, sizeof s - n, "%s%d", n ? "," : "", a); }
+  oledClose(); out("{\"found\":[%s],\"err\":\"%s\"}", s, e == ESP_OK || e == ESP_ERR_NOT_FOUND ? "ESP_OK" : esp_err_to_name(e));
+}
+static void eeRun(bool write, uint32_t seed, uint32_t addr, uint32_t size) {      // (it answers nothing while it writes, 5 ms at most: its address is asked for until it does)
+  uint32_t wrong = 0, pages = 0, err = 0, busyFor = 0; uint8_t b[66];
+  for (uint32_t k = 0; k < size; k += 64) {
+    int n = size - k < 64 ? size - k : 64; b[0] = (addr + k) >> 8; b[1] = addr + k;
+    if (write) {
+      for (int j = 0; j < n; j++) b[2 + j] = byteAt(seed, addr + k + j);
+      if (i2c_master_transmit(odev, b, n + 2, 50) != ESP_OK) err++;
+      uint32_t t = micros(); while (i2c_master_probe(obus, 0x50, 20) != ESP_OK) if (micros() - t > 50000) { err++; break; }
+      t = micros() - t; if (t > busyFor) busyFor = t;
+    } else {
+      if (i2c_master_transmit_receive(odev, b, 2, b + 2, n, 50) != ESP_OK) { err++; memset(b + 2, 0, n); }
+      uint32_t w = 0; for (int j = 0; j < n; j++) w += b[2 + j] != byteAt(seed, addr + k + j); wrong += w; pages += w > 0;
+    }
+  }
+  if (write) out("{\"prog\":\"eeprom\",\"addr\":%u,\"bytes\":%u,\"err\":%u,\"longest_write_us\":%u}", addr, size, err, busyFor);
+  else out("{\"check\":\"eeprom\",\"addr\":%u,\"bytes\":%u,\"wrong\":%u,\"wrong_pages\":%u,\"err\":%u}", addr, size, wrong, pages, err);
+}
+
+// ---------------------------------------------------------------- SPI: a W25Q flash
+struct { volatile uint32_t frames, hidden, id_bad, polls, done, err; uint32_t hz, seed, n, gap, addr, start, id; int flip; } W;
+static spi_device_handle_t sdev; static uint8_t *sTx, *sRx;
+static esp_err_t spiOpen() {
+  if (!sTx) { sTx = (uint8_t *)heap_caps_malloc(260, MALLOC_CAP_DMA); sRx = (uint8_t *)heap_caps_malloc(260, MALLOC_CAP_DMA); }
+  gpio_set_level((gpio_num_t)CS_P, 1); gpio_set_direction((gpio_num_t)CS_P, GPIO_MODE_OUTPUT);
+  spi_bus_config_t b = {}; b.sclk_io_num = SCK_P; b.mosi_io_num = MOSI_P; b.miso_io_num = MISO_P; b.quadwp_io_num = -1; b.quadhd_io_num = -1; b.max_transfer_sz = 260;
+  esp_err_t e = spi_bus_initialize(SPI3_HOST, &b, SPI_DMA_CH_AUTO); if (e != ESP_OK) return e;
+  spi_device_interface_config_t d = {}; d.mode = 0; d.clock_speed_hz = (int)W.hz; d.spics_io_num = -1; d.queue_size = 1;
+  if ((e = spi_bus_add_device(SPI3_HOST, &d, &sdev)) != ESP_OK) { sdev = nullptr; spi_bus_free(SPI3_HOST); }
+  return e;
+}
+static void spiClose() { if (sdev) { spi_bus_remove_device(sdev); spi_bus_free(SPI3_HOST); sdev = nullptr; } }
+// n bytes of sTx, the flash's into sRx. The listener needs 16 of its ticks from /CS to the first clock
+static void xfer(int n, bool hide = false) {
+  spi_transaction_t t = {}; t.length = 8 * n; t.tx_buffer = sTx; t.rx_buffer = sRx;
+  if (!hide) gpio_set_level((gpio_num_t)CS_P, 0);
+  esp_rom_delay_us(2); if (spi_device_polling_transmit(sdev, &t) != ESP_OK) W.err++;
+  esp_rom_delay_us(1); gpio_set_level((gpio_num_t)CS_P, 1);
+}
+static void between() { if (W.gap >= 2000) delay(W.gap / 1000); else esp_rom_delay_us(W.gap); }
+static uint32_t flashId() { memset(sTx, 0, 4); sTx[0] = 0x9F; xfer(4); return sRx[1] << 16 | sRx[2] << 8 | sRx[3]; }
+static void spiTask(void *) {
+  W.id = 0; wait_ms(W.start);
+  for (uint32_t i = 0; i < W.n && !quit; i++) {
+    bool hide; int n = spiFrame(W.seed, i, sTx, hide); if ((int)i == W.flip) sTx[n - 1] ^= 1;
+    xfer(n, hide); if (hide) W.hidden++;
+    else if (sTx[0] == 0x9F) { uint32_t id = sRx[1] << 16 | sRx[2] << 8 | sRx[3]; if (!W.id) W.id = id; if (id != W.id || id >> 16 == 0 || id >> 16 == 255) W.id_bad++; }
+    W.frames = i + 1; between();
+  }
+  W.done = 1; endTask();
+}
+static void one(uint8_t c) { sTx[0] = c; xfer(1); between(); }
+static bool ready() { for (uint32_t t = millis(); millis() - t < 1000 && !quit;) { sTx[0] = 0x05; sTx[1] = 0; xfer(2); W.polls++; between(); if (!(sRx[1] & 1)) return true; } W.err++; return false; }
+static void at(uint8_t c, uint32_t a) { sTx[0] = c; sTx[1] = a >> 16; sTx[2] = a >> 8; sTx[3] = a; }
+static void progTask(void *) {
+  wait_ms(W.start); one(0x06); at(0x20, W.addr); xfer(4); between(); bool ok = ready();
+  for (uint32_t k = 0; k < 4096 && ok && !quit; k += 64) { one(0x06); at(0x02, W.addr + k); for (int j = 0; j < 64; j++) sTx[4 + j] = byteAt(W.seed, k + j); xfer(68); W.frames++; between(); ok = ready(); }
+  W.done = 1; endTask();
+}
+static void spiCheck(uint32_t seed, uint32_t addr, uint32_t size) {
+  uint32_t id = flashId(), wrong = 0, pages = 0;
+  for (uint32_t k = 0, inPage = 0; k < size; k += 64) {
+    memset(sTx, 0, 68); at(0x03, addr + k); xfer(68); for (int j = 0; j < 64; j++) if (sRx[4 + j] != byteAt(seed, k + j)) { wrong++; inPage++; }
+    if (k % 256 == 192) { pages += inPage > 0; inPage = 0; }
+  }
+  out("{\"check\":\"flash\",\"id\":\"%06x\",\"addr\":%u,\"bytes\":%u,\"wrong\":%u,\"wrong_pages\":%u,\"err\":%u}", id, addr, size, wrong, pages, W.err);
+}
+static void spiStat() { out("{\"job\":\"spi\",\"hz\":%u,\"frames\":%u,\"hidden\":%u,\"id\":\"%06x\",\"id_bad\":%u,\"polls\":%u,\"err\":%u,\"done\":%u}", W.hz, W.frames, W.hidden, W.id, W.id_bad, W.polls, W.err, W.done); }
+
 // ---------------------------------------------------------------- commands
-static void stat(bool end = false) { switch (job) { case I2C: i2cStat(end); break; case UART: uartStat(); break; case IR: irPoll(); irStat(); break; case CAN: canPoll(); canStat(); break; default: out("{\"job\":\"none\"}"); } }
+static void stat(bool end = false) { switch (job) { case I2C: i2cStat(end); break; case UART: uartStat(); break; case IR: irPoll(); irStat(); break; case CAN: canPoll(); canStat(); break; case OLED: oledStat(); break; case SPI: spiStat(); break; case EEP: out("{\"job\":\"eeprom\"}"); break; default: out("{\"job\":\"none\"}"); } }
 static void off() {
   quit = true; for (uint32_t t = millis(); busy && millis() - t < 3000;) delay(1);
   if (job != NONE) stat(true);
-  uClose(); irClose(); canClose(); release(); job = NONE;
+  uClose(); irClose(); canClose(); oledClose(); spiClose(); release(); job = NONE;
 }
 static void lines() {
   char s[400]; int n = 0;
@@ -328,6 +434,11 @@ static void command(char *l) {
   if (is("urun")) { if (!U.open || busy || n < 4 || !N(3)) { done(ESP_ERR_INVALID_STATE); return; } uint32_t b = U.baud; U = {}; U.open = true; U.baud = b; U.seed = N(1); U.n = N(2); U.burst = N(3); uart_flush_input(UART_NUM_2); xQueueReset(uq); run(streamTask); done(ESP_OK); return; }
   if (is("irtx")) { if (!irUp || busy || n < 5 || !N(2) || N(2) > 250) { done(ESP_ERR_INVALID_STATE); return; } T = {(uint32_t)strtoul(a[1], nullptr, 16), N(2), N(3), N(4)}; run(irTask); done(ESP_OK); return; }
   if (is("cantx")) { if (!node || busy || n < 6) { done(ESP_ERR_INVALID_STATE); return; } CT = {N(1), N(2), N(3), N(5), (uint8_t)N(4)}; run(canTask); done(ESP_OK); return; }
+  if (is("oledgo")) { if (!obus || busy) { done(ESP_ERR_INVALID_STATE); return; } O.n = N(1); O.start = N(2); run(oledTask); done(ESP_OK); return; }
+  if (is("spirun") || is("spiprog")) { if (!sdev || busy || n < 5) { done(ESP_ERR_INVALID_STATE); return; } bool p = is("spiprog"); uint32_t hz = W.hz; W = {}; W.hz = hz; W.seed = N(1);
+    if (p) { W.addr = N(2); W.gap = N(3); W.start = N(4); run(progTask); } else { W.n = N(2); W.gap = N(3); W.flip = atoi(a[4]); W.start = N(5); run(spiTask); } done(ESP_OK); return; }
+  if (is("spicheck")) { if (!sdev || busy) { done(ESP_ERR_INVALID_STATE); return; } spiCheck(N(1), N(2), n > 3 ? N(3) : 4096); return; }
+  if (is("eeprog") || is("eecheck")) { if (job != EEP || n < 4 || N(2) + N(3) > 32768 || N(2) % 64) { done(ESP_ERR_INVALID_STATE); return; } eeRun(is("eeprog"), N(1), N(2), N(3)); return; }
   if (is("drive")) { if (n != 2 || N(1) > 3) { done(ESP_ERR_INVALID_ARG); return; } drive = N(1); done(ESP_OK); return; }
   if (is("tries")) { tries = N(1) ? N(1) : 400; esp_log_level_set("i2c.master", tries > 400 ? ESP_LOG_NONE : ESP_LOG_ERROR); done(ESP_OK); return; }
   if (is("off")) { off(); done(ESP_OK); return; }
@@ -337,6 +448,10 @@ static void command(char *l) {
   else if (is("selftest")) selftest();
   else if (is("i2c") && n == 4 && N(1) >= 10 && N(1) <= 400) { memset((void *)&I, 0, sizeof I); I.khz = N(1); I.seed = N(2); I.gap = N(3); endRead = false; job = I2C; run(i2cTask); done(ESP_OK); }
   else if (is("uopen") && n == 2 && N(1) >= 1200 && N(1) <= 2000000) { U = {}; U.baud = N(1); esp_err_t e = uOpen(U.baud); job = UART; done(e); }
+  else if (is("oled") && n == 4 && N(1) >= 10 && N(1) <= 400) { O = {}; O.khz = N(1); O.seed = N(2); O.gap = N(3); esp_err_t e = oledOpen(); job = OLED; done(e); }
+  else if (is("eefind")) eeFind();
+  else if (is("eeopen") && n == 2 && N(1) >= 10 && N(1) <= 400) { esp_log_level_set("i2c.master", ESP_LOG_NONE); esp_err_t e = oledOpen(0x50, N(1)); if (obus) { i2c_master_bus_reset(obus); e = i2c_master_probe(obus, 0x50, 50); } job = EEP; done(e); }
+  else if (is("spiopen") && n == 2 && N(1) >= 100 && N(1) <= 20000) { W = {}; W.hz = N(1) * 1000; esp_err_t e = spiOpen(); job = SPI; done(e); }
   else if (is("iropen")) { esp_err_t e = irOpen(); job = IR; done(e); }
   else if (is("canopen") && n == 7) { esp_err_t e = canOpen(N(1), a[2], N(3), N(4), N(5), N(6)); job = CAN; done(e); }
   else done(ESP_ERR_NOT_SUPPORTED);

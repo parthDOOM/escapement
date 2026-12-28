@@ -6,16 +6,21 @@ from pathlib import Path
 H = Path(__file__).resolve().parent; R = H.parents[1]
 sys.path[:0] = [str(H), str(R / "sw"), str(R / "sw/tests"), str(R / "sw/rp2350"), str(R / "sw/eschost"), str(R / "fpga/tangprimer25k")]
 import barepico, bringup
+import run as R0
 from demoboard_mock import MockBoard, SimChip
 from test_barepico import GpioMachine
 from escmodels import CanBus, encode_frame
+from escmodels.i2c import I2cTarget
 from escmodels.i2c_ctrl import I2cController
 from escmodels.uart import UartRx
-from espdata import byte_at, frame, rnd
+from escmodels.spiflash import SpiFlashW25
+from escmodels.ssd1306 import Ssd1306
+from espdata import byte_at, frame, rnd, spi_frame
 
 
 class Chip(SimChip):
     """... with the commands for one context and a program word written during a run; and a record of the bus"""
+    script = usb = None                                              # a USB host on uio[1:0], from the chip's start
     rec = None; ext = 0b11100                                        # the wires' own pull-ups: SCL, SDA and the CAN line
 
     def _pulls(self): self.pads.pullup |= self.ext
@@ -37,8 +42,14 @@ class Chip(SimChip):
             elif self.cmd == 0x23: self.m.host_ctx_start(rx & 15)
             else: self.m.host_ctx_swap(rx >> 4 & 1, rx & 15, cancel=bool(rx & 32))
 
+    def _start(self):
+        if self.script: from escmodels.usb import UsbHost; self.usb = UsbHost()
+        super()._start()
+        if self.usb: self.m.record = False; self.usb.start(self.script)
+
     def _board(self, t, out, oe):
         self._pulls(); v = super()._board(t, out, oe)
+        if self.usb: v = v & ~3 | self.usb(t, out, oe) & 3
         if self.rec is not None: self.rec.append(v | (self.ui & 1) << 8)
         return v
 
@@ -177,8 +188,117 @@ class Can:
         return dict(job="can", got=len(self.b.frames), good=good, missed=missed, twice=twice, wrong=wrong, sent=self.sent, bus_errors=bad, rec=0 if not bad else 1, first=self.b.violations[:2])
 
 
+class Steady:
+    """A part that outlives the chip's runs: its time goes on where the last run's stopped"""
+
+    def __init__(self, part): self.part, self.base, self.was = part, 0, 0
+
+    def step(self, t, bus):
+        if t < self.was: self.base += self.was + 1000000             # (no program or erase is under way any more)
+        self.was = t; return self.part.step(self.base + t, bus)
+
+
+class Memory(I2cTarget):
+    """An AT24C256: two address bytes, pages of 64 that a write wraps in, and no answer while it writes (data sheet 0670: t_WR 5 ms, shorter here)"""
+
+    def __init__(self, scl, sda, busy): super().__init__(scl, sda, 0x50); self.mem = bytearray(b"\xff" * 32768); self.at = 0; self.page = {}; self.k = 0; self.busy = busy; self.until = -1
+
+    def step(self, t, bus): self.addr7 = 0x50 if t >= self.until else -1; return super().step(t, bus)
+
+    def _on_start(self, t): self.page = {}; self.k = 0; super()._on_start(t)
+
+    def _on_stop(self, t):
+        for a, b in self.page.items(): self.mem[a] = b
+        if self.page: self.until = t + self.busy
+        self.page = {}; super()._on_stop(t)
+
+    def _on_scl_fall(self, t):
+        if self._state == "data_r" and self._ack_phase: self.regs = {self._ptr: self.mem[self.at]}; self.at = self.at + 1 & 32767
+        got = self._shift if self._state == "data_w" and not self._ack_phase and self._bits == 8 else None; super()._on_scl_fall(t)
+        if got is None: return
+        self.k += 1
+        if self.k <= 2: self.at = (self.at << 8 | got) & 32767
+        else: self.page[self.at] = got; self.at = self.at & ~63 | self.at + 1 & 63
+
+
+class Oled:
+    """escbench.ino's writes to the display, by the repository's controller model"""
+
+    def __init__(self, khz, seed, tick_ns): self.mode = "fast" if khz > 100 else "standard"; self.seed, self.ns, self.c, self.t, self.quit = seed, tick_ns, None, 0, False
+
+    busy = property(lambda s: s.c is not None and not s.c.done)
+
+    def ops(self, n):
+        k = 0
+        while (not n or k < n) and not self.quit: m = 1 + (rnd(self.seed, k) & 15); yield ("write", 0x3C, 0x40, [byte_at(self.seed ^ 0x5A5A5A5A, 16 * k + j) for j in range(m)]); k += 1
+
+    def go(self, n): self.c = Paused(2, 3, [], mode=self.mode, tick_ns=self.ns, start_at=self.t + 100); self.c.gap = 60000 / self.ns; self.c.script = self.ops(n)
+
+    def step(self, t, bus): self.t = t; return self.c.step(t, bus) if self.c else (0, 0)
+
+    def end(self): self.quit = True
+
+    def stat(self): r = self.c.results if self.c else []; return dict(job="oled", ops=len(r), clocks=sum(9 * len(x["acks"]) for x in r), bad=sum(not all(x["acks"]) for x in r), done=int(not self.busy))
+
+
+class Spi:
+    """escbench.ino's SPI controller, mode 0, a clock phase of two ticks. It only pulls low, as every model here, so the simulated wires have pull-ups"""
+
+    def __init__(self, hz): self.t = 0; self.gen = None; self.low = 0; self.bus = 0xFF; self.us = hz / 1e6; self.r = dict(job="spi", hz=0, frames=0, hidden=0, id="000000", id_bad=0, polls=0, err=0, done=0); self.low = 1 << 4
+
+    busy = property(lambda s: s.gen is not None)
+
+    def step(self, t, bus):
+        self.bus = bus
+        if self.gen:
+            try: self.low = next(self.gen)
+            except StopIteration: self.gen = None; self.low = 1 << 4
+        return self.low, 0
+
+    def wait(self, us, low):
+        for _ in range(int(us * self.us)): yield low
+
+    def xfer(self, d, hide=False):
+        cs = 0 if hide else 1 << 7; rx = bytearray(); yield from self.wait(2, 1 << 4 | cs)
+        for b in d:
+            v = 0
+            for k in range(7, -1, -1):
+                mo = 0 if b >> k & 1 else 1 << 5; yield 1 << 4 | cs | mo; yield 1 << 4 | cs | mo; yield cs | mo; yield cs | mo; v = v << 1 | self.bus >> 6 & 1
+            rx.append(v)
+        yield from self.wait(1, 1 << 4 | cs); self.rx = bytes(rx)
+
+    def gap(self, us): yield from self.wait(us, 1 << 4)
+
+    def read(self, seed, n, gap, flip):
+        yield from self.gap(200)
+        for i in range(n):
+            d, hide = spi_frame(seed, i); d = bytearray(d); d[-1] ^= i == flip; yield from self.xfer(d, hide); self.r["hidden"] += hide; self.r["frames"] += 1
+            if d[0] == 0x9F and not hide:
+                if self.r["id"] == "000000": self.r["id"] = self.rx[1:4].hex()
+                self.r["id_bad"] += self.rx[1:4].hex() != self.r["id"]
+            yield from self.gap(gap)
+        self.r["done"] = 1
+
+    def ready(self, gap):
+        while True:
+            yield from self.xfer(b"\x05\0"); self.r["polls"] += 1; yield from self.gap(gap)
+            if not self.rx[1] & 1: return
+
+    def prog(self, seed, addr, gap):
+        we = lambda: self.xfer(b"\x06"); a = lambda c, x: bytes([c]) + x.to_bytes(3, "big")
+        yield from we(); yield from self.gap(gap); yield from self.xfer(a(0x20, addr)); yield from self.gap(gap); yield from self.ready(gap)
+        for k in range(0, R0.N["size"], 64): yield from we(); yield from self.gap(gap); yield from self.xfer(a(2, addr + k) + bytes(byte_at(seed, k + j) for j in range(64))); self.r["frames"] += 1; yield from self.gap(gap); yield from self.ready(gap)
+        self.r["done"] = 1
+
+    def start(self, gen, hz): self.r.update(frames=0, hidden=0, id="000000", id_bad=0, polls=0, err=0, done=0); self.us = hz / 1e6; self.gen = gen
+
+    def end(self): self.gen = None
+
+    def stat(self): return self.r
+
+
 def boards(keep, say):
-    chip = Chip(); board = MockBoard(chip, op_ns=300); T = board.time_mod; gm = GpioMachine(board); gm.Pin.PULL_DOWN = 2
+    new = bool(R0.MORE & set(sys.argv)); chip = Chip(); board = MockBoard(chip, op_ns=300); T = board.time_mod; gm = GpioMachine(board); gm.Pin.PULL_DOWN = 2
     opened = barepico.open_io; barepico.open_io = lambda sys_hz=None: opened(machine=gm, time_mod=T, sys_hz=sys_hz)
     now = lambda: T.ticks_us(); real = sys.modules["time"]
     fake = types.SimpleNamespace(ticks_us=now, ticks_ms=lambda: now() // 1000, ticks_diff=lambda a, b: a - b, ticks_add=lambda a, b: a + b, sleep_us=T.sleep_us, sleep_ms=T.sleep_ms)
@@ -189,6 +309,7 @@ def boards(keep, say):
 
     class Link(bringup.Link):
         def xfer(self, data): T.sleep_us(40); board.op_ns = max(300, int(7.5e9 / max(chip.f_chip, 1))); return super().xfer(data)     # (40 us of MicroPython around the loop)
+        def raw(self, data, n): self.rx = self.xfer(data[:n])
         def two(self, a, us, b): self.xfer(a); T.sleep_us(us); self.xfer(b)
         def drain(self, room, ms):
             c = bytes((bringup.P.MBX_POP, 1, 0, 0, 0, 0, 0)); k = 0; ms_ = lambda: T.ticks_us() // 1000; t0 = last = ms_()
@@ -199,25 +320,50 @@ def boards(keep, say):
             return k // 4
 
     class Rec:
+        rate = espside.RATE
+
         def __init__(self): self.buf = bytearray(32768); self.n = 8192; self.res = espside.array("i", [0] * 4)
 
         def start(self): board.sync(); chip.rec = []
 
         def end(self, nth):
-            need = int(8192 * chip.f_chip / espside.RATE) + 20
+            need = int(8192 * chip.f_chip / self.rate) + 20
             while len(chip.rec) < need: T.sleep_us(20)
             p = memoryview(self.buf).cast("I"); r = chip.rec; chip.rec = None
             for i in range(8192):
-                v = r[int(i * chip.f_chip / espside.RATE)]; p[i] = (v & 1) << 9 | (v >> 1 & 31) << 18 | (v >> 6 & 3) << 26 | (v >> 8 & 1) << 1
+                v = r[int(i * chip.f_chip / self.rate)]; p[i] = (v & 1) << 9 | (v >> 1 & 31) << 18 | (v >> 6 & 3) << 26 | (v >> 8 & 1) << 1
             self.res[0] = nth; return self.res
     espside.Link, espside.Rec = Link, Rec
     import shutil, os
     D = H / "build/sim" / str(os.getpid()) / "bundles"; D.mkdir(parents=True, exist_ok=True)
     for p in (H / "build/bundles").glob("*.json"): shutil.copyfile(p, D / p.name)
-    slow_nec(D / "nec.json"); os.chdir(D.parent)
+    slow_nec(D / "nec.json"); os.chdir(D.parent); fixed = []; got = []
+    if new:
+        import zlib, espmore
+        from test_usb_hid import ADDR, enumerate_device, keep_alive, typed
+        from escmodels.usb import in_txn
+        flash = SpiFlashW25(4, 5, 6, 7, 40.0, t_pp_ms=0.05, t_se_ms=0.2); memory = Memory(2, 3, 12500); fixed += [Steady(flash), Ssd1306(2, 3), Steady(memory)]; chip.devices += fixed; chip.ext = 0b11001100; espmore.More.quick = True
+
+        class Fb:                                                    # (each character has a picture of its own, not a font)
+            def __init__(self, b, w, h, k): self.b = b
+
+            def text(self, ch, x, y):
+                for j in range(8): self.b[y // 8 * 128 + x + j] = zlib.crc32(b"%s%d" % (ch.encode(), j)) & 255
+        sys.modules["framebuf"] = types.SimpleNamespace(FrameBuffer=Fb, MONO_VLSB=0)
+
+        def computer(h):
+            yield from enumerate_device(h, {})
+            while True:
+                for _ in range(4): yield from keep_alive(h); yield ("idle", 6000)
+                r = yield from in_txn(h, ADDR, 1)
+                if r is not None and r.packet.name != "NAK": got.append(bytes(r.packet.body[:-2]))
+        espmore.time = fake; espmore.machine = types.SimpleNamespace(Pin=gm.Pin); espmore.gc = espside.gc; Hook = espmore.More.usb_open
+
+        def usb_open(self, name, attach=9): chip.script = computer; Hook(self, name, attach)
+        espmore.More.usb_open = usb_open
 
     class Pico:
-        def __init__(self): self.rows = []; self.ns = {"s": espside.Side(out=self.put)}
+        def __init__(self): self.rows = []; self.ns = {"s": (espmore.More if new else espside.Side)(out=self.put)}
 
         def put(self, l): self.rows.append(keep("pico", l) or {})
 
@@ -237,6 +383,14 @@ def boards(keep, say):
             if c == "stat": return self.emit(self.dev.stat())
             if c == "urun": self.dev.run(*n[:2]); return self.emit(ok)
             if c == "uecho": self.dev.echo = True; return self.emit(ok)
+            if c == "oledgo": self.dev.go(n[0]); return self.emit(ok)
+            if c == "spirun": self.dev.start(self.dev.read(n[0], n[1], n[2], int(a[4])), hz); return self.emit(ok)
+            if c == "spiprog" and not chip.running: flash.mem.update({(n[1] + k) % (1 << 20): byte_at(n[0], k) for k in range(R0.N["size"])}); self.dev.r["done"] = 1; return self.emit(ok)
+            if c == "spiprog": self.dev.start(self.dev.prog(*n[:3]), hz); return self.emit(ok)
+            if c == "spicheck": bad = [k for k in range(n[2] if len(n) > 2 else 4096) if flash.read(n[1] + k) != byte_at(n[0], k)]; return self.emit(dict(check="flash", id="ef4014", addr=n[1], bytes=n[2] if len(n) > 2 else 4096, wrong=len(bad), wrong_pages=len({k >> 8 for k in bad}), err=0))
+            if c == "eefind": return self.emit(dict(found=[60, 80], err="ESP_OK"))
+            if c == "eeprog": memory.mem[n[1]:n[1] + n[2]] = bytes(byte_at(n[0], n[1] + k) for k in range(n[2])); return self.emit(dict(prog="eeprom", addr=n[1], bytes=n[2], err=0, longest_write_us=0))
+            if c == "eecheck": bad = [k for k in range(n[2]) if memory.mem[n[1] + k] != byte_at(n[0], n[1] + k)]; return self.emit(dict(check="eeprom", addr=n[1], bytes=n[2], wrong=len(bad), wrong_pages=len({k >> 6 for k in bad}), err=0))
             if c == "irtx": self.dev.send(int(a[1], 16), int(a[2]), int(a[4])); return self.emit(ok)
             if c == "cantx": self.dev.send(n[0], n[1], n[2], n[3], n[4]); return self.emit(ok)
             if self.dev is not None:
@@ -247,18 +401,27 @@ def boards(keep, say):
                         self.wait(0.0002)
                 self.also.append(self.emit(self.dev.stat()))
                 if hasattr(self.dev, "more"): self.also.append(self.emit(self.dev.more()))
-                chip.devices.clear(); self.dev = None
+                chip.devices[:] = fixed; self.dev = None
             chip.uio_ext_low = 0
             chip.ext = 0b11111 if c in ("uopen", "iropen") else 0b11100           # (the ESP32 drives its own pin, and pulls the one it reads up)
+            if new: chip.ext = 0b11111100 if c == "spiopen" else 0b11001100
             if c == "canopen" and n[2] != n[3]: chip.ext = 0b111100                                # (a transceiver holds RXD high while the bus rests)
-            if c == "low": chip.uio_ext_low = 1 << {22: 2, 21: 3, 16: 0, 17: 1, 25: 4}[n[0]]
+            if c == "low": chip.uio_ext_low = 1 << {22: 2, 21: 3, 16: 0, 17: 1, 25: 4, 18: 4, 23: 5, 19: 6, 5: 7}[n[0]]
             if c == "lines": return self.emit({"lines": {str(p): [1, 1] if p in (21, 22, 25) else [0, 0] for p in (21, 22, 16, 17, 25, 26)}})
+            if c == "oled": self.dev = Oled(n[0], n[1], 1e9 / 25e6)
+            if c == "spiopen": self.dev = Spi(hz)
             if c == "i2c": self.dev = I2c(*n, 1e9 / hz)
             if c == "uopen": self.dev = Uart(n[0], self.next_hz)
             if c == "iropen": self.dev = Ir(2.5e6, self.emit)
             if c == "canopen": self.dev = Can(n[0], a[2], n[2], n[3], n[4], hz)
             if self.dev is not None: chip.devices.append(self.dev)
             return self.emit(ok)
+        def typed(self, line):
+            end = now() + 60000
+            while typed(got) != line and now() < end: self.wait(0.0005)
+            return typed(got).strip()
+
+        def errors(self): return chip.usb.errors
     pico, esp = Pico(), Esp(); pico.hz = lambda: chip.f_chip or 25e6; esp.next_hz = 25e6
     run = pico.run
     def go(code):                                                   # (the ESP32's UART opens before the chip's clock is set: its bit time follows the program's clock)

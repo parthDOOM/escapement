@@ -1,0 +1,171 @@
+== monitor, 2026-12-28 16:10:14
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 250}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 246}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[0,0],"18":[1,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+> oled 100 31 200
+esp32: {"ok":true,"cmd":"oled","err":"ESP_OK"}
+  ok    the display acknowledges its address
+>> s.open('mon_std')
+pico: {"clock": 25000000, "phase_ns": 662, "free": 66528, "understudy": false, "open": "mon_std"}
+> oledgo 750 300
+esp32: {"ok":true,"cmd":"oledgo","err":"ESP_OK"}
+>> s.reports(6000)
+pico: {"reports": 0, "late": [], "least": [null, null, null, null], "times_late": 0, "bad": 0, "counts": [0, 0, 0, 0], "full": 0, "room": true}
+> stat
+esp32: {"job":"oled","ops":750,"clocks":70326,"bad":0,"done":1}
+> oledgo 0 0
+esp32: {"ok":true,"cmd":"oledgo","err":"ESP_OK"}
+>> s.shortest(40)
+pico: {"recordings": 40, "clocks": 970, "shortest": [126, 128, 62, 255]}
+> off
+esp32: {"job":"oled","ops":342,"clocks":102636,"bad":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    100 kHz against Standard-mode's limits: 750 writes, 70326 clocks, none refused by the display
+  ok      clock high: 0 reports, the shortest - ticks of 40 ns; on the wire 126, the limit 100
+  ok      clock low: 0 reports, the shortest - ticks of 40 ns; on the wire 128, the limit 117
+  ok      data setup: 0 reports, the shortest - ticks of 40 ns; on the wire 62, the limit 6
+  ok      clock period: 0 reports, the shortest - ticks of 40 ns; on the wire 255, the limit 250
+  ok      0 reports in all, 0 of a clock held too long
+  ok      no fault, tripwires clear
+> oled 400 31 60
+esp32: {"ok":true,"cmd":"oled","err":"ESP_OK"}
+  ok    the display acknowledges its address
+>> s.open('mon_std')
+pico: {"clock": 25000000, "phase_ns": 629, "free": 66496, "understudy": false, "open": "mon_std"}
+> oledgo 1500 300
+esp32: {"ok":true,"cmd":"oledgo","err":"ESP_OK"}
+>> s.reports(9000)
+pico: {"reports": 1963, "late": [], "least": [32, 34, null, null], "times_late": 0, "bad": 0, "counts": [138842, 138856, 0, 137357], "full": 0, "room": true}
+> stat
+esp32: {"job":"oled","ops":1500,"clocks":138942,"bad":0,"done":1}
+> oledgo 0 0
+esp32: {"ok":true,"cmd":"oledgo","err":"ESP_OK"}
+>> s.shortest(40)
+pico: {"recordings": 40, "clocks": 3228, "shortest": [32, 34, 15, 67]}
+> off
+esp32: {"job":"oled","ops":1137,"clocks":244386,"bad":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    400 kHz against Standard-mode's limits: 1500 writes, 138942 clocks, none refused by the display
+  ok      clock high: 138842 reports, the shortest 32 ticks of 40 ns; on the wire 32, the limit 100
+  ok      clock low: 138856 reports, the shortest 34 ticks of 40 ns; on the wire 34, the limit 117
+  ok      data setup: 0 reports, the shortest - ticks of 40 ns; on the wire 15, the limit 6
+  ok      clock period: 137357 reports, each together with one of clock low, whose interval the record keeps; on the wire 67, the limit 250
+  ok      every clock is too short for Standard-mode: 138842 counted of 138942 sent
+  ok      no fault, tripwires clear
+> oled 400 31 60
+esp32: {"ok":true,"cmd":"oled","err":"ESP_OK"}
+  ok    the display acknowledges its address
+>> s.open('mon_std')
+pico: {"clock": 25000000, "phase_ns": 902, "free": 66496, "understudy": false, "open": "mon_std"}
+> oledgo 1500 300
+esp32: {"ok":true,"cmd":"oledgo","err":"ESP_OK"}
+>> s.reports(9000)
+pico: {"reports": 1963, "late": [], "least": [32, 34, null, null], "times_late": 0, "bad": 0, "counts": [138819, 138855, 0, 137355], "full": 0, "room": true}
+> stat
+esp32: {"job":"oled","ops":1500,"clocks":138942,"bad":0,"done":1}
+> oledgo 0 0
+esp32: {"ok":true,"cmd":"oledgo","err":"ESP_OK"}
+>> s.shortest(40)
+pico: {"recordings": 40, "clocks": 3223, "shortest": [32, 34, 15, 67]}
+> off
+esp32: {"job":"oled","ops":970,"clocks":229122,"bad":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    400 kHz against Standard-mode's limits: 1500 writes, 138942 clocks, none refused by the display
+  ok      clock high: 138819 reports, the shortest 32 ticks of 40 ns; on the wire 32, the limit 100
+  ok      clock low: 138855 reports, the shortest 34 ticks of 40 ns; on the wire 34, the limit 117
+  ok      data setup: 0 reports, the shortest - ticks of 40 ns; on the wire 15, the limit 6
+  ok      clock period: 137355 reports, each together with one of clock low, whose interval the record keeps; on the wire 67, the limit 250
+  ok      every clock is too short for Standard-mode: 138819 counted of 138942 sent
+  ok      no fault, tripwires clear
+> oled 400 31 60
+esp32: {"ok":true,"cmd":"oled","err":"ESP_OK"}
+  ok    the display acknowledges its address
+>> s.open('mon_fast')
+pico: {"clock": 25000000, "phase_ns": 907, "free": 66496, "understudy": false, "open": "mon_fast"}
+> oledgo 3000 300
+esp32: {"ok":true,"cmd":"oledgo","err":"ESP_OK"}
+>> s.reports(15000)
+pico: {"reports": 0, "late": [], "least": [null, null, null, null], "times_late": 0, "bad": 0, "counts": [0, 0, 0, 0], "full": 0, "room": true}
+> stat
+esp32: {"job":"oled","ops":3000,"clocks":282897,"bad":0,"done":1}
+> oledgo 0 0
+esp32: {"ok":true,"cmd":"oledgo","err":"ESP_OK"}
+>> s.shortest(40)
+pico: {"recordings": 40, "clocks": 3277, "shortest": [32, 34, 15, 67]}
+> off
+esp32: {"job":"oled","ops":1096,"clocks":384741,"bad":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    400 kHz against Fast-mode's limits: 3000 writes, 282897 clocks, none refused by the display
+  ok      clock high: 0 reports, the shortest - ticks of 40 ns; on the wire 32, the limit 15
+  ok      clock low: 0 reports, the shortest - ticks of 40 ns; on the wire 34, the limit 32
+  ok      data setup: 0 reports, the shortest - ticks of 40 ns; on the wire 15, the limit 2
+  ok      clock period: 0 reports, the shortest - ticks of 40 ns; on the wire 67, the limit 62
+  ok      no fault, tripwires clear
+> oled 100 31 200
+esp32: {"ok":true,"cmd":"oled","err":"ESP_OK"}
+  ok    the display acknowledges its address
+>> s.open('mon_fast')
+pico: {"clock": 25000000, "phase_ns": 672, "free": 66528, "understudy": false, "open": "mon_fast"}
+> oledgo 750 300
+esp32: {"ok":true,"cmd":"oledgo","err":"ESP_OK"}
+>> s.reports(6000)
+pico: {"reports": 0, "late": [], "least": [null, null, null, null], "times_late": 0, "bad": 0, "counts": [0, 0, 0, 0], "full": 0, "room": true}
+> stat
+esp32: {"job":"oled","ops":750,"clocks":70326,"bad":0,"done":1}
+> oledgo 0 0
+esp32: {"ok":true,"cmd":"oledgo","err":"ESP_OK"}
+>> s.shortest(40)
+pico: {"recordings": 40, "clocks": 915, "shortest": [126, 128, 62, 254]}
+> off
+esp32: {"job":"oled","ops":340,"clocks":102456,"bad":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    100 kHz against Fast-mode's limits: 750 writes, 70326 clocks, none refused by the display
+  ok      clock high: 0 reports, the shortest - ticks of 40 ns; on the wire 126, the limit 15
+  ok      clock low: 0 reports, the shortest - ticks of 40 ns; on the wire 128, the limit 32
+  ok      data setup: 0 reports, the shortest - ticks of 40 ns; on the wire 62, the limit 2
+  ok      clock period: 0 reports, the shortest - ticks of 40 ns; on the wire 254, the limit 62
+  ok      0 reports in all, 0 of a clock held too long
+  ok      no fault, tripwires clear
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.open('mon_std')
+pico: {"clock": 25000000, "phase_ns": 639, "free": 66496, "understudy": false, "open": "mon_std"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.reports(1500)
+pico: {"reports": 1, "late": [[1, 25000]], "least": [null, null, null, null], "times_late": 1, "bad": 0, "counts": [0, 1, 0, 0], "full": 0, "room": true}
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    SCL held low: 1 report, after 1000 us
+16:10  monitor   PASS  38 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

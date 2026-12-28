@@ -120,8 +120,8 @@ it twice.
 
 Whether that matters depends on the program. `can_tx` computes a frame's CRC and stuff bits on the tape before it
 sends them, so one lost store spoils the frame. In simulation 26 of 960 hard stops did so after a copy had joined
-alone, and none of 480 did when both had been started together. `can_tx_lu`, which leaves that work to the line unit,
-does not have the problem. So for a program that keeps working state on the tape:
+alone, and none of 480 did when both had been started together, after which the lead drives. `can_tx_lu`, which leaves
+that work to the line unit, does not have the problem. So for a program that keeps working state on the tape:
 
 - replace it with a swap, which waits until no store is under way;
 - after a crash, start both copies together at the next pause between transfers.
@@ -144,6 +144,10 @@ the pair does, and that nothing writes a tape word between the lead's load of it
 For a pair on the line unit the second also assumes that the lead, as long as it drives, asks of the unit what the
 understudy asks.
 
+The second property is about the end of the lead. When the understudy drives and ends, the first holds up to that
+edge. That the lead goes on undisturbed is tested and not proved: in lockstep, and on the bench, where the understudy
+drove at 2,000 of the 4,000 stops on the shared CAN bus.
+
 Separate properties cover who drives after each combination of stops, faults, restarts and swaps, the window rule, and
 the store rule after both copies restart. A fault in the last was found by reading the specification: every proof and
 lockstep run had agreed with a rule under which a pair restarted together could lose one store
@@ -160,6 +164,8 @@ On the FPGA bench, 27 and 28 December 2026.
 | UART at 115,200 baud for ten minutes, each byte computed from the tick, the lost copy restarted after each | 2,979 stops, 2,926 swaps | 3,662,605 bytes, none wrong, missing or repeated |
 | Low-speed USB keyboard on a laptop | 483 stops and 465 swaps, two before every key report | seven runs of seven typed exactly |
 | Full-speed USB keyboard on the laptop, 12 Mbit/s | 786 stops and 250 swaps: one between two key reports, one stop with a report still to be sent | seven runs of seven typed exactly |
+| Low-speed USB keyboard and an I²C display in one image, a pair each | 67 stops of each pair, one of each at every character; the display's all inside a transfer | every key and all 67 pictures right |
+| `spi_flash` erasing, writing and reading 32 KB of a W25Q32 | 264 stops, one in each command, 254 of them inside a transfer | no byte wrong at the ESP32 that reads it back |
 | 10BASE-T frames of 900 bytes to the laptop | 100 stops, one while each frame is on the wire | 100 of 100 frames arrived; the 40 that were captured had every byte |
 | ARP, ping and UDP echo replies over 10BASE-T | 149 stops, one inside each reply | 149 of 149 replies arrived |
 | ESP32 reading and writing `i2c_eeprom` at 400 kHz | 643 stops, 432 of them inside a byte, and 357 swaps | 43,064 transfers without an error |
@@ -170,11 +176,12 @@ On the FPGA bench, 27 and 28 December 2026.
 
 To compare, the benches also made such stops with the understudy switched off, where a stop has to do damage. The
 recordings showed 40 of 40 stops. On the ESP32's I²C bus 38 of 40 stops broke a transfer, on CAN each of 52 cut its
-frame off, and so did each of 30 on Ethernet. The update test has two
-builds, one of which answers a tick later. The idle copy got the other build at every second update and one drawn at
-random in between, so 376 of the 500 updates ran two different builds side by side, and the difference flag marked all
-376. The recordings take one sample a tick, so a glitch shorter than that would not show in them. The [ESP32
-bench](../fpga/esp32/README.md) describes the bus tests.
+frame off, and so did each of 30 on Ethernet. Each of 16 on the flash broke its page, and a stop of both the keyboard's
+and the display's copy ended the typing and the picture. The update test has two builds, one of which answers a tick later. The
+idle copy got the other build at every second update and one drawn at random in between, so 376 of the 500 updates ran
+two different builds side by side, and the difference flag marked all 376. The recordings take one sample a tick, so a
+glitch shorter than that would not show in them. On USB the place of a stop within a packet was not recorded. The
+[ESP32 bench](../fpga/esp32/README.md) describes the bus tests.
 
 ## Limits
 

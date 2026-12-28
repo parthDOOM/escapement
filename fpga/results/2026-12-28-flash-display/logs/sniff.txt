@@ -1,0 +1,129 @@
+== sniff, 2026-12-28 16:10:56
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 18
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 238}
+  ok    ESP32 pin 18 low: uio[4] low and no other
+> low 23
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 222}
+  ok    ESP32 pin 23 low: uio[5] low and no other
+> low 19
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 190}
+  ok    ESP32 pin 19 low: uio[6] low and no other
+> low 5
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 126}
+  ok    ESP32 pin 5 low: uio[7] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[1,0],"18":[1,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> spiopen 1000
+esp32: {"ok":true,"cmd":"spiopen","err":"ESP_OK"}
+>> s.open('sniff')
+pico: {"clock": 25000000, "phase_ns": 667, "free": 66768, "understudy": false, "open": "sniff"}
+> spirun 51 800 3000 -1 300
+esp32: {"ok":true,"cmd":"spirun","err":"ESP_OK"}
+>> s.heard(51, 800, 9400)
+pico: {"checked": 485, "of": 800}
+pico: {"heard": 746, "wrong": [], "bytes": 18049, "of": 800, "words": 5558, "missed": 0, "hidden": 54, "n_wrong": 0, "left": 0}
+> stat
+esp32: {"job":"spi","hz":1000000,"frames":800,"hidden":54,"id":"ef4016","id_bad":0,"polls":0,"err":0,"done":1}
+> off
+esp32: {"job":"spi","hz":1000000,"frames":800,"hidden":54,"id":"ef4016","id_bad":0,"polls":0,"err":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    SCK 1 MHz: 746 of 746 frames heard right, 18049 bytes; 54 with /CS high, none taken
+  ok      the flash answers ef4016 each time
+  ok      no fault, tripwires clear
+> spiopen 5000
+esp32: {"ok":true,"cmd":"spiopen","err":"ESP_OK"}
+>> s.open('sniff')
+pico: {"clock": 25000000, "phase_ns": 640, "free": 66736, "understudy": false, "open": "sniff"}
+> spirun 51 800 3000 -1 300
+esp32: {"ok":true,"cmd":"spirun","err":"ESP_OK"}
+>> s.heard(51, 800, 9400)
+pico: {"checked": 485, "of": 800}
+pico: {"heard": 746, "wrong": [], "bytes": 18049, "of": 800, "words": 5558, "missed": 0, "hidden": 54, "n_wrong": 0, "left": 0}
+> stat
+esp32: {"job":"spi","hz":5000000,"frames":800,"hidden":54,"id":"ef4016","id_bad":0,"polls":0,"err":0,"done":1}
+> off
+esp32: {"job":"spi","hz":5000000,"frames":800,"hidden":54,"id":"ef4016","id_bad":0,"polls":0,"err":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    SCK 5 MHz: 746 of 746 frames heard right, 18049 bytes; 54 with /CS high, none taken
+  ok      the flash answers ef4016 each time
+  ok      no fault, tripwires clear
+> spiopen 10000
+esp32: {"ok":true,"cmd":"spiopen","err":"ESP_OK"}
+>> s.open('sniff')
+pico: {"clock": 25000000, "phase_ns": 649, "free": 66736, "understudy": false, "open": "sniff"}
+> spirun 51 800 3000 -1 300
+esp32: {"ok":true,"cmd":"spirun","err":"ESP_OK"}
+>> s.heard(51, 800, 9400)
+pico: {"checked": 485, "of": 800}
+pico: {"heard": 746, "wrong": [], "bytes": 18049, "of": 800, "words": 5558, "missed": 0, "hidden": 54, "n_wrong": 0, "left": 0}
+> stat
+esp32: {"job":"spi","hz":10000000,"frames":800,"hidden":54,"id":"ef4016","id_bad":0,"polls":0,"err":0,"done":1}
+> off
+esp32: {"job":"spi","hz":10000000,"frames":800,"hidden":54,"id":"ef4016","id_bad":0,"polls":0,"err":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    SCK 10 MHz: 746 of 746 frames heard right, 18049 bytes; 54 with /CS high, none taken
+  ok      the flash answers ef4016 each time
+  ok      no fault, tripwires clear
+> spiopen 10000
+esp32: {"ok":true,"cmd":"spiopen","err":"ESP_OK"}
+>> s.open('sniff')
+pico: {"clock": 25000000, "phase_ns": 650, "free": 66736, "understudy": false, "open": "sniff"}
+> spirun 51 800 3000 400 300
+esp32: {"ok":true,"cmd":"spirun","err":"ESP_OK"}
+>> s.heard(51, 800, 9400)
+pico: {"checked": 485, "of": 800}
+pico: {"heard": 745, "wrong": [400], "bytes": 18040, "of": 800, "words": 5558, "missed": 0, "hidden": 54, "n_wrong": 1, "left": 0}
+> stat
+esp32: {"job":"spi","hz":10000000,"frames":800,"hidden":54,"id":"ef4016","id_bad":0,"polls":0,"err":0,"done":1}
+> off
+esp32: {"job":"spi","hz":10000000,"frames":800,"hidden":54,"id":"ef4016","id_bad":0,"polls":0,"err":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    SCK 10 MHz, the control, one bit changed in frame 400: noticed in [400]: 745 of 746 frames heard right, 18040 bytes; 54 with /CS high, none taken
+  ok      the flash answers ef4016 each time
+  ok      no fault, tripwires clear
+> spiopen 10000
+esp32: {"ok":true,"cmd":"spiopen","err":"ESP_OK"}
+>> s.open('sniff')
+pico: {"clock": 25000000, "phase_ns": 645, "free": 66736, "understudy": false, "open": "sniff"}
+> spiprog 52 4128768 3000 300
+esp32: {"ok":true,"cmd":"spiprog","err":"ESP_OK"}
+>> s.heard_program(52, 4128768, 8000)
+pico: {"erased": true, "frames": {"06": 65, "05": 83, "02": 64, "20": 1}, "bytes": 4096, "words": 1450, "program": 4096}
+> stat
+esp32: {"job":"spi","hz":10000000,"frames":64,"hidden":0,"id":"000000","id_bad":0,"polls":83,"err":0,"done":1}
+> spicheck 52 4128768 4096
+esp32: {"check":"flash","id":"ef4016","addr":4128768,"bytes":4096,"wrong":0,"wrong_pages":0,"err":0}
+> off
+esp32: {"job":"spi","hz":10000000,"frames":64,"hidden":0,"id":"000000","id_bad":0,"polls":83,"err":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    the ESP32 erased and wrote 4096 bytes, 0 read back wrong
+  ok      the chip heard the erase and 4096 of the 4096 bytes
+16:11  sniff     PASS  53 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

@@ -1,0 +1,41 @@
+== usboled, 2026-12-28 16:29:19
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.usb_open('usboled')
+pico: {"clock": 24000000, "phase_ns": 506, "free": 59232, "understudy": false, "open": "usboled"}
+pico: {"ctx": 85, "attached": true}
+>> s.type('escapement types this line and draws it 0123456789\n', 3)
+pico: {"of": 51, "done": 28}
+pico: {"bad": 0, "right": 50, "ctx": 85, "host_error": false, "shown": 50, "typed": 51, "starts": 0, "display": 50, "unknown": 0, "keyboard": 50, "in_transfer": 50, "in_byte": 40}
+>> s.usb_close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    the laptop received 'escapement types this line and draws it 0123456789'
+  ok    the display's 50 pictures, as recorded on its wires: 50 right, byte for byte, with a takeover in each
+  ok    50 takeovers of the display, 50 inside a transfer, 40 inside a byte; 50 of the keyboard
+  ok    all four contexts still run; no fault, tripwires clear
+  WRONG Windows saw the keyboard arrive 3 and leave 3 time
+>> s.usb_open('usboled')
+pico: {"clock": 24000000, "phase_ns": 435, "free": 48976, "understudy": false, "open": "usboled"}
+pico: {"ctx": 85, "attached": true}
+>> s.type('escapement 616541\n', 4)
+pico: {"bad": 0, "right": 17, "ctx": 85, "host_error": false, "shown": 17, "typed": 18, "starts": 0, "display": 17, "unknown": 0, "keyboard": 17, "in_transfer": 17, "in_byte": 15}
+>> s.usb_close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    the laptop received 'escapement 616541'
+  ok    the display's 17 pictures, as recorded on its wires: 17 right, byte for byte, with a takeover in each
+  ok    17 takeovers of the display, 17 inside a transfer, 15 inside a byte; 17 of the keyboard
+  ok    all four contexts still run; no fault, tripwires clear
+  WRONG Windows saw the keyboard arrive 3 and leave 3 time
+>> s.usb_open('usboled1')
+pico: {"clock": 24000000, "phase_ns": 587, "free": 49040, "understudy": false, "open": "usboled1"}
+pico: {"ctx": 17, "attached": true}
+>> s.type('escapement\n', 5, alone_after=5)
+pico: {"stopped_at": 5, "display_whole": 0}
+pico: {"bad": 0, "right": 0, "ctx": 34, "host_error": false, "shown": 1, "typed": 5, "starts": 0, "display": 1, "unknown": 0, "keyboard": 1, "in_transfer": 1, "in_byte": 1}
+>> s.usb_close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    to compare, the understudies switched off: both stop at character 5, the laptop has 'escap' and the display's transfer is cut off
+16:30  usboled   FAIL  67 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

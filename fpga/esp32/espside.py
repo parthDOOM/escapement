@@ -180,6 +180,10 @@ class Link:
         n = len(data); _xfer(data, self.rx, n)
         return bytes(memoryview(self.rx)[:n])
 
+    def raw(self, data, n):
+        """One host frame of n bytes; what comes back stays in `rx`"""
+        _xfer(data, self.rx, n)
+
     def drain(self, room, ms):
         """Every word that context 1 sends, into `room`, until none comes for 400 ms. Nothing here takes memory: a collection would last longer
         than the chip's mailbox and two buffers can wait, and frames would be missed"""
@@ -201,6 +205,8 @@ def _sample():
 
 
 class Rec:
+    rate = RATE
+
     def __init__(self):
         self.buf = memoryview(ROOM); self.n = len(ROOM) // 4; self.dma = rp2.DMA(); self.res = array("i", [0] * 4)
         prog = rp2.asm_pio(in_shiftdir=rp2.PIO.SHIFT_LEFT, autopush=True, push_thresh=32, fifo_join=rp2.PIO.JOIN_RX)(_sample)
@@ -210,7 +216,7 @@ class Rec:
     def start(self):
         sm = self.sm; sm.active(0); sm.restart()
         while sm.rx_fifo(): sm.get()
-        sm.init(self.prog, freq=RATE, in_base=machine.Pin(0))
+        sm.init(self.prog, freq=self.rate, in_base=machine.Pin(0))
         self.dma.config(read=sm, write=self.buf, count=self.n, ctrl=self.ctrl, trigger=True); sm.active(1)
 
     def end(self, nth):
@@ -252,7 +258,7 @@ class Side:
         h.clear_err(); st = h.status(); assert st["version"] >= 12 and not st["running"] and not st["host_err"], st
         tape = [0] * 256
         for a, w in d["tape"].items(): tape[int(a)] = w
-        words = d["words"] + [0] * (256 - len(d["words"]))
+        words = d["words"] + [0] * (-len(d["words"]) % 256)
         self.b.load(words + (words if under else []), d["cfg_pair"] if under else d["cfg"], tape); self.which = ["a", "a"]
         if start: h.start()
         gc.collect(); self.say(open=name, understudy=under, clock=hz, phase_ns=getattr(self.b.link, "phase_ns", 0), free=gc.mem_free())

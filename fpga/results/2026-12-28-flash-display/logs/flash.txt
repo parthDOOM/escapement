@@ -1,0 +1,68 @@
+== flash, 2026-12-28 16:11:52
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 18
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 238}
+  ok    ESP32 pin 18 low: uio[4] low and no other
+> low 23
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 222}
+  ok    ESP32 pin 23 low: uio[5] low and no other
+> low 19
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 190}
+  ok    ESP32 pin 19 low: uio[6] low and no other
+> low 5
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 126}
+  ok    ESP32 pin 5 low: uio[7] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[1,0],"18":[1,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.open('flash')
+pico: {"clock": 25000000, "phase_ns": 670, "free": 65984, "understudy": false, "open": "flash"}
+>> s.flash(4128768, 61, 2, size=4096)
+pico: {"done": 1, "of": 2, "s": 4}
+pico: {"done": 2, "of": 2, "s": 8}
+pico: {"while_clocking": 0, "bad": 0, "in_transfer": 0, "stops": 0, "commands": 66, "n_refused": 0, "refused": [], "pages_read_wrong": 0, "ms": 8481, "sectors": 2, "unknown": 0, "starts": 0, "flash": "ef4016", "apart": 0, "to": [0, 0]}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    the flash is ef4016: Winbond (ef), 32 Mbit (16)
+  ok    the chip: 2 times 4096 bytes erased, written and read back, 66 commands; 0 refused, 0 pages read wrong
+> spiopen 5000
+esp32: {"ok":true,"cmd":"spiopen","err":"ESP_OK"}
+> spicheck 61 4128768 4096
+esp32: {"check":"flash","id":"ef4016","addr":4128768,"bytes":4096,"wrong":0,"wrong_pages":0,"err":0}
+> spicheck 62 4132864 4096
+esp32: {"check":"flash","id":"ef4016","addr":4132864,"bytes":4096,"wrong":0,"wrong_pages":0,"err":0}
+  ok    the ESP32 reads the same identification, ef4016, and the chip's bytes with [0, 0] wrong
+> spiprog 62 4161536 3000 0
+esp32: {"ok":true,"cmd":"spiprog","err":"ESP_OK"}
+> stat
+esp32: {"job":"spi","hz":5000000,"frames":2,"hidden":0,"id":"000000","id_bad":0,"polls":19,"err":0,"done":0}
+> stat
+esp32: {"job":"spi","hz":5000000,"frames":64,"hidden":0,"id":"000000","id_bad":0,"polls":82,"err":0,"done":1}
+> off
+esp32: {"job":"spi","hz":5000000,"frames":64,"hidden":0,"id":"000000","id_bad":0,"polls":82,"err":0,"done":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.open('flash')
+pico: {"clock": 25000000, "phase_ns": 689, "free": 65872, "understudy": false, "open": "flash"}
+>> s.read(4161536, 62, 4096)
+pico: {"wrong_words": 0, "read": 4096}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    the chip reads the ESP32's 4096 bytes with 0 words wrong
+  ok    no fault, tripwires clear
+16:12  flash     PASS  14 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

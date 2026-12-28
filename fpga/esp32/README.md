@@ -43,7 +43,7 @@ only sender.
 `canshare` puts `can_tx_lu` on a bus where the ESP32 always has its next frame waiting, and in two of the runs a third
 node too. The third node is a Raspberry Pi Pico with [can2040](https://github.com/KevinOConnor/can2040), a CAN controller
 in software by Kevin O'Connor. Each node acknowledges the others. The ESP32 checks the chip's frames, and the third node
-checks the chip's and the ESP32's.
+checks the chip's and the ESP32's. It listens in all seven runs. What it sends itself in two of them was not compared.
 
 | Run | The chip's frames, right at both receivers | Beside them |
 | --- | ---: | --- |
@@ -62,6 +62,31 @@ run of the day, the failed ones included.
 A frame fails when two nodes start out of step. `can_tx_lu` looks at the bus for the last time about 20 ticks before it
 starts, which at 1 Mbit/s is most of a bit, and does not see a start in between. A node that then reads a wrong bit
 signals an error, and the sender has to repeat the frame.
+
+## A flash chip, a display and a keyboard, 28 December 2026
+
+![The flash and display bench](../../docs/img/flash-display-bench.jpg)
+
+![Flash and display circuit](flash-display.svg)
+
+A W25Q32 flash chip and an SSD1306 display join the ESP32 on the chip's pins, and two more pins go to a laptop's USB
+port. [The record](../results/2026-12-28-flash-display/RUNLOG.md) has every run, the failed ones included.
+
+| Step | What runs | Result | Control, which has to fail |
+| --- | --- | --- | --- |
+| `usboled` | `usb_hid` types on the laptop while `i2c_burst` draws the same characters on the display, each with an understudy. Both driving copies are stopped at every character | two lines of 17 and 50 characters exact; 67 of 67 pictures right on the wire, each through a stop inside its transfer | the understudies switched off: the stops at the sixth character end the typing and cut the picture off |
+| `flash` | `spi_flash` erases, writes and reads the W25Q32 | the ESP32 reads the chip's 8 KB, and the chip the ESP32's 4 KB, none wrong | |
+| `flashpair` | the same over 32 KB, the driving copy stopped once in each of 264 commands | 254 stops inside a transfer; no byte wrong at the ESP32 | the understudy switched off: each of 16 stops broke its page |
+| `sniff` | `spi_sniff` listens while the ESP32 reads the flash at 1, 5 and 10 MHz | 746 of 746 frames right at each clock, none taken of 54 sent with /CS high; then every byte of 4 KB that the ESP32 writes | one bit changed in one frame: that frame alone differs |
+| `monitor` | `i2c_timing` listens while the ESP32 writes to the display at 100 and 400 kHz | at 400 kHz against Standard-mode's limits it reports 99.9% of the clocks as too short, and the shortest to the tick as the Pico recorded it | the same traffic against Fast-mode's limits, 282,897 clocks: no report |
+
+| [![The display during `usboled`](../../docs/img/flash-display-poster.jpg)](../../docs/img/flash-display.mp4) | ![The display after `usboled`](../../docs/img/flash-display-oled.jpg) |
+| --- | --- |
+| [Video](../../docs/img/flash-display.mp4) | The line it typed on the laptop |
+
+`usboled` has all four contexts at work. `i2c_timing` misses a clock that falls in the four ticks between reading its
+counts and clearing them, about the 0.1% that is left. Of the 254 stops of `flashpair`, 21 came while the flash's clock
+was running and the rest while the program waited for the host with /CS low.
 
 ## A fault it found
 
@@ -107,6 +132,11 @@ The ESP32 joins the Pico W's rows of the [bring-up wiring](../tangprimer25k/READ
 
 The 3.3 V comes from the Pico W's pin 36. The ESP32 has its own USB cable, so its VIN and 3V3 pins stay unconnected.
 
+For the steps with the flash and the display the ESP32's D25 and the 1.5 kΩ come off, its D18, D23, D19 and D5 go to
+GP21, GP22, GP26 and GP27, and wires 22 and 23 leave the Dock for [the USB cable](../tangprimer25k/README.md#usb-keyboard)
+([circuit](#a-flash-chip-a-display-and-a-keyboard-28-december-2026)). The flash takes 3.3 V, not 5 V. Load the FPGA before
+the USB cable goes into the laptop: the Dock's start-up image pulls the data lines, and Windows then gives the port up.
+
 With two 3.3 V CAN transceivers, wire TXD to `uio[4]` and RXD to `uio[5]` on the chip's side and to D25 and D26 on the
 ESP32's, leave out the 1.5 kΩ, and add `--xcvr` to the commands.
 
@@ -120,9 +150,10 @@ Load the FPGA and MicroPython 1.24.1 as for [the other benches](../tangprimer25k
 
 ```sh
 python prep.py esp32      # with nothing on the ESP32's pins: writes escbench, which tests itself
-python prep.py pico       # the 42 certified programs and the Pico's modules, checked by SHA-256
+python prep.py pico       # the 50 certified programs and the Pico's modules, checked by SHA-256
 python run.py             # every step; stops if a wire is wrong (canshare needs the third node)
 python run.py canpair     # one step
+python run.py usboled monitor sniff flash flashpair    # with the flash and the display
 python run.py --sim       # a short run of every step on the simulated board
 ```
 
@@ -130,6 +161,7 @@ python run.py --sim       # a short run of every step on the simulated board
 | --- | --- |
 | `escbench/` | the ESP32's program: one command a line, one JSON object back |
 | `espside.py` | the Pico's part: loads the chip, stops and swaps the copies, and records all pins at 2 MHz around each stop to see where it fell |
+| `espmore.py` | its part for the flash, the display and the listeners |
 | `run.py`, `prep.py` | the steps and what must hold in each; the set-up |
 | `third_node/` | the third CAN node, for a Pico; can2040 is fetched when it is built |
 | `bundles.py`, `echo_tx.asm` | the chip programs, each certified before it is packed |

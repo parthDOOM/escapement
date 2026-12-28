@@ -100,7 +100,7 @@ const CHECKS = [
   ["Cases with every pin three ticks slower each way", "182", "180 pass. The USB keyboard passes with two ticks, and an SSI encoder at the limit of its clock allows none"],
   ["Contract suites on the RTL, the netlist and at three corners", "1,614 runs", "All pass"],
   ["The puzzle chip's reference model against the netlist recovered from the puzzle", "4 proofs, 5 controls", "Equivalent, and every control fails"],
-  ["Software tests: assembler, simulator, certificates, models, bench scripts", "3,284", "Pass, with 7 skipped by design"],
+  ["Software tests: assembler, simulator, certificates, models, bench scripts", "3,291", "Pass, with 7 skipped by design"],
 ];
 const CHECKS_PER_PAGE = 8;
 

@@ -12,6 +12,7 @@ import UsbFsCircuit from "./UsbFsCircuit";
 import DoomCircuit from "./DoomCircuit";
 import CanBusCircuit from "./CanBusCircuit";
 import EspCircuit from "./EspCircuit";
+import FlashCircuit from "./FlashCircuit";
 import Pinout from "../components/Pinout";
 import { scrollToSection, useJson } from "../lib/util";
 import PinSchematic from "./PinSchematic";
@@ -94,8 +95,8 @@ function Page({ d }: { d: Fpga }) {
             <h1>On the bench</h1>
             <p className="claim">The chip's RTL in an FPGA, with real devices on its pins.</p>
             <p className="lede">A Sipeed Tang Primer 25K plays the chip, and a Raspberry Pi Pico W plays the Tiny Tapeout
-              demo board. Around them stand a laptop's USB and Ethernet ports, an OLED, another Pico's debug port and an
-              ESP32.
+              demo board. Around them stand a laptop's USB and Ethernet ports, an OLED, another Pico's debug port, a
+              flash chip and an ESP32.
               <span className="run-dates">Version 4, 27 and 28 December 2026.</span></p>
             <p className="hero-hw">
                 <Sources><a href="#takeovers">Takeovers, tick by tick</a>
@@ -234,8 +235,9 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <div className="sub-head" id="can-bus">
             <h3>One CAN bus, three senders</h3>
-            <p>The ESP32 always has its next frame waiting, and in two of the runs a third node too: a Raspberry Pi Pico with
-              can2040, a CAN controller in software by Kevin O'Connor. Each node acknowledges the others.
+            <p>The ESP32 always has its next frame waiting. A third node, a Raspberry Pi Pico with can2040, a CAN controller
+              in software by Kevin O'Connor, listens in all seven runs and in two of them sends without a pause as well.
+              Each node acknowledges the others.
               <span className="run-dates">Version 4, 28 December 2026.</span></p>
           </div>
           <div className="cols">
@@ -249,7 +251,7 @@ function Page({ d }: { d: Fpga }) {
                   <tbody>{CANBUS.map(([a, b, c]) => <tr key={a}><td>{a}</td><td><b>{b}</b></td><td>{c}</td></tr>)}</tbody>
                 </table>
               </TableBox>
-              <p>All 663,374 frames of the ESP32 arrived right too. 24 frames failed on the wire, because two nodes had
+              <p>All 663,374 frames of the ESP32 arrived right at the third node. What that node sent was not compared. 24 frames failed on the wire, because two nodes had
                 started out of step, and the chip sent them again.</p>
               <p>The first runs had lost such frames, up to 5 in 2,000 with two senders and 168 with three on a slowly rising
                 wire, and the chip had reported them as delivered. <code>can_tx_lu</code> had taken another node's error flag
@@ -262,6 +264,45 @@ function Page({ d }: { d: Fpga }) {
           <figure className="panel" style={{ marginTop: "2rem" }}>
             <div className="scroll-x"><CanBusCircuit /></div>
           </figure>
+          <div className="sub-head" id="flash-display">
+            <h3>A flash chip, a display and a keyboard</h3>
+            <p>A W25Q32 flash chip and an SSD1306 display join the ESP32 on the chip's pins, and two more pins go to a
+              laptop's USB port. In one run a keyboard types a line on the laptop while an I²C controller draws it on the
+              display, each with an understudy, so all four contexts are at work.
+              <span className="run-dates">Version 4, 28 December 2026.</span></p>
+          </div>
+          <div className="facts">
+            <div><b>67 of 67</b><span>characters typed on the laptop and drawn on the display, both driving copies stopped at each</span></div>
+            <div><b>264</b><span>takeovers while 32 KB of flash were erased, written and read, no byte wrong</span></div>
+            <div><b>10 MHz</b><span>the fastest SPI clock the chip listened in on, every frame right</span></div>
+          </div>
+          <TableBox label="The flash, display and keyboard tests" stack>
+            <table>
+              <thead><tr><th>Bus</th><th>What ran</th><th>Result</th><th>Control, which has to fail</th></tr></thead>
+              <tbody>{FLASH.map(([a, b, c, e]) => <tr key={b}><td><b>{a}</b></td><td>{b}</td><td>{c}</td><td>{e}</td></tr>)}</tbody>
+            </table>
+          </TableBox>
+          <figure className="panel" style={{ marginTop: "2rem" }}>
+            <div className="scroll-x"><FlashCircuit /></div>
+          </figure>
+          <div style={{ marginTop: "2rem", display: "grid", gap: "1.25rem", alignItems: "start",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))" }}>
+            <figure className="panel photo">
+              <video src="../img/flash-display.mp4" poster="../img/flash-display-poster.jpg" width={640} height={640}
+                controls muted loop playsInline preload="none" aria-label="The chip drawing a line on the display"
+                style={{ display: "block", width: "100%", height: "auto", aspectRatio: "1", objectFit: "cover", borderRadius: 6 }} />
+            </figure>
+            <figure className="panel photo">
+              <img src="../img/flash-display-bench.jpg" width={1400} height={1050} loading="lazy" alt="The flash and display bench"
+                style={{ aspectRatio: "1", objectFit: "cover", objectPosition: "85% 50%" }} />
+            </figure>
+            <figure className="panel photo">
+              <img src="../img/flash-display-oled.jpg" width={880} height={1080} loading="lazy" alt="The display after the run"
+                style={{ aspectRatio: "1", objectFit: "cover", objectPosition: "50% 88%" }} />
+            </figure>
+          </div>
+          <p style={{ marginTop: "1.5rem" }}><Sources><a href={`${REPO}/blob/master/fpga/esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026`}>The bench</a>
+            <a href={`${REPO}/tree/master/fpga/results/2026-12-28-flash-display`}>Record, failed runs included</a></Sources></p>
         </div>
       </section>
 
@@ -515,7 +556,7 @@ function Page({ d }: { d: Fpga }) {
               turn.</em></p>
           </div>
           <div className="facts">
-            <div><b>768</b><span>pictures in 65 seconds of play, about 12 a second, every byte acknowledged by the display</span></div>
+            <div><b>768</b><span>pictures in about 63 seconds of play, 12 a second, every byte acknowledged by the display</span></div>
             <div><b>170,728</b><span>sound words, four samples to a word, none lost</span></div>
             <div><b>11,023</b><span>samples a second played by <code>pwm_audio</code>, 8 bits on an 88 kHz carrier</span></div>
             <div><b>173 to 176</b><span>edges a millisecond on the sound pin, as the Pico counted them; the program makes 176</span></div>
@@ -777,8 +818,8 @@ function Page({ d }: { d: Fpga }) {
               <p>The netlist that went into place and route is <a href={`${REPO}/blob/master/docs/04-VERIFICATION.md#the-tang-primer-fpga-synthesis-netlist`}>proved
                 equivalent to the RTL</a>. The FPGA has flip-flops where the chip has gated clocks and latches, and block RAM
                 where it has SRAM macros. Those rest on the gate-level tests and the equivalence proofs of the layout.</p>
-              <p><strong>Two placements.</strong> I²C at its timing limits, SPI, SWD and the held-out programs ran on another
-                placement of the same netlist, because at 50 MHz this one was too slow for one path of the compiled I²C controller. <Sources><a href={`${REPO}/blob/master/fpga/tangprimer25k/README.md#the-image`}>The image</a></Sources></p>
+              <p><strong>Two placements.</strong> I²C at its timing limits, SPI, SWD, the held-out programs and the flash,
+                display and keyboard ran on another placement of the same netlist, because at 50 MHz this one was too slow for one path of the compiled I²C controller. <Sources><a href={`${REPO}/blob/master/fpga/tangprimer25k/README.md#the-image`}>The image</a></Sources></p>
               <p>To repeat the run, follow <a href={`${REPO}/tree/master/fpga/tangprimer25k`}>fpga/tangprimer25k</a>: two boards, 32
                 jumper wires and the OSS CAD Suite. Earlier runs are in{" "}
                 <a href={`${REPO}/blob/master/docs/history/BENCH.md`}>the history</a>.</p>
@@ -821,6 +862,14 @@ const ESP: [string, string, string, string][] = [
   ["CAN", "can_rx at 250, 500 and 1,000 kbit/s, standard and extended", "9,000 of 9,000 frames right", ""],
   ["UART", "uart_tx_gen and uart_rx at eight rates from 9,600 to 921,600 baud", "Every byte, singly and in bursts", "The ESP32 set 8% too fast, so that bytes must garble: 31 of 10,000 bytes right"],
   ["Infrared", "nec_tx timed pulse by pulse; frames to nec_rx at 93, 100 and 107% of their length", "40 of 40 frames each way", "Frames at 125% refused"],
+];
+
+const FLASH: [string, string, string, string][] = [
+  ["USB and I²C", "usb_hid types while i2c_burst draws, a pair each, both stopped at every character", "Two lines exact; 67 of 67 pictures right on the wire", "The understudies switched off: typing ends at the stop and the picture is cut off"],
+  ["SPI", "spi_flash erases, writes and reads the W25Q32", "The ESP32 reads the chip's 8 KB and the chip the ESP32's 4 KB, none wrong", ""],
+  ["SPI", "The same over 32 KB, the driving copy stopped once in each command", "264 stops, 254 inside a transfer; no byte wrong", "The understudy switched off: each of 16 stops broke its page"],
+  ["SPI", "spi_sniff listens while the ESP32 reads the flash at 1, 5 and 10 MHz", "746 of 746 frames right at each clock", "One bit changed: that frame alone differs"],
+  ["I²C", "i2c_timing listens while the ESP32 writes to the display at 400 kHz", "Held to Standard-mode, 99.9% of the clocks reported as too short", "Held to Fast-mode, no report in 282,897 clocks"],
 ];
 
 const ETHSTOP: [string, string, string][] = [

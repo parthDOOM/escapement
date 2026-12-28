@@ -15,7 +15,7 @@
 #   .\bench.ps1 learn [REC.sr]        # learn a transmitter from the chip's own capture, then run it (README.md, Learned on the bench)
 #   .\bench.ps1 usb ["more text"]     # the chip as a USB keyboard on this laptop types a line (README.md, USB keyboard)
 #   .\bench.ps1 puzzle                # firmware 91 as the puzzle's chip, judged on the Pico and again here (README.md, The puzzle chip)
-#   .\bench.ps1 probe pio|ssd1306|emu|measured # I2C probe and measured controller (README.md)
+#   .\bench.ps1 probe pio|ssd1306|eeprom|emu|measured # I2C probe and measured controller (README.md)
 #                                     [-Opts "f_chip=50_000_000"]: a 20 ns tick (the Pico at 100 MHz)
 #   .\bench.ps1 repl                  # MicroPython REPL (Ctrl-] to leave)
 #
@@ -244,7 +244,7 @@ switch ($Cmd) {
         # truth), the SSD1306 (ssd1306) or the chip's own emulator of it (emu); the console,
         # every trial among it, is kept here and judged again on the laptop
         $device = if ($Arg) { $Arg } else { "pio" }
-        if ($device -notin "pio", "ssd1306", "emu", "measured") { throw "probe pio|ssd1306|emu|measured" }
+        if ($device -notin "pio", "ssd1306", "eeprom", "emu", "measured") { throw "probe pio|ssd1306|eeprom|emu|measured" }
         $P = Join-Path $Build $(if ($device -eq "measured") { "probe-measured" } else { "probe" })
         $buildArgs = @($P)
         if ($device -eq "measured") { $buildArgs += "--measured" }

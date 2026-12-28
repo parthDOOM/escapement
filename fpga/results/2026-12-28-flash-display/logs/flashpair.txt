@@ -1,0 +1,87 @@
+== flashpair, 2026-12-28 16:12:16
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 18
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 238}
+  ok    ESP32 pin 18 low: uio[4] low and no other
+> low 23
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 222}
+  ok    ESP32 pin 23 low: uio[5] low and no other
+> low 19
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 190}
+  ok    ESP32 pin 19 low: uio[6] low and no other
+> low 5
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 126}
+  ok    ESP32 pin 5 low: uio[7] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[1,0],"18":[1,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.open('flash', True)
+pico: {"clock": 25000000, "phase_ns": 664, "free": 64960, "understudy": true, "open": "flash"}
+>> s.flash(4128768, 71, 8, True, size=4096)
+pico: {"done": 1, "of": 8, "s": 4}
+pico: {"done": 2, "of": 8, "s": 9}
+pico: {"done": 3, "of": 8, "s": 13}
+pico: {"done": 4, "of": 8, "s": 18}
+pico: {"done": 5, "of": 8, "s": 23}
+pico: {"done": 6, "of": 8, "s": 27}
+pico: {"done": 7, "of": 8, "s": 32}
+pico: {"done": 8, "of": 8, "s": 36}
+pico: {"while_clocking": 21, "bad": 0, "in_transfer": 254, "stops": 264, "commands": 264, "n_refused": 0, "refused": [], "pages_read_wrong": 0, "ms": 36843, "sectors": 8, "unknown": 0, "starts": 265, "flash": "ef4016", "apart": 0, "to": [132, 132]}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    the flash is ef4016: Winbond (ef), 32 Mbit (16)
+  ok    264 takeovers, 254 of them inside a transfer, 21 while its clock ran: 8 times 4096 bytes erased, written and read back, 264 commands; 0 refused, 0 pages read wrong
+> spiopen 5000
+esp32: {"ok":true,"cmd":"spiopen","err":"ESP_OK"}
+> spicheck 71 4128768 4096
+esp32: {"check":"flash","id":"ef4016","addr":4128768,"bytes":4096,"wrong":0,"wrong_pages":0,"err":0}
+> spicheck 72 4132864 4096
+esp32: {"check":"flash","id":"ef4016","addr":4132864,"bytes":4096,"wrong":0,"wrong_pages":0,"err":0}
+> spicheck 73 4136960 4096
+esp32: {"check":"flash","id":"ef4016","addr":4136960,"bytes":4096,"wrong":0,"wrong_pages":0,"err":0}
+> spicheck 74 4141056 4096
+esp32: {"check":"flash","id":"ef4016","addr":4141056,"bytes":4096,"wrong":0,"wrong_pages":0,"err":0}
+> spicheck 75 4145152 4096
+esp32: {"check":"flash","id":"ef4016","addr":4145152,"bytes":4096,"wrong":0,"wrong_pages":0,"err":0}
+> spicheck 76 4149248 4096
+esp32: {"check":"flash","id":"ef4016","addr":4149248,"bytes":4096,"wrong":0,"wrong_pages":0,"err":0}
+> spicheck 77 4153344 4096
+esp32: {"check":"flash","id":"ef4016","addr":4153344,"bytes":4096,"wrong":0,"wrong_pages":0,"err":0}
+> spicheck 78 4157440 4096
+esp32: {"check":"flash","id":"ef4016","addr":4157440,"bytes":4096,"wrong":0,"wrong_pages":0,"err":0}
+  ok    the ESP32 reads 32768 bytes, 0 wrong; no fault, tripwires clear
+  ok    a third of the stops or more fell inside a transfer
+> off
+esp32: {"job":"spi","hz":5000000,"frames":0,"hidden":0,"id":"000000","id_bad":0,"polls":0,"err":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.open('flash')
+pico: {"clock": 25000000, "phase_ns": 689, "free": 65872, "understudy": false, "open": "flash"}
+>> s.flash_alone(4165632, 81, size=4096)
+pico: {"stopped": 16}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+> spiopen 5000
+esp32: {"ok":true,"cmd":"spiopen","err":"ESP_OK"}
+> spicheck 81 4165632 4096
+esp32: {"check":"flash","id":"ef4016","addr":4165632,"bytes":4096,"wrong":1461,"wrong_pages":16,"err":0}
+> off
+esp32: {"job":"spi","hz":5000000,"frames":0,"hidden":0,"id":"000000","id_bad":0,"polls":0,"err":0,"done":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+  ok    to compare, the understudy switched off: each stop broke its page, 16 of 16
+16:12  flashpair PASS  42 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

@@ -49,6 +49,8 @@ Bits that come faster than a program can handle go through the line unit, which 
 CRC and clock recovery under the program's control. The capture unit timestamps pin changes onto the tape, and the bus
 monitor checks the intervals between edges against programmed limits.
 
+The host can [replace one program](docs/12-HOST-PROTOCOL.md#live-reload) while the others run.
+
 Before a program runs, `escert` follows every path through it, for any input, and certifies a lower bound on how early
 each event is queued. All 107 library programs certify.
 
@@ -75,22 +77,22 @@ planted in the library](docs/33-CERTIFICATES.md#how-far-to-trust-it), none that 
 programs' pins are also read by decoders from sigrok, Wireshark, IRMP and rtl_433, and recordings of 21 real devices
 are played against the programs and their bus models.
 
-On an FPGA the RTL ran every bench on 27 and 28 December 2026. [An ESP32's own bus
-controllers](fpga/esp32/README.md) show what an understudy changes. To compare, we switched it off and made the same
-stops:
+On an FPGA the RTL ran every bench on 27 and 28 December 2026. In the runs below the copy that drives the pins was
+stopped or swapped while it worked. To compare, we made the same stops with the understudy switched off:
 
-| ESP32 controller | With an understudy | The understudy switched off |
+| At the other end | With an understudy | The understudy switched off |
 | --- | --- | --- |
-| I²C | 1,000 takeovers and 500 live updates in 138,176 transfers, no error | 38 of 40 stops broke a transfer |
-| CAN, up to 1 Mbit/s | 2,946 takeovers, 2,273 of them inside a frame; 3,000 of 3,000 frames right | each of 52 stops cut its frame off |
+| [ESP32's I²C controller](fpga/esp32/README.md) | 1,000 takeovers and 500 live updates in 138,176 transfers, no error | 38 of 40 stops broke a transfer |
+| ESP32's CAN controller, up to 1 Mbit/s | 2,946 takeovers, 2,273 of them inside a frame; 3,000 of 3,000 frames right | each of 52 stops cut its frame off |
+| [Laptop, 10BASE-T](fpga/tangprimer25k/README.md#ethernet) | 100 of 100 frames of 900 bytes whole, the driving copy stopped in the middle of each | each of 30 stops cut its frame off |
+| [W25Q32 flash chip](fpga/esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) | 264 takeovers while 32 KB were erased, written and read; no byte wrong | each of 16 stops broke its page |
+| Laptop, the chip its USB keyboard, and an OLED at once | 67 characters typed and drawn, both driving copies stopped at each; all right | the typing and the picture ended at the stop |
 
-In another CAN bench the chip shared the wire with the ESP32, which sent without a pause, and in two of seven runs
-with a third sender. All 14,000 of the chip's frames arrived right at both other nodes, through 4,000 takeovers.
-
-As a low-speed and a full-speed USB keyboard the chip typed on a laptop through 1,984 takeovers. It debugged both cores of
-an RP2040 over SWD, and drove DOOM's display and sound. Over 10BASE-T the driving copy was stopped in the middle of
-100 frames of 900 bytes, and the understudy sent the rest: all 100 reached the laptop whole. With the understudy
-switched off, each of 30 such stops cut its frame off.
+On a CAN wire shared with the ESP32 and a third controller all 14,000 of the chip's frames arrived right, 4,000 of
+them through a takeover. As a low-speed and a full-speed USB keyboard the chip typed through 1,984 takeovers. It
+debugged both cores of an RP2040 over SWD, and drove DOOM's display and sound. As an instrument it [records for
+PulseView](docs/17-INSTRUMENT.md#live-in-pulseview), [learns a remote's protocol](docs/20-LEARN.md) from a recording
+and sends it, and [finds the shortest clock](docs/20-LEARN.md#asking-a-device) an I²C device still answers to.
 
 Eight protocols came from a [sealed random draw](heldout/RESULTS.md) over a list of 24 and were written with the chip
 frozen. All eight fit, as did the other sixteen in a second round.
@@ -116,8 +118,8 @@ parthDOOM, Pranav Jasoliya, Samhita Patil, Gahan Makwana and Dhruv Shah.
 
 AI coding assistants were used strictly as drafting tools for RTL, software, tests and prose, under human
 specification and review. All architectural, verification and sign-off decisions belong to the authors, and
-correctness is anchored in solver proofs, third-party decoders and real hardware rather than assistant output. [How AI
-was used](docs/29-AI-USE.md) details the division of work, the independent checks, and the faults they caught.
+correctness is anchored in solver proofs, third-party decoders and real hardware. [How AI was used](docs/29-AI-USE.md)
+details the division of work, the independent checks, and the faults they caught.
 
 ## Licence
 
