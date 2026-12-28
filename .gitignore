@@ -62,3 +62,4 @@ build/outside-decoders/
 /mine/
 # make rerun's logs and summary (scripts/rerun.py)
 build/rerun/
+fpga/esp32/third_node/build/

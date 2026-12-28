@@ -1,0 +1,208 @@
+== canshare, 2026-12-28 07:41:00
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 25
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 239}
+  ok    ESP32 pin 25 low: uio[4] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,1],"26":[1,0]}}
+  ok    the CAN line (ESP32 pin 25) has a pull-up to 3.3 V
+node< id
+node: {"id":"third node, can2040 v1.7.0","clk":125000000,"level":1}
+>> s.open('canlu_250_wire', False, start=False)
+pico: {"clock": 25000000, "phase_ns": 668, "free": 76544, "understudy": false, "open": "canlu_250_wire"}
+node< open 250 61 71
+node: {"ok":true,"cmd":"open"}
+> canopen 250 share 25 25 61 2
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+>> s.h.start()
+> cantx 71 1000000 0 3 1
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+>> s.share(2000, 61, 2, False)
+pico: {"of": 2000, "done": 1859, "s": 10, "acknowledged": 1859}
+pico: {"shared": 2000, "acknowledged": 2000, "silent": 0, "bad": 0, "takeovers": 0, "to": [0, 0], "starts": 0, "ms": 10766, "other": 0}
+> off
+esp32: {"job":"can","got":2000,"good":2000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":31164,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":8,"arb":8,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"other":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+node< stat
+node: {"job":"node","kbps":250,"got":33164,"a":[2000,0,0,0],"b":[31164,0,0,0],"other":0,"lost_here":0,"sent":0,"rx_total":33164,"tx_total":0,"tx_attempt":0,"parse_error":0,"level":1}
+node< open 250 0 0
+node: {"ok":true,"cmd":"open"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    250 kbit/s: the chip sent 2000 of 2000 frames beside 31164 of the ESP32's
+  ok      the ESP32 has 2000 of the chip's right, the third node 2000
+  ok      the third node has 31164 of the ESP32's right, 0 missing
+  ok      the ESP32 gave way 8 times and saw 0 frames fail, sent again since
+  ok      no fault, tripwires clear
+>> s.open('canlu_500_wire', False, start=False)
+pico: {"clock": 25000000, "phase_ns": 815, "free": 76512, "understudy": false, "open": "canlu_500_wire"}
+node< open 500 62 72
+node: {"ok":true,"cmd":"open"}
+> canopen 500 share 25 25 62 2
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+>> s.h.start()
+> cantx 72 1000000 0 3 1
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+>> s.share(2000, 62, 2, False)
+pico: {"of": 2000, "done": 1899, "s": 10, "acknowledged": 1899}
+pico: {"shared": 2000, "acknowledged": 2000, "silent": 0, "bad": 0, "takeovers": 0, "to": [0, 0], "starts": 0, "ms": 10532, "other": 0}
+> off
+esp32: {"job":"can","got":2000,"good":2000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":60422,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":11,"arb":8,"bit":0,"form":3,"stuff":0,"ack":0,"passive":0,"off":0,"other":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+node< stat
+node: {"job":"node","kbps":500,"got":62422,"a":[2000,0,0,0],"b":[60422,0,0,0],"other":0,"lost_here":0,"sent":0,"rx_total":62422,"tx_total":0,"tx_attempt":0,"parse_error":3,"level":1}
+node< open 500 0 0
+node: {"ok":true,"cmd":"open"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    500 kbit/s: the chip sent 2000 of 2000 frames beside 60422 of the ESP32's
+  ok      the ESP32 has 2000 of the chip's right, the third node 2000
+  ok      the third node has 60422 of the ESP32's right, 0 missing
+  ok      the ESP32 gave way 8 times and saw 3 frames fail, sent again since
+  ok      no fault, tripwires clear
+>> s.open('canlu_1000_wire', False, start=False)
+pico: {"clock": 25000000, "phase_ns": 833, "free": 76544, "understudy": false, "open": "canlu_1000_wire"}
+node< open 1000 64 74
+node: {"ok":true,"cmd":"open"}
+> canopen 1000 share 25 25 64 2
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+>> s.h.start()
+> cantx 74 1000000 0 3 1
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+>> s.share(2000, 64, 2, False)
+pico: {"of": 2000, "done": 1901, "s": 10, "acknowledged": 1901}
+pico: {"shared": 2000, "acknowledged": 2000, "silent": 0, "bad": 0, "takeovers": 0, "to": [0, 0], "starts": 0, "ms": 10524, "other": 0}
+> off
+esp32: {"job":"can","got":2000,"good":2000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":114340,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":18,"arb":16,"bit":0,"form":2,"stuff":0,"ack":0,"passive":0,"off":0,"other":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+node< stat
+node: {"job":"node","kbps":1000,"got":116340,"a":[2000,0,0,0],"b":[114340,0,0,0],"other":0,"lost_here":0,"sent":0,"rx_total":116340,"tx_total":0,"tx_attempt":0,"parse_error":2,"level":1}
+node< open 1000 0 0
+node: {"ok":true,"cmd":"open"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    1000 kbit/s: the chip sent 2000 of 2000 frames beside 114340 of the ESP32's
+  ok      the ESP32 has 2000 of the chip's right, the third node 2000
+  ok      the third node has 114340 of the ESP32's right, 0 missing
+  ok      the ESP32 gave way 16 times and saw 2 frames fail, sent again since
+  ok      no fault, tripwires clear
+>> s.open('canlu_500_wire', True, start=False)
+pico: {"clock": 25000000, "phase_ns": 816, "free": 75504, "understudy": true, "open": "canlu_500_wire"}
+node< open 500 62 72
+node: {"ok":true,"cmd":"open"}
+> canopen 500 share 25 25 62 2
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+>> s.h.start()
+> cantx 72 1000000 0 3 1
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+>> s.share(2000, 62, 2, True)
+pico: {"of": 2000, "done": 839, "s": 10, "acknowledged": 839}
+pico: {"of": 2000, "done": 1678, "s": 20, "acknowledged": 1678}
+pico: {"shared": 2000, "acknowledged": 2000, "silent": 0, "bad": 0, "takeovers": 2000, "to": [1000, 1000], "starts": 2001, "ms": 23872, "other": 0}
+> off
+esp32: {"job":"can","got":2000,"good":2000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":138645,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":14,"arb":13,"bit":0,"form":1,"stuff":0,"ack":0,"passive":0,"off":0,"other":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+node< stat
+node: {"job":"node","kbps":500,"got":140645,"a":[2000,0,0,0],"b":[138645,0,0,0],"other":0,"lost_here":0,"sent":0,"rx_total":140645,"tx_total":0,"tx_attempt":0,"parse_error":1,"level":1}
+node< open 500 0 0
+node: {"ok":true,"cmd":"open"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    500 kbit/s, the chip's driving copy stopped 2000 times: the chip sent 2000 of 2000 frames beside 138645 of the ESP32's
+  ok      the ESP32 has 2000 of the chip's right, the third node 2000
+  ok      the third node has 138645 of the ESP32's right, 0 missing
+  ok      the ESP32 gave way 13 times and saw 1 frames fail, sent again since
+  ok      no fault, tripwires clear
+>> s.open('canlu_1000_wire', True, start=False)
+pico: {"clock": 25000000, "phase_ns": 826, "free": 75504, "understudy": true, "open": "canlu_1000_wire"}
+node< open 1000 64 74
+node: {"ok":true,"cmd":"open"}
+> canopen 1000 share 25 25 64 2
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+>> s.h.start()
+> cantx 74 1000000 0 3 1
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+>> s.share(2000, 64, 2, True)
+pico: {"of": 2000, "done": 839, "s": 10, "acknowledged": 839}
+pico: {"of": 2000, "done": 1677, "s": 20, "acknowledged": 1677}
+pico: {"shared": 2000, "acknowledged": 2000, "silent": 0, "bad": 0, "takeovers": 2000, "to": [1000, 1000], "starts": 2001, "ms": 23874, "other": 0}
+> off
+esp32: {"job":"can","got":2000,"good":2000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":260158,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":30,"arb":23,"bit":0,"form":6,"stuff":1,"ack":0,"passive":0,"off":0,"other":0,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+node< stat
+node: {"job":"node","kbps":1000,"got":262158,"a":[2000,0,0,0],"b":[260158,0,0,0],"other":0,"lost_here":0,"sent":0,"rx_total":262158,"tx_total":0,"tx_attempt":0,"parse_error":7,"level":1}
+node< open 1000 0 0
+node: {"ok":true,"cmd":"open"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    1000 kbit/s, the chip's driving copy stopped 2000 times: the chip sent 2000 of 2000 frames beside 260158 of the ESP32's
+  ok      the ESP32 has 2000 of the chip's right, the third node 2000
+  ok      the third node has 260158 of the ESP32's right, 0 missing
+  ok      the ESP32 gave way 23 times and saw 7 frames fail, sent again since
+  ok      no fault, tripwires clear
+>> s.open('canlu_500_wire', False, start=False)
+pico: {"clock": 25000000, "phase_ns": 817, "free": 76544, "understudy": false, "open": "canlu_500_wire"}
+node< open 500 62 72
+node: {"ok":true,"cmd":"open"}
+> canopen 500 share 25 25 62 2
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+>> s.h.start()
+> cantx 72 1000000 0 3 1
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+node< tx 81 1000000
+node: {"ok":true,"cmd":"tx"}
+>> s.share(2000, 62, 2, False)
+pico: {"of": 2000, "done": 1543, "s": 10, "acknowledged": 1543}
+pico: {"shared": 2000, "acknowledged": 2000, "silent": 0, "bad": 0, "takeovers": 0, "to": [0, 0], "starts": 0, "ms": 12805, "other": 0}
+> off
+esp32: {"job":"can","got":2000,"good":2000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":10148,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":58859,"arb":58856,"bit":0,"form":3,"stuff":0,"ack":0,"passive":0,"off":0,"other":66657,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+node< stat
+node: {"job":"node","kbps":500,"got":12148,"a":[2000,0,0,0],"b":[10148,0,0,0],"other":0,"lost_here":0,"sent":66725,"rx_total":12148,"tx_total":66725,"tx_attempt":80304,"parse_error":1775,"level":1}
+node< open 500 0 0
+node: {"ok":true,"cmd":"open"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    500 kbit/s, three senders: the chip sent 2000 of 2000 frames beside 10148 of the ESP32's and 66725 of the third node's
+  ok      the ESP32 has 2000 of the chip's right, the third node 2000
+  ok      the third node has 10148 of the ESP32's right, 0 missing
+  ok      the ESP32 gave way 58856 times and saw 3 frames fail, sent again since
+  ok      no fault, tripwires clear
+>> s.open('canlu_1000_wire', False, start=False)
+pico: {"clock": 25000000, "phase_ns": 817, "free": 76544, "understudy": false, "open": "canlu_1000_wire"}
+node< open 1000 64 74
+node: {"ok":true,"cmd":"open"}
+> canopen 1000 share 25 25 64 2
+esp32: {"ok":true,"cmd":"canopen","err":"ESP_OK"}
+>> s.h.start()
+> cantx 74 1000000 0 3 1
+esp32: {"ok":true,"cmd":"cantx","err":"ESP_OK"}
+node< tx 83 1000000
+node: {"ok":true,"cmd":"tx"}
+>> s.share(2000, 64, 2, False)
+pico: {"of": 2000, "done": 1708, "s": 10, "acknowledged": 1708}
+pico: {"shared": 2000, "acknowledged": 2000, "silent": 0, "bad": 0, "takeovers": 0, "to": [0, 0], "starts": 0, "ms": 11646, "other": 0}
+> off
+esp32: {"job":"can","got":2000,"good":2000,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":48497,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":48318,"arb":48310,"bit":0,"form":8,"stuff":0,"ack":0,"passive":0,"off":0,"other":93585,"busy":false}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+node< stat
+node: {"job":"node","kbps":1000,"got":50497,"a":[2000,0,0,0],"b":[48497,0,0,0],"other":0,"lost_here":0,"sent":93730,"rx_total":50497,"tx_total":93730,"tx_attempt":146032,"parse_error":3022,"level":1}
+node< open 1000 0 0
+node: {"ok":true,"cmd":"open"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": null, "closed": true}
+  ok    1000 kbit/s, three senders: the chip sent 2000 of 2000 frames beside 48497 of the ESP32's and 93730 of the third node's
+  ok      the ESP32 has 2000 of the chip's right, the third node 2000
+  ok      the third node has 48497 of the ESP32's right, 0 missing
+  ok      the ESP32 gave way 48310 times and saw 8 frames fail, sent again since
+  ok      no fault, tripwires clear
+07:42  canshare  PASS  110 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

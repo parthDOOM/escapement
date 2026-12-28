@@ -12,8 +12,8 @@ from pathlib import Path
 H = Path(__file__).resolve().parent; OUT = H / "build"; sys.dont_write_bytecode = True; sys.path.insert(0, str(H))
 from espdata import frame
 SIM = "--sim" in sys.argv
-FULL = dict(stops=1000, slow=300, updates=500, controls=40, lib=400, stream=60000, frames=10000, canstops=1000, canlu=1000, canrx=3000, ir=40, back=30)
-SHORT = dict(stops=4, slow=2, updates=5, controls=3, lib=4, stream=120, frames=6, canstops=12, canlu=12, canrx=5, ir=1, back=1)
+FULL = dict(stops=1000, slow=300, updates=500, controls=40, lib=400, stream=60000, frames=10000, canstops=1000, canlu=1000, canrx=3000, share=2000, ir=40, back=30)
+SHORT = dict(stops=4, slow=2, updates=5, controls=3, lib=4, stream=120, frames=6, canstops=12, canlu=12, canrx=5, share=6, ir=1, back=1)
 N = SHORT if SIM else FULL
 WAY = "xcvr" if "--xcvr" in sys.argv else "wire"
 log = None; rows = []
@@ -249,7 +249,43 @@ def s_canrx():
     return ok
 
 
-STEPS = [("wiring", s_wiring), ("i2c400", s_i2c400), ("i2c100", s_i2c100), ("update", s_update), ("i2calone", s_i2calone), ("uart", s_uart), ("ir", s_ir), ("can", s_can), ("canpair", s_canpair), ("canrx", s_canrx)]
+def node():
+    """The third node (third_node/): a Pico that runs can2040 from its RAM. One line in, one JSON object back"""
+    import serial
+    from serial.tools import list_ports
+    p = os.environ.get("ESC_NODE") or [x.device for x in list_ports.comports() if x.vid == 0x2E8A and x.pid in (9, 10)]
+    if not isinstance(p, str):
+        if len(p) != 1: raise OSError(f"third nodes found: {p}; hold BOOTSEL while plugging it in and copy thirdnode.uf2 to it")
+        p = p[0]
+    s = serial.Serial(p, 115200, timeout=0.2)
+
+    def cmd(line, want="ok"):
+        say("node< " + line); s.write(line.encode() + b"\n"); end = time.time() + 5
+        while time.time() < end:
+            l = s.readline().decode(errors="replace").strip(); r = keep("node", l) if l else None
+            if r and want in r: return r
+        raise OSError(f"no answer from the third node to {line!r}")
+    cmd("id", "id"); return cmd
+
+
+def s_canshare(kinds=((250, False, False), (500, False, False), (1000, False, False), (500, True, False), (1000, True, False), (500, False, True), (1000, False, True))):
+    """can_tx_lu on a busy bus: the ESP32 always has its next frame waiting, and in the last two runs a third node too. Each node acknowledges the others; the
+    ESP32 checks the chip's frames, the third node all. A node that starts in the 20 ticks or so between the chip's last look at the bus and its own start is not
+    seen; the frame then fails, some node signals it, and the chip has to send it again"""
+    third = node(); ok = True; n = N["share"]
+    for kbps, stops, three in kinds:
+        a, b = 60 + kbps // 250, 70 + kbps // 250; pico.run(f"s.open('canlu_{kbps}_{WAY}', {stops}, start=False)"); third(f"open {kbps} {a} {b}"); esp.cmd(f"canopen {kbps} share {CANP} {a} 2"); pico.run("s.h.start()")
+        esp.cmd(f"cantx {b} 1000000 0 3 1"); three and third(f"tx {b + 9} 1000000"); p = pico.one(f"s.share({n}, {a}, 2, {stops})", "shared"); e = esp.cmd("off", "ok") and next(r for r in reversed(esp.also) if r.get("job") == "can"); time.sleep(0.2); t = third("stat", "job"); third(f"open {kbps} 0 0"); c = pico.one("s.close()", "closed")     # (it is quiet again)
+        what = f"{kbps} kbit/s" + (f", the chip's driving copy stopped {p['takeovers']} times" if stops else "") + (", three senders" if three else "")
+        ok &= want(p["acknowledged"] == n and not (p["other"] or p["silent"] or p["bad"]), f"{what}: the chip sent {p['acknowledged']} of {n} frames beside {e['sent']} of the ESP32's" + (f" and {t['sent']} of the third node's" if three else ""))
+        ok &= want(e["good"] == n and not (e["missed"] or e["twice"] or e["wrong"]) and t["a"] == [n, 0, 0, 0], f"  the ESP32 has {e['good']} of the chip's right, the third node {t['a'][0]}")
+        ok &= want(t["b"][0] - e["sent"] in (0, 1) and not any(t["b"][1:]), f"  the third node has {t['b'][0]} of the ESP32's right, {t['b'][1]} missing")
+        ok &= want(e["arb"] > 0 and e["bus_errors"] - e["arb"] < n // 100 and not (e["passive"] or e["off"]), f"  the ESP32 gave way {e['arb']} times and saw {e['bus_errors'] - e['arb']} frames fail, sent again since") & want(not c["fault"] and not c["tripwires"], "  no fault, tripwires clear")
+    return ok
+
+
+STEPS = [("wiring", s_wiring), ("i2c400", s_i2c400), ("i2c100", s_i2c100), ("update", s_update), ("i2calone", s_i2calone), ("uart", s_uart), ("ir", s_ir), ("can", s_can), ("canpair", s_canpair), ("canrx", s_canrx), ("canshare", s_canshare)]
+if SIM: STEPS.pop()                                              # (canshare needs three real nodes; sw/tests/test_can_lu.py has the bus in simulation)
 NEED = {"i2c": (21, 22), "update": (21, 22), "uart": (16, 17), "ir": (16, 17), "can": (25,)}
 
 

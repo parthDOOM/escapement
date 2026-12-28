@@ -1,0 +1,9 @@
+07:10  wiring    PASS
+07:11  can       PASS  can_tx, 10,000 frames
+07:13  canpair   PASS  can_tx_lu as pushed on 27 December (67 words)
+07:24  canshare  FAIL  the same program, 4.7 kohm pull-up
+07:31  canshare  FAIL  the same program, 1.5 kohm
+07:36  canshare  FAIL  can_tx_lu, first correction (75 words)
+07:38  canpair   PASS  can_tx_lu, final (73 words)
+07:41  canshare  cut short by a time limit
+07:42  canshare  PASS  can_tx_lu, final

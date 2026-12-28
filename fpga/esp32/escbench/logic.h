@@ -10,12 +10,13 @@ static inline uint32_t mix(uint32_t x) {
 static inline uint32_t rnd(uint32_t seed, uint32_t i) { return mix(seed * 0x9E3779B9u + i); }
 static inline uint8_t byteAt(uint32_t seed, uint32_t i) { return rnd(seed, i >> 2) >> (8 * (i & 3)); }
 
-// CAN frame i of a sequence: 0 to 8 bytes; `mixed`: half of them with a 29-bit identifier
+// CAN frame i of a sequence: 0 to 8 bytes; `mixed` 1: half of them with a 29-bit identifier; 2 to 5: 11 bits, the last two bits are `mixed` - 2, so that
+// the nodes that send on one bus never share an identifier
 struct Can { uint32_t id; uint8_t ext, dlc, d[8]; };
-static inline Can canFrame(uint32_t seed, uint32_t i, bool mixed) {
+static inline Can canFrame(uint32_t seed, uint32_t i, uint8_t mixed) {
   uint32_t a = rnd(seed, 4 * i), b = rnd(seed, 4 * i + 1), c = rnd(seed, 4 * i + 2), e = rnd(seed, 4 * i + 3);
   Can f; memset(&f, 0, sizeof f);
-  f.ext = mixed && (a >> 31); f.id = f.ext ? e & 0x1FFFFFFFu : a & 0x7FFu; f.dlc = ((a >> 11) & 0xFFFF) % 9;
+  f.ext = mixed == 1 && (a >> 31); f.id = f.ext ? e & 0x1FFFFFFFu : a & 0x7FFu; if (mixed > 1) f.id = (f.id & ~3u) | (mixed - 2); f.dlc = ((a >> 11) & 0xFFFF) % 9;
   for (int k = 0; k < f.dlc; k++) f.d[k] = (k < 4 ? b : c) >> (8 * (3 - (k & 3)));
   return f;
 }
@@ -23,7 +24,7 @@ static inline bool sameCan(const Can &x, const Can &y) { return x.id == y.id && 
 
 // The frames that arrive are frames next, next + 1, ... of a sequence: count what is missing, doubled or changed
 struct CanCheck {
-  uint32_t seed = 0, next = 0, good = 0, missed = 0, twice = 0, wrong = 0; bool mixed = false;
+  uint32_t seed = 0, next = 0, good = 0, missed = 0, twice = 0, wrong = 0; uint8_t mixed = 0;
   int take(const Can &f) {                                       // 0 good, 1 after a gap, 2 the last one again, 3 no frame of the sequence
     if (sameCan(f, canFrame(seed, next, mixed))) { next++; good++; return 0; }
     if (next && sameCan(f, canFrame(seed, next - 1, mixed))) { twice++; return 2; }

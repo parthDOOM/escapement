@@ -407,6 +407,24 @@ class Side:
             if time.ticks_diff(time.ticks_ms(), said) > 10000: said = time.ticks_ms(); self.say(done=i + 1, of=n, s=time.ticks_diff(said, t0) // 1000, as_wanted=acks)
         self.say(frames=n, as_wanted=acks, other=odd, silent=silent, bad=bad, takeovers=sum(done["to"]), windows_us=sorted(win.items()), by_ten_bits=sorted(bits.items()), ms=time.ticks_diff(time.ticks_ms(), t0), **done)
 
+    def share(self, n, seed, kind, stops=False, rseed=6):
+        """n frames on a bus where other nodes send too; with `stops` the copy that drives is stopped once for each, at any moment of the wait or the frame"""
+        h = self.h; random.seed(rseed); acks = odd = silent = bad = 0; done = {"starts": 0}; t0 = said = time.ticks_ms(); took = [0, 0]; push = bringup.P.plan_mbx_push
+        if stops: assert self.join(1, 1, 1, done), "the copies do not get into step"
+        for i in range(n):
+            f = frame(seed, i, kind); h.mbx_push(0, f[0] << 16 | f[2]); h.mbx_push(0, f[3])
+            if stops: d = h.pair_state(0)["driver"]; self.b.link.two(push(0, f[4])[0], random.randrange(700), bytes((STOP, 1 << d))); took[d ^ 1] += 1
+            else: h.mbx_push(0, f[4])
+            v = self.pop(0, 500)
+            if v is None: silent += 1
+            elif v == 1: acks += 1
+            else: odd += 1; self.say(odd=v, at=i)
+            if stops:
+                if h.pair_state(0)["driver"] != d ^ 1: bad += 1; self.say(FAIL="the other copy does not drive", at=i)
+                if not self.join(d, 1, 1, done): bad += 1; self.say(FAIL="context %d does not get into step again" % d, at=i); break
+            if time.ticks_diff(time.ticks_ms(), said) > 10000: said = time.ticks_ms(); self.say(done=i + 1, of=n, s=time.ticks_diff(said, t0) // 1000, acknowledged=acks)
+        self.say(shared=n, acknowledged=acks, other=odd, silent=silent, bad=bad, takeovers=sum(took), to=took, ms=time.ticks_diff(time.ticks_ms(), t0), **done)
+
     def can_stops(self, n, seed, rseed=5):
         """The control: a program without an understudy, stopped inside each frame and started again. Frames of a length not yet timed go unstopped"""
         h = self.h; random.seed(rseed); acks = stops = 0; win = {}

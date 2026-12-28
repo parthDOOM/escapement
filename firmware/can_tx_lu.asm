@@ -8,8 +8,12 @@
 ; bit it drives at the sample point and stops at the first difference: another node won
 ; arbitration (or a bit error), and the frame is sent again. After the packet the line is
 ; recessive (the idle state): the
-; CRC delimiter, the ACK slot, its delimiter and the end of frame. One SAMPLE in the ACK
-; slot, scheduled from the packet's end tick, tells whether a receiver acknowledged.
+; CRC delimiter, the ACK slot, its delimiter and the end of frame. SAMPLEs in the ACK slot
+; and its delimiter, scheduled from the packet's end tick, tell whether a receiver
+; acknowledged. A node that rejects the frame pulls the line low for six bits, and may do
+; so up to the last bit of the end of frame (Bosch CAN 2.0, part B 5 and 7.2), so RXD is
+; watched to there: dominant after the ACK slot, and the frame is sent again, acknowledged
+; or not.
 ;
 ; Every frame, first or repeated, starts once RXD has been recessive for 11 bit times, the
 ; end of another node's frame and the intermission (Bosch CAN 2.0, part B 3.2.1 and 3.2.5).
@@ -19,7 +23,8 @@
 ; end in a collision, and the frame is sent again or reported as not acknowledged.
 ;
 ; Host: POP {id[10:0] << 16 | dlc}, POP data bytes 0..3 (byte 0 in [31:24]), POP bytes
-; 4..7; the chip sends the frame and PUSHes 1 if the ACK slot was dominant, else 0.
+; 4..7; the chip sends the frame until no node objects to it, and PUSHes 1 if the ACK slot
+; was dominant, else 0 (nobody is there to receive it).
 ; Bit rate KBPS (default 1000 kbit/s) from CLK_KHZ, sample point 70%.
 
 .default CTX, 0
@@ -108,10 +113,16 @@ quiet:                       ; r2 = LAG or a little more after RXD's last recess
     JZ    send
     ADDT  PI + SP            ; the ACK slot's sample point (after the CRC delimiter)
     SAMPLE RX, MSB
-    GETI  r1                 ; bit 0: RXD at the ACK slot
+    ADDT  PI                 ; and its delimiter's
+    SAMPLE RX, MSB
+    GETI  r1                 ; bit 1: RXD in the ACK slot, bit 0: in the delimiter
+    SHR   r1, 1
+    JNC   busy               ; dominant in the delimiter: an error flag, not an acknowledgement
+    ADDT  7 * PI
+    WAITP RXM, 0             ; up to the last bit of the end of frame
+    JZ    busy
     MOVI  r0, 1
-    XOR   r1, r0
-    AND   r1, r0             ; 1 if dominant (acknowledged)
+    XOR   r1, r0             ; 1 if the ACK slot was dominant
     PUSH  r1
     JMP   next
 busy:                        ; until RXD is recessive again

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from escasm import assemble
-from escmodels import Board, CanBus, CanNode
+from escmodels import Board, CanBus, CanNode, encode_frame
 from escmodels.board import Device
 from esciss import Machine
 
@@ -84,6 +84,21 @@ def test_lost_arbitration_sends_the_frame_again_after_11_recessive_bits():
     # the cut first frame may leave the bus model a complaint; the frame sent again none
     resent = [v for v in bus.violations if int(v.split(":")[0][2:]) >= sofs[1]]
     assert not resent, bus.violations
+
+
+@pytest.mark.parametrize("bit,ack", [(0, True), (1, True), (2, True), (5, True), (8, True), (2, False), (8, False)])
+def test_a_frame_that_a_node_rejects_is_sent_again(bit, ack):
+    """A node signals an error: six dominant bits that begin with the ACK slot (after a fault in the CRC delimiter) or up to the
+    last bit of the end of frame, whether another node acknowledged or not. The frame goes again, and the host hears of it once."""
+    lv = [p["uio_out"] & 1 for p in run(FRAMES[:1])[0].pins]
+    sof = next(t for t in range(1, len(lv)) if lv[t] == 0 and lv[t - 1] == 1)
+    slot = sof + (len(encode_frame(0x123, b"\xde\xad")) - 9) * BIT         # (after the ACK slot: its delimiter, seven bits)
+    m, bus, acks = run(FRAMES[:1], ack, extra=(Competitor(1, slot + bit * BIT, slot + (bit + 6) * BIT),))
+    lv = [p["uio_out"] & 1 for p in m.pins]
+    again = next(t for t in range(slot, len(lv)) if lv[t] == 0 and lv[t - 1] == 1)
+    assert again - (slot + (bit + 6) * BIT) in range(11 * BIT, 11 * BIT + 8)
+    assert [(f["id"], f["dlc"], f["data"]) for f in bus.frames if f["crc_ok"]][-1] == want(*FRAMES[0])
+    assert acks == [int(ack)] and not m.ff.valid
 
 
 @pytest.mark.parametrize("late", [(0, 0), (2, 3)])          # the transceivers' delay, 0 and 200 ns

@@ -9,7 +9,7 @@
 //   i2c KHZ SEED GAP_US               controller of a 24C02 at 0x50: fills it, reads it back, then random writes and reads until off
 //   uopen BAUD | uecho | urun SEED BYTES BURST    UART: send back what comes, or send BYTES and expect them back
 //   iropen | irtx WORD PERCENT REPEATS START_MS    infrared: decodes frames with their carrier; sends demodulated frames
-//   canopen KBPS ack|listen|self TX RX SEED MIXED  CAN controller (TX and RX the same pin: one open-drain wire); checks what arrives against sequence SEED
+//   canopen KBPS ack|listen|self|share TX RX SEED MIXED  CAN controller (TX and RX the same pin: one open-drain wire); checks what arrives against sequence SEED
 //   cantx SEED COUNT GAP_US MIXED START_MS         sends that sequence
 //   drive N                           how hard SDA and SCL pull low from the next i2c on: 0 (5 mA) to 3 (40 mA), 2 as the board starts
 //   tries N                           how often one transfer is tried before the job gives up (400); above 400 the driver's messages are off
@@ -231,7 +231,7 @@ static void irStat() { out("{\"job\":\"ir\",\"frames\":%u,\"repeats\":%u,\"bad_s
     out("{\"ev\":\"lost\",\"edge\":%u,\"ns\":[%s]}", l.n, s); } }
 
 // ---------------------------------------------------------------- CAN
-static twai_node_handle_t node; static QueueHandle_t cq; static CanCheck chk; static volatile uint32_t cErr[5], cLost, cTx, cTxBad, cPassive, cOff; static uint32_t cGot;
+static twai_node_handle_t node; static QueueHandle_t cq; static CanCheck chk; static volatile uint32_t cErr[5], cLost, cTx, cTxBad, cPassive, cOff; static uint32_t cGot, cOther;
 static bool IRAM_ATTR cRx(twai_node_handle_t h, const twai_rx_done_event_data_t *, void *) {
   uint8_t d[8]; twai_frame_t f = {}; f.buffer = d; f.buffer_len = 8; BaseType_t w = pdFALSE;
   if (twai_node_receive_from_isr(h, &f) == ESP_OK) {
@@ -243,11 +243,12 @@ static bool IRAM_ATTR cRx(twai_node_handle_t h, const twai_rx_done_event_data_t 
 static bool IRAM_ATTR cE(twai_node_handle_t, const twai_error_event_data_t *e, void *) { uint32_t v = e->err_flags.val; for (int k = 0; k < 5; k++) if (v >> k & 1) cErr[k] = cErr[k] + 1; return false; }
 static bool IRAM_ATTR cS(twai_node_handle_t, const twai_state_change_event_data_t *e, void *) { if (e->new_sta == TWAI_ERROR_PASSIVE) cPassive = cPassive + 1; if (e->new_sta == TWAI_ERROR_BUS_OFF) cOff = cOff + 1; return false; }
 static bool IRAM_ATTR cT(twai_node_handle_t, const twai_tx_done_event_data_t *e, void *) { if (e->is_tx_success) cTx = cTx + 1; else cTxBad = cTxBad + 1; return false; }
-static esp_err_t canOpen(uint32_t kbps, const char *mode, int tx, int rx, uint32_t seed, bool mixed) {
-  if (!cq) cq = xQueueCreate(64, sizeof(Can));
-  xQueueReset(cq); chk = CanCheck(); chk.seed = seed; chk.mixed = mixed; for (auto &e : cErr) e = 0; cLost = 0; cTx = 0; cTxBad = 0; cPassive = 0; cOff = 0; cGot = 0;
+static bool share;                                                 // other senders on the bus: lost frames go again, and frames wait in line
+static esp_err_t canOpen(uint32_t kbps, const char *mode, int tx, int rx, uint32_t seed, uint8_t mixed) {
+  if (!cq) cq = xQueueCreate(512, sizeof(Can));
+  xQueueReset(cq); chk = CanCheck(); chk.seed = seed; chk.mixed = mixed; for (auto &e : cErr) e = 0; cLost = 0; cTx = 0; cTxBad = 0; cPassive = 0; cOff = 0; cGot = 0; cOther = 0;
   twai_onchip_node_config_t c = {}; c.io_cfg.tx = (gpio_num_t)tx; c.io_cfg.rx = (gpio_num_t)rx; c.io_cfg.quanta_clk_out = GPIO_NUM_NC; c.io_cfg.bus_off_indicator = GPIO_NUM_NC;
-  c.clk_src = TWAI_CLK_SRC_DEFAULT; c.bit_timing.bitrate = kbps * 1000; c.bit_timing.sp_permill = 800; c.fail_retry_cnt = 0; c.tx_queue_depth = 4;
+  c.clk_src = TWAI_CLK_SRC_DEFAULT; c.bit_timing.bitrate = kbps * 1000; c.bit_timing.sp_permill = 800; share = !strcmp(mode, "share"); c.fail_retry_cnt = share ? -1 : 0; c.tx_queue_depth = 4;
   c.flags.enable_listen_only = !strcmp(mode, "listen"); c.flags.enable_self_test = !strcmp(mode, "self");
   esp_err_t e = twai_new_node_onchip(&c, &node); if (e != ESP_OK) { node = nullptr; return e; }
   if (tx == rx) { gpio_od_enable((gpio_num_t)tx); gpio_input_enable((gpio_num_t)tx); }       // one wire: low or released
@@ -258,13 +259,23 @@ static void canClose() { if (node) { twai_node_disable(node); twai_node_delete(n
 static void canPoll() {
   Can c; if (!node) return;
   while (xQueueReceive(cq, &c, 0) == pdTRUE) {
+    if (chk.mixed > 1 && (c.id & 3) != chk.mixed - 2u) { cOther++; continue; }      // another node's
     cGot++; uint32_t want = chk.next; int r = chk.take(c); static uint32_t said; if (cGot == 1) said = 0;
     if (r && said++ < 12) out("{\"ev\":\"can\",\"what\":\"%s\",\"at\":%u,\"id\":\"%x\",\"ext\":%u,\"dlc\":%u}", r == 1 ? "missed" : r == 2 ? "twice" : "wrong", want, c.id, c.ext, c.dlc);
   }
 }
-struct { uint32_t seed, n, gap, start; bool mixed; } CT;
+struct { uint32_t seed, n, gap, start; uint8_t mixed; } CT;
 static void canTask(void *) {
-  static uint8_t d[8]; static twai_frame_t f; wait_ms(CT.start);
+  static uint8_t D[8][8]; static twai_frame_t F[8]; wait_ms(CT.start);
+  if (share) {                                                    // four frames in line, so that the next one is there when the bus falls free
+    for (uint32_t i = 0; i < CT.n && !quit; i++) {
+      Can c = canFrame(CT.seed, i, CT.mixed); uint8_t *d = D[i & 7]; twai_frame_t &f = F[i & 7]; memcpy(d, c.d, 8); f = {}; f.header.id = c.id; f.header.ide = c.ext; f.header.dlc = c.dlc; f.buffer = d; f.buffer_len = c.dlc;
+      if (twai_node_transmit(node, &f, 1000) != ESP_OK) cTxBad = cTxBad + 1;
+    }
+    if (twai_node_transmit_wait_all_done(node, 1000) != ESP_OK) cTxBad = cTxBad + 1;
+    endTask(); return;
+  }
+  uint8_t *d = D[0]; twai_frame_t &f = F[0];
   for (uint32_t i = 0; i < CT.n && !quit; i++) {
     Can c = canFrame(CT.seed, i, CT.mixed); memcpy(d, c.d, 8); f = {}; f.header.id = c.id; f.header.ide = c.ext; f.header.dlc = c.dlc; f.buffer = d; f.buffer_len = c.dlc;
     if (twai_node_transmit(node, &f, 100) != ESP_OK || twai_node_transmit_wait_all_done(node, 100) != ESP_OK) cTxBad = cTxBad + 1;
@@ -274,8 +285,8 @@ static void canTask(void *) {
 }
 static void canStat() {
   twai_node_status_t s = {}; twai_node_record_t r = {}; if (node) twai_node_get_info(node, &s, &r);
-  out("{\"job\":\"can\",\"got\":%u,\"good\":%u,\"missed\":%u,\"twice\":%u,\"wrong\":%u,\"lost_here\":%u,\"sent\":%u,\"send_failed\":%u,\"state\":%d,\"tec\":%u,\"rec\":%u,\"bus_errors\":%u,\"arb\":%u,\"bit\":%u,\"form\":%u,\"stuff\":%u,\"ack\":%u,\"passive\":%u,\"off\":%u,\"busy\":%s}",
-      cGot, chk.good, chk.missed, chk.twice, chk.wrong, cLost, cTx, cTxBad, (int)s.state, s.tx_error_count, s.rx_error_count, r.bus_err_num, cErr[0], cErr[1], cErr[2], cErr[3], cErr[4], cPassive, cOff, busy ? "true" : "false");
+  out("{\"job\":\"can\",\"got\":%u,\"good\":%u,\"missed\":%u,\"twice\":%u,\"wrong\":%u,\"lost_here\":%u,\"sent\":%u,\"send_failed\":%u,\"state\":%d,\"tec\":%u,\"rec\":%u,\"bus_errors\":%u,\"arb\":%u,\"bit\":%u,\"form\":%u,\"stuff\":%u,\"ack\":%u,\"passive\":%u,\"off\":%u,\"other\":%u,\"busy\":%s}",
+      cGot, chk.good, chk.missed, chk.twice, chk.wrong, cLost, cTx, cTxBad, (int)s.state, s.tx_error_count, s.rx_error_count, r.bus_err_num, cErr[0], cErr[1], cErr[2], cErr[3], cErr[4], cPassive, cOff, cOther, busy ? "true" : "false");
 }
 
 // ---------------------------------------------------------------- commands
@@ -316,7 +327,7 @@ static void command(char *l) {
   if (is("uecho")) { if (!U.open || busy) { done(ESP_ERR_INVALID_STATE); return; } run(echoTask); done(ESP_OK); return; }
   if (is("urun")) { if (!U.open || busy || n < 4 || !N(3)) { done(ESP_ERR_INVALID_STATE); return; } uint32_t b = U.baud; U = {}; U.open = true; U.baud = b; U.seed = N(1); U.n = N(2); U.burst = N(3); uart_flush_input(UART_NUM_2); xQueueReset(uq); run(streamTask); done(ESP_OK); return; }
   if (is("irtx")) { if (!irUp || busy || n < 5 || !N(2) || N(2) > 250) { done(ESP_ERR_INVALID_STATE); return; } T = {(uint32_t)strtoul(a[1], nullptr, 16), N(2), N(3), N(4)}; run(irTask); done(ESP_OK); return; }
-  if (is("cantx")) { if (!node || busy || n < 6) { done(ESP_ERR_INVALID_STATE); return; } CT = {N(1), N(2), N(3), N(5), N(4) != 0}; run(canTask); done(ESP_OK); return; }
+  if (is("cantx")) { if (!node || busy || n < 6) { done(ESP_ERR_INVALID_STATE); return; } CT = {N(1), N(2), N(3), N(5), (uint8_t)N(4)}; run(canTask); done(ESP_OK); return; }
   if (is("drive")) { if (n != 2 || N(1) > 3) { done(ESP_ERR_INVALID_ARG); return; } drive = N(1); done(ESP_OK); return; }
   if (is("tries")) { tries = N(1) ? N(1) : 400; esp_log_level_set("i2c.master", tries > 400 ? ESP_LOG_NONE : ESP_LOG_ERROR); done(ESP_OK); return; }
   if (is("off")) { off(); done(ESP_OK); return; }
@@ -327,7 +338,7 @@ static void command(char *l) {
   else if (is("i2c") && n == 4 && N(1) >= 10 && N(1) <= 400) { memset((void *)&I, 0, sizeof I); I.khz = N(1); I.seed = N(2); I.gap = N(3); endRead = false; job = I2C; run(i2cTask); done(ESP_OK); }
   else if (is("uopen") && n == 2 && N(1) >= 1200 && N(1) <= 2000000) { U = {}; U.baud = N(1); esp_err_t e = uOpen(U.baud); job = UART; done(e); }
   else if (is("iropen")) { esp_err_t e = irOpen(); job = IR; done(e); }
-  else if (is("canopen") && n == 7) { esp_err_t e = canOpen(N(1), a[2], N(3), N(4), N(5), N(6) != 0); job = CAN; done(e); }
+  else if (is("canopen") && n == 7) { esp_err_t e = canOpen(N(1), a[2], N(3), N(4), N(5), N(6)); job = CAN; done(e); }
   else done(ESP_ERR_NOT_SUPPORTED);
 }
 void setup() { pr = xSemaphoreCreateMutex(); release(); Serial.begin(115200); delay(20); char s[] = "id"; command(s); }
