@@ -1,7 +1,7 @@
 """Chips translated from their Verilog (sw/escrtl, test/chips, firmware/chips).
 
 The judge is the original: vectors/ holds what each chip's own source did under Icarus on the
-lists of test/chips/stimuli.py. Here the first part of every list runs on the simulator;
+lists of test/chips/chip_stimuli.py. Here the first part of every list runs on the simulator;
 test/chips/run.py plays all of it on the RTL of the whole chip, with every alignment of the clocks
 and a few hundred planted changes.
 """
@@ -30,7 +30,7 @@ from sigrok_judge import SIGROK, decode, vcd
 REPO = Path(__file__).resolve().parents[2]
 CHIPS = REPO / "test" / "chips"
 sys.path.insert(0, str(CHIPS))
-from stimuli import LISTS, i2c_transfer, rc5_frame, spi_transfer  # noqa: E402
+from chip_stimuli import LISTS, i2c_transfer, rc5_frame, spi_transfer  # noqa: E402
 
 NAMES = ("hc595", "rc5", "spi_pwm", "i2c_regs")
 STEPS = {"hc595": 1800, "rc5": 1200, "spi_pwm": 900, "i2c_regs": 700}        # about ten seconds each

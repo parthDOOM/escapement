@@ -15,7 +15,7 @@ import pytest
 from chiprehearse import CB, Iss, Original
 from escrtl import load
 from escrtl.model import Model
-from stimuli import i2c_transfer
+from chip_stimuli import i2c_transfer
 
 ADDI = 0x14
 STEPS = {"hc595": 600, "rc5": 700, "spi_pwm": 500, "i2c_regs": 320, "i2c_regs_2": 320}

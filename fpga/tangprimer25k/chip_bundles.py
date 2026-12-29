@@ -25,7 +25,7 @@ sys.path[:0] = [str(REPO / "sw"), str(CHIPS)]
 from escmodels.rtlchip import differences, first_sample  # noqa: E402
 from escrtl import compile_chip, image_of, load, original  # noqa: E402
 from escrtl.model import Model  # noqa: E402
-from stimuli import LISTS, i2c_transfer  # noqa: E402
+from chip_stimuli import LISTS, i2c_transfer  # noqa: E402
 
 NAMES = ("hc595", "rc5", "spi_pwm", "i2c_regs")
 STEPS, SKIP = 6000, 8                            # as in chipbench.py
@@ -36,7 +36,7 @@ BIT = {**{f"A{i}": i + 8 if i else 0 for i in range(6)}, "A6": 17, "A7": 18, **{
 
 
 def words_of(chip, seed: int, n: int) -> list[int]:
-    """A list of test/chips/stimuli.py as the bench can play it."""
+    """A list of test/chips/chip_stimuli.py as the bench can play it."""
     words = LISTS[chip.name](seed, n)
     if chip.clock == "pins":                     # one pin at a time: a clock and its data that change together are a race in any chip
         r, out = random.Random(seed), [words[0]]

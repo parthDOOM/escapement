@@ -271,7 +271,7 @@ def translated_chip_case(name, steps):
     from escmodels.rtlchip import Player, differences
     from escrtl import load
     root = Path(__file__).resolve().parents[2]
-    spec = importlib.util.spec_from_file_location("chip_stimuli", root / "test/chips/stimuli.py")
+    spec = importlib.util.spec_from_file_location("chip_stimuli", root / "test/chips/chip_stimuli.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     v = json.loads(gzip.decompress((root / f"test/chips/vectors/{name}.json.gz").read_bytes()))

@@ -38,7 +38,7 @@ from eschost import protocol as P  # noqa: E402
 from escmodels.rtlchip import Player, differences, first_sample, shown  # noqa: E402
 from escrtl import compile_chip, image_of, load, original, read_chip  # noqa: E402
 from escrtl.model import Model  # noqa: E402
-from stimuli import LISTS  # noqa: E402
+from chip_stimuli import LISTS  # noqa: E402
 
 NAMES = ("hc595", "rc5", "spi_pwm", "i2c_regs")
 
