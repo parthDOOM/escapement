@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
-# formal-props' SymbiYosys tasks, by output directory (the bounded core check is formal-bmc's,
+# formal-props' and formal-v2's SymbiYosys tasks, by output directory (the bounded core check is formal-bmc's,
 # split per assertion group: mode bmc)
 QUICK = [
     ("esc_core_cover", "Core cover: each property's precondition is reachable"),
@@ -73,10 +73,29 @@ QUICK = [
     ("esc_tape_macro_cover", "Tape memory macro cover"),
     ("esc_core_dg", "DG1-DG3 execution digest against its model (k-induction)"),
     ("esc_core_dg_cover", "Digest cover: every kind of active edge"),
+    # (formal-v2)
+    ("esc_under_kind2", "An understudy keeps step with its lead, a tick apart (k-induction)"),
+    ("esc_under_cover", "Understudy cover: the claim is not empty"),
+    ("esc_under_ni_kind", "Nothing its lead does reaches an understudy (k-induction)"),
+    ("esc_under_ni_base", "Nothing its lead does reaches an understudy, 10 steps from reset"),
+    ("esc_under_ni_lu", "Nothing its lead does reaches an understudy, with the pair's line unit (k-induction)"),
+    ("esc_under_ni_lubase", "Nothing its lead does reaches an understudy, with the pair's line unit, 10 steps from reset"),
+    ("esc_ni_ind_kind", "Nothing aimed at other contexts reaches a context (k-induction)"),
+    ("esc_ni_ind_base", "Nothing aimed at other contexts reaches a context, 10 steps from reset"),
+    ("esc_ni_units_kind", "Nothing aimed at other contexts reaches a context that uses the line unit or the monitor alone (k-induction)"),
+    ("esc_ni_units_base", "Nothing aimed at other contexts reaches a context that uses the line unit or the monitor alone, 10 steps from reset"),
+    ("esc_core_tw", "The proof tripwires stay 0 (k-induction)"),
+    ("esc_line_bmc", "Line unit, 32 steps from reset"),
+    ("esc_cap_bmc", "Capture unit, 24 steps from reset"),
+    ("esc_mon_bmc", "Bus timing monitor, 24 steps from reset"),
+    ("esc_core_monh_bmc", "What the core hands the bus monitor, 16 steps from reset"),
+    ("esc_core_tape_bmc", "The tape port's users, 18 steps from reset"),
+    ("esc_core_dg_bmc", "Execution digest, 12 steps from reset"),
+    ("esc_tape_macro_bmc", "Y9 the tape's memory macro returns the word last written, 20 half-clock steps"),
 ]
-# every task in formal-props (Makefile) must be listed above, or the results page undercounts it
-# (version 3.2 found six missing; the 3.4.1 review found 14, as 67 of the job's 80 tasks):
-# sw/tests/test_ci_summary.py now checks the two lists match
+# every task in formal-props and formal-v2 (Makefile) must be listed above, or the results page
+# undercounts them (version 3.2 found six missing; the 3.4.1 review found 14, as 67 of the job's
+# 80 tasks; 4.0 all 18 of formal-v2): sw/tests/test_ci_summary.py checks the lists match
 
 
 def secs_of(d: Path):

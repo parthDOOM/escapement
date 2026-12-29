@@ -6,14 +6,14 @@ name: gds
 # scripts/versions.txt at their tags.
 # The template's `viewer` job (GDS viewer on GitHub Pages) is not used.
 #
-# One job (D-69): the harden, then on the same runner the precheck, the gate-level test and the
-# netlist's equivalence with the RTL (formal/equiv.sh). As separate jobs they were queued when
-# the harden ended, behind whatever the mutation campaign had queued by then, and waited hours
-# for a runner; here they start the moment the netlist exists, and the netlist proved is the
-# one this job built, on every branch. Each runs even if another of the three fails, so one
-# failure does not hide the others; the job fails if any does. A change to the proof alone
-# (formal/equiv.sh) does not harden again: equivalence.yaml, run by hand, proves the netlist
-# of an earlier harden.
+# Two jobs (D-102). `gds` hardens; `checks` takes the layout it saved and runs the precheck, the
+# gate-level test, the netlist's equivalence with the RTL (formal/equiv.sh) and the GDS read-back
+# (formal/gds_equiv.sh), so the netlist proved is the one this run built, on every branch. They
+# were one job (D-69) until a harden took 326 minutes on a slow runner and left the checks four:
+# GitHub allows a job six hours, and that harden with its checks needs more. Each check runs even
+# if another fails, so one failure does not hide the others; the job fails if any does, and can be
+# run again without the harden. A change to the proof alone (formal/equiv.sh) does not harden
+# again: equivalence.yaml, run by hand, proves the netlist of an earlier harden.
 
 on:
   push:
@@ -52,7 +52,7 @@ concurrency:
 jobs:
   gds:
     runs-on: ubuntu-24.04
-    timeout-minutes: 330
+    timeout-minutes: 350
     permissions:
       contents: read
       actions: write        # a retry deletes the crashed attempt's GDS_logs artifact (D-72)
@@ -143,18 +143,54 @@ jobs:
           echo "No attempt built the GDS: ${{ steps.build1.outcome }} / ${{ steps.build2.outcome }} / ${{ steps.build3.outcome }}"
           exit 1
 
+      # What the read-back needs of the run: 100 MB, where GDS_logs unpacks to 3.6 GB
+      - name: Upload the layout for the read-back
+        uses: actions/upload-artifact@v7
+        with:
+          name: layout_final
+          if-no-files-found: error
+          path: |
+            runs/wokwi/final/gds/*
+            runs/wokwi/final/def/*
+            runs/wokwi/final/nl/*
+
+  checks:
+    needs: gds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: The layout
+        id: layout
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+
+      - name: The layout for the read-back
+        id: final
+        uses: actions/download-artifact@v8
+        with:
+          name: layout_final
+          path: runs/wokwi/final
+
       - name: Precheck
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.layout.outcome == 'success' }}
         uses: TinyTapeout/tt-gds-action/precheck@cb8b42247b1281559588339aa31dc0229e10a273
         with:
           tools-ref: 18d837117bb87eb958fb0bd8702b498aed1652f7
 
       - name: GL test
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.layout.outcome == 'success' }}
         uses: TinyTapeout/tt-gds-action/gl_test@cb8b42247b1281559588339aa31dc0229e10a273
 
       - name: Standard-cell liberty at the pinned PDK commit
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.layout.outcome == 'success' }}
         run: |
           git clone -q --filter=blob:none --no-checkout https://github.com/IHP-GmbH/IHP-Open-PDK equiv-pdk
           cd equiv-pdk
@@ -163,12 +199,12 @@ jobs:
 
       # yosys and ABC only, so the suite's Python does not shadow the job's
       - uses: ./.github/actions/oss-cad-suite
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.layout.outcome == 'success' }}
         with:
           tools: yosys yosys-abc
 
       - name: Equivalence
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.layout.outcome == 'success' }}
         run: |
           set -o pipefail
           NET=$(find tt_submission -name 'tt_um_escapement.v' | head -1)
@@ -176,18 +212,18 @@ jobs:
           PDK_ROOT="$PWD/equiv-pdk" bash formal/equiv.sh "$NET" 2>&1 | tee equiv.log
 
       - name: Results page summary
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.layout.outcome == 'success' }}
         run: python3 scripts/ci_summary.py results/summary.json equiv equiv.log
 
       - name: Upload results page summary
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.layout.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: ci-summary-equivalence
           path: results/summary.json
 
       - name: Upload equivalence logs
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.layout.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: equivalence-logs
@@ -202,7 +238,7 @@ jobs:
       # layout that shares no tool with the flow's own LVS (the cells' reference geometry still
       # comes from the PDK).
       - name: GDS read back, cells by geometry, and its equivalence
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.layout.outcome == 'success' && steps.final.outcome == 'success' }}
         run: |
           set -o pipefail
           git -C equiv-pdk sparse-checkout add '/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/gds/'
@@ -210,7 +246,7 @@ jobs:
           PYTHON=/tmp/kl/bin/python PDK_ROOT="$PWD/equiv-pdk" bash formal/gds_equiv.sh runs/wokwi 2>&1 | tee gds-equiv.log
 
       - name: Upload GDS read-back logs
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.layout.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: gds-equiv-logs

@@ -1,7 +1,7 @@
 name: equivalence
 
 # By hand only: the netlist of an earlier harden against the RTL (formal/equiv.sh). Every gds
-# run proves the netlist it builds, in its own job (D-69); this is for a change to the proof
+# run proves the netlist it builds, in its second job (D-102); this is for a change to the proof
 # alone, which does not harden again. It takes the newest successful gds run on the branch
 # whose commit has the dispatched commit's src/, and fails if there is none.
 

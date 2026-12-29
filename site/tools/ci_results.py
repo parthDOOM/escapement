@@ -27,8 +27,8 @@ WORKFLOWS = [
     ("test", "Software, certificates, chip tests and lockstep co-simulation, on every push"),
     ("gds", "LibreLane layout, Tiny Tapeout precheck, gate-level tests and GDS read-back"),
 ]
-# D-69 moved the precheck, gate-level test and equivalence into the layout job.
-# Archived runs have separate jobs and a separate equivalence workflow.
+# The precheck, gate-level test and equivalence are steps of the layout workflow, in its one job
+# (D-69) or its second (D-102). Archived runs have separate jobs and a separate equivalence workflow.
 READBACK = "GDS read back, cells by geometry, and its equivalence"
 GDS_CHECKS = {"gds": "Layout build (LibreLane)", "Build GDS": "Layout build (LibreLane)",
               "precheck": "Tiny Tapeout precheck", "Precheck": "Tiny Tapeout precheck",
@@ -72,7 +72,11 @@ def layout_states(run_id):
     jobs = json.loads(gh("run", "view", str(run_id), "-R", REPO, "--json", "jobs"))["jobs"]
     # Older runs name separate jobs. Current runs report these checks as steps.
     entries = jobs + [step for job in jobs for step in job.get("steps", [])]
-    return {item["name"]: item["conclusion"] or item["status"] for item in entries}
+    states = {item["name"]: item["conclusion"] or item["status"] for item in entries}
+    # Without a layout the second job is skipped and lists no steps: its checks did not run.
+    if states.get("checks") == "skipped":
+        states |= {step: "skipped" for step in ("Precheck", "GL test", "Equivalence", READBACK)}
+    return states
 
 
 def layout_checks(states):

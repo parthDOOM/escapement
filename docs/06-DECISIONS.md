@@ -193,6 +193,11 @@ layout, made after the monitor change of D-101, also reserves 0.3 ns for hold af
 because at 0.2 one path into a clock gate ended with 0.004 ns. It holds to 61.8 MHz with a smallest hold slack of
 0.051 ns, for another 4% of cell area.
 
+**D-102 The layout's checks run in a second job.** They used to follow the layout on the same machine (D-69), so that
+they would not wait in GitHub's queue behind the mutation campaign. A layout takes 282 minutes there on one machine and
+326 on another, its checks about 40, and GitHub stops a job after six hours. The second job takes the layout that the
+first one saved, so the netlist it proves is still the one just built. It can also be run again without the layout.
+
 ## Versions 3.4 to 3.4.2
 
 [Verification](04-VERIFICATION.md#faults-found-in-the-chip) lists the faults among these with how each was found.

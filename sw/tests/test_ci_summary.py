@@ -1,10 +1,12 @@
 """The results page's formal count (scripts/ci_summary.py) against what CI runs.
 
-ci_summary.py's QUICK names one SymbiYosys task directory per task of `make formal-props`; a
-task missing from it is run by CI but left out of the page's count. Version 3.2 found six
-missing, and the 3.4.1 review found 14 (the page said 67 of 67 tasks for a job that passed
-80). These tests read the Makefile's formal-props recipe, expand a bare `FILE.sby` to every
-task in its [tasks] section (as fcache.py runs it), and require the two lists to match.
+ci_summary.py's QUICK names one SymbiYosys task directory per task of `make formal-props
+formal-v2`, CI's one job for both; a task missing from it is run by CI but left out of the
+page's count. Version 3.2 found six missing, the 3.4.1 review found 14 (the page said 67 of 67
+tasks for a job that passed 80), and 4.0 found all 18 of formal-v2, which this test did not
+read. These tests read the recipes of every target in formal.yaml's property job, expand a bare
+`FILE.sby` to every task in its [tasks] section (as fcache.py runs it), and require the two
+lists to match.
 """
 
 import importlib.util
@@ -35,12 +37,22 @@ def _sby_tasks(sby):
     return tasks
 
 
+def _property_targets():
+    """The make targets formal.yaml's property job runs."""
+    yaml = (ROOT / ".github" / "workflows" / "formal.yaml").read_text()
+    m = re.search(r"run: make ((?:formal-[\w-]+ )+)SHARD=.*PROOF_JOBS=", yaml)
+    assert m, "no property job in formal.yaml"
+    return m.group(1).split()
+
+
 def _formal_props_dirs():
-    """The work directories `make formal-props` creates, FILE_TASK as fcache.run_tasks names them."""
+    """The work directories those targets create, FILE_TASK as fcache.run_tasks names them."""
     text = (ROOT / "Makefile").read_text()
-    m = re.search(r"^formal-props:\n((?:\t.*\n)+)", text, re.M)
-    assert m, "no formal-props recipe in the Makefile"
-    recipe = m.group(1).replace("\\\n", " ")
+    recipe = ""
+    for target in _property_targets():
+        m = re.search(rf"^{target}:\n((?:\t.*\n)+)", text, re.M)
+        assert m, f"no {target} recipe in the Makefile"
+        recipe += m.group(1).replace("\\\n", " ")
     dirs = []
     for tok in re.findall(r"\b([\w]+\.sby)(?::(\w+))?", recipe):
         sby, task = tok
@@ -53,11 +65,12 @@ def _formal_props_dirs():
 def test_quick_names_every_formal_props_task():
     quick = [d for d, _ in _ci_summary().QUICK]
     props = _formal_props_dirs()
+    assert _property_targets() == ["formal-props", "formal-v2"]
     assert len(quick) == len(set(quick)), "a task listed twice in QUICK"
-    assert len(props) == len(set(props)), "a task run twice by formal-props"
+    assert len(props) == len(set(props)), "a task run twice by the property job"
     missing, extra = sorted(set(props) - set(quick)), sorted(set(quick) - set(props))
-    assert not missing, f"run by formal-props, missing from QUICK ({len(missing)}): {' '.join(missing)}"
-    assert not extra, f"in QUICK, not run by formal-props ({len(extra)}): {' '.join(extra)}"
+    assert not missing, f"run by the property job, missing from QUICK ({len(missing)}): {' '.join(missing)}"
+    assert not extra, f"in QUICK, not run by the property job ({len(extra)}): {' '.join(extra)}"
 
 
 def test_formal_summary_counts_every_task(tmp_path):

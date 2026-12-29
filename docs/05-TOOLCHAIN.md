@@ -76,7 +76,7 @@ docker run --rm -v "$PWD:/work" -w /work escapement-rerun make rerun
 | --- | --- | --- |
 | `test` | every push to master; on other branches, a push that changes more than documentation | lint; chip tests; software tests; everything else that needs no layout; the second held-out round on four machines |
 | `formal` | the RTL and the proofs | 17: property proofs in four shares, the unbounded core proof in four, the bounded one in three, planted bugs in six |
-| `gds` | the RTL, the memories, the settings and what the chip tests load | one: layout, precheck, gate-level tests, both equivalence proofs |
+| `gds` | the RTL, the memories, the settings and what the chip tests load | two: the layout; then the precheck, gate-level tests and both equivalence proofs on it (D-102) |
 | `mutation` | the RTL, its tests and the simulator | 80 shares, each checking first that the unmodified design passes; the controls beside them |
 | `fw-mutants` | the programs, `escert`, the simulator, the bus models | 24 shares |
 | `docs` | any push | builds Tiny Tapeout's datasheet; checks every relative link and every listed bench file |
