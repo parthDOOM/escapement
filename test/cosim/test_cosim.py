@@ -862,6 +862,27 @@ async def test_v4_understudy_firmware(dut):
 
 
 @cocotb.test()
+async def test_v4_two_programs(dut):
+    """4.0: two programs written apart for one page of rules (firmware/pairs) as lead and understudy, either way round: five
+    words, the driver stopped while one is sent, and started again alone. The flag stays clear but for the two slots after a start."""
+    from eschost.live import with_understudy
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    a, b = (assemble((REPO / "firmware" / "pairs" / f"uart_slots_{k}.asm").read_text(encoding="utf-8")) for k in "ab")
+    failures, n, slot = [], 9 * 4096, 4096
+    for name, lead, under in (("a, b", a, b), ("b, a", b, a)):
+        def host():
+            return HostScript([(2 * slot + 300, 0, 0x155), (2 * slot + 700, 0, 0xFFFFFF0F), (4 * slot + 1, 0, 0x3C), (5 * slot - 9, 0, 0), (8 * slot - 2, 0, 0xA7)], drain=[0])
+        for what, ev in (("whole", dict(irq={2 * slot + 60: 2})),
+                         ("driver stopped", dict(irq={2 * slot + 60: 2, 7 * slot + 100: 2}, cstop={4 * slot + 700: 1}, cstart={5 * slot + 1400: 1}))):
+            errs, m = await under_one(dut, f"{name}, {what}", with_understudy(lead, 1, under), n, lambda: (Board(pullups=1), None), ev, host)
+            dut._log.info(f"[{name}, {what}] {len(m.commits)} commits, sel 28 {m.dbg_read(0, 28):02x}: {'MATCH' if not errs else 'MISMATCH'}")
+            falls = sum(x["uio_oe"] & 1 and not x["uio_out"] & 1 and y["uio_out"] & 1 for y, x in zip(m.pins, m.pins[1:]))
+            if errs or m.differ[0] or m.ff.valid or m.driver[0] != (what != "whole") or falls < 10:
+                failures.append(f"{name}, {what}")
+    assert not failures, f"mismatching: {failures}"
+
+
+@cocotb.test()
 async def test_v4_understudy_random(dut):
     """4.0: random programs (faults, the shared units and mailboxes among them) with contexts 0 and 1, 2 and 3 or
     both made pairs with an understudy, under random stops, restarts, clears and pops."""

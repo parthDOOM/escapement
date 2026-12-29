@@ -1,0 +1,95 @@
+2026-12-29 10:47:20
+== edges(300)
+{"of": 300, "right": {"swap": [25, 25], "stop": [25, 25], "none": [25, 25]}, "words": 2378, "done": 25, "s": 4, "edges": "ab"}
+{"of": 300, "right": {"swap": [50, 50], "stop": [50, 50], "none": [50, 50]}, "words": 4786, "done": 50, "s": 9, "edges": "ab"}
+{"of": 300, "right": {"swap": [75, 75], "stop": [75, 75], "none": [75, 75]}, "words": 7146, "done": 75, "s": 14, "edges": "ab"}
+{"of": 300, "right": {"swap": [100, 100], "stop": [100, 100], "none": [100, 100]}, "words": 9552, "done": 100, "s": 19, "edges": "ab"}
+{"of": 300, "right": {"swap": [125, 125], "stop": [125, 125], "none": [125, 125]}, "words": 11942, "done": 125, "s": 24, "edges": "ab"}
+{"of": 300, "right": {"swap": [150, 150], "stop": [150, 150], "none": [150, 150]}, "words": 14327, "done": 150, "s": 29, "edges": "ab"}
+{"of": 300, "right": {"swap": [175, 175], "stop": [175, 175], "none": [175, 175]}, "words": 16723, "done": 175, "s": 34, "edges": "ab"}
+{"of": 300, "right": {"swap": [200, 200], "stop": [200, 200], "none": [200, 200]}, "words": 19124, "done": 200, "s": 39, "edges": "ab"}
+{"of": 300, "right": {"swap": [225, 225], "stop": [225, 225], "none": [225, 225]}, "words": 21520, "done": 225, "s": 44, "edges": "ab"}
+{"of": 300, "right": {"swap": [250, 250], "stop": [250, 250], "none": [250, 250]}, "words": 23905, "done": 250, "s": 49, "edges": "ab"}
+{"of": 300, "right": {"swap": [275, 275], "stop": [275, 275], "none": [275, 275]}, "words": 26326, "done": 275, "s": 54, "edges": "ab"}
+{"of": 300, "right": {"swap": [300, 300], "stop": [300, 300], "none": [300, 300]}, "words": 28722, "done": 300, "s": 59, "edges": "ab"}
+{"sampling_phase": 0, "repeated": 0, "without_second_program_lost": 20, "fault": 0, "inside_a_byte": {"swap": 122, "stop": 134}, "ticks_each": 524288, "acted_at_ticks": [106784, 315616], "edges": "ab", "tripwires": 0, "grid": 1, "words": 28722, "of": 20, "PASS": true, "recordings": {"swap": [300, 300], "stop": [300, 300], "none": [300, 300]}}
+{"of": 300, "right": {"swap": [25, 25], "stop": [25, 25], "none": [25, 25]}, "words": 2389, "done": 25, "s": 4, "edges": "ba"}
+{"of": 300, "right": {"swap": [50, 50], "stop": [50, 50], "none": [50, 50]}, "words": 4758, "done": 50, "s": 9, "edges": "ba"}
+{"of": 300, "right": {"swap": [75, 75], "stop": [75, 75], "none": [75, 75]}, "words": 7184, "done": 75, "s": 14, "edges": "ba"}
+{"of": 300, "right": {"swap": [100, 100], "stop": [100, 100], "none": [100, 100]}, "words": 9593, "done": 100, "s": 19, "edges": "ba"}
+{"of": 300, "right": {"swap": [125, 125], "stop": [125, 125], "none": [125, 125]}, "words": 11966, "done": 125, "s": 24, "edges": "ba"}
+{"of": 300, "right": {"swap": [150, 150], "stop": [150, 150], "none": [150, 150]}, "words": 14374, "done": 150, "s": 29, "edges": "ba"}
+{"of": 300, "right": {"swap": [175, 175], "stop": [175, 175], "none": [175, 175]}, "words": 16742, "done": 175, "s": 34, "edges": "ba"}
+{"of": 300, "right": {"swap": [200, 200], "stop": [200, 200], "none": [200, 200]}, "words": 19128, "done": 200, "s": 39, "edges": "ba"}
+{"of": 300, "right": {"swap": [225, 225], "stop": [225, 225], "none": [225, 225]}, "words": 21537, "done": 225, "s": 44, "edges": "ba"}
+{"of": 300, "right": {"swap": [250, 250], "stop": [250, 250], "none": [250, 250]}, "words": 23949, "done": 250, "s": 49, "edges": "ba"}
+{"of": 300, "right": {"swap": [275, 275], "stop": [275, 275], "none": [275, 275]}, "words": 26340, "done": 275, "s": 54, "edges": "ba"}
+{"of": 300, "right": {"swap": [300, 300], "stop": [300, 300], "none": [300, 300]}, "words": 28760, "done": 300, "s": 59, "edges": "ba"}
+{"sampling_phase": 0, "repeated": 0, "without_second_program_lost": 20, "fault": 0, "inside_a_byte": {"swap": 119, "stop": 110}, "ticks_each": 524288, "acted_at_ticks": [100320, 311360], "edges": "ba", "tripwires": 0, "grid": 1, "words": 28760, "of": 20, "PASS": true, "recordings": {"swap": [300, 300], "stop": [300, 300], "none": [300, 300]}}
+== talk(50000)
+{"flags": 0, "s": 3, "words": 5000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 7, "words": 10000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 10, "words": 15000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 14, "words": 20000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 17, "words": 25000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 21, "words": 30000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 24, "words": 35000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 28, "words": 40000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 32, "words": 45000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 35, "words": 50000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ab"}
+{"flag_reads": 782, "talk": "ab", "stops": {"stop_driver": 0, "stop_other": 0}, "fault": 0, "PASS": true, "tripwires": 0, "words": 50000, "received": 50000, "bad": 0, "first_bad": null, "flags": 0}
+{"flags": 0, "s": 3, "words": 5000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 7, "words": 10000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 10, "words": 15000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 14, "words": 20000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 17, "words": 25000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 21, "words": 30000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 24, "words": 35000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 28, "words": 40000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 32, "words": 45000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 35, "words": 50000, "did": {"stop_driver": 0, "stop_other": 0}, "bad": 0, "talk": "ba"}
+{"flag_reads": 782, "talk": "ba", "stops": {"stop_driver": 0, "stop_other": 0}, "fault": 0, "PASS": true, "tripwires": 0, "words": 50000, "received": 50000, "bad": 0, "first_bad": null, "flags": 0}
+== stops(20000)
+{"flags": 0, "s": 6, "words": 5000, "did": {"stop_driver": 226, "stop_other": 202}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 12, "words": 10002, "did": {"stop_driver": 465, "stop_other": 421}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 18, "words": 15000, "did": {"stop_driver": 685, "stop_other": 636}, "bad": 0, "talk": "ab"}
+{"flags": 0, "s": 24, "words": 20002, "did": {"stop_driver": 909, "stop_other": 835}, "bad": 0, "talk": "ab"}
+{"flag_reads": 1929, "talk": "ab", "stops": {"stop_driver": 909, "stop_other": 835}, "fault": 0, "PASS": true, "tripwires": 0, "words": 20002, "received": 20002, "bad": 0, "first_bad": null, "flags": 0}
+{"flags": 0, "s": 6, "words": 5000, "did": {"stop_driver": 212, "stop_other": 228}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 12, "words": 10001, "did": {"stop_driver": 443, "stop_other": 446}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 18, "words": 15000, "did": {"stop_driver": 652, "stop_other": 666}, "bad": 0, "talk": "ba"}
+{"flags": 0, "s": 24, "words": 20000, "did": {"stop_driver": 868, "stop_other": 878}, "bad": 0, "talk": "ba"}
+{"flag_reads": 1936, "talk": "ba", "stops": {"stop_driver": 868, "stop_other": 878}, "fault": 0, "PASS": true, "tripwires": 0, "words": 20000, "received": 20000, "bad": 0, "first_bad": null, "flags": 0}
+== crash(20000)
+{"PASS": true, "crashes": 2901, "words_it_fails_on": 2901, "lost": 0, "pin_given_back": 2901, "tripwires": 0, "received": 20000, "bad": 0, "crash": "slow_ab", "words": 20000}
+{"PASS": true, "crashes": 2830, "words_it_fails_on": 2830, "lost": 0, "pin_given_back": 2830, "tripwires": 0, "received": 20000, "bad": 0, "crash": "slow_ba", "words": 20000}
+{"PASS": true, "crashes": 707, "words_it_fails_on": 707, "lost": 707, "pin_given_back": 0, "tripwires": 0, "received": null, "bad": 0, "crash": "alone", "words": 5000}
+== bugs('a')
+{"bugs": "a", "words_done": 10, "of": 52, "changes": 320, "wrong_without_flag": 0, "s": 8}
+{"bugs": "a", "words_done": 20, "of": 52, "changes": 640, "wrong_without_flag": 0, "s": 18}
+{"bugs": "a", "words_done": 30, "of": 52, "changes": 960, "wrong_without_flag": 0, "s": 28}
+{"bugs": "a", "words_done": 40, "of": 52, "changes": 1280, "wrong_without_flag": 0, "s": 40}
+{"bugs": "a", "words_done": 50, "of": 52, "changes": 1600, "wrong_without_flag": 0, "s": 51}
+{"bugs": "a", "count": 45, "outcome": ["the pin right", "FLAG", "runs"]}
+{"bugs": "a", "count": 788, "outcome": ["the pin right", "no flag", "crashed"]}
+{"bugs": "a", "count": 386, "outcome": ["the pin right", "no flag", "runs"]}
+{"bugs": "a", "count": 445, "outcome": ["the pin wrong", "FLAG", "runs"]}
+{"bugs": "a", "flag_and_pin_right": [[4, 15, "x"], [4, 16, "x"], [4, 17, "x"], [7, 15, "x"], [7, 16, "x"], [7, 17, "x"], [10, 15, "x"], [10, 16, "x"], [10, 17, "x"], [13, 15, "x"], [13, 16, "x"], [13, 17, "x"], [16, 15, "x"], [16, 16, "x"], [16, 17, "x"], [19, 15, "x"], [19, 16, "x"], [19, 17, "x"], [19, 21, "x"], [22, 15, "x"]]}
+{"bugs": "a", "flag_and_pin_right": [[22, 16, "x"], [22, 17, "x"], [25, 15, "x"], [25, 16, "x"], [25, 17, "x"], [28, 15, "x"], [28, 16, "x"], [28, 17, "x"], [31, 15, "x"], [31, 16, "x"], [31, 17, "x"], [32, 11, "x"], [32, 15, "x"], [32, 16, "x"], [32, 17, "x"], [33, 0, "x"], [34, 16, "x"], [34, 17, "x"], [39, 12, "x"], [39, 13, "x"]]}
+{"bugs": "a", "flag_and_pin_right": [[48, 14, "x"], [50, 13, "x"], [50, 14, "x"], [50, 15, "x"], [50, 17, "x"]]}
+{"bugs": "a", "PASS": true, "changes": 1664, "wrong_without_flag": 0, "whole_again": true, "tripwires": 0}
+== bugs('b')
+{"bugs": "b", "words_done": 10, "of": 58, "changes": 320, "wrong_without_flag": 0, "s": 8}
+{"bugs": "b", "words_done": 20, "of": 58, "changes": 640, "wrong_without_flag": 0, "s": 18}
+{"bugs": "b", "words_done": 30, "of": 58, "changes": 960, "wrong_without_flag": 0, "s": 28}
+{"bugs": "b", "words_done": 40, "of": 58, "changes": 1280, "wrong_without_flag": 0, "s": 37}
+{"bugs": "b", "words_done": 50, "of": 58, "changes": 1600, "wrong_without_flag": 0, "s": 48}
+{"bugs": "b", "count": 37, "outcome": ["the pin right", "FLAG", "runs"]}
+{"bugs": "b", "count": 853, "outcome": ["the pin right", "no flag", "crashed"]}
+{"bugs": "b", "count": 509, "outcome": ["the pin right", "no flag", "runs"]}
+{"bugs": "b", "count": 2, "outcome": ["the pin wrong", "FLAG", "crashed"]}
+{"bugs": "b", "count": 455, "outcome": ["the pin wrong", "FLAG", "runs"]}
+{"bugs": "b", "flag_and_pin_right": [[1, 15, "x"], [11, 15, "x"], [11, 16, "x"], [11, 17, "x"], [14, 15, "x"], [14, 16, "x"], [14, 17, "x"], [17, 15, "x"], [17, 16, "x"], [17, 17, "x"], [20, 15, "x"], [20, 16, "x"], [20, 17, "x"], [29, 15, "x"], [29, 16, "x"], [29, 17, "x"], [32, 15, "x"], [32, 16, "x"], [32, 17, "x"], [35, 15, "x"]]}
+{"bugs": "b", "flag_and_pin_right": [[35, 16, "x"], [35, 17, "x"], [37, 25, "x"], [38, 15, "x"], [38, 16, "x"], [38, 17, "x"], [39, 0, "x"], [40, 16, "x"], [40, 17, "x"], [50, 12, "x"], [50, 13, "x"], [54, 13, "x"], [56, 13, "x"], [56, 14, "x"], [56, 15, "x"], [56, 16, "x"], [56, 17, "x"]]}
+{"bugs": "b", "PASS": true, "changes": 1856, "wrong_without_flag": 0, "whole_again": true, "tripwires": 0}
+2026-12-29 10:55:08

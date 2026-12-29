@@ -15,7 +15,8 @@ another Pico's debug port and [an ESP32](../esp32/README.md).
 ## Results
 
 27 to 29 December 2026, version 4.0. [The record](../results/2026-12-28-bench/RUNLOG.md) has the logs, with the attempts that
-failed. The web page and the pings through takeovers have [a record of their own](../results/2026-12-29-webpage/RUNLOG.md). Two
+failed. The web page and the pings through takeovers have [a record of their own](../results/2026-12-29-webpage/RUNLOG.md), and
+so do the [two programs in one pair](../results/2026-12-29-two-programs/RUNLOG.md). Two
 [placements of one netlist](#the-image) ran the benches. The [ESP32's results](../esp32/README.md#results-27-and-28-december-2026)
 are on its own page.
 
@@ -25,6 +26,7 @@ are on its own page.
 | [Refusals](#the-chip-refuses) | A late event and a pin that is not the program's, refused at the predicted instruction and tick. Neither edge on a pin | |
 | [Takeovers](#takeovers) | 12,000 recordings of two pins, tick by tick, equal to an undisturbed run | The understudy switched off: 40 of 40 stops seen |
 | [UART through takeovers](#takeovers) | 3,662,605 bytes in ten minutes and 5,905 takeovers, none wrong, missing or repeated | |
+| [Two programs in one pair](#two-programs) | 237,484 bytes received, none lost or wrong, through 3,490 stops, 5,731 crashes, and 1,200 stops and swaps recorded tick by tick | The second program switched off: 707 of 707 crashes lost their byte |
 | [Learning](#learned-on-the-bench) | 8 of 8 frames received, and the learned transmitter's word read back | |
 | [Puzzle chip](#the-puzzle-chip) | 226 of 226 sequences | The other build's reply, 84 of 84 |
 | [USB, low speed](#usb-keyboard) | 12 of 12 lines typed exactly, seven of them through 948 takeovers | |
@@ -188,6 +190,20 @@ bytes in unbroken order.
 
 One sample a tick cannot show a glitch shorter than a tick, or a pin that is let go for one tick while its own
 capacitance holds the level.
+
+### Two programs
+
+Here lead and understudy are [two UART transmitters written apart](../../docs/32-UNDERSTUDY.md#two-programs), and
+[`twobench.py`](../results/2026-12-29-two-programs/twobench.py) sends them random bytes at 25 MHz.
+
+| 29 December 2026 | Done | Result |
+| --- | --- | --- |
+| The pin recorded on 524,288 consecutive ticks | 600 undisturbed, 600 with a stop, 600 with a swap | every edge on its tick |
+| Bytes at random moments | 100,000 | all received, the difference flag clear |
+| One program stopped at a random tick, then started again alone | 3,490 times in 40,002 bytes | all received |
+| One program with a bug that makes it crash on some bytes | 5,731 crashes in 40,000 bytes | all received |
+| To compare, the same bug with the second program switched off on purpose | 707 crashes in 5,000 bytes | 707 bytes lost |
+| One bit changed in the program that drives, the pin recorded | 3,520 changes in turn | the flag up for 998, among them all 778 with a wrong pin; the pin right in the 2,522 with the flag clear |
 
 ## Learned on the bench
 

@@ -29,6 +29,11 @@ The work this design follows, and what its programs, proofs and checks were buil
 | X. Iturbe et al., [The Arm Triple Core Lock-Step (TCLS) Processor](https://doi.org/10.1145/3323917), ACM TOCS 36(3), 2019 | Three processors in lockstep behind a voter |
 | C. Gkiokas and M. Schoeberl, [A Fault-Tolerant Time-Predictable Processor](https://doi.org/10.1109/NORCHIP.2019.8906947), NORCAS 2019 | The same for a processor built for predictable timing |
 | Siemens, [SIMATIC S7-1500R/H](https://www.siemens.com/s7-1500-rh), system manual A5E41814787 | A plant controller and its backup, which takes over when the first one fails |
+| A. Avižienis, [The N-Version Approach to Fault-Tolerant Software](https://doi.org/10.1109/TSE.1985.231893), IEEE TSE SE-11(12), 1985 | Versions of a program written apart, run side by side and compared |
+| J. C. Knight and N. G. Leveson, [An Experimental Evaluation of the Assumption of Independence in Multiversion Programming](https://doi.org/10.1109/TSE.1986.6312924), IEEE TSE SE-12(1), 1986 | 27 versions, a million tests: more failures in common than independent faults would give |
+| S. S. Brilliant, J. C. Knight and N. G. Leveson, [The Consistent Comparison Problem in N-Version Software](https://doi.org/10.1109/32.41339), IEEE TSE 15(11), 1989 | Correct versions that each compare a value for themselves can decide differently |
+| J. Ron, B. Baudry and M. Monperrus, [N-Version Programming with Coding Agents](https://arxiv.org/abs/2606.20158), 2026 | The 1986 experiment with 48 versions written by coding agents: again failures in common, many where the specification is hard or ambiguous |
+| [High reliability industrial controller using tandem independent programmable gate-arrays](https://patents.google.com/patent/US6463339B1/en), US 6,463,339 | One control program built differently in several FPGAs, whose outputs are compared |
 | M. Hicks and S. Nettles, [Dynamic Software Updating](https://doi.org/10.1145/1108970.1108971), ACM TOPLAS 27(6), 2005 | Changing a program while it runs |
 
 ## Proof and certificates

@@ -250,23 +250,41 @@ def owns(image: Image, ctx: int, pin: int) -> bool:
     return bool(image.pin_owned[pin]) and (o >> 1 == ctx >> 1 if has_understudy(image, ctx) else o == ctx)
 
 
-def understudy(image: Image, page: int | None = None) -> Image:
+def understudy(image: Image, page: int | None = None, other: Image | None = None) -> Image:
     """The one-page, one-context image with an understudy (4.0): its program in contexts k and k + 1,
     k its context rounded down to 0 or 2. With `page`, the understudy has its own copy in that page, which
-    a live update needs; else both fetch the same words."""
+    a live update needs; else both fetch the same words. With `other`, the understudy runs that image's program
+    from that page: built for the same context and pins, and for the same tape where both set a word."""
     on = [k for k in range(4) if image.ctx_enable[k]]
     if len(on) != 1 or len(image.words) != PAGE_WORDS:
         raise ValueError("an understudy needs a one-page image with one context")
     c, k = on[0], on[0] & 2
     v = copy.copy(image)
+    if other is not None:
+        if page is None:
+            raise ValueError("a second program needs a page of its own")
+        if len(other.words) != PAGE_WORDS or [k for k in range(4) if other.ctx_enable[k]] != on:
+            raise ValueError(f"the second program is not a one-page image of context {c} alone")
+        differ = [n for n in ("ctx_bank", "ctx_pair", "pin_owned", "pin_owner", "pin_od")
+                  if list(getattr(image, n)) != list(getattr(other, n))]
+        if differ:
+            raise ValueError(f"the two programs differ in {', '.join(differ)}")
+        clash = [a for a in sorted(set(image.tape_used) & set(other.tape_used)) if image.tape[a] != other.tape[a]]
+        if clash:
+            raise ValueError(f"the two programs set tape word {clash[0]} differently")
+        v.tape_used = sorted(set(image.tape_used) | set(other.tape_used))
+        v.tape = [other.tape[a] if a in other.tape_used else w for a, w in enumerate(image.tape)]
+        v.used_words = image.used_words + other.used_words
     if page is not None:
         if not 1 <= page < PAGES:
             raise ValueError("the understudy's page is 1 to 3")
         v.words = list(image.words) + [0] * (PAGE_WORDS * (PAGES - 1))
-        v.words[PAGE_WORDS * page:PAGE_WORDS * (page + 1)] = image.words
+        v.words[PAGE_WORDS * page:PAGE_WORDS * (page + 1)] = (other or image).words
     for name, none in (("entry_pcs", 0), ("ctx_enable", False), ("ctx_bank", False), ("ctx_pair", False)):
         x = getattr(image, name)[c]
         setattr(v, name, [x if j >> 1 == k >> 1 else none for j in range(4)])
+    if other is not None:
+        v.entry_pcs[k + 1] = other.entry_pcs[c]
     v.ctx_page = [page or 0 if j == k + 1 else 0 for j in range(4)]
     v.pin_owner = [k if o == c else o for o in image.pin_owner]
     v.ctx_under = [p == k >> 1 for p in range(2)]

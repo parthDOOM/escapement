@@ -98,15 +98,17 @@ CONFIG = ("ctx_enable_mask", "entry_pcs_packed", "pin_owned_mask", "pin_owner_pa
           "pin_od_mask", "ctx_bank_mask", "ctx_pair_mask", "ctx_page_packed", "ctx_span_mask", "ctx_under_mask")
 
 
-def with_understudy(image, page: int):
+def with_understudy(image, page: int, other=None):
     """The one-page image with an understudy in its own page (4.0, docs/11 9.1), or ValueError if the program
     can reach an instruction of the capture unit or the bus timing monitor: no rule keeps two copies in step there.
-    (The line unit serves a pair on its understudy's tick, so both see it do the same.)"""
+    (The line unit serves a pair on its understudy's tick, so both see it do the same.) With `other`, the understudy
+    runs that program and not a copy: the chip then compares two programs, which must ask for the same pins on the same
+    tick."""
     k = image.ctx_enable.index(True)
-    shared = sorted(_ops(image, k) & (CAPTURE_OPS | MON_OPS))
+    shared = sorted(set().union(*(_ops(i, k) for i in (image, other or image))) & (CAPTURE_OPS | MON_OPS))
     if shared:
         raise ValueError(f"context {k} uses a shared unit ({', '.join(shared)}): it cannot have an understudy")
-    return understudy(image, page)
+    return understudy(image, page, other)
 
 
 def _alone(image, k: int):

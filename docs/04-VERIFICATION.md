@@ -22,18 +22,18 @@ jobs too long to repeat on every push.
 
 | Check | Result | Command |
 | --- | --- | --- |
-| [Formal proofs](#formal-proofs) | 174 tasks pass. 258 planted bugs each make their proof fail, 174 with a counterexample from reset and 84 in the induction step ([run](https://github.com/parthDOOM/escapement/actions/runs/52144095663)) | `make formal formal-v2 formal-teeth` |
-| [Lockstep](#two-implementations-of-one-specification) | RTL and simulator agree on every commit and pin of 198 random programs, 100 aimed at corners, the directed cases, and the library's 182 cases with their bus models ([run](https://github.com/parthDOOM/escapement/actions/runs/52250460449)) | `make cosim-parallel` |
-| [Netlist against RTL](#rtl-to-netlist-equivalence) | Sequentially equivalent, 337 bits compared ([run](https://github.com/parthDOOM/escapement/actions/runs/52144095612)) | `make equiv` |
+| [Formal proofs](#formal-proofs) | 174 tasks pass. 258 planted bugs each make their proof fail, 148 with a counterexample from reset and 110 in the induction step ([run](https://github.com/parthDOOM/escapement/actions/runs/52443035839)) | `make formal formal-v2 formal-teeth` |
+| [Lockstep](#two-implementations-of-one-specification) | RTL and simulator agree on every commit and pin of 198 random programs, 100 aimed at corners, the directed cases, and the library's 182 cases with their bus models ([run](https://github.com/parthDOOM/escapement/actions/runs/52443035417)) | `make cosim-parallel` |
+| [Netlist against RTL](#rtl-to-netlist-equivalence) | Sequentially equivalent, 337 bits compared ([run](https://github.com/parthDOOM/escapement/actions/runs/52443035620)) | `make equiv` |
 | [GDS read back](#the-netlist-read-back-from-the-gds) | The sign-off netlist's 138,034 cells (42,654 standard cells, 95,378 fillers and the two SRAMs), 136,379 pins and 42,365 nets, and sequentially equivalent to the RTL. A deleted via, a short and a short to power are each caught | `make gds-equiv` |
-| [RTL mutation](#mutation-testing) | 1,146 planted faults: 1,059 caught, 26 proved equivalent, 61 excluded with an argument, 57 of those with a proof ([run](https://github.com/parthDOOM/escapement/actions/runs/52144095584)) | `make mutation` |
+| [RTL mutation](#mutation-testing) | 1,146 planted faults: 1,059 caught, 26 proved equivalent, 61 excluded with an argument, 57 of those with a proof ([run](https://github.com/parthDOOM/escapement/actions/runs/52325176776)) | `make mutation` |
 | Chip tests | Through the pins, 12 of 12 pass on the RTL and 11 of 11 on the netlist, without delays and with them at three corners. The other one checks that a stopped chip reads its memories only for the host, by watching their enable pins inside the RTL. 9 firmware tests pass on the RTL and the netlist | `make test gl-test pin-test gl-pin-test` |
 | [Certificates](33-CERTIFICATES.md) | 107 of 107 programs. No lead measured on the RTL is below its bound | `make cert proof-table` |
 | [Timing bugs in firmware](33-CERTIFICATES.md#how-far-to-trust-it) | 1,023 planted, 757 of them certified, none of which faulted | `make fw-mutants` |
 | [Outside decoders](31-PROTOCOLS.md#outside-decoders) | All 89 checks agree with the chip and reject a damaged recording. They cover 86 of the 107 programs: 81 of the 91 outside the second held-out round and 5 of its 16 | `make judges sw-test` |
 | [Slower pins](31-PROTOCOLS.md#slower-pins) | 180 of 182 cases pass with every pin three ticks late each way; the USB keyboard passes with two, and an SSI encoder at the limit of its clock allows none | `make pad-audit` |
 | [Timed contracts](28-CONTRACTS.md) | All 1,614 runs of the contract suites pass on the RTL, on the netlist, and at three corners ([run](https://github.com/parthDOOM/escapement-lab/actions/runs/51947910487)) | `make contracts contract-rtl` |
-| Software tests | 3,291 pass, 7 skipped by design ([run](https://github.com/parthDOOM/escapement/actions/runs/52250460449)) | `make sw-test` |
+| Software tests | 3,291 pass, 7 skipped by design ([run](https://github.com/parthDOOM/escapement/actions/runs/52443035417)) | `make sw-test` |
 
 ## Two implementations of one specification
 
@@ -281,7 +281,7 @@ the proof failed on an assertion.
 | Understudy | reading this tick instead of the last; the lead's end reaching the understudy; a driver that has ended; both copies' stores written; a swap in a window already begun |
 | Clock gates | an enable that misses a term or opens on the wrong one |
 
-174 of them give a counterexample from reset. The other 84, most of them in single instructions, break the induction
+148 of them give a counterexample from reset. The other 110, most of them in single instructions, break the induction
 step. Those show that the proof depends on what the bug breaks, and leave open whether it can be reached from reset.
 
 ### Running them

@@ -86,6 +86,7 @@ stopped or swapped while it worked. To compare, we made the same stops with the 
 | ESP32's CAN controller, up to 1 Mbit/s | 2,946 takeovers, 2,273 of them inside a frame; 3,000 of 3,000 frames right | each of 52 stops cut its frame off |
 | [Laptop, 10BASE-T](fpga/tangprimer25k/README.md#ethernet) | 100 of 100 frames of 900 bytes whole, the driving copy stopped in the middle of each | each of 30 stops cut its frame off |
 | [Chrome, loading a web page over 10BASE-T](fpga/tangprimer25k/README.md#a-web-page) | 80 of 80 frames captured whole, the driving copy stopped inside each; no part of the four pages sent twice | each of 24 stops cut its frame off |
+| The Pico's UART, the pair [two programs written apart](docs/32-UNDERSTUDY.md#two-programs) | 1,777 stops of the program that drove in 40,002 bytes, and 5,731 crashes of one program in another 40,000; every byte received | each of 707 crashes lost its byte |
 | [W25Q32 flash chip](fpga/esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) | 264 takeovers while 32 KB were erased, written and read; no byte wrong | each of 16 stops broke its page |
 | Laptop, the chip its USB keyboard, and an OLED at once | 67 characters typed and drawn, both driving copies stopped at each; all right | the typing and the picture ended at the stop |
 

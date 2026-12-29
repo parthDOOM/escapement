@@ -498,6 +498,10 @@ all just differences between the two leads. A lead that goes wrong \emph{without
 tape or asks of the line unit reaches its understudy, which the assumptions in Table~\ref{tab:props} exclude. The chip then does no more than set the flag of
 Section~\ref{sec:understudy}, once a pin level or a request to the line unit differs.
 
+\textbf{Two programs.} Two copies also share the program's mistakes. A pair can instead run two programs written apart, if a set of rules fixes the tick of every edge and
+of every decision. We did this with two UART transmitters. An independent session wrote the second, from those rules and the chip's documentation. The flag went up at the first byte and showed a
+fault in ours that every test beside a copy had missed. On the RTL 1{,}249 of the 3{,}520 single-bit changes to the two reach the pin, and each raised the flag.
+
 \subsection{Each instruction, and each unit}
 
 A checker restates every instruction from the specification alone, in the manner of riscv-formal \cite{riscvformal}. At a commit it
@@ -526,7 +530,7 @@ register for the head of its queue, which takes whatever is on the shared write 
 \subsection{Checks that can fail}
 
 A proof can pass because it says nothing. 258 bugs are therefore planted in the RTL, one at a time, and each must make its proof fail.
-174 of them give a counterexample from reset. The other 84 break the induction step, which shows that the proof depends on what the bug
+148 of them give a counterexample from reset. The other 110 break the induction step, which shows that the proof depends on what the bug
 breaks and leaves open whether it can be reached. The simulation suites face 1{,}146 planted faults of their own \cite{mutation}.
 
 \subsection{When the specification is wrong}
@@ -801,7 +805,7 @@ Escapement & a deadline in each queued event & refused, and the program stops wi
 \textbf{Going on after a fault.} Process pairs let a backup take over from its primary \cite{nonstop}, and plant controllers are sold in pairs of which one
 stands by \cite{s7rh}. Processors in delayed lockstep run a program a few cycles apart and compare their outputs \cite{delayedlockstep}, others
 continue on one processor when its partner fails \cite{lockstepcont}, and three behind a voter can outvote one \cite{tcls}. Lockstep has also been added to a processor built for predictable timing
-\cite{ftpret}. Escapement brings the two lines together at the pin. Because an edge is queued ahead of its tick, a second copy can hold it, and because the
+\cite{ftpret}. N-version programming compares programs written apart \cite{nversion}, which still fail together more often than independent ones would \cite{knightleveson}. Escapement brings the two lines together at the pin. Because an edge is queued ahead of its tick, a second copy can hold it, and because the
 barrel already separates neighbouring contexts by one tick, the copies need neither a comparison nor a second pipeline. The takeover is then
 exact to the tick. In exchange, a wrong value in one copy is not outvoted but only flagged, once it reaches a pin or a request to the line unit.
 
@@ -814,8 +818,8 @@ window plays that part here. The new build is started afresh beside the old one,
 
 \begin{itemize}
 \item The guarantee ends at the pin registers. The delay of this process's pads is not characterised, and it lies outside the guarantee, as does the board's.
-\item An understudy covers a copy that is stopped, faults or is replaced. A copy that goes wrong without ending keeps the pins, and the chip only flags it. While the understudy drives, a stop in the tick between the lead's tape store and its own loses that store. Nor does an understudy help when the program itself
-is wrong or the clock fails, since both copies share them. A pair takes two of the four contexts.
+\item An understudy covers a copy that is stopped, faults or is replaced. A copy that goes wrong without ending keeps the pins, and the chip only flags it. While the understudy drives, a stop in the tick between the lead's tape store and its own loses that store. Two copies share the program's mistakes, and two
+programs can share one. Neither helps when the clock fails. A pair takes two of the four contexts.
 \item An instruction every four ticks, or every two, bounds the bit rate of a protocol that has to be decided bit by bit, and some protocols need a fast clock for it.
 \item There is one line unit for all four contexts, and it belongs to its first user until the run ends or that user is restarted.
 \item Inputs pass a two-tick synchroniser, and a pulse shorter than a tick can be missed.

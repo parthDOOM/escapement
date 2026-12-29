@@ -186,8 +186,10 @@ export default function App() {
                   1,300 takeovers and 500 live updates. With two pairs at once the chip typed on a laptop and drew the same
                   characters on a display, and nothing was lost when both driving copies were stopped at each.{" "}
                   <a href={asset("fpga/#esp32")}>The ESP32 bench</a></p>
-                <p>An understudy does not help when the program itself is wrong, since both copies run it.{" "}
-                  <a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md#limits`}>Its other limits</a></p>
+                <p>Two copies share the program's mistakes. The pair can also run two programs written apart for one
+                  protocol, and the chip raises a flag on the tick at which they ask for different pins.{" "}
+                  <a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md#two-programs`}>Two UART transmitters as a pair</a>,
+                  and an understudy's <a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md#limits`}>limits</a></p>
               </div>
             </div>
           </div>
@@ -334,9 +336,9 @@ export default function App() {
               <p>Version 4 passes 174 formal proof, cover and bounded-check tasks, every lockstep case against the
                 simulator on two builds of the RTL, and 3,291 <strong>software tests</strong>, with seven skipped by design.
                 Each of 258 bugs planted in the RTL makes its proof fail.
-                <Sources><a href={`${REPO}/actions/runs/52144095663`}>Proofs</a>
-                <a href={`${REPO}/actions/runs/52250460449`}>Lockstep</a>
-                <a href={`${REPO}/actions/runs/52250460449`}>Software tests</a></Sources></p>
+                <Sources><a href={`${REPO}/actions/runs/52443035839`}>Proofs</a>
+                <a href={`${REPO}/actions/runs/52443035417`}>Lockstep</a>
+                <a href={`${REPO}/actions/runs/52443035417`}>Software tests</a></Sources></p>
               </div>
               <div className="prose">
               <p>The routed netlist and a netlist read back from the GDS are each proved equivalent to the RTL.

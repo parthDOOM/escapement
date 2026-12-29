@@ -8,7 +8,7 @@ normative rules are [§9.1 of the semantics](11-SEMANTICS.md#91-understudy).
 ## How two contexts stay in step
 
 Contexts 0 and 1 can form a pair, and so can 2 and 3. The even one is the **lead** and the odd one its understudy, and
-both run the same program.
+both run the same program, or [two](#two-programs) that ask for the same pins.
 
 The barrel gives context *k* + 1 its instruction slots one tick after context *k*. If the understudy read the same
 counter and the same inputs as the lead, that tick would be enough to pull the two apart: a poll could see an edge the
@@ -184,12 +184,74 @@ two different builds side by side, and the difference flag marked all 376. The r
 glitch shorter than that would not show in them. On USB the place of a stop within a packet was not recorded. The
 [ESP32 bench](../fpga/esp32/README.md) describes the bus tests.
 
+## Two programs
+
+Two copies of a program share its mistakes. The understudy can run another program for the same protocol instead, from
+its own page, and `differ` then compares the two:
+
+```python
+a = assemble_file("firmware/pairs/uart_slots_a.asm")
+b = assemble_file("firmware/pairs/uart_slots_b.asm")
+host.load(with_understudy(a, 1, b))
+```
+
+Both have to ask for the same pins on the same tick, whatever their instructions. For a UART transmitter a set of
+[slot rules](../firmware/pairs/uart-slots.md) settles that. A slot of 4,096 ticks, or 8,192 above 45 MHz, begins at
+every multiple of its length, and a byte goes out at a fixed tick of a slot. Whether there is a byte to send is decided
+once a slot, at a tick that the rules name. If each program looked when it got round to it, a word that arrived between
+the two looks would go out from one and not from the other, and neither would be wrong. That correct versions can
+decide differently is [a known difficulty](https://doi.org/10.1109/32.41339) of comparing them. A slot follows from the
+tick alone, so a program that is restarted alone is in step again from its first slot.
+
+[Program A](../firmware/pairs/uart_slots_a.asm) is `escgen`'s transmitter with a new start. An independent session
+wrote [program B](../firmware/pairs/uart_slots_b.asm) from the rules and the chip's documentation. It had seen neither
+program A nor any other UART program of ours. `escert` certifies both at every 100 kHz from 10 to 50 MHz.
+
+In their first run together the two disagreed from the first byte. The rules had said "tick" without saying whether they
+meant an event's deadline or the pin's move one tick later, and each program had taken it its own way. Program A also
+began its slots 3 ticks late. It had passed every test beside a copy of itself, which was late too. We corrected the
+rules and program A. [The record](../fpga/results/2026-12-29-two-programs/RUNLOG.md) keeps both as they were.
+
+As a pair, either program led half of the time:
+
+| Test | RTL of the whole chip, 25, 40 and 50 MHz | FPGA, 25 MHz |
+| --- | --- | --- |
+| Random words | 96,000 sent and received | 100,000 sent and received |
+| One of the two stopped at a random tick and started again alone | 7,006 stops in 48,000 words, none lost | 3,490 stops in 40,002 words, none lost |
+| Program A with a bug that makes it crash on some bytes | 3,415 crashes in 28,800 words, none lost | 5,731 crashes in 40,000 words, none lost |
+| To compare, the same bug with program B switched off on purpose | 1,677 crashes, 4,386 of 14,400 words lost | 707 crashes, 707 of 5,000 words lost |
+
+In the first two the flag stayed clear, but for the two slots after a start, which do not count. On the RTL every edge
+fell on the tick that the rules give it. So did every edge in 1,800 recordings of the FPGA's pin, each of 524,288
+consecutive ticks and 1,200 of them with a stop or a swap.
+
+For the flag itself we changed one bit of one word of either program, every bit of every word, 3,520 changes in all. On
+the RTL 1,249 of them reach the pin, and the flag went up for each, whichever program had the change. It stayed clear
+for the 571 that change nothing in that traffic. The other 1,700 crash, and the other program goes on. The pair's pin
+was never wrong with the flag clear. On the FPGA, with the changed program driving, the Pico recorded the pin for each
+change. The flag was up for 998 of them, among them all 778 with a wrong pin in the recording. For the other 2,522 it was
+clear and the pin right. `python test/pairs/run.py` repeats the runs on the RTL.
+
+What two programs do not give:
+
+- The flag says that the two differ and not which one is wrong. A driver that is wrong and does not crash keeps the
+  pins until the host acts.
+- A driver that is already late when it crashes has been late on the wire. In the RTL runs the start bit of such a
+  byte fell up to 36 ticks late, at the takeover, and its other edges on their ticks.
+- Two authors can make the same mistake, and the flag then stays clear. Running separate versions side by side is
+  [N-version programming](https://doi.org/10.1109/TSE.1985.231893). In [an experiment with 27
+  versions](https://doi.org/10.1109/TSE.1986.6312924) of one program, more of them failed on the same inputs than
+  independent faults would explain, and [the same with coding agents](https://arxiv.org/abs/2606.20158) as the authors
+  gave the same result.
+- The [proofs](#proof) are about two copies of one program. That a takeover between two programs does not show on the
+  pins is tested, as above.
+
 ## Limits
 
 - A pair takes two of the four contexts, or all four if the program also uses its partner's slots, as `i2c_eeprom`
   does. The host library builds pairs from one-page programs only.
-- Both copies run the same program from the same clock. An understudy covers a copy that is stopped, faults or is
-  replaced, not a mistake in the program or a clock that fails.
+- Two copies share the program's mistakes, and [two programs](#two-programs) can share one. Both run from one clock,
+  and nothing here covers a clock that fails.
 - A refused line-unit configuration faults both copies, because the unit is shared.
 - Both copies must load the same words. If a context outside the pair writes a tape word between the lead's load and
   the understudy's, one tick later, the two go apart, and nothing in the chip prevents it.

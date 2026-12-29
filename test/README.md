@@ -22,6 +22,7 @@ The testbenches use [cocotb](https://docs.cocotb.org/) (`pip install -r test/req
 | [`mon/`](mon) | `make mon-test` | The bus monitor alone against its model. The test fails if some kind of event never happened |
 | [`bringup/`](bringup) | `make bringup-test`, `make load PROGRAM=…` | The board's own [bring-up script](../docs/16-BRING-UP.md) on the RTL. `load` puts one program of yours through it ([tutorial](../docs/30-TUTORIAL.md)) |
 | [`mutation/`](mutation) | `make mutation`, `make fw-mutants` | Faults planted in the RTL, and timing bugs planted in the programs. `judge_probe.py` looks for checks in the bus models that no test ever trips |
+| [`pairs/`](pairs) | `python test/pairs/run.py` | [Two programs written apart as one pair](../docs/32-UNDERSTUDY.md#two-programs), on the whole chip in Verilator: random traffic, stops, crashes, and 3,917 changes to the programs against the difference flag. `--quick` takes a tenth |
 | [`microscope/`](microscope) | `make microscope` | [Which contexts reach each flip-flop](../docs/04-VERIFICATION.md#non-interference-under-a-microscope), on the netlist read back from a GDS |
 | [`puzzle/`](puzzle) | `make puzzle-files`, `make puzzle-proofs` | The [puzzle chip](../docs/26-PUZZLE-CHIP.md): its netlist from the GDS, two proofs against a model, and five controls that must fail |
 

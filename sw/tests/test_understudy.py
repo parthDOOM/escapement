@@ -462,3 +462,37 @@ def test_two_builds_in_one_pair_are_certified_apart():
     a.words[256:512] = store.words[256:512]
     a.entry_pcs = [a.entry_pcs[0], store.entry_pcs[1], *a.entry_pcs[2:]]
     assert analyse(a, 0).status != "CHECKED"
+
+
+def test_the_understudy_can_run_another_program():
+    """9.1 with two programs: each context fetches its own, from its own entry, and the flag compares their pins."""
+    from escert import analyse
+    from eschost.live import with_understudy
+    a = assemble(".entry 0, m\n.own 0, 0\n.tape 3, 7\nm: ADDT 100\n EMIT 1, 1, 1\n ADDT 40\n EMIT 1, 0, 1\n WAITT\n HALT\n")
+    late = "    NOP\n.entry 0, m\n.own 0, 0\n.tape 4, 9\nm: ADDT 60\n ADDT 40\n EMIT 1, 1, 1\n ADDT {}\n EMIT 1, 0, 1\n WAITT\n HALT\n"
+    for gap, differ in ((40, False), (41, True)):
+        b = assemble(late.format(gap))
+        im = with_understudy(a, 1, b)
+        assert im.entry_pcs[:2] == [a.entry_pcs[0], b.entry_pcs[0]] and im.entry_pcs[0] != im.entry_pcs[1]
+        assert (im.words[:256], im.words[256:512]) == (a.words, b.words)
+        assert im.tape[3:5] == [7, 9] and im.tape_used == [3, 4]
+        assert [analyse(im, k).status for k in (0, 1)] == ["CHECKED"] * 2
+        m = Machine(im)
+        m.run(400, stop_when_idle=False)
+        assert m.differ[0] is differ and not m.ff.valid
+
+
+@pytest.mark.parametrize("src, why", [
+    (".entry 1, m\n.own 0, 1\nm: HALT\n", "context 0 alone"),
+    (".entry 0, m\n.own 1, 0\nm: HALT\n", "pin_owned"),
+    (".entry 0, m\n.own 0, 0\n.od 0\nm: HALT\n", "pin_od"),
+    (".entry 0, m\n.own 0, 0\n.tape 3, 8\nm: HALT\n", "tape word 3"),
+    (".entry 0, m\n.own 0, 0\nm: GETC r0\n HALT\n", "GETC"),
+])
+def test_two_programs_that_cannot_be_a_pair_are_refused(src, why):
+    from eschost.live import with_understudy
+    a = assemble(".entry 0, m\n.own 0, 0\n.tape 3, 7\nm: HALT\n")
+    with pytest.raises(ValueError, match=why):
+        with_understudy(a, 1, assemble(src))
+    with pytest.raises(ValueError, match="page of its own"):
+        understudy(a, None, a)

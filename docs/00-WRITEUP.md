@@ -93,8 +93,9 @@ A copy restarted while the other runs may settle up to one instruction slot away
 can lose or repeat a word stored on the tape. `can_tx` builds its frame there, and in simulation 26 of 960 such stops
 spoiled a frame, against none of 480 when both copies had started together, after which the lead drives. Even in step
 one tick is open while the understudy drives: a stop between the lead's store and its own loses that store. A swap has
-neither problem, because it waits for the window. An understudy also cannot help when the program itself is wrong, or
-the clock is, since both copies share them.
+neither problem, because it waits for the window. Two copies also share the program's mistakes and the clock's. Against
+the program's, a pair can run [two programs written apart](32-UNDERSTUDY.md#two-programs), and the chip raises a flag on
+the tick at which they ask for different pins.
 
 [The understudy](32-UNDERSTUDY.md) covers its use, its proofs and every measurement, and [D-90 to
 D-98](06-DECISIONS.md#the-understudy) the alternatives we rejected.
@@ -258,8 +259,9 @@ Giving an output a time of its own is older than this chip. XMOS processors have
 (PRET) machines have deadline instructions. The [ARTIQ](https://m-labs.hk/artiq/manual/rtio.html) system for physics
 experiments raises an exception when an output is scheduled in the past, and [timestamp
 peripherals](https://doi.org/10.1145/3610579.3611084) have been built from the RP2040's PIO. Delayed lockstep and hot
-standby are older still, and keep processors and plant controllers running through a fault. Escapement brings the two
-together at the pin. The [references](09-REFERENCES.md#earlier-work) give the other sources.
+standby are older still, and keep processors and plant controllers running through a fault. [N-version
+programming](https://doi.org/10.1109/TSE.1985.231893) runs versions of a program written apart, and compares them.
+Escapement brings these together at the pin. The [references](09-REFERENCES.md#earlier-work) give the other sources.
 
 ## 10. Limits
 
