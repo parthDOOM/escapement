@@ -132,6 +132,11 @@ programs from rules on the wire, or return the bound that makes a rule unreachab
 trust `escert` can check a certificate at load time with a 334-line kernel, which so far accepts 39 of the library's
 programs.
 
+A program can also start from a chip instead of a specification. [`escrtl`](34-CHIPS-FROM-VERILOG.md) translates the
+Verilog of a small design into a program that does the same on the pins. Four chips that others designed for Tiny
+Tapeout, among them an I²C register chip and an SPI PWM driver, matched their originals in the same FPGA for 12 million
+steps each. The translation is slower than the hardware it copies: the I²C chip works on a bus of up to 20 kHz.
+
 ## 5. Checking it
 
 The machine is defined in one document, and the RTL and the simulator were written from it separately, sharing only
@@ -279,7 +284,7 @@ Escapement brings these together at the pin. The [references](09-REFERENCES.md#e
 
 | | |
 | --- | --- |
-| Programming | [Tutorial](30-TUTORIAL.md) · [Firmware guide](14-FIRMWARE-GUIDE.md) · [Instruction set](02-ISA.md) · [Toolchain](05-TOOLCHAIN.md) · [Timing tables](18-PROTOCOLS-AS-DATA.md) |
+| Programming | [Tutorial](30-TUTORIAL.md) · [Firmware guide](14-FIRMWARE-GUIDE.md) · [Instruction set](02-ISA.md) · [Toolchain](05-TOOLCHAIN.md) · [Timing tables](18-PROTOCOLS-AS-DATA.md) · [Chips from their Verilog](34-CHIPS-FROM-VERILOG.md) |
 | Hardware | [Architecture](01-ARCHITECTURE.md) · [Understudy](32-UNDERSTUDY.md) · [Semantics](11-SEMANTICS.md) · [Line unit](19-LINE-UNIT.md) · [Bus monitor](22-BUS-MONITOR.md) · [Tape and digest](13-TAPE-AND-DIGEST.md) · [Physical design](03-PHYSICAL-DESIGN.md) · [Power](15-POWER.md) |
 | Using a chip | [Bring-up](16-BRING-UP.md) · [Host protocol](12-HOST-PROTOCOL.md) · [Datasheet](info.md) · [FPGA build](../fpga/README.md) · [ESP32 bench](../fpga/esp32/README.md) |
 | Evidence | [Verification](04-VERIFICATION.md) · [Certificates](33-CERTIFICATES.md) · [Contracts](28-CONTRACTS.md) · [Protocols and their tests](31-PROTOCOLS.md) |

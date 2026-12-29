@@ -1,0 +1,16 @@
+target: originals
+built: 2026-12-29T19:03:01+05:30
+tools: Yosys 0.69+190 (git sha1 0e8336b4e, Release, Clang /usr/bin/clang++ 21.1.8); "nextpnr-himbaechel" -- Next Generation Place and Route (Version nextpnr-0.11.1-47-ge2fe86b3)
+repo: wt-verilog
+34d4e46aab785a56ce29dc926d36f34fc89b47570bcc07a117229f52cf1054f4  fpga/tangprimer25k/originals.v
+c4525fa6351e2a17a5ca29421954aa89f14b43a2ceb8b1d98b00d8d77ad6bcd3  test/chips/hc595/tt_um_ttl74hc595_v2.v
+833e0c3ab8a24d64e4e13503df260c6107da9b88af7d9afdac71ac4cd1d449a1  test/chips/rc5/decoder.v
+c749c6d8241fa49e54bd4879d84dcaa5e6ac0d515ee59085c0bf85c04d5b473d  test/chips/rc5/rc5_top.v
+f828a46a60ee9754db645cb836e870314ec208632c9674d228d5012b6f88f582  test/chips/rc5/rc5.v
+0bddefc09b5ea6b8d6713caefca2f33ada4af9da664910aa2c36569bc96eaf76  test/chips/spi_pwm/pwm.v
+b2522a0a370e7d8cc0e796af068ff16de2f887355bd826c6d9ee0d5dcd67ec27  test/chips/i2c_regs/debouncer.v
+5335f0884d4b1f42fe63696e03ba0b17eeb293090eed037a5246a7b0ea1f9c78  test/chips/i2c_regs/i2c_slave.v
+8fd10f6183d1d16e3b5ab7db32d9f7f609e85f139f7f0af2c0d00b11c868238b  test/chips/i2c_regs/project.v
+5667ba02411deb57c0346fd884ef2afad1f84fb130b66839c58e9e68cc0ea8e6  test/chips/i2c_regs/seg7_digitsonly.v
+a855e31d3791903e1b9b62638055ab9aa8dbd8f92ca20ee182dc8918a68fe9d7  originals.cst
+1fd6454de603bae2c4b2de7b09480502b5ee2748446b624b273d67b4150ab97e  originals.fs

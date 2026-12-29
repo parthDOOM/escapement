@@ -1,0 +1,16 @@
+2026-12-29 19:36:55
+free 116368
+{"image": "original"}
+{"PASS": true, "rise": 18, "us": 0.885}
+{"PASS": true, "rise": 19, "us": 0.811}
+{"PASS": true, "of": 4, "pin_changes": 2073, "fault": 0, "right": 4, "steps": 24000, "runs": "original", "period": 88, "lists": "hc595"}
+{"PASS": true, "of": 4, "pin_changes": 246, "fault": 0, "right": 4, "steps": 24000, "runs": "original", "period": 146, "lists": "rc5"}
+{"PASS": true, "of": 4, "pin_changes": 428, "fault": 0, "right": 4, "steps": 24000, "runs": "original", "period": 202, "lists": "spi_pwm"}
+{"PASS": true, "of": 4, "pin_changes": 6232, "fault": 0, "right": 4, "steps": 24000, "runs": "original", "period": 344, "lists": "i2c_regs"}
+{"PASS": true, "blocks": "hc595", "blocks_": 20, "wrong": [], "pin_changes": 10136, "period": 88, "fault": 0, "s": 1, "steps": 120000, "runs": "original"}
+{"PASS": true, "blocks": "rc5", "blocks_": 20, "wrong": [], "pin_changes": 1082, "period": 146, "fault": 0, "s": 1, "steps": 120000, "runs": "original"}
+{"PASS": true, "blocks": "spi_pwm", "blocks_": 20, "wrong": [], "pin_changes": 1587, "period": 202, "fault": 0, "s": 1, "steps": 120000, "runs": "original"}
+{"PASS": true, "blocks": "i2c_regs", "blocks_": 20, "wrong": [], "pin_changes": 83797, "period": 344, "fault": 0, "s": 1, "steps": 120000, "runs": "original"}
+{"wrong": [], "transfers": 20, "fault": 0, "s": 0, "PASS": false, "i2c": "i2c_regs", "runs": "original", "scan": [], "bytes": 55, "level_and_duty_permille": [[0, 0], [32, 249], [64, 500], [100, 781], [127, 992], [128, 1000]], "bus_hz": 10000}
+{"ALL": "FAIL", "image": "original"}
+2026-12-29 19:37:04

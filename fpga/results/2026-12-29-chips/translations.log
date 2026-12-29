@@ -1,0 +1,124 @@
+2026-12-29 20:03:01
+free 115328
+{"image": "translation"}
+{"PASS": true, "of": 4, "pin_changes": 2073, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 88, "lists": "hc595"}
+{"PASS": true, "of": 4, "pin_changes": 246, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 146, "lists": "rc5"}
+{"PASS": true, "of": 4, "pin_changes": 428, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 202, "lists": "spi_pwm"}
+{"PASS": true, "of": 4, "pin_changes": 6164, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 340, "lists": "i2c_regs"}
+{"PASS": true, "of": 4, "pin_changes": 6164, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 244, "lists": "i2c_regs_2"}
+{"wrong": 0, "blocks": "hc595", "s": 5, "of": 2000, "done": 100}
+{"wrong": 0, "blocks": "hc595", "s": 11, "of": 2000, "done": 200}
+{"wrong": 0, "blocks": "hc595", "s": 17, "of": 2000, "done": 300}
+{"wrong": 0, "blocks": "hc595", "s": 23, "of": 2000, "done": 400}
+{"wrong": 0, "blocks": "hc595", "s": 28, "of": 2000, "done": 500}
+{"wrong": 0, "blocks": "hc595", "s": 34, "of": 2000, "done": 600}
+{"wrong": 0, "blocks": "hc595", "s": 40, "of": 2000, "done": 700}
+{"wrong": 0, "blocks": "hc595", "s": 46, "of": 2000, "done": 800}
+{"wrong": 0, "blocks": "hc595", "s": 51, "of": 2000, "done": 900}
+{"wrong": 0, "blocks": "hc595", "s": 57, "of": 2000, "done": 1000}
+{"wrong": 0, "blocks": "hc595", "s": 63, "of": 2000, "done": 1100}
+{"wrong": 0, "blocks": "hc595", "s": 69, "of": 2000, "done": 1200}
+{"wrong": 0, "blocks": "hc595", "s": 74, "of": 2000, "done": 1300}
+{"wrong": 0, "blocks": "hc595", "s": 80, "of": 2000, "done": 1400}
+{"wrong": 0, "blocks": "hc595", "s": 86, "of": 2000, "done": 1500}
+{"wrong": 0, "blocks": "hc595", "s": 91, "of": 2000, "done": 1600}
+{"wrong": 0, "blocks": "hc595", "s": 97, "of": 2000, "done": 1700}
+{"wrong": 0, "blocks": "hc595", "s": 103, "of": 2000, "done": 1800}
+{"wrong": 0, "blocks": "hc595", "s": 109, "of": 2000, "done": 1900}
+{"wrong": 0, "blocks": "hc595", "s": 114, "of": 2000, "done": 2000}
+{"PASS": true, "blocks": "hc595", "blocks_": 2000, "wrong": [], "pin_changes": 1038576, "period": 88, "fault": 0, "s": 114, "steps": 12000000, "runs": "translation"}
+{"wrong": 0, "blocks": "rc5", "s": 6, "of": 2000, "done": 100}
+{"wrong": 0, "blocks": "rc5", "s": 12, "of": 2000, "done": 200}
+{"wrong": 0, "blocks": "rc5", "s": 18, "of": 2000, "done": 300}
+{"wrong": 0, "blocks": "rc5", "s": 24, "of": 2000, "done": 400}
+{"wrong": 0, "blocks": "rc5", "s": 31, "of": 2000, "done": 500}
+{"wrong": 0, "blocks": "rc5", "s": 37, "of": 2000, "done": 600}
+{"wrong": 0, "blocks": "rc5", "s": 43, "of": 2000, "done": 700}
+{"wrong": 0, "blocks": "rc5", "s": 49, "of": 2000, "done": 800}
+{"wrong": 0, "blocks": "rc5", "s": 56, "of": 2000, "done": 900}
+{"wrong": 0, "blocks": "rc5", "s": 62, "of": 2000, "done": 1000}
+{"wrong": 0, "blocks": "rc5", "s": 68, "of": 2000, "done": 1100}
+{"wrong": 0, "blocks": "rc5", "s": 74, "of": 2000, "done": 1200}
+{"wrong": 0, "blocks": "rc5", "s": 80, "of": 2000, "done": 1300}
+{"wrong": 0, "blocks": "rc5", "s": 87, "of": 2000, "done": 1400}
+{"wrong": 0, "blocks": "rc5", "s": 93, "of": 2000, "done": 1500}
+{"wrong": 0, "blocks": "rc5", "s": 99, "of": 2000, "done": 1600}
+{"wrong": 0, "blocks": "rc5", "s": 105, "of": 2000, "done": 1700}
+{"wrong": 0, "blocks": "rc5", "s": 111, "of": 2000, "done": 1800}
+{"wrong": 0, "blocks": "rc5", "s": 117, "of": 2000, "done": 1900}
+{"wrong": 0, "blocks": "rc5", "s": 124, "of": 2000, "done": 2000}
+{"PASS": true, "blocks": "rc5", "blocks_": 2000, "wrong": [], "pin_changes": 113503, "period": 146, "fault": 0, "s": 124, "steps": 12000000, "runs": "translation"}
+{"wrong": 0, "blocks": "spi_pwm", "s": 6, "of": 2000, "done": 100}
+{"wrong": 0, "blocks": "spi_pwm", "s": 13, "of": 2000, "done": 200}
+{"wrong": 0, "blocks": "spi_pwm", "s": 20, "of": 2000, "done": 300}
+{"wrong": 0, "blocks": "spi_pwm", "s": 27, "of": 2000, "done": 400}
+{"wrong": 0, "blocks": "spi_pwm", "s": 34, "of": 2000, "done": 500}
+{"wrong": 0, "blocks": "spi_pwm", "s": 41, "of": 2000, "done": 600}
+{"wrong": 0, "blocks": "spi_pwm", "s": 48, "of": 2000, "done": 700}
+{"wrong": 0, "blocks": "spi_pwm", "s": 54, "of": 2000, "done": 800}
+{"wrong": 0, "blocks": "spi_pwm", "s": 61, "of": 2000, "done": 900}
+{"wrong": 0, "blocks": "spi_pwm", "s": 68, "of": 2000, "done": 1000}
+{"wrong": 0, "blocks": "spi_pwm", "s": 75, "of": 2000, "done": 1100}
+{"wrong": 0, "blocks": "spi_pwm", "s": 82, "of": 2000, "done": 1200}
+{"wrong": 0, "blocks": "spi_pwm", "s": 89, "of": 2000, "done": 1300}
+{"wrong": 0, "blocks": "spi_pwm", "s": 96, "of": 2000, "done": 1400}
+{"wrong": 0, "blocks": "spi_pwm", "s": 102, "of": 2000, "done": 1500}
+{"wrong": 0, "blocks": "spi_pwm", "s": 109, "of": 2000, "done": 1600}
+{"wrong": 0, "blocks": "spi_pwm", "s": 116, "of": 2000, "done": 1700}
+{"wrong": 0, "blocks": "spi_pwm", "s": 123, "of": 2000, "done": 1800}
+{"wrong": 0, "blocks": "spi_pwm", "s": 130, "of": 2000, "done": 1900}
+{"wrong": 0, "blocks": "spi_pwm", "s": 137, "of": 2000, "done": 2000}
+{"PASS": true, "blocks": "spi_pwm", "blocks_": 2000, "wrong": [], "pin_changes": 191518, "period": 202, "fault": 0, "s": 137, "steps": 12000000, "runs": "translation"}
+{"wrong": 0, "blocks": "i2c_regs", "s": 5, "of": 2000, "done": 100}
+{"wrong": 0, "blocks": "i2c_regs", "s": 11, "of": 2000, "done": 200}
+{"wrong": 0, "blocks": "i2c_regs", "s": 16, "of": 2000, "done": 300}
+{"wrong": 0, "blocks": "i2c_regs", "s": 22, "of": 2000, "done": 400}
+{"wrong": 0, "blocks": "i2c_regs", "s": 28, "of": 2000, "done": 500}
+{"wrong": 0, "blocks": "i2c_regs", "s": 33, "of": 2000, "done": 600}
+{"wrong": 0, "blocks": "i2c_regs", "s": 39, "of": 2000, "done": 700}
+{"wrong": 0, "blocks": "i2c_regs", "s": 45, "of": 2000, "done": 800}
+{"wrong": 0, "blocks": "i2c_regs", "s": 50, "of": 2000, "done": 900}
+{"wrong": 0, "blocks": "i2c_regs", "s": 56, "of": 2000, "done": 1000}
+{"wrong": 0, "blocks": "i2c_regs", "s": 62, "of": 2000, "done": 1100}
+{"wrong": 0, "blocks": "i2c_regs", "s": 67, "of": 2000, "done": 1200}
+{"wrong": 0, "blocks": "i2c_regs", "s": 73, "of": 2000, "done": 1300}
+{"wrong": 0, "blocks": "i2c_regs", "s": 78, "of": 2000, "done": 1400}
+{"wrong": 0, "blocks": "i2c_regs", "s": 84, "of": 2000, "done": 1500}
+{"wrong": 0, "blocks": "i2c_regs", "s": 90, "of": 2000, "done": 1600}
+{"wrong": 0, "blocks": "i2c_regs", "s": 95, "of": 2000, "done": 1700}
+{"wrong": 0, "blocks": "i2c_regs", "s": 101, "of": 2000, "done": 1800}
+{"wrong": 0, "blocks": "i2c_regs", "s": 107, "of": 2000, "done": 1900}
+{"wrong": 0, "blocks": "i2c_regs", "s": 112, "of": 2000, "done": 2000}
+{"PASS": true, "blocks": "i2c_regs", "blocks_": 2000, "wrong": [], "pin_changes": 2100292, "period": 340, "fault": 0, "s": 112, "steps": 12000000, "runs": "translation"}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 4, "of": 2000, "done": 100}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 8, "of": 2000, "done": 200}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 13, "of": 2000, "done": 300}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 17, "of": 2000, "done": 400}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 22, "of": 2000, "done": 500}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 26, "of": 2000, "done": 600}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 31, "of": 2000, "done": 700}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 35, "of": 2000, "done": 800}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 40, "of": 2000, "done": 900}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 44, "of": 2000, "done": 1000}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 49, "of": 2000, "done": 1100}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 53, "of": 2000, "done": 1200}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 58, "of": 2000, "done": 1300}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 62, "of": 2000, "done": 1400}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 67, "of": 2000, "done": 1500}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 71, "of": 2000, "done": 1600}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 76, "of": 2000, "done": 1700}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 80, "of": 2000, "done": 1800}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 85, "of": 2000, "done": 1900}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 89, "of": 2000, "done": 2000}
+{"PASS": true, "blocks": "i2c_regs_2", "blocks_": 2000, "wrong": [], "pin_changes": 2100292, "period": 244, "fault": 0, "s": 89, "steps": 12000000, "runs": "translation"}
+{"PASS": true, "right_down_to": 78, "wrong_at": 76, "limits": "hc595", "runs": "translation", "stated": 88}
+{"PASS": true, "right_down_to": 114, "wrong_at": 112, "limits": "rc5", "runs": "translation", "stated": 146}
+{"PASS": true, "right_down_to": 190, "wrong_at": 188, "limits": "spi_pwm", "runs": "translation", "stated": 202}
+{"wrong": [], "transfers": 2000, "fault": 0, "s": 14, "PASS": true, "i2c": "i2c_regs", "runs": "translation", "scan": [112], "bytes": 5518, "level_and_duty_permille": [[0, 0], [32, 250], [64, 500], [100, 792], [127, 992], [128, 1000]], "bus_hz": 10000}
+{"wrong": [], "transfers": 2000, "fault": 0, "s": 15, "PASS": true, "i2c": "i2c_regs_2", "runs": "translation", "scan": [112], "bytes": 5557, "level_and_duty_permille": [[0, 0], [32, 247], [64, 500], [100, 781], [127, 992], [128, 1000]], "bus_hz": 10000}
+{"bugs": "hc595", "PASS": true, "changes": 3, "show_in_the_netlist_and_on_the_pins": 3, "in_neither": 0, "odd": []}
+{"bugs": "rc5", "PASS": true, "changes": 75, "show_in_the_netlist_and_on_the_pins": 73, "in_neither": 2, "odd": []}
+{"bugs": "spi_pwm", "PASS": true, "changes": 118, "show_in_the_netlist_and_on_the_pins": 116, "in_neither": 2, "odd": []}
+{"bugs": "i2c_regs", "PASS": true, "changes": 149, "show_in_the_netlist_and_on_the_pins": 140, "in_neither": 9, "odd": []}
+{"ALL": "PASS", "image": "translation"}
+2026-12-29 20:15:55

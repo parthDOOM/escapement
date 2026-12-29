@@ -8,7 +8,7 @@ another Pico's debug port and [an ESP32](../esp32/README.md).
 ![The FPGA bench](../../docs/img/bench-setup.jpg)
 
 [Results](#results) · [Setting it up](#setting-it-up) · [Wiring](#wiring) · [Library and refusals](#the-library) ·
-[Takeovers](#takeovers) · [Learning](#learned-on-the-bench) · [Puzzle chip](#the-puzzle-chip) · [USB](#usb-keyboard) ·
+[Takeovers](#takeovers) · [Translated chips](#chips-from-their-verilog) · [Learning](#learned-on-the-bench) · [Puzzle chip](#the-puzzle-chip) · [USB](#usb-keyboard) ·
 [Ethernet](#ethernet) · [SWD](#swd) · [Display and sound](#display-and-sound) · [Probing](#probing-a-device) ·
 [Held-out round](#held-out-round) · [The image](#the-image) · [Files](#files) · [Earlier runs](#earlier-runs)
 
@@ -16,7 +16,8 @@ another Pico's debug port and [an ESP32](../esp32/README.md).
 
 27 to 29 December 2026, version 4.0. [The record](../results/2026-12-28-bench/RUNLOG.md) has the logs, with the attempts that
 failed. The web page and the pings through takeovers have [a record of their own](../results/2026-12-29-webpage/RUNLOG.md), and
-so do the [two programs in one pair](../results/2026-12-29-two-programs/RUNLOG.md). Two
+so do the [two programs in one pair](../results/2026-12-29-two-programs/RUNLOG.md) and the [translated
+chips](../results/2026-12-29-chips/RUNLOG.md). Two
 [placements of one netlist](#the-image) ran the benches. The [ESP32's results](../esp32/README.md#results-27-and-28-december-2026)
 are on its own page.
 
@@ -27,6 +28,7 @@ are on its own page.
 | [Takeovers](#takeovers) | 12,000 recordings of two pins, tick by tick, equal to an undisturbed run | The understudy switched off: 40 of 40 stops seen |
 | [UART through takeovers](#takeovers) | 3,662,605 bytes in ten minutes and 5,905 takeovers, none wrong, missing or repeated | |
 | [Two programs in one pair](#two-programs) | 237,484 bytes received, none lost or wrong, through 3,490 stops, 5,731 crashes, and 1,200 stops and swaps recorded tick by tick | The second program switched off: 707 of 707 crashes lost their byte |
+| [Chips from their Verilog](#chips-from-their-verilog) | Four programs equal to the original chips, whose own Verilog ran in the same FPGA, for 12 million steps each | 345 originals changed in one cell: 332 differ on the pins, 13 neither there nor in the netlist |
 | [Learning](#learned-on-the-bench) | 8 of 8 frames received, and the learned transmitter's word read back | |
 | [Puzzle chip](#the-puzzle-chip) | 226 of 226 sequences | The other build's reply, 84 of 84 |
 | [USB, low speed](#usb-keyboard) | 12 of 12 lines typed exactly, seven of them through 948 takeovers | |
@@ -204,6 +206,22 @@ Here lead and understudy are [two UART transmitters written apart](../../docs/32
 | One program with a bug that makes it crash on some bytes | 5,731 crashes in 40,000 bytes | all received |
 | To compare, the same bug with the second program switched off on purpose | 707 crashes in 5,000 bytes | 707 bytes lost |
 | One bit changed in the program that drives, the pin recorded | 3,520 changes in turn | the flag up for 998, among them all 778 with a wrong pin; the pin right in the 2,522 with the flag clear |
+
+## Chips from their Verilog
+
+[`escrtl`](../../docs/34-CHIPS-FROM-VERILOG.md) made programs from the Verilog of four chips. `build.sh originals` puts
+that Verilog, unchanged, into an image of its own, one chip at a time on the pins its program uses. The Pico plays both
+the same inputs with [`chipbench.py`](chipbench.py), at 50 MHz and at the shortest step each program allows.
+
+```powershell
+.\bench.ps1 load originals; .\bench.ps1 chips -Opts "n=2000"
+.\bench.ps1 load chip;      .\bench.ps1 chips -Opts "n=2000"
+```
+
+It needs no part beside the two boards. The I²C lines rise on the Pico's own pull-ups in 0.8 µs, which the script
+measures first. Its I²C controller has to hold SDA for 8 µs after SCL falls, longer than MicroPython sets it to, so the
+script writes the controller's register itself. [The record](../results/2026-12-29-chips/RUNLOG.md) has every part of
+the run.
 
 ## Learned on the bench
 
@@ -611,6 +629,7 @@ also ran every library program at 50 MHz, twice the clock of the library's bench
 | Windows helper | `bench.ps1` |
 | Bring-up | `pinid.v`, `pinid.py`, `barepico.py` |
 | Refusals | `late_bundles.py`, `refuse_owner.asm`, `latebench.py` |
+| Translated chips | `originals.v`, `chip_bundles.py`, `chipbench.py`, `chiprehearse.py` (the bench without the boards) |
 | Learning | `learnhost.py` (laptop), `learnbench.py` (Pico) |
 | Puzzle chip | `puzzle_bundles.py`, `puzzlebench.py` |
 | USB | `usbbench.py`, `usb_fs_line.asm` |

@@ -1,0 +1,26 @@
+# I2C register chip: 8 bytes of memory, a PWM pin and its controls, Jonas Nilsson, Tiny Tapeout 6.
+# The design has two halves that share nothing but the clock: dice on buttons and a display, and
+# this I2C half. Dropping uo_out and the two digit drivers leaves the I2C half, and Yosys removes the rest.
+origin: https://github.com/sanojn/tt06_ttrpg_dice
+commit: 9652a951e606134d4c0032d433870a949ed70c21
+author: Jonas Nilsson
+licence: Apache-2.0
+files: [project.v, i2c_slave.v, debouncer.v, seg7_digitsonly.v]
+top: tt_um_sanojn_ttrpg_dice
+clock: timer                # the chip's own time: one step every PERIOD ticks
+clk: clk
+drop: [uo_out]
+pins:
+  rst_n: A7
+  "uio_in[0]": A0           # the GPIO pin
+  "uio_out[0]": A0
+  "uio_oe[0]": A0.oe
+  "uio_in[1]": A1           # SDA
+  "uio_out[1]": A1
+  "uio_oe[1]": A1.oe
+  "uio_in[2]": A2           # SCL
+  "uio_in[3]": A3           # read back in register 0x0A
+  "uio_in[4]": A4
+tie: {ui_in: 0, "uio_in[5]": 0, "uio_in[6]": 1, "uio_in[7]": 0, ena: 1}
+open_drain: [A1]
+unused: [uio_out, uio_oe]   # the rest: constants, and the dice's digit drivers

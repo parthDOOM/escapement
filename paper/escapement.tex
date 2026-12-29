@@ -671,6 +671,14 @@ fewest bits, and generates a certified transmitter and receiver. The chip can th
 recording of the real one. The receiver made from them read all eight frames, and the transmitter sent an address the recording does not have, which a decoder written by other people \cite{rcswitch} read back. In simulation,
 a generator drew 200 protocols at random, with pulse-distance, pulse-width, pulse-length and Manchester codes, time units from 2\us{} to 2\,ms and up to 5\% of jitter, and the tool recovered every word of every frame.
 
+\textbf{A chip from its Verilog.} A program can also start from a chip that speaks the protocol. The tool \texttt{escrtl} translates the Verilog of a small design into a program that does the same on the
+pins. Yosys \cite{yosys} reads the source, and \texttt{escrtl} turns the logic of one clock step into branches and searches for the program whose longest path is shortest. In a chip that keeps its own time, the outputs of every step
+have their deadline at a fixed tick. They change on that tick whichever path ran, and \texttt{escert} certifies it for every input. Four chips that others designed for Tiny Tapeout were translated: an \iic{} register chip, an SPI PWM driver, an infrared
+receiver and a 74HC595.\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/docs/34-CHIPS-FROM-VERILOG.md}} On the bench the authors' own Verilog and the programs ran in the same FPGA on the same inputs, 12 million steps for each chip, and the pins,
+taken once a step, were equal throughout. To see that the comparison finds a fault, one cell was changed in 345 copies of the originals. The programs made from 332 of them differed on the pins, and in the other 13 the change does not show in the netlist either on these inputs. Of 511 published designs,
+175 were translated, and each matched its netlist on the RTL for the 1{,}500 steps it was run. Another 143 need more pins than the chip has, and 86 are too large. A program is slower than the hardware it copies: the \iic{} chip, whose author asks for a clock of at least 10\,MHz, takes 255{,}000 steps a
+second as two programs that share the work, enough for a bus at 20\,kHz.
+
 \textbf{Watching a bus.} The chip also works as an instrument on a bus between other devices. PulseView records from it as from a logic analyser, and on the bench every interval of two square waves came
 out exact. The line unit decodes traffic by the bus's own clock. At 25\,MHz it heard 746 frames of 746 between an ESP32 and a flash memory at each of 1, 5 and 10\,MHz. The bus monitor
 reports an \iic{} interval that breaks a limit, with its length and its tick. An ESP32 sent 277{,}884 clocks at 400\,kHz, all too fast for Standard mode, and the monitor's program counted 99.9\% of them. It misses one that falls in the four ticks in which it clears the counts. Against Fast mode's limits it reported none of 282{,}897. A
@@ -682,8 +690,8 @@ probe asks a device which timing it still accepts: an SSD1306 display took a dat
 
 The RTL runs on a Sipeed Tang Primer 25K, an FPGA board, with a Raspberry Pi Pico W in place of the board that carries a Tiny
 Tapeout chip (Fig.~\ref{fig:bench}). It is built with Yosys and nextpnr \cite{nextpnr} on Project Apicula \cite{apicula}. One netlist of version 4 ran in two placements. On the first, which gave Table~\ref{tab:takeover} but for the four marked rows, a compiled \iic{} program later read a wrong value at 50\,MHz, through a path slower than the
-tool's estimate. A second placement reads it right and ran those four rows, the debug port and the listening to an ESP32. The right answers of the first stand, since a slow path does not produce them. It could produce a refusal, so the display's limit in Section~\ref{sec:apps} was measured on both, with the same result. The clock is 25\,MHz except where a protocol
-or a test needs another clock: 24\,MHz for low-speed USB and 48 for full speed, 40 for Ethernet, and 50 for some UART rates and the probe. The FPGA has flip-flops and block RAM where the chip has gated clocks, latches and SRAM macros, so
+tool's estimate. A second placement reads it right and ran those four rows, the debug port, the listening to an ESP32 and the translated chips. The right answers of the first stand, since a slow path does not produce them. It could produce a refusal, so the display's limit in Section~\ref{sec:apps} was measured on both, with the same result. The clock is 25\,MHz except where a protocol
+or a test needs another clock: 24\,MHz for low-speed USB and 48 for full speed, 40 for Ethernet, and 50 for some UART rates, the probe and the translated chips. The FPGA has flip-flops and block RAM where the chip has gated clocks, latches and SRAM macros, so
 those rest on the equivalence proof and the gate-level tests. The full logs, failed attempts included, are in the
 repository.\footnote{\url{https://github.com/parthDOOM/escapement/tree/master/fpga/results}}
 
@@ -812,6 +820,10 @@ exact to the tick. In exchange, a wrong value in one copy is not outvoted but on
 \textbf{Changing a running program.} Dynamic software updating replaces code at points where the program's state allows it \cite{dsu}. The swap's quiet
 window plays that part here. The new build is started afresh beside the old one, so no state is converted, and it learns the bus by watching it.
 
+\textbf{Programs from hardware.} POLIS compiles state machines into programs for microcontrollers through a graph of tests and assignments, which also predicts their size and running time \cite{polis}. Verilog is translated into C and C++ for
+fast simulation \cite{vtoc,verilator}, and FakePGA runs Verilator's output on an RP2040 with the design's ports on its pins \cite{fakepga}. The translation in Section~\ref{sec:apps} writes for a machine that places outputs at deadlines. The longest path of
+a step is bounded before the program runs, and a chip that keeps its own time changes its outputs at the same tick of every step.
+
 % =====================================================================================
 \section{Limits}
 \label{sec:limits}
@@ -844,7 +856,7 @@ version of the simulator is at \url{https://parthdoom.github.io/escapement/}.
 \section*{Contributions and use of AI}
 
 parthDOOM conceived the architecture, authored the specification, reviewed and integrated the changes, and ran the
-hardware bring-up and bench experiments. Samhita Patil led the first held-out round, Dhruv Shah and Gahan Makwana led the second, and parthDOOM reviewed the work of both. Pranav Jasoliya led the physical-design move to $8\times4$ tiles. AI coding assistants were used strictly as drafting
+hardware bring-up and bench experiments. Samhita Patil led the first held-out round, Dhruv Shah and Gahan Makwana led the second, and parthDOOM reviewed the work of both. Pranav Jasoliya led the physical-design move to $8\times4$ tiles. Work that is not attributed to anyone by name has had input and work from all the authors, to varying degrees. AI coding assistants were used strictly as drafting
 tools for RTL, software, tests and prose, under human specification and review. All architectural, verification and
 sign-off decisions belong to the authors, and correctness is anchored in solver proofs, third-party decoders and real hardware.
 The repository's \texttt{docs/29-AI-USE.md} details the division of work, the independent checks,

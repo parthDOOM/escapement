@@ -61,7 +61,8 @@ docker run --rm -v "$PWD:/work" -w /work escapement-rerun make rerun
 | `quickstart`, `load`, `test`, `pin-test`, `unit-test`, `host-test`, `cosim-parallel`, `contract-rtl` | Icarus Verilog 13, or Verilator with `SIM=verilator` |
 | `judges` | sigrok-cli, tshark, rtl_433 and the decoders of `outside_decoders.sh` |
 | `rerun` | Icarus Verilog 13 and the tools of `judges` |
-| `lint` | Verilator |
+| `lint`, `chips-test` | Verilator |
+| `translate` | Yosys and Icarus Verilog |
 | `formal`, `formal-v2`, `formal-teeth` | SymbiYosys and its solvers, about 2.5 GB of memory for each bounded task |
 | `gl-test`, `gl-pin-test`, anything with `CELLS=yes` | Icarus Verilog 13 and the process kit |
 | `equiv` | Yosys and ABC |
@@ -74,7 +75,7 @@ docker run --rm -v "$PWD:/work" -w /work escapement-rerun make rerun
 
 | Workflow | Starts on | Jobs |
 | --- | --- | --- |
-| `test` | every push to master; on other branches, a push that changes more than documentation | lint; chip tests; software tests; everything else that needs no layout; the second held-out round on four machines |
+| `test` | every push to master; on other branches, a push that changes more than documentation | lint; chip tests; software tests on three machines; everything else that needs no layout; the second held-out round on four machines |
 | `formal` | the RTL and the proofs | 17: property proofs in four shares, the unbounded core proof in four, the bounded one in three, planted bugs in six |
 | `gds` | the RTL, the memories, the settings and what the chip tests load | two: the layout; then the precheck, gate-level tests and both equivalence proofs on it (D-102) |
 | `mutation` | the RTL, its tests and the simulator | 80 shares, each checking first that the unmodified design passes; the controls beside them |

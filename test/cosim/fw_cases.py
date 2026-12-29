@@ -261,6 +261,33 @@ def _puzzle_solution():
 PUZZLE_SOLUTION = _puzzle_solution()
 
 
+def translated_chip_case(name, steps):
+    """A chip translated from its Verilog (sw/escrtl, test/chips): the first `steps` words of its
+    list at the shortest period it states, held to what the original did under Icarus."""
+    import gzip
+    import importlib.util
+    import json
+    from escasm import assemble_file
+    from escmodels.rtlchip import Player, differences
+    from escrtl import load
+    root = Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("chip_stimuli", root / "test/chips/stimuli.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    v = json.loads(gzip.decompress((root / f"test/chips/vectors/{name}.json.gz").read_bytes()))
+    words, want = mod.LISTS[name](v["seed"], v["steps"])[:steps], v["outputs"][:steps]
+    fw = f"chips/{name}.asm"
+    image, chip = assemble_file(root / "firmware" / fw), load(root / "test/chips" / name)
+    def factory():
+        p = Player(chip, image, words)
+
+        def check(board, h):
+            bad = differences(p.seen, want)
+            return [f"{name}: differs from the original at steps {[b[0] for b in bad[:5]]}"] if bad else []
+        return p.bank_a, None, check, p.bank_b
+    return fw, Player(chip, image, words).end(), factory
+
+
 # name -> (firmware, ticks, factory() -> (board, host, check(board, host) -> list[str])
 #          [, board_b] for programs on pin bank B)
 def serial_case(baud, msg):
@@ -1546,6 +1573,11 @@ def case_mbus_slave():
 # the emulated puzzle chip (docs/26-PUZZLE-CHIP.md): the valid board, at the rated clock
 _pz_factory, _pz_ticks = puzzle_chip_case(PUZZLE_SOLUTION, 17)
 FIRMWARE_CASES = {
+    # chips translated from their Verilog (test/chips); run_parallel.py reads the names from here
+    "chip_hc595": translated_chip_case("hc595", 300),
+    "chip_rc5": translated_chip_case("rc5", 200),
+    "chip_spi_pwm": translated_chip_case("spi_pwm", 150),
+    "chip_i2c_regs": translated_chip_case("i2c_regs", 330),
     "uart_rx": ("uart_rx.asm", 13500, case_uart_rx),
     "i2c_ctrl": ("i2c_ctrl.asm", 9000, case_i2c),
     "spi_mode3": ("spi_ctrl.asm", 2500, case_spi3),

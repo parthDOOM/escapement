@@ -33,6 +33,7 @@ jobs too long to repeat on every push.
 | [Outside decoders](31-PROTOCOLS.md#outside-decoders) | All 89 checks agree with the chip and reject a damaged recording. They cover 86 of the 107 programs: 81 of the 91 outside the second held-out round and 5 of its 16 | `make judges sw-test` |
 | [Slower pins](31-PROTOCOLS.md#slower-pins) | 180 of 182 cases pass with every pin three ticks late each way; the USB keyboard passes with two, and an SSI encoder at the limit of its clock allows none | `make pad-audit` |
 | [Timed contracts](28-CONTRACTS.md) | All 1,614 runs of the contract suites pass on the RTL, on the netlist, and at three corners ([run](https://github.com/parthDOOM/escapement-lab/actions/runs/51947910487)) | `make contracts contract-rtl` |
+| [Translated chips](34-CHIPS-FROM-VERILOG.md#how-it-is-checked) | Four programs made from other people's Verilog equal their originals on the RTL in 102,000 steps and 2,744 alignments of the clocks. Of 348 originals changed in one cell, 316 differ on the pins, as their netlists do | `make chips-test` |
 | Software tests | 3,291 pass, 7 skipped by design ([run](https://github.com/parthDOOM/escapement/actions/runs/52443035417)) | `make sw-test` |
 
 ## Two implementations of one specification

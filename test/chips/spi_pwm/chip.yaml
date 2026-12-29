@@ -1,0 +1,22 @@
+# 7-channel PWM driver with an SPI register file, Ivan Krasin, Tiny Tapeout 2
+origin: https://github.com/krasin/tt02-verilog-spi-7-channel-pwm-driver
+commit: e2ee709afa9e4c6132f3e3639b4a1c79026fabcf
+author: Ivan Krasin
+licence: Apache-2.0
+files: [pwm.v]
+top: krasin_tt02_verilog_spi_7_channel_pwm_driver
+clock: pin
+pins:
+  "io_in[0]": B0            # clock
+  "io_in[1]": B1            # reset, active high
+  "io_in[2]": B2            # SCLK
+  "io_in[3]": B3            # CS_n
+  "io_in[4]": B4            # MOSI
+  "io_out[0]": A0           # PWM channels 0 to 6
+  "io_out[1]": A1
+  "io_out[2]": A2
+  "io_out[3]": A3
+  "io_out[4]": A4
+  "io_out[5]": A5
+  "io_out[6]": A6
+  "io_out[7]": A7           # MISO

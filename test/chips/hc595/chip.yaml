@@ -1,0 +1,31 @@
+# 8-bit shift register with output latches, Hirosh Dabui, Tiny Tapeout 5
+origin: https://github.com/splinedrive/74hc595
+commit: 91bd977268e35377d33b5a8d037e56740b1c2f09
+author: Hirosh Dabui
+licence: Apache-2.0
+files: [tt_um_ttl74hc595_v2.v]
+top: tt_um_ttl74hc595_v2
+clock: pins                 # two clocks, SRCK and RCK, and a clear that waits for neither
+pins:
+  "ui_in[0]": B0            # SCLR_n
+  "ui_in[1]": B1            # SER
+  "ui_in[2]": B2            # RCK
+  "ui_in[3]": B3            # SRCK
+  "ui_in[4]": B4            # G (high releases Q)
+  "uio_out[0]": A0
+  "uio_out[1]": A1
+  "uio_out[2]": A2
+  "uio_out[3]": A3
+  "uio_out[4]": A4
+  "uio_out[5]": A5
+  "uio_out[6]": A6
+  "uio_out[7]": A7
+  "uio_oe[0]": A0.oe
+  "uio_oe[1]": A1.oe
+  "uio_oe[2]": A2.oe
+  "uio_oe[3]": A3.oe
+  "uio_oe[4]": A4.oe
+  "uio_oe[5]": A5.oe
+  "uio_oe[6]": A6.oe
+  "uio_oe[7]": A7.oe
+unused: [uo_out]            # constant 0

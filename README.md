@@ -96,6 +96,10 @@ debugged both cores of an RP2040 over SWD, and drove DOOM's display and sound. A
 PulseView](docs/17-INSTRUMENT.md#live-in-pulseview), [learns a remote's protocol](docs/20-LEARN.md) from a recording
 and sends it, and [finds the shortest clock](docs/20-LEARN.md#asking-a-device) an I²C device still answers to.
 
+A program can also be made from [a chip's Verilog](docs/34-CHIPS-FROM-VERILOG.md). Four chips that others designed, an
+I²C register chip, an SPI PWM driver, an infrared receiver and a 74HC595, were translated this way, and on the FPGA
+each program's pins equalled its original's for 12 million steps.
+
 Eight protocols came from a [sealed random draw](heldout/RESULTS.md) over a list of 24 and were written with the chip
 frozen. All eight fit, as did the other sixteen in a second round.
 

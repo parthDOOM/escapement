@@ -5,7 +5,7 @@ PYTHON ?= python3
 # from data, so it is checked by the replay tests instead of by escert.
 FIRMWARE := $(filter-out firmware/replay.asm,$(wildcard firmware/*.asm))
 
-.PHONY: help quickstart load rerun env sw-test bench-test cert contracts contract-rtl proof-table fw-mutants pad-audit judges test gl-test pin-test gl-pin-test cosim cosim-parallel host-test bringup-test unit-test line-test mon-test lint formal formal-quick formal-bmc formal-props formal-pdr formal-v2 formal-teeth equiv gds-equiv microscope puzzle-files puzzle-proofs mutation harden precheck clean
+.PHONY: help quickstart load translate chips-test rerun env sw-test bench-test cert contracts contract-rtl proof-table fw-mutants pad-audit judges test gl-test pin-test gl-pin-test cosim cosim-parallel host-test bringup-test unit-test line-test mon-test lint formal formal-quick formal-bmc formal-props formal-pdr formal-v2 formal-teeth equiv gds-equiv microscope puzzle-files puzzle-proofs mutation harden precheck clean
 
 help:
 	@echo "quickstart one program from its source to the RTL, about a minute (start here)"
@@ -13,6 +13,8 @@ help:
 	@echo "rerun      six slices of the checks, each beside the figure the README cites (~23 min on 4 cores; JOBS cores)"
 	@echo "sw-test    assembler, ISS, certificate checker and bus-model tests (pytest)"
 	@echo "bench-test the FPGA bench's scripts against the simulated chip (pytest, fpga/tangprimer25k)"
+	@echo "translate  CHIP=folder: the chip whose Verilog is there as a program, checked against it (needs yosys, iverilog; writes folder/chip.asm)"
+	@echo "chips-test the four chips of test/chips against their originals on the chip's RTL (needs verilator)"
 	@echo "cert       static timing certificate for every firmware (escert)"
 	@echo "contracts  timed contracts: compile each, validate it and its hand-written reference with the oracle,"
 	@echo "           check admission certificates over firmware/, and replace a package live (CONTRACTS_OUT=dir; ~16 min)"
@@ -163,6 +165,16 @@ load:
 	@cd sw && $(PYTHON) -m escert "$(abspath $(PROGRAM))"
 	@cd test/bringup && LOAD_PROGRAM="$(abspath $(PROGRAM))" COCOTB_LOG_LEVEL=WARNING $(MAKE) -s -B \
 	  COCOTB_TEST_MODULES=load_program COCOTB_RESULTS_FILE=results_load.xml
+
+# CHIP=a folder with a small chip's Verilog: drafts its chip.yaml if there is none, writes its program to
+# chip.asm (and chip_2.asm, if it takes two) and plays inputs to both (sw/escrtl). YOSYS=path if it is not on PATH
+YOSYS ?= yosys
+translate:
+	@test -d "$(CHIP)" || { echo "make translate CHIP=path/to/folder"; exit 1; }
+	cd sw && $(PYTHON) -m escrtl "$(abspath $(CHIP))" --yosys "$(YOSYS)" -o "$(abspath $(CHIP))/chip.asm" --check
+
+chips-test:
+	$(PYTHON) test/chips/run.py $(CHIPS_ARGS)
 
 unit-test:
 	cd test/rtl_unit && $(MAKE) -B

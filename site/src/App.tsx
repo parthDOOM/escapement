@@ -259,6 +259,29 @@ export default function App() {
             </div>
             <Later h={700}><Learn /></Later>
 
+            <div className="sub-head learn-intro" id="chips">
+              <h3>A chip from its Verilog</h3>
+              <p>A program can also start from a chip. <code>escrtl</code> reads the Verilog of a small design and writes a
+                program that does the same on the pins. We translated four chips that others designed for Tiny Tapeout, and ran
+                each program and its author's own Verilog in the same FPGA on the same inputs. Over 12 million
+                steps for each chip, the pins were equal in every one.</p>
+              <p>A program is slower than the hardware it copies. The I²C chip needs two programs that share the work to
+                keep up with a bus at 20 kHz. Of 511 published designs, 175 could be translated, and each matched its
+                netlist in simulation for the 1,500 steps it was run.{" "}
+                <a href={`${REPO}/blob/master/docs/34-CHIPS-FROM-VERILOG.md`}>How it works, and its limits</a></p>
+            </div>
+            <TableBox label="The four translated chips">
+              <table>
+                <thead><tr><th>Chip</th><th>Designed by</th><th className="num">Program words</th><th>At 50 MHz</th></tr></thead>
+                <tbody>
+                  <tr><td>I²C register chip: memory, an I/O pin and PWM</td><td>Jonas Nilsson</td><td className="num">498, in two programs</td><td>an I²C bus at 20 kHz</td></tr>
+                  <tr><td>SPI driver for seven PWM outputs</td><td>Ivan Krasin</td><td className="num">231</td><td>a clock of 247 kHz</td></tr>
+                  <tr><td>RC-5 infrared receiver with a volume counter</td><td>Jean Thomas</td><td className="num">94</td><td>a clock of 342 kHz</td></tr>
+                  <tr><td>74HC595 shift register</td><td>Hirosh Dabui</td><td className="num">51</td><td>568,000 pin changes a second</td></tr>
+                </tbody>
+              </table>
+            </TableBox>
+
             <div className="sub-head learn-intro" id="late">
               <h3>A dare: make one edge late</h3>
               <p>Can you make a pin change later than its deadline?  The audit reconstructs the output from queued DRIVE events and
@@ -491,6 +514,7 @@ export default function App() {
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/17-INSTRUMENT.md">Capture, streaming and PulseView</a></li>
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/19-LINE-UNIT.md">Line unit and the USB keyboard</a></li>
                   <li><a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md`}>The understudy</a></li>
+                  <li><a href={`${REPO}/blob/master/docs/34-CHIPS-FROM-VERILOG.md`}>Chips from their Verilog</a></li>
                 </ul>
               </div>
             </div>

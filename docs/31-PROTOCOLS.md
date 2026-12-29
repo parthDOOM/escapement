@@ -107,6 +107,8 @@ Not counted as protocols:
 
 <!-- to here -->
 
+The four programs [made from a chip's Verilog](34-CHIPS-FROM-VERILOG.md) are in neither count.
+
 ## How they are tested
 
 A [certificate](33-CERTIFICATES.md) says that a program's edges leave on time. Whether they are the right edges is a

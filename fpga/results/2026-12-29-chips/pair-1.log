@@ -1,0 +1,11 @@
+2026-12-29 20:36:13
+{"PASS": true, "of": 4, "pin_changes": 6164, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 196, "lists": "i2c_regs_2"}
+{"wrong": [], "transfers": 2000, "fault": 0, "s": 14, "PASS": true, "i2c": "i2c_regs_2", "runs": "translation", "scan": [112], "bytes": 5518, "level_and_duty_permille": [[0, 0], [32, 249], [64, 499], [100, 781], [127, 992], [128, 1000]], "bus_hz": 10000}
+{"wrong": [], "transfers": 500, "fault": 0, "s": 3, "PASS": true, "i2c": "i2c_regs_2", "runs": "translation", "scan": [112], "bytes": 1430, "level_and_duty_permille": [[0, 0], [32, 250], [64, 500], [100, 780], [127, 992], [128, 1000]], "bus_hz": 14000}
+{"wrong": [], "transfers": 500, "fault": 0, "s": 3, "PASS": true, "i2c": "i2c_regs_2", "runs": "translation", "scan": [112], "bytes": 1430, "level_and_duty_permille": [[0, 0], [32, 250], [64, 500], [100, 781], [127, 992], [128, 1000]], "bus_hz": 17000}
+{"wrong": [], "transfers": 500, "fault": 0, "s": 2, "PASS": true, "i2c": "i2c_regs_2", "runs": "translation", "scan": [112], "bytes": 1430, "level_and_duty_permille": [[0, 0], [32, 250], [64, 500], [100, 781], [127, 992], [128, 1000]], "bus_hz": 20000}
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+  File "chipbench.py", line 362, in i2c
+MemoryError: memory allocation failed, allocating 2048 bytes
+2026-12-29 20:36:51

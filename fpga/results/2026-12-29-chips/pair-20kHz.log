@@ -1,0 +1,1 @@
+{"wrong": [], "transfers": 2000, "fault": 0, "s": 8, "PASS": true, "i2c": "i2c_regs_2", "runs": "translation", "scan": [112], "bytes": 5571, "level_and_duty_permille": [[0, 0], [32, 250], [64, 499], [100, 781], [127, 992], [128, 1000]], "bus_hz": 20000}

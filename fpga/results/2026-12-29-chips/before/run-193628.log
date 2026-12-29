@@ -1,0 +1,13 @@
+2026-12-29 19:36:28
+free 116560
+{"image": "original"}
+{"PASS": true, "rise": 18, "us": 0.822}
+{"PASS": true, "rise": 19, "us": 0.8115}
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "chipbench.py", line 353, in run
+  File "chipbench.py", line 236, in lists
+  File "chipbench.py", line 215, in chip
+  File "<stdin>", line 284, in open
+OSError: [Errno 2] ENOENT
+2026-12-29 19:36:29

@@ -1,0 +1,8 @@
+2026-12-29 20:36:59
+{"wrong": [[5, 0, "[Errno 5] EIO"], [6, 2, "[Errno 110] ETIMEDOUT"], [7, 6, "[Errno 110] ETIMEDOUT"], [12, 0, "[Errno 5] EIO"], [13, 2, "[Errno 110] ETIMEDOUT"]], "transfers": 500, "fault": 0, "s": 11, "PASS": false, "i2c": "i2c_regs_2", "runs": "translation", "scan": [112], "bytes": 662, "level_and_duty_permille": [[0, 0], [32, 250], [64, 500], [100, 781], [127, 992], [128, 1000]], "bus_hz": 24000}
+Traceback (most recent call last):
+  File "<stdin>", line 5, in <module>
+  File "<stdin>", line 3, in t
+  File "chipbench.py", line 362, in i2c
+MemoryError: memory allocation failed, allocating 2048 bytes
+2026-12-29 20:37:23

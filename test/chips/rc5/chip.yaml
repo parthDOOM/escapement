@@ -1,0 +1,20 @@
+# RC-5 infrared receiver with a volume counter on a 7-segment digit, Jean Thomas, Tiny Tapeout 2
+origin: https://github.com/jeanthom/tt02-rc5-receiver
+commit: 03662a9ca298418dd3b70ada2bbe94ea76443472
+author: Jean Thomas
+licence: Apache-2.0
+files: [rc5.v, rc5_top.v, decoder.v]
+top: rc5_top
+clock: pin
+pins:
+  "io_in[0]": B0            # clock, 562 Hz: one sample per half bit pair
+  "io_in[1]": B1            # reset, active high
+  "io_in[2]": B2            # the infrared demodulator's output
+  "io_out[0]": A0           # segments a to g
+  "io_out[1]": A1
+  "io_out[2]": A2
+  "io_out[3]": A3
+  "io_out[4]": A4
+  "io_out[5]": A5
+  "io_out[6]": A6
+unused: ["io_out[7]"]       # undriven in the source

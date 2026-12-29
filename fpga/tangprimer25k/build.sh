@@ -5,6 +5,8 @@
 #   fpga/tangprimer25k/build.sh pinid     # wiring-check bitstream (pinid.v), light
 #   fpga/tangprimer25k/build.sh chip      # the whole chip: fpga/escapement_board.v with ESC_NO_CG and
 #                                         # fpga/escapement_sram_fpga.v, clk from the Pico at 25 MHz
+#   fpga/tangprimer25k/build.sh originals # the four chips of test/chips from their own Verilog (originals.v), for
+#                                         # chipbench.py to compare the translations with
 #   fpga/tangprimer25k/build.sh bundles   # firmware bundles for the Pico (sw/rp2350/make_bundle.py),
 #                                         # and the refusal bench's in build/refused/
 #
@@ -12,7 +14,7 @@
 # OSS CAD Suite folder. Work files go to $WORK (default /tmp/esc-tp25k); outputs, each with a
 # MANIFEST (git commit and sha256 of every input), to fpga/tangprimer25k/build/<target>/.
 set -euo pipefail
-target=${1:?target: pinid, chip or bundles}
+target=${1:?target: pinid, chip, originals or bundles}
 H=$(cd "$(dirname "$0")" && pwd)
 R=$(cd "$H/../.." && pwd)
 W=${WORK:-/tmp/esc-tp25k}/$target
@@ -123,6 +125,17 @@ case $target in
     gowin_pack -d GW5A-25A -o "$W/chip.fs" "$W/pnr.json"
     cp "$W/clkskew.txt" "$O/"
     ;;
+  originals)
+    cd "$R"
+    SRC="fpga/tangprimer25k/originals.v"
+    for c in hc595 rc5 spi_pwm i2c_regs; do for f in test/chips/$c/*.v; do SRC="$SRC $f"; done; done
+    cp "$H/tangprimer25k.cst" "$W/originals.cst"
+    # without the LUT RAMs, which nextpnr 0.11.1 cannot place on this FPGA; each file by itself, so that one author's `default_nettype does not reach the next one's file
+    yosys -q -l "$W/synth.log" -p "$(for f in $SRC; do echo "read_verilog -sv $f;"; done) synth_gowin -nolutram -nowidelut -family gw5a -top originals; simplemap t:\$buf; opt_clean; write_json $W/synth.json"
+    nextpnr-himbaechel -q -l "$W/pnr.log" --json "$W/synth.json" --write "$W/pnr.json" \
+      $DEV --seed 1 --vopt cst="$W/originals.cst" --freq 50 2> >(grep -v "using dedicated routing" >&2)     # (pins as clocks: README.md, Expected warnings)
+    gowin_pack -d GW5A-25A -o "$W/originals.fs" "$W/pnr.json"
+    ;;
   *) echo "unknown target: $target" >&2; exit 2 ;;
 esac
 {
@@ -133,6 +146,9 @@ esac
   if [ "$target" = chip ]; then
     repo_line sources src fpga/escapement_board.v fpga/escapement_sram_fpga.v
     (cd "$R" && sha256sum $SRC fpga/tangprimer25k/gw5a.lut fpga/tangprimer25k/gw5a_cells.v)
+  elif [ "$target" = originals ]; then
+    repo_line sources test/chips fpga/tangprimer25k/originals.v
+    (cd "$R" && sha256sum $SRC)
   else
     sha256sum "$H/pinid.v"
   fi

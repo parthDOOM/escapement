@@ -37,7 +37,7 @@ const SECTIONS = [
   ["learn", "Learning"],
   ["measured-i2c", "Measured I²C"],
   ["heldout", "Held-out"],
-  ["puzzle", "Puzzle chip"],
+  ["puzzle", "Puzzle chip"], ["chips", "Translated chips"],
   ["design", "On the FPGA"],
   ["trace", "What ran"],
 ] as const;
@@ -789,6 +789,34 @@ function Page({ d }: { d: Fpga }) {
       </section>
 
       <Ruler n={23} />
+
+      <section id="chips" className="band">
+        <div className="wrap">
+          <div className="sec-head">
+            <h2>Four chips from their Verilog, beside the originals</h2>
+            <p className="lede"><a href={`${REPO}/blob/master/docs/34-CHIPS-FROM-VERILOG.md`}><code>escrtl</code></a> made
+              programs from the Verilog of four Tiny Tapeout designs: an I²C register chip, an SPI PWM driver, an infrared
+              receiver and a 74HC595. A second image for the FPGA has their authors' own Verilog on the same pins. The Pico
+              plays the same inputs to both, at 50 MHz, and takes the pins once in every step.
+              <span className="run-dates">Version 4, 29 December 2026.</span></p>
+          </div>
+          <div className="facts">
+            <div><b>12 million</b><span>steps for each chip, the program's pins equal to the original's in all of them</span></div>
+            <div><b>2,000 of 2,000</b><span>reads and writes by the Pico's own I²C controller right, at 20 kHz, with the I²C chip as two programs</span></div>
+            <div><b>332 of 345</b><span>originals with one cell changed on purpose show it on the pins. In the other 13 it does not show in the netlist either</span></div>
+          </div>
+          <div className="cols">
+            <div className="prose">
+              <p><strong>How fast is too fast.</strong> To compare, the clock was raised beyond what each program allows. The
+                74HC595 stayed right down to 78 ticks a step where 88 are allowed, the receiver to 114 of 146 and the PWM
+                driver to 190 of 202. The I²C chip still worked at 22 kHz and failed at 24.
+                <Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-29-chips/RUNLOG.md`}>Record</a></Sources></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Ruler n={25} />
 
       <section id="design">
         <div className="wrap">

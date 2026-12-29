@@ -17,7 +17,8 @@ controllers.
 **parthDOOM** conceived the architecture, owns the specification and design decisions, reviewed and integrated the
 changes, and ran the physical FPGA and bus-controller bring-up. **Samhita** led the [first held-out
 round](../heldout/RESULTS.md), **Dhruv** and **Gahan** led the [second](../heldout/round2/RESULTS.md), and parthDOOM
-reviewed the work of both. **Pranav** drove the physical-design move to 8 × 4 tiles.
+reviewed the work of both. **Pranav** drove the physical-design move to 8 × 4 tiles. Work that is not attributed to
+anyone by name here has had input and work from all the authors, to varying degrees.
 
 Assistants were used strictly for drafting speed within boundaries set and verified by the team:
 

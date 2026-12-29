@@ -1,0 +1,25 @@
+2026-12-29 19:55:16
+free 116160
+{"image": "translation"}
+{"PASS": true, "of": 4, "pin_changes": 2073, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 88, "lists": "hc595"}
+{"PASS": true, "of": 4, "pin_changes": 246, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 146, "lists": "rc5"}
+{"PASS": true, "of": 4, "pin_changes": 428, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 202, "lists": "spi_pwm"}
+{"PASS": true, "of": 4, "pin_changes": 6164, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 340, "lists": "i2c_regs"}
+{"PASS": true, "of": 4, "pin_changes": 6164, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 244, "lists": "i2c_regs_2"}
+{"PASS": true, "blocks": "hc595", "blocks_": 20, "wrong": [], "pin_changes": 10351, "period": 88, "fault": 0, "s": 1, "steps": 120000, "runs": "translation"}
+{"PASS": true, "blocks": "rc5", "blocks_": 20, "wrong": [], "pin_changes": 1145, "period": 146, "fault": 0, "s": 1, "steps": 120000, "runs": "translation"}
+{"PASS": true, "blocks": "spi_pwm", "blocks_": 20, "wrong": [], "pin_changes": 2168, "period": 202, "fault": 0, "s": 1, "steps": 120000, "runs": "translation"}
+{"PASS": true, "blocks": "i2c_regs", "blocks_": 20, "wrong": [], "pin_changes": 26009, "period": 340, "fault": 0, "s": 1, "steps": 120000, "runs": "translation"}
+{"PASS": true, "blocks": "i2c_regs_2", "blocks_": 20, "wrong": [], "pin_changes": 26009, "period": 244, "fault": 0, "s": 0, "steps": 120000, "runs": "translation"}
+{"PASS": true, "right_down_to": 78, "wrong_at": 76, "limits": "hc595", "runs": "translation", "stated": 88}
+{"PASS": true, "right_down_to": 112, "wrong_at": 110, "limits": "rc5", "runs": "translation", "stated": 146}
+{"PASS": true, "right_down_to": 192, "wrong_at": 190, "limits": "spi_pwm", "runs": "translation", "stated": 202}
+{"wrong": [], "transfers": 20, "fault": 0, "s": 0, "PASS": true, "i2c": "i2c_regs", "runs": "translation", "scan": [112], "bytes": 55, "level_and_duty_permille": [[0, 0], [32, 250], [64, 500], [100, 780], [127, 992], [128, 1000]], "bus_hz": 10000}
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "chipbench.py", line 371, in run
+  File "chipbench.py", line 303, in i2c
+  File "chipbench.py", line 175, in load
+  File "bringup.py", line 351, in load
+Fail: program readback differs at 2 words of page 1 (first at 0x7a: wrote 0x00000000, read 0x00000006); stage 3 should have found this
+2026-12-29 19:56:56

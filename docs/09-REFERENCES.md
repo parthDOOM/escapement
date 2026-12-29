@@ -36,6 +36,17 @@ The work this design follows, and what its programs, proofs and checks were buil
 | [High reliability industrial controller using tandem independent programmable gate-arrays](https://patents.google.com/patent/US6463339B1/en), US 6,463,339 | One control program built differently in several FPGAs, whose outputs are compared |
 | M. Hicks and S. Nettles, [Dynamic Software Updating](https://doi.org/10.1145/1108970.1108971), ACM TOPLAS 27(6), 2005 | Changing a program while it runs |
 
+### Programs from hardware
+
+[Chips from their Verilog](34-CHIPS-FROM-VERILOG.md) says how `escrtl` relates to these.
+
+| Work | What it does |
+| --- | --- |
+| F. Balarin et al., [Synthesis of Software Programs for Embedded Control Applications](https://doi.org/10.1109/43.766731), IEEE TCAD 18(6), 1999 | State machines to microcontroller programs, through a graph that also predicts size and running time |
+| D. J. Greaves, [A Verilog to C Compiler](https://www.cl.cam.ac.uk/~djg11/pubs/A008_djgreaves.pdf), RSP 2000 | Synthesisable Verilog to C, for simulation |
+| [Verilator](https://www.veripool.org/verilator/) | Verilog to C++, for simulation. We also use it for lint and for long runs of the RTL |
+| V. Tomoiagă, [FakePGA](https://hackaday.com/2022/12/31/want-to-play-with-fpgas-use-your-pico/), 2022 | Verilator's C++ on an RP2040, with the design's ports on its pins |
+
 ## Proof and certificates
 
 | Work | Used for |

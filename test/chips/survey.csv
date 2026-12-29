@@ -1,0 +1,512 @@
+shuttle,design,source,commit,outcome,reason,programs,words,ticks_a_step,decisions_taken_both_ways,decisions,an_output_moved,source_against_its_netlist
+tt02,adamgreig_tt02_adc_dac,https://github.com/adamgreig/tt02-adc-dac,55ae3db3088fc5ab3be11037c1655954d12c5d73,translated,,1,313,292,28,28,yes,differs
+tt02,AidanMedcalf_pid_controller,https://github.com/AidanMedcalf/tt02-pid,b4a35acf44a6f5e21f3d722ce0d99c3e8c9e4db6,translated,,1,416,524,48,69,yes,does not run
+tt02,cpldcpu_TrainLED2top,https://github.com/cpldcpu/tt02-TrainLED,444d5b0d1abdf1261a15d89c0cd72f9ea7f4e1c8,translated,,1,507,244,49,49,yes,differs
+tt02,ericsmi_speed_test,https://github.com/ericsmi/tt02-verilog-ring-osc-demo,0ae81c9980c0231e4486f5cd8e83a88697e1ee82,incomplete source,,,,,,,,
+tt02,gregdavill_serv_top,https://github.com/gregdavill/tt02-serv,13510890c9a79e299698c23b0a4498edb8369fec,incomplete source,,,,,,,,
+tt02,hex_sr,https://github.com/brouhaha/tt02-hex-sr,c1934501b381b64990360c84c826605f5b8341ae,translated,,1,240,348,18,18,yes,same
+tt02,jglim_7seg,https://github.com/jglim/tt02-bcd-hex7seg-hdl,e70b4d2630665937166f399c1cf2f8f86ad38ae5,translated,,1,46,146,0,0,yes,same
+tt02,krasin_3_bit_8_channel_pwm_driver,https://github.com/krasin/tt02-verilog-3-bit-8-channel-pwm-driver,156fbcb722cbe3f22d9be9002777e713e8d6d240,translated,,1,171,184,17,17,yes,same
+tt02,krasin_tt02_verilog_spi_7_channel_pwm_driver,https://github.com/krasin/tt02-verilog-spi-7-channel-pwm-driver,e2ee709afa9e4c6132f3e3639b4a1c79026fabcf,translated,,1,234,196,65,66,yes,same
+tt02,luthor2k_top_tto,https://github.com/Luthor2k/tt02-baudot,da4ceaecab8c84df33ca7047cbd8500a2bd8484b,translated,,1,310,322,37,67,yes,does not run
+tt02,option22,https://github.com/bitluni/tt02-option22,fc49125e0aadd23379c10ea171a7fb143b915ec0,translated,,1,135,228,12,12,yes,does not run
+tt02,option23ser,https://github.com/bitluni/tt02-option23ser,235f25fddc437a1cfeb2a8329fc4c75a0aebae84,too large,,,,,,,,
+tt02,poisonninja_top,https://github.com/cmu-stuco-98154/f22-tt02-jxlu,045b9b0a722ec41c7cd733d968ccfb281f082219,translated,,1,35,48,5,5,yes,differs
+tt02,pwm_gen,https://github.com/argunda/tt02-breathing-led,23ba3ae49a0508be5e80ff548a07ff31c6c4b503,translated,,1,144,120,10,15,yes,same
+tt02,razhas_top_level,https://github.com/H-Bydn/TinyTapeout2-PWMgenerator,4acc404bbddccd95c378d201f5099813f754a0c7,translated,,1,40,60,6,6,yes,does not run
+tt02,rc5_top,https://github.com/jeanthom/tt02-rc5-receiver,03662a9ca298418dd3b70ada2bbe94ea76443472,translated,,1,97,140,27,27,yes,same
+tt02,rglenn_hex_to_7_seg,https://github.com/rglenn/tt02-rglenn-hex-to-7-seg,7e52edcdd0678a256f79f85ef73ff58ea01b43b1,translated,,1,48,88,0,0,yes,same
+tt02,rotary_encoder,https://github.com/wimdams/tt02-rotary-encoder,2b9a8e4ccf51264498bcf4cc22bde6e3c2aa24cd,translated,,1,57,76,7,7,yes,differs
+tt02,s4ga,https://github.com/grayresearch/tt02-s4ga,af8a71f0ac21bb6dae0ec44ad1eb7e5d23dd9cb2,too large,,,,,,,,
+tt02,sophialiCMU_math,https://github.com/cmu-stuco-98154/f22-tt02-sophiali,c47a3925baf6efeaa542a0ff50d29d56feef5d4c,translated,,1,110,148,14,14,yes,does not run
+tt02,tholin_avalonsemi_tbb1143,https://github.com/89Mods/tt2-avalonsemi-TBB1143,7cdb7fefc1959d62920f5f4c39eb28901e97694a,refused,combinational loop through $and$src/toplevel/logisimTopLevelShell.v:35$7,,,,,,,
+tt02,tiny_kinda_pic,https://github.com/gatecat/tt02-pic,cd2db34c83522984e99376c223cfb04a35914cef,refused,no translation for a sky130_fd_sc_hd__dlxtp_1 cell (progmem_i.word[0].bits[0].rfbit_i),,,,,,,
+tt02,tomkeddie_top_tto,https://github.com/TomKeddie/tinytapeout-2022-2,4b24aa6219f8af0516123c68aa328f2a8dea35ed,translated,,2,755,312,194,196,yes,differs
+tt02,tomkeddie_top_tto_a,https://github.com/TomKeddie/tinytapeout-2022-2a,e5d88704ba22d56c30172b9ac1934642822dedc4,translated,,1,110,172,113,113,yes,same
+tt02,vaishnavachath_rotary_toplevel,https://github.com/vaishnavachath/tt02-submission-rotary-encoder-counter,6c992e1fa66c735640602408862d91ca6fa31c90,translated,,1,140,144,11,11,yes,same
+tt02,wren6991_whisk_tt2_io_wrapper,https://github.com/Wren6991/tt02-whisk-serial-processor,a3445b9b4c65c4abaa37502db7fa5a32ac1286bf,incomplete source,,,,,,,,
+tt03,andrewm_parallel_to_uart,https://github.com/andrewmourcos/tt03-verilog-demo,,translated,,1,110,96,21,26,yes,same
+tt03,bat52_pwm_ddpm_top,https://github.com/bat52/tt03-ddpm-pwm,,too large,,,,,,,,
+tt03,meiniki_pi,https://github.com/meiniKi/tt03-another-piece-of-pi,,too large,,,,,,,,
+tt03,pwm,https://github.com/IoannisIn/tt03-verilog-pwm,,translated,,1,92,156,5,14,yes,same
+tt03,robbertvanginkel_hamming74,https://github.com/robbertvanginkel/tt03-hamming74,,refused,no answer in the time given,,,,,,,
+tt03,yannickreiss_dot_op,https://github.com/yannickreiss/TT3_dot_op,,translated,,1,95,278,0,0,yes,differs
+tt03,zl_uart,https://github.com/ZlobinAS/tt03-verilog-uart,,translated,,1,243,168,20,20,yes,same
+tt03p5,tt_um_millerresearch_top,https://github.com/millerresearch/tt03p5,876a0eb165f14db1ad9b4b4cf197b96ac438ede7,too many pins,,,,,,,,
+tt03p5,tt_um_TrainLED2_top,https://github.com/cpldcpu/tt03p5-TrainLED2,d33443cd9f205a6be840b5cbefcea8183e07954e,translated,,1,498,236,44,44,yes,same
+tt04,tt_um_adriannovosel_top,https://github.com/DinkoOletic/tt04-HDL_unizgfer_multich_pulse_counter_v01b,625610fd9db48129b830ebdcd11fe7bae105e3a9,refused,register uo_out_2 depends on itself within a step,,,,,,,
+tt04,tt_um_alu4_alonso59,https://github.com/alonso59/tt04-submission-alu4,53b0963e85c28a8b4c2edc9c1e85ab6881e90855,translated,,1,495,416,0,0,yes,same
+tt04,tt_um_chip_SP_measure_delay,https://github.com/mun19508/tt04-measure_delay,3f86c8aecc82df76d71cf85b2fc654489ad44b2a,translated,,1,33,67,0,0,yes,same
+tt04,tt_um_chiplet_jtag,https://github.com/chiplet/tt04-jtag,8b18aa0a14114f1a1d2bc4524e0863363344e462,too many pins,,,,,,,,
+tt04,tt_um_db_PWM,https://github.com/DanielBarrios2190/tt04-submission-pwmgen,c0e5e71ff6a88d25d9a27905dc62f4b1579a6d28,translated,,1,71,120,4,4,yes,same
+tt04,tt_um_i2c,https://github.com/sergio7000/tt04-submission-template,f98385f594e422a9d539d7bf4f4c254d75db02ee,translated,,2,835,520,59,67,yes,differs
+tt04,tt_um_jk2102,https://github.com/jk2102/tt04-submission-ppt-controller,dba447263d971c3bc2cc275553e92de117611732,too large,,,,,,,,
+tt04,tt_um_LEOGLM_hamming_code_top,https://github.com/LEOGLM0312/tt04-submission-hamming_code,7db5142563f4a9767d41da2c1f524f39346f2ae2,too many pins,,,,,,,,
+tt04,tt_um_MichaelBell_nanoV,https://github.com/MichaelBell/tt04-nanoV,76f850a4d73398e16c32a3e790d24bd27d845318,incomplete source,,,,,,,,
+tt04,tt_um_mjbella_led_matrix_driver,https://github.com/mjbella/tt04-led-matrix-driver,f0f9c1eeb3ecfd3dd33b7f81892d7482ea83a1c4,too many pins,,,,,,,,
+tt04,tt_um_onehot,https://github.com/MartinGonzalez-N/tt04-onehot-MartinGonzalez-N,98faa41e568725b9fb0877eed15fea4c70f487b4,translated,,1,46,82,0,0,yes,same
+tt04,tt_um_pwm,https://github.com/gar19085/tt04-PWM,24dd22f1f59573bd9fae7b9a3c841da1bdfa5d69,translated,,1,67,100,23,23,yes,differs
+tt04,tt_um_rgb_mixer,https://github.com/mattvenn/tt04-rgb-mixer,b30370a9b7b1421112cd8c3c1d44dcf9c65429ee,translated,,1,274,448,117,117,yes,same
+tt04,tt_um_sahrdayalfsr,https://github.com/arunav321/tt04-sahrdaya-prng,f7b5c7194ae4102976c09cfa571fa0b121b03728,translated,,1,92,60,30,30,yes,differs
+tt04,tt_um_shift,https://github.com/srosales700/tt04-submission-template_sergio,a45a7963c20ea6019eccc5968587a074a65cd77e,translated,,1,84,96,11,11,yes,same
+tt04,tt_um_simple_processor_pablopabota,https://github.com/Pablopabota/tt04-submission-demo_design,93a0dcd4c6a26e1ae4b651515d71cdbce7e3bdf8,translated,,1,20,41,0,0,yes,does not run
+tt04,tt_um_simplepiano,https://github.com/diadatp/vlsi-iisc-tt4,fc8b684ef446404e1eb8031e63395b1086f1066a,too many pins,,,,,,,,
+tt04,tt_um_thezoq2_tmng,https://github.com/TheZoq2/tt04-time-multiplexed-nand-gate,4b581b2f9ddeb5640d5e0df55b4aab5d9cec8e34,too many pins,,,,,,,,
+tt04,tt_um_thorkn_pwmaudio,https://github.com/ThorKn/tt04-audio-pwm-synth,89414738f4e86cd5ed1373aee4596d3a36c14543,translated,,1,144,144,24,71,no,same
+tt04,tt_um_urish_usb_cdc,https://github.com/TinyTapeout/tt04-usbcdc,91b374368fe50a87ca772199ca287de41c83f9ea,incomplete source,,,,,,,,
+tt04,tt_um_yeokm1_pwm_audio,https://github.com/yeokm1/tt4-pwm-audio,2711fa818d8e565457995c16f216f966a17c57b5,too many pins,,,,,,,,
+tt05,tt_um_algofoogle_vga_spi_rom,https://github.com/algofoogle/tt05-vga-spi-rom,9208ed836d03bb5593d383a55a8ddcab464ed9d2,too many pins,,,,,,,,
+tt05,tt_um_dlmiles_tt05_i2c_bert,https://github.com/dlmiles/tt05-i2c-bert,7982c7664b5477d86e7aa69df5249b91c463f9f4,incomplete source,,,,,,,,
+tt05,tt_um_Fiona_CMU,https://github.com/Fiona-CMU/streamcipher,781a477bfcde22dac4a5a2ee4b445fbf56bb25e3,refused,input uio_in[0] is read but has no pin and no tie,,,,,,,
+tt05,tt_um_freq_hcohensa,https://github.com/hcohensa/tt05-freq-enc-dec-chip,65f90bc5731e83e07de4229053017cb354b6904c,translated,,1,24,44,1,1,no,does not run
+tt05,tt_um_jaylennee_wta_pwm,https://github.com/Jaylenne/tt05-wta-pwm,fffe6a5de507f2de92762ce76da8c18b38ebea6f,too many pins,,,,,,,,
+tt05,tt_um_MichaelBell_spi_peri,https://github.com/MichaelBell/tt05-spi-peripheral,02fe913d3f8b4f3bb686408dbafe071dad55c2e5,incomplete source,,,,,,,,
+tt05,tt_um_myuart,https://github.com/LogicComputing/tt05-myUART,58408ccbc2f63e53f6fd8a01be26c25e7a47dfd3,too large,,,,,,,,
+tt05,tt_um_njzhu_uart,https://github.com/njzhu/tt05_uart_transceiver,bdb062cf917ea8b69169331955139053c3a7899f,too many pins,,,,,,,,
+tt05,tt_um_tiny_game_of_life,https://github.com/Petros-Emmanouilidis/tt05-Petros-Emmanouilidis-tiny-game-of-life,cfc660357bef7649975ee69f36dae2b9bded8609,too large,,,,,,,,
+tt05,tt_um_ttl74hc595_v2,https://github.com/splinedrive/74hc595,91bd977268e35377d33b5a8d037e56740b1c2f09,translated,,1,51,88,6,6,yes,same
+tt05,tt_um_uwuifier,https://github.com/asinghani/uwuifier-tt05,bf8bcdb06a3b21943d9a78886e99f0ac4f9155b6,translated,,2,558,528,51,95,yes,same
+tt05,tt_um_yubex_metastability_experiment,https://github.com/yubex/tt04-metastability-experiment,b49abb675335b8502f162b47d85370a6d2fc8737,translated,,1,188,200,26,26,yes,same
+tt06,tt_um_4bit_cpu_with_fsm,https://github.com/jacquygis/jku-tt06-MiniCPU,f3db638f1a38b5bdcc06c1757d550b40f76bb27b,translated,,1,384,344,83,83,yes,same
+tt06,tt_um_aiju_8080,https://github.com/aiju/tt06-aiju-8080,81601ef6eb4dda2f359e8d91cca1aa1f51ebd17a,too many pins,,,,,,,,
+tt06,tt_um_alu,https://github.com/brtgio/UART_4-bits_ALU_System,d12b1162b3da999eca2c4b5d2e9b300988aa3903,translated,,1,323,240,52,69,yes,does not run
+tt06,tt_um_ALU_DECODERS,https://github.com/luisquezada93/-tt06-ALU-Decoders-Luis,c38b4b759d4850d8f1b0eb04eee6b5446128615c,translated,,1,94,230,0,0,yes,same
+tt06,tt_um_ancho,https://github.com/LuisVazpez12/PWM_configurable,a5eb66c983b6e4d0f352cbe65a5b952ce056e324,translated,,1,65,56,15,15,yes,same
+tt06,tt_um_andychip1_sn74169,https://github.com/andychip1/sn74169,cdab2c267cc94306c23f4e0c6a62559c30e6bed3,translated,,1,62,108,4,4,yes,same
+tt06,tt_um_chisel_hello_schoeberl,https://github.com/schoeberl/tt06-chisel-hello,662174351a51f09d4ea0a5881bfd2835dc70978f,incomplete source,,,,,,,,
+tt06,tt_um_cmerrill_pdm,https://github.com/cmerrill/tt06-cmerrill,aa01d2461c3bcc04a40e970cc05fa55666e47b69,too many pins,,,,,,,,
+tt06,tt_um_dlmiles_poc_fskmodem_hdlctrx,https://github.com/dlmiles/tt06-poc-fskmodem-hdlctrx,7b4948a1b3dc44e420fe74266939ab9e661b2abf,too many pins,,,,,,,,
+tt06,tt_um_ejfogleman_smsdac,https://github.com/ejfogleman/ef_smsdac,65fd05492cf31a53f0d17d11e8dfa3052d8aa094,translated,,1,491,652,102,102,yes,does not run
+tt06,tt_um_faramire_stopwatch,https://github.com/faramire/TT06-simple-clock,10dec78b9429e276595893de125336b62d608b7f,too large,,,,,,,,
+tt06,tt_um_haeuslermarkus_fir_filter,https://github.com/MrMisterial/tt06-FIR_FILTER_ADAPT,247885227caf155d3a5144f5f97697fad07d52ed,too many pins,,,,,,,,
+tt06,tt_um_htfab_flash_adc,https://github.com/htfab/flash-adc,312eb07e26847df21e06ecef99efba540aa4ea6c,analog or inout pins,,,,,,,,
+tt06,tt_um_I2C_to_SPI,https://github.com/ReinstatedSamit/tt_um_I2C_to_SPI,bbb595f4dae6e6f939e843ea13636fa2a7192956,translated,,2,818,828,25,149,no,same
+tt06,tt_um_ian_keypad_controller,https://github.com/mattvenn/tt06-ian-keypad-controller,4cd31615a22fdf6d52d2c99a4cfa8c74ff9f32f1,translated,,1,138,256,25,25,yes,same
+tt06,tt_um_ja1tye_tiny_cpu,https://github.com/JA1TYE/tt06-TYE-tiny-cpu,2501d89698e68903f30cbd2388599767cd9474b2,too many pins,,,,,,,,
+tt06,tt_um_jduchniewicz_prng,https://github.com/JDuchniewicz/tt06-PRNG,4f17439911239ba107aeb5a930fd4175945f0c2e,too many pins,,,,,,,,
+tt06,tt_um_jorgenkraghjakobsen_toi2s,https://github.com/jorgenkraghjakobsen/tt06-toi2s,f71864626039cb67e4bae4673abc16af82b73e91,too large,,,,,,,,
+tt06,tt_um_ledcontroller_Gatsch,https://github.com/Gatsch/jku-tt06-ledcontroller,4806b743af8bbe20f52643bc9ab53b6365ec2355,refused,combinational loop through $flatten\ledcontroller.\i2c_dut.$auto$proc_dlatch.cc:554:proc_dlatch$264137,,,,,,,
+tt06,tt_um_LFSR_shivam,https://github.com/beaprog/tt06-LFSR,6bffe5f606707446700dc5dc43db8fa4d6a74394,translated,,1,14,24,0,0,no,same
+tt06,tt_um_mattvenn_r2r_dac,https://github.com/mattvenn/tt06-analog-r2r-dac,1cb52fca06457504f3f6d1042522a58c63666823,incomplete source,,,,,,,,
+tt06,tt_um_mw73_pmic,https://github.com/wongmatthew73/tt06-mw-pmic,ab844616e5d87530b7ed307e3fd94f74338ec2d9,translated,,1,442,376,74,99,yes,same
+tt06,tt_um_nicklausthompson_twi_monitor,https://github.com/FangameEmpire/tt06-twi-monitor,f8509bf8bb050d3fa3afb6a96fe182e274a5fa5b,translated,,1,454,288,55,72,yes,same
+tt06,tt_um_obriensp_be8,https://github.com/obriensp/tt06-spo-be8,137fa1e97c6437c8c6c15c5e13eccd4f450621c6,incomplete source,,,,,,,,
+tt06,tt_um_obriensp_be8_nomacro,https://github.com/obriensp/tt06-spo-be8-nomacro,00e4cf35e4b628f683e87b176111cc09e81e9e06,incomplete source,,,,,,,,
+tt06,tt_um_ps2_morse_encoder_top,https://github.com/byte-me404/jku-tt06-ps2-morse-encoder,f9879387313c8d27491ae149a8047c196df78ca7,too large,,,,,,,,
+tt06,tt_um_psychogenic_wowa,https://github.com/psychogenic/tt06-analog-wowa,70dab265073752134e0c24980f81e76263a54cad,incomplete source,,,,,,,,
+tt06,tt_um_PWM,https://github.com/Noe-Reyes/PWM,a019723e883c810ba2bd27dd6776eeefe4427ce9,translated,,1,112,68,24,32,no,same
+tt06,tt_um_PWM_Controller,https://github.com/Yuchen1203/tt06-PWM-Controller,ef53d50f282b8eaf019ed4e0460e72bfcf8a58f3,translated,,1,40,68,7,7,yes,same
+tt06,tt_um_PWM_Sine_UART,https://github.com/JerryAvila06/PWM_Sinewave,742058e4706912992813d3a16d64aa516a10038d,too large,,,,,,,,
+tt06,tt_um_rgbled_decoder,https://github.com/schandreas/jku-tt06-spi-led,3e0afa5715ad8eae5cbb57fc302ba926b5b1e20f,too large,,,,,,,,
+tt06,tt_um_s1pu11i_simple_nco,https://github.com/s1Pu11i/tt06_simple_nco,bf302604c0297232d7026f245a7d6e13b826d4f8,incomplete source,,,,,,,,
+tt06,tt_um_S2P,https://github.com/ricardorocha1202/Serie_Parallel,54b6713ab10c3fb827979c699bbd13a835772296,translated,,1,17,28,0,0,yes,same
+tt06,tt_um_sanojn_tlv2556_interface,https://github.com/sanojn/tt06-vhdl-adc_interface,5965947e05887202b8237b05596d65a0bb67f682,too many pins,,,,,,,,
+tt06,tt_um_sanojn_ttrpg_dice,https://github.com/sanojn/tt06_ttrpg_dice,9652a951e606134d4c0032d433870a949ed70c21,too many pins,,,,,,,,
+tt06,tt_um_shivam,https://github.com/OnSachinSharma/tt06-verilog-PWM,078d9dd50af6e94d5290f3030b67270a38c0a0cc,translated,,1,67,100,23,23,yes,does not run
+tt06,tt_um_silicon_tinytapeout_lm07,https://github.com/silicon-efabless/tt06-silicon-tinytapeout-lm07,6cf0ee19483bb555328d01bf7db6d31108e3405f,translated,,1,392,710,20,20,yes,does not run
+tt06,tt_um_spi_pwm_djuara,https://github.com/djuara-rbz/tt_spi_pwm,44ec47fb6976c579f5fc432f23b27b8bfef6d91b,too many pins,,,,,,,,
+tt06,tt_um_spiff42_exp_led_pwm,https://github.com/spiff42/tt06-exp-led-pwm,17e882d06a1ede26ae933e6653011f8f31b980ba,translated,,2,781,500,63,121,yes,same
+tt06,tt_um_thorkn_audiochip_v2,https://github.com/ThorKn/TT06_AudioChip_V2,11f0144ba906f521638acc2429fc8e8564e0a7f1,too many pins,,,,,,,,
+tt06,tt_um_tiny_shader_mole99,https://github.com/mole99/tt06-tiny-shader,536d21090f2a5fd3394901b410a7e25a1b0e2f86,too large,,,,,,,,
+tt06,tt_um_TT06_SAR_wulffern,https://github.com/wulffern/tt06-sar,d984a8fd2ff3b8c06f39e494a74959d559f3c8c2,incomplete source,,,,,,,,
+tt06,tt_um_Uart_Transciver,https://github.com/theuppercaseguy/GIKI-Tapeout,00cb1c265b1513e1146560ba5ed19a0ee636ca84,too many pins,,,,,,,,
+tt06,tt_um_wuehr1999_servotester,https://github.com/wuehr1999/tt06-wuehr1999-servotester,4de958024cf66c7ab35e92249a6573f8726abdfc,translated,,1,90,156,2,3,yes,same
+tt07,tt_um_28add11_QOAdecode,https://github.com/28add11/tt07_qoa_decode,593ae752357e232fbc652ca066c163b3c4014d69,too large,,,,,,,,
+tt07,tt_um_brucemack_sb_mixer,https://github.com/brucemack/tt07-sb-mixer,9a86d6f2efd314c16e20c43e5ecf438e16a87f57,incomplete source,,,,,,,,
+tt07,tt_um_btflv_subleq,https://github.com/BTFLV/tt07-subleq-fram-cpu,07bab2e36185c61102b0ebc22f546fc62394eb2c,too large,,,,,,,,
+tt07,tt_um_calonso88_74181,https://github.com/calonso88/tt07_alu_74181,59d3396f51e48622ddead116617eff98dfcd69d5,too large,,,,,,,,
+tt07,tt_um_ccattuto_charmatrix,https://github.com/ccattuto/tt07-serial-charmatrix,8ccf2e61b3dfbccd8cb27c1660385edb57001b0a,too large,,,,,,,,
+tt07,tt_um_ccattuto_conway,https://github.com/ccattuto/tt07-conway-term,e1502735e7f4103ec8cb23e00ab41ba226ce4544,too large,,,,,,,,
+tt07,tt_um_dusterthefirst_project,https://github.com/DusterTheFirst/tt07-bep-decode,ae403d4944ff634e624b8e098ec300b116aa458b,too many pins,,,,,,,,
+tt07,tt_um_dvxf_dj8v_dac,https://github.com/dvxf/tt07-dj8v-dac,c4cb0088f260c7e37b9acd09638114dda2061675,incomplete source,,,,,,,,
+tt07,tt_um_ejfogleman_smsdac8,https://github.com/ejfogleman/tt07-ef-smsdac8,e23e444963376e79c4f496b77f13daf53bc454ed,too many pins,,,,,,,,
+tt07,tt_um_lfsr,https://github.com/JamesTimothyMeech/TT07-LFSR,bb74cc7defcbdaceb39222a537e7146d36a0b6bd,too many pins,,,,,,,,
+tt07,tt_um_maxluppe_digital_analog,https://github.com/maxluppe/tt07_maxluppe_Digital_DAC_Comp,7c43dc1e57df02c555108e343d4d9e0e4ff3fcb1,incomplete source,,,,,,,,
+tt07,tt_um_PS_PWM,https://github.com/NelsonSalvadorPinilla/tt07-PS_PWM_Modulator,599326540ad879cc5947373811eaffa53b8867e2,too many pins,,,,,,,,
+tt07,tt_um_pwm_elded,https://github.com/remitenteaswad/UACJ-PWM-Sistemas-Digitales,119cba232e451a7339d21acaa85e5ba9a9d41af5,translated,,1,265,448,5,6,yes,same
+tt07,tt_um_rejunity_analog_dac_ay8913,https://github.com/rejunity/tt07-analog-dac-ay8913,e7772e17ba5ceb77bf45642a70abe2d5debbab90,analog or inout pins,,,,,,,,
+tt07,tt_um_rnunes2311_12bit_sar_adc,https://github.com/rnunes2311/tt07-12bit_SAR_ADC,8552c5feec6dc6641e0f6fefb52748b432064b98,analog or inout pins,,,,,,,,
+tt07,tt_um_serdes,https://github.com/Santeep/TT_UM_SERDES,b8aba214a7adf76361c6c767eccd904c04f3af1c,translated,,1,56,80,38,38,yes,same
+tt07,tt_um_shadow1229_vga_player,https://github.com/shadow1229/tt07-vga-player,a24d72850178dce0c3b696872e5a8690f02c29b3,too many pins,,,,,,,,
+tt07,tt_um_template,https://github.com/JHsu01/tt07-clock,0b8b9f4e4c177f0cad0b9ddb828c5dc099f49535,too many pins,,,,,,,,
+tt07,tt_um_The_Chairman_send_receive,https://github.com/The-Chairman/tt07-verilog-template,7b4a2c96e89d08e0067d8a5671f1c50d78d45145,too many pins,,,,,,,,
+tt07,tt_um_toivoh_basilisc_2816,https://github.com/toivoh/tt07-basilisc-2816-cpu,8bdb8bbf2d9eec6114acc6c152cef0ea2883b8aa,refused,no answer in the time given,,,,,,,
+tt07,tt_um_toivoh_basilisc_2816_cpu_exp,https://github.com/toivoh/tt07-basilisc-2816-cpu-experimental,d5885df8b6b3b803671fa063676c359a6bb45607,incomplete source,,,,,,,,
+tt07,tt_um_toivoh_basilisc_2816_cpu_OL2,https://github.com/toivoh/tt07-basilisc-2816-cpu-OL2,621db63cea649f7603f18e2b491a3fb1ec2c49d0,refused,no answer in the time given,,,,,,,
+tt07,tt_um_tt7_meonwara,https://github.com/meonwara/tt07_mw_analogue,e1d1da753bc950abe449468892354911b2d87dee,analog or inout pins,,,,,,,,
+tt07,tt_um_unisnano,https://github.com/vicvicvarunis/tt_unis_nano_24,596a16f097b86d9d560e4e7597cd3ef12ade67cd,too large,,,,,,,,
+tt07,tt_um_VishalBingi_r2r_4b,https://github.com/Vishalbingi1999/tt07_r2r,889df5fe9f290d7dc8efd7c8dbf12da722832b0f,incomplete source,,,,,,,,
+tt08,tt_um_16_mic_beamformer_arghunter,https://github.com/arghunter/CIC-Filter-Verilog,dbdd7c07f17e7abcd619f34b3c8fa26e3e5d2ef4,too large,,,,,,,,
+tt08,tt_um_algofoogle_tt08_vga_fun,https://github.com/algofoogle/tt08-vga-fun,2146326ea1f37737ccfb8b8cec533b77a8a39da1,incomplete source,,,,,,,,
+tt08,tt_um_benpayne_ps2_decoder,https://github.com/benpayne/tt08-ps2-68k,a1691c78f5e5c58e79b57d67b1867b62f78c7867,translated,,1,387,364,23,86,yes,does not run
+tt08,tt_um_betz_morse_keyer,https://github.com/b-etz/tt08-morse-keyer,0fbb3c5c77f2acc871ad060cdc5da30bd89080c4,too many pins,,,,,,,,
+tt08,tt_um_cattuto_sr_latch,https://github.com/ccattuto/tt08-sr-latch,39def64a3648573854a12fad811a9771b0d83ec2,incomplete source,,,,,,,,
+tt08,tt_um_cejmu,https://github.com/CEJMU/tt08_cejmu,1bb3170854e6de87bc143b817f58d1d9aeab84ca,too many pins,,,,,,,,
+tt08,tt_um_cfib_demo,https://github.com/cfib/tt08-cfib-demo,6a8ba7c70c6913362b0ef2009978116ee7ec5f80,translated,,2,914,940,4,86,yes,same
+tt08,tt_um_comm_ic_bhavuk,https://github.com/Bhavuk-HDL/tty8_comm_ic,f1cb2df40ff540ad3d8a22d0b6d4bc27a5150aaa,too many pins,,,,,,,,
+tt08,tt_um_dlmiles_tt08_poc_uart,https://github.com/dlmiles/tt08-poc-uart,218ea32926b5ca52a5ad40a87cc74225b6cfc274,incomplete source,,,,,,,,
+tt08,tt_um_faramire_rotary_ring_wrapper,https://github.com/faramire/TT08-rotary-encoder-WS2812B,2c862dda73a8edf372cdf47c51cf926e36af8848,translated,,1,499,600,51,105,yes,same
+tt08,tt_um_frequency_counter,https://github.com/embelon/tt08-frequency-counter-oled,09605b807a37aa3bfa2664416d4badd3a92a02bb,incomplete source,,,,,,,,
+tt08,tt_um_i2c_peripheral_stevej,https://github.com/stevej/tt08-stevej-i2c-peripheral,c87b9867607931f9d5c8f860e5caa24b42ab2e1b,too many pins,,,,,,,,
+tt08,tt_um_i2s_to_pwm_arghunter,https://github.com/arghunter/I2S-to-PWM-Verilog,dd892af5838f7679a34c2ec496c6edf2015f8a4a,translated,,1,64,108,7,7,yes,same
+tt08,tt_um_JAC_EE_segdecode,https://github.com/JAC-EE/tt08-SegDecode-ASIC,8029a33959ac51fe8c0fcfa9570b4cc15f07a72c,too many pins,,,,,,,,
+tt08,tt_um_johshoff_metaballs,https://github.com/johshoff/tt08-metaballs,ce37dd6b8c13ac1706fc06b203f6f3a7e497624f,too large,,,,,,,,
+tt08,tt_um_mattvenn_r2r_dac_3v3,https://github.com/mattvenn/tt08-analog-r2r-dac-3v3,11bad26aacfefa74a840aa98f99a4827684d9e86,incomplete source,,,,,,,,
+tt08,tt_um_morningjava_r2r_from_matt,https://github.com/WallieEverest/tt08,5d626fad2884fc03f4310d6f6b49720eb01176e1,incomplete source,,,,,,,,
+tt08,tt_um_rebeccargb_hardware_utf8,https://github.com/RebeccaRGB/hardware-utf8,18d5793bb77dfba79794e0a83d0ae59432ace696,too many pins,,,,,,,,
+tt08,tt_um_rebeccargb_universal_decoder,https://github.com/RebeccaRGB/ubcd,d84feed75990ba265da3c1e19b5f2c143bc619bc,too many pins,,,,,,,,
+tt08,tt_um_samuelm_pwm_generator,https://github.com/MateaSamuel/tt08-pwm-generator,731fb9162500ee5c35bdf9be478586b346df94ef,too many pins,,,,,,,,
+tt08,tt_um_shiftreg_test,https://github.com/smunaut/tt08-shiftreg-test,8ce29663a436b60d6197cda12f9218f121b158fb,too many pins,,,,,,,,
+tt08,tt_um_simon_cipher,https://github.com/Secure-Embedded-Systems/tt08-simon,a664d54750680b69a53c0eea2a295cdffefa8985,translated,,1,510,812,153,153,yes,same
+tt08,tt_um_thexeno_rgbw_controller,https://github.com/thexeno/tt08-rgbw-controller,88398e21373a5c0841b546c785e66b76fc3a3ade,too large,,,,,,,,
+tt09,tt_um_anas_7193,https://github.com/SyedAnasAlam/TinyTapeout09,f54f1bc1ea15e777cee4750259204720bd1599bc,too many pins,,,,,,,,
+tt09,tt_um_asheldon44_dsm_decimation_filter,https://github.com/asheldon44/tt09-delta-sigma-decimation-filter,555de2f5fedc77ed02615ae476148b4a74257a4c,translated,,1,173,224,33,33,yes,same
+tt09,tt_um_brandonramos_opamp_ladder,https://github.com/J0NTrollston/tt08-analog-adc,c053455d8868c0e85641ed605c6da84807575eef,incomplete source,,,,,,,,
+tt09,tt_um_Coline3003_top,https://github.com/DinkoOletic/tt09-HDL_unizgfer_15ch_AE_evt_counter,90e15b62b6379c2b15e2a412dcaed24c519c3282,too many pins,,,,,,,,
+tt09,tt_um_devinatkin_basys3_uart,https://github.com/devinatkin/tt09-basys3-uart-link,8bf96aac6b82ec8814e5f44e78ca0da8cad1285b,too large,,,,,,,,
+tt09,tt_um_I2C,https://github.com/arunav321/tt09-i2c,4edc262a7f6ced74f10eaab990617041843143da,translated,,2,818,828,25,149,no,same
+tt09,tt_um_led_cipher,https://github.com/Secure-Embedded-Systems/tt09-led-serial,7f0038bc9a17a429dc585cfec4163ef0e82fa0f6,translated,,2,650,352,158,169,yes,same
+tt09,tt_um_lfsr_stevej,https://github.com/stevej/tt09-lfsr-stevej,8cd502c8b73138fe0652e7cdf9cc4d417fe530de,translated,,1,77,96,5,5,yes,same
+tt09,tt_um_MichaelBell_hd_8b10b,https://github.com/MichaelBell/tt09-8b10b-decoder-hd,953cd56a7977ce2598fa0be18afbe63d6dc00473,too many pins,,,,,,,,
+tt09,tt_um_MichaelBell_hs_mul,https://github.com/MichaelBell/tt09-8b10b-decoder,54845edeb89e0ec492adfa0582742119fac0a64e,too many pins,,,,,,,,
+tt09,tt_um_michaelmcculloch_alu,https://github.com/MichaelMcCulloch1/tt09-verilog-Michael-ALU,0648e618dedc0d3d33b031926681e6615c1c4658,too many pins,,,,,,,,
+tt09,tt_um_mroblesh,https://github.com/mroblesh1/tt09-ece-110,38103c87ac3e918a13c8f2b22fa8ea9fad19a7c1,too many pins,,,,,,,,
+tt09,tt_um_purdue_socet_uart,https://github.com/Purdue-SoCET/tt09-purdue-socet,4bf02099598a4a54fb2e60d8afad1a03caeba237,too many pins,,,,,,,,
+tt09,tt_um_pwm_top,https://github.com/MarcoV09/ModularPWM_UACJ,57adfea3938c8da19ecdb54873ab729d943c68e0,translated,,1,134,228,32,32,yes,differs
+tt09,tt_um_r2r_dac,https://github.com/davidparent/tt09-r2r-dac,96ea8d6fce2795be5d5cb5dcf341ce5c50e4326b,analog or inout pins,,,,,,,,
+tt09,tt_um_rejunity_decoder,https://github.com/rejunity/tt09-ternary-septenary-decoders,16f708da01248a5f1bffa11cd1e22741de76bc70,too many pins,,,,,,,,
+tt09,tt_um_sebastienparadis_hamming_top,https://github.com/sebastienparadis/tt09-hamming-code-7-4,8e5bf7f93db4b2f5e1fcbcbb2a1486fafc8a3762,translated,,1,505,1218,0,0,yes,same
+tt09,tt_um_tim2305_adc_dac,https://github.com/Timonas04/adc_dac2,43ae854f13b09bc9afd657274a38a49b24379041,analog or inout pins,,,,,,,,
+tt09,tt_um_tinysynth,https://github.com/erlingrj/tinysynth2,6568355d9341b7af8f5490867d4fe721f9954a0b,too large,,,,,,,,
+tt09,tt_um_tinytinfoil_saradc_dac,https://github.com/TinyTinfoil/tt09-sar-dac-noise,3bf69046f1fc91dff7818a679e8a8f8813c2c807,analog or inout pins,,,,,,,,
+tt09,tt_um_tobimckellar_top,https://github.com/Tobi-McKellar/tt09-led-driver,2a98e951a6608cb386563ced62256ffd17721819,translated,,1,507,176,35,35,yes,same
+tt09,tt_um_VanceWiberg_top,https://github.com/VanceWiberg/8bitSAR,cf118f1821ad3d85474f94a9f1abb73aee76dbce,translated,,1,97,156,3,3,yes,same
+tt09,tt_um_wokwi_413387065339458561,https://github.com/squidgeefish/TT09,5ede2c18b39face5fe607c45c25e8b98460c4e2c,too large,,,,,,,,
+ttihp0p2,tt_um_autosel,https://github.com/TinyTapeout/ttihp-autosel,48ef1505d66b607e371dd60d80c0720f51b42735,too large,,,,,,,,
+ttihp0p2,tt_um_calonso88_rsa,https://github.com/calonso88/tt09_rsa,1fd0645057880658b564c1dc8d5f560e82eca8eb,too many pins,,,,,,,,
+ttihp0p2,tt_um_devinatkin_pulse_width_counter,https://github.com/devinatkin/ttihp-pulsewidth-counter,25170d3b36894d5a0f86f6cec7bb35568f462384,translated,,1,99,96,1,1,yes,same
+ttihp0p2,tt_um_hpretl_spi,https://github.com/iic-jku/ttihp0p2-um-hpretl-spi,ca3609a9dfcdeb27675edc1fb99b957664d67200,too many pins,,,,,,,,
+ttihp0p2,tt_um_htfab_latch_test,https://github.com/htfab/ttihp0p2-latchtest,4f8c38031e2691b6a61ea566261704389af89fdc,translated,,1,41,85,4,4,yes,same
+ttihp0p2,tt_um_oled_frequency_counter,https://github.com/embelon/ttihp-frequency-counter-oled,562151df48506e37e2b3aefb579ba84177f7bb8d,incomplete source,,,,,,,,
+ttihp0p2,tt_um_tomkeddie_b,https://github.com/TomKeddie/tinytapeout-2024-ihp0p2b,94622e96dc520ef0bea1b7e028e6c09c5ef98e92,translated,,2,744,316,256,256,yes,differs
+ttihp0p3,tt_um_algofoogle_antonalog,https://github.com/algofoogle/ttihp0p3-antonalog,bd51c1aa2d0ec9bb7a5efbba7fbf6f5d0044d411,incomplete source,,,,,,,,
+ttihp0p3,tt_um_calonso88_spi_test,https://github.com/calonso88/ttihp0p3_spi_test,23b8cc582c1ee24690da5859aa2662b1d6b6a50d,translated,,1,452,488,82,82,yes,does not run
+ttihp0p3,tt_um_htfab_r2r_dac,https://github.com/htfab/ttihp0p3-r2r-dac,bcf4ca824cb644a227811585ec03331409177d3e,analog or inout pins,,,,,,,,
+ttihp0p3,tt_um_sathworld_spi_pwm_peripheral,https://github.com/sathworld/spi-pwm-peripheral,e6c484f45283c628bcef67c8f789f064a6fb3a67,translated,,2,690,572,83,144,yes,differs
+ttihp25a,tt_um_algofoogle_tt09_ring_osc2,https://github.com/algofoogle/tt09-ring-osc2,ee2feec185f6f5ddf48dfbf057093a3cfc8f5dea,incomplete source,,,,,,,,
+ttihp25a,tt_um_gxrii_spi_sevenseg,https://github.com/garima19bajpayi/tt10-spi-7seg,69e30e7d7583b207f092d5e1d4a561aa020aaa79,translated,,1,48,72,25,25,yes,same
+ttihp25a,tt_um_hpdl1414_uart_atudoroi,https://github.com/ADDTDR/tt10-hpdl1414-uart,af66e235ec5f0429ea00a281bdb5771fc22ebe33,translated,,1,499,468,7,107,yes,does not run
+ttihp25a,tt_um_mattvenn_spi_test,https://github.com/mattvenn/tt10-spi-test,2402450bbf842f7e8b43500063469c455b00a776,translated,,1,311,216,51,51,yes,does not run
+ttihp25a,tt_um_nithishreddykvs,https://github.com/nithishreddykvs/CF-2024-TT10-05,3e955160e184e36247d0f0d8270c668639c5bfa2,translated,,1,67,100,23,23,yes,differs
+ttihp25a,tt_um_obriensp_jtag,https://github.com/obriensp/tt10-spo-jtag,f20dd0df92a531b8bd65b4569f76a26536db0cbe,too many pins,,,,,,,,
+ttihp25a,tt_um_ole_moller_priority_encoder_to_7_segment_decoder,https://github.com/ole-moller/Priority_encoder,ec678a1caed6440f1b787021852a5e430215dbbb,translated,,1,108,274,0,0,yes,same
+ttihp25a,tt_um_project_tt10,https://github.com/fromafl/TT10_Verilog,51c8eef60a2a4a9a94c5cd6e33fc7ef0ba08a4d9,translated,,1,46,76,0,0,yes,does not run
+ttihp25a,tt_um_synth_simple_mm,https://github.com/maurizio-martina/synth_simple,b0b605835fe7566ed41fc298584e0dd95b2327bc,too large,,,,,,,,
+ttihp25a,tt_um_uart_bgdtanasa,https://github.com/bgdtanasa/ttUART,3bc23ee952809aff4a7660e8ec4b3cf676e9c4e0,too large,,,,,,,,
+ttihp25a,tt_um_UartMain,https://github.com/gantover/tt10-verilog-gantover,7389825df6426002f9fa63078a4e7f790558e456,translated,,1,30,52,0,0,no,same
+ttihp25a,tt_um_zedulo_spitest1,https://github.com/ZeduloAdmin/TT10_SPICtrl,fa9b6e467b0b6de84c66ddf11628ba98dd2f15ec,refused,input clk[0] is read but has no pin and no tie,,,,,,,
+ttihp25b,tt_um_anujic,https://github.com/anujic/tt_project,39b3c7a6f5581b2f2cbc231ed2bac2000f27424a,translated,,1,34,52,30,30,yes,same
+ttihp25b,tt_um_cedrichirschi_sar,https://github.com/CedricHirschi/ttihp-verilog-cedrichirschi,420d561595e2f07c81eb7deb924082797f5a6f07,too many pins,,,,,,,,
+ttihp25b,tt_um_ds_comp_adc,https://github.com/kozlowp1/Delta-Sigma-Comparator-Based-ADC,de2b68fdce3a41195966431d92b49c320eb21d89,translated,,1,225,428,25,25,yes,same
+ttihp25b,tt_um_pqn,https://github.com/kinako71-2/TTIHP25b,8594416561ee944ee7616713f29a57ad2ed71e9c,too many pins,,,,,,,,
+ttihp25b,tt_um_pwm_block,https://github.com/AGS-L/AGS-C1,7294fa1768b750670da53f587d7daf6fd56be158,too many pins,,,,,,,,
+ttihp26a,tt_um_8bit_mac,https://github.com/bdawg4113/tt-ihp26a-mac,33352fad1970b17ebc0f746c0d09f63e229fe129,too many pins,,,,,,,,
+ttihp26a,tt_um_adriantrummer_checker,https://github.com/adriantrummer/tinytapeout1,484473a75ab5277354fdddd3c5ac30b3dac19649,translated,,1,409,672,7,17,yes,does not run
+ttihp26a,tt_um_aksp_mbist_mbisr,https://github.com/adityapundir1985/tt_um_aksp_mbist_mbisr,94fb5aa8865fabb74fac5f77e0feda1e236115b6,translated,,2,728,244,171,204,yes,same
+ttihp26a,tt_um_alessio8132,https://github.com/alessio8132/IHP26a-4-bit-processor,07f8b82e9766633590861e475a294b792fcc3d19,translated,,1,237,132,78,78,yes,same
+ttihp26a,tt_um_algofoogle_fomo,https://github.com/algofoogle/ttihp26a-fomo,843f99afaf3f668461380a3b0a8526aedc200d29,translated,,1,38,110,0,0,yes,same
+ttihp26a,tt_um_ALU_t_rick,https://github.com/RK4444/tt_ALU_t_rick_ihp_ver,861441d1e4f305efaabf46a9fa62ad27d9c26bbc,too many pins,,,,,,,,
+ttihp26a,tt_um_anna_vee,https://github.com/anna-vee/tinytapeout-timer-two-digit-,bead733159ba32ff547507850dc3e3dadcba3196,translated,,1,170,176,4,16,yes,same
+ttihp26a,tt_um_anujic_rng,https://github.com/anujic/anujic_ttihp26a,9ab3509d96ee523d271efbb55c51a82b1d903afe,incomplete source,,,,,,,,
+ttihp26a,tt_um_arthfink_ddmtd,https://github.com/ArthFink/TinyTapeout,07748444ad12d29b0033832de0ee4c97ef1e6ad1,translated,,1,391,752,35,58,yes,does not run
+ttihp26a,tt_um_async_test,https://github.com/tjarker/ttihp-feb-2026,435a2b2707fa091f2b01e02c67e2dbc257413921,incomplete source,,,,,,,,
+ttihp26a,tt_um_brmurrell3_m31_accel,https://github.com/brmurrell3/tt_um_brmurrell3_m31_accel,6fedd9fe5badddd5da42319a5f3019b45715fde7,too many pins,,,,,,,,
+ttihp26a,tt_um_carlhyldborglundstroem_code,https://github.com/carlhyldborglundstroem-code/TinyTapeoutCarlHL,aaa9d2a1a6b848a6b004ae80339e8318202845ca,too many pins,,,,,,,,
+ttihp26a,tt_um_catalinlazar_ihp_osc_array,https://github.com/catalinlazar/tt_ihp_char_osc,0abc1bf4685d017af099cb396c67fb1610ba9403,refused,no translation for a sg13g2_inv_4 cell (gen_osc[2].v_osc.oscloop[250].genblk1.genblk1.gen_drv4.inv),,,,,,,
+ttihp26a,tt_um_chisel_template,https://github.com/gusish89/tinytapeout_wokwi0,2eeae88ae0cea68b857b38638994e9466f320eb0,translated,,1,181,276,8,10,yes,same
+ttihp26a,tt_um_chrbirks_top,https://github.com/chrbirks/tt-2026,fe2b449b8db2c53d3e2a32606e4c476b6f154669,incomplete source,,,,,,,,
+ttihp26a,tt_um_cic_filter_demo,https://github.com/yuya0421/tt_ihp_cic_filter,71839e5899485e45a58e27a322c042f48dedb303,translated,,1,78,156,2,2,yes,same
+ttihp26a,tt_um_coastalwhite_canright_sbox,https://github.com/coastalwhite/tinytapeout-ihp-canright,508727730e091d973f4176d89e70b4786747aa7c,too many pins,,,,,,,,
+ttihp26a,tt_um_ct4111_buzzer,https://github.com/CT4111/test_WOKWI_Circute,cbfa390ead5098e5418f8474592a7845159a4bad,translated,,1,307,140,15,36,no,same
+ttihp26a,tt_um_DelosReyesJordan_SEM,https://github.com/DelosReyesJordan/ttihp26a-FP8-SEM-Multiplier,5bab414ede572e79fb4bc2d3b4859e0659a136d4,too many pins,,,,,,,,
+ttihp26a,tt_um_delta,https://github.com/Paafu/Create-the-GDS,76aedd0c267dd5ca049c3899ff88f183fe392a7c,too many pins,,,,,,,,
+ttihp26a,tt_um_dranoel06_SAP1,https://github.com/dranoel06/tiny_tapeout_dranoel06,9c44adb81a0f8cc4fb8fbf466a08799b4066962e,too many pins,,,,,,,,
+ttihp26a,tt_um_ebeam_pixel_core,https://github.com/ermalfierza1/E-Beam-Inspection-Pixel-Core,b3d3cc9b178c1fcdc90579306c20d22f3f3b98d6,too many pins,,,,,,,,
+ttihp26a,tt_um_ecc_gf2_8,https://github.com/prakh9361/tt0x-TIny_ECC,8cc94dcc8b8a7c24d9aef24b8a49890d98df503d,too many pins,,,,,,,,
+ttihp26a,tt_um_embeddedinn_vga,https://github.com/vppillai/tt-vga-submission,e313fd0a483b39e8e29c959662ea840993d263ea,too large,,,,,,,,
+ttihp26a,tt_um_ezelioli_blockvga,https://github.com/ezelioli/tt-efcl-workshop,3397792d9597ca10b8028c62256aaae8b4476ede,translated,,1,154,236,6,15,yes,same
+ttihp26a,tt_um_faaaa,https://github.com/hazellilili/tt-ihp26a-faaaa,7a8d359d1e07bc812d161a1a5062e9794093ecdb,too large,,,,,,,,
+ttihp26a,tt_um_filterednoise_infinity_core,https://github.com/FilteredNoise/tt-infinity-core,780cf1ec9699ba72bd13504c7027c32c4b357bef,translated,,2,574,444,55,113,yes,same
+ttihp26a,tt_um_fir_filter,https://github.com/MertErmann/tiny_tapeout_1,10ee2d6e07e001d94b94cc5f1b7482970a349ba5,too many pins,,,,,,,,
+ttihp26a,tt_um_floAfentaki_top,https://github.com/floAfentaki/tinyTapeVerilog_out,da1a9826b29afd777a10db21839f06a76f4b7f62,translated,,1,15,24,0,0,yes,same
+ttihp26a,tt_um_float_synth_nikleberg,https://github.com/NikLeberg/tt_um_float_synth,2a29a8ae1f17f60ab9f5f3d7b4348598a98ab942,too many pins,,,,,,,,
+ttihp26a,tt_um_fpga_can_lehmann,https://github.com/can-lehmann/tt-fpga,836fcfbe316a9f230ec9167f3f4d5c4f90adde21,refused,combinational loop through $flatten\pool.\luts[7].lut.$ternary$src/project.v:36$56,,,,,,,
+ttihp26a,tt_um_FTEVE_FISH,https://github.com/Fteve/Tiny-Tapeout-Submission-FS2026,ed3ef182d5bb6bba416c50105cf6146f52cfd79c,too large,,,,,,,,
+ttihp26a,tt_um_gian_alu,https://github.com/GianmarcoFortunelli/TT_coprocessor,bb2916d1af5b443d71f0313f4e4d37deafb9f7d1,too large,,,,,,,,
+ttihp26a,tt_um_gschultz_bouncingcheckers,https://github.com/g-schultz/ttihp-verilog,89f33c7cf02cab41f02d6aba32f64e059c67f178,translated,,1,328,420,7,17,yes,does not run
+ttihp26a,tt_um_hexcnt_elfuchso,https://github.com/elFuchso/tt_hdl_hex-cnt_elfuchso,7b16d466ac98c26d49a35c6596bad1fbefdcf57b,translated,,1,60,68,0,3,yes,same
+ttihp26a,tt_um_hoene_smart_led_digital,https://github.com/hoene/tt_um_hoene_smart_led_digital,df6490bf1bc4c9636c2ad4301af959aaa3fc4b11,too many pins,,,,,,,,
+ttihp26a,tt_um_hopfield,https://github.com/Shanmukha-ms/cim_tiny_tapeout,42dc221d9fbcc43d7fe2b60db92c8d3720741fea,translated,,1,213,344,29,29,yes,same
+ttihp26a,tt_um_ihp26a_ring_osc,https://github.com/ChiranjitPatel/tt_ihp26a_ringosc_stdcell,1c8aaff360c2d58beeb23c64308e2c83bcc0b1d7,incomplete source,,,,,,,,
+ttihp26a,tt_um_intv0id_kalman,https://github.com/intv0id/tt-ihp-TinyKalman,1d4a9335ef96261d2c5f365ad8e1a391634320da,too large,,,,,,,,
+ttihp26a,tt_um_ISC77x8_HansAdam2077,https://github.com/HansAdam2077/ISC77x8,cf5b3c88614b8cf515315395fb2331e5eecfd6e7,too many pins,,,,,,,,
+ttihp26a,tt_um_jalcim,https://github.com/jalcim/tiny_tester,3247ee6b57aeb34eb42404948d8f06be7089386a,too many pins,,,,,,,,
+ttihp26a,tt_um_jamesbuchanan_silly,https://github.com/BoredSemiRetiredEngineer/ttihp_submission,9d9708e084952229d38acf7577b76ebc2c7cdb5d,translated,,1,124,204,45,45,yes,same
+ttihp26a,tt_um_jamesbuchanan_silly_mixer,https://github.com/BoredSemiRetiredEngineer/ttihp_submission_other_tile,d1bfebb9f870db687035b885a5ee8bcbbd0e6de2,too many pins,,,,,,,,
+ttihp26a,tt_um_Jan_three_body_solution,https://github.com/jknotrowling/TinyTapeoutVGA,18739ab349c6c2dae0a4d77f5de6e4fefeb43eaa,too large,,,,,,,,
+ttihp26a,tt_um_jmkr_ece_git_code_lock,https://github.com/jmkr-ece-git/tt_hdl_ihp26a,ffc11b3fd14d7834e5a06a0411fbef232c3131e2,translated,,1,139,136,26,29,yes,same
+ttihp26a,tt_um_joh1x_prng,https://github.com/joh-1x/tiny-tapeout-workshop,0196ff0237615a7b1e1b21a03194ead8dbb1fd95,too many pins,,,,,,,,
+ttihp26a,tt_um_krimmel_mini_synth,https://github.com/PaxPlay/tiny-tapeout-design,e8f3478f3f2b428d6e0320bfef3ee4e32be42821,translated,,1,502,680,86,102,yes,same
+ttihp26a,tt_um_libormiller_SIMON_SPI,https://github.com/libormiller/ttihp-simon,66dc6b40776f3370259d05ec565afe7fb6e6ca2d,too large,,,,,,,,
+ttihp26a,tt_um_lkhanh_vga_trng,https://github.com/DivineMK/ttihp26a-tapeout,02218a155272cc73a2ca275f534b96a10d0492f8,incomplete source,,,,,,,,
+ttihp26a,tt_um_luke_meta,https://github.com/lucapezza/ttIHP26a_luke_meta,89068ca3d910511d2b72cc207fb62565a164592b,incomplete source,,,,,,,,
+ttihp26a,tt_um_malik_mac_ripple,https://github.com/malikweren/ttihp-malik-int8-mac,95964a863adfd3d25775270bc11d6452b6036204,too many pins,,,,,,,,
+ttihp26a,tt_um_maluei_badstripes,https://github.com/maluethi/badstripes,6d8c5c13334ce717a24db33e3a06d8f44f259571,refused,a factor of more than 16 bits,,,,,,,
+ttihp26a,tt_um_matth_fischer_vgaTT,https://github.com/matth-fischer/TT_VGA,6b35ddc7d96a2fd517447c439265527fd220a92b,translated,,1,389,344,9,15,yes,same
+ttihp26a,tt_um_mattvenn_vgatest,https://github.com/mattvenn/ihp26a-vga-test,a5f25f39bbd46c34deabfe111f09922bc20efafb,translated,,1,152,268,6,15,yes,same
+ttihp26a,tt_um_maze_game,https://github.com/medama2008-glitch/ttihp26a-maze-game,24406bf3166ec20ef88a68340b1d45860f9057b9,too large,,,,,,,,
+ttihp26a,tt_um_MichaelBell_photo_frame,https://github.com/MichaelBell/ttihp26a-photo-frame,240a40b120e78a1c0d57d49e569a2adb2d4c9f1a,too many pins,,,,,,,,
+ttihp26a,tt_um_michaelstambach_vogal,https://github.com/michaelstambach/vogal,59d642c9d301b82ddad1e87cd220ea64fd500698,too large,,,,,,,,
+ttihp26a,tt_um_microlane_demo,https://github.com/htfab/ttihp-microlane-demo,17bec6668acd965d8891d11d24ba1aa301278da6,translated,,1,19,32,1,1,yes,same
+ttihp26a,tt_um_miniMAC,https://github.com/YannGuidon/miniMAC_tx,3cace50ac89a3206d0d02b81513b0de95c7cd46c,incomplete source,,,,,,,,
+ttihp26a,tt_um_mlyoung_wedgetail,https://github.com/SiliconPlatformsLab/wedgetail-tester-tt-ihp26a,b5932bb1fbe4cc8ee27e72a0cbacdb354b9667df,incomplete source,,,,,,,,
+ttihp26a,tt_um_mo_module,https://github.com/mbdaneshvar/sv_tapeout,9fdbadb1d1fc86ede9aae80ba2ff527042f7fa2c,translated,,1,112,188,6,15,yes,same
+ttihp26a,tt_um_moss_display,https://github.com/KeshihbaNo/moss_display,837066d3811808dbcbf33926f70089aeedd4fdde,too large,,,,,,,,
+ttihp26a,tt_um_multitool_soc_mauro_ciccone,https://github.com/mauro-ciccone/tt-multitool-soc,5d28c57d16d138138e2ee75c0e1209ce8ece3850,too large,,,,,,,,
+ttihp26a,tt_um_mzollin_glitch_detector,https://github.com/mzollin/tt-glitch-detector,57a1ad3e191a582c26b0808ccf68a614709a63a4,incomplete source,,,,,,,,
+ttihp26a,tt_um_nampukk_top,https://github.com/Nampuk/tapatapatapa,20813788fdee70db13faf207f93fa84f53132a99,too many pins,,,,,,,,
+ttihp26a,tt_um_neuromurf_seq_mac_inf,https://github.com/Neuromurf/ttihp26a-inferenceFCNN-16h3,6a102935b2071d888e159acf4ee4a2589bba8c3e,too many pins,,,,,,,,
+ttihp26a,tt_um_not_a_dinosaur,https://github.com/tulrich2/ttihp-verilog,51607bf934336ec68eb434da710717791824e3a1,translated,,1,265,420,12,24,yes,same
+ttihp26a,tt_um_obrhubr,https://github.com/obrhubr/ttihp-submission,49e2655569a7efb456fba52fddf377cd3ddc9a0c,translated,,1,224,234,0,0,yes,same
+ttihp26a,tt_um_opamp_gfcwfzkm,https://github.com/gfcwfzkm/ttihp_opamp_bfh_gesep1_mht1_msm9,7ee5c4448185ad4f7e59fd24af1ee2cbaeafdaf3,analog or inout pins,,,,,,,,
+ttihp26a,tt_um_pakesson_glitcher,https://github.com/pakesson/tt_glitcher,f6601051714d77deb600af1dce8095b06c6166d7,translated,,2,965,564,19,174,no,same
+ttihp26a,tt_um_pgfarley_tophat_top,https://github.com/pgfarley/tophat,dafede4a50a426cec1d84fbd6a8ae45cb09486fe,too many pins,,,,,,,,
+ttihp26a,tt_um_phsauter_vga_maze,https://github.com/phsauter/vga-playground-maze,b030a44ea74b3dad4b7aec70b01f7db58bf57d30,too large,,,,,,,,
+ttihp26a,tt_um_piggy_top,https://github.com/Fing2525/piggy_bag,fb7c9cde6ea7bfef54e3ae1a8e90e4b5912639b7,translated,,1,139,260,0,20,no,same
+ttihp26a,tt_um_pmiotti_squares_hypnosis,https://github.com/pietromiotti/ttihp-verilog-squares,4fb51cd58abc92e6194e4cd918e79ea7c4ae7427,translated,,1,306,256,10,17,yes,same
+ttihp26a,tt_um_pong,https://github.com/Mr-Seoul/TinyTapeOutGDS,1531d7e584a0a3f462359c367083e3ecbdfc7f9d,too large,,,,,,,,
+ttihp26a,tt_um_posit_mac_stream,https://github.com/RipunjayS109/posit_mac,f2d187f3148e6b19e2f31a3eb51436fdaa8ab966,too many pins,,,,,,,,
+ttihp26a,tt_um_pwm_controller_atudoroi,https://github.com/ADDTDR/tt-pwm-controller,9b36d3888434c51cac6ef540718e2796f89e388b,translated,,1,394,388,34,43,no,same
+ttihp26a,tt_um_recursivetree_tmmu_top,https://github.com/recursivetree/tt-tmmu,b5bc2f2607b11e713555bfc7a517022d3d309872,incomplete source,,,,,,,,
+ttihp26a,tt_um_ro_puf_trng,https://github.com/thravax/tt-test,8a83575c1e15c263c685454aa4d807e8d3107cab,too many pins,,,,,,,,
+ttihp26a,tt_um_romultra_top,https://github.com/Romultra/2-bit-adder-TTIHP26a,893fba0632b8e0bc9dca472e6b09705f336d38a0,translated,,1,73,104,14,14,yes,same
+ttihp26a,tt_um_RongGi_tiny_dino,https://github.com/RongGi/tiny_dino,ac4ff814afe22da8fc765bd551a12b3c066f78a4,translated,,2,714,568,120,158,yes,same
+ttihp26a,tt_um_sat_add_blanluc,https://github.com/Blanluc/ttihp-verilog-template,bead43e73cfb7d9a081ab4dc2aa2ac8077de8798,too many pins,,,,,,,,
+ttihp26a,tt_um_schoeberl_undecided,https://github.com/schoeberl/ttihp-undecided,49212dd85550ac771c7ee16179bec8ca2db591e6,incomplete source,,,,,,,,
+ttihp26a,tt_um_sid,https://github.com/rrrh/tiny_sid_chip,ebea30c6442265a4bd3ba000d635cea2ccf3c811,too many pins,,,,,,,,
+ttihp26a,tt_um_silicon_art,https://github.com/dxa4481/tiny,ce9fd9ca07af757554a0c03ba14c6e1dc3799d49,translated,,1,38,64,0,0,no,same
+ttihp26a,tt_um_snake_game,https://github.com/StaCu/ttihp-snake-game,d59322350d78f0dcd6f9763bded503779c7e37b4,too many pins,,,,,,,,
+ttihp26a,tt_um_spi_aggregator,https://github.com/xzackli/ttihp-verilog-template,59a0d937d91bb7dc30020f5a67a4a6a7a147dfaa,too many pins,,,,,,,,
+ttihp26a,tt_um_techhu_analog_trial,https://github.com/TechHU-GS/analog-trial,6b258d8ac081c173254461571e6e0b4af89977a0,analog or inout pins,,,,,,,,
+ttihp26a,tt_um_teenyspu,https://github.com/umn-geocommons/tt_um_teenyspu,28bc46b8fe5389a1e9a386beb5ada78ebb4c10a3,too many pins,,,,,,,,
+ttihp26a,tt_um_themightyduckofdoom_bitserial_collatz_checker,https://github.com/TheMightyDuckOfDoom/tinytapeout-bit-serial-collatz,61dbd0b41a4103be025115d47bd27b28e115ac29,translated,,1,502,808,56,84,yes,same
+ttihp26a,tt_um_thomasherzog_plasma,https://github.com/thomasherzog/IHP26a-Plasma,f40f099656f59a60cc32a12c76a9c2949d94eb96,too large,,,,,,,,
+ttihp26a,tt_um_tinyperceptron_karlmose,https://github.com/karlmose/tinytapeout_wokwi_test,a4160a58daa9c21d397cba8fada7aac16db45216,too large,,,,,,,,
+ttihp26a,tt_um_tippfehlr_nyan_cat,https://github.com/tippfehlr/tinytapeout-nyancat,b84d2163ff954999f4c63d4c8f863b2b601f3e9b,too large,,,,,,,,
+ttihp26a,tt_um_tmr_voter,https://github.com/jcdr/trmspi1,3f1194bc639be7a90c531c36636fcea6af28c136,too many pins,,,,,,,,
+ttihp26a,tt_um_tobiasgreiser_move_vga_square,https://github.com/tobiasgreiser/tiny_tapeout_workshop,47aae191155003cd6ba12d96be687600d9aa20bd,translated,,1,275,272,7,23,yes,same
+ttihp26a,tt_um_tobisma_random_snake,https://github.com/TobisMa/random-snake,51bf4774e4f3a0dd5eb1e556b9f9a0d8dcd181f8,translated,,1,94,152,0,7,no,same
+ttihp26a,tt_um_tomolt_rasterizer,https://github.com/tomolt/tomolt_tiny_tapeout_ic,c26676be3f4dfd66f3d8f6a3e1a5b291aed1589c,translated,,2,806,636,38,54,yes,does not run
+ttihp26a,tt_um_tschai_yim_mill,https://github.com/tschai-yim/ttihp-mill,3ec40b176ae96bb5d2b97ea2aeb114215be7bfd1,too large,,,,,,,,
+ttihp26a,tt_um_TscherterJunior_top,https://github.com/TscherterJunior/tt_um_TscherterJunior_top,d229da89968cb6296736535ccff3d4daa349012a,too many pins,,,,,,,,
+ttihp26a,tt_um_tsetlin_machine,https://github.com/pablo-dk/TT_setlin_machine,30403547a8862f84ff0ae4f7efaa10b0f413b62b,too large,,,,,,,,
+ttihp26a,tt_um_uart_alu,https://github.com/lukkaempf/tt_um_uart_alu,70b5b610d61f9379b349841383a7e0f90ce55c71,translated,,1,431,280,13,55,no,same
+ttihp26a,tt_um_urish_rings,https://github.com/urish/tt-rings,d8bf0a3e1c049adfc136ede790e4ff8c02a8f59c,translated,,1,417,356,10,17,yes,same
+ttihp26a,tt_um_vga_ca,https://github.com/znah/ihp-ca,72a2a3ba9b92c8bd52a97421e5a89289bc54ddff,refused,input clk[0] is read but has no pin and no tie,,,,,,,
+ttihp26a,tt_um_vga_leonllrmc,https://github.com/leonllrmc/tinytapeout_26a_llrsub1,6081d0594bed073bab1080ce4dee0cf9b7b75f35,too large,,,,,,,,
+ttihp26a,tt_um_wscore,https://github.com/XxWiwaxX/chip1,cbe1ad906ba0ddf34eaaa4119fc1120e4a96a875,too many pins,,,,,,,,
+ttihp26a,tt_um_YannGuidon_TinyScanChain,https://github.com/YannGuidon/TinyScanChain,d306f4c3c150fc14964a61d9e69f58622f2b8f43,incomplete source,,,,,,,,
+ttihp26a,tt_um_ygdes_hdsiso8_dlhq,https://github.com/ygdes/ttihp-HDSISO8,e96b0df4ffca1586620f41b222fc1e3a13bf4cfb,incomplete source,,,,,,,,
+ttihp26a,tt_um_ygdes_hdsiso8_rs,https://github.com/ygdes/ttihp-HDSISO8RS,5d62dd128923d3175f7fda3331cc9e2a6de63ab3,incomplete source,,,,,,,,
+ttihp26a,tt_um_yjulian_alu,https://github.com/yJulian/tiny-tapeout,718f58fac00e7275c096ee3a5f6aba359906f2be,too many pins,,,,,,,,
+ttihp26a,tt_um_yniklas_ma,https://github.com/yNiklas/tt-chip-design,0bc3ce4f05efd9c5bdc00bd7cf5f776cf7e9a61f,translated,,1,116,176,3,3,yes,same
+ttihp26a,tt_um_zettpe_mini_psg,https://github.com/zettpe/tt-ihp26a-mini-psg,8f08dfd44d26707241878b607eac84447191bfb4,too large,,,,,,,,
+ttihp26a,tt_um_zouzias,https://github.com/zouzias/ttihp-verilog-eth,c19b59be213eaa22379672aa39cd9794614a8190,translated,,1,111,184,6,15,yes,same
+ttihp26a,tt_um_ztimer_top,https://github.com/ZeduloAdmin/ttihp-timer,8e90b7da3eb6fed69c2ea9d7f384c45b533db9dd,refused,no translation for a inverter cell (not_timer0.dut.inv[1]),,,,,,,
+ttsky25a,tt_um_3v_inverter_SiliconeGuide,https://github.com/SiliconeGuide/tt_um_3v_inverter_SiliconeGuide,d660cb26ab018a2ccaa5c0d534323434df67b68c,incomplete source,,,,,,,,
+ttsky25a,tt_um_adc_dac_tern_alu,https://github.com/aiunderstand/ttsky25a-ternary-alu-ff-dac-adc,f04e6eaa575cd8f3d3f38d79726120dc0a1a6613,analog or inout pins,,,,,,,,
+ttsky25a,tt_um_ag_priority_encoder_parity_checker,https://github.com/arun-goud/tt_um_ag_priority_encoder_parity_checker,675f61b11632a35077c2db8ee3a9a3ed56d3e652,too many pins,,,,,,,,
+ttsky25a,tt_um_algofoogle_vga_matrix_dac,https://github.com/algofoogle/ttsky25a-vga-matrix-dac,53cbc993b50161b1d6b5409915376c4f5b8db0fa,incomplete source,,,,,,,,
+ttsky25a,tt_um_Alida_DutyCycleMeter,https://github.com/Elettronica-UnivAQ/ttsky_DutyCycleMeter,fdf01b256806e698d233974b09dcb48a84035a12,translated,,1,164,236,10,10,yes,same
+ttsky25a,tt_um_AriaMitraGames,https://github.com/AriaMitra/ttsky_verilog-submission-games,a03a12d8941238f4b87966662ebcc9abfc4b3349,translated,,1,432,396,76,104,yes,same
+ttsky25a,tt_um_bit_serial_cpu_top,https://github.com/ndrwng/SKY130-bit-serial-cpu,6895a84ea2f6d691895f7c911a2932a0ed6615d4,translated,,2,918,692,163,169,yes,does not run
+ttsky25a,tt_um_BNN,https://github.com/Ctr-cv/ECE298A_BNN_2,0ae3b06b3955c5c680240f925b2aa843d2f1465d,too many pins,,,,,,,,
+ttsky25a,tt_um_BryanKuang_mac_peripheral,https://github.com/Bryan-Kuang/ECE298A-sky130,a67ef5fe8a08b0b50a697239661fac50869fca13,too many pins,,,,,,,,
+ttsky25a,tt_um_dac12,https://github.com/gamenewbie/tt_um_dac12,451c42f61da354bc429a735c64e9af97619af0a9,translated,,1,46,80,0,0,yes,same
+ttsky25a,tt_um_dac_test3v3,https://github.com/tapeoutcutm/Design-and-Implementation-of-R-2R-Ladder-DAC-,13bfb1eaab1bd16a66a6dfcd4db345804ccb1bcd,incomplete source,,,,,,,,
+ttsky25a,tt_um_digital_playground,https://github.com/EduHolg/sky130-digital-playground,1337ed7452a3c1d205f4dafe81932446b4a85a21,too many pins,,,,,,,,
+ttsky25a,tt_um_dlmiles_tqvph_i2c,https://github.com/dlmiles/tinyqv-full-i2c,01c3d11cc426e746a276ab670d8536042a0be60c,too many pins,,,,,,,,
+ttsky25a,tt_um_emmersonv_tiq_adc,https://github.com/emmersonv/sky25a-TIQ_ADC,3933e19d7ba92b9905055af3be5e1c267704abea,incomplete source,,,,,,,,
+ttsky25a,tt_um_ev_motor_control,https://github.com/tapeoutcutm/PLC-HMI-based-EV-Motor-Control-System-using-VERILOG,11dcd3fa2a56f04580642300ec323096217526a1,too many pins,,,,,,,,
+ttsky25a,tt_um_flash_raid_controller,https://github.com/kobimoneh/ttsky-flash-raid-controller,066f612e217cacaa433d4ab6b468a62542648483,too many pins,,,,,,,,
+ttsky25a,tt_um_javibajocero_top,https://github.com/javiBajoCero/ttsky-verilog-template,8c6e4170ce1f82030b36783cadcb41df45e6b8b4,translated,,1,464,384,34,114,yes,same
+ttsky25a,tt_um_krisjdev_manchester_baby,https://github.com/diy-ic/tt-manchester-baby,27d3080ae1f5abfe9c1785c32e0ef47fc211485c,incomplete source,,,,,,,,
+ttsky25a,tt_um_led_matrix_driver,https://github.com/daniel-theunissen/tt-sky25a-led-matrix-driver,513509a9d6478dca52b037fbd93689780417ff73,translated,,1,248,264,18,33,yes,does not run
+ttsky25a,tt_um_markgarnold_pdp8,https://github.com/markgarnold/spdp7,97e2938754f08a648f96391e711851f876695de1,too many pins,,,,,,,,
+ttsky25a,tt_um_marxkar_jtag,https://github.com/Marxkar/ttsky-verilog-temp,d0a463503932b2e81e0d293c42c44a6fd2fe05df,refused,register bsr depends on itself within a step,,,,,,,
+ttsky25a,tt_um_matrag_chirp_top,https://github.com/Elettronica-UnivAQ/ttsky-verilog-tt-chirp,dc092af7c0342703101469570683196508397f3b,translated,,1,420,476,16,229,yes,same
+ttsky25a,tt_um_mbikovitsky_audio_player,https://github.com/mbikovitsky/tt10-analog,469aaa2282f218e37463c42f723411c14dac67ec,incomplete source,,,,,,,,
+ttsky25a,tt_um_pwen,https://github.com/RVCE-ECE/TT10_PWEN,3207687c0e5e8cba20267b6fa2d8e71cf9eba969,translated,,1,53,56,16,16,yes,same
+ttsky25a,tt_um_sortaALUAriaMitra,https://github.com/AriaMitra/ttsky-verilog-submission-ALUish,7ef27311500149c5c9b7106fcdc11b30159df332,too many pins,,,,,,,,
+ttsky25a,tt_um_spi2ws2811x16,https://github.com/maximeborges/ttsky-spi2ws2811x8,acf9a5e5b22cae0928a1204efddb8fc94c5c83aa,too large,,,,,,,,
+ttsky25a,tt_um_tqv_peripheral_harness,https://github.com/mattvenn/ttsky25a-riscv-compo-encoder,494a26f18b72a800b2c8ef5a82cc6434da7210b9,too large,,,,,,,,
+ttsky25a,tt_um_TT06_pwm,https://github.com/pravinbaalaa91/CF-2024-TT12-06,8213ccba2e90a93811ea0b40a3536ebf3f5cc303,translated,,1,163,312,9,9,yes,same
+ttsky25a,tt_um_uart,https://github.com/tapeoutcutm/UART-protocol,e85f7168ba3f4eb5549660d60cf399bb82c1c7f7,too many pins,,,,,,,,
+ttsky25a,tt_um_uart_spi,https://github.com/ChiranjitPatel/ttsky_multiplier_uart_spi,e111aca3aa1c44befc79fb69b9b03b921df632fc,translated,,2,739,480,118,121,yes,same
+ttsky25b,tt_um_b2nch_DreiMann_top,https://github.com/b2nch/jku-sky-DreiMann,1a3e3c3e863d0f85485c71086abb235e85fd8243,translated,,1,193,324,8,56,yes,same
+ttsky25b,tt_um_brainfck_asic,https://github.com/map588/tt_um_brainfck_asic,a2c72df6e2df0e18c9561333cf947c94edb5be25,too many pins,,,,,,,,
+ttsky25b,tt_um_camdenmil_sky25b,https://github.com/camdenmil/tinytapeout_sky25b,56042c7080711df7cf685f96ec4c805480d92f9d,refused,input clk[0] is read but has no pin and no tie,,,,,,,
+ttsky25b,tt_um_dip_switch_game_TobiasPfaffeneder,https://github.com/TobiasPfaffeneder/tt-sky25b-can-you-count-binary-game,80ccbd28679eedb0e19386d4f2d310f83185df07,too large,,,,,,,,
+ttsky25b,tt_um_eestevez3_SAR_ADC,https://github.com/eestevez3/ttsky_SAR_ADC,f4d17237d30d453ca316a21a26265c1f6fa5fd95,incomplete source,,,,,,,,
+ttsky25b,tt_um_endecoder_workfefra,https://github.com/workfefra/FeFr,36efcce296e023c29df1e1ff20f3eb80cb579344,translated,,1,305,240,26,26,yes,same
+ttsky25b,tt_um_felixzhou_spi_slave_ctrl,https://github.com/zhoufelix0558/spi_slave,129a23d677b1269c7c759897b7144332008cd0a1,translated,,1,365,360,71,89,yes,same
+ttsky25b,tt_um_FG_TOP_Dominik_Brandstetter,https://github.com/DomnikBrandstetter/jku-sky-FunctionGenerator,3bd72bc8aaef855f1bbe33bbaedd59600ea0aabf,too many pins,,,,,,,,
+ttsky25b,tt_um_jakedrew_qei,https://github.com/jakedrew/ttsky-verilog-qei,47da3a96dbb72c5a84e84a19edf2a8b80a4a9275,too many pins,,,,,,,,
+ttsky25b,tt_um_kercrafter_leds_racer,https://github.com/KerCrafter/FPGA-LEDs-Racer,60f4a878378f3c0aae1b809ea04aa1e35c5c3134,incomplete source,,,,,,,,
+ttsky25b,tt_um_Lukasseirl,https://github.com/Lukasseirl/Tiny_Tapeout_Scoreboard,f6e4de013deb11d8a41b1d87a4ea8d5a41e611bf,too many pins,,,,,,,,
+ttsky25b,tt_um_Max00Ker_Traffic_Light,https://github.com/Max00Ker/TinyTapeoutV1,0020ba699c602a2b4a908b85241eb53743ee245d,too many pins,,,,,,,,
+ttsky25b,tt_um_morse,https://github.com/yphoenixs/morse_code_tto,a5209d346eb9a13b868e9109f09b9a20cf8b8cd6,translated,,2,817,200,79,79,yes,same
+ttsky25b,tt_um_morse_w_serial,https://github.com/KerCrafter/morse_code_tto,5b7c285eb87ee134d9c3a46a999a55d654dc5165,translated,,2,964,364,112,120,yes,same
+ttsky25b,tt_um_patrick_lin_git_mcht_trx,https://github.com/patrick-lin-git/ttsky-verilog-template,f2150e0550cf36bf8ced172c9b3d996facfe3522,too many pins,,,,,,,,
+ttsky25b,tt_um_pommarkus_i2c_slave,https://github.com/PomMarkus/TinyTapeout,dacde2d144593397b3c95f47ddf113f6bb3780ea,too many pins,,,,,,,,
+ttsky25b,tt_um_rc_servo_motor_xy_ea,https://github.com/yavarhadi/rc_servo_motor_xy,15aaa657163a0b6423539b7ec520c504de215b2d,translated,,1,465,964,4,24,no,same
+ttsky25b,tt_um_reservoir,https://github.com/kinako71-2/TTSKY25b,29ba641c5d95b6258f5c91ff56a05d2ee1cf42fa,too large,,,,,,,,
+ttsky25b,tt_um_s_grundner,https://github.com/s-grundner/LVA-EIC-KV,ab72970ce5f506c0b34fe487ee9e62dc55b5376e,translated,,2,762,588,58,133,no,same
+ttsky25b,tt_um_sergejsumnovs_spi_slave,https://github.com/Entritarus/tt_sergejsumnovs_spi_slave,4393da0ac29364e1647eef73e5c0637e629b67de,too many pins,,,,,,,,
+ttsky25b,tt_um_sleepy_module,https://github.com/teafella/sleepy_tapeout,f764fd27014c830fb0cc74c4ac4bd5bb436ea1b6,translated,,1,482,556,33,44,yes,same
+ttsky25b,tt_um_tiny_shader_v2_mole99,https://github.com/mole99/ttsky25b-tiny-shader,33efdd76c8ef0ae69ce05d7312fd8f433b552294,incomplete source,,,,,,,,
+ttsky25b,tt_um_tinytone,https://github.com/JakobSchaumberger/tt-tinytone,1e372c13188b9e41169009271b90e27523838c97,translated,,1,63,92,3,116,no,same
+ttsky25b,tt_um_toivoh_delta_sigma,https://github.com/toivoh/ttsky25b-noise-shaping-ds-dac,0f3ae604296a3fa9f4aaf8509a73e4748389af74,too many pins,,,,,,,,
+ttsky25b,tt_um_top_axis_uart,https://github.com/KShreeni/AXIS_UART_TTO,324b609430d23b8fea9a9e197d703ad5e12667bc,too many pins,,,,,,,,
+ttsky25b,tt_um_top_general,https://github.com/EduHolg/Dual_PWM_Generator,505c4e6b786218dd378a6cec99f3b76885627ed0,too many pins,,,,,,,,
+ttsky25b,tt_um_uart_temp_sens,https://github.com/riyasls/tt_uart_temp_sens,958bfc7de8a29bbe7573eb8133e5009635ba96c0,translated,,2,663,644,36,61,yes,same
+ttsky26a,tt_um_5482582_cat_vga,https://github.com/5482582/ttsky26a_totp_2fa,c5fbdbc49ab698c1267390e39a8bee377c12362d,too large,,,,,,,,
+ttsky26a,tt_um_8_bit_cpu,https://github.com/wentansu/ECE298A-8-bit-CPU,5ea0ea80204e5e2fdfcc6fefeee786cefb8a3503,too many pins,,,,,,,,
+ttsky26a,tt_um_8b10,https://github.com/MoonbaseOtago/sky-8b10,8e7d47c81bc65f725480d0d901a7060e7ffbf30e,too many pins,,,,,,,,
+ttsky26a,tt_um_Acrazt05_titan_proccesing_unit,https://github.com/Acrazt05/Titan-Processing-Unit-TPU,1da2d01aaeeb58f059f3242fda32aee564388c44,too many pins,,,,,,,,
+ttsky26a,tt_um_advaittej_stopwatch,https://github.com/AdvaittejPS/vit,b1d76d9409d892845a55d813fa9dc10a029f9e45,too many pins,,,,,,,,
+ttsky26a,tt_um_aes_sbox,https://github.com/MavenRain/tt-aes-sbox,193b2899ad1349ca6b1a6b841b369542386c53c8,too large,,,,,,,,
+ttsky26a,tt_um_AlephNaNsea_space_time_waves_and_filaments,https://github.com/AlephNaNsea/space_time_waves_and_filaments,5b9d94421a4a273f8f0eaa27bf64354ac70fc2d3,too large,,,,,,,,
+ttsky26a,tt_um_alex_ha_192,https://github.com/alex-ha-192/ttsky-verilog-alex_ha_192,6fa502dafc05b86cd20380917b2aa09575cdcc95,too many pins,,,,,,,,
+ttsky26a,tt_um_algofoogle_dottee,https://github.com/algofoogle/ttsky26a-demoscene-dottee,4bf41a170cc7a892566b205456cebf2d75d91f09,too large,,,,,,,,
+ttsky26a,tt_um_alu_bns,https://github.com/mahmoudmq/tinytapeout_alu_bns,9887fe985ab5298afee43ec40cca6cdf60efec55,too many pins,,,,,,,,
+ttsky26a,tt_um_AmitChen1415,https://github.com/AmitChen1415/tiny-blackjack,66aa7e15d2cf1a3d1c728cae79f46c6bcda3728a,refused,combinational loop through $flatten\gfx.$logic_and$src/blackjack_table.v:520$866,,,,,,,
+ttsky26a,tt_um_analog_atenfyr1,https://github.com/atenfyr/ttsky_analog,37e4210552f2d0889f188ee0dd607126f94a0b4d,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_analog_RO,https://github.com/ChiranjitPatel/ttsky_analog_RO,d55232ef5448a2705e56bfcde4885a39d6d9d601,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_anweiteck_ldo,https://github.com/anweiteck/ttsky26a-ldo,cebb6fa7f95dc3daa9d1b3a76bfb22ce71dc7fd3,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_axi4lite2x2_top,https://github.com/cccir/Dual_AXI_lite,4f9b7c53c1d5fc6edf519861933216072ef0c41c,too many pins,,,,,,,,
+ttsky26a,tt_um_bad_ode_plotter_vga,https://github.com/BigTurtle8/ttsky26a-bad-ode-plotter,9c8775c7868ad03053b3bd6b071caa5290be18d1,translated,,1,451,824,23,50,yes,same
+ttsky26a,tt_um_bch_code_15_7_2,https://github.com/yadavalu/Bose-Chaudhuri-Hocquenghem-Code,51d80b60618917d95f55d21cb56682de5f5c4474,too many pins,,,,,,,,
+ttsky26a,tt_um_BellaB05_Hearts,https://github.com/BellaB05/TT-workshop-design,97fe38fd864ec225f13460489dac5d143016f37d,translated,,1,111,176,7,17,yes,does not run
+ttsky26a,tt_um_Bingyao_FCOTA,https://github.com/BingyaoWang/Self-biased-Single-Ended-Folded-Cascoded-OTA,f57841a7e68a74637230467120715cfc057fc965,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_bovi_cable_tester,https://github.com/bovi/cable-tester,1a9ab1f610fc7a13fb33ada96cefe9deb1a6767e,too many pins,,,,,,,,
+ttsky26a,tt_um_bubble_sort,https://github.com/datiuemm/bubble-sort-engine,921770b72e4c97ec8ba5804c2ed873c8a4b7991b,too many pins,,,,,,,,
+ttsky26a,tt_um_c4m_spsram_direct,https://github.com/FibraServi/TTSKY_SPSRAM_direct,60d6cb9d049ff07ea37c29c9646d32a994dfdfed,too many pins,,,,,,,,
+ttsky26a,tt_um_canvas,https://github.com/ajamous1/tiny_tapeout,dc71ffa289f8c4da73a3899084a149fc0255d1e8,too large,,,,,,,,
+ttsky26a,tt_um_catalinlazar_tinycore8,https://github.com/catalinlazar/tt_um_catalinlazar_tinycore8,af6d46256c79364bd38dfd4cd10c5a42d78ba13e,too large,,,,,,,,
+ttsky26a,tt_um_cfar_nobuzzer,https://github.com/illamparuthi/ttsky_cffar_7seg,e8563a528cc52daf0a40024aa7864fcb2dc79b5c,too many pins,,,,,,,,
+ttsky26a,tt_um_chidam_secengine,https://github.com/icy-chidam/tt_chidam_secengine,5ac24d1e25e1851140e53a39bf19bbb3c5196188,too large,,,,,,,,
+ttsky26a,tt_um_chinghey,https://github.com/altcar/ttsky-sesh,1bca4093a096384e5f9bff6d9c25ddc4b7b919fd,too many pins,,,,,,,,
+ttsky26a,tt_um_ChristmasTree_MaligayangPasko,https://github.com/alexandercoabad/ChristmasTree_MaligayangPasko,32787f8cca06db70557314ec88b1b4bfb575a6e8,too large,,,,,,,,
+ttsky26a,tt_um_cmos_inverter,https://github.com/Pathan-Rehman/tt_um_cmos_inv_VISUALIZER,42150d7e1a27d335e8103e2cd87ba5c0e6c04052,too large,,,,,,,,
+ttsky26a,tt_um_ctw_ldo,https://github.com/rakuichijo2001-sketch/LDO-Regulator-Skywater130nm,33397fe33c3fdc6b89396437892093a8385247fa,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_d_monteiro,https://github.com/d-monteiro/tinytapeout,8deba21f123cb1bd5a4c70762c531e8402dfd4b7,too many pins,,,,,,,,
+ttsky26a,tt_um_demoscenettsky,https://github.com/OlonadeKelvin/DemosceneTTSKY,610728654dae29b4a20dce46ab55c2e879515330,too many pins,,,,,,,,
+ttsky26a,tt_um_dheeeraaj_sine_chirp_beacon,https://github.com/dheeeraaj/dds_sine_chirp,9ddd7111f45e2d6d863d8aab54dd5d6fd259ac95,too many pins,,,,,,,,
+ttsky26a,tt_um_dinukuk_MYVGA_GLIDER,https://github.com/dinukuk/tt_test01,3e37b5c15769bda35138ad2c2f409e97ef5d9424,translated,,1,415,352,10,17,yes,same
+ttsky26a,tt_um_ece298A_analog,https://github.com/jayrel053/jayrel053_ttsky26a_analog,81d6b24758bf0308d17046c716f975f69c3e9136,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_electron65_vga,https://github.com/electron65/ttsky-electron65,dd5cec8e141130985bbc8143fcac65022de57dd9,too large,,,,,,,,
+ttsky26a,tt_um_fibonacci_JoaoBortolace,https://github.com/JoaoBortolace/FibonacciCounter,c616306d1ae69ae8d958d2a524826a2696b6284c,too many pins,,,,,,,,
+ttsky26a,tt_um_fountaincoder_top_abc,https://github.com/Fountaincoder/abc,d73aa8a599341f4f685164ab0fbc9b035108845c,translated,,1,37,56,5,5,yes,same
+ttsky26a,tt_um_game_of_life,https://github.com/HoangDang04/Conway-Game-of-Life-Demoscene,f4260eb9f1955613af9afc3fc2f74fe7fc4b8c02,too large,,,,,,,,
+ttsky26a,tt_um_gerardvt_clash_poc,https://github.com/gerardvt/TTSKY26a_Clash_VGA_POC,ffdb6b2a6f0fb45ebc2693267a9c83a9d263885c,translated,,1,492,440,7,10,yes,same
+ttsky26a,tt_um_gerardvt_spade_poc,https://github.com/gerardvt/TTSKY26a_Spade_VGA_POC,6965fd260868077e0d901a317637277d04db3f92,translated,,1,295,264,7,10,yes,same
+ttsky26a,tt_um_ghtag_trinity_gf16,https://github.com/gHashTag/tt-trinity-gf16,29bf1ded85d2abd08e9cab70b4a71bc1471a8cdf,too many pins,,,,,,,,
+ttsky26a,tt_um_glyph_mode_hd,https://github.com/jar/ttsky26a_glyph_mode_hd,91096e4c0777d33206af2e9ff4d6fa93483c14f6,too large,,,,,,,,
+ttsky26a,tt_um_goose,https://github.com/JoyceMaidd/OIIA-goose,1b9abd608f84cea5765895049564d256b183e002,too large,,,,,,,,
+ttsky26a,tt_um_goose_game,https://github.com/Krisphy/tt-ece298a-demoscene,537e4ffc820292ce52f5aa3b39573b1d1bbe3b5c,too large,,,,,,,,
+ttsky26a,tt_um_htfab_hsxo,https://github.com/htfab/ttsky26a-hsxo,c180a5819fbc3b351a9f5e8f698e15b7d50b6e88,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_IEEE_open_silicon_FOSSEE,https://github.com/engrvip123/ttsky26a_IEEE_open_silicon_FOSSEE,f35521f4dc4d0639a98ec2eaef1030fb9e566833,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_ilamparuthi_cfar,https://github.com/illamparuthi/ttsky_cfar_old,a31fde726bf8d18501fae27eab2aab0f1b031493,translated,,1,55,104,1,1,yes,same
+ttsky26a,tt_um_immrudul_w7khan,https://github.com/Immrudul/298a-mrudul-wahhaj,81e44a412b548f05f6e960c29c9b42b29051d8d9,refused,no split into two programs: nothing to divide,,,,,,,
+ttsky26a,tt_um_irfantekin_analog,https://github.com/irfantekin/tt10-analog-readout,20288bbdbd9e24324c37bcd3b893a4521bad50e9,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_isa084_uart_servo,https://github.com/isa084/ttsky-submission-May2026-01,6e55b1d225073a44b7ca8d2f993de72e462a79d2,translated,,2,915,772,42,120,yes,same
+ttsky26a,tt_um_jackthoene_frogger,https://github.com/jackthoene/sky130-frogger,8b9ce5899223af15c119f47168e920439c581878,too large,,,,,,,,
+ttsky26a,tt_um_jacob_kebaso_4bit_cpu,https://github.com/Kebaso-J/Nibble-4bit-Accumulator-CPU,79ceabfbaead7baf0ede7ba45561bf453038a94f,too many pins,,,,,,,,
+ttsky26a,tt_um_JAIMEPRYOR0_VGA_YAY,https://github.com/jaimepryor0/ttsky-verilog-template-workshop,f524c61100a6b77fc07b391e852ce6cb3327f8ca,translated,,1,455,752,7,20,yes,does not run
+ttsky26a,tt_um_jimbok_ro_puf,https://github.com/JimboKN/TinyTapeout_basic,f2b6c9bfb90be0c6a24bd650e1fec4cd20ac2840,incomplete source,,,,,,,,
+ttsky26a,tt_um_katomata,https://github.com/kavsdev/kavi-26a,b30ccecab289b76e3dab561e94cd7bcede8901ec,too large,,,,,,,,
+ttsky26a,tt_um_kilian_interference,https://github.com/Zufallsgenerat0r/tt-interference,6efd41a399a79f494ca044677da08ab86bacfb32,too large,,,,,,,,
+ttsky26a,tt_um_kolontsov_journey,https://github.com/kolontsov/ttsky-journey,05ee375efc39661079bc21e13562fe8dd226d3da,incomplete source,,,,,,,,
+ttsky26a,tt_um_lambda_clock,https://github.com/tbemre/lambda_clock,c02570a594c9d97b718d95b5fee2085a86c51958,too large,,,,,,,,
+ttsky26a,tt_um_LFSR,https://github.com/SGovindVLSI/ttsky-verilog-EV11,0f636671ccdc01c21d0c183d1a9d737128f35887,too many pins,,,,,,,,
+ttsky26a,tt_um_LH_TapeoutMultiplier,https://github.com/Lhunton/TinyTapeout2,4e074d7035e15e3f2362375af1a31dabee96b380,too many pins,,,,,,,,
+ttsky26a,tt_um_liamolucko_vga,https://github.com/Liamolucko/ttsky26a,62642e6a394002b7af2bdd1feb7d6d4525b6f450,refused,a factor of more than 16 bits,,,,,,,
+ttsky26a,tt_um_libokuohai_asap_cpu_v2,https://github.com/libokuohai/asap-cpu-sky26-2026-05,bc761a0b5137454a0780632179021bf82cf0dd9c,too many pins,,,,,,,,
+ttsky26a,tt_um_lowprocess_wildcamping,https://github.com/lowprocess/tt26a-wildcamping,27a666ec084f098a01f89d944c971ff6d79a5ab5,too many pins,,,,,,,,
+ttsky26a,tt_um_madech_8bit_processor_vga,https://github.com/BigTurtle8/chip-w26,3c27a9831c81aade6e8743693317bc1279b2a332,too large,,,,,,,,
+ttsky26a,tt_um_mastensg_ttsky26a_demo,https://github.com/mastensg/ttsky26a-demo,520de82eaba280e0cd22d7db1b1f853a6cccd3ae,translated,,2,723,744,40,72,yes,same
+ttsky26a,tt_um_mau_top_4b,https://github.com/XeonicsCA/ECE298A-TT-MAU,afa18175c6a773ef6b4504cbb24d93ecf7bbcd84,translated,,1,495,688,140,140,yes,same
+ttsky26a,tt_um_maxluppe_ttsky26a_analog,https://github.com/maxluppe/ttsky26a_analog,4c095a0bbe891527e82cc4fe2f79c3095ff7a65d,incomplete source,,,,,,,,
+ttsky26a,tt_um_mayamelon_top,https://github.com/Mayamelon/cse222-TinyTapeout,1bbc842da3713714371b5744f4f04894ebd76aea,too large,,,,,,,,
+ttsky26a,tt_um_maze,https://github.com/ckdur/tt_maze,048ebe44554b6ed5a6590b2b1e3512638bb15ec3,too large,,,,,,,,
+ttsky26a,tt_um_mcml_vco,https://github.com/namibj/tt_sky-26a_mcml,c0331d54cb2448a79673ca14c3739bc42c972745,incomplete source,,,,,,,,
+ttsky26a,tt_um_Melody_Generator_JLANordhal,https://github.com/JLANordhal/ttsky26a-Markov-Chains-Melody-Generator,95fc046afa74b7165807c4bcffcc0ee2bc18635a,translated,,2,755,512,10,110,yes,same
+ttsky26a,tt_um_mng2_2ncos,https://github.com/mng2/tt09-wokwi,4892f7899973e241cf04ed1fb92385b8a4d2c8e6,too many pins,,,,,,,,
+ttsky26a,tt_um_nebula,https://github.com/Victorvkk38596/TTSKY26a_submission,18b6716d38765140ba7b5789f94cb4df67191ac8,translated,,2,561,844,17,74,yes,same
+ttsky26a,tt_um_NguyenHuuHenry_vga_project,https://github.com/NguyenHuuHenry/tt_vga_project,922a9cbe188c1f5e3bfa8099047b6d040a873e94,too large,,,,,,,,
+ttsky26a,tt_um_nicholas_ls194a,https://github.com/dinngoman/tt_um_nicholas_ls194a,fe0e01cf3c747682d6c06b273c356444e914b5e7,translated,,1,42,48,5,5,yes,same
+ttsky26a,tt_um_nightplumeaki_tinypipcore,https://github.com/nightplumeaki/tt-tinypipcore,6ce9d29a221a97987467d9ffc6a15d6be4e446ef,too many pins,,,,,,,,
+ttsky26a,tt_um_odgrip_demoscene_ttsky26a,https://github.com/ODGrip/tt_demoscene-ttsky26a,eedd5e5839de7daf353d3955de3f526bd63cb0bb,refused,a factor of more than 16 bits,,,,,,,
+ttsky26a,tt_um_ojas_sharma_imperial_ttcpu,https://github.com/ojas-sharma-imperial/tiny-cpu,6667ec8e4d92a603faff2af292b3e42b573ad61f,too many pins,,,,,,,,
+ttsky26a,tt_um_ole_moller_double_dabble_SV,https://github.com/ole-moller/Double_dabble_SV,397006224722349bcae4599a2eceaee2f71b182a,too many pins,,,,,,,,
+ttsky26a,tt_um_Onchip_Folded_Cascode_N_with_Bias,https://github.com/RamonSsc/tt_um_Onchip_Folded_Cascode_with_Bias,d15007076e7fcb2c73b394f23a8a085162e64e19,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_pakesson_simon64_128,https://github.com/pakesson/tt_simon_spi,fd7e0cb6119489d85ae318eea16788d59f7e35e5,too large,,,,,,,,
+ttsky26a,tt_um_pakesson_vga_rocket,https://github.com/pakesson/tt_vga_rocket,9733a8ae919ebac7488065b61e821ac676383b39,too large,,,,,,,,
+ttsky26a,tt_um_parakeet,https://github.com/Fivetonsofflax/ttsky-um-parakeet,6f6177af93df2d758c09029397365cd443e0c47f,refused,a factor of more than 16 bits,,,,,,,
+ttsky26a,tt_um_pedometer,https://github.com/sriram829/tt_um_pedometer,149749e229379f74651e66d44c5939232c582721,translated,,1,483,652,11,47,no,same
+ttsky26a,tt_um_ppu_aebarthyi,https://github.com/aebarthyi/TT_posit_processing_unit,de5c855da0fd156d37e2d2c112afc5b6661886e7,too many pins,,,,,,,,
+ttsky26a,tt_um_present,https://github.com/Gabbo28/tt_present,0311477a0e565513e8752cbdc35dd63499d16fc8,too many pins,,,,,,,,
+ttsky26a,tt_um_prime_quine,https://github.com/jar/ttsky26a_prime_quine,d5aa0a83a24a612288f39416d2dc1fe7ae4316bc,too large,,,,,,,,
+ttsky26a,tt_um_rakhanaufm_truerandom,https://github.com/rakhanaufm/truerandom,4ae7cc708b3e9eb6eb01212627cab550aef7dafb,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_Rats2012_WobblyBits,https://github.com/rats2012/WobblyBits,05b215ac171541d87fcd98021760121b5f8fcc6a,incomplete source,,,,,,,,
+ttsky26a,tt_um_richad,https://github.com/OutrageousAd608/ECE298A,8006f725702f86c4ba07a1b4a2929b7c4053a247,translated,,1,279,248,22,30,yes,same
+ttsky26a,tt_um_riscyv02,https://github.com/mysterymath/riscyv02-sky,e04b7a4f9f259f9c90852f895f94672c5e554f90,incomplete source,,,,,,,,
+ttsky26a,tt_um_rongbin99_happyredmapleleaf_audio_chip,https://github.com/Rongbin99/ece298a-f25,24e2e66784f519cbc5b4b36f11dd0f2b0e7da9be,too many pins,,,,,,,,
+ttsky26a,tt_um_rowantylerr_RC_TDC,https://github.com/rowantylerr/tt02-RC-TDC,c5517429d8aa03792db323d79d72c2932d72d136,translated,,1,362,296,56,100,yes,does not run
+ttsky26a,tt_um_santhosh_ring_osc,https://github.com/santhoshs93/tt_um_santhosh_ring_osc,e99a4a3fa3c55d5fdbe0fa27ca6ac7594bca0429,incomplete source,,,,,,,,
+ttsky26a,tt_um_santhosh_stdp_ctrl,https://github.com/santhoshs93/tt_um_santhosh_stdp_ctrl,8385cf0ad475fad8424d6cb6916c9fadf0553f76,too many pins,,,,,,,,
+ttsky26a,tt_um_santhosh_stoch_neuron,https://github.com/santhoshs93/tt_um_santhosh_stoch_neuron,225ce6e781b143a3bf05c25812468d187c808e46,too many pins,,,,,,,,
+ttsky26a,tt_um_santhosh_xbar_ctrl,https://github.com/santhoshs93/tt_um_santhosh_xbar_ctrl,718f170bab4f35ae68ef18e6c66bb24c4b802c20,too many pins,,,,,,,,
+ttsky26a,tt_um_sap_alexanderholden,https://github.com/alexanderholden/tinytapeoutalexander,369e83ebf8c644162ca0738145e0f989c046edd9,translated,,1,187,116,66,69,yes,same
+ttsky26a,tt_um_sar_fms,https://github.com/FHW-Appel/TTSky26a-SARfms,32a3ee9a142d0f60374d12fc9c59373c876b668f,translated,,1,79,108,8,8,yes,same
+ttsky26a,tt_um_scottshuynh_ad_astra,https://github.com/scottshuynh/ttsky-down-underflow-2026,17a243f23ed3130b1064f6357f61af31d369e481,too large,,,,,,,,
+ttsky26a,tt_um_shalindra_vga_rings,https://github.com/shalindra-gunasekera/tt_vga_rings,1274c573d44e383f2c321a867f3b9ab93ee9b911,translated,,1,434,412,10,17,yes,same
+ttsky26a,tt_um_shiho_space_invaders,https://github.com/kyulicht/mi-chip-ttsky,6617b27e8f600659eb96e6b57c8c788035183769,translated,,1,507,904,30,69,yes,same
+ttsky26a,tt_um_shimmydee_checkers,https://github.com/shimmydee/TinyTapeout_workshop_SKY130,c49cbca2a9f5ba6996a94e72ee7184e88cef4d05,translated,,1,500,788,7,17,yes,does not run
+ttsky26a,tt_um_shimomi_analog,https://github.com/0w5/tt_sky26a_analog_prj,9df21a1eaa2b8f026124a4b5d497e552b142d68a,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_signal_detector,https://github.com/SAM-RANJITH/ttsky-signal_detection_core,00b352618a9149f5eeebf8ef2f0c11329c27e416,translated,,1,98,184,3,3,yes,same
+ttsky26a,tt_um_siliconimist,https://github.com/johnisanerd/ttsky-verilog-siliconimist-demoscene,9d5b95d73089804d5364c42a2bb938cb010c4eff,too large,,,,,,,,
+ttsky26a,tt_um_SimpleCounter,https://github.com/AlexTheFurryFox/FirstAsic,99d15c2ee0d1388727f45b563e104f14419f80ee,translated,,1,65,56,16,16,yes,same
+ttsky26a,tt_um_snrlxd1068_MACs,https://github.com/snrlxd1068/tt_MACs,297d79854d9666860d35148474b9b0d726a9492d,too many pins,,,,,,,,
+ttsky26a,tt_um_sohamgovande_transformer,https://github.com/SohamGovande/tinytapeout-transformer,fb7ea9a3a3fa7e2f3ebe58b705a97f6fea670f5b,too many pins,,,,,,,,
+ttsky26a,tt_um_spacelizard_apu,https://github.com/steve-worrall/tinytapeout_submission,807ccec4d2c1d91c26891c91d9d611780410436b,too many pins,,,,,,,,
+ttsky26a,tt_um_spacewar_top,https://github.com/FangameEmpire/ttsky26a_spacewar,cb508251b6e7798de0dcce5c6f1b4292f535fe22,too large,,,,,,,,
+ttsky26a,tt_um_sriaxi4lite_top,https://github.com/cyrilprasannarajp/Sri_Shakti_Ins_AXI_lite,4aac6f488a754a656c73c9b490a4c6238b8de603,too many pins,,,,,,,,
+ttsky26a,tt_um_tcpu_alienflip,https://github.com/matchahack/ttsky.tcpu,9a1ccb97807f0b1e7b4c915f40b839e8addbbe3a,translated,,2,735,320,18,140,no,same
+ttsky26a,tt_um_Terdoo_Osu,https://github.com/ttosu25/ASIC-Draft,3ace9240cefa5b0099d322aba3f4eb3e6c52cfeb,translated,,1,381,696,16,16,yes,same
+ttsky26a,tt_um_tinytensorcore,https://github.com/noyades/tinytensorcore,3e5ad910d4a435ec2403da056e6673eafcc4c182,too many pins,,,,,,,,
+ttsky26a,tt_um_toivoh_demo_1tile,https://github.com/toivoh/tt26-demo-1tile,a0e54ccf5215769fa7b76e35baafd25fd3e5e0d1,refused,no answer in the time given,,,,,,,
+ttsky26a,tt_um_tomvdsch_cyclonerunner,https://github.com/Tomvdsch/tt-cyclonerunner,c8b4dab5af0b37a1db17645a4ecf3d998bc2dbc0,too large,,,,,,,,
+ttsky26a,tt_um_topadi,https://github.com/adityavs674/time,a1ee2510210f95e6647cd1b21aba62f78c384b67,too large,,,,,,,,
+ttsky26a,tt_um_usu_AXIS_MVMul,https://github.com/u-su/Project-MatrixVectorMultiplier-SKY130,d57931b70a140c9506d2b8308dc8659ddbecf2f9,translated,,2,814,772,53,75,yes,same
+ttsky26a,tt_um_vga_example_directional_toggle,https://github.com/andkostov/tt_um_andkos_0,55afc9e505effa91c038866d917ba0d90b1bb472,translated,,1,182,268,7,22,yes,same
+ttsky26a,tt_um_vga_ocarina,https://github.com/leonidas213/ttsky-tt_um_vga_ocarina,d0d0a1849640b50500913aff67d29b61d59d9b47,too large,,,,,,,,
+ttsky26a,tt_um_vighnesh_sawant_plane,https://github.com/vighnesh-sawant/tinytapeout-demoscene-competition,a5f0b5b3ee7442c2f1ca8a435f7961600fd9b1a5,too large,,,,,,,,
+ttsky26a,tt_um_wakita_mux8onehot_cap,https://github.com/wakki-0123/tt_um_wakita_mux8onehot_pulldown_mosfet_fix,62e18737c1a85b2fc2d8458c083ad24aab069427,analog or inout pins,,,,,,,,
+ttsky26a,tt_um_weird_numbers,https://github.com/s-m33r/sky26a_demoscene_entry,75ce4775aeec2a9cd68d9f99dd508db1503ef1ed,too large,,,,,,,,
+ttsky26a,tt_um_william_pll,https://github.com/wlmoi/TTIHP-PLL,4d90608357a3429001160abffa130c3f02a94321,translated,,1,488,584,34,56,yes,same
+ttsky26a,tt_um_xxsahanaxx_hwsec_glitch,https://github.com/xxsahanaxx/hwsec_glitch,a427fcb7907b3d1616ceeb2648e43153e8eeab9c,translated,,1,293,352,10,17,yes,same
+ttsky26a,tt_um_yen,https://github.com/MiszczuX/tt_analog_z2a,2db705e49c0c80187ea92fdbf743a4ea2f2e36b2,incomplete source,,,,,,,,
+ttsky26a,tt_um_zed_analog,https://github.com/eprempeh/ttsky-zed-Analog,7bd6d1611d05b183de72681c8321e197fe6152b6,incomplete source,,,,,,,,
+ttsky26a,tt_um_zenith_tx26,https://github.com/ethernit14/zenith-tx26,ace638a7d9a21904c2265f7bd8c232301b775686,too large,,,,,,,,

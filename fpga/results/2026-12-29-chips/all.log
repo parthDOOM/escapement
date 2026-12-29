@@ -1,0 +1,28 @@
+{"image": "translation"}
+{"PASS": true, "of": 4, "pin_changes": 2073, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 88, "lists": "hc595"}
+{"PASS": true, "of": 4, "pin_changes": 246, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 146, "lists": "rc5"}
+{"PASS": true, "of": 4, "pin_changes": 428, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 202, "lists": "spi_pwm"}
+{"PASS": true, "of": 4, "pin_changes": 6164, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 340, "lists": "i2c_regs"}
+{"PASS": true, "of": 4, "pin_changes": 6164, "fault": 0, "right": 4, "steps": 24000, "runs": "translation", "period": 196, "lists": "i2c_regs_2"}
+{"wrong": 0, "blocks": "hc595", "s": 5, "of": 200, "done": 100}
+{"wrong": 0, "blocks": "hc595", "s": 11, "of": 200, "done": 200}
+{"PASS": true, "blocks": "hc595", "blocks_": 200, "wrong": [], "pin_changes": 103934, "period": 88, "fault": 0, "s": 11, "steps": 1200000, "runs": "translation"}
+{"wrong": 0, "blocks": "rc5", "s": 6, "of": 200, "done": 100}
+{"wrong": 0, "blocks": "rc5", "s": 12, "of": 200, "done": 200}
+{"PASS": true, "blocks": "rc5", "blocks_": 200, "wrong": [], "pin_changes": 11559, "period": 146, "fault": 0, "s": 12, "steps": 1200000, "runs": "translation"}
+{"wrong": 0, "blocks": "spi_pwm", "s": 6, "of": 200, "done": 100}
+{"wrong": 0, "blocks": "spi_pwm", "s": 13, "of": 200, "done": 200}
+{"PASS": true, "blocks": "spi_pwm", "blocks_": 200, "wrong": [], "pin_changes": 19908, "period": 202, "fault": 0, "s": 13, "steps": 1200000, "runs": "translation"}
+{"wrong": 0, "blocks": "i2c_regs", "s": 5, "of": 200, "done": 100}
+{"wrong": 0, "blocks": "i2c_regs", "s": 11, "of": 200, "done": 200}
+{"PASS": true, "blocks": "i2c_regs", "blocks_": 200, "wrong": [], "pin_changes": 211371, "period": 340, "fault": 0, "s": 11, "steps": 1200000, "runs": "translation"}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 3, "of": 200, "done": 100}
+{"wrong": 0, "blocks": "i2c_regs_2", "s": 7, "of": 200, "done": 200}
+{"PASS": true, "blocks": "i2c_regs_2", "blocks_": 200, "wrong": [], "pin_changes": 211371, "period": 196, "fault": 0, "s": 7, "steps": 1200000, "runs": "translation"}
+{"PASS": true, "right_down_to": 78, "wrong_at": 76, "limits": "hc595", "runs": "translation", "stated": 88}
+{"PASS": true, "right_down_to": 116, "wrong_at": 114, "limits": "rc5", "runs": "translation", "stated": 146}
+{"PASS": true, "right_down_to": 194, "wrong_at": 192, "limits": "spi_pwm", "runs": "translation", "stated": 202}
+{"wrong": [], "transfers": 200, "fault": 0, "s": 1, "PASS": true, "i2c": "i2c_regs", "runs": "translation", "scan": [112], "bytes": 547, "level_and_duty_permille": [[0, 0], [32, 250], [64, 499], [100, 777], [127, 991], [128, 1000]], "bus_hz": 10000}
+{"wrong": [], "transfers": 200, "fault": 0, "s": 1, "PASS": true, "i2c": "i2c_regs_2", "runs": "translation", "scan": [112], "bytes": 535, "level_and_duty_permille": [[0, 0], [32, 250], [64, 499], [100, 781], [127, 992], [128, 1000]], "bus_hz": 10000}
+{"wrong": [], "transfers": 200, "fault": 0, "s": 1, "PASS": true, "i2c": "i2c_regs_2", "runs": "translation", "scan": [112], "bytes": 547, "level_and_duty_permille": [[0, 0], [32, 250], [64, 499], [100, 781], [127, 992], [128, 1000]], "bus_hz": 20000}
+{"ALL": "PASS", "image": "translation"}

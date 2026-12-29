@@ -3,7 +3,7 @@
 #
 #   .\bench.ps1 bundles               # firmware bundles from this checkout (build.sh bundles, in WSL)
 #   .\bench.ps1 deploy                # bring-up files + bundles onto the Pico, verified by sha256
-#   .\bench.ps1 load pinid|chip       # bitstream into the Dock's SRAM (openFPGALoader in WSL)
+#   .\bench.ps1 load pinid|chip|originals  # bitstream into the Dock's SRAM (openFPGALoader in WSL)
 #   .\bench.ps1 pinid                 # wiring check (pinid.fs must be loaded)
 #   .\bench.ps1 bringup [-Opts "keep_going=True"]   # bring-up stages 0-5 (chip.fs loaded)
 #   .\bench.ps1 proof                 # copy the Pico's proof.json (stage 5 telemetry) into build\
@@ -17,6 +17,7 @@
 #   .\bench.ps1 puzzle                # firmware 91 as the puzzle's chip, judged on the Pico and again here (README.md, The puzzle chip)
 #   .\bench.ps1 probe pio|ssd1306|eeprom|emu|measured # I2C probe and measured controller (README.md)
 #                                     [-Opts "f_chip=50_000_000"]: a 20 ns tick (the Pico at 100 MHz)
+#   .\bench.ps1 chips [-Opts "n=2000"]   # chips translated from their Verilog against the originals: once with originals loaded, once with chip
 #   .\bench.ps1 repl                  # MicroPython REPL (Ctrl-] to leave)
 #
 # Environment (all optional): MPREMOTE (default: mpremote on PATH, else the one pip put in
@@ -281,6 +282,36 @@ switch ($Cmd) {
         & python (Join-Path $Here "probe_bundles.py") judge $log
         if ($LASTEXITCODE) { throw "the laptop's judge failed" }
     }
+    "chips" {
+        # chip_bundles.py's files into the Pico's chips/ (about 120 KB: the flash may need bundles/ cleared first), each
+        # checked by its SHA-256; chipbench.py finds out which image is loaded. The changed originals are too many for the
+        # flash and stay here: the Pico reads them over its USB while it runs.
+        $P = Join-Path $Build "chips"
+        if (-not (Test-Path $P)) {
+            & python (Join-Path $Here "chip_bundles.py") $P --bugs
+            if ($LASTEXITCODE) { throw "chip_bundles.py failed" }
+        }
+        $port = Find-Pico
+        & $Mp connect $port exec "import os`ntry:`n os.mkdir('chips')`nexcept OSError:`n pass"
+        $files = @(Get-ChildItem $P -File | Where-Object { $_.Extension -in ".json", ".bin" } | ForEach-Object { @{ src = $_.FullName; dst = "chips/" + $_.Name } })
+        $files += @{ src = "$Here\chipbench.py"; dst = "chipbench.py" }
+        foreach ($f in $files) {
+            & $Mp connect $port fs --no-verbose cp $f.src (":" + $f.dst)
+            if ($LASTEXITCODE) { throw "copy of $($f.dst) failed" }
+        }
+        $remote = @(& $Mp connect $port fs sha256sum ($files | ForEach-Object { ":" + $_.dst }))
+        foreach ($f in $files) {
+            $h = (Get-FileHash $f.src -Algorithm SHA256).Hash.ToLower()
+            $i = [array]::IndexOf($remote, "sha256sum :" + $f.dst)
+            if ($i -lt 0 -or $remote[$i + 1].Trim().ToLower() -ne $h) { throw "$($f.dst) differs on the Pico" }
+        }
+        Write-Output "deployed and verified $($files.Count) files on $port"
+        $log = Join-Path $Build ("chips-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
+        $o = "bugs_in='/remote'"; if ($Opts) { $o += ", " + $Opts }
+        & $Mp connect $port mount $P exec "import sys, gc; sys.path.insert(0, '/'); import bringup; gc.collect(); import chipbench; gc.collect(); assert chipbench.run($o), 'the bench said FAIL'" | Tee-Object -FilePath $log
+        if ($LASTEXITCODE) { throw "the bench said FAIL: $log" }
+        Write-Output "console kept in $log"
+    }
     "proof" {
         New-Item -ItemType Directory -Force $Build | Out-Null
         $dst = Join-Path $Build ("proof-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".json")
@@ -288,7 +319,7 @@ switch ($Cmd) {
         Write-Output "saved $dst"
     }
     "load" {
-        if ($Arg -notin @("pinid", "chip")) { throw "load pinid|chip" }
+        if ($Arg -notin @("pinid", "chip", "originals")) { throw "load pinid|chip|originals" }
         Invoke-Wsl ("openFPGALoader -b tangprimer25k '" + (To-Wsl "$Build\$Arg\$Arg.fs") + "'")
         if ($LASTEXITCODE) { throw "openFPGALoader failed: is the Dock attached to WSL (usbipd attach --wsl --busid <id>)?" }
     }

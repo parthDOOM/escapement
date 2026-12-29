@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 import copy
+import gzip
 import json
 import os
 import random
@@ -880,6 +881,35 @@ async def test_v4_two_programs(dut):
             if errs or m.differ[0] or m.ff.valid or m.driver[0] != (what != "whole") or falls < 10:
                 failures.append(f"{name}, {what}")
     assert not failures, f"mismatching: {failures}"
+
+
+@cocotb.test()
+async def test_translated_random_chips(dut):
+    """The random designs of test/chips/random.json.gz, translated from their Verilog (sw/escrtl), as one program and
+    as two that run in step: every commit and every pin against the ISS, and the outputs against what Icarus made of the
+    design. COSIM_CHIPS=FILE takes the designs of another file (test/chips/fuzz.py keep), COSIM_CHIP_STEPS (40) that many steps."""
+    from escmodels.rtlchip import Player, differences
+    from escrtl import compile_chip, read_chip
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    path = Path(os.environ.get("COSIM_CHIPS", "") or REPO / "test/chips/random.json.gz")
+    steps, failures, n, ticks = int(os.environ.get("COSIM_CHIP_STEPS", "40")), [], 0, 0
+    for d in json.loads(gzip.decompress(path.read_bytes())):
+        chip = read_chip(d["netlist"], d["spec"], d["name"])
+        words, want = d["words"][:steps], d["outputs"][:steps]
+        for two in (False, True) if chip.clock == "timer" else (False,):
+            name = f"{d['name']}{' as two' if two else ''}"
+            image = compile_chip(chip, two=two, trials=20, seconds=1e9).image()
+            iss, rtl = Player(chip, image, words), Player(chip, image, words)
+            errs, m = await cosim_one(dut, name, image, iss.bank_a, max_ticks=iss.end(), rtl_board=rtl.bank_a,
+                                      stop_when_idle=False, board_b=iss.bank_b, rtl_board_b=rtl.bank_b)
+            errs += [f"{who}: differs from the original at steps {[b[0] for b in bad[:5]]}"
+                     for who, p in (("ISS", iss), ("RTL", rtl)) if (bad := differences(p.seen, want))]
+            n, ticks = n + 1, ticks + len(m.pins)
+            dut._log.info(f"[{name}] {len(m.commits)} commits, {len(m.pins)} cycles: {'MATCH' if not errs else errs[:3]}")
+            if errs:
+                failures.append(name)
+    dut._log.info(f"translated: {n} programs, {ticks} cycles, {len(failures)} mismatching")
+    assert n and not failures, f"mismatching: {failures}"
 
 
 @cocotb.test()
