@@ -198,6 +198,10 @@ they would not wait in GitHub's queue behind the mutation campaign. A layout tak
 326 on another, its checks about 40, and GitHub stops a job after six hours. The second job takes the layout that the
 first one saved, so the netlist it proves is still the one just built. It can also be run again without the layout.
 
+**D-103 The software tests run on three machines.** On one they took 5 hours 22 minutes of the same six, and the tests
+of `escrtl` were still to come. Each machine now runs every third test, so a new test is shared out without anyone
+listing it, and long tests that stand together in a file end up on different machines.
+
 ## Versions 3.4 to 3.4.2
 
 [Verification](04-VERIFICATION.md#faults-found-in-the-chip) lists the faults among these with how each was found.

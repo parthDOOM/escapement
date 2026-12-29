@@ -142,15 +142,20 @@ jobs:
             test/output/*
 
   # The software tests (sw-test): assembler, ISS, certificate checker, bus models, the
-  # bring-up script and the rest of sw/tests. A job of their own: in one job with everything
-  # below, a runner about half as fast as usual (master's 1991c4b, run 47551135019, twice:
-  # each step about 2.1 times as long, the software tests 2 h 51 min against 1 h 34 min)
-  # takes the job past GitHub's 6-hour limit; apart, each half takes about 2 hours on a usual
-  # runner and under 4 on such a slow one.
+  # bring-up script and the rest of sw/tests, spread over three runners: every third test from
+  # the K-th (sw/tests/conftest.py). On one they took 5 h 22 min (run 52443035417) of GitHub's
+  # 6 hours a job. A runner can be half as fast as usual (run 47551135019), and a third of the
+  # tests fits on one of those too.
   software:
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      SW_SHARD: ${{ matrix.shard }}/3
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -182,10 +187,12 @@ jobs:
 
       # the README's first command, as a newcomer runs it (sigrok-cli is installed above)
       - name: Quickstart
+        if: matrix.shard == 1
         run: make quickstart
 
       # docs/30-TUTORIAL.md's program, taken from the page and loaded into the RTL as a reader does
       - name: Tutorial, load step
+        if: matrix.shard == 1
         run: |
           mkdir -p mine
           awk '/^```asm$/ {on=1; next} /^```$/ {on=0} on' docs/30-TUTORIAL.md > mine/pulse.asm
@@ -210,13 +217,15 @@ jobs:
 
       - name: Results page summary
         if: always()
-        run: python3 scripts/ci_summary.py results/summary.json junit "Software tests" results/sw.xml
+        run: |
+          python3 scripts/ci_summary.py results/summary.json junit \
+            "Software tests (part ${{ matrix.shard }} of 3)" results/sw.xml
 
       - name: Upload results page summary
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ci-summary-software
+          name: ci-summary-software-${{ matrix.shard }}
           path: results/summary.json
 
   # Everything else that needs no PDK: the puzzle chip's proofs, the FPGA bench's scripts, a
