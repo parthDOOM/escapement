@@ -1,0 +1,8 @@
+  ok    the Pico's log is whole: 21 frames sent
+  ok    the capture has 21 frames of the chip's, none that was not sent
+  ok    21 of 21 stops fell inside their frame, 12 to 292 us after its first bit
+  ok    21 of 21 frames arrived, every byte as sent, each with its sender stopped on the way
+  ok    no frame of the page was sent twice
+  ok    the first copy was stopped 12 times, the second 9
+  ok    1 page put together from the capture, byte for byte the Pico's
+PASS

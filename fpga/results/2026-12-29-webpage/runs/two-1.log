@@ -1,0 +1,33 @@
+2026-12-29 08:05:49 two seed=1
+before {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "912", "SentUnicastPackets": "1059", "State": "Preferred", "ReceivedBroadcastPackets": "474", "ReceivedDiscardedPackets": "0", "Status": "Up"}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx_pair running, link pulses every 16 ms; burst delay 0
+ethweb: http://169.254.0.42/  two copies, the driver stopped inside every frame
+laptop: link 10 Mbps, address up
+laptop: opening the page
+tx {"copy": 0, "reported": true, "seg": null, "n": 1, "kind": "arp", "crc": "7cebe26d", "stop_us": 41, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 0, "reported": true, "seg": null, "n": 2, "kind": "synack", "crc": "e30a3b22", "stop_us": 37, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 0, "reported": true, "seg": null, "n": 3, "kind": "synack", "crc": "6b339495", "stop_us": 47, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 1, "reported": true, "seg": null, "n": 4, "kind": "ack", "crc": "b8e90c85", "stop_us": 31, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 1, "reported": true, "seg": null, "n": 5, "kind": "ack", "crc": "be2e7e11", "stop_us": 42, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 0, "reported": true, "seg": null, "n": 6, "kind": "synack", "crc": "60be3d5e", "stop_us": 23, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 1, "reported": true, "seg": null, "n": 7, "kind": "rst", "crc": "0d5d60c6", "stop_us": 41, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 0, "reported": true, "seg": null, "n": 8, "kind": "rst", "crc": "89f276ae", "stop_us": 12, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 1, "reported": true, "seg": null, "n": 9, "kind": "synack", "crc": "d777435d", "stop_us": 51, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 0, "reported": true, "seg": null, "n": 10, "kind": "ack", "crc": "050839bc", "stop_us": 47, "again": 0, "len": 60, "plan_us": null}
+page {"bytes": 4728, "crc": "aeb1cf3c", "frames": 12}
+tx {"copy": 1, "reported": true, "seg": 0, "n": 11, "kind": "page", "crc": "f0cf850a", "stop_us": 89, "again": 0, "len": 448, "plan_us": 89}
+tx {"copy": 1, "reported": true, "seg": 1, "n": 12, "kind": "page", "crc": "e0a77e42", "stop_us": 187, "again": 0, "len": 448, "plan_us": 187}
+tx {"copy": 0, "reported": true, "seg": 2, "n": 13, "kind": "page", "crc": "04c70b21", "stop_us": 95, "again": 0, "len": 448, "plan_us": 95}
+tx {"copy": 0, "reported": true, "seg": 3, "n": 14, "kind": "page", "crc": "3732c166", "stop_us": 278, "again": 0, "len": 448, "plan_us": 278}
+tx {"copy": 1, "reported": true, "seg": 4, "n": 15, "kind": "page", "crc": "2ba91a1f", "stop_us": 229, "again": 0, "len": 448, "plan_us": 229}
+tx {"copy": 0, "reported": true, "seg": 5, "n": 16, "kind": "page", "crc": "307a208a", "stop_us": 278, "again": 0, "len": 448, "plan_us": 278}
+tx {"copy": 1, "reported": true, "seg": 6, "n": 17, "kind": "page", "crc": "f1ca679b", "stop_us": 147, "again": 0, "len": 448, "plan_us": 147}
+tx {"copy": 0, "reported": true, "seg": 7, "n": 18, "kind": "page", "crc": "f0db38a1", "stop_us": 198, "again": 0, "len": 448, "plan_us": 198}
+tx {"copy": 1, "reported": true, "seg": 8, "n": 19, "kind": "page", "crc": "0e21e111", "stop_us": 266, "again": 0, "len": 448, "plan_us": 266}
+tx {"copy": 0, "reported": true, "seg": 9, "n": 20, "kind": "page", "crc": "a8afedd3", "stop_us": 167, "again": 0, "len": 448, "plan_us": 167}
+tx {"copy": 1, "reported": true, "seg": 10, "n": 21, "kind": "page", "crc": "f1acaf85", "stop_us": 280, "again": 0, "len": 448, "plan_us": 280}
+tx {"copy": 0, "reported": true, "seg": 11, "n": 22, "kind": "page", "crc": "c4cf6ee9", "stop_us": 208, "again": 0, "len": 448, "plan_us": 208}
+tx {"copy": 0, "reported": true, "seg": null, "n": 23, "kind": "ack", "crc": "a6b8402f", "stop_us": 13, "again": 0, "len": 60, "plan_us": null}
+end {"stop": 23, "resent": 0, "refused": 2, "pages": 1, "asked": 0, "dropped": 0, "requests": 1, "connections": 4, "joint starts": 22, "swap": 10, "frames": 23}
+after  {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "935", "SentUnicastPackets": "1095", "State": "Preferred", "ReceivedBroadcastPackets": "474", "ReceivedDiscardedPackets": "0", "Status": "Up"}
+laptop change ReceivedUnicastPackets 23, ReceivedBroadcastPackets 0, ReceivedPacketErrors 0, ReceivedDiscardedPackets 0, SentUnicastPackets 36

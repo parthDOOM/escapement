@@ -1,0 +1,189 @@
+session 2026-12-29 08:04:40
+=== plain 1
+   0s 2026-12-29 08:04:40 plain seed=1
+   2s before {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "890", "SentUnicastPackets": "1025", "State": "Preferred", "ReceivedBroa
+   6s eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx running, link pulses every 16 ms; burst delay 0
+   6s ethweb: http://169.254.0.42/  one copy, no stops
+  10s laptop: link 10 Mbps, address up
+  10s laptop: opening the page
+  10s tx {"copy": null, "reported": true, "seg": null, "n": 1, "kind": "arp", "crc": "7cebe26d", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  10s tx {"copy": null, "reported": true, "seg": null, "n": 2, "kind": "synack", "crc": "e563dbab", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  12s tx {"copy": null, "reported": true, "seg": null, "n": 3, "kind": "synack", "crc": "25e7f6e8", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  13s tx {"copy": null, "reported": true, "seg": null, "n": 4, "kind": "ack", "crc": "1a4efe06", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  13s page {"bytes": 4728, "crc": "41873cfe", "frames": 12}
+  13s tx {"copy": null, "reported": true, "seg": 0, "n": 5, "kind": "page", "crc": "1f4a1abd", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  13s tx {"copy": null, "reported": true, "seg": 1, "n": 6, "kind": "page", "crc": "89526468", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  14s tx {"copy": null, "reported": true, "seg": 2, "n": 7, "kind": "page", "crc": "7e22f830", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  14s tx {"copy": null, "reported": true, "seg": 3, "n": 8, "kind": "page", "crc": "c9fd660b", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  14s tx {"copy": null, "reported": true, "seg": null, "n": 9, "kind": "synack", "crc": "ed9529b4", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  15s tx {"copy": null, "reported": true, "seg": null, "n": 10, "kind": "ask", "crc": "094d97bc", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  16s tx {"copy": null, "reported": true, "seg": 4, "n": 11, "kind": "page", "crc": "9509c9ce", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  16s tx {"copy": null, "reported": true, "seg": 5, "n": 12, "kind": "page", "crc": "22b17a8d", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  17s tx {"copy": null, "reported": true, "seg": 6, "n": 13, "kind": "page", "crc": "5158348b", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  17s tx {"copy": null, "reported": true, "seg": 7, "n": 14, "kind": "page", "crc": "fbd8156a", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  17s tx {"copy": null, "reported": true, "seg": 8, "n": 15, "kind": "page", "crc": "43df264d", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  18s tx {"copy": null, "reported": true, "seg": 9, "n": 16, "kind": "page", "crc": "7778274f", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  18s tx {"copy": null, "reported": true, "seg": 10, "n": 17, "kind": "page", "crc": "9e17a577", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  19s tx {"copy": null, "reported": true, "seg": 11, "n": 18, "kind": "page", "crc": "6af529d7", "stop_us": null, "again": 0, "len": 448, "plan_us": null}
+  19s tx {"copy": null, "reported": true, "seg": null, "n": 19, "kind": "ack", "crc": "ad748ff5", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  21s tx {"copy": null, "reported": true, "seg": null, "n": 20, "kind": "ack", "crc": "dedf8e17", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  21s tx {"copy": null, "reported": true, "seg": null, "n": 21, "kind": "rst", "crc": "c1f6e468", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  26s tx {"copy": null, "reported": true, "seg": null, "n": 22, "kind": "arp", "crc": "7cebe26d", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  40s end {"bad": 1, "stop": 0, "resent": 0, "refused": 1, "pages": 1, "asked": 1, "dropped": 0, "requests": 1, "connections": 3, "joint starts": 0, "swap": 0, "frames": 22}
+  45s after  {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "912", "SentUnicastPackets": "1059", "State": "Preferred", "ReceivedBroa
+  45s laptop change ReceivedUnicastPackets 22, ReceivedBroadcastPackets 0, ReceivedPacketErrors 0, ReceivedDiscardedPackets 0, SentUnicastPackets 34
+  ok    the Pico's log is whole: 22 frames sent
+  ok    the capture has 22 frames of the chip's, none that was not sent
+  ok    22 of 22 frames arrived, every byte as sent
+  ok    no frame of the page was sent twice
+  ok    1 page put together from the capture, byte for byte the Pico's
+PASS
+-> runs/plain-1.*
+exit 0
+=== two 1
+   0s 2026-12-29 08:05:49 two seed=1
+   1s before {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "912", "SentUnicastPackets": "1059", "State": "Preferred", "ReceivedBroa
+   6s eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx_pair running, link pulses every 16 ms; burst delay 0
+   6s ethweb: http://169.254.0.42/  two copies, the driver stopped inside every frame
+   9s laptop: link 10 Mbps, address up
+   9s laptop: opening the page
+   9s tx {"copy": 0, "reported": true, "seg": null, "n": 1, "kind": "arp", "crc": "7cebe26d", "stop_us": 41, "again": 0, "len": 60, "plan_us": null}
+  10s tx {"copy": 0, "reported": true, "seg": null, "n": 2, "kind": "synack", "crc": "e30a3b22", "stop_us": 37, "again": 0, "len": 60, "plan_us": null}
+  11s tx {"copy": 0, "reported": true, "seg": null, "n": 3, "kind": "synack", "crc": "6b339495", "stop_us": 47, "again": 0, "len": 60, "plan_us": null}
+  12s tx {"copy": 1, "reported": true, "seg": null, "n": 4, "kind": "ack", "crc": "b8e90c85", "stop_us": 31, "again": 0, "len": 60, "plan_us": null}
+  13s tx {"copy": 1, "reported": true, "seg": null, "n": 5, "kind": "ack", "crc": "be2e7e11", "stop_us": 42, "again": 0, "len": 60, "plan_us": null}
+  14s tx {"copy": 0, "reported": true, "seg": null, "n": 6, "kind": "synack", "crc": "60be3d5e", "stop_us": 23, "again": 0, "len": 60, "plan_us": null}
+  58s tx {"copy": 1, "reported": true, "seg": null, "n": 7, "kind": "rst", "crc": "0d5d60c6", "stop_us": 41, "again": 0, "len": 60, "plan_us": null}
+  59s tx {"copy": 0, "reported": true, "seg": null, "n": 8, "kind": "rst", "crc": "89f276ae", "stop_us": 12, "again": 0, "len": 60, "plan_us": null}
+  60s tx {"copy": 1, "reported": true, "seg": null, "n": 9, "kind": "synack", "crc": "d777435d", "stop_us": 51, "again": 0, "len": 60, "plan_us": null}
+  61s tx {"copy": 0, "reported": true, "seg": null, "n": 10, "kind": "ack", "crc": "050839bc", "stop_us": 47, "again": 0, "len": 60, "plan_us": null}
+  61s page {"bytes": 4728, "crc": "aeb1cf3c", "frames": 12}
+  61s tx {"copy": 1, "reported": true, "seg": 0, "n": 11, "kind": "page", "crc": "f0cf850a", "stop_us": 89, "again": 0, "len": 448, "plan_us": 89}
+  61s tx {"copy": 1, "reported": true, "seg": 1, "n": 12, "kind": "page", "crc": "e0a77e42", "stop_us": 187, "again": 0, "len": 448, "plan_us": 187}
+  62s tx {"copy": 0, "reported": true, "seg": 2, "n": 13, "kind": "page", "crc": "04c70b21", "stop_us": 95, "again": 0, "len": 448, "plan_us": 95}
+  62s tx {"copy": 0, "reported": true, "seg": 3, "n": 14, "kind": "page", "crc": "3732c166", "stop_us": 278, "again": 0, "len": 448, "plan_us": 278}
+  63s tx {"copy": 1, "reported": true, "seg": 4, "n": 15, "kind": "page", "crc": "2ba91a1f", "stop_us": 229, "again": 0, "len": 448, "plan_us": 229}
+  63s tx {"copy": 0, "reported": true, "seg": 5, "n": 16, "kind": "page", "crc": "307a208a", "stop_us": 278, "again": 0, "len": 448, "plan_us": 278}
+  64s tx {"copy": 1, "reported": true, "seg": 6, "n": 17, "kind": "page", "crc": "f1ca679b", "stop_us": 147, "again": 0, "len": 448, "plan_us": 147}
+  64s tx {"copy": 0, "reported": true, "seg": 7, "n": 18, "kind": "page", "crc": "f0db38a1", "stop_us": 198, "again": 0, "len": 448, "plan_us": 198}
+  64s tx {"copy": 1, "reported": true, "seg": 8, "n": 19, "kind": "page", "crc": "0e21e111", "stop_us": 266, "again": 0, "len": 448, "plan_us": 266}
+  65s tx {"copy": 0, "reported": true, "seg": 9, "n": 20, "kind": "page", "crc": "a8afedd3", "stop_us": 167, "again": 0, "len": 448, "plan_us": 167}
+  65s tx {"copy": 1, "reported": true, "seg": 10, "n": 21, "kind": "page", "crc": "f1acaf85", "stop_us": 280, "again": 0, "len": 448, "plan_us": 280}
+  66s tx {"copy": 0, "reported": true, "seg": 11, "n": 22, "kind": "page", "crc": "c4cf6ee9", "stop_us": 208, "again": 0, "len": 448, "plan_us": 208}
+  66s tx {"copy": 0, "reported": true, "seg": null, "n": 23, "kind": "ack", "crc": "a6b8402f", "stop_us": 13, "again": 0, "len": 60, "plan_us": null}
+  66s end {"stop": 23, "resent": 0, "refused": 2, "pages": 1, "asked": 0, "dropped": 0, "requests": 1, "connections": 4, "joint starts": 22, "swap": 10, "frames": 23}
+  70s after  {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "935", "SentUnicastPackets": "1095", "State": "Preferred", "ReceivedBroa
+  70s laptop change ReceivedUnicastPackets 23, ReceivedBroadcastPackets 0, ReceivedPacketErrors 0, ReceivedDiscardedPackets 0, SentUnicastPackets 36
+  ok    the Pico's log is whole: 23 frames sent
+  ok    the capture has 23 frames of the chip's, none that was not sent
+  ok    23 of 23 stops fell inside their frame, 12 to 280 us after its first bit
+  ok    23 of 23 frames arrived, every byte as sent, each with its sender stopped on the way
+  ok    no frame of the page was sent twice
+  ok    the first copy was stopped 13 times, the second 10
+  ok    1 page put together from the capture, byte for byte the Pico's
+PASS
+-> runs/two-1.*
+exit 0
+=== two 2
+   0s 2026-12-29 08:07:04 two seed=2
+   1s before {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "935", "SentUnicastPackets": "1095", "State": "Preferred", "ReceivedBroa
+   6s eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx_pair running, link pulses every 16 ms; burst delay 0
+   6s ethweb: http://169.254.0.42/  two copies, the driver stopped inside every frame
+   9s laptop: link 10 Mbps, address up
+   9s laptop: opening the page
+  10s tx {"copy": 0, "reported": true, "seg": null, "n": 1, "kind": "arp", "crc": "7cebe26d", "stop_us": 12, "again": 0, "len": 60, "plan_us": null}
+  10s tx {"copy": 1, "reported": true, "seg": null, "n": 2, "kind": "synack", "crc": "1a0a6719", "stop_us": 23, "again": 0, "len": 60, "plan_us": null}
+  11s tx {"copy": 1, "reported": true, "seg": null, "n": 3, "kind": "synack", "crc": "2e10e131", "stop_us": 17, "again": 0, "len": 60, "plan_us": null}
+  12s tx {"copy": 1, "reported": true, "seg": null, "n": 4, "kind": "synack", "crc": "f1828b4d", "stop_us": 22, "again": 0, "len": 60, "plan_us": null}
+  13s tx {"copy": 0, "reported": true, "seg": null, "n": 5, "kind": "ack", "crc": "690efb49", "stop_us": 34, "again": 0, "len": 60, "plan_us": null}
+  13s page {"bytes": 4728, "crc": "137cee47", "frames": 12}
+  13s tx {"copy": 0, "reported": true, "seg": 0, "n": 6, "kind": "page", "crc": "753b655f", "stop_us": 97, "again": 0, "len": 448, "plan_us": 97}
+  14s tx {"copy": 0, "reported": true, "seg": 1, "n": 7, "kind": "page", "crc": "9f75da4c", "stop_us": 212, "again": 0, "len": 448, "plan_us": 212}
+  14s tx {"copy": 0, "reported": true, "seg": 2, "n": 8, "kind": "page", "crc": "2b2acbe6", "stop_us": 292, "again": 0, "len": 448, "plan_us": 292}
+  15s tx {"copy": 1, "reported": true, "seg": 3, "n": 9, "kind": "page", "crc": "2f43652d", "stop_us": 124, "again": 0, "len": 448, "plan_us": 124}
+  15s tx {"copy": 1, "reported": true, "seg": 4, "n": 10, "kind": "page", "crc": "1ce24fc0", "stop_us": 128, "again": 0, "len": 448, "plan_us": 128}
+  16s tx {"copy": 1, "reported": true, "seg": 5, "n": 11, "kind": "page", "crc": "2e35e795", "stop_us": 112, "again": 0, "len": 448, "plan_us": 112}
+  16s tx {"copy": 0, "reported": true, "seg": 6, "n": 12, "kind": "page", "crc": "40ee4351", "stop_us": 259, "again": 0, "len": 448, "plan_us": 259}
+  17s tx {"copy": 0, "reported": true, "seg": 7, "n": 13, "kind": "page", "crc": "6cf6c4e7", "stop_us": 140, "again": 0, "len": 448, "plan_us": 140}
+  17s tx {"copy": 1, "reported": true, "seg": 8, "n": 14, "kind": "page", "crc": "6a621ec6", "stop_us": 200, "again": 0, "len": 448, "plan_us": 200}
+  17s tx {"copy": 0, "reported": true, "seg": 9, "n": 15, "kind": "page", "crc": "de6d0246", "stop_us": 163, "again": 0, "len": 448, "plan_us": 163}
+  18s tx {"copy": 1, "reported": true, "seg": 10, "n": 16, "kind": "page", "crc": "f9f9203d", "stop_us": 237, "again": 0, "len": 448, "plan_us": 237}
+  18s tx {"copy": 0, "reported": true, "seg": 11, "n": 17, "kind": "page", "crc": "91c28b3a", "stop_us": 253, "again": 0, "len": 448, "plan_us": 253}
+  21s tx {"copy": 1, "reported": true, "seg": null, "n": 18, "kind": "ack", "crc": "50c3b3ee", "stop_us": 30, "again": 0, "len": 60, "plan_us": null}
+  21s tx {"copy": 0, "reported": true, "seg": null, "n": 19, "kind": "ack", "crc": "b4e57607", "stop_us": 46, "again": 0, "len": 60, "plan_us": null}
+  22s tx {"copy": 0, "reported": true, "seg": null, "n": 20, "kind": "rst", "crc": "50f0ca2e", "stop_us": 43, "again": 0, "len": 60, "plan_us": null}
+  25s tx {"copy": 0, "reported": true, "seg": null, "n": 21, "kind": "arp", "crc": "7cebe26d", "stop_us": 36, "again": 0, "len": 60, "plan_us": null}
+  40s end {"stop": 21, "resent": 0, "refused": 1, "pages": 1, "asked": 0, "dropped": 0, "requests": 1, "connections": 3, "joint starts": 20, "swap": 9, "frames": 21}
+  43s after  {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "956", "SentUnicastPackets": "1125", "State": "Preferred", "ReceivedBroa
+  43s laptop change ReceivedUnicastPackets 21, ReceivedBroadcastPackets 0, ReceivedPacketErrors 0, ReceivedDiscardedPackets 0, SentUnicastPackets 30
+  ok    the Pico's log is whole: 21 frames sent
+  ok    the capture has 21 frames of the chip's, none that was not sent
+  ok    21 of 21 stops fell inside their frame, 12 to 292 us after its first bit
+  ok    21 of 21 frames arrived, every byte as sent, each with its sender stopped on the way
+  ok    no frame of the page was sent twice
+  ok    the first copy was stopped 12 times, the second 9
+  ok    1 page put together from the capture, byte for byte the Pico's
+PASS
+-> runs/two-2.*
+exit 0
+=== one 3
+   0s 2026-12-29 08:07:51 one seed=3
+   1s before {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "956", "SentUnicastPackets": "1125", "State": "Preferred", "ReceivedBroa
+   6s eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx running, link pulses every 16 ms; burst delay 0
+   6s ethweb: http://169.254.0.42/  one copy, stopped inside each frame of the page the first time
+   9s laptop: link 10 Mbps, address up
+   9s laptop: opening the page
+  10s tx {"copy": null, "reported": true, "seg": null, "n": 1, "kind": "arp", "crc": "7cebe26d", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  10s tx {"copy": null, "reported": true, "seg": null, "n": 2, "kind": "synack", "crc": "f265fd38", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  10s tx {"copy": null, "reported": true, "seg": null, "n": 3, "kind": "ack", "crc": "af02861f", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  12s page {"bytes": 4728, "crc": "41873cfe", "frames": 12}
+  12s tx {"copy": 0, "reported": false, "seg": 0, "n": 4, "kind": "page", "crc": "b181163b", "stop_us": 153, "again": 0, "len": 448, "plan_us": 154}
+  14s tx {"copy": null, "reported": true, "seg": 0, "n": 5, "kind": "page", "crc": "71137751", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  14s tx {"copy": 0, "reported": false, "seg": 1, "n": 6, "kind": "page", "crc": "68c27028", "stop_us": 144, "again": 0, "len": 448, "plan_us": 145}
+  15s tx {"copy": null, "reported": true, "seg": null, "n": 7, "kind": "ask", "crc": "23f31dfa", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  16s tx {"copy": null, "reported": true, "seg": 1, "n": 8, "kind": "page", "crc": "de428584", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  16s tx {"copy": 0, "reported": false, "seg": 2, "n": 9, "kind": "page", "crc": "50936727", "stop_us": 247, "again": 0, "len": 448, "plan_us": 248}
+  17s tx {"copy": null, "reported": true, "seg": null, "n": 10, "kind": "ask", "crc": "661587eb", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  18s tx {"copy": null, "reported": true, "seg": 2, "n": 11, "kind": "page", "crc": "bd0092ba", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  18s tx {"copy": 0, "reported": false, "seg": 3, "n": 12, "kind": "page", "crc": "6160129a", "stop_us": 209, "again": 0, "len": 448, "plan_us": 210}
+  19s tx {"copy": null, "reported": true, "seg": null, "n": 13, "kind": "ask", "crc": "ad90fc98", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  20s tx {"copy": null, "reported": true, "seg": 3, "n": 14, "kind": "page", "crc": "d7b60a4d", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  20s tx {"copy": 0, "reported": false, "seg": 4, "n": 15, "kind": "page", "crc": "da39acc9", "stop_us": 245, "again": 0, "len": 448, "plan_us": 246}
+  21s tx {"copy": null, "reported": true, "seg": null, "n": 16, "kind": "ask", "crc": "874f8e50", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  22s tx {"copy": null, "reported": true, "seg": 4, "n": 17, "kind": "page", "crc": "8301d07e", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  22s tx {"copy": 0, "reported": false, "seg": 5, "n": 18, "kind": "page", "crc": "12a9186c", "stop_us": 290, "again": 0, "len": 448, "plan_us": 291}
+  23s tx {"copy": null, "reported": true, "seg": null, "n": 19, "kind": "ask", "crc": "cef8cd06", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  23s tx {"copy": null, "reported": true, "seg": 5, "n": 20, "kind": "page", "crc": "a429edc0", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  24s tx {"copy": 0, "reported": false, "seg": 6, "n": 21, "kind": "page", "crc": "bd07e80f", "stop_us": 184, "again": 0, "len": 448, "plan_us": 185}
+  25s tx {"copy": null, "reported": true, "seg": null, "n": 22, "kind": "ask", "crc": "9865afba", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  25s tx {"copy": null, "reported": true, "seg": 6, "n": 23, "kind": "page", "crc": "ec5c2706", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  26s tx {"copy": 0, "reported": false, "seg": 7, "n": 24, "kind": "page", "crc": "75d6bb58", "stop_us": 191, "again": 0, "len": 448, "plan_us": 192}
+  27s tx {"copy": null, "reported": true, "seg": null, "n": 25, "kind": "ask", "crc": "120a7f8e", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  27s tx {"copy": null, "reported": true, "seg": 7, "n": 26, "kind": "page", "crc": "74907ffc", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  28s tx {"copy": 0, "reported": false, "seg": 8, "n": 27, "kind": "page", "crc": "fa86ed5d", "stop_us": 129, "again": 0, "len": 448, "plan_us": 130}
+  29s tx {"copy": null, "reported": true, "seg": null, "n": 28, "kind": "ask", "crc": "b460ccc8", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  29s tx {"copy": null, "reported": true, "seg": 8, "n": 29, "kind": "page", "crc": "a165f5d9", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  30s tx {"copy": 0, "reported": false, "seg": 9, "n": 30, "kind": "page", "crc": "3df73629", "stop_us": 100, "again": 0, "len": 448, "plan_us": 101}
+  31s tx {"copy": null, "reported": true, "seg": null, "n": 31, "kind": "ask", "crc": "9e77bff3", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  31s tx {"copy": null, "reported": true, "seg": 9, "n": 32, "kind": "page", "crc": "8b77c385", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  32s tx {"copy": 0, "reported": false, "seg": 10, "n": 33, "kind": "page", "crc": "b991e09b", "stop_us": 234, "again": 0, "len": 448, "plan_us": 235}
+  33s tx {"copy": null, "reported": true, "seg": null, "n": 34, "kind": "ask", "crc": "86f742d7", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  33s tx {"copy": null, "reported": true, "seg": 10, "n": 35, "kind": "page", "crc": "54021506", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  34s tx {"copy": 0, "reported": false, "seg": 11, "n": 36, "kind": "page", "crc": "5bf2fcba", "stop_us": 181, "again": 0, "len": 448, "plan_us": 182}
+  35s tx {"copy": null, "reported": true, "seg": null, "n": 37, "kind": "ask", "crc": "b95eac62", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  35s tx {"copy": null, "reported": true, "seg": 11, "n": 38, "kind": "page", "crc": "5a19e2e8", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+  36s tx {"copy": null, "reported": true, "seg": null, "n": 39, "kind": "ack", "crc": "c3e6bd0c", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+  36s end {"stop": 12, "resent": 12, "refused": 0, "pages": 1, "asked": 11, "dropped": 0, "requests": 1, "connections": 1, "joint starts": 12, "swap": 0, "frames": 39}
+  39s after  {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "983", "SentUnicastPackets": "1160", "State": "Preferred", "ReceivedBroa
+  39s laptop change ReceivedUnicastPackets 27, ReceivedBroadcastPackets 0, ReceivedPacketErrors 0, ReceivedDiscardedPackets 0, SentUnicastPackets 35
+  ok    the Pico's log is whole: 39 frames sent
+  ok    the capture has 27 frames of the chip's, none that was not sent
+  ok    12 of 12 stops fell inside their frame, 100 to 290 us after its first bit
+  ok    to compare, one copy: 0 of 12 stopped frames arrived
+  ok    27 of 27 frames that were not stopped arrived
+  ok    each of the 12 cut frames of the page had to be sent again
+  ok    1 page put together from the capture, byte for byte the Pico's
+PASS
+-> runs/one-1.*
+exit 0
+ALL DONE

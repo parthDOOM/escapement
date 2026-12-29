@@ -1,0 +1,31 @@
+2026-12-29 08:07:04 two seed=2
+before {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "935", "SentUnicastPackets": "1095", "State": "Preferred", "ReceivedBroadcastPackets": "474", "ReceivedDiscardedPackets": "0", "Status": "Up"}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx_pair running, link pulses every 16 ms; burst delay 0
+ethweb: http://169.254.0.42/  two copies, the driver stopped inside every frame
+laptop: link 10 Mbps, address up
+laptop: opening the page
+tx {"copy": 0, "reported": true, "seg": null, "n": 1, "kind": "arp", "crc": "7cebe26d", "stop_us": 12, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 1, "reported": true, "seg": null, "n": 2, "kind": "synack", "crc": "1a0a6719", "stop_us": 23, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 1, "reported": true, "seg": null, "n": 3, "kind": "synack", "crc": "2e10e131", "stop_us": 17, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 1, "reported": true, "seg": null, "n": 4, "kind": "synack", "crc": "f1828b4d", "stop_us": 22, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 0, "reported": true, "seg": null, "n": 5, "kind": "ack", "crc": "690efb49", "stop_us": 34, "again": 0, "len": 60, "plan_us": null}
+page {"bytes": 4728, "crc": "137cee47", "frames": 12}
+tx {"copy": 0, "reported": true, "seg": 0, "n": 6, "kind": "page", "crc": "753b655f", "stop_us": 97, "again": 0, "len": 448, "plan_us": 97}
+tx {"copy": 0, "reported": true, "seg": 1, "n": 7, "kind": "page", "crc": "9f75da4c", "stop_us": 212, "again": 0, "len": 448, "plan_us": 212}
+tx {"copy": 0, "reported": true, "seg": 2, "n": 8, "kind": "page", "crc": "2b2acbe6", "stop_us": 292, "again": 0, "len": 448, "plan_us": 292}
+tx {"copy": 1, "reported": true, "seg": 3, "n": 9, "kind": "page", "crc": "2f43652d", "stop_us": 124, "again": 0, "len": 448, "plan_us": 124}
+tx {"copy": 1, "reported": true, "seg": 4, "n": 10, "kind": "page", "crc": "1ce24fc0", "stop_us": 128, "again": 0, "len": 448, "plan_us": 128}
+tx {"copy": 1, "reported": true, "seg": 5, "n": 11, "kind": "page", "crc": "2e35e795", "stop_us": 112, "again": 0, "len": 448, "plan_us": 112}
+tx {"copy": 0, "reported": true, "seg": 6, "n": 12, "kind": "page", "crc": "40ee4351", "stop_us": 259, "again": 0, "len": 448, "plan_us": 259}
+tx {"copy": 0, "reported": true, "seg": 7, "n": 13, "kind": "page", "crc": "6cf6c4e7", "stop_us": 140, "again": 0, "len": 448, "plan_us": 140}
+tx {"copy": 1, "reported": true, "seg": 8, "n": 14, "kind": "page", "crc": "6a621ec6", "stop_us": 200, "again": 0, "len": 448, "plan_us": 200}
+tx {"copy": 0, "reported": true, "seg": 9, "n": 15, "kind": "page", "crc": "de6d0246", "stop_us": 163, "again": 0, "len": 448, "plan_us": 163}
+tx {"copy": 1, "reported": true, "seg": 10, "n": 16, "kind": "page", "crc": "f9f9203d", "stop_us": 237, "again": 0, "len": 448, "plan_us": 237}
+tx {"copy": 0, "reported": true, "seg": 11, "n": 17, "kind": "page", "crc": "91c28b3a", "stop_us": 253, "again": 0, "len": 448, "plan_us": 253}
+tx {"copy": 1, "reported": true, "seg": null, "n": 18, "kind": "ack", "crc": "50c3b3ee", "stop_us": 30, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 0, "reported": true, "seg": null, "n": 19, "kind": "ack", "crc": "b4e57607", "stop_us": 46, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 0, "reported": true, "seg": null, "n": 20, "kind": "rst", "crc": "50f0ca2e", "stop_us": 43, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": 0, "reported": true, "seg": null, "n": 21, "kind": "arp", "crc": "7cebe26d", "stop_us": 36, "again": 0, "len": 60, "plan_us": null}
+end {"stop": 21, "resent": 0, "refused": 1, "pages": 1, "asked": 0, "dropped": 0, "requests": 1, "connections": 3, "joint starts": 20, "swap": 9, "frames": 21}
+after  {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "956", "SentUnicastPackets": "1125", "State": "Preferred", "ReceivedBroadcastPackets": "474", "ReceivedDiscardedPackets": "0", "Status": "Up"}
+laptop change ReceivedUnicastPackets 21, ReceivedBroadcastPackets 0, ReceivedPacketErrors 0, ReceivedDiscardedPackets 0, SentUnicastPackets 30

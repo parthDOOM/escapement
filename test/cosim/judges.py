@@ -43,8 +43,9 @@ from fw_cases import FIRMWARE_CASES, FW_EQU, PWM_SAMPLES, fw_image  # noqa: E402
 
 SIGROK = shutil.which("sigrok-cli")
 # Decoders newer than 0.7.2 (ir_sirc, ir_irmp, sbus_futaba) and community ones (dcc,
-# sae_j2716_sent), each at a
-# pinned commit: test/cosim/outside_decoders.sh fetches them into OUTSIDE_PD
+# sae_j2716_sent), and three proposed to sigrok in open pull requests (rgb_led_ws281x, can,
+# mil-std-1553), each at a pinned commit: test/cosim/outside_decoders.sh fetches them into
+# OUTSIDE_PD
 OUTSIDE_PD = Path(os.environ.get("OUTSIDE_PD", REPO / "build" / "outside-decoders"))
 
 
@@ -77,6 +78,7 @@ class Judge:
     flip_at: float = 0.5                   # where in the line's edges the control's pulse is
     # "" = sigrok-cli 0.7.2's own decoders; "upstream" = libsigrokdecode's decoders at the commit
     # outside_decoders.sh pins, on sigrok-cli 0.7.2's runtime, with the community decoders beside
+    # and the proposed ones in place of its own
     tree: str = ""
     # instead of a sigrok stack: (channels, tick_ns) -> annotation lines, an outside program
     # (tshark, rtl_433, rc-switch) doing the reading; `by` names it in the table
@@ -400,6 +402,13 @@ def undriven_low(levels: list[int]) -> list[int]:
     return [0] * k + levels[k:]
 
 
+def bus_positive(ch: dict) -> list[dict]:
+    """The one line the mil-std-1553 decoder reads, 1 while the bus is driven positive, from the
+    transmitter's two pins (TXA 1 and TXB 0; equal levels keep it off). It cannot tell a bus
+    driven negative from one not driven; the bus model checks both halves."""
+    return [{"bus": [a & (1 - b) for a, b in zip(ch["txa"], ch["txb"])]}]
+
+
 def ps2_frames(ch: dict) -> list[dict]:
     """libsigrokdecode 0.5.3's ps2 emits a frame only at the next frame's first falling clock
     edge, and drops that edge: back to back frames never all decode, and the last one never
@@ -485,9 +494,8 @@ def can_ok(frames, allowed=("Identifier bits 10..4 must not be all recessive",))
 
 
 def can_rx_ok(lines):
-    """can_rx's three frames from the bus model: the identifiers, lengths and data. (0.5.3
-    shows a remote frame's CRC bits as data bytes: after the remote frame's length the
-    rest is not compared.)"""
+    """can_rx's three frames from the bus model, all of them: the identifiers, lengths and
+    data. (Read with pull request 139: 0.5.3 shows a remote frame's CRC bits as data bytes.)"""
     t = text(lines)
     want = ["Identifier: 291 (0x123)", "Remote transmission request: data frame", "Data length code: 2",
             "Data byte 0: 0x11", "Data byte 1: 0x22",
@@ -496,7 +504,7 @@ def can_rx_ok(lines):
     want += [f"Data byte {i}: 0x{i + 1:02x}" for i in range(8)]
     want += ["Identifier: 2047 (0x7ff)", "Identifier bits 10..4 must not be all recessive",
              "Remote transmission request: remote frame", "Data length code: 3"]
-    return t[:len(want)] == want
+    return t == want
 
 
 def onewire_ok(lines) -> bool:
@@ -754,7 +762,7 @@ JUDGES: list[Judge] = [
           can_ok([("Identifier: 291 (0x123)", [0xDE, 0xAD]),
                   ("Identifier: 2047 (0x7ff)", [0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF])]), "can", CAN),
     Judge("can_rx", ["can:can_rx=can:nominal_bitrate=250000"], {"can": 1}, can_rx_ok, "can",
-          "can=id:full-id:data:rtr:dlc:warnings", "receiver: the frames it read"),
+          "can=id:full-id:data:rtr:dlc:warnings", "receiver: the frames it read", tree="upstream"),
     Judge("ps2_device", ["ps2:clk=clk:data=data"], {"clk": 4, "data": 5}, eq(["Data: 1c", "Data: f0"]),
           "data", "ps2=word:parity-err", "each frame decoded alone (ps2_frames)", pieces=ps2_frames,
           flip_at=0.2),     # inside the first frame (the middle is the idle between)
@@ -887,11 +895,18 @@ JUDGES: list[Judge] = [
           "din", WS, "the line as undriven-low until the chip drives it", transform={"din": undriven_low}),
     Judge("ws2812_gen", ["rgb_led_ws281x:din=din"], {"din": 0}, eq(rgb([0x00FF00, 0xFF0000, 0x123456])), "din", WS,
           transform={"din": undriven_low}),
-    # No judge for ws2812_lu: rgb_led_ws281x reads a 1 as a high over half the bit, and the
-    # line unit's equal cells cannot make one inside the WS2812B table (V5 to V6): T1L >= 580
-    # with T1H above it and T0L <= 1000 ns fit no symbol of up to its eight cells, so its 1s
-    # are half the bit (two of four 316 ns cells), which the table allows and the decoder
-    # reads as 0 (docs/31-PROTOCOLS.md, outside decoders).
+    # sigrok's own rgb_led_ws281x reads a 1 as a high over half the bit, and the line unit's
+    # equal cells cannot make one inside the WS2812B table (V5 to V6): T1L >= 580 with T1H above
+    # it and T0L <= 1000 ns fit no symbol of up to its eight cells, so its 1s are half the bit
+    # (two of four 316 ns cells), which the table allows and that decoder reads as 0. Pull
+    # request 142 takes the table's own limit, a high of 580 ns or more.
+    Judge("ws2812_lu", ["rgb_led_ws281x:din=din"], {"din": 0}, eq(rgb([0x00FF00, 0x123456, 0xABCDEF])), "din", WS,
+          tree="upstream"),
+    Judge("mil1553_rt", ["mil-std-1553:DP=bus:language=en:device_type=slave"], {"txa": 0, "txb": 1},
+          eq(["CW: 0x2800", "CW: 0x2800", "DW: 0xA55A", "DW: 0x0FF0", "CW: 0x2C00", "CW: 0x2810", "CW: 0x2C00"]),
+          "txa", "mil-std-1553=cw:dw:warning:error", "the terminal's status and data words, every parity good",
+          pieces=bus_positive, tree="upstream",
+          flip_at=0.58),    # a pulse that drives the bus positive (the middle one drives it negative)
     Judge("wiegand_tx", ["wiegand:d0=d0:d1=d1"], {"d0": 0, "d1": 1}, eq(wiegand_bits(_wiegand26())), "d0",
           "wiegand=bits"),
     Judge("wiegand_rx", ["wiegand:d0=d0:d1=d1"], {"d0": 0, "d1": 1},

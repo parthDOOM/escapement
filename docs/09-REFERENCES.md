@@ -127,7 +127,7 @@ names what we used instead.
 | Source | Used for |
 | --- | --- |
 | [sigrok-dumps](https://github.com/sigrokproject/sigrok-dumps) | Recordings of real devices, which [programs are run against](31-PROTOCOLS.md#how-they-are-tested) and from which [`esclearn`](20-LEARN.md) learns protocols |
-| [sigrok](https://sigrok.org), [IRMP](https://www.mikrocontroller.net/articles/IRMP), [Wireshark](https://www.wireshark.org), [rtl_433](https://github.com/merbanan/rtl_433), [rc-switch](https://github.com/sui77/rc-switch) and the [DCC](https://github.com/FrightRisk/sigrok-DCC-Protocoll) and [SENT](https://github.com/enp6s0/sent-decoder) decoders for sigrok | [Decoders written by others](31-PROTOCOLS.md#outside-decoders) that read the chip's pins |
+| [sigrok](https://sigrok.org), [IRMP](https://www.mikrocontroller.net/articles/IRMP), [Wireshark](https://www.wireshark.org), [rtl_433](https://github.com/merbanan/rtl_433), [rc-switch](https://github.com/sui77/rc-switch) and the [DCC](https://github.com/FrightRisk/sigrok-DCC-Protocoll) and [SENT](https://github.com/enp6s0/sent-decoder) decoders for sigrok, and [three proposed to it](31-PROTOCOLS.md#outside-decoders) | [Decoders written by others](31-PROTOCOLS.md#outside-decoders) that read the chip's pins |
 | [LogicAnalyzer](https://github.com/gusmanb/logicanalyzer), by gusmanb | The firmware of the second Pico that records the FPGA bench |
 | [rp2040-doom](https://github.com/kilograham/rp2040-doom), by Graham Sanderson, from [Chocolate Doom](https://github.com/chocolate-doom/chocolate-doom) | The game on the [DOOM console](25-DOOM-CONSOLE.md)'s Pico W |
 | [Jane Street's ASIC puzzle of 2026](https://github.com/janestreet/asic-puzzle-2026) | The chip that [one program stands in for](26-PUZZLE-CHIP.md) |

@@ -1,0 +1,35 @@
+  1.2s before {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "1025", "SentUnicastPackets": "1220", "State": "Preferred", "ReceivedBroadcastPackets": "474", "ReceivedDiscardedPackets": "0", "Status": "Up"}
+  5.6s eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx_pair running, link pulses every 16 ms; burst delay 0
+  5.6s ethweb: http://169.254.0.42/  two copies, the driver stopped inside every frame
+  6.8s laptop ('Disconnected', '10 Mbps', '<laptop>', 'Preferred')
+  9.0s laptop ('Up', '10 Mbps', '<laptop>', 'Preferred')
+  9.0s chrome opens the page
+  9.3s tx {"copy": 0, "reported": true, "seg": null, "n": 1, "kind": "arp", "crc": "7cebe26d", "stop_us": 40, "again": 0, "len": 60, "plan_us": null}
+  9.5s tx {"copy": 0, "reported": true, "seg": null, "n": 2, "kind": "synack", "crc": "ecc1c077", "stop_us": 29, "again": 0, "len": 60, "plan_us": null}
+  9.7s tx {"copy": 0, "reported": true, "seg": null, "n": 3, "kind": "synack", "crc": "c2c4ab22", "stop_us": 40, "again": 0, "len": 60, "plan_us": null}
+ 11.0s tx {"copy": 1, "reported": true, "seg": null, "n": 4, "kind": "synack", "crc": "67cbdbe0", "stop_us": 48, "again": 0, "len": 60, "plan_us": null}
+ 11.8s tx {"copy": 1, "reported": true, "seg": null, "n": 5, "kind": "synack", "crc": "802b3706", "stop_us": 35, "again": 0, "len": 60, "plan_us": null}
+ 12.2s tx {"copy": 1, "reported": true, "seg": null, "n": 6, "kind": "ack", "crc": "5a6783b4", "stop_us": 44, "again": 0, "len": 60, "plan_us": null}
+ 12.3s page {"bytes": 4728, "crc": "3706f7f7", "frames": 12}
+ 12.6s tx {"copy": 1, "reported": true, "seg": 0, "n": 7, "kind": "page", "crc": "2631f890", "stop_us": 156, "again": 0, "len": 448, "plan_us": 157}
+ 13.1s tx {"copy": 0, "reported": true, "seg": 1, "n": 8, "kind": "page", "crc": "6a6348e0", "stop_us": 279, "again": 0, "len": 448, "plan_us": 280}
+ 13.5s tx {"copy": 0, "reported": true, "seg": 2, "n": 9, "kind": "page", "crc": "e62d6665", "stop_us": 283, "again": 0, "len": 448, "plan_us": 284}
+ 13.9s tx {"copy": 0, "reported": true, "seg": 3, "n": 10, "kind": "page", "crc": "2cc1421c", "stop_us": 253, "again": 0, "len": 448, "plan_us": 254}
+ 14.4s tx {"copy": 1, "reported": true, "seg": 4, "n": 11, "kind": "page", "crc": "702aca0c", "stop_us": 228, "again": 0, "len": 448, "plan_us": 229}
+ 14.8s tx {"copy": 0, "reported": true, "seg": 5, "n": 12, "kind": "page", "crc": "c1775594", "stop_us": 117, "again": 0, "len": 448, "plan_us": 118}
+ 15.2s tx {"copy": 1, "reported": true, "seg": 6, "n": 13, "kind": "page", "crc": "bce2c82b", "stop_us": 205, "again": 0, "len": 448, "plan_us": 206}
+ 15.7s tx {"copy": 1, "reported": true, "seg": 7, "n": 14, "kind": "page", "crc": "a104bf65", "stop_us": 110, "again": 0, "len": 448, "plan_us": 111}
+ 16.2s tx {"copy": 1, "reported": true, "seg": 8, "n": 15, "kind": "page", "crc": "9e68faac", "stop_us": 182, "again": 0, "len": 448, "plan_us": 183}
+ 16.6s tx {"copy": 1, "reported": true, "seg": 9, "n": 16, "kind": "page", "crc": "fc50add8", "stop_us": 113, "again": 0, "len": 448, "plan_us": 114}
+ 17.0s tx {"copy": 1, "reported": true, "seg": 10, "n": 17, "kind": "page", "crc": "6cce26d4", "stop_us": 230, "again": 0, "len": 448, "plan_us": 231}
+ 17.5s tx {"copy": 1, "reported": true, "seg": 11, "n": 18, "kind": "page", "crc": "93fb4695", "stop_us": 89, "again": 0, "len": 448, "plan_us": 90}
+ 17.7s tx {"copy": 0, "reported": true, "seg": null, "n": 19, "kind": "synack", "crc": "cf7f403a", "stop_us": 35, "again": 0, "len": 60, "plan_us": null}
+ 18.4s tx {"copy": 0, "reported": true, "seg": null, "n": 20, "kind": "ack", "crc": "369c80f9", "stop_us": 42, "again": 0, "len": 60, "plan_us": null}
+ 25.2s tx {"copy": 0, "reported": true, "seg": null, "n": 21, "kind": "arp", "crc": "7cebe26d", "stop_us": 27, "again": 0, "len": 60, "plan_us": null}
+ 25.5s tx {"copy": 0, "reported": true, "seg": null, "n": 22, "kind": "ack", "crc": "614f3486", "stop_us": 25, "again": 0, "len": 60, "plan_us": null}
+ 25.6s tx {"copy": 1, "reported": true, "seg": null, "n": 23, "kind": "rst", "crc": "6fe84dbd", "stop_us": 18, "again": 0, "len": 60, "plan_us": null}
+ 30.2s tx {"copy": 1, "reported": true, "seg": null, "n": 24, "kind": "arp", "crc": "7cebe26d", "stop_us": 48, "again": 0, "len": 60, "plan_us": null}
+ 35.3s tx {"copy": 0, "reported": true, "seg": null, "n": 25, "kind": "ack", "crc": "e7ca0b7b", "stop_us": 35, "again": 0, "len": 60, "plan_us": null}
+ 35.4s tx {"copy": 1, "reported": true, "seg": null, "n": 26, "kind": "rst", "crc": "8ea6eb12", "stop_us": 46, "again": 0, "len": 60, "plan_us": null}
+ 39.7s end {"stop": 26, "resent": 0, "refused": 2, "pages": 1, "asked": 0, "dropped": 1, "requests": 1, "connections": 5, "joint starts": 25, "swap": 14, "frames": 26}
+ 40.8s change ReceivedUnicastPackets 26, ReceivedBroadcastPackets 0, ReceivedPacketErrors 0, ReceivedDiscardedPackets 0, SentUnicastPackets 40

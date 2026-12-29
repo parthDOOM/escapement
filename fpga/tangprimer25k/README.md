@@ -14,9 +14,10 @@ another Pico's debug port and [an ESP32](../esp32/README.md).
 
 ## Results
 
-27 and 28 December 2026, version 4.0. [The record](../results/2026-12-28-bench/RUNLOG.md) has the logs, with the attempts that
-failed. Two [placements of one netlist](#the-image) ran them. The [ESP32's
-results](../esp32/README.md#results-27-and-28-december-2026) are on its own page.
+27 to 29 December 2026, version 4.0. [The record](../results/2026-12-28-bench/RUNLOG.md) has the logs, with the attempts that
+failed. The web page and the pings through takeovers have [a record of their own](../results/2026-12-29-webpage/RUNLOG.md). Two
+[placements of one netlist](#the-image) ran the benches. The [ESP32's results](../esp32/README.md#results-27-and-28-december-2026)
+are on its own page.
 
 | Bench | Result | Control, which has to fail |
 | --- | --- | --- |
@@ -30,6 +31,7 @@ results](../esp32/README.md#results-27-and-28-december-2026) are on its own page
 | [USB, full speed](#full-speed) | 10 of 10 lines typed exactly, seven of them through 1,036 takeovers | Both copies stopped after ten key reports: nothing more is typed |
 | [Ethernet](#ethernet) | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered | |
 | [Ethernet through takeovers](#stopped-inside-a-frame) | 100 of 100 frames of 900 bytes and 149 of 149 replies arrived, each with a stop while it was on the wire | The understudy switched off: each of 30 stops cut its frame off |
+| [A web page](#a-web-page) | Chrome loaded four pages. All 80 frames arrived whole, each with a stop inside it, and no part of a page was sent twice | The understudy switched off: 24 frames stopped, none arrived |
 | [SWD](#swd) | Both cores of an RP2040, and 15 accesses read off the wire by sigrok | A port that does not exist; a recording with one pulse inverted |
 | [Pong and DOOM](#display-and-sound) | 381 steps of play; 768 pictures and 170,728 sound words, none lost | |
 | [Probing](#probing-a-device) | The limits of a known target, of an SSD1306 and of the chip's emulator of it | An address nobody has; a limit moved by 10 ticks |
@@ -367,11 +369,15 @@ a swap makes the understudy the driver, so that both copies are the one stopped.
 | Sent | Stops | At the laptop |
 | --- | --- | --- |
 | 100 frames of 900 bytes, 730 µs each | at 0.2 to 0.7 ms | 100, no error; 40 of them captured, every byte as sent |
-| 149 replies to ARP, ping and UDP, 58 to 69 µs each | 26 to 61 µs after the last word | 149, no error |
+| 149 replies to ARP, ping and UDP, 58 to 69 µs each | 12 to 56 µs after the first bit | 149, no error |
 | To compare, 30 frames of 900 bytes with the understudy switched off | the same | none, each cut off by its stop |
 
-With the stops in every reply the laptop had 44 of 50 pings and all 50 datagrams answered. The six are requests that the
+With the stops in every reply the laptop had 71 of 75 pings and all 75 datagrams answered. The four are requests that the
 chip did not take in, since after each reply both copies start again and the Pico is busy.
+
+The replies are short, and an interrupt of the Pico's can hold a stop back by 0.1 ms or more. So
+[`pingshot.py`](../results/2026-12-29-webpage/pingshot.py) sends the last words, waits and stops with the interrupts off,
+and the RP2040's timer measures where the stop fell.
 
 | Symptom | Cause |
 | --- | --- |
@@ -383,6 +389,35 @@ chip did not take in, since after each reply both copies start again and the Pic
 
 10BASE-T allows each station 100 ppm. Tiny Tapeout measured its demo board's clock at +92, so there Ethernet needs a
 40 MHz oscillator of its own on the clock pin.
+
+### A web page
+
+Chrome opens `http://169.254.0.42/`, and the page comes in 12 frames. The Pico is the web server and speaks TCP. The chip
+runs `eth_trx` with an understudy, and the Pico stops the sending copy inside every frame, those of ARP and of TCP's
+handshake included. To compare, the understudy is switched off and each frame of the page is stopped the first time it is
+sent.
+
+[![The page with the understudy, and with it switched off](../../docs/img/eth-page-poster.jpg)](../../docs/img/eth-page.mp4)
+
+TCP repeats what is lost, so a loaded page does not show that every frame arrived.
+[`webcheck.py`](../results/2026-12-29-webpage/webcheck.py) compares the CRC-32 of each frame the Pico sent with the frames that
+Windows captured:
+
+| | Stopped on the way | Captured, every byte as sent | Parts of the page sent twice |
+| --- | ---: | ---: | ---: |
+| With the understudy, four pages | 80 | 80 | 0 |
+| To compare, two pages with the understudy switched off | 24 | 0 | 24 |
+
+The [clip](../../docs/img/eth-page.mp4) starts one page of each kind together, at the speed they came. The left one is complete
+after 6 s. On the right each frame of the page is lost once and sent again, which takes 22 s. In the left page the bars show where
+in its frame one copy was stopped and the other went on.
+
+```powershell
+cd ..\results\2026-12-29-webpage
+python webrun.py pico       # build the modules and copy them to the Pico
+python webrun.py two 1      # one page with the stops, captured and judged (administrator)
+python webrun.py one 3      # the same with the understudy switched off
+```
 
 ## SWD
 
@@ -537,12 +572,12 @@ an input register that is not cleared in time.
 | 15 | 54.3 MHz | 60 MHz | right up to 48 MHz, wrong at 50, 52 and 54 |
 | 44 | 56.0 MHz | | wrong at 52 MHz |
 
-Seed 13's image ran I²C at its timing limits, SPI, live reload, SWD, the held-out round and [the flash, display and
-keyboard](../esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026), and seed 15's everything else. The
-right answers on seed 15's stand, since a path that is too slow does not produce them. A refusal could come from such a
-path, so [the SSD1306's limits](#probing-a-device) were measured on both images, [with the same
-result](../results/2026-12-28-flash-display/RUNLOG.md#the-displays-limits-again). Seed 13's image also ran every
-library program at 50 MHz, twice the clock of the library's bench.
+Seed 13's image ran I²C at its timing limits, SPI, live reload, SWD, the held-out round, [the flash, display and
+keyboard](../esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026), the web page and the pings through
+takeovers, and seed 15's everything else. The right answers on seed 15's stand, since a path that is too slow does not
+produce them. A refusal could come from such a path, so [the SSD1306's limits](#probing-a-device) were measured on both
+images, [with the same result](../results/2026-12-28-flash-display/RUNLOG.md#the-displays-limits-again). Seed 13's image
+also ran every library program at 50 MHz, twice the clock of the library's bench.
 
 - **The clock enters on ball L3.** nextpnr 0.11.1 cannot take the neighbouring L4 to the global clock network of this
   FPGA. With the clock there it used general wires, with a skew of 5.5 ns and 191 hold violations.

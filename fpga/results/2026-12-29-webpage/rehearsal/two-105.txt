@@ -1,0 +1,24 @@
+  1.2s before {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "710", "SentUnicastPackets": "805", "State": "Preferred", "ReceivedBroadcastPackets": "474", "ReceivedDiscardedPackets": "0", "Status": "Up"}
+  5.6s eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx_pair running, link pulses every 16 ms; burst delay 0
+  5.6s ethweb: http://169.254.0.42/  two copies, the driver stopped inside every frame
+  6.7s laptop ('Disconnected', '10 Mbps', '<laptop>', 'Preferred')
+  8.9s laptop ('Up', '10 Mbps', '<laptop>', 'Preferred')
+  9.1s tx {"len": 60, "stop_us": 23, "kind": "arp", "copy": 1, "reported": true, "n": 1, "crc": "7cebe26d", "seg": null, "again": 0}
+ 10.1s tx {"len": 60, "stop_us": 26, "kind": "synack", "copy": 1, "reported": true, "n": 2, "crc": "f1433dbe", "seg": null, "again": 0}
+ 11.9s page {"bytes": 4728, "crc": "fce53dec", "frames": 12}
+ 12.2s tx {"len": 448, "stop_us": 275, "kind": "page", "copy": 0, "reported": true, "n": 3, "crc": "dff320fc", "seg": 0, "again": 0}
+ 12.7s tx {"len": 448, "stop_us": 280, "kind": "page", "copy": 1, "reported": true, "n": 4, "crc": "d83921e0", "seg": 1, "again": 0}
+ 13.1s tx {"len": 448, "stop_us": 318, "kind": "page", "copy": 1, "reported": true, "n": 5, "crc": "e3c18cfa", "seg": 2, "again": 0}
+ 13.5s tx {"len": 448, "stop_us": 198, "kind": "page", "copy": 1, "reported": true, "n": 6, "crc": "9e0fd21a", "seg": 3, "again": 0}
+ 14.0s tx {"len": 448, "stop_us": 456, "kind": "page", "copy": 1, "reported": true, "n": 7, "crc": "1ffefc79", "seg": 4, "again": 0}
+ 14.4s tx {"len": 448, "stop_us": 310, "kind": "page", "copy": 1, "reported": true, "n": 8, "crc": "b13571f0", "seg": 5, "again": 0}
+ 14.8s tx {"len": 448, "stop_us": 395, "kind": "page", "copy": 0, "reported": true, "n": 9, "crc": "8a78a90c", "seg": 6, "again": 0}
+ 15.3s tx {"len": 448, "stop_us": 235, "kind": "page", "copy": 1, "reported": true, "n": 10, "crc": "432603aa", "seg": 7, "again": 0}
+ 15.7s tx {"len": 448, "stop_us": 308, "kind": "page", "copy": 0, "reported": true, "n": 11, "crc": "b531477e", "seg": 8, "again": 0}
+ 16.1s tx {"len": 448, "stop_us": 278, "kind": "page", "copy": 1, "reported": true, "n": 12, "crc": "19b0c558", "seg": 9, "again": 0}
+ 16.5s tx {"len": 448, "stop_us": 274, "kind": "page", "copy": 1, "reported": true, "n": 13, "crc": "af323f3a", "seg": 10, "again": 0}
+ 17.0s page: 4603 bytes, ends b'                              '
+ 17.0s tx {"len": 448, "stop_us": 365, "kind": "page", "copy": 1, "reported": true, "n": 14, "crc": "66d64c62", "seg": 11, "again": 0}
+ 18.1s tx {"len": 60, "stop_us": 21, "kind": "ack", "copy": 0, "reported": true, "n": 15, "crc": "bb3e9d22", "seg": null, "again": 0}
+ 18.1s end {"stop": 15, "resent": 0, "refused": 0, "pages": 1, "asked": 0, "dropped": 0, "requests": 1, "connections": 1, "joint starts": 14, "swap": 11, "frames": 15}
+ 19.3s change ReceivedUnicastPackets 15, ReceivedBroadcastPackets 0, ReceivedPacketErrors 0, ReceivedDiscardedPackets 0, SentUnicastPackets 20

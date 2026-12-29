@@ -293,11 +293,11 @@ export default function App() {
               <table>
                 <thead><tr><th>Protocol</th><th className="num">Words now</th><th>Clocks</th><th>Outside judge</th><th>On the bench</th></tr></thead>
                 <tbody>
-                  <tr><td>MIL-STD-1553B remote terminal</td><td className="num">487, spans</td><td>40 to 50 MHz, 2 MHz steps</td><td>none exists</td><td>bring-up; no bus controller to answer</td></tr>
+                  <tr><td>MIL-STD-1553B remote terminal</td><td className="num">487, spans</td><td>40 to 50 MHz, 2 MHz steps</td><td>mil-std-1553, proposed to sigrok</td><td>bring-up; no bus controller to answer</td></tr>
                   <tr><td>S/PDIF transmitter</td><td className="num">255</td><td>cells of 8 and 10 ticks; the clock is 128 × fs × the cell</td><td>sigrok spdif</td><td>captured, decoded by sigrok</td></tr>
                   <tr><td>Microwire 93C46 EEPROM master</td><td className="num">133</td><td>16 to 50 MHz</td><td>sigrok microwire, eeprom93xx</td><td>captured, decoded by sigrok</td></tr>
                   <tr><td>DHT22 sensor host</td><td className="num">138</td><td>4, 25 and 50 MHz</td><td>sigrok am230x</td><td>captured, every edge as the simulator made it</td></tr>
-                  <tr><td>BiSS C encoder master</td><td className="num">138</td><td>16, 25 and 50 MHz</td><td>none exists</td><td>captured, every edge as the simulator made it</td></tr>
+                  <tr><td>BiSS C encoder master</td><td className="num">138</td><td>16, 25 and 50 MHz</td><td>none in sigrok</td><td>captured, every edge as the simulator made it</td></tr>
                   <tr><td>PS/2 host</td><td className="num">166</td><td>4, 25 and 50 MHz</td><td>sigrok ps2</td><td>captured, every edge as the simulator made it</td></tr>
                   <tr><td>SNES pad reader</td><td className="num">28</td><td>4, 25 and 50 MHz</td><td>sigrok spi</td><td>captured, within the CD4021B's limits</td></tr>
                   <tr><td>M-Bus slave</td><td className="num">313, spans</td><td>4 to 50 MHz</td><td>sigrok uart</td><td>live, the Pico W as bus master</td></tr>

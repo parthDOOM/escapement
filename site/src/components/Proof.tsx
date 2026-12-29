@@ -95,7 +95,7 @@ const CHECKS = [
   ["Library programs with a timing certificate", "107", "All CHECKED"],
   ["Certified leads against leads measured on the RTL", "191", "168 equal to the tick, 23 above, 0 below"],
   ["Timing bugs planted in the library's programs", "1,023", "233 refuted, 33 not proved, 757 certified. None of the certified ones faulted"],
-  ["Decoders by other people (sigrok, Wireshark, IRMP, rtl_433 and others) on the pins", "84 programs", "All 87 checks agree with the chip and reject a damaged recording"],
+  ["Decoders by other people (sigrok, Wireshark, IRMP, rtl_433 and others) on the pins", "86 programs", "All 89 checks agree with the chip and reject a damaged recording"],
   ["Recordings of real devices, against programs and bus models", "21 entries", "Pass"],
   ["Cases with every pin three ticks slower each way", "182", "180 pass. The USB keyboard passes with two ticks, and an SSI encoder at the limit of its clock allows none"],
   ["Contract suites on the RTL, the netlist and at three corners", "1,614 runs", "All pass"],

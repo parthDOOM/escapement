@@ -37,7 +37,7 @@ The models used were mostly Claude Opus 5.5, Claude Opus 5.6, and Sol 6.1, at hi
 - **Solvers.** SymbiYosys proves the deadline property and each of the 53 instructions against the team's
   specification. Because a formal property can still be written vacuously, 258 bugs are planted in the RTL, and each
   must make its proof fail ([04-VERIFICATION](04-VERIFICATION.md)).
-- **Other people's decoders.** sigrok, IRMP, Wireshark, rtl_433 and others decode the pins of 79 of the 91 programs
+- **Other people's decoders.** sigrok, IRMP, Wireshark, rtl_433 and others decode the pins of 81 of the 91 programs
   outside the second held-out round. Each decoder must also reject the same waveform with one pulse inverted ([outside
   decoders](31-PROTOCOLS.md#outside-decoders)).
 - **Other people's hardware.** Eight protocols ran against an ESP32's controllers, a laptop's USB and Ethernet ports,
@@ -78,5 +78,5 @@ real-hardware runs mandatory:
   bench](../fpga/esp32/README.md#a-fault-it-found)).
 
 Every one of these faults is fixed and locked behind a regression test or proof that fails without the fix.
-Twenty-three programs still have no outside decoder, eleven of them from the second round, and rely on our own
-spec-audited models. [Protocol tests](31-PROTOCOLS.md#outside-decoders) gives the reason for each of the other twelve.
+Twenty-one programs still have no outside decoder, eleven of them from the second round, and rely on our own
+spec-audited models. [Protocol tests](31-PROTOCOLS.md#outside-decoders) gives the reason for each of the other ten.

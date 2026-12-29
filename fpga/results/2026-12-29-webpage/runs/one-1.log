@@ -1,0 +1,49 @@
+2026-12-29 08:07:51 one seed=3
+before {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "956", "SentUnicastPackets": "1125", "State": "Preferred", "ReceivedBroadcastPackets": "474", "ReceivedDiscardedPackets": "0", "Status": "Up"}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx running, link pulses every 16 ms; burst delay 0
+ethweb: http://169.254.0.42/  one copy, stopped inside each frame of the page the first time
+laptop: link 10 Mbps, address up
+laptop: opening the page
+tx {"copy": null, "reported": true, "seg": null, "n": 1, "kind": "arp", "crc": "7cebe26d", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": null, "n": 2, "kind": "synack", "crc": "f265fd38", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": null, "n": 3, "kind": "ack", "crc": "af02861f", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+page {"bytes": 4728, "crc": "41873cfe", "frames": 12}
+tx {"copy": 0, "reported": false, "seg": 0, "n": 4, "kind": "page", "crc": "b181163b", "stop_us": 153, "again": 0, "len": 448, "plan_us": 154}
+tx {"copy": null, "reported": true, "seg": 0, "n": 5, "kind": "page", "crc": "71137751", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": 0, "reported": false, "seg": 1, "n": 6, "kind": "page", "crc": "68c27028", "stop_us": 144, "again": 0, "len": 448, "plan_us": 145}
+tx {"copy": null, "reported": true, "seg": null, "n": 7, "kind": "ask", "crc": "23f31dfa", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": 1, "n": 8, "kind": "page", "crc": "de428584", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": 0, "reported": false, "seg": 2, "n": 9, "kind": "page", "crc": "50936727", "stop_us": 247, "again": 0, "len": 448, "plan_us": 248}
+tx {"copy": null, "reported": true, "seg": null, "n": 10, "kind": "ask", "crc": "661587eb", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": 2, "n": 11, "kind": "page", "crc": "bd0092ba", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": 0, "reported": false, "seg": 3, "n": 12, "kind": "page", "crc": "6160129a", "stop_us": 209, "again": 0, "len": 448, "plan_us": 210}
+tx {"copy": null, "reported": true, "seg": null, "n": 13, "kind": "ask", "crc": "ad90fc98", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": 3, "n": 14, "kind": "page", "crc": "d7b60a4d", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": 0, "reported": false, "seg": 4, "n": 15, "kind": "page", "crc": "da39acc9", "stop_us": 245, "again": 0, "len": 448, "plan_us": 246}
+tx {"copy": null, "reported": true, "seg": null, "n": 16, "kind": "ask", "crc": "874f8e50", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": 4, "n": 17, "kind": "page", "crc": "8301d07e", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": 0, "reported": false, "seg": 5, "n": 18, "kind": "page", "crc": "12a9186c", "stop_us": 290, "again": 0, "len": 448, "plan_us": 291}
+tx {"copy": null, "reported": true, "seg": null, "n": 19, "kind": "ask", "crc": "cef8cd06", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": 5, "n": 20, "kind": "page", "crc": "a429edc0", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": 0, "reported": false, "seg": 6, "n": 21, "kind": "page", "crc": "bd07e80f", "stop_us": 184, "again": 0, "len": 448, "plan_us": 185}
+tx {"copy": null, "reported": true, "seg": null, "n": 22, "kind": "ask", "crc": "9865afba", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": 6, "n": 23, "kind": "page", "crc": "ec5c2706", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": 0, "reported": false, "seg": 7, "n": 24, "kind": "page", "crc": "75d6bb58", "stop_us": 191, "again": 0, "len": 448, "plan_us": 192}
+tx {"copy": null, "reported": true, "seg": null, "n": 25, "kind": "ask", "crc": "120a7f8e", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": 7, "n": 26, "kind": "page", "crc": "74907ffc", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": 0, "reported": false, "seg": 8, "n": 27, "kind": "page", "crc": "fa86ed5d", "stop_us": 129, "again": 0, "len": 448, "plan_us": 130}
+tx {"copy": null, "reported": true, "seg": null, "n": 28, "kind": "ask", "crc": "b460ccc8", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": 8, "n": 29, "kind": "page", "crc": "a165f5d9", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": 0, "reported": false, "seg": 9, "n": 30, "kind": "page", "crc": "3df73629", "stop_us": 100, "again": 0, "len": 448, "plan_us": 101}
+tx {"copy": null, "reported": true, "seg": null, "n": 31, "kind": "ask", "crc": "9e77bff3", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": 9, "n": 32, "kind": "page", "crc": "8b77c385", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": 0, "reported": false, "seg": 10, "n": 33, "kind": "page", "crc": "b991e09b", "stop_us": 234, "again": 0, "len": 448, "plan_us": 235}
+tx {"copy": null, "reported": true, "seg": null, "n": 34, "kind": "ask", "crc": "86f742d7", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": 10, "n": 35, "kind": "page", "crc": "54021506", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": 0, "reported": false, "seg": 11, "n": 36, "kind": "page", "crc": "5bf2fcba", "stop_us": 181, "again": 0, "len": 448, "plan_us": 182}
+tx {"copy": null, "reported": true, "seg": null, "n": 37, "kind": "ask", "crc": "b95eac62", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": 11, "n": 38, "kind": "page", "crc": "5a19e2e8", "stop_us": null, "again": 1, "len": 448, "plan_us": null}
+tx {"copy": null, "reported": true, "seg": null, "n": 39, "kind": "ack", "crc": "c3e6bd0c", "stop_us": null, "again": 0, "len": 60, "plan_us": null}
+end {"stop": 12, "resent": 12, "refused": 0, "pages": 1, "asked": 11, "dropped": 0, "requests": 1, "connections": 1, "joint starts": 12, "swap": 0, "frames": 39}
+after  {"ReceivedPacketErrors": "0", "IP": "<laptop>", "Speed": "10 Mbps", "ReceivedUnicastPackets": "983", "SentUnicastPackets": "1160", "State": "Preferred", "ReceivedBroadcastPackets": "474", "ReceivedDiscardedPackets": "0", "Status": "Up"}
+laptop change ReceivedUnicastPackets 27, ReceivedBroadcastPackets 0, ReceivedPacketErrors 0, ReceivedDiscardedPackets 0, SentUnicastPackets 35

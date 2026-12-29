@@ -117,7 +117,7 @@ rising order of independence.
 | Partner | What it is | Covers |
 | --- | --- | --- |
 | Bus models | Models of the device at the other end, in `sw/escmodels`, written from the published specification and enforcing its timing limits | All 107 programs |
-| Outside decoders | Protocol decoders written by other people, reading the pins | 79 of the 91 programs outside the second held-out round, and 5 of its 16 |
+| Outside decoders | Protocol decoders written by other people, reading the pins | 81 of the 91 programs outside the second held-out round, and 5 of its 16 |
 | Recordings | Logic-analyser captures of real devices, from sigrok-dumps, in 21 entries | 10 programs directly, and 12 models |
 | Live devices | An FPGA build of the chip wired to real equipment | 8 protocols |
 
@@ -140,7 +140,7 @@ firmware.
 | CAN | `can_tx`, `can_tx_lu`, `can_rx` | ESP32's CAN controller, 250 kbit/s to 1 Mbit/s; a second one, [can2040](https://github.com/KevinOConnor/can2040) on a Pico, for the shared bus | 13,000 frames sent and 9,000 received, all right. On a bus shared with both, 14,000 of 14,000 |
 | NEC infrared | `nec_tx`, `nec_rx` | ESP32's pulse and capture units | 40 of 40 frames each way |
 | USB, low speed | `usb_hid` | a Windows laptop | enumerated and typed exactly in 12 of 12 runs, and in two more beside a display |
-| 10BASE-T | `eth_tx`, `eth_rx`; the bench's `eth_trx` for the pings | the laptop's Ethernet port | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered |
+| 10BASE-T | `eth_tx`, `eth_rx`; the bench's `eth_trx` for the pings and the web page | the laptop's Ethernet port | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered; [web pages](../fpga/tangprimer25k/README.md#a-web-page) loaded in Chrome |
 | SWD | `swd_idcode` | an RP2040's debug port | both cores identified, the exchange read off the wire by sigrok |
 
 CAN ran on one open-drain wire in place of two transceivers, and the chip was the only sender. A full-speed USB
@@ -207,18 +207,23 @@ a bus model's own decoding.
 | [rtl_433](https://github.com/merbanan/rtl_433) | Oregon Scientific |
 | [rc-switch](https://github.com/sui77/rc-switch)'s receiver code | EV1527 |
 | Two community decoders, for [DCC](https://github.com/FrightRisk/sigrok-DCC-Protocoll) and [SENT](https://github.com/enp6s0/sent-decoder) | NMRA DCC and SENT |
+| Three decoders proposed to sigrok and not merged: [MIL-STD-1553](https://github.com/sigrokproject/libsigrokdecode/pull/28), [WS281x](https://github.com/sigrokproject/libsigrokdecode/pull/142), [CAN](https://github.com/sigrokproject/libsigrokdecode/pull/139) | `mil1553_rt`, `ws2812_lu` and `can_rx` |
 
 A decoder that accepts anything proves nothing, so each judge also reads the same waveform with one pulse inverted,
-and must reject it. All 87 judges, 67 in the co-simulation suite and 20 in the software tests, agree with the chip and
-reject their damaged waveform. They cover 84 programs: some programs have two, and one judge of an image with several
+and must reject it. All 89 judges, 69 in the co-simulation suite and 20 in the software tests, agree with the chip and
+reject their damaged waveform. They cover 86 programs: some programs have two, and one judge of an image with several
 programs covers them all. The controls caught two judges, for 1-Wire and the MAX7219, that had compared too little.
 
-Twelve programs outside the second round have no outside decoder:
+The proposed decoders are fetched at fixed commits. sigrok's released WS281x decoder calls a pulse a 1 only if it is
+high for more than half the bit. The current WS2812 table allows half, which is what the line unit's equal cells give,
+and the proposed one takes the table's own limit, 580 ns. The released CAN decoder shows data bytes in a remote frame,
+which has none. The MIL-STD-1553 decoder reads one line, high while the bus is driven positive, so it cannot see a
+missing negative half. The bus model checks both.
 
-- `mil1553_rt`, `biss_c`: sigrok has none for either protocol.
+Ten programs outside the second round have no outside decoder:
+
+- `biss_c`: sigrok has none for the protocol.
 - `dshot_tx`: the only decoder we found carries no licence.
-- `ws2812_lu`: sigrok calls a pulse a 1 only if it is high for more than half the bit. The current WS2812 table allows
-  half, which is what the line unit's equal cells give.
 - `eth_rx`: its line is made hard on purpose, with a fast sender and moved edges, and the decoder cannot follow it.
 - `modbus_full`: every test of `modbus_rtu`, which is judged, runs on it too.
 - `i2c_timing`, `logic_analyzer`: they report timing faults and raw edges, which no decoder gives back as a message.

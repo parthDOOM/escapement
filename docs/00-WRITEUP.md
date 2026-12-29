@@ -166,7 +166,7 @@ chip with itself, running the same program after a short wait and a very long on
 where a difference is a fault whatever the document says.
 
 The same trap exists for protocols, where a program and its bus model can share a misreading. So [decoders written by
-other people](31-PROTOCOLS.md#outside-decoders) read the pins of 79 of the 91 programs outside the second round of
+other people](31-PROTOCOLS.md#outside-decoders) read the pins of 81 of the 91 programs outside the second round of
 section 6, and [recordings of 21 real devices](31-PROTOCOLS.md#recordings-of-real-devices) are held against the
 programs and models. For the board, every case is repeated with its pins up to three ticks slower in each direction.
 All pass except the low-speed keyboard, which tolerates two, or 83 ns.
@@ -194,7 +194,7 @@ are fixed.
 ![The FPGA bench](img/bench-setup.jpg)
 
 The RTL runs on a Tang Primer 25K, with a Pico W in place of the demo board that carries a Tiny Tapeout chip. These
-are the runs of 27 and 28 December 2026 on version 4:
+are the runs of 27 to 29 December 2026 on version 4:
 
 | Bench | Result |
 | --- | --- |
@@ -207,6 +207,7 @@ are the runs of 27 and 28 December 2026 on version 4:
 | W25Q32 flash | 32 KB erased, written and read through 264 takeovers, no byte wrong. To compare, 16 stops were made with the understudy switched off, and each broke its page |
 | Listening to an ESP32 | Its SPI traffic with the flash heard right at up to 10 MHz, 746 of 746 frames. Its 400 kHz I²C clock reported as too fast for Standard-mode and within Fast-mode's limits |
 | 10BASE-T | 100 of 100 frames of 900 bytes reached a laptop whole although the copy that sent each was stopped on the way. To compare, 30 were sent with the understudy switched off, and each stop cut its frame off. 149 replies to ping, ARP and UDP, each with a stop inside it, all arrived |
+| [Web page](../fpga/tangprimer25k/README.md#a-web-page) over 10BASE-T, the Pico as the server | Chrome loaded four pages while the copy that sent them was stopped inside every frame. The laptop's capture has all 80 frames as they were sent, and no part of a page was sent twice. To compare, 24 frames were stopped with the understudy switched off. None arrived, and TCP sent each again |
 | SWD | Both cores of an RP2040 identified; an outside decoder read the same 15 accesses off the wire |
 
 ![The keyboard, display and flash bench](img/flash-display-bench.jpg)

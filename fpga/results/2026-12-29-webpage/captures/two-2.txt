@@ -1,0 +1,55 @@
+# time in ms, sender, bytes, CRC-32 of the frame, what it is; the laptop's addresses are left out
+     0.000  chip     60  7cebe26d  ARP
+     0.041  laptop   66  7077c9f5  TCP SYN, 0 bytes, port 65527
+    11.834  laptop   66  9dd00c98  TCP SYN, 0 bytes, port 49826
+    12.875  laptop   66  9dd00c98  TCP SYN, 0 bytes, port 49826
+   185.716  chip     60  1a0a6719  TCP SYN+ACK, 0 bytes, port 65527
+  1102.998  laptop   66  1d798e25  TCP SYN, 0 bytes, port 64070
+  1104.243  laptop   66  1d798e25  TCP SYN, 0 bytes, port 64070
+  1115.717  laptop   66  1996e5d1  TCP SYN, 0 bytes, port 49213
+  1116.905  laptop   66  1996e5d1  TCP SYN, 0 bytes, port 49213
+  1273.058  chip     60  2e10e131  TCP SYN+ACK, 0 bytes, port 64070
+  1273.139  laptop   54  c8eec913  TCP ACK, 0 bytes, port 64070
+  1274.190  laptop  454  afd7cc2f  TCP ACK, 400 bytes, port 64070
+  1730.895  laptop  454  ac4665e0  TCP ACK, 400 bytes, port 64070
+  2128.551  laptop   66  9a2999ae  TCP SYN, 0 bytes, port 49213
+  2301.471  laptop  454  ab65367e  TCP ACK, 400 bytes, port 64070
+  2313.363  chip     60  f1828b4d  TCP SYN+ACK, 0 bytes, port 49213
+  2313.520  laptop   54  4158c9ec  TCP ACK, 0 bytes, port 49213
+  3325.061  laptop  454  1f54facb  TCP ACK, 400 bytes, port 64070
+  3484.462  chip     60  690efb49  TCP ACK, 0 bytes, port 64070
+  3484.532  laptop  117  ccde6de4  TCP PSH+ACK, 63 bytes, port 64070
+  3915.549  chip    448  753b655f  TCP PSH+ACK, 394 bytes, port 64070
+  3956.748  laptop   54  78d5b08c  TCP ACK, 0 bytes, port 64070
+  4341.143  chip    448  9f75da4c  TCP PSH+ACK, 394 bytes, port 64070
+  4395.979  laptop   54  01d22cac  TCP ACK, 0 bytes, port 64070
+  4778.447  chip    448  2b2acbe6  TCP PSH+ACK, 394 bytes, port 64070
+  4820.731  laptop   54  076cbafa  TCP ACK, 0 bytes, port 64070
+  5223.012  chip    448  2f43652d  TCP PSH+ACK, 394 bytes, port 64070
+  5265.619  laptop   54  f8b70c94  TCP ACK, 0 bytes, port 64070
+  5651.120  chip    448  1ce24fc0  TCP PSH+ACK, 394 bytes, port 64070
+  5717.503  laptop   54  d74dfb56  TCP ACK, 0 bytes, port 64070
+  6149.891  chip    448  2e35e795  TCP PSH+ACK, 394 bytes, port 64070
+  6190.153  laptop   54  2b4b68fe  TCP ACK, 0 bytes, port 64070
+  6572.464  chip    448  40ee4351  TCP PSH+ACK, 394 bytes, port 64070
+  6633.827  laptop   54  88de1ca3  TCP ACK, 0 bytes, port 64070
+  6996.074  chip    448  6cf6c4e7  TCP PSH+ACK, 394 bytes, port 64070
+  7041.534  laptop   54  43a2b057  TCP ACK, 0 bytes, port 64070
+  7437.523  chip    448  6a621ec6  TCP PSH+ACK, 394 bytes, port 64070
+  7505.265  laptop   54  0adda4e1  TCP ACK, 0 bytes, port 64070
+  7863.280  chip    448  de6d0246  TCP PSH+ACK, 394 bytes, port 64070
+  7907.188  laptop   54  de3a0151  TCP ACK, 0 bytes, port 64070
+  8306.785  chip    448  f9f9203d  TCP PSH+ACK, 394 bytes, port 64070
+  8358.584  laptop   54  49a25550  TCP ACK, 0 bytes, port 64070
+  8733.531  chip    448  91c28b3a  TCP FIN+PSH+ACK, 394 bytes, port 64070
+  8733.610  laptop   54  1a7c5909  TCP ACK, 0 bytes, port 64070
+  8733.705  laptop   54  ba0d2983  TCP FIN+ACK, 0 bytes, port 64070
+  9512.005  laptop   54  75933e4b  TCP FIN+ACK, 0 bytes, port 64070
+ 10961.451  laptop   54  fe400052  TCP FIN+ACK, 0 bytes, port 64070
+ 11115.851  chip     60  50c3b3ee  TCP ACK, 0 bytes, port 64070
+ 11771.879  laptop   54  4f68e35a  TCP FIN+ACK, 0 bytes, port 49213
+ 11919.080  chip     60  b4e57607  TCP FIN+ACK, 0 bytes, port 49213
+ 11919.226  laptop   54  c49a72a1  TCP ACK, 0 bytes, port 49213
+ 12081.580  chip     60  50f0ca2e  TCP RST, 0 bytes, port 49213
+ 15574.758  laptop   42  125897e6  ARP
+ 15707.539  chip     60  7cebe26d  ARP

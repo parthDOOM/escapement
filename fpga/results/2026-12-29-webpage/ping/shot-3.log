@@ -1,0 +1,148 @@
+2026-12-29 08:18:38 ping 62, seed=13, bundles='/web/bundles'
+before {'ReceivedUnicastPackets': '1238', 'SentUnicastPackets': '1494', 'ReceivedDiscardedPackets': '0', 'ReceivedBroadcastPackets': '474', 'Status': 'Up', 'ReceivedPacketErrors': '0'}
+eth: chip at 40.000 MHz (RP system clock 160 MHz); eth_trx_pair running, link pulses every 16 ms; burst delay 0
+rx 1: <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 2: <laptop> -> 33:33:00:00:00:16  type 0x86dd  IPv6 next header 0
+rx 3: <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has <laptop>, from 0.0.0.0
+rx 4: <laptop> -> 33:33:00:01:00:03  type 0x86dd  IPv6 next header 17
+rx 5: <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has <laptop>, from 0.0.0.0
+rx 6: <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 7: <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 8: <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 9: <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 53153 -> 1900
+rx 10: <laptop> -> 33:33:00:01:00:03  type 0x86dd  IPv6 next header 17
+rx 11: <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 <laptop> -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 12: <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 13: <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 14: <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 15: <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 <laptop> -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 16: <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 17: <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 <laptop> -> 169.254.255.255 proto 17 UDP 137 -> 137
+rx 18: <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 19: <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 53153 -> 1900
+rx 20: <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 53153 -> 1900
+rx 21: <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 53153 -> 1900
+rx 22: <laptop> -> 01:00:5e:00:00:fb  type 0x0800  IPv4 <laptop> -> 224.0.0.251 proto 17 UDP 5353 -> 5353
+rx 23: <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 53153 -> 1900
+rx 24: <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0806  ARP who-has 169.254.0.42, from <laptop>  -> ARP reply
+rx 25: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 26: <laptop> -> 01:00:5e:7f:ff:fa  type 0x0800  IPv4 <laptop> -> 239.255.255.250 proto 17 UDP 53153 -> 1900
+rx 27: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 28: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 29: <laptop> -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 30: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 31: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 32: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 33: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 34: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 35: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 36: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 37: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 38: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 39: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 40: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 41: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 42: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 43: <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+rx 44: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 45: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 46: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 47: <laptop> -> 33:33:00:01:00:02  type 0x86dd  IPv6 next header 17
+rx 48: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 49: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 50: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 51: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 52: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 1  -> echo reply
+rx 53: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 54: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 55: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 56: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 57: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 58: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 59: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 60: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 61: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 62: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 63: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 64: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 65: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 66: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 67: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 68: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 69: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 70: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 71: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 72: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 73: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 74: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 75: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 76: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+rx 77: <laptop> -> 02:00:00:00:00:01  type 0x0800  IPv4 <laptop> -> 169.254.0.42 proto 17 UDP 56160 -> 7  -> UDP echo
+== ping
+
+Pinging 169.254.0.42 with 32 bytes of data:
+Request timed out.
+Reply from 169.254.0.42: bytes=32 time=175ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=171ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=172ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=166ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=172ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=179ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=190ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=149ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=172ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=187ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=192ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=175ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=154ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=164ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=173ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=175ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=187ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=190ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=173ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=178ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=164ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=175ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=152ms TTL=64
+Reply from 169.254.0.42: bytes=32 time=163ms TTL=64
+
+Ping statistics for 169.254.0.42:
+    Packets: Sent = 25, Received = 24, Lost = 1 (4% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 149ms, Maximum = 192ms, Average = 172ms
+
+== udp
+udp 1: 32 bytes back in 179 ms
+udp 2: 32 bytes back in 191 ms
+udp 3: 32 bytes back in 151 ms
+udp 4: 32 bytes back in 167 ms
+udp 5: 32 bytes back in 155 ms
+udp 6: 32 bytes back in 166 ms
+udp 7: 32 bytes back in 175 ms
+udp 8: 32 bytes back in 149 ms
+udp 9: 32 bytes back in 176 ms
+udp 10: 32 bytes back in 151 ms
+udp 11: 32 bytes back in 150 ms
+udp 12: 32 bytes back in 154 ms
+udp 13: 32 bytes back in 171 ms
+udp 14: 32 bytes back in 175 ms
+udp 15: 32 bytes back in 189 ms
+udp 16: 32 bytes back in 180 ms
+udp 17: 32 bytes back in 171 ms
+udp 18: 32 bytes back in 175 ms
+udp 19: 32 bytes back in 191 ms
+udp 20: 32 bytes back in 173 ms
+udp 21: 32 bytes back in 152 ms
+udp 22: 32 bytes back in 152 ms
+udp 23: 32 bytes back in 154 ms
+udp 24: 32 bytes back in 153 ms
+udp 25: 32 bytes back in 154 ms
+udp: 25 of 25 datagrams echoed intact (run 177710e3)
+
+laptop: Packets: Sent = 25, Received = 24, Lost = 1 (4% loss),; UDP intact 25 of 25
+rx 78: <laptop> -> ff:ff:ff:ff:ff:ff  type 0x0800  IPv4 0.0.0.0 -> 255.255.255.255 proto 17 UDP 68 -> 67
+ethpair: {'joint starts': 50, 'stop': 50, 'swap': 27}; stops 12 to 55 us after the last word, middle 33
+ethpair: {'ARP replies': 1, 'echo replies': 24, 'UDP echoes': 25, 'sent': 50, 'received': 78, 'bad FCS': 0}
+after  {'ReceivedUnicastPackets': '1288', 'SentUnicastPackets': '1544', 'ReceivedDiscardedPackets': '0', 'ReceivedBroadcastPackets': '474', 'Status': 'Up', 'ReceivedPacketErrors': '0'}
+laptop change ReceivedBroadcastPackets 0, ReceivedUnicastPackets 50, ReceivedPacketErrors 0, ReceivedDiscardedPackets 0, SentUnicastPackets 50

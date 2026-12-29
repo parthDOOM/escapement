@@ -2,7 +2,8 @@
 # Decoders for the outside judges (test/cosim/judges.py, tree="upstream") that sigrok-cli 0.7.2
 # does not ship, each at a pinned commit, into $OUTSIDE_PD (default build/outside-decoders):
 #   decoders/  libsigrokdecode's decoder tree at UPSTREAM (ir_sirc, ir_irmp and sbus_futaba are
-#              newer than 0.7.2), with the community decoders below linked in beside it
+#              newer than 0.7.2), with the community decoders below linked in beside it and
+#              the proposed ones in place of sigrok's own of the same name
 #   lib/       libirmp.so, built from the same libsigrokdecode tree (ir_irmp loads it)
 #   bin/       rcswitch_rx: rc-switch's receiver (RCSwitch.cpp) run off its microcontroller,
 #              by test/cosim/rcswitch_rx.cpp
@@ -14,6 +15,13 @@ UPSTREAM=71f451443029322d57376214c330b518efd84f88      # 2024-10-01
 COMMUNITY=(
   "dcc https://github.com/FrightRisk/sigrok-DCC-Protocoll 315fedd1d3c5a3588fe92091557623ffafcc00a2 dcc"
   "sae_j2716_sent https://github.com/enp6s0/sent-decoder 620dd1fa794dce75e35781e350bea18e2424ca17 ."
+)
+# Open pull requests to libsigrokdecode, not merged by sigrok; each change was read at its commit.
+# name pull request commit
+PROPOSED=(
+  "rgb_led_ws281x 142 a72dabecb0444170f0daef872fde126459725b9c"   # a 1 is high for 580 ns or more
+  "can 139 df482431b53841d7fed594b84ec97c047fb07bb9"              # a remote frame has no data
+  "mil-std-1553 28 535d50a9efe8fad94c13971e2937ff720c8badba"      # a new decoder
 )
 RCSWITCH_URL=https://github.com/sui77/rc-switch
 RCSWITCH=436a74b03f3dc17a29ee327af29d5a05d77f94b9      # 2022-05-17, v2.6.4
@@ -37,6 +45,11 @@ for c in "${COMMUNITY[@]}"; do
   read -r name url commit folder <<<"$c"
   fetch "$url" "$commit" "$OUT/src/$name"
   ln -sfn "$OUT/src/$name/$folder" "$OUT/decoders/$name"
+done
+for c in "${PROPOSED[@]}"; do
+  read -r name pr commit <<<"$c"
+  fetch "$UPSTREAM_URL" "$commit" "$OUT/src/pull-$pr"
+  ln -sfn "$OUT/src/pull-$pr/decoders/$name" "$OUT/decoders/$name"
 done
 
 # libirmp against the Python that libsigrokdecode embeds

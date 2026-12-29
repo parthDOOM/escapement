@@ -1,0 +1,6 @@
+  ok    the Pico's log is whole: 22 frames sent
+  ok    the capture has 22 frames of the chip's, none that was not sent
+  ok    22 of 22 frames arrived, every byte as sent
+  ok    no frame of the page was sent twice
+  ok    1 page put together from the capture, byte for byte the Pico's
+PASS

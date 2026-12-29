@@ -155,7 +155,7 @@ lockstep run had agreed with a rule under which a pair restarted together could 
 
 ## Measurements
 
-On the FPGA bench, 27 and 28 December 2026.
+On the FPGA bench, 27 to 29 December 2026.
 
 | Test | Takeovers | Result |
 | --- | ---: | --- |
@@ -168,6 +168,7 @@ On the FPGA bench, 27 and 28 December 2026.
 | `spi_flash` erasing, writing and reading 32 KB of a W25Q32 | 264 stops, one in each command, 254 of them inside a transfer | no byte wrong at the ESP32 that reads it back |
 | 10BASE-T frames of 900 bytes to the laptop | 100 stops, one while each frame is on the wire | 100 of 100 frames arrived; the 40 that were captured had every byte |
 | ARP, ping and UDP echo replies over 10BASE-T | 149 stops, one inside each reply | 149 of 149 replies arrived |
+| Four [web pages](../fpga/tangprimer25k/README.md#a-web-page) to Chrome over 10BASE-T, 48 frames of 448 bytes and 32 short ones | 80 stops, one inside each frame | all 80 captured, every byte as sent; no part of a page sent twice |
 | ESP32 reading and writing `i2c_eeprom` at 400 kHz | 643 stops, 432 of them inside a byte, and 357 swaps | 43,064 transfers without an error |
 | The same at 100 kHz | 202 stops, 98 swaps | 8,020 transfers without an error |
 | A program rebuilt and swapped in under the ESP32's traffic | 500 updates | 95,112 transfers without an error |
@@ -176,9 +177,9 @@ On the FPGA bench, 27 and 28 December 2026.
 
 To compare, the benches also made such stops with the understudy switched off, where a stop has to do damage. The
 recordings showed 40 of 40 stops. On the ESP32's I²C bus 38 of 40 stops broke a transfer, on CAN each of 52 cut its
-frame off, and so did each of 30 on Ethernet. Each of 16 on the flash broke its page, and a stop of both the keyboard's
-and the display's copy ended the typing and the picture. The update test has two builds, one of which answers a tick later. The
-idle copy got the other build at every second update and one drawn at random in between, so 376 of the 500 updates ran
+frame off, and so did each of 54 on Ethernet, 24 of them in frames of a web page. Each of 16 on the flash broke its
+page, and a stop of both the keyboard's and the display's copy ended the typing and the picture. The update test has two
+builds, one of which answers a tick later. The idle copy got the other build at every second update and one drawn at random in between, so 376 of the 500 updates ran
 two different builds side by side, and the difference flag marked all 376. The recordings take one sample a tick, so a
 glitch shorter than that would not show in them. On USB the place of a stop within a packet was not recorded. The
 [ESP32 bench](../fpga/esp32/README.md) describes the bus tests.

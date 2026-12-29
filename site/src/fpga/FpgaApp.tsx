@@ -97,7 +97,7 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">A Sipeed Tang Primer 25K plays the chip, and a Raspberry Pi Pico W plays the Tiny Tapeout
               demo board. Around them stand a laptop's USB and Ethernet ports, an OLED, another Pico's debug port, a
               flash chip and an ESP32.
-              <span className="run-dates">Version 4, 27 and 28 December 2026.</span></p>
+              <span className="run-dates">Version 4, 27 to 29 December 2026.</span></p>
             <p className="hero-hw">
                 <Sources><a href="#takeovers">Takeovers, tick by tick</a>
               <a href="#esp32">An ESP32's own controllers</a>
@@ -406,7 +406,7 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">At 40 MHz the chip sends and receives Ethernet through resistors, capacitors and a patch
               cable cut open at one end. Each direction was checked on its own, and then <code>eth_trx</code>, which switches
               the line unit between them, answered the laptop's pings and echoed its UDP datagrams.
-              <span className="run-dates">Version 4, 28 December 2026.</span></p>
+              <span className="run-dates">Version 4, 28 and 29 December 2026.</span></p>
           </div>
           <div className="facts">
             <div><b>200 of 200</b><span>frames sent, as the laptop's port counted them</span></div>
@@ -462,6 +462,30 @@ function Page({ d }: { d: Fpga }) {
 
                 <Sources><a href={`${REPO}/tree/master/fpga/tangprimer25k#ethernet`}>Circuits, captures and commands</a>
             <a href={RECORD}>Record</a></Sources></p>
+          <div className="sub-head" id="web-page">
+            <h3>A web page through the stops</h3>
+            <p>Chrome loads a page from the chip in 12 frames. The Pico is the web server and speaks TCP, and the chip
+              puts each frame on the wire. Inside every frame the Pico stops the copy that is sending, and the
+              understudy sends the rest.</p>
+          </div>
+          <figure className="panel photo">
+            <video src="../img/eth-page.mp4" poster="../img/eth-page-poster.jpg" width={1456} height={644}
+              controls muted loop playsInline preload="none" aria-label="The page with the understudy, and with it switched off"
+              style={{ display: "block", width: "100%", height: "auto", borderRadius: 6 }} />
+          </figure>
+          <div className="cols" style={{ marginTop: "2rem" }}>
+            <div className="prose">
+              <p>On the left the page comes with the understudy and is complete after 6 s. The bars show where in its frame
+                one copy was stopped and the other went on. On the right the understudy is switched off, and each frame of
+                the page is stopped the first time it is sent. It is lost and sent again, and the page takes 22 s.</p>
+            </div>
+            <div className="prose">
+              <p>TCP repeats what is lost, so a loaded page does not show that every frame arrived. The laptop's own capture
+                does. It has all 80 frames of four pages as the chip was given them, and no part of a page was sent twice. Of
+                the 24 stopped with the understudy switched off it has none.
+                <Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-29-webpage/RUNLOG.md`}>Record</a></Sources></p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -874,8 +898,10 @@ const FLASH: [string, string, string, string][] = [
 
 const ETHSTOP: [string, string, string][] = [
   ["100 frames of 900 bytes, 730 µs each", "0.2 to 0.7 ms after the Pico's last word", "100 of 100"],
-  ["149 replies to ARP, ping and UDP, 58 to 69 µs each", "26 to 61 µs after the last word", "149 of 149"],
-  ["To compare, 30 frames with the understudy switched off", "as in the first row", "each cut off by its stop"],
+  ["149 replies to ARP, ping and UDP, 58 to 69 µs each", "12 to 56 µs after the first bit", "149 of 149"],
+  ["80 frames of four web pages, 58 to 368 µs each", "12 to 292 µs after the first bit", "80 of 80"],
+  ["To compare, 30 long frames with the understudy switched off", "as in the first row", "each cut off by its stop"],
+  ["To compare, 24 frames of two web pages with the understudy switched off", "99 to 290 µs after the first bit", "each cut off by its stop"],
 ];
 const CANBUS: [string, string, string][] = [
   ["250 kbit/s", "2,000 of 2,000", "31,164 frames of the ESP32"],

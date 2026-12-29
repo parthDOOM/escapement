@@ -77,7 +77,7 @@ planted in the library](docs/33-CERTIFICATES.md#how-far-to-trust-it), none that 
 programs' pins are also read by decoders from sigrok, Wireshark, IRMP and rtl_433, and recordings of 21 real devices
 are played against the programs and their bus models.
 
-On an FPGA the RTL ran every bench on 27 and 28 December 2026. In the runs below the copy that drives the pins was
+On an FPGA the RTL ran every bench between 27 and 29 December 2026. In the runs below the copy that drives the pins was
 stopped or swapped while it worked. To compare, we made the same stops with the understudy switched off:
 
 | At the other end | With an understudy | The understudy switched off |
@@ -85,6 +85,7 @@ stopped or swapped while it worked. To compare, we made the same stops with the 
 | [ESP32's I²C controller](fpga/esp32/README.md) | 1,000 takeovers and 500 live updates in 138,176 transfers, no error | 38 of 40 stops broke a transfer |
 | ESP32's CAN controller, up to 1 Mbit/s | 2,946 takeovers, 2,273 of them inside a frame; 3,000 of 3,000 frames right | each of 52 stops cut its frame off |
 | [Laptop, 10BASE-T](fpga/tangprimer25k/README.md#ethernet) | 100 of 100 frames of 900 bytes whole, the driving copy stopped in the middle of each | each of 30 stops cut its frame off |
+| [Chrome, loading a web page over 10BASE-T](fpga/tangprimer25k/README.md#a-web-page) | 80 of 80 frames captured whole, the driving copy stopped inside each; no part of the four pages sent twice | each of 24 stops cut its frame off |
 | [W25Q32 flash chip](fpga/esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) | 264 takeovers while 32 KB were erased, written and read; no byte wrong | each of 16 stops broke its page |
 | Laptop, the chip its USB keyboard, and an OLED at once | 67 characters typed and drawn, both driving copies stopped at each; all right | the typing and the picture ended at the stop |
 
