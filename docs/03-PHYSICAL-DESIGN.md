@@ -6,8 +6,13 @@ shuttle. The flow is the shuttle's, LibreLane 3.1.0 with OpenROAD, at the revisi
 reason beside it. Numbers of the form D-61 are decisions: from D-80 in [06-DECISIONS](06-DECISIONS.md), before that in
 [the earlier ones](history/DECISIONS.md).
 
-[Results](#sign-off-results) · [Floorplan](#floorplan) · [The standard flow, and what we changed](#what-differs-from-the-standard-flow) ·
-[Constraints](#timing-constraints) · [Clock limits](#clock-limits) · [Memories](#the-memories) · [Reproducing it](#reproducing-it)
+[Results](#sign-off-results) ·
+[Floorplan](#floorplan) ·
+[Changes to the flow](#what-differs-from-the-standard-flow) ·
+[Constraints](#timing-constraints) ·
+[Clock limits](#clock-limits) ·
+[Memories](#the-memories) ·
+[Reproducing it](#reproducing-it)
 
 ## Sign-off results
 
@@ -90,6 +95,18 @@ supply columns of the same net ([`src/pdn_cfg.tcl`](../src/pdn_cfg.tcl)).
 
 ## What differs from the standard flow
 
+The shuttle's action and its tools run unmodified, pinned by commit. What is ours is in five files of
+[`src/`](../src): the settings, two constraint files, a script for the supply grid, and a short one that tells the
+flow's power report which corner it is for. In brief:
+
+- **Supply of the memories.** Our script lets the supply stripes run through both memories, and checks that they
+  connect ([below](#their-supply)). Where the stripes cross, the memories' LEF blocked Metal4 that the GDS does not have,
+  and we leave those blockages out.
+- **Constraints.** The clock uncertainty for hold is 0.05 ns instead of 0.25 ([below](#timing-constraints)).
+- **Memory inputs.** Each input that switches has a buffer of its own ([below](#the-memories)).
+- **Checks.** Magic DRC is off, and KLayout's DRC runs in the precheck ([below](#checks-switched-off-or-replaced)).
+- **Placement, clock tree and routing.** The settings in this table.
+
 The first column of values is what a design gets from the [Tiny Tapeout
 template](https://github.com/TinyTapeout/ttihp-verilog-template/blob/3b87b05b738e62103995470f655c4d218d6407fb/src/config.json)
 for this process, or from LibreLane where the template sets nothing. Clock period, input and output delays, derates
@@ -171,9 +188,9 @@ and the equivalence proof would also fail. All 146 gates keep their clock.
 
 | Check | State | What covers it |
 | --- | --- | --- |
-| Magic DRC | off | Its rules for this process lack the exceptions for the foundry's memories. Sign-off DRC is KLayout's SG13CMOS5L deck, run by the shuttle's precheck |
+| Magic DRC | off | Its rules for this process lack the exceptions for the foundry's memories, and Tiny Tapeout's own [SRAM example](https://github.com/TinyTapeout/ttihp-cmos5l-sram-example) turns it off too. Sign-off DRC is KLayout's SG13CMOS5L deck, run by the shuttle's precheck |
 | KLayout DRC and the comparison of the two GDS writers, inside the flow | off, as in the template | The precheck runs the first. We ran the second on this layout: the files from Magic and KLayout agree on all 28 layers |
-| Metal4 blockages in the memories' LEF | 32 left out of each, where supply stripes cross | The memories' GDS has no metal there, which [`macro/open_gap.py`](../macro/open_gap.py) checks before it writes the LEF. OpenROAD's supply check and Magic's overlap check then report nothing |
+| Metal4 blockages in the memories' LEF | 32 left out of each, where supply stripes cross. The rest of the file is IHP's, supply pins included | The memories' GDS has no metal there, which [`macro/open_gap.py`](../macro/open_gap.py) checks before it writes the LEF. OpenROAD's supply check and Magic's overlap check then report nothing |
 | LVS inside the memories | they are black boxes | IHP's macros are not LVS-clean on their own. Their connections are checked |
 
 ## Timing constraints
@@ -232,7 +249,6 @@ the recipe that the [Loom project](https://github.com/thomasgilbert481/tt_um_loo
 published for this process.
 
 - Each has a timing library for each corner. The fast library is for −55 °C, as IHP supplies none for −40 °C.
-- Their two supplies, for the array and the periphery, connect to the block's one supply.
 - Self-test and bit-mask pins are tied off.
 - Every switching input has a 4× buffer of its own that repair may not touch. A memory input allows 0.595 ns of slew
   at the slow corner, a quarter of what a standard cell allows, and the repair of earlier OpenROADs, which looked at
@@ -240,6 +256,23 @@ published for this process.
 
 The buffers exist only in synthesis. Simulation and the proofs see a wire, and the equivalence proof covers the
 difference.
+
+### Their supply
+
+A Tiny Tapeout block has its supply stripes on Metal4, the layer of the memories' own supply pins. OpenROAD's
+generator cuts its stripes at a macro. The macro is then left without supply, and the stripes no longer reach both
+edges of the block, as the shuttle requires. [`src/pdn_cfg.tcl`](../src/pdn_cfg.tcl), adapted from Loom's, releases
+the two memories while the grid is built, so the stripes are never cut. A memory has one supply for its array and one
+for its periphery, and the same stripe connects both to `VPWR`.
+
+The script then checks the result, and stops the flow unless
+
+- every stripe over a memory lies inside supply pins of its own net, but for the 6.64 µm between the memory's two
+  supplies, which it crosses over empty space;
+- every supply pin of a memory has a stripe. Here each of the six has six;
+- all shapes of `VPWR` are connected, and all of `VGND`.
+
+On the finished layout the flow's voltage-drop report finds both nets connected again, and LVS matches.
 
 ## Reproducing it
 
@@ -250,8 +283,10 @@ scripts/frequency-headroom.sh runs/NAME     # the clock limits
 scripts/compare-runs.sh runs/A runs/B       # netlist, metrics and geometry of two runs
 ```
 
-The layout above has a netlist with SHA-256 `b0e816477eff…`, and its GDS, once the dates in it are zeroed, has
-`e63f7affa707…` ([`site/tools/gds_layout.py`](../site/tools/gds_layout.py)).
+The layout above was made on our laptop. Its netlist has SHA-256 `b0e816477eff…`, and its GDS, once the dates in it
+are zeroed, `e63f7affa707…` ([`site/tools/gds_layout.py`](../site/tools/gds_layout.py)). [GitHub's
+run](https://github.com/parthDOOM/escapement/actions/runs/52144095612) on the same sources made the same layout, and
+that is the one in the release.
 
 [`asic/reports/area.csv`](../asic/reports/area.csv) has every adopted layout since version 1.0, and the rejected ones
 up to version 1.7 with the other two drawn above. [Earlier versions](history/README.md#layout) tells how the floorplan

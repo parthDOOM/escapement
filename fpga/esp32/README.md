@@ -1,9 +1,9 @@
 # ESP32 bench
 
 An ESP32 is the device at the other end of the wire. Its I²C, CAN and UART controllers and its infrared capture and
-pulse units are Espressif's hardware, so what they accept has been accepted by a design that is not ours. The bench runs
-the library's programs against them, and stops, swaps and rewrites those programs while the traffic goes on
-([the understudy](../../docs/32-UNDERSTUDY.md)).
+pulse units are Espressif's hardware, so what they accept has been accepted by a design that is not ours. The bench
+runs the library's programs against them, and stops, swaps and rewrites those programs while the traffic goes on ([the
+understudy](../../docs/32-UNDERSTUDY.md)).
 
 ![The bench](../../docs/img/esp32-bench.jpg)
 
@@ -12,24 +12,25 @@ the library's programs against them, and stops, swaps and rewrites those program
 ## Results, 27 and 28 December 2026
 
 Version 4.0. Every step ran in order on 27 December, and `can` and `canpair` again on 28 December with the corrected
-`can_tx_lu` ([below](#another-on-the-shared-bus)), on an FPGA build of the [other benches](../tangprimer25k/README.md). The records
-have each step's log ([all steps](../results/2026-12-28-bench/RUNLOG.md#the-esp32-27-december-1931-to-1939),
+`can_tx_lu` ([below](#another-fault-on-the-shared-bus)), on an FPGA build of the [other
+benches](../tangprimer25k/README.md). The records have each step's log ([all
+steps](../results/2026-12-28-bench/RUNLOG.md#the-esp32-27-december-1931-to-1939),
 [CAN](../results/2026-12-28-can/RUNLOG.md)).
 
-| Step | What runs | Result | Control, which has to fail |
+| Step | What runs | Result | To compare |
 | --- | --- | --- | --- |
 | `i2c400` | the ESP32 reads and writes `i2c_eeprom` at 400 kHz while the driving copy is stopped or swapped | 1,000 takeovers, 432 of the 643 stops inside a byte; 43,064 transfers, 249,326 bytes, no error | `i2calone` |
 | `i2c100` | the same at 100 kHz | 300 takeovers, 8,020 transfers, no error | `i2calone` |
 | `update` | one of two builds is written into the idle copy and swapped in, under traffic; one of them answers a tick later. Every second update writes the other build, the rest one drawn at random | 500 updates, 95,112 transfers, no error; the other build flagged 376 times of 376 | `i2calone` |
-| `i2calone` | the same stops with the understudy switched off, to compare | | 38 of 40 stops broke a transfer |
+| `i2calone` | the same stops with the understudy switched off on purpose | | 38 of 40 stops broke a transfer |
 | `uart` | `uart_tx_gen` and `uart_rx` at 25 and 50 MHz, eight rates from 9,600 to 921,600 baud, byte by byte and in bursts sent back without a pause | every byte | the ESP32 set 8% too fast, so that bytes must garble: 31 of 10,000 bytes right |
 | `ir` | `nec_tx` timed pulse by pulse by the ESP32; its frames to `nec_rx` at 93, 100 and 107% of their length | 40 of 40 each way; carrier period 26,312 to 26,325 ns against 26,316 for 38 kHz | frames at 125% refused |
-| `can` | `can_tx` at 250 kbit/s, 0 to 8 random bytes | 10,000 of 10,000 acknowledged and right, no bus error | nobody acknowledges; a wrong CRC; a bit rate 5% fast: each reported |
+| `can` | `can_tx` at 250 kbit/s, 0 to 8 random bytes | 10,000 of 10,000 acknowledged and right, no bus error | nobody acknowledging, a wrong CRC and a bit rate 5% fast, each made on purpose and each reported |
 | `canpair` | `can_tx` at 250 kbit/s and `can_tx_lu` at 500 kbit/s and 1 Mbit/s, the driving copy stopped once in each frame | 2,946 takeovers, 2,273 inside a frame; 3,000 of 3,000 frames right | the understudy switched off: each of 52 stops cut its frame off |
 | `canrx` | the ESP32 sends standard and extended frames to `can_rx` at 250, 500 and 1,000 kbit/s | 9,000 of 9,000 right | |
 
-In the 250 kbit/s part of `canpair` the two copies start together after each stop, because `can_tx` keeps its frame on the
-tape. In the others the stopped copy joins the running one alone.
+In the 250 kbit/s part of `canpair` the two copies start together after each stop, because `can_tx` keeps its frame on
+the tape. In the others the stopped copy joins the running one alone.
 
 CAN runs on one open-drain wire that stands in for the bus and the transceivers. In `can` and `canpair` the chip is its
 only sender.
@@ -41,9 +42,10 @@ only sender.
 ![Shared bus circuit](bus.svg)
 
 `canshare` puts `can_tx_lu` on a bus where the ESP32 always has its next frame waiting, and in two of the runs a third
-node too. The third node is a Raspberry Pi Pico with [can2040](https://github.com/KevinOConnor/can2040), a CAN controller
-in software by Kevin O'Connor. Each node acknowledges the others. The ESP32 checks the chip's frames, and the third node
-checks the chip's and the ESP32's. It listens in all seven runs. What it sends itself in two of them was not compared.
+node too. The third node is a Raspberry Pi Pico with [can2040](https://github.com/KevinOConnor/can2040), a CAN
+controller in software by Kevin O'Connor. Each node acknowledges the others. The ESP32 checks the chip's frames, and
+the third node checks the chip's and the ESP32's. It listens in all seven runs. What it sends itself in two of them
+was not compared.
 
 | Run | The chip's frames, right at both receivers | Beside them |
 | --- | ---: | --- |
@@ -55,9 +57,9 @@ checks the chip's and the ESP32's. It listens in all seven runs. What it sends i
 | 500 kbit/s, three senders | 2,000 of 2,000 | 10,148, and 66,725 of the third node |
 | 1 Mbit/s, three senders | 2,000 of 2,000 | 48,497, and 93,730 of the third node |
 
-All 663,374 frames of the ESP32 arrived right. It gave way about 58,900 and 48,300 times in the runs with three senders.
-24 frames failed on the wire, and the chip sent them again. [The record](../results/2026-12-28-can/RUNLOG.md) has every
-run of the day, the failed ones included.
+All 663,374 frames of the ESP32 arrived right. It gave way about 58,900 and 48,300 times in the runs with three
+senders. 24 frames failed on the wire, and the chip sent them again. [The record](../results/2026-12-28-can/RUNLOG.md)
+has every run of the day, the failed ones included.
 
 A frame fails when two nodes start out of step. `can_tx_lu` looks at the bus for the last time about 20 ticks before it
 starts, which at 1 Mbit/s is most of a bit, and does not see a start in between. A node that then reads a wrong bit
@@ -72,12 +74,12 @@ signals an error, and the sender has to repeat the frame.
 A W25Q32 flash chip and an SSD1306 display join the ESP32 on the chip's pins, and two more pins go to a laptop's USB
 port. [The record](../results/2026-12-28-flash-display/RUNLOG.md) has every run, the failed ones included.
 
-| Step | What runs | Result | Control, which has to fail |
+| Step | What runs | Result | To compare |
 | --- | --- | --- | --- |
 | `usboled` | `usb_hid` types on the laptop while `i2c_burst` draws the same characters on the display, each with an understudy. Both driving copies are stopped at every character | two lines of 17 and 50 characters exact; 67 of 67 pictures right on the wire, each through a stop inside its transfer | the understudies switched off: the stops at the sixth character end the typing and cut the picture off |
 | `flash` | `spi_flash` erases, writes and reads the W25Q32 | the ESP32 reads the chip's 8 KB, and the chip the ESP32's 4 KB, none wrong | |
 | `flashpair` | the same over 32 KB, the driving copy stopped once in each of 264 commands | 254 stops inside a transfer; no byte wrong at the ESP32 | the understudy switched off: each of 16 stops broke its page |
-| `sniff` | `spi_sniff` listens while the ESP32 reads the flash at 1, 5 and 10 MHz | 746 of 746 frames right at each clock, none taken of 54 sent with /CS high; then every byte of 4 KB that the ESP32 writes | one bit changed in one frame: that frame alone differs |
+| `sniff` | `spi_sniff` listens while the ESP32 reads the flash at 1, 5 and 10 MHz | 746 of 746 frames right at each clock, none taken of 54 sent with /CS high; then every byte of 4 KB that the ESP32 writes | one bit changed in one frame on purpose: that frame alone differs |
 | `monitor` | `i2c_timing` listens while the ESP32 writes to the display at 100 and 400 kHz | at 400 kHz against Standard-mode's limits it reports 99.9% of the clocks as too short, and the shortest to the tick as the Pico recorded it | the same traffic against Fast-mode's limits, 282,897 clocks: no report |
 
 | [![The display during `usboled`](../../docs/img/flash-display-poster.jpg)](../../docs/img/flash-display.mp4) | ![The display after `usboled`](../../docs/img/flash-display-oled.jpg) |
@@ -90,10 +92,10 @@ was running and the rest while the program waited for the host with /CS low.
 
 ## A fault it found
 
-The bench's first I²C run failed: 890 of 26,696 transfers went wrong, and as
-many without any takeover. In each the chip had lost one clock. `i2c_eeprom` waited for SCL to fall by comparing all
-eight pins with the last value and looked again when they differed. Two pins that this step leaves open were floating,
-and a change on either cost the program the sample in which SCL was low.
+The bench's first I²C run failed: 890 of 26,696 transfers went wrong, and as many without any takeover. In each the
+chip had lost one clock. `i2c_eeprom` waited for SCL to fall by comparing all eight pins with the last value and
+looked again when they differed. Two pins that this step leaves open were floating, and a change on either cost the
+program the sample in which SCL was low.
 
 | `i2c_eeprom` | Unused pins | Transfers | With an error |
 | --- | --- | ---: | ---: |
@@ -102,24 +104,25 @@ and a change on either cost the program the sample in which SCL was low.
 | without the second look | floating | 24,432 | 0 |
 | without the second look | held | 24,676 | 0 |
 
-The program now tests SCL and SDA alone, and a software test moves the other six pins at random. No other program in the
-library waited that way.
+The program now tests SCL and SDA alone, and a software test moves the other six pins at random. No other program in
+the library waited that way.
 
-## Another, on the shared bus
+## Another fault, on the shared bus
 
-`can_tx_lu` did not repeat such frames. It read the ACK slot and took a dominant level there for an acknowledgement, but an
-error flag looks the same. In the first runs up to 5 frames in 2,000 were lost with two senders and 168 with three, and
-the chip had reported each as delivered. The 168 came at 1 Mbit/s with a pull-up of 4.7 kΩ, on which the wire rises
-slowly. With 1.5 kΩ there were 8.
+`can_tx_lu` did not repeat a frame that another node had rejected. It read the ACK slot and took a dominant level
+there for an acknowledgement, but an error flag looks the same. In the first runs up to 5 frames in 2,000 were lost
+with two senders and 168 with three, and the chip had reported each as delivered. The 168 came at 1 Mbit/s with a
+pull-up of 4.7 kΩ, on which the wire rises slowly. With 1.5 kΩ there were 8.
 
-The program now watches the bus to the last bit of the end of frame, as Bosch's CAN 2.0 asks of a sender (part B 5), and
-sends the frame again if a node objects. A software test puts an error flag at five places after the CRC, with and
+The program now watches the bus to the last bit of the end of frame, as Bosch's CAN 2.0 asks of a sender (part B 5),
+and sends the frame again if a node objects. A software test puts an error flag at five places after the CRC, with and
 without an acknowledgement, and the earlier program fails it each time. `can_tx`, written for a bus without another
 sender, still judges by the ACK slot alone.
 
 ## Wiring
 
-The ESP32 joins the Pico W's rows of the [bring-up wiring](../tangprimer25k/README.md#wiring), whose jumpers all stay in.
+The ESP32 joins the Pico W's rows of the [bring-up wiring](../tangprimer25k/README.md#wiring), whose jumpers all stay
+in.
 
 | ESP32 pin | Pico W pin | Chip | Pull-up to 3.3 V |
 | --- | --- | --- | --- |
@@ -133,15 +136,17 @@ The ESP32 joins the Pico W's rows of the [bring-up wiring](../tangprimer25k/READ
 The 3.3 V comes from the Pico W's pin 36. The ESP32 has its own USB cable, so its VIN and 3V3 pins stay unconnected.
 
 For the steps with the flash and the display the ESP32's D25 and the 1.5 kΩ come off, its D18, D23, D19 and D5 go to
-GP21, GP22, GP26 and GP27, and wires 22 and 23 leave the Dock for [the USB cable](../tangprimer25k/README.md#usb-keyboard)
-([circuit](#a-flash-chip-a-display-and-a-keyboard-28-december-2026)). The flash takes 3.3 V, not 5 V. Load the FPGA before
-the USB cable goes into the laptop: the Dock's start-up image pulls the data lines, and Windows then gives the port up.
+GP21, GP22, GP26 and GP27, and wires 22 and 23 leave the Dock for [the USB
+cable](../tangprimer25k/README.md#usb-keyboard) ([circuit](#a-flash-chip-a-display-and-a-keyboard-28-december-2026)).
+The flash takes 3.3 V, not 5 V. Load the FPGA before the USB cable goes into the laptop: the Dock's start-up image
+pulls the data lines, and Windows then gives the port up.
 
 With two 3.3 V CAN transceivers, wire TXD to `uio[4]` and RXD to `uio[5]` on the chip's side and to D25 and D26 on the
 ESP32's, leave out the 1.5 kΩ, and add `--xcvr` to the commands.
 
-For `canshare` a second Pico joins the CAN row with GP2 (pin 4) and the ground. Its program runs from RAM, so its flash is
-left alone: hold BOOTSEL, plug it in and copy `thirdnode.uf2` to it ([how to build it](third_node/CMakeLists.txt)).
+For `canshare` a second Pico joins the CAN row with GP2 (pin 4) and the ground. Its program runs from RAM, so its
+flash is left alone: hold BOOTSEL, plug it in and copy `thirdnode.uf2` to it ([how to build
+it](third_node/CMakeLists.txt)).
 
 ## Running it
 
@@ -154,7 +159,7 @@ python prep.py pico       # the 50 certified programs and the Pico's modules, ch
 python run.py             # every step; stops if a wire is wrong (canshare needs the third node)
 python run.py canpair     # one step
 python run.py usboled monitor sniff flash flashpair    # with the flash and the display
-python run.py --sim       # a short run of every step on the simulated board
+python run.py --sim       # a short run of every step but canshare, on the simulated board
 ```
 
 | File | |

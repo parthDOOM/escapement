@@ -12,11 +12,28 @@ programmer's reference, and [12-HOST-PROTOCOL](12-HOST-PROTOCOL.md) defines the 
 here. The code, the proofs and the tests cite this document by section number. Section 12 lists what 4.0 and the two
 releases before it changed.
 
+[1 Parameters](#1-parameters) ·
+[2 Time](#2-time) ·
+[3 Scheduling](#3-context-scheduling-4-slot-barrel-pair-mode-span) ·
+[4 State](#4-architectural-state) ·
+[5 Pins](#5-pins) ·
+[6 Events](#6-event-fifo-and-event-engine) ([capture](#65-capture-unit), [line unit](#66-line-unit), [monitor](#67-bus-timing-monitor)) ·
+[7 Instructions](#7-instructions) ·
+[8 Faults](#8-faults) ·
+[9 Reset, start, stop](#9-reset-start-and-stop) ([understudy](#91-understudy)) ·
+[10 Observation](#10-observation-interface) ·
+[11 Example](#11-worked-timing-example) ·
+[12 Changes](#12-changes-since-34)
+
 **Notation.** All arithmetic on 32-bit values is modulo 2^32 unless stated. `zext` is zero extension. `ahead(a, b)`
 means `1 <= (a - b) mod 2^32 < 2^31` ("a is strictly after b within the half-range horizon"). `reached(t, d)` means
 `(t - d) mod 2^32 < 2^31` ("tick t is at or after d"). Both see half the 32-bit range, about 43 s at 50 MHz: a tick
 longer past than that compares as ahead. For `tmr` a flag covers this (§7.3): "`tmr` has passed" is that flag, or
 `reached(c, tmr)`.
+
+Two words are close and unrelated. A context is **paired** when it takes the slots of its partner (contexts 0 and 2,
+or 1 and 3, §3). A **pair with an understudy** is two contexts next to each other (0 and 1, or 2 and 3) that run
+beside one another (§9.1).
 
 ## 1. Parameters
 
@@ -892,8 +909,9 @@ pages; a word written into either is read by its next fetch of that address.
 
 For p = 0, 1 let k = 2p and u = 2p + 1. **Pair p has an understudy** in a run when `ctx_under[p]`, `ctx_enable[k]` and
 `ctx_enable[u]` are all set, and k and u are both paired or both not (§3; else u would not commit in the cycle after
-k); this is fixed at start. k is then the pair's **lead** and u its **understudy**. In the rest of this section pair p
-has an understudy. [32-UNDERSTUDY](32-UNDERSTUDY.md) gives the reasons for these rules.
+k); this is fixed at start. k is then the pair's **lead** (the other documents say *lead copy*) and u its
+**understudy**. In the rest of this section pair p has an understudy. [32-UNDERSTUDY](32-UNDERSTUDY.md) gives the
+reasons for these rules.
 
 **One tick behind.** Wherever §6 and §7 use the tick of an edge (c or t) or `sync` for context u, they mean the tick
 before (t - 1) and `psync` during the cycle before. So u's admission, leads, retirements, waits and RDTIME in cycle t

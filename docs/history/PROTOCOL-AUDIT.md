@@ -1,6 +1,7 @@
 # The protocol audit
 
-In December 2026 we read each of our first 28 bus models again beside the published specification, limit by limit. The
+In December 2026 we read each of our first 28 bus models again beside the published specification, limit by limit. AI
+assistants helped with the reading, under the authors' supervision and review ([how AI was used](../29-AI-USE.md)). The
 programs had passed those models, sigrok's decoders and, some of them, the FPGA bench. A limit that a model does not
 know cannot fail, so the question was what the models had missed, and what a stricter model would then find.
 
@@ -73,10 +74,10 @@ tests at 33 and 50 MHz drove the eeprom with a clock faster than 400 kHz (harshe
 now kept in real time at any tick.
 
 Measured against the whole table, the six controller programs (`i2c_ctrl` in Fast and Standard mode, `combo_uart_i2c`,
-`i2c_burst` in both its uses, `oled_pong`, `oled_game`) meet every limit, the closest a 347 kHz clock, tHD;STA 800 ns
-against 600 and tLOW 1,440 ns against 1,300; their late bits all come in lows they lengthened, set up 1,040 ns or more
-before SCL rises. `i2c_timing`, the chip's own monitor, rounds its limits down to whole ticks, so a bus within its
-limits never reports and a violation under a tick may go unseen, as its source says.
+`i2c_burst` in both its uses, and OLED Pong with and without its menu) meet every limit, the closest a 347 kHz clock,
+tHD;STA 800 ns against 600 and tLOW 1,440 ns against 1,300; their late bits all come in lows they lengthened, set up
+1,040 ns or more before SCL rises. `i2c_timing`, the chip's own monitor, rounds its limits down to whole ticks, so a
+bus within its limits never reports and a violation under a tick may go unseen, as its source says.
 
 **`i2c_eeprom` broke the table twice.** It put each bit of a read on SDA 26 ticks after SCL fell (the pin's
 synchroniser, the 4-tick slot, three instructions and the 2-tick lead), 1.04 us at 25 MHz against Fast-mode's 0.9 us;
@@ -223,8 +224,8 @@ The programs now meet the current table:
 - **`ws2812_lu`**: four cells of 316 ns where it had three of 417. A 0 is high for one cell and a 1 for two, which
   leaves every limit 52 ns away. The line unit times a cell as P or P + 1 ticks, so a pulse is within a tick of its
   length, and its clock floor rises from 12 to 20 MHz, where a tick is 50 ns. Equal cells cannot put a 1 above half
-  the bit inside the table. So sigrok's decoder reads its 1s as 0s, and it has no outside judge now (below); the model
-  judges every pulse.
+  the bit inside the table. So sigrok's decoder reads its 1s as 0s, and after this change only the model
+  judged its pulses. Since 29 December 2026 [a newer decoder](../31-PROTOCOLS.md#outside-decoders) reads it too.
 
 The model holds either table (`table`, the current one by default). It now classes each high as a 0 or a 1, and checks
 the low that follows against that code's window, unless it lasts RES. A low that is neither, longer than the code
@@ -488,13 +489,13 @@ host that nobody had acknowledged it. At 250 kbit/s none did. `CanNode` sends, a
 errors as part B 3.1, 3.2 and 6 define, and `test_can_lu.py` runs it against the program with and without pauses at
 250, 500 and 1,000 kbit/s. The program is 67 words (63 before) and CHECKED at the same clocks.
 
-**28 December, `can_tx_lu` again.** On a wire shared with an ESP32 and a third node it reported frames as acknowledged that
-no node had accepted. Part B 5 makes a message valid for its sender "if there is no error until the end of END OF FRAME".
-The program looked at the ACK slot alone, where an error flag for a fault in the CRC delimiter is dominant too, and a flag
-for a CRC error comes only after the ACK delimiter (part B 7.2). It now reads the delimiter, watches RXD to the last bit
-of the end of frame and sends the frame again after a flag, acknowledged or not. `test_can_lu.py` places a flag at five
-offsets, two of them also without an acknowledgement, and the earlier program fails all seven. 73 words, CHECKED at the
-same clocks.
+**28 December, `can_tx_lu` again.** On a wire shared with an ESP32 and a third node it reported frames as acknowledged
+that no node had accepted. Part B 5 makes a message valid for its sender "if there is no error until the end of END OF
+FRAME". The program looked at the ACK slot alone, where an error flag for a fault in the CRC delimiter is dominant
+too, and a flag for a CRC error comes only after the ACK delimiter (part B 7.2). It now reads the delimiter, watches
+RXD to the last bit of the end of frame and sends the frame again after a flag, acknowledged or not. `test_can_lu.py`
+places a flag at five offsets, two of them also without an acknowledgement, and the earlier program fails all seven.
+73 words, CHECKED at the same clocks.
 
 ## LIN
 

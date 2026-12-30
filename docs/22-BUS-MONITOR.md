@@ -4,6 +4,14 @@ The monitor times the edges that other devices make. It checks up to four rules 
 and keeps the first case with its tick, while the programs do something else. [§6.7 of the
 semantics](11-SEMANTICS.md#67-bus-timing-monitor) defines it.
 
+[A rule](#a-rule) ·
+[One rule in a program](#one-rule-in-a-program) ·
+[A program for a whole bus](#a-program-for-a-whole-bus) ·
+[How exact it is](#how-exact-it-is) ·
+[Who may use it](#who-may-use-it) ·
+[Verification](#verification) ·
+[Limits](#limits)
+
 ## A rule
 
 > the next edge of pin B comes at least MIN and at most MAX ticks after an edge of pin A
@@ -34,7 +42,35 @@ tick, and the interval. The tick is two later than the edge at the pin, as in a 
 until the program clears it. If two rules break on one tick, it takes the lower number, and both count. A program
 reads all of it with `GETM` and writes rules and clears with [`MON`](02-ISA.md#bus-timing-monitor).
 
-## Checking an I²C bus
+## One rule in a program
+
+The data of an SPI bus has to be stable for at least 5 ticks before the clock rises, 100 ns at 50 MHz. This program
+waits for the first bit that is not, and tells the host:
+
+```asm
+.entry 0, main
+.equ SCK,  0
+.equ MOSI, 1
+.equ MIN,  5                                    ; 100 ns at 50 MHz
+.tape 0, (1 << 31) | (0 << 29) | (MOSI << 25) | (3 << 23) | (SCK << 19) | (1 << 17) | MIN
+
+main:  MOVI  r3, 0
+       LDT   r0, r3, 0
+       MON   r0, r3             ; rule 0: from MOSI, either edge, to SCK, rising; r3 = 0: no MAX, no clear
+wait:  GETM  r1, 1              ; the record
+       MOV   r2, r1
+       SHL   r2, 1              ; C = its valid bit
+       JNC   wait
+       GETM  r2, 2              ; the tick
+       PUSH  r1
+       PUSH  r2
+       HALT
+```
+
+On a bus whose fourth bit came 4 ticks early instead of 10, the host received `0x80000004`: rule 0, an interval of 4.
+The second word was tick 377, two after the rise of the clock on the pin.
+
+## A program for a whole bus
 
 [`i2c_timing`](../firmware/i2c_timing.asm) sits on a bus between two other devices and drives nothing. The minimums
 are those of Standard mode. The specification sets no longest clock low, so the 1 ms is our own limit for a stuck bus.

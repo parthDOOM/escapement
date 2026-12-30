@@ -5,6 +5,12 @@ the tick at which it happened, and the host tools turn the recording into files 
 program that drives the same edges again. A tick is 40 ns at 25 MHz and 20 ns at 50. How the recording is kept in the
 chip is in [the tape](13-TAPE-AND-DIGEST.md). This page is about using it.
 
+[Three ways to record](#three-ways-to-record) ([after a STOP](#after-a-stop), [streamed](#streamed), [live in PulseView](#live-in-pulseview)) ·
+[Files](#files) ·
+[Driving it again](#driving-it-again) ·
+[Reading a bus as it runs](#reading-a-bus-as-it-runs) ·
+[Limits](#limits)
+
 ## Three ways to record
 
 | | Length | The host |
@@ -27,20 +33,26 @@ their own. `.equ logic_analyzer.MASK, 0x21F` watches all five. The parameter goe
 With `Host` from `sw/eschost` on any SPI link to the chip:
 
 ```python
+from escasm import assemble_file
+from eschost import Host
+from esctape import capture_order
+from esctape.export import save_capture
+
+host = Host(xfer)                            # xfer(bytes) -> bytes, one SPI frame
 host.load(assemble_file("firmware/logic_analyzer.asm"))
 host.start()
 ...                                          # the bus does its work
 host.stop()
 status, cfg = host.read_dbg(0, 17), host.read_dbg(0, 18)
+assert not status >> 30 & 1                  # the overflow flag
 words = capture_order(host.read_tape(0, 256), status, cfg)
 save_capture("capture.json", words, clock_hz=25_000_000)
 ```
 
-`capture_order` is in `esctape` and `save_capture` in `esctape.export`. Neither looks at bit 30 of the status, the
-overflow. It can be set only if other programs keep the tape busy, since the analyser alone has the port to itself. By
-default the capture ends when the tape is full. With `.equ logic_analyzer.RING, 1` it keeps the newest records
-instead, for what happened before a fault, but a ring that has overwritten a record of the 2²⁴ ticks gives times
-modulo that. `BASE` and `LIM` choose the part of the tape, and equal values, the default, are all of it.
+The overflow flag can be set only if other programs keep the tape busy, since the analyser alone has the port to
+itself. By default the capture ends when the tape is full. With `.equ logic_analyzer.RING, 1` it keeps the newest
+records instead, for what happened before a fault, but a ring that has overwritten a record of the 2²⁴ ticks gives
+times modulo that. `BASE` and `LIM` choose the part of the tape, and equal values, the default, are all of it.
 
 ### Streamed
 
@@ -80,10 +92,10 @@ asked for, the one at arming included. The window is placed around it as PulseVi
 it begins before the first record, that record's levels fill it.
 
 On 27 December 2026, on version 4 on the FPGA bench, sigrok-cli recorded 2 ms at 1 MHz of two square waves on `uio[2]`
-and `uio[3]`, 10 kHz and 1 kHz. Every interval was exactly 50 and 500 samples. A
-longer capture can overflow. At 22,000 changes a second the ring is full after 2.9 ms on that link, and the capture ends
-there. The protocol has no way to say so: PulseView shows the last level to the end of the window. The bridge writes a line for each capture to `sump.log`
-on the board, and the overflow is in it.
+and `uio[3]`, 10 kHz and 1 kHz. Every interval was exactly 50 and 500 samples. A longer capture can overflow. At
+22,000 changes a second the ring is full after 2.9 ms on that link, and the capture ends there. The protocol has no
+way to say so: PulseView shows the last level to the end of the window. The bridge writes a line for each capture to
+`sump.log` on the board, and the overflow is in it.
 
 - **The chip** is taken over. The bridge loads its own program, watches bank A, and runs at the clock the board
   already gives, 25 MHz unless `config.ini` says otherwise. It reports that clock as its highest sample rate, and the
@@ -101,9 +113,10 @@ A capture file is JSON: the records as the chip wrote them, the clock they were 
 The board's own tools take the clock from the board. It converts to two others:
 
 ```sh
-python -m esctape export capture.json -o capture.vcd           # GTKWave, PulseView
-python -m esctape export capture.json -o capture.sr            # PulseView, sigrok-cli
-python -m esctape export capture.json -o capture.sr --div 25   # the same, one sample in 25 ticks
+# in sw/
+python -m esctape export ../capture.json -o ../capture.vcd           # GTKWave, PulseView
+python -m esctape export ../capture.json -o ../capture.sr            # PulseView, sigrok-cli
+python -m esctape export ../capture.json -o ../capture.sr --div 25   # the same, one sample in 25 ticks
 ```
 
 A VCD has one entry for each change and loses none. Its time unit is the longest of ns, ps and fs in which a tick is
@@ -117,8 +130,9 @@ a UART out of such a file in [`test_export.py`](../sw/tests/test_export.py).
 ## Driving it again
 
 ```sh
-python -m esctape replay capture.json --pins 1 -o replay.json
-python -m esctape replay trace.vcd --signals sda,scl --pins 0,1 --od 0,1 -o i2c.json
+# in sw/
+python -m esctape replay ../capture.json --pins 1 -o ../replay.json
+python -m esctape replay ../trace.vcd --signals sda,scl --pins 0,1 --od 0,1 -o ../i2c.json
 ```
 
 The input is a capture file, a VCD from any tool or a sigrok session. `--signals` picks up to eight one-bit signals of
@@ -136,9 +150,9 @@ The simulator faults at the same edge, so a trace can be tried there first.
 
 A recording has every edge. Two other units watch without driving a pin either, and keep less:
 
-- **Packets.** The [line unit](19-LINE-UNIT.md#receiving) decodes the traffic between two other devices
-  into bytes on the tape. [`spi_sniff.asm`](../firmware/spi_sniff.asm) logs each frame of an SPI controller, by the
-  controller's own clock, and [`eth_rx.asm`](../firmware/eth_rx.asm) receives 10BASE-T frames and checks their CRC.
+- **Packets.** The [line unit](19-LINE-UNIT.md#receiving) decodes the traffic between two other devices into bytes on
+  the tape. [`spi_sniff.asm`](../firmware/spi_sniff.asm) logs each frame of an SPI controller, by the controller's own
+  clock, and [`eth_rx.asm`](../firmware/eth_rx.asm) receives 10BASE-T frames and checks their CRC.
 - **Timing.** The [bus monitor](22-BUS-MONITOR.md) holds up to four rules against every edge, such as a setup time or
   a longest pulse. [`i2c_timing.asm`](../firmware/i2c_timing.asm) reports each I²C interval that breaks one, with its
   length and its tick.

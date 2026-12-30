@@ -11,6 +11,15 @@ The link is SPI mode 0 on four pins, sampled with the chip's own clock, so the d
 response begins with a status byte, so any frame tells the host whether the chip is running, has recorded a fault or
 wants attention.
 
+[Physical layer](#physical-layer) ·
+[Framing](#framing) ·
+[Commands](#commands) ·
+[Tape during a run](#reading-the-tape-during-a-run) ·
+[Live reload](#live-reload) ·
+[Replacing without a gap](#replacing-a-program-without-a-gap) ·
+[A session](#a-session) ·
+[Versions](#protocol-versions)
+
 ## Physical layer
 
 | Pin | Signal |
@@ -143,7 +152,8 @@ host then repeats, during the run:
 The capture unit never writes over a word between `rptr` and `ptr`. If the host falls behind for so long that the
 region and the staging FIFO fill, generation stops with `ovf` set and `ovf_tick` the tick of the first lost record.
 The rate a host can sustain is set by its SPI link: each record costs 4 bytes of READ_TAPE plus a share of the status
-read and of TAPE_ACK.
+read and of TAPE_ACK. At the fastest SCK, 32 bits take 256 core clocks, so the bound is 195,000 records a second at 50
+MHz, less that share.
 
 ## Live reload
 
@@ -244,6 +254,45 @@ changes nothing, so it can start at any time, in the middle of a packet too.
 
 `Host.load` does steps 2 to 4. A deselected Tiny Tapeout design is powered down and loses everything, so the host
 repeats the session after every reselect.
+
+### Byte by byte
+
+The program waits for a word from the host, adds one and sends it back: `POP r0`, `ADDI r0, 1`, `PUSH r0`, `HALT`.
+These are the frames of its session on the chip's RTL, at the fastest SCK.
+
+| | MOSI | MISO |
+| --- | --- | --- |
+| STATUS | `00 00 00 00` | `0c 00 0f 00`: stopped, version 12, all transmit mailboxes empty |
+| IMEM_PAGE 0 | `24 00` | `0c 00` |
+| WRITE_IMEM from 0 | `10 00 38000000 14000001 39000000 02000000` | `0c 00`, then zeros |
+| READ_IMEM from 0 | `11 00 00`, then 16 × `00` | `0c 00 00 38000000 14000001 39000000 02000000` |
+| WRITE_CFG, context 0 on, entry point 0, no pins | `12 01`, then 14 × `00` | `0c`, then zeros |
+| START | `20` | `0c` |
+| STATUS | `00 00 00 00` | `8c 01 0f 00`: running, context 0 RUNNING |
+| MBX_PUSH to context 0 | `40 00 00000041` | `8c`, then zeros |
+| MBX_POP from context 0 | `41 00 00 00000000` | `8c 00 01 00000042`: valid, 0x42 |
+| STATUS | `00 00 00 00` | `8c 02 0f 00`: context 0 HALTED |
+| STOP | `21` | `8c` |
+
+With the library, which needs only a function that exchanges one frame:
+
+```python
+from escasm import assemble
+from eschost import Host
+
+host = Host(xfer)            # xfer(bytes) -> bytes, one frame with CS_n low
+host.load(assemble("""
+.entry 0, main
+main:
+    POP  r0
+    ADDI r0, 1
+    PUSH r0
+    HALT
+"""))
+host.start()
+host.mbx_push(0, 0x41)
+host.mbx_pop(0)              # 0x42, or None while the mailbox is empty
+```
 
 ## Protocol versions
 

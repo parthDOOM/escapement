@@ -11,27 +11,41 @@ configuration, and for each context returns one of these:
 | `NOT_PROVEN` | A fault could not be excluded, and the search found none. It is never treated as safe |
 
 A `SEND` that is late is dropped instead of refused. Where `escert` cannot exclude that, it marks the launch MAY DROP
-and still certifies that nothing faults.
+and still certifies that nothing faults. The [tutorial](30-TUTORIAL.md#10-ask-for-too-much) gets all three answers from
+one small program by asking it for more and more speed.
+
+[Method](#method) · [Certified leads](#certified-leads) · [Bounds against measurements](#bounds-against-measurements) ·
+[Every clock](#every-clock-from-4-to-50-mhz) · [How far to trust it](#how-far-to-trust-it) ·
+[Its own bugs](#soundness-bugs-found-so-far) · [Bugs it has found](#bugs-it-has-found)
 
 A certificate covers the image, its configuration and one clock. It says when edges are queued, not whether they are
 the right edges; [the protocol tests](31-PROTOCOLS.md#how-they-are-tested) judge that. Every program in the library is
 `CHECKED`: 107 programs, 123 contexts. The replay player is the exception, because its deadlines come from the
-recording it plays.
+recording it plays. The script that packs a program for [a board](16-BRING-UP.md#building-the-bundles) takes only
+programs that are `CHECKED`.
 
-```sh
-python -m escert firmware/uart_tx.asm      # from the root, with sw/ on PYTHONPATH
-make cert                                  # the whole library
+```text
+$ make cert                                  # the whole library
+$ cd sw
+$ python -m escert ../firmware/uart_tx.asm
+ctx 0: CHECKED, min_lead >= 9 (41 event sites, 140 states)
 ```
 
 ## Method
 
-The firmware of one context is a timed automaton. `escert` explores it with zones, the difference-bound matrices that
-model checkers such as UPPAAL use, over the commit tick, the deadline register, the deadlines in the queue and every
-register that holds a time. Each commit moves time by four ticks, or two when paired. Waits move it as the
-specification says: `WAITT` to the first slot at or after the timer, `WAITP` to a match at any moment or to its
-timeout, `POP` for as long as the host likes. Pins, tape and mailbox words are unknown inputs, and a branch on one is
-followed both ways. Admission is then an entailment on the zone: the deadline is ahead of now, and ahead of the
-queue's tail.
+The firmware of one context is a timed automaton. `escert` explores it with
+[zones](09-REFERENCES.md#proof-and-certificates), the difference-bound matrices that model checkers such as UPPAAL use,
+over the commit tick, the deadline register, the deadlines in the queue and every register that holds a time. Each
+commit moves time by four ticks, or in [pair mode](01-ARCHITECTURE.md#pair-mode) by two, and four after a tape load.
+Waits move it as the specification says: `WAITT` to the first slot at or after the timer, `WAITP` to a match at any
+moment or to its timeout, `POP` for as long as the host likes. Pins, tape and mailbox words are unknown inputs, and a
+branch on one is followed both ways. Admission is then an entailment on the zone: the deadline is ahead of now, and
+ahead of the queue's tail.
+
+A loop with a known count is followed round by round. For any other loop the zone is widened until another round adds
+nothing to it, so the result holds for a program that runs for ever. Widening can lose a bound that the program in fact
+keeps, and that is one way to a `NOT_PROVEN`. The [firmware guide](14-FIRMWARE-GUIDE.md#idioms) shows how to write such
+code so that the bound can be found.
 
 Contexts are analysed one at a time. That is sound because barrel slots are fixed by the configuration, so another
 context can reach this one only through data that is already unknown. Certified programs can therefore be loaded side
@@ -44,7 +58,7 @@ For the line unit the zone also tracks when the current job ends, when the recei
 returned, so replies are certified against the packet they answer:
 
 ```text
-$ python -m escert firmware/usb_hid.asm
+$ python -m escert ../firmware/usb_hid.asm
 ctx 0: CHECKED, min_lead >= 1 (61 event sites, 23735 states)
   SEND pc 58: deadline = ge + 96, lead >= 16: on time; may be dropped if the line was busy unwaited
   SEND pc 247: deadline = ge + 96, lead >= 4: on time; may be dropped if the line was busy unwaited
@@ -269,9 +283,11 @@ Fourteen slow protocols were also certified at every integer kHz from 1 to 4,000
 
 ## How far to trust it
 
-`escert` is a program of a few thousand lines and is not proved. Three things limit the damage of a mistake in it. The
+`escert` is 2,600 lines of Python and is not proved. Three things limit the damage of a mistake in it. The
 chip checks every event whatever the certificate says, so a wrong certificate means a refused program and never a late
-edge. The bounds are compared with measurements on every run. And it is attacked on purpose, in two ways.
+edge. The bounds are compared with measurements on every run. And it is attacked on purpose, in two ways. It reasons
+about the [specification](11-SEMANTICS.md); that the RTL is the specified machine is [checked
+separately](04-VERIFICATION.md#two-implementations-of-one-specification).
 
 **Random programs.** A generator writes programs, `escert` certifies them, and every `CHECKED` context runs on the
 simulator, where a fault or a lead below the bound is a bug in `escert`. For version 3.4, 15,174 programs from 11
@@ -315,7 +331,7 @@ library was certified again after every fix. One of them, bug 8, had hidden a re
 | 5 | `GETI` kept the Z known before it, so the branch after it was followed one way only | planted timing bugs (a mutant of `dali` reported as unfinished) |
 | 6 | `GETM` had no case, so its register kept the value known before | reading every instruction's case after bug 5 |
 | 7 | the two faults a completing CONFIG raises, for a pin not owned and for an invalid block, were not modelled ([D-70](history/DECISIONS.md#the-held-out-round)) | the held-out round: a draft S/PDIF transmitter was certified |
-| 8 | a configuration block it could not read as constant was checked at its image value. This hid real faults in `eth_tx` and `udp_tx`, which stored a frame of any length the host sent, over their own configuration; both now refuse such a length | the differential campaign (3.4) |
+| 8 | a configuration block it could not read as constant was checked at its image value. This hid real faults in `eth_tx` and `udp_tx`, which stored a frame of any length the host sent, over their own configuration; both now refuse such a length | the random programs of version 3.4 |
 | 9 | the buffer of a `RECV` whose command is built in registers was not counted as written | the same |
 | 10 | with 3.4's receive fix ([D-80](06-DECISIONS.md#version-34)) a `GETL` can complete up to 12 ticks after the packet ends, not 8 | the same |
 | 11 | a `GETI` at its last `SAMPLE`'s deadline waits for that `SAMPLE` to retire | the same |

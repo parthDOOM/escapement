@@ -2,10 +2,15 @@
 
 The work this design follows, and what its programs, proofs and checks were built from.
 
-[Earlier work](#earlier-work) · [Proof and certificates](#proof-and-certificates) · [Protocols](#protocols) ·
-[Recordings and decoders](#recordings-and-decoders) · [Process, shuttle and tools](#process-shuttle-and-tools)
+[Earlier work](#earlier-work) ·
+[Proof and certificates](#proof-and-certificates) ·
+[Protocols](#protocols) ·
+[Recordings, decoders and designs](#recordings-decoders-and-designs) ·
+[Process, shuttle and tools](#process-shuttle-and-tools)
 
 ## Earlier work
+
+[The write-up](00-WRITEUP.md#9-earlier-work) says how the chip relates to these.
 
 ### Input and output at an exact time
 
@@ -29,7 +34,7 @@ The work this design follows, and what its programs, proofs and checks were buil
 | X. Iturbe et al., [The Arm Triple Core Lock-Step (TCLS) Processor](https://doi.org/10.1145/3323917), ACM TOCS 36(3), 2019 | Three processors in lockstep behind a voter |
 | C. Gkiokas and M. Schoeberl, [A Fault-Tolerant Time-Predictable Processor](https://doi.org/10.1109/NORCHIP.2019.8906947), NORCAS 2019 | The same for a processor built for predictable timing |
 | Siemens, [SIMATIC S7-1500R/H](https://www.siemens.com/s7-1500-rh), system manual A5E41814787 | A plant controller and its backup, which takes over when the first one fails |
-| A. Avižienis, [The N-Version Approach to Fault-Tolerant Software](https://doi.org/10.1109/TSE.1985.231893), IEEE TSE SE-11(12), 1985 | Versions of a program written apart, run side by side and compared |
+| A. Avižienis, [The N-Version Approach to Fault-Tolerant Software](https://doi.org/10.1109/TSE.1985.231893), IEEE TSE SE-11(12), 1985 | Independently written versions of a program, run side by side and compared |
 | J. C. Knight and N. G. Leveson, [An Experimental Evaluation of the Assumption of Independence in Multiversion Programming](https://doi.org/10.1109/TSE.1986.6312924), IEEE TSE SE-12(1), 1986 | 27 versions, a million tests: more failures in common than independent faults would give |
 | S. S. Brilliant, J. C. Knight and N. G. Leveson, [The Consistent Comparison Problem in N-Version Software](https://doi.org/10.1109/32.41339), IEEE TSE 15(11), 1989 | Correct versions that each compare a value for themselves can decide differently |
 | J. Ron, B. Baudry and M. Monperrus, [N-Version Programming with Coding Agents](https://arxiv.org/abs/2606.20158), 2026 | The 1986 experiment with 48 versions written by coding agents: again failures in common, many where the specification is hard or ambiguous |
@@ -138,7 +143,7 @@ names what we used instead.
 | WS2812 | Worldsemi, WS2812B-V5W datasheet V6.1 (2020) and WS2812B-V6 V1.1 (2025) |
 | XY2-100 | SCANLAB, "XY2-100 Standard"; Raylase, "XY2-100 protocol" |
 
-## Recordings and decoders
+## Recordings, decoders and designs
 
 | Source | Used for |
 | --- | --- |
@@ -146,6 +151,7 @@ names what we used instead.
 | [sigrok](https://sigrok.org), [IRMP](https://www.mikrocontroller.net/articles/IRMP), [Wireshark](https://www.wireshark.org), [rtl_433](https://github.com/merbanan/rtl_433), [rc-switch](https://github.com/sui77/rc-switch) and the [DCC](https://github.com/FrightRisk/sigrok-DCC-Protocoll) and [SENT](https://github.com/enp6s0/sent-decoder) decoders for sigrok, and [three proposed to it](31-PROTOCOLS.md#outside-decoders) | [Decoders written by others](31-PROTOCOLS.md#outside-decoders) that read the chip's pins |
 | [LogicAnalyzer](https://github.com/gusmanb/logicanalyzer), by gusmanb | The firmware of the second Pico that records the FPGA bench |
 | [rp2040-doom](https://github.com/kilograham/rp2040-doom), by Graham Sanderson, from [Chocolate Doom](https://github.com/chocolate-doom/chocolate-doom) | The game on the [DOOM console](25-DOOM-CONSOLE.md)'s Pico W |
+| [`tt06_ttrpg_dice`](https://github.com/sanojn/tt06_ttrpg_dice) by Jonas Nilsson, [`tt02-verilog-spi-7-channel-pwm-driver`](https://github.com/krasin/tt02-verilog-spi-7-channel-pwm-driver) by Ivan Krasin, [`tt02-rc5-receiver`](https://github.com/jeanthom/tt02-rc5-receiver) by Jean Thomas and [`74hc595`](https://github.com/splinedrive/74hc595) by Hirosh Dabui, all Apache-2.0 | The [four chips](34-CHIPS-FROM-VERILOG.md#the-four-chips) that `escrtl` translates. The commit of each is beside its copy in [`test/chips/`](../test/chips) |
 | [Jane Street's ASIC puzzle of 2026](https://github.com/janestreet/asic-puzzle-2026) | The chip that [one program stands in for](26-PUZZLE-CHIP.md) |
 
 ## Process, shuttle and tools
@@ -155,9 +161,9 @@ rely on.
 
 | Source | Used for |
 | --- | --- |
-| [Jane Street, protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/) | The brief |
 | Tiny Tapeout: [IHP template](https://github.com/TinyTapeout/ttihp-verilog-template), [GPIO](https://www.tinytapeout.com/specs/gpio/), [demo board](https://tinytapeout.com/specs/pcb-etr/), [clock](https://www.tinytapeout.com/specs/clock/) and [local hardening](https://www.tinytapeout.com/guides/local-hardening/) | The tile, its pins, and the board that carries the chip |
 | [LibreLane configuration reference](https://librelane.readthedocs.io/en/stable/reference/configuration.html) | The settings of the layout flow |
 | [IHP-Open-PDK](https://github.com/IHP-GmbH/IHP-Open-PDK) and its [SRAM documentation](https://ihp-open-pdk-docs.readthedocs.io/en/latest/contents/reference_libraries/sram.html) | Standard cells and the two memories |
 | [Loom, CMOS5L integration notes](https://github.com/thomasgilbert481/tt_um_loom/blob/main/docs/tt_cmos5l_facts.md) (Apache 2.0) | The recipe for placing, powering and extracting the memories, from which ours is adapted |
+| [Tiny Tapeout, SRAM example for CMOS5L](https://github.com/TinyTapeout/ttihp-cmos5l-sram-example) | The shuttle's own use of a memory, with Magic's DRC off as in ours |
 | [K. Pettit, IHP SRAM macro on a CMOS5L tile](https://kdp1965.github.io/ihp-um-janestreet-prism/ihp_sram_macro.html) | Another way to integrate them |

@@ -1,7 +1,13 @@
 # Pong
 
-One game on two displays. On a VGA monitor the chip has to make every pixel at its own time, about 60 pictures a
-second. An OLED keeps its picture, and there the chip only has to send what has moved.
+One game on two displays, on a chip that has no video hardware. On a VGA monitor the programs have to make every pixel
+at its own time, about 60 pictures a second. An OLED keeps its picture, and there they only have to send what has moved.
+
+[The game](#the-game) ·
+[On a monitor](#on-a-monitor) ·
+[On an OLED](#on-an-oled) ·
+[Playing it](#playing-it) ·
+[Verification](#verification)
 
 | [![VGA Pong](img/vga-pong.png)](img/vga-pong.png) | [![OLED Pong](img/oled-pong-poster.jpg)](img/oled-pong.mp4) |
 | --- | --- |

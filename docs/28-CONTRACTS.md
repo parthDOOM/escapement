@@ -1,7 +1,9 @@
 # Timed contracts
 
-A contract states one operation on a bus as a list of times: what the device at the other end may do, and what the
-chip has to do in return. Four tools work from it, or from the program it leads to:
+A [certificate](33-CERTIFICATES.md) says that a program's edges are never late. It does not say that they are the
+right edges, or that they suit the device at the other end. A contract does. It states one operation on a bus as a
+list of times: what the other device may do, and what the chip has to do in return. Four tools work from it, or from
+the program it leads to:
 
 | Tool | Question | Answer |
 | --- | --- | --- |
@@ -11,6 +13,15 @@ chip has to do in return. Four tools work from it, or from the program it leads 
 | [Packages](#packages) | Can one program be replaced while another runs? | Yes, or what they share |
 
 They cover two operations so far: a register read and write as an I²C controller, and a memory read as an SPI target.
+
+[A contract](#a-contract) ·
+[The judge](#the-judge) ·
+[The compiler](#the-compiler) ·
+[Admission certificates](#admission-certificates) ·
+[Packages](#packages) ·
+[On the RTL and the chip](#on-the-rtl-and-the-chip) ·
+[Limits](#limits) ·
+[Running it](#running-it)
 
 ## A contract
 
@@ -143,8 +154,8 @@ needs 21, so that the sample and the falling edge can still be queued after the 
 19 pass before it has: 11 until the wait first looks at the clock, up to 3 for the context's turn and 8 for two
 instructions, and another 8 for the branch on the timeout and the reading itself. That makes 65. The compiler counts
 the worst alignment here: the program it writes for 1.3 µs takes 64, so the true limit is a tick lower. It belongs to
-this template, which takes four ticks for an instruction. A [paired](11-SEMANTICS.md) context takes two, and the
-template does not use one.
+this template, which takes four ticks for an instruction. In [pair mode](01-ARCHITECTURE.md#pair-mode) it would take
+two, but the template does not use it.
 
 **Why the target is part of the contract.** Take the Fast mode Plus contract with a slower target, whose bit may come
 0.9 µs after the clock falls, and let the bit take 3 µs. The compiler makes the low phase longer and passes. Told to

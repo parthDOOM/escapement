@@ -43,8 +43,10 @@ findings, below). Each protocol went through the same steps.
 7. **The FPGA bench**: the program on the chip's RTL in an FPGA, recorded with a logic
    analyser (below).
 
-The firmware, models and tests were written with an AI coding assistant, so the hours in the
-table are its logged working time.
+The firmware, models and tests were drafted with an AI coding assistant, under the authors'
+supervision and review. Samhita Patil led the round and verified its work, and parthDOOM reviewed
+it. The hours in the table are the assistant's logged working time and leave out ours. [How AI was
+used](../docs/29-AI-USE.md) covers the whole project.
 
 ## How to read the table
 

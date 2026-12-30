@@ -1,8 +1,8 @@
 # Tutorial
 
 This page teaches the chip a protocol that nobody has written for it. You write the program, have its timing proved,
-watch its pin in a simulator, load it into the chip's own design and compare the two. At the end you ask for more
-speed than the chip has and see what it does.
+watch its pin in a simulator, load it into the chip's own design and compare the two. Then you stop the program in
+the middle of a byte and see a second copy finish it, and ask for more speed than the chip has.
 
 The protocol is made up for this page. It sends one byte down one wire, as pulses:
 
@@ -13,8 +13,8 @@ significant first. Each starts with 1 µs low. The pulse after it is 1 µs long 
 is 0xA5.
 
 [Set up](#1-set-up) · [Write](#2-write-the-program) · [Assemble](#3-assemble-it) · [Certify](#4-certify-it) ·
-[Simulate](#5-simulate-it) · [Edit](#6-edit-it) · [Load](#7-load-it-into-the-chip) · [On a
-board](#8-on-a-board) · [Too fast](#9-ask-for-too-much) · [If a step fails](#if-a-step-fails) ·
+[Simulate](#5-simulate-it) · [Edit](#6-edit-it) · [Load](#7-load-it-into-the-chip) · [On a board](#8-on-a-board) ·
+[Stop it halfway](#9-stop-it-halfway) · [Too fast](#10-ask-for-too-much) · [If a step fails](#if-a-step-fails) ·
 [Your own](#a-protocol-of-your-own)
 
 ## 1. Set up
@@ -130,8 +130,8 @@ out how early each change gets there. CHECKED means that all of them are always 
 closest one is 9 ticks early or more. This holds for every byte you could put into `r0`, because `escert` takes both
 ways at every branch it cannot decide.
 
-The other two answers are REFUTED, which means that some change comes too late, and NOT_PROVEN, which means that
-`escert` cannot tell. Step 9 produces both.
+The other two answers are REFUTED, which means that `escert` has found a run in which a change comes too late, and
+NOT_PROVEN, which means that it can neither rule such a run out nor find one. Step 10 produces both.
 
 ## 5. Simulate it
 
@@ -145,8 +145,9 @@ first fault: none
 ```
 
 The simulator does what the chip does on every tick. The program took 645 ticks, about 26 µs. Its closest change was 9
-ticks early, as `escert` had promised, and it spent 62 of its turns waiting for room in the queue, so it was well
-ahead of the pin.
+ticks early, as `escert` had promised. That was the first one, queued on tick 7 for tick 16, and the `ADDT 16` at the
+top is there to give it that time. After it the program was well ahead of the pin and spent 62 of its turns waiting
+for room in the queue.
 
 What the pin did is in `mine/trace.jsonl`. Save this as `edges.py` in `mine`. It prints every change of pin 0 and
 reads the byte back from the lengths of the pulses:
@@ -234,8 +235,9 @@ pins recorded in mine/pulse.chip.jsonl
 
 It takes about a minute. `make load` certifies the program again and refuses one that is not CHECKED. The script that
 runs a real board then resets the chip, writes the program over its SPI pins, reads it back and starts it. While it
-runs, the chip folds every instruction it completes and every change of its pins into one 32-bit number, the
-[digest](13-TAPE-AND-DIGEST.md). The simulator does the same, and the two numbers agree.
+runs, the chip folds every instruction it completes, every value that one writes to a general register and every change
+of its pins into one 32-bit number, the [digest](13-TAPE-AND-DIGEST.md). The simulator does the same, and the two
+numbers agree.
 
 The chip's pin was recorded too. The reader from step 5 gives the same lines for it, tick for tick:
 
@@ -271,9 +273,48 @@ the same way, and the last line is
 mpremote exec "import escapement_demo, barepico; escapement_demo.run('pulse.json', barepico.open_io())"
 ```
 
-## 9. Ask for too much
+This program ran on those two boards on 28 December 2026 and gave [the digest of step
+7](../fpga/results/2026-12-28-bench/log-tutorial.txt).
 
-Go back into `sw`. Change the unit in `pulse.asm` from 25 ticks to 5, so that a "microsecond" lasts 200 ns:
+## 9. Stop it halfway
+
+A program can crash in the middle of a byte. Go back into `sw` and stop context 0 at tick 300, during the third bit.
+The simulator also takes the source file and assembles it itself:
+
+```text
+$ python -m esciss ../mine/pulse.asm --ticks 3000 --stop 0:300 --trace ../mine/cut.jsonl
+$ python ../mine/edges.py ../mine/cut.jsonl
+...
+tick  292: pin 0 -> 1  (after 25 ticks)
+start pulse 100 ticks; bits 10 = 0x02
+```
+
+A context that stops lets go of its pin and loses the changes still in its queue. A receiver got two bits of the eight.
+
+Now give the program an [**understudy**](32-UNDERSTUDY.md): a second copy in context 1, which follows the first one
+tick behind and holds the same changes in a queue of its own. `pulse.asm` stays as it is:
+
+```text
+$ python -m esciss ../mine/pulse.asm --ticks 3000 --understudy --stop 0:300 --trace ../mine/whole.jsonl
+$ python ../mine/edges.py ../mine/whole.jsonl
+...
+tick  293: pin 0 -> 1  (after 25 ticks)
+tick  343: pin 0 -> 0  (after 50 ticks)
+...
+start pulse 100 ticks; bits 10100101 = 0xA5
+```
+
+Context 0 stopped at the same tick. Its understudy has driven the pin from there: the pulse that was under way is 50
+ticks long, to the tick, and the byte is whole. Every change comes one tick later than in step 5, before the stop as
+well as after it.
+
+A crash hands the pin over in the same way as a stop. For the circuit this is [proved](32-UNDERSTUDY.md#proof), and
+[measured](32-UNDERSTUDY.md#measurements) on the FPGA. A mistake in `pulse.asm` itself would crash both copies, so the
+understudy can also be [a second program](32-UNDERSTUDY.md#two-programs), written separately for the same pin.
+
+## 10. Ask for too much
+
+Change the unit in `pulse.asm` from 25 ticks to 5, so that a "microsecond" lasts 200 ns:
 
 ```text
 .equ US, 5
@@ -286,8 +327,7 @@ ctx 0: REFUTED at pc 7: PAST lead in [-8, -7] witness {'seed': 0, 'tick': 63, 'p
 
 A bit now lasts 10 or 15 ticks. One turn of the loop is seven or eight instructions of four ticks, 28 or 32. The
 program falls behind, and the `EMIT` at address 7, the first in the loop, would ask for a tick that was 7 or 8 ticks
-ago. The witness is a run in which that happens, at tick 63. Here is that run; the simulator also takes the source
-file and assembles it itself:
+ago. The witness is a run in which that happens, at tick 63. Here is that run:
 
 ```text
 $ python -m esciss ../mine/pulse.asm --ticks 3000
@@ -336,4 +376,5 @@ The [firmware guide](14-FIRMWARE-GUIDE.md) goes on from here: how to read pins, 
 whether a protocol fits. [02-ISA](02-ISA.md) lists the instructions. A good program of the library to start from is
 [`uart_tx`](../firmware/uart_tx.asm), 20 words long, and [the protocol list](31-PROTOCOLS.md) names the others. A
 protocol that only sends pulses, like this one, can also be written as [a table](18-PROTOCOLS-AS-DATA.md), from which
-the program is made.
+the program is made. That page makes [an invented remote
+control](18-PROTOCOLS-AS-DATA.md#a-protocol-of-your-own) that way, both the sender and the receiver.

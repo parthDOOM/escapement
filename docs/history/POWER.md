@@ -61,11 +61,11 @@ invisible architecturally:
 
 ### D-40: latch banks (`esc_lreg` in `src/esc_greg.v`)
 
-In most of those banks (2,656 bits today) the storage is a latch (`sg13cmos5l_dlhrq_1`, 27.2 µm²) instead of a
-flip-flop (49.0 µm²). It is transparent while its gated clock is high and copies the value written at the last edge
-from one flip-flop register per write port, shared by the four contexts. The gate already stopped these banks' clocks,
-so the change buys area, 13% of the design, not power. `formal/esc_lreg.sby` proves the latch bank equal to an enable
-flip-flop under its input contract, and the core proof shows every bank meets it
+In most of those banks (2,656 bits in version 3.4.2) the storage is a latch (`sg13cmos5l_dlhrq_1`, 27.2 µm²) instead
+of a flip-flop (49.0 µm²). It is transparent while its gated clock is high and copies the value written at the last
+edge from one flip-flop register per write port, shared by the four contexts. The gate already stopped these banks'
+clocks, so the change buys area, 13% of the design, not power. `formal/esc_lreg.sby` proves the latch bank equal to an
+enable flip-flop under its input contract, and the core proof shows every bank meets it
 ([04-VERIFICATION](../04-VERIFICATION.md)).
 
 ### D-29b: SRAMs read only on demand

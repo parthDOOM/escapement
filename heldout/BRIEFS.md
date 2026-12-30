@@ -2,7 +2,8 @@
 
 Each held-out protocol was tested against a bus model of the device on the other end of its
 wire (`sw/escmodels/`). Each model was written by a separate, fresh session of an AI coding
-assistant, not the one writing the firmware. This file gives, for each, what that session
+assistant, not the one writing the firmware. Samhita Patil led the round and verified its work
+([How AI was used](../docs/29-AI-USE.md)). This file gives, for each, what that session
 was told and given (its brief), and what the firmware's side recorded when the model was
 delivered. It is copied verbatim from the round's log, a private working file, except that
 the private notes' folder is named as "the private notes".

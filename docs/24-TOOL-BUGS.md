@@ -1,7 +1,7 @@
 # Tool bugs
 
 Faults in the tools that build and check version 4.0 that we have met and still guard against. The state upstream is
-that of 27 December 2026. [Toolchain](05-TOOLCHAIN.md#versions) has all versions; those that matter here are OpenROAD
+that of 29 December 2026. [Toolchain](05-TOOLCHAIN.md#versions) has all versions; those that matter here are OpenROAD
 26.4.post5 inside LibreLane 3.1.0, Icarus Verilog 13.0, and Yosys 0.69 with SBY from the OSS CAD Suite of 4 October
 2026, which runs the proofs.
 

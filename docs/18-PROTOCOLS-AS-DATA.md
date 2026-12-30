@@ -5,10 +5,20 @@ a frame. `sw/escgen` turns such a table into a program and refuses it unless [`e
 that no edge can be late. Sixteen of the library's programs come from tables in [`protocols/`](../protocols). Three
 have `_gen` in their names, since the library also has one written by hand.
 
+[From a table to a program](#from-a-table-to-a-program) ·
+[A protocol of your own](#a-protocol-of-your-own) ·
+[What a table can say](#what-a-table-can-say) ·
+[The tables](#the-tables) ·
+[Receivers](#a-receiver-from-the-same-table) ·
+[With an understudy](#with-an-understudy) ·
+[Beside programs written by hand](#beside-programs-written-by-hand) ·
+[Limits](#limits)
+
 ```sh
-python -m escgen protocols/midi_tx.yaml            # writes firmware/midi_tx.asm
-python -m escgen protocols/nec_tx_gen.yaml --rx    # its receiver, firmware/nec_tx_gen_rx.asm
-python -m escgen --check-only                      # the sixteen in firmware/ are what the tables give
+# in sw/
+python -m escgen ../protocols/midi_tx.yaml            # writes firmware/midi_tx.asm
+python -m escgen ../protocols/nec_tx_gen.yaml --rx --out ../mine   # its receiver, mine/nec_tx_gen_rx.asm
+python -m escgen --check-only                         # the sixteen in firmware/ are what the tables give
 ```
 
 ## From a table to a program
@@ -66,7 +76,7 @@ After a data bit the level is not known, so the stop bit always has one.
 
 `escgen` certifies the program at 25 MHz, and for another clock the assembled image is certified again. At 94 kHz a
 bit is 3 ticks, which is within MIDI's 1%, but no loop of three instructions can keep up.
-`build(load("protocols/midi_tx.yaml"), CLK_KHZ=94)` refuses it and names the instruction that falls behind:
+`build(load("../protocols/midi_tx.yaml"), CLK_KHZ=94)` refuses it and names the instruction that falls behind:
 
 ```text
 midi_tx: not CHECKED: ctx 0: POSSIBLE at pc 12: PAST lead in [-6, -6]
@@ -74,6 +84,50 @@ midi_tx: not CHECKED: ctx 0: POSSIBLE at pc 12: PAST lead in [-6, -6]
 
 The result is ordinary firmware. It runs in lockstep with the RTL like the rest of the library, and it can be taken
 over and edited by hand.
+
+## A protocol of your own
+
+A remote for window blinds that exists nowhere but on this page. A long pulse starts the frame, a 0 is 300 µs high and
+900 low, a 1 the other way round, and the host gives 16 bits at a time. Saved as `mine/blinds_tx.yaml`:
+
+```yaml
+name: blinds_tx
+title: An invented remote for window blinds, 16 bits, one word per frame
+pins:
+  TX: {pin: 0, idle: 0}
+constants:
+  T: CLK_KHZ * 3 // 10                     # 300 us
+symbols:
+  start: [[{TX: 1}, 12 * T], [{TX: 0}, 4 * T]]
+  zero:  [[{TX: 1}, T], [{TX: 0}, 3 * T]]
+  one:   [[{TX: 1}, 3 * T], [{TX: 0}, T]]
+  end:   [[{TX: 1}, T], [{TX: 0}, 40 * T]]
+frame: [start, {bits: 16, order: msb, choose: [zero, one]}, end]
+source: {kind: mailbox}
+```
+
+The same table gives both ends of the wire:
+
+```text
+# in sw/
+$ python -m escgen ../mine/blinds_tx.yaml --out ../mine
+blinds_tx.yaml: ../mine/blinds_tx.asm (35 words, CHECKED)
+$ python -m escgen ../mine/blinds_tx.yaml --out ../mine --rx
+blinds_tx.yaml: ../mine/blinds_tx_rx.asm (66 words, CHECKED)
+```
+
+One image can hold the two, the transmitter on pin 0 and the receiver on pin 1:
+
+```asm
+.equ blinds_tx_rx.CTX, 1
+.equ blinds_tx_rx.PIN, 1
+.include "blinds_tx.asm"
+.include "blinds_tx_rx.asm"
+```
+
+With the pins joined, a word that the host gives to context 0 comes back from context 1. In the simulator `a53c`,
+`0001` and `ffff` did. Had the two symbols been 300 and 600 µs, `escgen` would have written the transmitter and
+refused the receiver, because within its tolerance a 0 could pass for a 1.
 
 ## What a table can say
 

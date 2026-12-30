@@ -11,9 +11,10 @@ end gives every check's outcome, read by script from the harness's own output in
 Read this round for what it is. The round's rules ([`README.md`](README.md)) describe two
 blind sessions per protocol, one writing the device model and the cases, the other the program,
 neither seeing the other's work. That is not how this round was run: the separate-session process was dropped before
-the first program was written, and the project's AI coding assistant, in a single
-session, wrote each protocol's model, cases, interface sheet and program, all four, from the
-public sources named for each. So these results show that
+the first program was written, and our AI coding assistant drafted each protocol's model, cases,
+interface sheet and program, all four, in a single session, from the public sources named for each.
+Dhruv Shah and Gahan Makwana led the round, and parthDOOM reviewed its work
+([How AI was used](../../docs/29-AI-USE.md)). So these results show that
 the chip takes these sixteen protocols, certified and tested. They do not show what round 1's
 separation was meant to show, that a program written without sight of its judge passes that
 judge. The copies made for separate sessions ([`copies/`](copies)) were never used.
@@ -190,7 +191,7 @@ all 96 cases on the RTL afterwards, by name, and every one passed.
 
 The figures above and the files in [`results/`](results) are the round's, and stay as they were. On 23
 December 2026, the day after the hand-in, the programs, their models and the harness were reviewed
-line by line, and what the review found is corrected in the repository. The faults in the programs
+against the specifications, and what the review found is corrected in the repository. The faults in the programs
 had passed every case of the round, so they are also a measure of what the cases missed.
 
 **Faults in the programs.**

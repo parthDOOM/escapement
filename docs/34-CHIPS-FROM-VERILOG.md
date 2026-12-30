@@ -3,7 +3,8 @@
 `escrtl` reads the Verilog of a small chip and writes an Escapement program that does the same on the pins. Four chips
 that other people designed for Tiny Tapeout run this way: an I²C register chip, an SPI PWM driver, an infrared
 receiver and a 74HC595 shift register. On the FPGA bench each program was compared with its original, the author's own
-Verilog in the same FPGA, for 12 million steps, and the pins were the same in every one.
+Verilog in the same FPGA, for 12 million steps, and the pins were the same in every one. The cost is speed: one
+clock of the original takes the program 146 to 340 ticks, so the I²C chip runs on a bus of up to 20 kHz.
 
 The library's programs start from a protocol's specification. This began with the question whether a program could
 also start from a chip that already speaks the protocol. Its Verilog says what every output does at every clock, and
@@ -15,12 +16,12 @@ the original can be run beside the program to judge it.
 
 ## The four chips
 
-| Chip | What it does | Words | Ticks a step | At 50 MHz |
+| Chip | What it does | Instructions | Ticks a step | At 50 MHz |
 | --- | --- | ---: | ---: | --- |
 | [`i2c_regs`](../test/chips/i2c_regs), Jonas Nilsson | Eight bytes of memory, an I/O pin and a PWM level behind I²C address 0x70 | 431, or 498 as [two programs](#two-programs-in-step) | 340, or 196 | an I²C bus at 10 kHz, or 20 kHz |
-| [`spi_pwm`](../test/chips/spi_pwm), Ivan Krasin | Seven PWM outputs, set over SPI | 231 | 202 | a clock of 247 kHz; its author gives 1 kHz |
-| [`rc5`](../test/chips/rc5), Jean Thomas | Receives an RC-5 remote control and counts its volume keys on a 7-segment digit | 94 | 146 | 342 kHz; its author gives 562 Hz |
-| [`hc595`](../test/chips/hc595), Hirosh Dabui | The 74HC595 shift register with its output latches | 51 | 88 | 568,000 changes of its pins a second |
+| [`spi_pwm`](../test/chips/spi_pwm), Ivan Krasin | Seven PWM outputs, set over SPI | 230 | 202 | a clock of 247 kHz; its author gives 1 kHz |
+| [`rc5`](../test/chips/rc5), Jean Thomas | Receives an RC-5 remote control and counts its volume keys on a 7-segment digit | 93 | 146 | 342 kHz; its author gives 562 Hz |
+| [`hc595`](../test/chips/hc595), Hirosh Dabui | The 74HC595 shift register with its output latches | 48 | 88 | 568,000 changes of its pins a second |
 
 A step is one clock of the original or, for `hc595`, which has no clock that always runs, one change of its inputs.
 All four sources are Apache-2.0 and stand in [`test/chips/`](../test/chips) as their authors published them, each with
@@ -37,7 +38,7 @@ protocols.
 
 ```text
 $ make translate CHIP=test/chips/rc5
-rc5: 94 words, 19 tape words, a step every 146 ticks: 342,465 clocks a second at 50 MHz
+rc5: 93 words, 19 tape words, a step every 146 ticks: 342,465 clocks a second at 50 MHz
 checked on 6000 steps against the netlist of the original: every output equal
 the inputs took 27 of the design's 27 decisions both ways; its outputs showed 3 different words
 certified for all inputs: no output can be late
@@ -115,11 +116,12 @@ shows such a value as undefined until it is written, and the comparison then acc
 
 ## Two programs in step
 
-A context has at most 512 words, two of the four pages of the program store, and the longest path decides the speed. A
-chip that keeps its own time can be divided between two programs, which together have up to the store's 1,024 words.
-Both begin each step on the same tick and each works out its own registers. From the other's it needs only the values
-before the step, which lie on the tape and are replaced at a tick by which both have finished reading. The two never
-wait for each other, because the longest paths through both are known.
+A context has at most 512 instructions, two of the four pages of the program store, and the longest path decides the
+speed. A chip that keeps its own time can be divided between two programs, which together have up to the store's 1,024
+instructions. Both begin each step on the same tick and each works out its own registers. From the other's it needs
+only the values before the step, which lie on the tape and are replaced at a tick by which both have finished reading.
+The two never wait for each other, because the longest paths through both are known. Each does a part of the chip's
+work, so this is not an [understudy pair](32-UNDERSTUDY.md), where either program can go on alone.
 
 The search then also decides which program works out what, and depends more on where it starts. For `i2c_regs` we let
 it start from 22 seeds and try 2,500 programs from each, under four minutes on 24 cores:
@@ -202,11 +204,12 @@ were run again, and these are the results of that run. 27 of the 175 are pairs.
 
 Those steps took 5,352 of the designs' 8,188 decisions both ways. In 19 of the 175 designs no output moved, so for
 those the result says little. [`survey.csv`](../test/chips/survey.csv) has every design with its source, commit and
-outcome.
+outcome. The comparison is with the netlist, which is what silicon would be made from. For 149 of the 175 the author's
+source also ran under Icarus: 136 agreed with their own netlist, and 13 simulate differently from it.
 
 ## Limits
 
-- **Size.** 512 words for a program, 1,024 for a pair, and 256 words of tape for everything the chip remembers.
+- **Size.** 512 instructions for a program, 1,024 for a pair, and 256 words of tape for everything the chip remembers.
 - **Speed.** The author of the I²C chip asks for a clock of 10 MHz or more. The program takes 147,000 steps a second
   and the pair 255,000. The chip samples SCL and SDA at its clock and believes an edge after three equal samples, so
   it needs several steps for each bit. On the bench the pair worked at 22 kHz, with 11.6 steps to a bit, and failed at
@@ -219,9 +222,13 @@ outcome.
   every slot of the barrel. The two programs of a pair do the same. `i2c_regs` as one program is one context with a
   partner's slots, and leaves two contexts free.
 - **No understudy.** An [understudy](32-UNDERSTUDY.md#using-it) needs a program of one context and one page. The first
-  three have two contexts, and `i2c_regs` has 431 words, more than a page of 256.
+  three have two contexts, and `i2c_regs` has 431 instructions, more than a page of 256.
 - **Pins.** Eight bidirectional pins (bank A), five inputs and five outputs (bank B).
 - **Only a clock's edges count.** A chip that uses the delay of its own gates, as a ring oscillator does, is refused.
+- **Verilog with its words.** A netlist after synthesis has lost which bits form a number, and `escrtl` gets nowhere
+  with it. [The puzzle chip](26-PUZZLE-CHIP.md#from-verilog), of which only a layout was published, had to be written
+  down again before it could be translated. It then became [a fifth program](../test/puzzle/small/chip.asm), of 364
+  instructions.
 - **Testing.** Matching on the inputs tried is not a proof of equivalence. A certificate covers when the outputs
   change, not what they are.
 

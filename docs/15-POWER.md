@@ -8,6 +8,14 @@ The figures are estimates for the signed-off layout of version 4.0, at the typic
 switching activity comes from a gate-level simulation of a real program, and the wires are the ones extracted from the
 layout.
 
+[What it draws](#what-it-draws) ·
+[What waiting costs](#what-waiting-costs) ·
+[What a program can do](#what-a-program-can-do) ·
+[What keeps it low](#what-keeps-it-low) ·
+[How it is measured](#how-it-is-measured) ·
+[Limits](#limits) ·
+[Reproduce](#reproduce)
+
 ## What it draws
 
 | Workload | 25 MHz | 50 MHz | Version 3.4.2, 25 MHz | Change |
@@ -50,6 +58,15 @@ Nothing is read from the memories while a context waits. Its instruction would b
 keeps the word and tries it again from there. The UART reads the program store 116 times in 8,000 cycles, where
 fetching in every slot would take 2,000. In the last row the four programs read it 2,124 times, which is 0.32 mW, 9%
 of the total.
+
+## What a program can do
+
+- **Run at the lowest clock that fits.** Power follows the clock, about 0.063 mW for each MHz while a UART is sent.
+  Most of the library's programs can be [certified for a slower one](33-CERTIFICATES.md#every-clock-from-4-to-50-mhz).
+- **Halt instead of waiting.** A context that is off or has halted commits nothing, and one that waits costs 0.20 mW
+  or more.
+- **Let a unit watch the pins.** Recording a line with the capture unit and no program takes 1.24 mW, less than one
+  context that polls and records nothing (1.53 mW).
 
 ## What keeps it low
 
@@ -99,9 +116,8 @@ the two methods agree to the last digit.
 
 ## Limits
 
-- These are estimates of one corner, 1.2 V and 25 °C. Switching energy grows with the square of the voltage, so at
-  1.32 V it is about a fifth higher, and leakage grows with temperature. No figure here was measured on a chip or on
-  the FPGA.
+- These are estimates of one corner, 1.2 V and 25 °C, computed from the layout and not measured. Switching energy
+  grows with the square of the voltage, so at 1.32 V it is about a fifth higher, and leakage grows with temperature.
 - The simulation has no delays, so glitches in the logic are not counted, and the logic's share is somewhat too low.
 - The memories' energy is what the vendor's Liberty file says.
 - The pads are not included. The block ends at its pins, and what the pads and the wires on a board take depends on

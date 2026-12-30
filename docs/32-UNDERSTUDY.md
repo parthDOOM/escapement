@@ -5,44 +5,62 @@ would have been on time, is lost with its program, and the device at the other e
 is a second context that holds the same edges and drives the pins from the clock edge on which the first one ends. Its
 normative rules are [§9.1 of the semantics](11-SEMANTICS.md#91-understudy).
 
+[How two contexts stay in step](#how-two-contexts-stay-in-step) ·
+[Changing the driver](#two-ways-to-change-the-driver) ·
+[Using it](#using-it) ·
+[When a copy joins alone](#when-a-copy-joins-alone) ·
+[Proof](#proof) ·
+[Measurements](#measurements) ·
+[Two programs](#two-programs) ·
+[Limits](#limits)
+
+Processors have long been doubled against faults. In [delayed lockstep](09-REFERENCES.md#earlier-work) two run the same
+program a few cycles apart and their results are compared, and some designs go on with one when the other fails. What
+the understudy adds comes from the event queue. An edge is queued ahead of its tick, so when the first copy ends, the
+second already holds the edges that come next, and it drives the pins from that clock edge on.
+
 ## How two contexts stay in step
 
-Contexts 0 and 1 can form a pair, and so can 2 and 3. The even one is the **lead** and the odd one its understudy, and
-both run the same program, or [two](#two-programs) that ask for the same pins.
+Contexts 0 and 1 can form a pair, and so can 2 and 3. The even one is the **lead copy** and the odd one its
+understudy, and both run the same program, or [two](#two-programs) that ask for the same pins. The copy whose values
+reach the pins is the **driver**. At a start that is the lead copy.
 
 The barrel gives context *k* + 1 its instruction slots one tick after context *k*. If the understudy read the same
-counter and the same inputs as the lead, that tick would be enough to pull the two apart: a poll could see an edge the
-other missed, and every deadline taken from `RDTIME` would differ by one. So the chip shows the understudy the tick
-counter and the synchronised inputs of the cycle before. In cycle *t* + 1 it then has in front of it exactly what the
-lead had in cycle *t*, and it commits the same instruction with the same result. By induction its whole state is the
-lead's of one tick ago. The two never exchange anything, so there is no comparison that can be wrong and no
+counter and the same inputs as the lead copy, that tick would be enough to pull the two apart: a poll could see an
+edge the other missed, and every deadline taken from `RDTIME` would differ by one. So the chip shows the understudy
+the tick counter and the synchronised inputs of the cycle before. In cycle *t* + 1 it then has in front of it exactly
+what the lead copy had in cycle *t*, and it commits the same instruction with the same result. By induction its whole
+state is the lead copy's of one tick ago. Nothing has to be compared to keep the two in step, and there is no
 resynchronisation that can be late.
 
-Their pin values are one tick apart as well. One more register on the lead's side removes the difference:
+Their pin values are one tick apart as well. One more register on the lead copy's side removes the difference:
 
 ```mermaid
 flowchart LR
-    T[tick, inputs] --> L[lead]
+    T[tick, inputs] --> L[lead copy]
     T --> D[one tick] --> U[understudy]
     L --> R[one tick] --> M{driver}
     U --> M --> P[pins]
 ```
 
+![The pair's pin levels tick by tick, around a stop of the lead copy](img/understudy-ticks.svg)
+
 Both inputs of the multiplexer carry the same level and the same output enable in every cycle, so moving its select
 changes nothing on the pin. The price is that a pair's pins move one tick later than the program's would alone, 20 ns
-at 50 MHz. The delay is the same for every edge and both drivers.
+at 50 MHz. The delay is the same for every edge and both drivers. A pair also takes two of the four contexts, and [the
+estimate](15-POWER.md) for a UART at 25 MHz rises from 1.58 to 2.11 mW.
 
 Three things exist only once, and each needs a rule:
 
 - **The tape.** Both copies execute every store, and only the driver's is written. While the two are in step the tape
-  gets every store exactly once, and a lead that ends loses none, since the understudy makes the same store a tick
-  later. In the other direction one tick is open. When the understudy drives, after a swap or a restart of the lead,
-  the lead's store has already passed without effect, and a stop of the understudy in the tick between the two loses
-  that store. A program that cannot afford this makes the store twice.
-- **The mailboxes.** The host addresses the pair as the lead. A word it pushes reaches the lead's mailbox and, a cycle
-  later, the understudy's. A pop takes a word from both in the same way and returns the driver's. The IRQ the host
-  sees is the driver's too, and clearing it clears both.
-- **The line unit.** It belongs to the pair and works on the understudy's tick. What the lead asks of it waits one
+  gets every store exactly once, and a lead copy that ends loses none, since the understudy makes the same store a
+  tick later. In the other direction one tick is open. When the understudy drives, after a swap or a restart of the
+  lead copy, that copy's store has already passed without effect, and a stop of the understudy in the tick between the
+  two loses that store. A program that cannot afford this makes the store twice.
+- **The mailboxes.** The host addresses the pair as the lead copy. A word it pushes reaches that copy's mailbox and, a
+  cycle later, the understudy's. A pop takes a word from both in the same way and returns the driver's. The IRQ the
+  host sees is the driver's too, and clearing it clears both.
+- **The line unit.** It belongs to the pair and works on the understudy's tick. What the lead copy asks of it waits one
   tick in a register, so both copies ask the same thing at the same edge and the unit takes the request of whichever
   drives. A packet being sent or received when one copy ends goes on, and so does a CRC.
 
@@ -83,6 +101,7 @@ host.load(old)
 host.start()
 ```
 
+`Host` is the [host library](12-HOST-PROTOCOL.md), and a page is one of the program store's four blocks of 256 words.
 From here a crash of either copy is covered. For that alone both could run from one page (`escasm.understudy(image)`).
 The second page is for replacing the program while its device stays on the bus, since the new build is written over
 the idle copy's words only:
@@ -97,6 +116,9 @@ assert not host.pair_state(0)["differ"]                      # for a build that 
 host.pair_swap(0, quiet=1024)                                # longer than any pause inside a transfer
 ```
 
+The same can be tried without a chip: `python -m esciss PROGRAM.asm --ticks 3000 --understudy --stop 0:300` stops one
+copy on the simulator, as in [step 9 of the tutorial](30-TUTORIAL.md#9-stop-it-halfway).
+
 `pair_swap` returns when the other copy drives, and takes the swap back if the pair never pauses for that long. It
 rounds `quiet` up to a power of two, from 16 to 524,288 ticks.
 
@@ -105,8 +127,8 @@ the line unit. A rebuild of the same behaviour leaves it clear. For a build that
 is expected, and the check is the host's own.
 
 The new build finds the tape as the old one left it, so it must be able to read the old layout. Once the other copy
-has been reloaded too, swapping back gives the pins to the lead again. Whether the two are then in step to the tick is
-the next section's subject.
+has been reloaded too, swapping back gives the pins to the lead copy again. Whether the two are then in step to the
+tick is the next section's subject.
 
 ## When a copy joins alone
 
@@ -119,9 +141,9 @@ less forgiving: the two copies make it at different ticks, and a hard stop that 
 it twice.
 
 Whether that matters depends on the program. `can_tx` computes a frame's CRC and stuff bits on the tape before it
-sends them, so one lost store spoils the frame. In simulation 26 of 960 hard stops did so after a copy had joined
-alone, and none of 480 did when both had been started together, after which the lead drives. `can_tx_lu`, which leaves
-that work to the line unit, does not have the problem. So for a program that keeps working state on the tape:
+sends them, so one lost store spoils the frame. In simulation ([`joined.py`](../test/pairs/joined.py)) 26 of 960 hard
+stops did so after a copy had joined alone, and none of 480 did when both had been started together, after which the
+lead copy drives. `can_tx_lu`, which leaves that work to the line unit, does not have the problem. So for a program that keeps working state on the tape:
 
 - replace it with a swap, which waits until no store is under way;
 - after a crash, start both copies together at the next pause between transfers.
@@ -131,22 +153,22 @@ that work to the line unit, does not have the problem. So for a program that kee
 Two properties are proved for every program that uses neither the capture unit nor the bus monitor, with the line unit
 included.
 
-- **Until one copy ends, the understudy is the lead of one tick ago**, register by register, and the pins show the
+- **Until one copy ends, the understudy is the lead copy of one tick ago**, register by register, and the pins show the
   same levels whichever drives, with a swap allowed at any edge ([`esc_under.sby`](../formal/esc_under.sby),
   k-induction).
-- **When the lead ends, the understudy cannot tell.** Two copies of the chip that differ in everything done to the
-  lead, its program words, stops, restarts and faults, give the understudy the same state, commits and pin values
+- **When the lead copy ends, the understudy cannot tell.** Two copies of the chip that differ in everything done to the
+  lead copy, its program words, stops, restarts and faults, give the understudy the same state, commits and pin values
   ([`esc_under_ni.sby`](../formal/esc_under_ni.sby), k-induction).
 
 Together they say that the pins after a takeover are the pins of the run in which it did not happen. Both assume that
 the copies hold the same program words, entry point and configuration, that no other context uses the line unit when
-the pair does, and that nothing writes a tape word between the lead's load of it and the understudy's one tick later.
-For a pair on the line unit the second also assumes that the lead, as long as it drives, asks of the unit what the
-understudy asks.
+the pair does, and that nothing writes a tape word between the lead copy's load of it and the understudy's one tick
+later. For a pair on the line unit the second also assumes that the lead copy, as long as it drives, asks of the unit
+what the understudy asks.
 
-The second property is about the end of the lead. When the understudy drives and ends, the first holds up to that
-edge. That the lead goes on undisturbed is tested and not proved: in lockstep, and on the bench, where the understudy
-drove at 2,000 of the 4,000 stops on the shared CAN bus.
+The second property is about the end of the lead copy. When the understudy drives and ends, the first holds up to that
+edge. That the lead copy goes on undisturbed is tested and not proved: in lockstep, and on the bench, where the
+understudy drove at 2,000 of the 4,000 stops on the shared CAN bus.
 
 Separate properties cover who drives after each combination of stops, faults, restarts and swaps, the window rule, and
 the store rule after both copies restart. A fault in the last was found by reading the specification: every proof and
@@ -175,14 +197,24 @@ On the FPGA bench, 27 to 29 December 2026.
 | ESP32 receiving CAN at 250, 500 and 1,000 kbit/s | 2,946 stops, 2,273 of them inside a frame | 3,000 of 3,000 frames right |
 | `can_tx_lu` on a bus that the ESP32 fills with its own frames, 500 and 1,000 kbit/s | 4,000 stops, one for each frame | 4,000 of 4,000 frames right at the ESP32 and at a third node |
 
-To compare, the benches also made such stops with the understudy switched off, where a stop has to do damage. The
-recordings showed 40 of 40 stops. On the ESP32's I²C bus 38 of 40 stops broke a transfer, on CAN each of 52 cut its
-frame off, and so did each of 54 on Ethernet, 24 of them in frames of a web page. Each of 16 on the flash broke its
-page, and a stop of both the keyboard's and the display's copy ended the typing and the picture. The update test has two
-builds, one of which answers a tick later. The idle copy got the other build at every second update and one drawn at random in between, so 376 of the 500 updates ran
-two different builds side by side, and the difference flag marked all 376. The recordings take one sample a tick, so a
-glitch shorter than that would not show in them. On USB the place of a stop within a packet was not recorded. The
-[ESP32 bench](../fpga/esp32/README.md) describes the bus tests.
+To compare, the benches also stopped programs with the understudy switched off on purpose:
+
+| Test, without an understudy | What the stops did |
+| --- | --- |
+| Recorded pins | all 40 showed in the recording |
+| ESP32's I²C bus | 38 of 40 broke a transfer |
+| CAN | 52 of 52 cut their frame off |
+| Ethernet | 54 of 54 cut their frame off, 24 of them in a web page |
+| W25Q32 flash | 16 of 16 broke their page |
+| USB keyboard and I²C display | the typing and the picture ended at the stop |
+
+The update test had two builds, one of which answers a tick later. At every second update the idle copy got the build
+that was not running, and in between one drawn at random. So 376 of the 500 updates ran two different builds side by
+side, and the difference flag marked all 376.
+
+The recordings take one sample a tick, so a glitch shorter than that would not show in them. On USB the place of a stop
+within a packet was not recorded. The [ESP32 bench](../fpga/esp32/README.md) and the [Pico and laptop
+bench](../fpga/tangprimer25k/README.md#takeovers) describe the tests.
 
 ## Two programs
 
@@ -203,16 +235,17 @@ the two looks would go out from one and not from the other, and neither would be
 decide differently is [a known difficulty](https://doi.org/10.1109/32.41339) of comparing them. A slot follows from the
 tick alone, so a program that is restarted alone is in step again from its first slot.
 
-[Program A](../firmware/pairs/uart_slots_a.asm) is `escgen`'s transmitter with a new start. An independent session
-wrote [program B](../firmware/pairs/uart_slots_b.asm) from the rules and the chip's documentation. It had seen neither
-program A nor any other UART program of ours. `escert` certifies both at every 100 kHz from 10 to 50 MHz.
+[Program A](../firmware/pairs/uart_slots_a.asm) is `escgen`'s transmitter with a new start. An independent AI session
+drafted [program B](../firmware/pairs/uart_slots_b.asm) from the rules and the chip's documentation, under the
+authors' supervision and review. It had seen neither program A nor any other UART program of ours. `escert` certifies
+both at every 100 kHz from 10 to 50 MHz.
 
 In their first run together the two disagreed from the first byte. The rules had said "tick" without saying whether they
 meant an event's deadline or the pin's move one tick later, and each program had taken it its own way. Program A also
 began its slots 3 ticks late. It had passed every test beside a copy of itself, which was late too. We corrected the
 rules and program A. [The record](../fpga/results/2026-12-29-two-programs/RUNLOG.md) keeps both as they were.
 
-As a pair, either program led half of the time:
+As a pair, each program was the lead copy half of the time:
 
 | Test | RTL of the whole chip, 25, 40 and 50 MHz | FPGA, 25 MHz |
 | --- | --- | --- |
@@ -225,12 +258,12 @@ In the first two the flag stayed clear, but for the two slots after a start, whi
 fell on the tick that the rules give it. So did every edge in 1,800 recordings of the FPGA's pin, each of 524,288
 consecutive ticks and 1,200 of them with a stop or a swap.
 
-For the flag itself we changed one bit of one word of either program, every bit of every word, 3,520 changes in all. On
-the RTL 1,249 of them reach the pin, and the flag went up for each, whichever program had the change. It stayed clear
-for the 571 that change nothing in that traffic. The other 1,700 crash, and the other program goes on. The pair's pin
-was never wrong with the flag clear. On the FPGA, with the changed program driving, the Pico recorded the pin for each
-change. The flag was up for 998 of them, among them all 778 with a wrong pin in the recording. For the other 2,522 it was
-clear and the pin right. `python test/pairs/run.py` repeats the runs on the RTL.
+For the flag itself we changed one bit of one word of either program, every bit of every word, 3,520 changes in all.
+On the RTL 1,249 of them reach the pin, and the flag went up for each, whichever program had the change. It stayed
+clear for the 571 that change nothing in that traffic. The other 1,700 crash, and the other program goes on. The
+pair's pin was never wrong with the flag clear. On the FPGA, with the changed program driving, the Pico recorded the
+pin for each change. The flag was up for 998 of them, among them all 778 with a wrong pin in the recording. For the
+other 2,522 it was clear and the pin right. `python test/pairs/run.py` repeats the runs on the RTL.
 
 What two programs do not give:
 
@@ -238,7 +271,7 @@ What two programs do not give:
   pins until the host acts.
 - A driver that is already late when it crashes has been late on the wire. In the RTL runs the start bit of such a
   byte fell up to 36 ticks late, at the takeover, and its other edges on their ticks.
-- Two authors can make the same mistake, and the flag then stays clear. Running separate versions side by side is
+- Two independently written programs can share a mistake, and the flag then stays clear. Running separate versions side by side is
   [N-version programming](https://doi.org/10.1109/TSE.1985.231893). In [an experiment with 27
   versions](https://doi.org/10.1109/TSE.1986.6312924) of one program, more of them failed on the same inputs than
   independent faults would explain, and [the same with coding agents](https://arxiv.org/abs/2606.20158) as the authors
@@ -253,7 +286,7 @@ What two programs do not give:
 - Two copies share the program's mistakes, and [two programs](#two-programs) can share one. Both run from one clock,
   and nothing here covers a clock that fails.
 - A refused line-unit configuration faults both copies, because the unit is shared.
-- Both copies must load the same words. If a context outside the pair writes a tape word between the lead's load and
-  the understudy's, one tick later, the two go apart, and nothing in the chip prevents it.
+- Both copies must load the same words. If a context outside the pair writes a tape word between the lead copy's load
+  and the understudy's, one tick later, the two go apart, and nothing in the chip prevents it.
 - A fault that changes a copy's state without stopping it sets `differ` only once it reaches a pin or a request to the
   line unit. Stores and mailbox words are not compared. The flag also cannot say which copy is right.

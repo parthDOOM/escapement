@@ -1,11 +1,50 @@
 # Toolchain
 
-Every tool that touches the design is pinned to an exact revision. A layout, a proof or a simulation can be repeated
-with the tools that produced it, on GitHub or on a laptop.
+Our own tools take a protocol to a program that runs on the chip. The tools that build and check the chip are other
+people's, each pinned to an exact revision, so that a layout, a proof or a simulation can be repeated with the tools
+that produced it, on GitHub or on a laptop.
 
-[Versions](#versions) · [Setting up](#setting-up) · [What each check needs](#what-each-check-needs) ·
-[Continuous integration](#continuous-integration) · [Layout](#layout) · [FPGA image](#fpga-image) · [Boards](#boards) ·
+[Our tools](#our-tools) ·
+[Versions](#versions) ·
+[Setting up](#setting-up) ·
+[What each check needs](#what-each-check-needs) ·
+[Continuous integration](#continuous-integration) ·
+[Layout](#layout) ·
+[FPGA image](#fpga-image) ·
+[Boards](#boards) ·
 [Analysis scripts](#analysis-scripts)
+
+## Our tools
+
+They are Python, need only PyYAML beside it, and run from `sw/` as `python -m NAME`. The [tutorial](30-TUTORIAL.md)
+uses the first three on one program, from an empty file into the chip.
+
+| Tool | Takes | Gives | More |
+| --- | --- | --- | --- |
+| `escasm` | assembly | the image: program words, pins and contexts, first tape contents | [Instruction set](02-ISA.md#assembly) |
+| `esciss` | an image or assembly | a cycle-exact run on the simulator | [Tutorial](30-TUTORIAL.md) |
+| `escert` | assembly | a lower bound on how early every event is queued, or inputs that make the program fault | [Certificates](33-CERTIFICATES.md) |
+| `escgen` | a table of symbols and durations | a transmitter in assembly, or with `--rx` a receiver for a pulse code | [Protocols as data](18-PROTOCOLS-AS-DATA.md) |
+| `esclearn` | a recording | such a table, and the words of every frame | [Learning](20-LEARN.md) |
+| `esccontract` | rules on the wire, each with its bound | an I²C or SPI program that keeps them, or the bound that rules it out | [Contracts](28-CONTRACTS.md) |
+| `escrtl` | the Verilog of a small chip | a program that does the same on the pins | [Chips from their Verilog](34-CHIPS-FROM-VERILOG.md) |
+| `escproof` | an image | a certificate that a 334-line kernel checks before loading | [Admission certificates](28-CONTRACTS.md#admission-certificates) |
+| `esctape` | a recording | a file for PulseView or GTKWave, or an image that plays it back | [Capture and replay](17-INSTRUMENT.md) |
+
+Three more are libraries. `eschost` loads, starts, reloads and swaps programs over the [host
+link](12-HOST-PROTOCOL.md), `escmodels` has the [devices at the other end of the
+wire](31-PROTOCOLS.md#how-they-are-tested) for the simulator and the RTL, and `escprobe` [measures an I²C
+device](20-LEARN.md#asking-a-device). On a board, `rp2350/bringup.py` does the [loading and
+comparing](16-BRING-UP.md).
+
+The examples are the library's 107 programs in [`firmware/`](../firmware), the tables in [`protocols/`](../protocols)
+and the contracts in [`contracts/`](../contracts).
+
+[`isa/isa.yaml`](../isa/isa.yaml) holds the instruction encodings, and nothing else is shared between the assembler,
+the simulator, the RTL and the proofs. The assembler and the simulator read it, the constants of the proofs'
+instruction checker are generated from it, and the RTL's decoder has its own copy, written by hand. What an
+instruction does is written separately in the RTL, in the simulator and in the checker, so that one mistake cannot
+pass in all three.
 
 ## Versions
 
@@ -28,14 +67,10 @@ Version 4.0 is signed off on the shuttle's flow as it has stood since 23 Decembe
 Icarus 12, the version Ubuntu ships, gives unknown values on the process's cell models. A campaign run on it once
 counted every simulation failure as a caught fault, so both the setup script and CI build version 13.
 
-[`isa/isa.yaml`](../isa/isa.yaml) holds the instruction encodings, and nothing else is shared between the
-implementations. The assembler and the simulator read it, the constants of the proofs' instruction checker are
-generated from it, and the RTL's decoder has its own copy, written by hand. What an instruction does is written
-separately in the RTL, in the simulator and in the checker, so that one mistake cannot pass in all three.
-
 ## Setting up
 
-On Linux or WSL2, x86-64:
+[Our tools](#our-tools) run on Windows, macOS and Linux with Python 3.10 or later and
+[`test/requirements.txt`](../test/requirements.txt). For the checks and the layout, on Linux or WSL2, x86-64:
 
 ```sh
 bash scripts/setup-wsl.sh     # OSS CAD Suite, Icarus 13 and a Python 3.11 environment, into ~/eda
@@ -56,9 +91,9 @@ docker run --rm -v "$PWD:/work" -w /work escapement-rerun make rerun
 
 | Target | Tools beyond Python 3.11 with [`test/requirements.txt`](../test/requirements.txt) |
 | --- | --- |
-| `cert`, `contracts`, `fw-mutants` | none |
+| `cert`, `proof-table`, `pad-audit`, `contracts`, `fw-mutants` | none |
 | `sw-test`, `bench-test` | none; the tests that need sigrok or a finished layout are skipped without them |
-| `quickstart`, `load`, `test`, `pin-test`, `unit-test`, `host-test`, `cosim-parallel`, `contract-rtl` | Icarus Verilog 13, or Verilator with `SIM=verilator` |
+| `quickstart`, `load`, `test`, `pin-test`, `unit-test`, `host-test`, `mon-test`, `line-test`, `bringup-test`, `cosim-parallel`, `contract-rtl` | Icarus Verilog 13, or Verilator with `SIM=verilator` |
 | `judges` | sigrok-cli, tshark, rtl_433 and the decoders of `outside_decoders.sh` |
 | `rerun` | Icarus Verilog 13 and the tools of `judges` |
 | `lint`, `chips-test` | Verilator |

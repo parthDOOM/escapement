@@ -24,11 +24,11 @@ decisions](../06-DECISIONS.md), which also tell [how it started](../06-DECISIONS
 
 What each version changed for a program, rule by rule, is in [Changes to the semantics](SEMANTICS.md), and for a host
 in [Host protocol versions 5 to 10](HOST-PROTOCOL.md). [The protocol audit](PROTOCOL-AUDIT.md) of December 2026 is the
-record of what the first bus models had missed, and of the faults this had hidden in the programs. [The FPGA bench
-before version 4](BENCH.md) lists every run on hardware since version 1.6.
+record of what the first bus models had missed, and of the faults this had hidden in the programs. [Earlier runs
+of the FPGA bench](BENCH.md) lists the runs on hardware since version 1.6.
 
 Every released version keeps its source, its results and its README under its
-[tag](https://github.com/parthDOOM/escapement/releases).
+[tag](https://github.com/parthDOOM/escapement/releases). [How AI was used](../29-AI-USE.md) covers these versions too.
 
 ## Layout
 

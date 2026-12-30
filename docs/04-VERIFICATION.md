@@ -4,6 +4,19 @@ A protocol on this chip can fail because the machine was specified wrongly, beca
 because the program is wrong. The checks below are aimed at the first two. [Certificates](33-CERTIFICATES.md) and
 [protocol tests](31-PROTOCOLS.md#how-they-are-tested) are aimed at the third.
 
+```mermaid
+flowchart LR
+    S[Specification] -->|"lockstep, proofs"| R[RTL]
+    R -->|equivalence proof| N[Routed netlist]
+    N -->|"read back, compared,<br/>proved again"| G[GDS]
+    R -->|equivalence proof| F[FPGA netlist] --> B[Bench]
+    L["Look-alike runs,<br/>reading"] --> S
+```
+
+Each labelled arrow is a check on this page. A specification that is wrong passes every arrow after it, so it has
+checks of its own. The checks are tested as well: faults are planted in the RTL for the proofs and the test suites, in
+the programs for `escert`, and in the GDS for the read-back.
+
 [Results](#results) ·
 [Lockstep](#two-implementations-of-one-specification) ·
 [Proofs](#formal-proofs) ·
@@ -29,19 +42,20 @@ jobs too long to repeat on every push.
 | [RTL mutation](#mutation-testing) | 1,146 planted faults: 1,059 caught, 26 proved equivalent, 61 excluded with an argument, 57 of those with a proof ([run](https://github.com/parthDOOM/escapement/actions/runs/52325176776)) | `make mutation` |
 | Chip tests | Through the pins, 12 of 12 pass on the RTL and 11 of 11 on the netlist, without delays and with them at three corners. The other one checks that a stopped chip reads its memories only for the host, by watching their enable pins inside the RTL. 9 firmware tests pass on the RTL and the netlist | `make test gl-test pin-test gl-pin-test` |
 | [Certificates](33-CERTIFICATES.md) | 107 of 107 programs. No lead measured on the RTL is below its bound | `make cert proof-table` |
-| [Timing bugs in firmware](33-CERTIFICATES.md#how-far-to-trust-it) | 1,023 planted, 757 of them certified, none of which faulted | `make fw-mutants` |
+| [Timing bugs in firmware](33-CERTIFICATES.md#how-far-to-trust-it) | 1,023 planted. `escert` found a run that faults for 233, could not settle 33, and certified 757 as still on time. No search made one of those fault | `make fw-mutants` |
 | [Outside decoders](31-PROTOCOLS.md#outside-decoders) | All 89 checks agree with the chip and reject a damaged recording. They cover 86 of the 107 programs: 81 of the 91 outside the second held-out round and 5 of its 16 | `make judges sw-test` |
 | [Slower pins](31-PROTOCOLS.md#slower-pins) | 180 of 182 cases pass with every pin three ticks late each way; the USB keyboard passes with two, and an SSI encoder at the limit of its clock allows none | `make pad-audit` |
 | [Timed contracts](28-CONTRACTS.md) | All 1,614 runs of the contract suites pass on the RTL, on the netlist, and at three corners ([run](https://github.com/parthDOOM/escapement-lab/actions/runs/51947910487)) | `make contracts contract-rtl` |
 | [Translated chips](34-CHIPS-FROM-VERILOG.md#how-it-is-checked) | Four programs made from other people's Verilog equal their originals on the RTL in 102,000 steps and 2,744 alignments of the clocks. Of 348 originals changed in one cell, 316 differ on the pins, as their netlists do | `make chips-test` |
-| Software tests | 3,291 pass, 7 skipped by design ([run](https://github.com/parthDOOM/escapement/actions/runs/52443035417)) | `make sw-test` |
+| Software tests | 3,386 pass, 7 skipped by design ([run](https://github.com/parthDOOM/escapement/actions/runs/52576314908)) | `make sw-test` |
 
 ## Two implementations of one specification
 
 [11-SEMANTICS](11-SEMANTICS.md) defines the machine cycle by cycle. The simulator (`sw/esciss`) and the RTL (`src/`)
-implement it separately and share only the instruction encodings in `isa/isa.yaml`, because a decoder generated for
-both would make both agree on its bugs. Questions that came up while writing each are recorded with their answers in
-[`SPEC_QUESTIONS.md`](../sw/esciss/SPEC_QUESTIONS.md) and
+implement it separately and share only the instruction encodings in `isa/isa.yaml`. The two were drafted in separate
+AI sessions that could not read each other's code, under the authors' supervision and review. The decoders are
+separate too, because one generated for both would make both agree on its bugs. Questions that came up while writing
+each are recorded with their answers in [`SPEC_QUESTIONS.md`](../sw/esciss/SPEC_QUESTIONS.md) and
 [`ESC_CORE_SPEC_QUESTIONS.md`](../src/ESC_CORE_SPEC_QUESTIONS.md).
 
 The lockstep harness runs both and compares every commit (context, address, instruction, outcome, registers and flags)
@@ -130,7 +144,8 @@ depends on state alone, never on the inputs of the same cycle, so the exception 
 the cycle of a commit it computes, in its own logic, every field the instruction may change: registers, flags, the
 timer and the flag that it has passed, loop counter, address, outcome, fault record, queue entries and telemetry. In
 the next cycle it compares each with the core, and a field the instruction does not list must be unchanged. It was
-written from the specification without reading the core's execute logic. Illegal words of every opcode must fault, and
+drafted from the specification in an AI session that had not read the core's execute logic, under the authors'
+supervision and review. Illegal words of every opcode must fault, and
 so must a jump outside the context's pages.
 
 Fifteen of the 53 instructions hand work to something outside the context: pins, mailboxes, tape, capture unit, line
@@ -182,11 +197,11 @@ G4.
 | T6 | The receive CRC, the end of the receive and its cause | *k*-induction |
 | T7–T9 | The CONFIG and CRC jobs: reads, faults, configuration in force, pins, result and status | *k*-induction |
 
-T1 to T9 compare the unit with [reference models](../formal) written from the specification. The model for T4 to T6
-was written before its author read the RTL. The one for T7 to T9 was written by an author who had read the unit the
-day before, for the others, and its header says so. The proofs assume the rules the core keeps when it drives the
-unit, such as one request at an edge and only from the owner, and the core proves those rules without assuming
-anything about the unit.
+T1 to T9 compare the unit with [reference models](../formal) drafted from the specification in AI sessions, under the
+authors' supervision and review. The session for T4 to T6 had not read the RTL. The one for T7 to T9 had read the unit
+the day before, for the others, and the model's header says so. The proofs assume the rules the core keeps when it
+drives the unit, such as one request at an edge and only from the owner, and the core proves those rules without
+assuming anything about the unit.
 
 ### Capture unit, tape and digest
 
@@ -231,9 +246,9 @@ safe.
 
 | | Property | Method |
 | --- | --- | --- |
-| UN | Until one of a pair ends, the understudy is its lead of one tick ago, and the pins are the same whichever drives, with a swap allowed at any edge | *k*-induction |
-| UE | Nothing done to the lead, by its program, a stop, a restart or a fault, reaches the understudy | *k*-induction |
-| Y10 | A pair's tape store is written exactly when its context drives after that edge, so in step none is made twice, and none is lost when the lead ends | *k*-induction |
+| UN | Until one copy of an understudy pair ends, the understudy is the lead copy of one tick ago, and the pins are the same whichever drives, with a swap allowed at any edge | *k*-induction |
+| UE | Nothing done to the lead copy, by its program, a stop, a restart or a fault, reaches the understudy | *k*-induction |
+| Y10 | The pair's tape store is written exactly when its context drives after that edge, so in step none is made twice, and none is lost when the lead copy ends | *k*-induction |
 | Y11 | A swap changes the driver only at the end of a whole quiet window, and at most two windows after the pair last acted | *k*-induction |
 
 UN and UE together say that the pins after a takeover are those of the run in which it did not happen. They cover
@@ -279,7 +294,7 @@ the proof failed on an assertion.
 | Tape, capture, digest | the port given to the wrong user; a lost host write; a record with the wrong tick; a pin bank left out of the digest |
 | Bus monitor | an interval off by one; two edges on one tick overlooked; a clear that loses to a violation |
 | Pins, faults, restarts | bank B mapped one pin up; the wrong fault recorded when two meet; a restart that leaves a pin driven |
-| Understudy | reading this tick instead of the last; the lead's end reaching the understudy; a driver that has ended; both copies' stores written; a swap in a window already begun |
+| Understudy | reading this tick instead of the last; the lead copy's end reaching the understudy; a driver that has ended; both copies' stores written; a swap in a window already begun |
 | Clock gates | an enable that misses a term or opens on the wrong one |
 
 148 of them give a counterexample from reset. The other 110, most of them in single instructions, break the induction
@@ -349,7 +364,7 @@ compared at their pins.
 ### The Tang Primer FPGA synthesis netlist
 
 The [bench](../fpga/tangprimer25k/README.md) is evidence about the chip only if its image is the chip. The two images
-of the [runs of 27 and 28 December](../fpga/results/2026-12-28-bench/RUNLOG.md) are placements of one netlist, and that
+of the [runs of 27 to 29 December](../fpga/results/2026-12-28-bench/RUNLOG.md) are placements of one netlist, and that
 netlist is proved equivalent to the RTL, by the method and in the three steps of [an earlier
 image](../fpga/results/2026-12-10-spec-audit/FPGA-EQUIVALENCE.md): the line unit's recoding, the logic up to flip-flop
 mapping, and the mapping onto the FPGA's cells. The FPGA has flip-flops where the chip has gated clocks and latches,
@@ -429,12 +444,12 @@ have a test. The thirteenth was a fault that did not compile, and was repaired a
 
 | Suite | Tests | Runs |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,298 | Seven are skipped by design: five cover functions that only `modbus_full` has, and two need a hardened GDS |
+| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,393 | Seven are skipped by design: five cover functions that only `modbus_full` has, and two need a hardened GDS |
 | Chip (`make test`, `make gl-test`) | 12 | Through the real pins: load over SPI, run, decode the pins, compare the digest. 11 of them run on a netlist too. The other one finds the memories' enable pins by their names in the RTL, which a netlist does not keep |
 | Firmware through the pins (`make pin-test`, `make gl-pin-test`) | 9 | SWD, SPI target, NEC at three clocks, both pin banks, VGA Pong, a learned protocol |
 | Core (`make unit-test`), host interface (`make host-test`), monitor (`make mon-test`) | 41, 30, 1 | On the RTL, also as the baseline of the mutation campaign |
 | Bring-up script (`make bringup-test`) | 3 | The board script against the RTL |
-| FPGA bench scripts (`make bench-test`) | 337 | Every bench against a simulated chip |
+| FPGA bench scripts (`make bench-test`) | 362 | Every bench against a simulated chip |
 | Lint (`make lint`) | | Verilator with every warning, clean |
 
 Gate-level runs without delays show that the gates compute what the RTL computes. With the layout's extracted delays
@@ -454,7 +469,7 @@ in the library at its own settings. [The decisions](06-DECISIONS.md) tell each i
 | 3.4.2 | A restarted context inherited pins, a unit or a capture from the program before it (D-87) | review, then the look-alike runs | The same |
 | 3.4.2 | A timer that had passed counted as ahead again 2³¹ ticks later (D-88) | review, then the look-alike runs | The same |
 | 3.4.2 | So did the end of an input check, an instruction version 4 no longer has (D-89) | the look-alike runs | The same |
-| 4.0 | A tape store was lost if the lead's CONFIG faulted at that edge (D-95) | reading, before layout | The simulator had the fault too, and two proofs took the RTL's own answer as the rule |
+| 4.0 | A tape store was lost if the lead copy's CONFIG faulted at that edge (D-95) | reading, before layout | The simulator had the fault too, and two proofs took the RTL's own answer as the rule |
 | 4.0 | A stopped chip's pin registers, with the outputs already off, followed the driver for one more edge (D-95) | reading | No property looked at the levels after a stop; PN5 does |
 | 4.0 | A pair restarted together could lose one tape store at a later stop (D-95) | reading | The specification had the fault too |
 
@@ -476,7 +491,15 @@ the [history](history/README.md#what-the-checks-taught-us).
 ## Rerunning
 
 `make rerun` takes a slice of six checks (the quick start, certificates, software tests, lockstep, outside decoders
-and planted timing bugs) and prints each beside its published result. In full:
+and planted timing bugs) and prints each beside its published result. It needs sigrok-cli and the other decoders,
+which the container has. A GitHub Codespace on this repository opens in it.
+
+```sh
+docker build -f .devcontainer/Dockerfile -t escapement-rerun .
+docker run --rm -v "$PWD:/work" -w /work escapement-rerun make rerun
+```
+
+In full:
 
 ```sh
 make sw-test cert test host-test unit-test mon-test lint          # software and RTL tests

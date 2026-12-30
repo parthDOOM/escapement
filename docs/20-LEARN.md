@@ -4,6 +4,15 @@
 the words in them. It writes a [timing table](18-PROTOCOLS-AS-DATA.md), and `escgen` makes a certified transmitter and
 receiver from it. The chip can then send a button that the remote control does not have.
 
+[A remote control](#a-remote-control) ·
+[From edges to a table](#from-edges-to-a-table) ·
+[Receiving it too](#receiving-it-too) ·
+[On the chip](#on-the-chip) ·
+[Real recordings](#tested-against-real-recordings) ·
+[Invented protocols](#tested-against-protocols-nobody-designed) ·
+[Asking a device](#asking-a-device) ·
+[Limits](#limits)
+
 ```sh
 python -m esclearn capture.sr                          # what it found, frame by frame
 python -m esclearn capture.sr -o remote.yaml           # the timing table
@@ -205,11 +214,10 @@ An SSD1306 display on the FPGA bench, 28 December 2026, at 50 MHz:
 kept. The [bus monitor](22-BUS-MONITOR.md) has a rule for each phase with a measured limit, here clock high and data
 setup, and the capture unit reads the bits. The probe was then run on the emulator, both on one chip: the probe owned
 SCL and SDA, and the emulator read them and acknowledged on a third pin, wired to SDA. With either limit moved by 10
-ticks as a control, its answer moved by 10 and by 11. An analyser on the wire saw the same acknowledgements as the chip in four
-runs of four. The numbers are one module's on one bench, at the chip's pins. Two
-[placements of the FPGA](../fpga/tangprimer25k/README.md#the-image) gave the same four. The clock line takes about 130 ns to
-rise, so the display itself sees a shorter high phase ([how it was
-measured](../fpga/tangprimer25k/README.md#probing-a-device)).
+ticks as a control, its answer moved by 10 and by 11. An analyser on the wire saw the same acknowledgements as the
+chip in four runs of four. The numbers are one module's on one bench, at the chip's pins. Two [placements of the
+FPGA](../fpga/tangprimer25k/README.md#the-image) gave the same four. The clock line takes about 130 ns to rise, so the
+display itself sees a shorter high phase ([how it was measured](../fpga/tangprimer25k/README.md#probing-a-device)).
 
 ## Limits
 

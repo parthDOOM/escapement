@@ -1,8 +1,24 @@
 # Protocols
 
-[The library](#the-library) · [How they are tested](#how-they-are-tested) · [Live devices](#live-devices) ·
-[Recordings](#recordings-of-real-devices) · [Outside decoders](#outside-decoders) · [Bus models](#bus-models) ·
-[Slower pins](#slower-pins) · [Known gaps](#known-gaps)
+The chip has no UART, I²C or CAN block. Each protocol here is a program, the longest 487 instructions, that the host
+loads over SPI. This page lists them, says what each was tested against, and what those tests leave out.
+
+[What they cover](#what-they-cover) · [The library](#the-library) · [How they are tested](#how-they-are-tested) ·
+[Live devices](#live-devices) · [Recordings](#recordings-of-real-devices) · [Outside decoders](#outside-decoders) ·
+[Bus models](#bus-models) · [Slower pins](#slower-pins) · [Limits](#limits)
+
+## What they cover
+
+| | Programs |
+| --- | --- |
+| Both ends of the wire | A program for each end of UART, SPI, I²C, CAN, 10BASE-T, 1-Wire, PS/2, LIN, MIDI, DMX512, NEC infrared and Wiegand |
+| Listening between two devices | SPI at up to 10 MHz (`spi_sniff`), and I²C, whose clock it checks against the timing limits (`i2c_timing`) |
+| Several protocols at once | PS/2, JTAG, SPI and UART, one in each context (`combo_two_banks`); UART both ways beside I²C (`combo_uart_i2c`). On the bench also a USB keyboard and an I²C display, each with an [understudy](32-UNDERSTUDY.md) |
+| Rates | 10 Mbit/s for Ethernet and the SPI writer, 2.5 for FlexRay, 1.5 for USB, 1 for CAN and MIL-STD-1553B, down to DCF77's one bit a second. A bench program also types as a [full-speed USB keyboard](../fpga/tangprimer25k/README.md#full-speed), at 12 Mbit/s |
+| Line codes handled on the chip | Manchester (Ethernet, MIL-STD-1553B, DALI), NRZI with bit stuffing (USB), bit stuffing (CAN, HDLC), biphase mark (S/PDIF, USB Power Delivery with its 4b5b code) |
+| Checks computed on the chip | CRC-32 (Ethernet, USB Power Delivery), CRC-24 and CRC-11 (FlexRay), CRC-16 (USB, HDLC, Modbus, SD card), CRC-15 (CAN), CRC-8 (1-Wire, SMBus, J1850), CRC-6 (BiSS C) and shorter ones |
+| Clock recovered from the line | Ethernet, USB and CAN receivers, by the [line unit](19-LINE-UNIT.md) |
+| Protocols from a list fixed beforehand | 24 programs in two [held-out rounds](../heldout/README.md). None of them had been written when the list was fixed, and none needed a change to the chip. Eight were drawn at random (`mil1553_rt`, `spdif_tx`, `microwire_93c46`, `dht22`, `biss_c`, `ps2_host`, `snes_pad`, `mbus_slave`), and the second round took the other sixteen |
 
 ## The library
 
@@ -119,7 +135,7 @@ rising order of independence.
 | Partner | What it is | Covers |
 | --- | --- | --- |
 | Bus models | Models of the device at the other end, in `sw/escmodels`, written from the published specification and enforcing its timing limits | All 107 programs |
-| Outside decoders | Protocol decoders written by other people, reading the pins | 81 of the 91 programs outside the second held-out round, and 5 of its 16 |
+| Outside decoders | Protocol decoders written by other people, reading the pins | 86 of the 107 programs |
 | Recordings | Logic-analyser captures of real devices, from sigrok-dumps, in 21 entries | 10 programs directly, and 12 models |
 | Live devices | An FPGA build of the chip wired to real equipment | 8 protocols |
 
@@ -128,8 +144,9 @@ simulator](16-BRING-UP.md), most of them [with nothing connected](16-BRING-UP.md
 
 ## Live devices
 
-Benches of 27 and 28 December 2026, version 4.0. The device at the other end runs its own hardware controller or its own
-firmware.
+Benches of 27 to 29 December 2026, version 4.0. The device at the other end runs its own hardware controller or its own
+firmware. Many of these runs also stopped or swapped the program while it worked. What its understudy did then is in
+[measurements](32-UNDERSTUDY.md#measurements).
 
 | Protocol | Programs | At the other end | Result |
 | --- | --- | --- | --- |
@@ -145,12 +162,14 @@ firmware.
 | 10BASE-T | `eth_tx`, `eth_rx`; the bench's `eth_trx` for the pings and the web page | the laptop's Ethernet port | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered; [web pages](../fpga/tangprimer25k/README.md#a-web-page) loaded in Chrome |
 | SWD | `swd_idcode` | an RP2040's debug port | both cores identified, the exchange read off the wire by sigrok |
 
-CAN ran on one open-drain wire in place of two transceivers, and the chip was the only sender. A full-speed USB
-keyboard also typed on the laptop, but it is a bench program and not in the library.
+CAN ran on one open-drain wire in place of a bus with transceivers. In the 13,000 frames the chip was the only sender.
+In the 14,000 it shared the wire with the ESP32, which always had its next frame waiting, and in two of the seven runs
+with the second controller as well.
 
-The programs of the [first held-out round](../heldout/RESULTS.md) ran there too, with nothing real at the other
-end. An outside logic analyser recorded seven of the eight, which were judged from the recording, the M-Bus slave
-while a Pico acted as its master.
+The programs of the first held-out round ran on the FPGA with no real device at the other end. A separate logic
+analyser recorded the pins of seven of the eight, and each recording was judged; for the M-Bus slave a Pico played the
+master. The eighth, the MIL-STD-1553B terminal, stays silent without a bus controller and was compared with the
+simulator only.
 
 ## Recordings of real devices
 
@@ -222,7 +241,8 @@ and the proposed one takes the table's own limit, 580 ns. The released CAN decod
 which has none. The MIL-STD-1553 decoder reads one line, high while the bus is driven positive, so it cannot see a
 missing negative half. The bus model checks both.
 
-Ten programs outside the second round have no outside decoder:
+The other 21 programs have none. In the second held-out round five have a decoder: `i2s_tx`, `mdio_manager`,
+`smbus_host`, `dmx512_rx` and `midi_rx`. The other eleven were judged by our bus models alone. The remaining ten are:
 
 - `biss_c`: sigrok has none for the protocol.
 - `dshot_tx`: the only decoder we found carries no licence.
@@ -233,8 +253,6 @@ Ten programs outside the second round have no outside decoder:
 - `vga_pong`, `westminster`, `seven_seg`: nothing for a protocol decoder to read.
 - `puzzle_chip`: judged by the puzzle's own published waveform and by the netlist recovered from its layout ([the
   puzzle chip](26-PUZZLE-CHIP.md)).
-
-In the second round the programs with a decoder are `i2s_tx`, `mdio_manager`, `smbus_host`, `dmx512_rx` and `midi_rx`.
 
 ## Bus models
 
@@ -360,11 +378,13 @@ The other is `usb_hid`: it answers 6.2 bit times after the host's packet where U
 reach the 6.5 exactly. The delay of this process's pads is not characterised, so these are margins and not a claim
 about the pads.
 
-## Known gaps
+## Limits
 
+- For 54 of the table's 68 rows the strongest partner is a bus model, so no device of that kind has been at the other
+  end. Seven of those models were checked on recordings of one.
 - `i2c_eeprom` stretches the clock before each acknowledge and each bit of a read. I²C allows it, but a real 24C02
   does not do it, and a controller that forbids stretching will not work with it.
-- The second round's programs and tests were written in one session. A review the next day found faults in thirteen of
-  the sixteen programs that their cases had missed ([the list](../heldout/round2/RESULTS.md#after-the-round)). All are
-  fixed.
+- The second held-out round's programs and their tests were drafted in one AI session, under the authors' supervision
+  and review, so a program and its test can share a misreading. A review the next day found faults in thirteen of the
+  sixteen that their cases had missed ([the list](../heldout/round2/RESULTS.md#after-the-round)). All are fixed.
 - Levels, edge rates and noise are outside every test here. They belong to the board.

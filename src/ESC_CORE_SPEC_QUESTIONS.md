@@ -1,6 +1,8 @@
 # esc_core: questions about the specification
 
-What we had to decide while writing the core from the [specification](../docs/11-SEMANTICS.md), and what the RTL does.
+What had to be decided while the core was drafted from the [specification](../docs/11-SEMANTICS.md), and what the RTL
+does. The core and the simulator were drafted in separate AI sessions that could not read each other's code, under the
+authors' supervision and review ([how AI was used](../docs/29-AI-USE.md)).
 Most of the answers are in the specification now, under the section named. The [simulator's
 list](../sw/esciss/SPEC_QUESTIONS.md) was written separately. Numbers are kept because the code and the tests cite
 them. Q2 and Q3 were about an instruction that version 4 no longer has, and Q14 about a testbench.

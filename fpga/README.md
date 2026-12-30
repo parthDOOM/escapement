@@ -1,8 +1,10 @@
 # FPGA build
 
-The same RTL that is hardened for the chip, built for an FPGA so that firmware can be run
-against real devices on real pins. Two substitutions turn the chip's design into
-an FPGA design, and both keep the chip's behaviour:
+The same RTL that is hardened for the chip, built for an FPGA so that firmware can be run against real devices on real
+pins. What it did there is on the pages of the [FPGA bench](tangprimer25k/README.md) and the [ESP32
+bench](esp32/README.md).
+
+Two substitutions turn the chip's design into an FPGA design, and both keep the chip's behaviour:
 
 - `ESC_NO_CG` builds plain flip-flops in place of the clock gates and latch banks (D-29a,
   D-40). The formal proofs of the logic see the same plain flip-flops (their `FORMAL`
@@ -68,8 +70,7 @@ Both meet 25 MHz, and so 24 MHz for the USB firmware, with no place-and-route wa
 two minutes. The design does not fit the 12F's rated 12k LUTs. nextpnr still builds
 for it, because the 12F is a 25F die, but use a 25F or larger.
 
-The ULX3S bitstream is built and timed but has not been run on a board; the bench below is
-where the design runs on hardware.
+The ULX3S bitstream is built and timed, and has not been run on a board. The design ran on the Tang Primer 25K.
 
 `escapement_board.v` puts the chip's 24 Tiny Tapeout pins, its clock and its reset on the
 board's headers: `uio[7:0]` (bank A, three-state as on the chip), `uo_out[7:3]` and
@@ -93,8 +94,9 @@ MOSI, and reads MISO, IRQ and RUN. Every pin is 3.3 V; connect the grounds.
 ## On hardware
 
 [`tangprimer25k/`](tangprimer25k/README.md) is the bench: a Raspberry Pi Pico W runs the repository's bring-up script
-against the chip on a Sipeed Tang Primer 25K Dock (Gowin GW5A-25). On 27 and 28 December 2026 version 4 ran all
-of it ([record](results/2026-12-28-bench/RUNLOG.md)): the whole library, 12,000 takeovers recorded tick by tick, USB
-keyboards at both speeds, Ethernet, a debug probe, Pong and DOOM. The [ESP32 bench](esp32/README.md) adds a second
-company's I²C, CAN, UART and infrared hardware to the same wires. The [bench
-page](https://parthdoom.github.io/escapement/fpga/) of the site draws every wire.
+against the chip on a Sipeed Tang Primer 25K Dock (Gowin GW5A-25). From 27 to 29 December 2026 version 4 ran all of it
+([record](results/2026-12-28-bench/RUNLOG.md)): the whole library, 12,000 takeovers recorded tick by tick, two
+independently written programs as one pair, four translated chips beside their originals, USB keyboards at both
+speeds, Ethernet and a web page, a debug probe, Pong and DOOM. The [ESP32 bench](esp32/README.md) puts Espressif's
+I²C, CAN, UART and infrared hardware on the same wires. The [bench page](https://parthdoom.github.io/escapement/fpga/)
+of the site draws every wire.

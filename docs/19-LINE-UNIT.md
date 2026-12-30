@@ -11,6 +11,18 @@ It keeps the chip's timing rule. A packet starts at a deadline like any other ev
 tick on which it ended, so an answer can start a fixed number of ticks after the question. [§6.6 of the
 semantics](11-SEMANTICS.md#66-line-unit) defines every field and every tick.
 
+[Jobs](#jobs) ·
+[Configuration](#configuration) ·
+[Two programs and a wire](#two-programs-and-a-wire) ·
+[In the library](#in-the-library) ·
+[Sending](#sending) ·
+[Receiving](#receiving) ·
+[Answering](#answering) ·
+[A USB keyboard](#a-usb-keyboard) ·
+[CAN back to back](#receiving-can-frames-back-to-back) ·
+[Verification](#verification) ·
+[Limits](#limits)
+
 ## Jobs
 
 | Instruction | Job | Takes |
@@ -46,6 +58,19 @@ and a packet of more than 127 need the five-word form. A cell whose length is no
 the two nearest whole numbers. Each cell starts less than a tick early, and this does not add up over a packet.
 Rounding the length to 1/256 tick does, by at most 1/512 of a tick a cell. The shortest bit it can send is two cells
 of 2 ticks, 12.5 Mbit/s at 50 MHz. A plain level can go out at that rate as two equal cells, which is what SPI does.
+
+### The words
+
+A program sets the fields with shifts, as the examples below do. The [semantics](11-SEMANTICS.md#66-line-unit) name and
+define each.
+
+| Word | Fields |
+| --- | --- |
+| 1 | data pin [2:0], second pin [5:3], receive pin [8:6], pair [9], NRZI [10], low bit first [11], stuffing after *N* [14:12] ones or equal bits [15], symbols of SE0 [17:16], driven when idle [18], drop the sync pattern [19], take the pins to send [20], prefix [31:24] |
+| 2 | bit or cell in ticks [11:0] and in 1/256 tick [19:12], sample point *S* [31:20] |
+| 3 | CRC polynomial, left-aligned [15:0], CRC starts from ones [16], is sent inverted [17], header byte [18], resynchronise on falling edges only [19], stop at a difference [20], idle bits before a start [24:21], five words [25] |
+| 4 | cells less one [2:0], levels of a 0 [10:3] and of a 1 [18:11], clock on the second pin [19], its levels [27:20] and its idle level [28] |
+| 5 | the polynomial's upper half [15:0], prefixes less one [18:16], a high end of packet instead of SE0 [19], idle low [20], what marks a bit [22:21], its polarity [23], half-tick samples [24], receive limit in units of 32 bytes [25], send on another device's clock [26] |
 
 ## Two programs and a wire
 
@@ -123,7 +148,7 @@ other and damages a packet, which the receiver drops.
 
 | Program | Line | Configuration | Bit |
 | --- | --- | --- | --- |
-| `usb_hid` | USB keyboard, 1.5 Mbit/s | Pair, NRZI, stuffing after six 1s, prefix 0x80, the packet's PID as header, CRC-16, two bits of SE0 | 16 ticks at 24 MHz |
+| `usb_hid` | USB keyboard, 1.5 Mbit/s | A wire pair, NRZI, stuffing after six 1s, prefix 0x80, the packet's PID as header, CRC-16, two bits of SE0 | 16 ticks at 24 MHz |
 | `can_tx_lu` | CAN sender, up to 1 Mbit/s | Complement after five equal bits, CRC-15, read back and stop at a difference | 25 ticks at 25 MHz |
 | `can_rx` | CAN receiver, up to 1 Mbit/s | The same code, timed from recessive-to-dominant edges only, sampled at 75% | from 12 ticks |
 | `eth_tx`, `udp_tx` | 10BASE-T | Pair, two cells, prefix 0x55 seven times, header 0xD5, CRC-32, three bits high at the end. A second configuration sends the link pulse | 4 ticks at 40 MHz |
@@ -192,12 +217,12 @@ arms the receiver when chip select falls, and the first clock edge must come at 
 ## Answering
 
 `GETL` puts the end of the packet in `tmr`. `ADDT` and `SEND` then place the reply a fixed time after it, whatever the
-program did in between ([idiom 10](14-FIRMWARE-GUIDE.md)). What counts as the end depends on the receiver: the tick on
-which SE0 is over, the tick on which the silence has lasted 1½ bits, or the sample that broke the stuffing rule or
-filled the buffer.
+program did in between ([idiom 10](14-FIRMWARE-GUIDE.md#idioms)). What counts as the end depends on the receiver: the
+tick on which SE0 is over, the tick on which the silence has lasted 1½ bits, or the sample that broke the stuffing
+rule or filled the buffer.
 
 On the pins the reply comes three ticks later than the program asks, two for the input synchronisers and one for the
-pin register, or four for a pair with an understudy. `escert` knows the unit and says for each `SEND` whether it can
+pin register, or four for an understudy pair. `escert` knows the unit and says for each `SEND` whether it can
 be late ([certificates](33-CERTIFICATES.md#method)).
 
 ## A USB keyboard
@@ -222,9 +247,10 @@ tolerance of its clock.
 
 On the bench, a Windows laptop enumerated it and got the typed line exactly in 12 runs of 12, seven of them with 948
 takeovers between a pair of copies ([live devices](31-PROTOCOLS.md#live-devices)). The [bench
-page](../fpga/tangprimer25k/README.md#usb-keyboard) has the wiring, and also a full-speed keyboard that
-types at 12 Mbit/s. In [another run](../fpga/esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) it
-typed beside a program that drew on a display, and `spi_sniff` followed an ESP32's SPI at 10 MHz. The USB IDs are the test pair 1209:0001 of pid.codes, for use on a bench only.
+page](../fpga/tangprimer25k/README.md#usb-keyboard) has the wiring, and also a full-speed keyboard that types at 12
+Mbit/s. In [another run](../fpga/esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) it typed
+beside a program that drew on a display, and `spi_sniff` followed an ESP32's SPI at 10 MHz. The USB IDs are the test
+pair 1209:0001 of pid.codes, for use on a bench only.
 
 ### On a real Linux kernel
 
@@ -273,7 +299,7 @@ bench](31-PROTOCOLS.md#how-they-are-tested).
 
 - **One unit, half duplex.** Two programs that need it cannot run side by side, and one that sends and receives
   reconfigures it in between if the two directions need different words. USB does not, 10BASE-T does. OFF does not
-  give the unit to another context; only the end of the run or a restart of its owner does. A pair with an understudy
+  give the unit to another context; only the end of the run or a restart of its owner does. An understudy pair
   [shares it](32-UNDERSTUDY.md).
 - **Packets live on the tape.** 256 words hold 1,024 bytes, configuration and other programs' data included, so a
   full-size Ethernet frame does not fit.

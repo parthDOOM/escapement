@@ -5,14 +5,15 @@ addresses. The documentation starts at ../README.md.
 
 ## How it works
 
-Escapement runs serial protocols as programs. A program does not drive a pin. It queues each change with a 32-bit
-deadline, and the hardware makes the change on the clock tick the deadline names. If the deadline has already passed,
-the chip refuses the change, stops the program, releases its pins and records the instruction and the tick. A late
-edge never reaches a pin.
+Escapement runs serial protocols as programs. It has no UART, SPI or I2C block, and a new protocol is a new program,
+loaded over SPI. A program does not drive a pin. It queues each change with a 32-bit deadline, and the hardware makes
+the change on the clock tick the deadline names. If the deadline has already passed, the chip refuses the change, stops
+the program, releases its pins and records the instruction and the tick. A late edge never reaches a pin.
 
 Four contexts, each running a program of its own, take turns on one processor, so every context issues one instruction
-every four ticks whatever the others do, or every two if it takes the turns of an idle neighbour. The programs share a
-memory of 1,024 instructions and a data memory of 256 words, the tape. There are 13 protocol pins in two banks:
+every four ticks whatever the others do, or every two if it also has the turns of a context that is switched off. The
+programs share a memory of 1,024 instructions and a data memory of 256 words, the tape. There are 13 protocol pins in
+two banks:
 
 - **Bank A**, `uio[7:0]`: eight bidirectional pins, each push-pull or open-drain.
 - **Bank B**, `uo[7:3]` and `ui[7:3]`: five pins, each split into an output and an input.
@@ -21,7 +22,8 @@ A context works on one bank and drives only the pins the host gave it, so severa
 
 A second context can run the same program one tick behind the first, as its understudy. If the first copy crashes or
 is stopped, the understudy's queued changes reach the pins from that clock edge on, and the transfer finishes. A new
-build of the program can be loaded into the idle copy and take over while the other device stays on the bus.
+build of the program can be loaded into the idle copy and take over while the other device stays on the bus. The
+understudy can also be a second program, written separately for the same pins, since two copies share a mistake.
 
 Three units do what a program is too slow for:
 
@@ -32,7 +34,9 @@ Three units do what a program is too slow for:
 
 The [library](https://github.com/parthDOOM/escapement/blob/master/docs/31-PROTOCOLS.md) has 107 programs for 61
 protocols, among them UART, SPI, I2C, CAN, 1-Wire, SWD, infrared remotes, USB and 10BASE-T Ethernet. A checker,
-`escert`, certifies each program before it is loaded: for no input does the chip refuse one of its changes.
+`escert`, certifies each program before it is loaded: for no input does the chip refuse one of its changes. The RTL
+ran on an FPGA with a laptop's USB and Ethernet ports, an ESP32's I2C, CAN and UART controllers, a flash chip and a
+display ([results](https://github.com/parthDOOM/escapement/blob/master/fpga/tangprimer25k/README.md)).
 
 The design clock is 25 MHz and the layout is signed off at 50 MHz. All programs but these run at 25 MHz:
 

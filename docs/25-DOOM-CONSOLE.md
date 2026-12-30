@@ -10,6 +10,14 @@ MS-DOS, and [lab-grown
 neurons](https://www.smithsonianmag.com/smart-news/a-clump-of-human-brain-cells-on-a-computer-chip-learned-to-play-the-nostalgic-video-game-doom-180988447/)
 have played it. Once the bench worked, the chip had to have its turn.
 
+[The picture](#the-picture) ·
+[The sound](#the-sound) ·
+[The host link](#the-host-link) ·
+[On the bench](#on-the-bench) ·
+[In the simulator](#in-the-simulator) ·
+[The Pico's side](#the-picos-side) ·
+[Credits](#credits)
+
 | Where | Program | Job |
 | --- | --- | --- |
 | Pico W | [rp2040-doom](https://github.com/kilograham/rp2040-doom) with our output code | The game, the picture for the panel, the sound mixer, the chip's mailboxes |

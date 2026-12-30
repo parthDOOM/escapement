@@ -104,9 +104,9 @@ One memory replaces three separate structures (device storage, a capture buffer 
 records, where a flip-flop capture buffer of similar cost would hold 16. Rationale:
 [13-TAPE-AND-DIGEST](../13-TAPE-AND-DIGEST.md).
 
-**D-25 Execution digest.** A 32-bit MISR over every commit, register write and output change, folded only on edges
-where something happens, so it is final once the program stops. One read checks a run of the chip, the netlist or the
-FPGA build against the simulator. Cost: 48 flops.
+**D-25 Execution digest.** A 32-bit MISR over every commit, every value written to a general register and every output
+change, folded only on edges where something happens, so it is final once the program stops. One read checks a run of
+the chip, the netlist or the FPGA build against the simulator. Cost: 48 flops.
 
 **D-20 / D-26 GETI waits for in-flight SAMPLEs.** Previously, a `GETI` committing on the edge where the last `SAMPLE`
 retired returned the word without that bit. GETI is now wait-class while any SAMPLE is queued: a silent failure became
@@ -368,7 +368,7 @@ at 500 µm, which cut slow-corner slew warnings from 314 to 124.
 ## Version 2: 8×4
 
 **D-49 Scope of the release.** Pair mode (D-46), live reload with its non-interference proof (D-48), program pages
-(four pages in one 1,024-word store) and proof tripwires, frozen on 2026-11-12 and verified twice from that commit.
+(four pages in one 1,024-word store) and proof tripwires, closed on 2026-11-12 and verified twice from that commit.
 The larger die paid for the pages and the tripwires. The pages give each context a full 256-word program of its own,
 assembled on its own at address 0, where the four had shared one 256-word store and had to be linked together. The
 tripwires build twelve of the proved properties into the chip as sticky flags, so a defect or a wrong assumption about
@@ -797,7 +797,8 @@ frame's words from its mailbox as they arrive. A word that is late holds SCL low
 (I2C sets no maximum), so a slow host costs time and never an edge. The host feeds every context the same way: one
 STATUS read, then at most one word to each context with room, because a mailbox holds two words, STATUS shows only
 whether it is full, and a push into a full mailbox is lost. A lost word would raise the host error flag; in the
-version 3.4 bench run, 557,287 sound words and 2,488 pictures of 256 words went over the link and none was lost (523,797 and 2,342 on version 3.1).
+version 3.4 bench run, 557,287 sound words and 2,488 pictures of 256 words went over the link and none was lost
+(523,797 and 2,342 on version 3.1).
 
 ## Measured and rejected
 

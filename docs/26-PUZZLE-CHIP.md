@@ -10,6 +10,18 @@ recovered the netlist from the layout, and the program is held to that netlist.
 The puzzle is closed and its [results](https://blog.janestreet.com/asic-puzzle-results/) are published. The picture,
 like the program, gives the answer away.
 
+[`escrtl`](34-CHIPS-FROM-VERILOG.md) translates small chips whose Verilog exists. Here there was only the layout, so
+the program is written from the rules that the netlist turned out to hold. [What it takes to translate the chip after
+all](#from-verilog) is further down.
+
+[What the chip does](#what-the-chip-does) ·
+[The program](#the-program) ·
+[How fast](#how-fast) ·
+[The netlist and the model](#the-netlist-and-the-model) ·
+[What judges the program](#what-judges-the-program) ·
+[From Verilog](#from-verilog) ·
+[Running it](#running-it)
+
 ## What the chip does
 
 It judges Star Battle boards. A board has 11 × 11 cells and is valid when every row, every column and each of the
@@ -50,9 +62,9 @@ tape:
 | 0 | Bank B: `clk`, `rst_n`, `enable` and `I` on `ui_in[3]` to `ui_in[6]`, `success` on `uo_out[7]` | Takes the cells, checks the board, and writes the byte that `O` should show to a word on the tape |
 | 1 | Bank A: `O[7:0]` on `uio[7:0]` | Copies that word to the pins every 10 ticks |
 
-Both are [paired](14-FIRMWARE-GUIDE.md): the two other contexts stay off, and each of these runs an instruction every
-two ticks instead of four. Together they are 148 of a page's 256 words. On the tape they use 226: the table of the
-cells (121), the counters (22), the replies (80), two flags and the byte for `O`.
+Both are in [pair mode](01-ARCHITECTURE.md#pair-mode): the two other contexts stay off, and each of these runs an
+instruction every two ticks instead of four. Together they are 148 of a page's 256 words. On the tape they use 226:
+the table of the cells (121), the counters (22), the replies (80), two flags and the byte for `O`.
 
 **Two stars that touch** show in one `AND`. Register `r0` holds the cells taken so far, with an empty column after
 each row, so a row is 12 bits long and the four neighbours that came before a cell are always the same four bits. For
@@ -160,6 +172,40 @@ says, 18,847 readings for each build. In 42 of the 113 sequences the reply depen
 showed its own text and not the other's. No context faulted. The Pico, in MicroPython, makes a clock of about 2.3 kHz,
 so this shows what the chip answers, and the simulator shows how fast.
 
+## From Verilog
+
+Could `escrtl` have made the program? Not from what the layout gives. From the recovered gates it found no program in
+the time we gave it: after synthesis the counters are loose bits, and nothing says which of them belong together. From
+the model we wrote for the proof, the smallest program had 4,486 words, where 512 fit, because it compares all 22
+counters in one step.
+
+Someone has to find the rules first, and then write them for a machine that does one thing after another.
+[`starchip_small.v`](../test/puzzle/small/starchip_small.v) differs from the model in four ways:
+
+- **Counts are judged as they change.** One number says how many columns and regions hold exactly two stars, and a
+  flag whether a finished row did not. The verdict is a comparison with 22.
+- **The columns' counters turn** by one place with every cell, so the current one is always in the same two bits. Only
+  the region's has to be looked up.
+- **An empty column follows each row**, as in our own program, so a cell's four earlier neighbours are the same four
+  bits everywhere.
+- **One table of 128 words** gives the region of each cell while the board comes in, and the text of the reply
+  afterwards.
+
+It is [proved](../test/puzzle/small/prove.sh) equal to the model for every input after a reset, and so to the
+recovered netlist with `net_589` at 0. The induction takes eleven seconds, and three planted mistakes fail it. `make
+translate CHIP=test/puzzle/small` then writes a certified program:
+
+| | Our program | Translated |
+| --- | ---: | ---: |
+| Instructions | 148 | 364 |
+| Words on the tape | 226 | 142 |
+| Shortest period of `clk` at 50 MHz | 2.84 µs | 19.1 µs, two steps of 478 ticks |
+| The 17 sequences on the simulator | all right | all right |
+
+It takes a step at every change of its pins, falling edges included, because the reset waits for no clock. With a step
+at each rising edge only, a reset in the middle of a reply cleared the outputs one clock late, the one difference in
+the 17. The bench ran our own program.
+
 ## Running it
 
 The [playground](https://parthdoom.github.io/escapement/#play) has the program at its rated clock, with boards to
@@ -167,9 +213,10 @@ choose from. From the repository:
 
 ```sh
 make puzzle-files                                    # fetches the puzzle and extracts the netlist; needs klayout
-make puzzle-proofs                                   # A and C, and the five controls: five minutes
+make puzzle-proofs                                   # A and C, the small Verilog, and eight controls: five minutes
+make translate CHIP=test/puzzle/small                # the program from Verilog; needs Yosys and Icarus Verilog
 export PUZZLE_REPO=$PWD/test/puzzle/build/puzzle     # the netlist and the waveform as judges, too
 cd sw
 python -m escert ../firmware/puzzle_chip.asm
-python -m pytest tests/test_puzzle_chip.py tests/test_puzzle_tools.py
+python -m pytest tests/test_puzzle_chip.py tests/test_puzzle_tools.py tests/test_puzzle_translated.py
 ```

@@ -1,7 +1,19 @@
 # Instruction set
 
-53 instructions, each one 32-bit word. [`isa/isa.yaml`](../isa/isa.yaml) holds every encoding, and the assembler, the
-simulator and the proofs read it from there. The RTL decoder's constants are typed by hand, and the [instruction
+A program does not write to pins. It puts a tick in `tmr`, queues an event for that tick, and goes on to work out the
+next one. The 53 instructions serve that pattern: arithmetic and branches, waits, queued events, and moves between the
+registers, the tape and the host. None is specific to a protocol. Each is one 32-bit word.
+
+[Programmer's model](#the-programmers-model) ·
+[Encoding](#encoding) ·
+[Instructions](#instructions) ·
+[Admission and faults](#admission-and-faults) ·
+[Timing rules](#timing-rules) ·
+[Assembly](#assembly) ·
+[Example](#example-receiving-a-byte)
+
+[`isa/isa.yaml`](../isa/isa.yaml) holds every encoding, and the assembler, the simulator and the proofs read it from
+there. The RTL decoder's constants are typed by hand, and the [instruction
 proof](04-VERIFICATION.md#what-each-instruction-does) checks them against the file. What each instruction does in each
 cycle is in [11-SEMANTICS](11-SEMANTICS.md) §7.
 
@@ -27,7 +39,8 @@ Instructions name pins as eight logical pins. On bank A these are `uio[7:0]`. On
 ## Encoding
 
 The opcode is in bits [31:24] and the payload in [23:0]. Payload bits that a format does not use must be zero. A word
-with a nonzero reserved bit or an unlisted opcode faults as ILLEGAL, and so do `0x00000000` and `0xFFFFFFFF`.
+with a nonzero reserved bit or an unlisted opcode faults as ILLEGAL. `0x00000000` and `0xFFFFFFFF` are among these, so
+a program that runs into words of all zeros or all ones stops there.
 
 | Format | Payload fields |
 | --- | --- |
@@ -49,6 +62,11 @@ with a nonzero reserved bit or an unlisted opcode faults as ILLEGAL, and so do `
 
 A register field is three bits, the high one apart from the other two and zero for `r0` to `r3`. The numbers 6 and 7
 name no register and fault as ILLEGAL. `dir` is `LSB` (0) or `MSB` (1) first. Immediates are unsigned.
+
+| Instruction | Word | |
+| --- | --- | --- |
+| `EMIT 0x02, 0x00, 0x02` | `0x28020002` | opcode 28, mask 02, value 00, output enable 02: drive pin 1 low on tick `tmr` |
+| `ADDI r5, 9` | `0x14480009` | register 5 is binary 101, its low two bits in [23:22] and its high bit in [19] |
 
 ## Instructions
 
@@ -222,7 +240,12 @@ cause, subcode, context, address and tick. The other contexts carry on.
 
 ## Assembly
 
-`sw/escasm` takes labels, constants, expressions and these directives:
+```sh
+# in sw/
+python -m escasm ../mine/rx.asm -l     # writes mine/rx.json and prints a listing
+```
+
+The assembler takes labels, constants, expressions and these directives:
 
 | Directive | Meaning |
 | --- | --- |
@@ -234,8 +257,8 @@ cause, subcode, context, address and tick. The other contexts carry on.
 | `.own pin, ctx` | context `ctx` owns its logical pin `pin` (`B0` to `B4` name bank B pins) |
 | `.od pin` | bank A pin `pin` is open-drain |
 | `.bank ctx` | context `ctx` uses bank B (before its `.own` lines) |
-| `.pair ctx` | context `ctx` also takes the slot of context ctx XOR 2, which must not be enabled |
-| `.span ctx` | context `ctx` may use 512 words, its own page and that of context ctx XOR 2, which must not be enabled; one per source |
+| `.pair ctx` | [pair mode](01-ARCHITECTURE.md#pair-mode): context `ctx` also takes the slot of its partner, context ctx XOR 2, which must not be enabled |
+| `.span ctx` | context `ctx` may use 512 words, its own page and its partner's; the partner must not be enabled; one per source |
 | `.tape addr, words...` | initial tape words, loaded by the host before the run |
 | `.tapeb addr, bytes...` | initial tape bytes from `addr`, packed little-endian (USB descriptors, for example) |
 | `.assert expr, message` | stop the assembly unless `expr` is nonzero; the message is the text after the first comma, so it may hold commas |
@@ -289,10 +312,10 @@ bit:
 ticks after the edge: two for the synchroniser, up to three for the slot, and eight for the two instructions. From
 there on the deadlines are sums, and the loop's own speed no longer matters. The 9 subtracted is the average of 11.5
 less the two ticks by which a `SAMPLE` looks back. From a sender at the exact rate, each sample is then within one and
-a half ticks of the middle of its bit.
+a half ticks of the middle of its bit. Saved as `mine/rx.asm`, it certifies:
 
 ```text
-$ python -m escert rx.asm
+$ python -m escert ../mine/rx.asm
 ctx 0: CHECKED, min_lead >= 300 (8 event sites, 52 states)
 ```
 

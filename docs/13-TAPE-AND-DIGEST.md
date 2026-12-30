@@ -1,8 +1,18 @@
 # The tape and the execution digest
 
 The **tape** is a memory of 256 words that the programs, the line unit, the capture unit and the host all use. The
-**execution digest** is a 32-bit signature of a run's commits, register writes and outputs. The rules of both are in
-[11-SEMANTICS](11-SEMANTICS.md) (§6.5, §6.6, §7.6 and §10). This page explains the choices behind them.
+**execution digest** is a 32-bit signature of a run: its commits, the values written to general registers, and its
+outputs. The rules of both are in [11-SEMANTICS](11-SEMANTICS.md) (§6.5, §6.6, §7.6 and §10). This page explains the
+choices behind them.
+
+[One memory for four jobs](#one-memory-for-four-jobs) ·
+[Sharing without delay](#why-sharing-costs-no-determinism) ·
+[Regions](#regions) ·
+[The record](#the-record) ·
+[The digest](#the-execution-digest) ·
+[Cost](#cost) ·
+[Evidence](#evidence) ·
+[Limits](#limits)
 
 ## One memory for four jobs
 
@@ -52,10 +62,9 @@ Whether a capture overflows depends on the programs and the inputs, and for a st
 acknowledges, so the simulator predicts it. The lockstep runs provoke it both ways, with bursts of loads and stores
 and with a slow host, and compare the overflow flag, its tick and all 256 words.
 
-**A pair with an understudy** runs two copies of a program, and only the stores of the one that drives the pins are
-written. In step, the two make the same stores a tick apart, so none is lost or made twice when one copy ends. Two
-different builds store at different ticks, which is why a swap waits for a quiet moment ([the
-understudy](32-UNDERSTUDY.md)).
+**An understudy pair** runs two copies of a program, and only the stores of the one that drives the pins are written.
+In step, the two make the same stores a tick apart, so none is lost or made twice when one copy ends. Two different
+builds store at different ticks, which is why a swap waits for a quiet moment ([the understudy](32-UNDERSTUDY.md)).
 
 ### Regions
 
@@ -79,6 +88,14 @@ A record is one word, `{levels[7:0], tick[23:0]}`.
   the absolute tick can be rebuilt from the words alone, as long as a ring has not overwritten a marker.
 - **A first record when capture is armed**, so that the levels at the start are known.
 
+`logic_analyzer` watches a line that falls at tick 100 and rises 217 ticks later, one bit of 115,200 baud at 25 MHz:
+
+| Word on the tape | Levels | Tick | |
+| --- | --- | ---: | --- |
+| `ff00000c` | all high | 12 | the capture is armed |
+| `fe000066` | pin 0 low | 102 | the fall, two ticks late in the synchroniser |
+| `ff00013f` | all high | 319 | the rise, late by the same two, so the interval is exactly 217 |
+
 ## The execution digest
 
 The simulator and the chip are both exact to the tick, so a run on the bench can be compared with its prediction.
@@ -93,6 +110,9 @@ empty, and the moment at which the host's STOP arrives cannot change it.
 
 The register is shifted with the CRC-32 polynomial at each fold. That step can be undone, so a difference, once in the
 digest, does not fade: a run that differs from its prediction in one folded word always ends with another digest.
+`uart_tx`, for example, ends its run with `63114ed9`, in the simulator and [on the FPGA](16-BRING-UP.md) alike. With
+one of its delays a tick longer, 218 instead of 217, the simulator ends with `69d7b28e`.
+
 Several differences can cancel, for unrelated ones with odds of about one in 2³². The lockstep tests therefore compare
 the records themselves, and the digest is for the bench and the finished chip, where the records cannot be seen.
 

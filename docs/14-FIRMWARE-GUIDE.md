@@ -1,18 +1,28 @@
 # Firmware guide
 
-The idioms the [library](../firmware) is written with, and how to tell whether a protocol fits. The
+How to tell whether a protocol fits the chip, and the idioms the [library](../firmware) is written with. The
 [tutorial](30-TUTORIAL.md) writes a first program from nothing, and [02-ISA](02-ISA.md) lists the instructions.
 Whatever a program does, `python -m escert file.asm` says whether every edge is queued in time
 ([certificates](33-CERTIFICATES.md)).
 
-A transmitter that is only timing, such as framed serial, pulse widths and bursts, does not have to be written by
-hand. `python -m escgen` makes and certifies the program from a table ([protocols as data](18-PROTOCOLS-AS-DATA.md)).
-The idioms are what it generates, and what receivers and two-way buses still need.
+[Three ways to a program](#three-ways-to-a-program) ·
+[Time in a program](#time-in-a-program) ·
+[Does it fit?](#does-it-fit) ·
+[Idioms](#idioms)
+
+## Three ways to a program
+
+| The protocol is | Start from |
+| --- | --- |
+| a transmitter that is only timing (framed serial, pulse widths, bursts), or the receiver of a pulse code | a table. `python -m escgen` makes and certifies the program ([protocols as data](18-PROTOCOLS-AS-DATA.md)) |
+| a small chip whose Verilog exists | the Verilog. `escrtl` translates it, at a much lower clock than the chip's own ([chips from their Verilog](34-CHIPS-FROM-VERILOG.md)) |
+| anything else: receivers, two-way buses, devices with state | assembly, with the idioms below |
 
 ## Time in a program
 
-A context commits an instruction every 4 ticks, or every 2 when paired. An instruction that has to wait is tried again
-every 4, except a paired `HALT`, every 2. A tick is 40 ns at 25 MHz and 20 ns at 50 MHz.
+A context commits an instruction every 4 ticks, or every 2 when paired, which here always means [pair
+mode](01-ARCHITECTURE.md#pair-mode). An instruction that has to wait is tried again every 4, except a paired `HALT`,
+every 2. A tick is 40 ns at 25 MHz and 20 ns at 50 MHz.
 
 A program does not change a pin. It queues the change for the tick in `tmr`, up to four of them ahead, and the pin
 then keeps the time by itself. A full queue makes the program wait. An event whose tick has come stops it, or for a
@@ -30,7 +40,34 @@ Certify every build. A delay that fits at one clock can outgrow a 16-bit constan
 the line unit or the gap that `escert` can bound at a faster one, and a slower one can leave too few ticks for a bit.
 [Every clock from 4 to 50 MHz](33-CERTIFICATES.md#every-clock-from-4-to-50-mhz) has the range of each library program.
 
+## Does it fit?
+
+- **Instructions.** One takes 4 ticks, or 2 paired. A bit loop of three (`EMITX`, `ADDT`, `DJNZ`) sends 2 Mbit/s at 25
+  MHz, and twice that at 50 MHz or paired.
+- **Reaction.** An answer to an input edge takes 28 ticks, or 18 paired (idiom 4): 1.1 µs at 25 MHz, and 360 ns paired
+  at 50 MHz.
+- **A bus that cannot wait.** A target on such a bus has to finish each bit within one of the bus's clock periods. In
+  `spi_target` the longest way from one poll of the clock to the next is 15 instructions, 60 ticks, which limits it to
+  416 kHz at 25 MHz. Where the bus allows stretching, use idiom 8.
+- **Bits too short for instructions.** Below a few instructions a bit, use the line unit: USB, 10BASE-T, CAN at 1
+  Mbit/s.
+- **Registers.** Six for each context. `LDT` and `STT` address from a register, so keep one at 0 for fixed tape words.
+- **Program words.** 256 to a page. `can_tx` (193) and `can_rx` (178) do not fit one page together, and run side by
+  side on two.
+- **Contexts.** A slow protocol in one never changes another's timing, so each is certified by itself.
+
 ## Idioms
+
+| For | Idioms |
+| --- | --- |
+| Keeping a rhythm, and starting one again | 1, 2, 3 |
+| Answering an edge, reading at the right instant | 4, 6, 8, 16 |
+| Data that shapes the waveform | 5, 7 |
+| Packets and the line unit | 10, 18 |
+| Host and other contexts | 11, 19 |
+| Code that `escert` can bound | 12, 13, 14 |
+| Room: pins, slots, words | 9, 15, 20 |
+| Checking a bus, taking over a program | 17, 21 |
 
 **1. Accumulate for periodic streams.** For a fixed bit rate, add a constant to `tmr` for each bit (`ADDT BIT`). When
 the queue fills, the loop is paced by the hardware. (`uart_tx`, `ws2812`, `ps2_device`, `jtag_idcode`)
@@ -81,7 +118,7 @@ bit, a CAN acknowledge, JTAG's TDO before the rising edge. `GETI` waits until ev
 
 **7. Compose, then play.** Where a frame needs computation, build its bits on the tape first, without a deadline, and
 then play them with one `EMITR` a bit. `can_tx` computes its CRC and stuff bits this way and runs at 250 kbit/s. The
-[line unit](19-LINE-UNIT.md) does both while it sends, and `can_tx_lu` reaches 1 Mbit/s with a third of the code.
+[line unit](19-LINE-UNIT.md) does both while it sends, and `can_tx_lu` reaches 1 Mbit/s in 73 words instead of 193.
 
 **8. Stretch, then think.** An I²C target may hold SCL low. `i2c_eeprom`, which runs paired, does so within 18 ticks
 of the falling edge, and does the slow work while the bus waits.
@@ -218,17 +255,3 @@ page, paired or not. Two habits make the takeover cleaner:
 - *Have a pause between transfers.* A swap needs a stretch in which neither copy completes anything but arithmetic,
   branches, `RDTIME`, `WAITT`, `GETP` and tests of the mailbox. A `WAITP` or a `POP` that is still waiting does not
   break it, and one that ends does.
-
-## Does it fit?
-
-- **Instructions.** One takes 4 ticks, or 2 paired. A bit loop of three (`EMITX`, `ADDT`, `DJNZ`) sends 2 Mbit/s at 25
-  MHz, and twice that at 50 MHz or paired.
-- **A bus that cannot wait.** A target on such a bus has to finish each bit within one of the bus's clock periods. In
-  `spi_target` the longest way from one poll of the clock to the next is 15 instructions, 60 ticks, which limits it to
-  416 kHz at 25 MHz. Where the bus allows stretching, use idiom 8.
-- **Bits too short for instructions.** Below a few instructions a bit, use the line unit: USB, 10BASE-T, CAN at 1
-  Mbit/s.
-- **Registers.** Six for each context. `LDT` and `STT` address from a register, so keep one at 0 for fixed tape words.
-- **Program words.** 256 to a page. `can_tx` (193) and `can_rx` (178) do not fit one page together, and run side by
-  side on two.
-- **Contexts.** A slow protocol in one never changes another's timing, so each is certified by itself.

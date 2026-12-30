@@ -6,8 +6,8 @@ wiring](../../tangprimer25k/README.md#wiring) and nothing else. The chip runs at
 
 Lead and understudy run two UART transmitters that share [one page of rules](../../../firmware/pairs/uart-slots.md) and
 no code. [Program A](../../../firmware/pairs/uart_slots_a.asm) is `escgen`'s with a new start.
-[Program B](../../../firmware/pairs/uart_slots_b.asm) was written in an independent session from the page and the
-chip's documentation. It had seen neither program A nor any other UART program of ours.
+[Program B](../../../firmware/pairs/uart_slots_b.asm) was drafted in an independent AI session from the page and the
+chip's documentation, under the authors' supervision and review. The session had seen neither program A nor any other UART program of ours.
 
 The Pico reads the bytes with its own UART. For the recordings its PIO also takes the pin once in every tick of the
 chip, for 524,288 ticks, and [`twobench.py`](twobench.py) holds every edge to its tick in the page. That finds no glitch

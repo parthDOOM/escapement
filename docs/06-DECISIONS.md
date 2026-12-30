@@ -4,7 +4,10 @@ What we chose for version 4.0 and the releases just before it, what we turned do
 code cites these numbers. D-1 to D-79 have [a line each](#earlier-decisions) at the end and their full text in [the
 history](history/DECISIONS.md). A missing number belonged to a decision that was withdrawn or merged into another.
 
-[How it started](#how-it-started) · [Version 4.0](#version-40) · [Versions 3.4 to 3.4.2](#versions-34-to-342) ·
+[How it started](#how-it-started) ·
+[What shaped the chip](#what-shaped-the-chip) ·
+[Version 4.0](#version-40) ·
+[Versions 3.4 to 3.4.2](#versions-34-to-342) ·
 [Earlier decisions](#earlier-decisions)
 
 ## How it started
@@ -24,18 +27,30 @@ feature had no storage budget. Timestamped I/O survived, nearly everything else 
 there. The name came with it: a clock's escapement releases exactly one tick at a time, which is what admission does.
 
 Before any RTL, the machine was written down as a cycle-exact specification ([11-SEMANTICS](11-SEMANTICS.md)), and the
-simulator and the RTL were written from it in separate AI-assisted sessions that could not read each other's code.
-Their written questions about the specification differed on one point, whether a context's output check still runs at
-the edge where the context faults. We settled that it does not. Before any layout existed, the admission rule had
-already caught four scheduling errors in the firmware: late first-bit deadlines in I2C and SPI, a stale deadline after
-a 1-Wire reset, and an off-by-one in a re-anchor.
+simulator and the RTL were drafted from it in separate AI sessions that could not read each other's code, under the
+authors' supervision and review. Their written questions about the specification differed on one point, whether a
+context's output check still runs at the edge where the context faults. We settled that it does not. Before any layout
+existed, the admission rule had already caught four scheduling errors in the firmware: late first-bit deadlines in I2C
+and SPI, a stale deadline after a 1-Wire reset, and an off-by-one in a re-anchor.
+
+## What shaped the chip
+
+| We chose | Instead of | Because |
+| --- | --- | --- |
+| An edge has an absolute deadline, and a late one is refused (D-9) | timing by counted instructions, as in the RP2040's PIO and TI's PRU | the program's own speed no longer decides when a pin moves, and a deadline that cannot be met is reported before the edge |
+| Four contexts in fixed turns (D-3), and as an option a partner's turns too (D-46) | an instruction in every tick, or free slots for whoever wants them | nothing has to be forwarded, and no program can shift another. The price is a lower top bit rate than PIO's |
+| No hardware for a single protocol (D-4), but one unit configured by coding rules (D-33) | a UART, I²C or USB block | a new protocol is a program. One unit sends and receives USB, CAN and Ethernet, whose bits leave a program too few instructions |
+| A program's timing is certified before it runs (D-11) | tests alone | the chip refuses a late edge only once it happens. The certificate says beforehand whether any input can cause one |
+| A late reply is dropped (D-34) | a fault, as for every other late event | the line sets a reply's deadline, so one noisy packet could otherwise stop a device, where the protocol just asks again |
+| One shared memory, the tape (D-24) | separate buffers for data, capture and replay | it holds 256 records, where a capture buffer in flip-flops of the same cost would hold 16 |
+| A program can be replaced while others run (D-48), and since version 4 without letting go of its pins (D-90) | stopping the chip | a device on the bus does not notice an update |
 
 ## Version 4.0
 
 ### The understudy
 
 [The understudy](32-UNDERSTUDY.md) describes the mechanism, its proof and its measurements. The copy that starts out
-driving is the *lead*, and the other is its understudy. These are the choices behind it.
+driving is the *lead copy*, and the other is its understudy. These are the choices behind it.
 
 **D-90 A second context repeats the program and takes over its pins.** A context stop, a reload or a fault used to end
 whatever was on the line. Two contexts can now run one program, and when the one that drives the pins ends, the other
@@ -44,7 +59,7 @@ drives them from the same clock edge.
 - *One tick behind.* Two copies in the same cycle would need two commit stages. The pipeline already serves
   neighbouring contexts a tick apart, so it is enough to show the understudy the counter and the inputs of the cycle
   before. Nothing has to be compared or corrected to keep the two in step.
-- *The lead's pins wait a tick.* That is one register on each pin. Letting the understudy's queue look a tick ahead
+- *The lead copy's pins wait a tick.* That is one register on each pin. Letting the understudy's queue look a tick ahead
   would have saved the tick, but the two copies would no longer hold the same state, and the proof rests on that.
 - *Each copy keeps its own pin levels.* With one set for both, an edge that a new build of the program moves by a tick
   could fall between the two and never be made.
@@ -52,6 +67,9 @@ drives them from the same clock edge.
   use.
 - *No command for a takeover.* `CTX_STOP` and `CTX_START` already say everything, and one configuration bit a pair
   turns the understudy on.
+- *The two need not be the same program.* Identical copies share the program's mistakes. Two [independently written
+  ones](32-UNDERSTUDY.md#two-programs) work as a pair if fixed rules decide on which tick each edge falls, and the chip
+  flags the first tick on which they ask for different pins.
 
 Running a delayed copy is an old way to [detect a fault](https://patents.google.com/patent/WO2008119756A1/en) and to
 [carry on after one](https://patents.google.com/patent/US10802932B2/en), and plant controllers keep a second unit
@@ -77,15 +95,15 @@ copy completed an instruction that acts outside its context.
 **D-95 Three faults of the understudy, found by reading.** Before the layout we read the whole RTL against the
 specification, the parts older than 4.0 included. All three faults were in the understudy.
 
-- *A store lost when the lead's CONFIG faults.* The understudy's store is written only if it drives after that edge.
-  The RTL and the simulator counted a stop of the lead as its end, but not a fault of its CONFIG. Two proofs took the
-  RTL's own answer as the rule and could not see it. Y10 now derives the rule from the driver flag.
+- *A store lost when the lead copy's CONFIG faults.* The understudy's store is written only if it drives after that
+  edge. The RTL and the simulator counted a stop of the lead copy as its end, but not a fault of its CONFIG. Two
+  proofs took the RTL's own answer as the rule and could not see it. Y10 now derives the rule from the driver flag.
 - *Levels that moved after a stop.* The pin registers of a stopped chip followed the driver's copy for one more edge.
   The outputs were already off.
-- *A store lost after a joint restart.* Stop the lead, let the understudy finish alone, start both, and stop the
-  understudy at a store: the lead had reached that store a tick earlier, when it did not drive and so wrote nothing,
-  and the understudy's was discarded. The specification said so, and the RTL and the simulator followed it. When both
-  restart together, the lead now drives again, as after a start.
+- *A store lost after a joint restart.* Stop the lead copy, let the understudy finish alone, start both, and stop the
+  understudy at a store: the lead copy had reached that store a tick earlier, when it did not drive and so wrote
+  nothing, and the understudy's was discarded. The specification said so, and the RTL and the simulator followed it.
+  When both restart together, the lead copy now drives again, as after a start.
 
 The third could not be found by comparing two models written from one text, nor by a proof against that text. It came
 from asking of each rule what a user would lose by it.
@@ -154,7 +172,7 @@ chip's 2,676 flip-flops on the free clock. Three of the banks may hold a stale v
 readers look. One more gate above each context's banks was measured and left out: it saved 5% in a stopped chip, cost
 4% in a running one and added 5% to the wire.
 
-With the smaller clock buffers of D-99, a stopped chip draws 40% less than version 3.4.2 and one that sends a UART 30%
+With the smaller clock buffers of D-99, a stopped chip draws 39% less than version 3.4.2 and one that sends a UART 28%
 less ([power](15-POWER.md)).
 
 **D-93 One place for each thing.** Before adding to the design again, we read it from end to end and rearranged it
@@ -308,7 +326,7 @@ Their full text is in [the history](history/DECISIONS.md), as it was written at 
 | D-20, D-26 | `GETI` waits for samples that are still queued, so it never returns a word without its last bit |
 | D-23 | The router's thread count is set explicitly |
 | D-24 | One tape memory serves as device storage, capture buffer and replay source |
-| D-25 | A 32-bit digest over every commit and pin change, compared with the simulator's |
+| D-25 | A 32-bit digest over every commit, register result and pin change, compared with the simulator's |
 | D-28 | Clock uncertainty is 0.05 ns for hold and 0.25 ns for setup |
 | D-29 | Rarely written registers sit behind clock gates, and the memories are read only on demand |
 | D-30 | Signals may use Metal1, and there are no decoupling cells |

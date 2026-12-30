@@ -6,8 +6,19 @@ The [tables](#the-stages) say what to measure next.
 
 It has run against a simulated board with 28 injected faults, against the RTL of the whole chip, and on [an
 FPGA](../fpga/tangprimer25k/README.md) that carries that RTL. On 27 December 2026 version 4 passed there with all 107
-programs of the library, `westminster` from [a bundle of its own](#building-the-bundles). [Where the script has
-run](#where-the-script-has-run) says what each of the three leaves out.
+programs of the library at 25 MHz (`westminster` from [a bundle of its own](#building-the-bundles)), and the next day
+all 107 matched at 50 MHz as well. [Where the script has run](#where-the-script-has-run) says what each of the three
+leaves out.
+
+[Equipment](#equipment) ·
+[Building the bundles](#building-the-bundles) ·
+[Running it](#running-it) ·
+[One program of your own](#one-program-of-your-own) ·
+[The stages](#the-stages) ·
+[Delay and speed](#measuring-delay-and-speed) ·
+[What a pass does not show](#what-a-pass-does-not-show) ·
+[Where it has run](#where-the-script-has-run) ·
+[The board's firmware](#the-boards-firmware)
 
 ## Equipment
 
@@ -139,6 +150,18 @@ at least 21.
 `escapement_demo.prove()` runs `uart_tx` in the same way, sets the clock to 24 MHz, reloads the chip as a USB
 keyboard, and types the result into the computer it is plugged into. It needs the cable and resistors of
 `firmware/usb_hid.asm` on `uio[1:0]`, which come off again before the stages.
+
+### One program of your own
+
+A single program needs no stages. Its bundle is built, copied and run like this:
+
+```sh
+python sw/rp2350/make_bundle.py mine/board mine/pulse.asm
+mpremote fs cp sw/eschost/protocol.py sw/rp2350/bringup.py sw/rp2350/escapement_demo.py mine/board/pulse.json :
+mpremote exec "import escapement_demo; escapement_demo.run('pulse.json')"
+```
+
+The [tutorial](30-TUTORIAL.md) writes `pulse.asm` and shows what this prints.
 
 ## The stages
 
@@ -314,8 +337,10 @@ bringup.run(stages=(3, 4))
 Stages 3 and 4 then exercise the memories, the host link and the pins at the rated speed. Stage 5 works at 50 MHz too,
 with the same bundles, because they count in ticks. A timed wait is over in half the time, though, so over a slow link
 the STOP can arrive after the end of the shortest ones, in `hd44780` and `sdi12_sensor`, and stage 5 then reports that
-it did not judge the run. Stage 6 needs 25 MHz for its baud rate. At 50 MHz the script has run on the simulated board
-only. The frequency at which a stage begins to fail is the limit of the paths it uses, at that supply and temperature.
+it did not judge the run. Stage 6 needs 25 MHz for its baud rate. On the FPGA bench stages 0, 1, 2 and 5 have run at
+50 MHz, where all 107 programs matched and those two were run once more, recorded for the PC ([the
+record](../fpga/results/2026-12-28-bench/RUNLOG.md)). Stages 3 and 4 have run at that clock on the simulated board.
+The frequency at which a stage begins to fail is the limit of the paths it uses, at that supply and temperature.
 
 The board makes its clock by dividing the RP's own by a whole number, so every cycle has the same length. At 25 and 50
 MHz it divides 100 MHz, at 33 MHz it divides 132, and at 40 MHz 80. These divisors are even, which also makes the
@@ -348,7 +373,7 @@ of two lengths.
 ## The board's firmware
 
 The script uses the board through tt-micropython-firmware, and was written against the source of its release v3.1.1.
-It also keeps to what v2.0.4 has, the last release for the older RP2040 boards, whose shuttles end at `tt08`. On 26
+It also keeps to what v2.0.4 has, the last release for the older RP2040 boards, whose shuttles end at `tt08`. On 29
 December 2026 the latest release was v3.1.3, and the changes since v3.1.1 are to its release workflow, not to the code
 that the script calls.
 
