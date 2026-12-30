@@ -362,11 +362,11 @@ export default function App() {
               <div className="cols">
               <div className="prose">
               <p>Version 4 passes 174 formal proof, cover and bounded-check tasks, every lockstep case against the
-                simulator on two builds of the RTL, and 3,386 <strong>software tests</strong>, with seven skipped by design.
+                simulator on two builds of the RTL, and 3,448 <strong>software tests</strong>.
                 Each of 258 bugs planted in the RTL makes its proof fail.
                 <Sources><a href={`${REPO}/actions/runs/52443035839`}>Proofs</a>
                 <a href={`${REPO}/actions/runs/52443035417`}>Lockstep</a>
-                <a href={`${REPO}/actions/runs/52576314908`}>Software tests</a></Sources></p>
+                <a href={`${REPO}/actions/runs/52690854976`}>Software tests</a></Sources></p>
               </div>
               <div className="prose">
               <p>The routed netlist and a netlist read back from the GDS are each proved equivalent to the RTL.

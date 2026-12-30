@@ -47,7 +47,7 @@ jobs too long to repeat on every push.
 | [Slower pins](31-PROTOCOLS.md#slower-pins) | 180 of 182 cases pass with every pin three ticks late each way; the USB keyboard passes with two, and an SSI encoder at the limit of its clock allows none | `make pad-audit` |
 | [Timed contracts](28-CONTRACTS.md) | All 1,614 runs of the contract suites pass on the RTL, on the netlist, and at three corners ([run](https://github.com/parthDOOM/escapement-lab/actions/runs/51947910487)) | `make contracts contract-rtl` |
 | [Translated chips](34-CHIPS-FROM-VERILOG.md#how-it-is-checked) | Four programs made from other people's Verilog equal their originals on the RTL in 102,000 steps and 2,744 alignments of the clocks. Of 348 originals changed in one cell, 316 differ on the pins, as their netlists do | `make chips-test` |
-| Software tests | 3,386 pass, 7 skipped by design ([run](https://github.com/parthDOOM/escapement/actions/runs/52576314908)) | `make sw-test` |
+| Software tests | 3,448 pass, none skipped ([run](https://github.com/parthDOOM/escapement/actions/runs/52690854976)) | `make sw-test` |
 
 ## Two implementations of one specification
 
@@ -444,7 +444,7 @@ have a test. The thirteenth was a fault that did not compile, and was repaired a
 
 | Suite | Tests | Runs |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,393 | Seven are skipped by design: five cover functions that only `modbus_full` has, and two need a hardened GDS |
+| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,448 | None is skipped |
 | Chip (`make test`, `make gl-test`) | 12 | Through the real pins: load over SPI, run, decode the pins, compare the digest. 11 of them run on a netlist too. The other one finds the memories' enable pins by their names in the RTL, which a netlist does not keep |
 | Firmware through the pins (`make pin-test`, `make gl-pin-test`) | 9 | SWD, SPI target, NEC at three clocks, both pin banks, VGA Pong, a learned protocol |
 | Core (`make unit-test`), host interface (`make host-test`), monitor (`make mon-test`) | 41, 30, 1 | On the RTL, also as the baseline of the mutation campaign |

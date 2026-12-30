@@ -101,7 +101,7 @@ const CHECKS = [
   ["Contract suites on the RTL, the netlist and at three corners", "1,614 runs", "All pass"],
   ["The puzzle chip's reference model against the netlist recovered from the puzzle", "4 proofs, 5 controls", "Equivalent, and every control fails"],
   ["Programs made from other people's Verilog against their originals, on the RTL", "102,000 steps, 2,744 alignments of the clocks", "All equal. Of 348 originals changed in one cell, 316 differ on the pins, as their netlists do"],
-  ["Software tests: assembler, simulator, certificates, models, bench scripts", "3,386", "Pass, with 7 skipped by design"],
+  ["Software tests: assembler, simulator, certificates, models, bench scripts", "3,448", "Pass"],
 ];
 const CHECKS_PER_PAGE = 8;
 
