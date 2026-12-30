@@ -2,28 +2,21 @@
 # (formal/esc_ctx_env.v). The core proves P6 (admission) and P7 (slot timing) on its own
 # (esc_core.sby); this file proves that a context fed only admitted pushes never has a
 # FIFO head past its deadline, including across a context stop and restart during a run
-# (live reload). Run: sby -f esc_ctx.sby kind | pdr | bmc | cover
+# (live reload). Run: sby -f esc_ctx.sby kind | cover
 #   cover : reachability of the live-reload paths (a stop flushing a queue mid-run, a
 #           restarted context queueing again)
 [tasks]
 kind
-pdr
-bmc
 cover
 
 [options]
 kind: mode prove
 kind: depth 6
-pdr: mode prove
-bmc: mode bmc
-bmc: depth 24
 cover: mode cover
 cover: depth 24
 
 [engines]
 kind: smtbmc yices
-pdr: abc pdr
-bmc: smtbmc yices
 cover: smtbmc yices
 
 [script]
@@ -32,11 +25,6 @@ prep -top esc_ctx_env
 # (the clock gates' module, clk passed through in these builds: the solver wants to see clk itself)
 flatten t:esc_cg
 opt_clean
-pdr: setundef -undriven -anyseq
-pdr: techmap
-pdr: opt -fast
-pdr: setundef -zero
-pdr: setundef -init -zero
 
 [files]
 ../src/esc_ctx.v

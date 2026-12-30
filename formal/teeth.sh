@@ -50,7 +50,7 @@
 #   c6-grant     v2 C6: a live write takes the store port at once (G1)       esc_top.sby prove
 #   c6-page      v2 C6: IMEM_PAGE moves the page under a waiting word (P1)   esc_host.sby prove
 #   c6-wait      v2 C6: imem_free only ever in slot 0 (the 4-cycle wait)     split_bmc.py, depth 12
-#   h-status .. h-wait  X1..X10, the host interface against its spec model, one tooth
+#   h-status .. h-wait  X1..X11, the host interface against its spec model, one tooth
 #                per command class: the status byte's bits 6 and 5 swapped; an unknown command
 #                leaves host error clear; a tape word arriving in its send cycle counted as
 #                fetched; READ_DBG's sel[4] dropped (X1); START taken while running (X2);
@@ -107,7 +107,7 @@
 #                esc_pins.sby bmc
 #   y-lead, y-mute  4.0 Y10: which STT of a pair with an understudy is written   esc_core.sby tape
 #   y-busy, y-win  4.0 Y11: a swap in the middle of an event                      esc_core.sby tape
-#   h-swap       4.0 X11: CTX_SWAP taken for a pair without an understudy        esc_host_check.sby x1
+#   h-swap       4.0 X11: CTX_SWAP taken for a pair without an understudy        esc_host_check.sby x11
 #   un-now .. un-pads  4.0: an understudy that does not keep step, or pads that show it   esc_under.sby kind2
 #   nu-drive, nu-end   4.0: the lead's DRIVE or its end reaches the understudy's pins   esc_under_ni.sby kind
 #   tx-pol .. tx-w4    4.0 T1, T2, T8, L2: a transmit on a peer's clock          esc_line.sby kind
@@ -233,10 +233,10 @@ tooth cfg-early esc_line.v "s/    else if (!lu_hold) {own_bad_q, v_norm_q, v_ext
 tooth ni-stop   esc_core.v 's/& ~ctx_stop\[cctx\];/\& ~(|ctx_stop);/' '& ~(|ctx_stop);' esc_ni_ind.sby base 10800
 tooth c6-grant  project.v 's/assign     imem_wgnt = imem_wpend & (core_imem_free | ~running);/assign     imem_wgnt = imem_wpend;/' 'imem_wgnt = imem_wpend;' esc_top.sby prove 600
 tooth c6-page   escapement_host.v "s/C_IMEM_PAGE: if (idx == 5'd1 \&\& wslot) mem_page <= rx_byte\[1:0\];/C_IMEM_PAGE: if (idx == 5'd1) mem_page <= rx_byte[1:0];/" "C_IMEM_PAGE: if (idx == 5'd1) mem_page <= rx_byte" esc_host.sby prove 1800
-# X1..X10 (formal/esc_host_check.sby): one tooth per command class; each runs the task
-# that keeps only its own X property (x1 .. x10), so a bite is that property failing.
+# X1..X11 (formal/esc_host_check.sby): one tooth per command class; each runs the task
+# that keeps only its own X property (x1 .. x11), so a bite is that property failing.
 tooth h-status  escapement_host.v "s/wire \[7:0\] status = {running, |irq_pending, fault_valid, host_err, VERSION};/wire [7:0] status = {running, fault_valid, |irq_pending, host_err, VERSION};/" "{running, fault_valid, |irq_pending" esc_host_check.sby x1 1800
-tooth h-swap    escapement_host.v 's/running \&\& ctx_under\[rx_byte\[4\]\] \&\& ctx_enable/running \&\& ctx_enable/' 'running && ctx_enable\[{rx_byte\[4\]' esc_host_check.sby x1 1800
+tooth h-swap    escapement_host.v 's/running \&\& ctx_under\[rx_byte\[4\]\] \&\& ctx_enable/running \&\& ctx_enable/' 'running && ctx_enable\[{rx_byte\[4\]' esc_host_check.sby x11 1800
 tooth h-err     escapement_host.v "s/default: begin host_err <= 1'b1; cmd <= C_IGNORE; end/default: begin cmd <= C_IGNORE; end/" "default: begin cmd <= C_IGNORE; end" esc_host_check.sby x1 1800
 tooth h-read    escapement_host.v "s/wire       stale = (cmd == C_READ_TAPE) \& (tape_req | gnt_d);/wire       stale = (cmd == C_READ_TAPE) \& tape_req;/" "stale = (cmd == C_READ_TAPE) & tape_req;" esc_host_check.sby x1 1800
 tooth h-dbg     escapement_host.v "s/dbg_sel <= {rx_byte\[6\], rx_byte\[3:0\]};/dbg_sel <= {1'b0, rx_byte[3:0]};/" "dbg_sel <= {1'b0, rx_byte" esc_host_check.sby x1 1800

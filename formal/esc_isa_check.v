@@ -224,8 +224,9 @@ module esc_isa_check (
     isa_cv_commit: cover (dbg_commit_valid);
   end
 
-  // ---- the instructions, from docs/11-SEMANTICS.md (written separately from the RTL, by an author
-  // who had not read it: docs/07-STORY.md)
+  // ---- the instructions, from docs/11-SEMANTICS.md (drafted from the specification in an AI
+  // session that had not read the core's execute logic, under the authors' supervision and review:
+  // docs/29-AI-USE.md)
   // TIER 1: all of 7.1; all of 7.2 but HALT; PC_RANGE; ILLEGAL for every opcode word; the
   // first-fault record (8); irq_pending / irq_code with the host's clear (10, "IRQ clear").
   //

@@ -1,4 +1,4 @@
-// esc_host_lemmas.vh -- induction lemmas XL1..XL16 for X1..X10 (XL17 is in src/escapement_host.v) (formal/esc_host_check.sby),
+// esc_host_lemmas.vh -- induction lemmas XL1..XL16 for X1..X11 (XL17 is in src/escapement_host.v) (formal/esc_host_check.sby),
 // included at the end of esc_host_ref under `ESC_HOST_CHECK`. Not part of the model's
 // semantics: each lemma says that a piece of the model's state is the RTL's state (the two
 // run in lockstep: the same synchronisers, the same byte ends), so that the X properties are

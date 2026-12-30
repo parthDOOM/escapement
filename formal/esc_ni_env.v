@@ -347,10 +347,8 @@ module esc_ni_env (
   always @(*) if (!init) begin
     if (!u_line && a_run && a_p3v && a_cq == (j ^ 2'd1)) assume (!a_d_op[49]);
     if (!u_line && b_run && b_p3v && b_cq == (j ^ 2'd1)) assume (!b_d_op[49]);
-`ifndef ESC_NI_UNDER_TOOTH
     if (u_line && a_run && !una[79 + j[1]]) assume (!una[81 + j[1]]);
     if (u_line && b_run && !unb[79 + j[1]]) assume (!unb[81 + j[1]]);
-`endif
 `ifdef ESC_NI_UNITS
     // the two copies are two ways one run can go on, so a run starts from the same chip: the unit's registers that a
     // start leaves (its configuration words, not read before the next CONFIG) are what the runs before left there

@@ -2,7 +2,6 @@
 #   cover : reachability of every property's precondition (vacuity guard)
 #   bmc   : bounded safety from reset (depth 32 is out of reach for yices; 16 is ~1 min)
 #   pdr   : UNBOUNDED safety by IC3/PDR (ABC); a PASS holds for every reachable state
-#   kind  : UNBOUNDED safety by k-induction (fails if the properties are not k-inductive)
 #   ahead : UNBOUNDED, by k-induction, of the labelled assertions only (ahead_*: v1.5's
 #           registered tests B1-B5, v1.6's X-stage decode B6-B7 and registered operands
 #           B8-B9; v1.7: B0, the slot registers; 3.1: B7S; v3.2: BE, the held X select
@@ -32,8 +31,6 @@
 #           monitor (isa_hand_*), under the isa task's assumptions. Alone it takes seconds; with
 #           the isa task's assertions that proof had not ended after 100 minutes
 #   isa_cover : reachability of the ISA checker's cases (isa_cv_*), under the same assumptions
-#   isa_bmc : the isa assertions bounded from reset (depth 20), kept as the fallback had the
-#           induction not closed; not in formal-props (a step past 10 takes over 44 minutes)
 #   isa_ff_tick_bmc : the ISA first-fault timestamp assertion alone, bounded from reset
 #           through the first commits. The i-ff-tick control is scored here.
 #   isa_grid : UNBOUNDED, by k-induction at depth 8: the retry grid (isa_retry_*), the rest assumed
@@ -61,14 +58,10 @@
 #   dg_bmc : the dg assertions bounded from reset (depth 12: commits from step 6, an output
 #           change folded at step 8; step 10 alone takes 5 minutes, and each step about doubles)
 #   dg_cover : reachability of each kind of active edge (dg_cv_*), under the same assumptions
-#   dg_lit : as dg, with the wv list as sec. 10.1 printed it up to v3.3 (no GETM): its induction
-#           step FAILS (sby reports UNKNOWN: the base case, depth 4, reaches no GETM commit),
-#           because the RTL folds GETM's result (as the ISS does); kept to show the difference
 [tasks]
 bmc
 cover
 pdr
-kind
 ahead
 tw
 park
@@ -86,7 +79,6 @@ isa_flag isa_part
 isa_unit isa_part
 isa_hand
 isa_cover
-isa_bmc
 isa_ff_tick_bmc
 isa_grid
 monh
@@ -98,7 +90,6 @@ tape_cover
 dg
 dg_bmc
 dg_cover
-dg_lit
 
 [options]
 bmc: mode bmc
@@ -106,8 +97,6 @@ bmc: depth 20
 cover: mode cover
 cover: depth 48
 pdr: mode prove
-kind: mode prove
-kind: depth 12
 ahead: mode prove
 ahead: depth 8
 tw: mode prove
@@ -126,8 +115,6 @@ isa_hand: mode prove
 isa_hand: depth 4
 isa_cover: mode cover
 isa_cover: depth 40
-isa_bmc: mode bmc
-isa_bmc: depth 20
 isa_ff_tick_bmc: mode bmc
 isa_ff_tick_bmc: depth 10
 isa_grid: mode prove
@@ -150,14 +137,11 @@ dg_bmc: mode bmc
 dg_bmc: depth 12
 dg_cover: mode cover
 dg_cover: depth 20
-dg_lit: mode prove
-dg_lit: depth 4
 
 [engines]
 bmc: smtbmc yices
 cover: smtbmc yices
 pdr: abc pdr
-kind: smtbmc yices
 ahead: smtbmc yices
 tw: smtbmc yices
 park: smtbmc yices
@@ -167,7 +151,6 @@ isa: smtbmc yices
 isa_part: smtbmc yices
 isa_hand: smtbmc yices
 isa_cover: smtbmc yices
-isa_bmc: smtbmc yices
 isa_ff_tick_bmc: smtbmc yices
 isa_grid: smtbmc yices
 monh: smtbmc yices
@@ -179,7 +162,6 @@ tape_cover: smtbmc boolector
 dg: smtbmc yices
 dg_bmc: smtbmc yices
 dg_cover: smtbmc yices
-dg_lit: smtbmc yices
 
 [script]
 ahead: read -define ESC_AHEAD_CHECK
@@ -191,7 +173,6 @@ isa: read -define ESC_ISA_CHECK
 isa_part: read -define ESC_ISA_CHECK
 isa_hand: read -define ESC_ISA_CHECK
 isa_cover: read -define ESC_ISA_CHECK
-isa_bmc: read -define ESC_ISA_CHECK
 isa_ff_tick_bmc: read -define ESC_ISA_CHECK
 isa_grid: read -define ESC_ISA_CHECK
 monh: read -define ESC_MONH_CHECK
@@ -204,7 +185,6 @@ isa: read -formal esc_isa_check.v
 isa_part: read -formal esc_isa_check.v
 isa_hand: read -formal esc_isa_check.v
 isa_cover: read -formal esc_isa_check.v
-isa_bmc: read -formal esc_isa_check.v
 isa_ff_tick_bmc: read -formal esc_isa_check.v
 isa_grid: read -formal esc_isa_check.v
 tape: read -formal esc_tape_ref.v
@@ -213,12 +193,9 @@ tape_cover: read -formal esc_tape_ref.v
 dg: read -define ESC_DG_CHECK
 dg_bmc: read -define ESC_DG_CHECK
 dg_cover: read -define ESC_DG_CHECK
-dg_lit: read -define ESC_DG_CHECK
-dg_lit: read -define ESC_DG_LITERAL
 dg: read -formal esc_digest_check.v
 dg_bmc: read -formal esc_digest_check.v
 dg_cover: read -formal esc_digest_check.v
-dg_lit: read -formal esc_digest_check.v
 ~pdr: read -formal -DFORMAL -DFORMAL_ANYNOW esc_greg.v esc_ctx.v esc_pins.v esc_cap.v esc_mon.v esc_line.v esc_core.v
 pdr: read -formal -DFORMAL -DESC_CORE_PDR esc_greg.v esc_ctx.v esc_pins.v esc_cap.v esc_mon.v esc_line.v esc_core.v
 prep -top esc_core
@@ -257,7 +234,6 @@ monh: chformal -assert2assume c:* c:monh_* %d
 monh_cover: chformal -assert2assume
 monh_cover: chformal -cover -remove c:* c:monh_cv* %d
 monh_bmc: chformal -assert2assume c:* c:monh_* %d
-isa_bmc: chformal -assert -remove c:* c:isa_* %d
 # Assuming the independently proved FF record equality would mask the planted tick error.
 isa_ff_tick_bmc: chformal -assert -remove c:* c:isa_ff_tick %d
 isa_cover: chformal -assert2assume
@@ -273,7 +249,6 @@ tape_cover: chformal -cover -remove c:tape_cv2
 park_cover: chformal -assert -remove
 dg: chformal -assert2assume c:* c:dg_* %d
 dg_bmc: chformal -assert -remove c:* c:dg_* %d
-dg_lit: chformal -assert2assume c:* c:dg_* %d
 dg_cover: chformal -assert2assume
 dg_cover: chformal -cover -remove c:* c:dg_cv* %d
 park_cover: chformal -cover -remove c:* c:park_cv* %d

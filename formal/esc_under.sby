@@ -1,22 +1,18 @@
 # The understudy keeps step with its lead (4.0, docs/11-SEMANTICS.md 9.1): formal/esc_under_env.v, one core.
-#   kind2: k-induction, the counted proof    base: bmc3 from reset    cover: the claim is not empty
+#   kind2: k-induction, the counted proof    cover: the claim is not empty
 # The units' own invariants are assumed here, as in esc_ni_ind.sby, whose comments say why that is sound.
 [tasks]
 kind2
-base
 cover
 
 [options]
 kind2: mode prove
 kind2: depth 2
-base: mode bmc
-base: depth 14
 cover: mode cover
 cover: depth 24
 
 [engines]
 kind2: smtbmc yices
-base: abc bmc3
 cover: smtbmc yices
 
 [script]

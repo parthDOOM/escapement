@@ -1,5 +1,5 @@
 /*
- * esc_host_check.v - X1..X10: the host interface (src/escapement_host.v) against a
+ * esc_host_check.v - X1..X11: the host interface (src/escapement_host.v) against a
  * reference model written from docs/12-HOST-PROTOCOL.md alone (formal/esc_host_ref.v),
  * formal only (`ESC_HOST_CHECK`, formal/esc_host_check.sby).
  *

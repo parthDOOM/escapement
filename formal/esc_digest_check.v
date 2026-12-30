@@ -182,11 +182,7 @@ module esc_digest_check #(parameter GETM_FOLDS = 1) (
   wire        m_valid;
   wire [31:0] m_dg, exp_dg, p_out, r_opins;
   wire        r_ldt, r_outchg, r_run, r_stop, r_start, listed;
-`ifdef ESC_DG_LITERAL
-  localparam G = 0;              // the list as sec. 10.1 printed it up to v3.3 (task dg_lit)
-`else
   localparam G = GETM_FOLDS;
-`endif
   esc_digest_ref #(.GETM_FOLDS(G)) u_ref (
     .clk(clk), .rst_n(rst_n), .start(start), .stop(stop), .running(running),
     .uio_out(uio_out), .uio_oe(uio_oe), .ob_out(ob_out),
