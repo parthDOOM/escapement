@@ -15,7 +15,7 @@ All 24 are written now, in two rounds. No round changed the chip, and no protoco
 | Led by | Samhita Patil, who verified the round's work | Dhruv Shah and Gahan Makwana |
 | Result | All eight run, each with stated limits | All sixteen run. `iso7816_reader` and `smbus_host` keep the round's FAIL, because four of their cases let through a control that the rules say they must catch |
 | Found later | An audit against the specifications found faults in four programs, which the models had missed because they shared them | A review the next day found faults in thirteen programs, which their cases had missed |
-| On the FPGA | Seven recorded on the pins, in November and on three later versions, [the last being version 4](../fpga/results/2026-12-26-bench/RUNLOG.md). The 1553B terminal is silent without a bus controller and is judged by its digest | In the library run on version 4, where each matches the simulator |
+| On the FPGA | Seven recorded on the pins, in November and on three later versions, [the last being version 4](../fpga/results/2026-12-28-bench/RUNLOG.md). The 1553B terminal is silent without a bus controller and is judged by its digest | In the library run on version 4, where each matches the simulator |
 | Pages | [Results](RESULTS.md), [briefs](BRIEFS.md) | [Rules fixed beforehand](round2/README.md), [results](round2/RESULTS.md), [briefs](round2/BRIEFS.md), [interface sheets](round2/sheets) |
 
 parthDOOM reviewed the work of both rounds ([how AI was used](../docs/29-AI-USE.md)). Every fault in the table is
