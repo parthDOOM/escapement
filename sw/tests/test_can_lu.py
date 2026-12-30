@@ -128,6 +128,47 @@ def test_shares_the_bus_with_another_sender(kbps, gap, late):
     assert [(f["id"], bytes(f["data"])) for f in node.sent] == [(i, d) for i, d, _ in theirs]
 
 
+class Others(Device):
+    """Several nodes on the chip's bus: each sees the chip and the other nodes, a tick late."""
+
+    def __init__(self, *nodes):
+        self.nodes = nodes
+
+    def step(self, t, bus):
+        pulls = [n.pulls for n in self.nodes]
+        for k, n in enumerate(self.nodes):
+            n.step(t, bus & ~1 if any(pulls[:k] + pulls[k + 1:]) else bus)
+        return (0 if bus & 1 and not any(n.pulls for n in self.nodes) else 2), 0
+
+
+@pytest.mark.parametrize("kbps", [1000, 500])
+def test_shares_the_bus_with_two_other_senders(kbps):
+    """Three senders with random identifiers, each with its next frame waiting: every frame of each arrives at both other
+    nodes, once and in order. On the bench this is canshare (fpga/esp32)."""
+    r, n, bit = random.Random(kbps), 6, 25000 // kbps
+    data = lambda: bytes(r.randrange(256) for _ in range(r.randrange(9)))
+    low, ours, high = ([(3 * r.randrange(0x2A0) + k, data(), False) for _ in range(n)] for k in range(3))
+    a, b = CanNode(0, 1, bit, low), CanNode(0, 1, bit, high)
+    m = Machine(assemble(f'.equ can_tx_lu.KBPS, {kbps}\n.include "can_tx_lu.asm"\n', base_dir=FW), board=Board(Others(a, b)))
+    m.run(15 * bit, stop_when_idle=False)
+    words = [w for i, d, _ in ours for w in (i << 16 | len(d), *(int.from_bytes(d.ljust(8, b"\0")[k:k + 4], "big") for k in (0, 4)))]
+    acks = []
+    for _ in range(4 * n * 150 * bit // 20):
+        if words and len(m.ctx[0].rx) < 2:
+            m.host_rx_push(0, words.pop(0))
+        m.run(20, stop_when_idle=False)
+        if m.ctx[0].tx:
+            acks.append(m.host_tx_pop(0))
+        if len(acks) == n and not a.todo and not b.todo:
+            break
+    m.run(12 * bit, stop_when_idle=False)
+    assert not a.violations + b.violations and not a.bit_errors + b.bit_errors and not m.ff.valid
+    assert acks == [1] * n and a.lost and b.lost                                       # they did contend
+    of = lambda frames, k: [(f["id"], bytes(f["data"])) for f in frames if f["id"] % 3 == k]
+    want = [[(i, d) for i, d, _ in x] for x in (low, ours, high)]
+    assert [of(a.sent, 0), of(a.frames, 1), of(a.frames, 2)] == want == [of(b.frames, 0), of(b.frames, 1), of(b.sent, 2)]
+
+
 @pytest.mark.parametrize("chip,other", [(0x123, 0x0F3), (0x0F3, 0x123), (0x400, 0x3FF), (0x3FF, 0x400)])
 def test_the_lower_identifier_goes_first(chip, other):
     """Both wait for the end of one frame and start in the same bit: the lower identifier's frame comes first and whole."""

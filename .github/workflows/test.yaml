@@ -272,14 +272,16 @@ jobs:
       # yosys and ABC only, so the suite's Python does not shadow the job's
       - uses: ./.github/actions/oss-cad-suite
         with:
-          tools: yosys yosys-abc
+          tools: yosys yosys-abc sby yosys-smtbmc yosys-witness bitwuzla
 
       # the puzzle chip's netlist equals the reference model (parts A and C, both values of the
-      # undriven net_589), and each of the five controls fails with a counterexample
+      # undriven net_589), and the model the Verilog that escrtl translates (test/puzzle/small);
+      # each of the eight controls fails
       - name: Puzzle chip proofs
         run: |
           set -o pipefail
           bash test/puzzle/prove_all.sh $PWD/puzzle results/puzzle-proofs | tee results/puzzle-proofs.log
+          bash test/puzzle/small/prove.sh | tee -a results/puzzle-proofs.log
 
       # the FPGA bench's own scripts (bring-up through barepico, pinid, and the Ethernet, USB,
       # SWD, refusal, learning, held-out, probe and puzzle-chip benches) against the simulated

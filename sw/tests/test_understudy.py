@@ -4,6 +4,8 @@ any tick and no pin of the pair moves on another tick than it would have."""
 from __future__ import annotations
 
 import random
+import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -433,6 +435,42 @@ def test_the_host_replaces_an_eeprom_and_no_write_is_lost():
     ref = Machine(assemble(EEPROM, base_dir=FW), board=Board(I2cController(2, 3, script, mode="fast")))
     ref.run(260000, stop_when_idle=False)
     assert chip.m.tape == ref.tape and sum(1 for w in ref.tape if w) >= 25
+
+
+def test_the_pages_update(tmp_path, monkeypatch):
+    """The two code blocks of docs/32-UNDERSTUDY.md under "Using it", run as printed: `i2c_eeprom` replaced under a
+    controller's writes. This chip model has no `load`, so the image is put into it instead."""
+    import eschost
+    page = (FW.parent / "docs" / "32-UNDERSTUDY.md").read_text(encoding="utf-8").split("\n## Using it\n")[1]
+    load, update = re.findall(r"```python\n(.*?)```", page, re.S)[:2]
+    before, after = re.split(r"# \.\.\. let it follow.*\n", update)
+    (tmp_path / "mine").mkdir()
+    (tmp_path / "mine" / "i2c_eeprom_v2.asm").write_text(EEPROM.replace(".equ LAT, 8", ".equ LAT, 9"), encoding="utf-8")
+    shutil.copytree(FW, tmp_path / "firmware")
+    monkeypatch.chdir(tmp_path)
+    # bursts of ten writes with a pause after each, as a real controller leaves; the swap waits for one
+    bursts = [I2cController(2, 3, [("write", 0x50, 0x10 + 10 * b + i, [10 * b + i + 1]) for i in range(10)],
+                            mode="fast", start_at=200 + 40000 * b) for b in range(5)]
+
+    class Host(eschost.Host):
+        def load(self, image):
+            self.xfer.__init__(image, Board(*bursts))
+
+        def start(self):
+            pass
+
+    monkeypatch.setattr(eschost, "Host", Host)
+    chip = Chip(understudy(assemble(EEPROM, base_dir=FW)))
+    names = {"xfer": chip}
+    exec(load, names)
+    exec(before, names)
+    chip.m.run(20000, stop_when_idle=False)
+    exec(after, names)
+    assert names["idle"] == 1 and names["host"].pair_state(0)["driver"] == 1
+    assert sum(b.done for b in bursts) in range(1, 4)               # with traffic before the swap and after it
+    chip.m.run(210000 - chip.m.now, stop_when_idle=False)
+    results = [r for b in bursts for r in b.results]
+    assert all(b.errors() == [] for b in bursts) and len(results) == 50 and all(all(r["acks"]) for r in results)
 
 
 def test_a_swap_that_finds_no_quiet_is_taken_back():

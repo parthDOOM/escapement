@@ -1,7 +1,7 @@
 """Instruction decode (encoding only, from isa/isa.yaml via escasm.load_isa).
 
 Only field positions, opcode values and code tables come from isa.yaml. All behaviour is
-written by hand in machine.py from docs/11-SEMANTICS.md.
+in machine.py, written from docs/11-SEMANTICS.md.
 """
 
 from __future__ import annotations

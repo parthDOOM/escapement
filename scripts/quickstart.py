@@ -137,7 +137,7 @@ def main() -> int:
          "The program needs more than 5 ticks between two edges, so the start bit's deadline\n"
          "has passed when it is queued. The chip does not send a late edge: it refuses the\n"
          "event, stops the context, releases its pins and says why. That a late edge is\n"
-         "impossible is proved for every program (docs/00-WRITEUP.md, section 2).")
+         "impossible is proved for every program (docs/00-WRITEUP.md, section 6).")
     ok = ok and c5.status == "REFUTED" and ff.valid
 
     print("\nAll steps agree." if ok else "\nSomething disagreed: see above.")

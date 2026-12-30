@@ -108,6 +108,39 @@ def test_the_figure_is_current():
     assert r.returncode == 0, r.stderr
 
 
+def test_stopped_halfway_alone_and_with_an_understudy(mine):
+    """Step 9: context 0 stopped at tick 300. The lone program loses the byte; its understudy sends it whole."""
+    page = PAGE.read_text(encoding="utf-8")
+
+    def edges(*options: str) -> list[str]:
+        run("-m", "esciss", str(mine / "pulse.asm"), "--ticks", "3000", *options, "--trace", str(mine / "t.jsonl"))
+        return run(str(mine / "edges.py"), str(mine / "t.jsonl")).splitlines()
+
+    whole, cut = edges(), edges("--stop", "0:300")
+    pair, saved = edges("--understudy"), edges("--understudy", "--stop", "0:300")
+    assert cut[:-1] == whole[:7] and cut[-1] == "start pulse 100 ticks; bits 10 = 0x02"
+    assert saved == pair and saved[-1] == whole[-1] == "start pulse 100 ticks; bits 10100101 = 0xA5"
+    ticks = [[int(line[5:9]) for line in x[:-1]] for x in (whole, saved)]
+    assert [t + 1 for t in ticks[0]] == ticks[1]                       # one tick later, every change
+    assert edges("--understudy", "--stop", "1:300") == pair            # and the other copy may stop as well
+    for options, out in (("--stop 0:300", cut), ("--understudy --stop 0:300", saved)):
+        shown = re.search(rf"--ticks 3000 {options} --trace .*?\n\$ python .*?\n(.*?)```", page, re.S)[1]
+        for line in shown.splitlines():
+            assert line == "..." or line in out, line
+
+
+def test_a_stop_after_the_end_and_a_program_without_an_understudy(mine):
+    late = run("-m", "esciss", "../firmware/uart_tx.asm", "--ticks", "50", "--stop", "0:90", "--no-stop-when-idle")
+    assert late.startswith("run cycles: 50 ")
+    for tick in (644, 645, 2000):                                     # at or after its last cycle: the run it was
+        assert run("-m", "esciss", str(mine / "pulse.asm"), "--ticks", "3000", "--stop", f"0:{tick}").startswith("run cycles: 645 ")
+    split = run("-m", "esciss", "../firmware/uart_tx.asm", "--ticks", "50", "--stop", "0:20", "--no-stop-when-idle")
+    assert split.startswith("run cycles: 50 ") and "ctx0: HALTED" in split
+    r = subprocess.run([sys.executable, "-m", "esciss", "../firmware/combo_two_banks.asm", "--ticks", "50", "--understudy"], cwd=SW,
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 2 and "an understudy needs a one-page image with one context" in r.stderr
+
+
 def test_too_fast_is_refused_where_escert_says(mine):
     assert with_unit(mine, "5").startswith("ctx 0: REFUTED at pc 7: PAST lead in [-8, -7]")
     fast = sorted(mine.glob("pulse_5_*.asm"))[0]

@@ -334,7 +334,8 @@ def boards(keep, say):
                 v = r[int(i * chip.f_chip / self.rate)]; p[i] = (v & 1) << 9 | (v >> 1 & 31) << 18 | (v >> 6 & 3) << 26 | (v >> 8 & 1) << 1
             self.res[0] = nth; return self.res
     espside.Link, espside.Rec = Link, Rec
-    import shutil, os
+    import shutil, os, subprocess
+    if not (H / "build/bundles/SHA256").exists() and subprocess.run([sys.executable, str(H / "bundles.py")]).returncode: raise SystemExit("the chip programs were not built")
     D = H / "build/sim" / str(os.getpid()) / "bundles"; D.mkdir(parents=True, exist_ok=True)
     for p in (H / "build/bundles").glob("*.json"): shutil.copyfile(p, D / p.name)
     slow_nec(D / "nec.json"); os.chdir(D.parent); fixed = []; got = []

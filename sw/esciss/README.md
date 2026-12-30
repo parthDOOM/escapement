@@ -1,7 +1,8 @@
 # esciss: the simulator
 
 A cycle-by-cycle model in Python of the machine that [11-SEMANTICS](../../docs/11-SEMANTICS.md) defines. It was
-written from that document and not from the RTL, and the two share only the instruction encodings in `isa/isa.yaml`,
+drafted from that document and not from the RTL, in an AI session of its own under the authors' supervision and review
+([how AI was used](../../docs/29-AI-USE.md)). The two share only the instruction encodings in `isa/isa.yaml`,
 so that comparing them in [lockstep](../../docs/04-VERIFICATION.md#two-implementations-of-one-specification) means
 something. Everything else in `sw/` that needs to know what a program does runs it here: the bus models' tests,
 `escert`'s searches, the tape tools, the bench's predictions and the site's playground.
@@ -21,7 +22,7 @@ m.write_trace("out.jsonl")      # commits, pins and the final state
 ```
 
 `python -m esciss PROGRAM --ticks N [--trace out.jsonl]` does the same from a shell, for an `.asm` file or an
-assembled image.
+assembled image. `--understudy` adds a second copy of the program, and `--stop 0:300` stops context 0 at tick 300.
 
 | Argument of `Machine` | What it is | Without it |
 | --- | --- | --- |
@@ -41,7 +42,7 @@ Each call acts at the next edge, as a command that arrives there would, and the 
 | `host_rx_push(ctx, v)`, `host_tx_pop(ctx)` | Mailbox push and pop |
 | `host_irq_clear(mask)` | IRQ clear |
 | `host_ctx_stop(mask)`, `host_ctx_start(mask)`, `imem_write(addr, word, page)` | Live reload |
-| `host_ctx_swap(pair, n, cancel)` | The swap of an [understudy](../../docs/32-UNDERSTUDY.md) with its lead |
+| `host_ctx_swap(pair, n, cancel)` | The swap of an [understudy](../../docs/32-UNDERSTUDY.md) with the lead copy |
 | `host_tape_ack(rptr)` | Acknowledge streamed capture records |
 | `stop()` | Stop the run |
 

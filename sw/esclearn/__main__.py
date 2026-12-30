@@ -57,7 +57,11 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     path = Path(args.capture)
     signals = [args.signal] if args.signal and path.suffix == ".vcd" else None
-    records, names = read_trace(path, signals=signals)
+    try:
+        records, names = read_trace(path, signals=signals)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
+        print(f"{args.capture}: not a recording that can be read: {e}")
+        return 1
     pin = args.pin or 0
     if args.signal and not signals:
         if args.signal not in names:

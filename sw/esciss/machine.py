@@ -429,14 +429,15 @@ class Machine:
 
     # ------------------------------------------------------------------ public API
 
-    def run(self, max_ticks: int, stop_when_idle: bool = True) -> None:
-        """Simulate at most max_ticks run cycles from the current cycle."""
+    def run(self, max_ticks: int, stop_when_idle: bool = True) -> bool:
+        """Simulate at most max_ticks run cycles from the current cycle. True if the run ended before they did."""
         for _ in range(max_ticks):
             if not self.run_flag:
-                return
+                return True
             idle = self._cycle()
             if stop_when_idle and idle:
-                return
+                return True
+        return False
 
     def stop(self) -> None:
         """§9 Stop at the next edge."""

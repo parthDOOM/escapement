@@ -77,7 +77,7 @@ def on_pins(chip, image, words, record: bool = False):
 def test_program_is_what_the_compiler_writes(name):
     p = compile_chip(load(CHIPS / name), two=False, seconds=1e9)
     assert p.text == source(name)
-    assert p.words <= 512 and not p.more
+    assert p.words == p.image().used_words <= 512 and not p.more
 
 
 @pytest.mark.parametrize("name", NAMES)

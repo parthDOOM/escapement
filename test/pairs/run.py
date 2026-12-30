@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two programs by two authors as one pair (firmware/pairs), on the complete chip's RTL.
+"""Two independently written programs as one pair (firmware/pairs), on the complete chip's RTL.
 
     python test/pairs/run.py [plain] [stops] [crash] [source] [bits] [--quick] [--jobs N] [--out DIR]
 
@@ -12,7 +12,7 @@ Needs Verilator. chip.cpp drives the chip over its host port and holds the pin t
     source   A or B changed: an instruction left out or done twice, a constant one off, a delay quartered, a branch turned round
     bits     A or B with one bit of one word changed, every bit of every word
 
-A changed program runs alone, as the lead beside the other author's, and as the understudy, on the same words at the same ticks.
+A changed program runs alone, as the lead copy beside the other program, and as the understudy, on the same words at the same ticks.
 Alone it shows whether the change reaches the pin; in the pair the difference flag has to say the same.
 Either program leads, at 25, 40 and 50 MHz; the changed programs run at 25. The seeds are fixed, so a run repeats. --quick: a tenth."""
 

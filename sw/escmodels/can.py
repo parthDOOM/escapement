@@ -319,6 +319,7 @@ class CanNode(CanBus):
         self.todo, self.gap, self.sent, self.third = list(frames), gap, [], third
         self.both = self.lost = self.bit_errors = 0
         self._out, self._at, self._due, self._flag = None, 0, 0, (0, 0)
+        self.pulls = False
         self._txd, self._rxd, self._txp, self._chip = [1] * late[0], [0] * late[1], 1, -10 ** 9
 
     def step(self, t, bus):
@@ -335,6 +336,7 @@ class CanNode(CanBus):
                 self._out, self._at, self._began = encode_frame(ident, bytes(data), ack=self.third, ext=ext), 0, t
                 self._arb = len(stuff_can(frame_bits(ident, bytes(data), ext=ext)[:33 if ext else 13]))
         mine = 0 if self._flag[0] <= t < self._flag[1] else 1 if self._out is None else self._out[self._at]
+        self.pulls = not mine or self._ack_from <= t < self._ack_to       # this node's own part of the level
         self._rxd.append(super().step(t, bus | 1 << self.tx if txd and mine else bus & ~(1 << self.tx))[0])
         return self._rxd.pop(0), 0
 

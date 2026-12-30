@@ -242,6 +242,7 @@ def test_a_late_hand_in_is_refused():
     assert not late["ok"] and late["builds"][0]["certs"][0]["status"] == "REFUTED"
 
 
+@pytest.mark.skipif(not (H.REPO / ".git").exists(), reason="the copies are made from a commit: this is no git checkout")
 def test_the_stripped_copies(tmp_path):
     files = H.copy("model", "demo", tmp_path / "m", record=False)
     assert "sw/escmodels/dht22.py" in files and "sw/escmodels/board.py" in files

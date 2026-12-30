@@ -77,7 +77,12 @@ class TableError(ValueError):
 
 
 def load(path) -> dict:
-    t = yaml.safe_load(Path(path).read_text())
+    try:
+        t = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
+        raise TableError(str(e)) from e
+    if not isinstance(t, dict):
+        raise TableError("not a timing table")
     t.setdefault("source_file", Path(path).name)
     return t
 

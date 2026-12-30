@@ -1,4 +1,4 @@
-"""CLI: python -m esciss image.json --ticks N [--trace out.jsonl]
+"""CLI: python -m esciss image.json --ticks N [--trace out.jsonl] [--understudy] [--stop CTX:TICK]
 
 image may be an escasm image JSON or (convenience) an .asm source file.
 """
@@ -10,9 +10,16 @@ import sys
 import time
 from pathlib import Path
 
-from escasm import Image, assemble_file
+from escasm import AsmError, Image, assemble_file, understudy
 
 from .machine import Machine
+
+
+def ctx_tick(arg: str) -> tuple[int, int]:
+    ctx, sep, tick = arg.partition(":")
+    if not sep or ctx not in ("0", "1", "2", "3") or not tick.isdecimal() or int(tick) < 1:
+        raise argparse.ArgumentTypeError(f"{arg!r} is not a context 0 to 3 and a tick, such as 0:300")
+    return int(ctx), int(tick)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -22,13 +29,34 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--trace", help="write JSON-lines trace here")
     ap.add_argument("--no-stop-when-idle", action="store_true",
                     help="run all ticks even when every context is idle")
+    ap.add_argument("--understudy", action="store_true",
+                    help="run a second copy of the program as its understudy (docs/32)")
+    ap.add_argument("--stop", type=ctx_tick, metavar="CTX:TICK",
+                    help="stop one context at a tick, as the host's CTX_STOP does; no effect once the run is over")
     args = ap.parse_args(argv)
 
     path = Path(args.image)
-    image = assemble_file(path) if path.suffix == ".asm" else Image.from_json(path.read_text())
+    try:
+        image = assemble_file(path) if path.suffix == ".asm" else Image.from_json(path.read_text(encoding="utf-8"))
+    except (AsmError, OSError, UnicodeDecodeError) as e:
+        ap.exit(1, f"{path}: {e}\n")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        ap.exit(1, f"{path}: not an image from escasm\n")
+    if args.ticks < 1:
+        ap.error("--ticks must be 1 or more")
+    if args.understudy:
+        try:
+            image = understudy(image)
+        except ValueError as e:
+            ap.error(str(e))
     m = Machine(image)
     t0 = time.perf_counter()
-    m.run(args.ticks, stop_when_idle=not args.no_stop_when_idle)
+    over = False
+    if args.stop and args.stop[1] < args.ticks:
+        over = m.run(args.stop[1], stop_when_idle=not args.no_stop_when_idle)
+        m.host_ctx_stop(1 << args.stop[0])
+    if not over:
+        m.run(args.ticks - len(m.pins), stop_when_idle=not args.no_stop_when_idle)
     dt = time.perf_counter() - t0
     if args.trace:
         m.write_trace(args.trace)

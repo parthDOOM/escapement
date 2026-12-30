@@ -1,4 +1,4 @@
-"""Two programs by two authors as one pair (firmware/pairs): each against the page they share, both side by side with the
+"""Two independently written programs as one pair (firmware/pairs): each against the page they share, both side by side with the
 difference flag as the judge, and programs that break the page, which must raise it."""
 
 from __future__ import annotations

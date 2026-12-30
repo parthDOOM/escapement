@@ -1,5 +1,5 @@
 """EM4100 tag (firmware/em4100_tag.asm) against the reader model of escmodels/em4100.py,
-with the frame layout checked against a vector worked by hand from the datasheet."""
+with the frame layout checked against a vector worked out from the datasheet."""
 
 from __future__ import annotations
 

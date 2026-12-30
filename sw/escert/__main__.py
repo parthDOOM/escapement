@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from escasm import assemble_file
+from escasm import AsmError, assemble_file
 
 from . import certify
 
@@ -21,7 +21,15 @@ def main() -> int:
     ap.add_argument("--witness", type=int, default=30,
                     help="ISS trials searching for a concrete fault when not CHECKED")
     args = ap.parse_args()
-    certs = certify(assemble_file(args.source), witness_trials=args.witness)
+    try:
+        image = assemble_file(args.source)
+    except (AsmError, OSError, UnicodeDecodeError) as e:
+        print(f"{args.source}: {e}", file=sys.stderr)
+        return 1
+    certs = certify(image, witness_trials=args.witness)
+    if not certs:
+        print(f"{args.source}: no context is enabled (.entry)", file=sys.stderr)
+        return 1
     for c in certs:
         print(c)
     return 0 if all(c.status == "CHECKED" for c in certs) else 1

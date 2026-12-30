@@ -373,6 +373,9 @@ def write_bundle(dst: Path, stem: str, b: dict, inline: int = PHASES_INLINE) -> 
 def main(argv: list[str]) -> None:
     trace = "--trace" in argv
     args = [a for a in argv if a != "--trace"]
+    if any(a.startswith("-") for a in args):          # --help and typing mistakes: not a folder's name
+        print(__doc__)
+        raise SystemExit(0 if {"-h", "--help"} & set(args) else 2)
     dst = Path(args[0] if args and not args[0].endswith(".asm") else "bundles")
     files = [Path(a) for a in args if a.endswith(".asm")]
     if not files:

@@ -45,9 +45,9 @@ def save_capture(path, words, clock_hz=CLOCK_HZ, first_epoch=0, names=None) -> N
 
 
 def load_capture(path) -> dict:
-    d = json.loads(Path(path).read_text())
-    if d.get("format") != FORMAT:
-        raise ValueError(f"{path}: not an Escapement capture file")
+    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(d, dict) or d.get("format") != FORMAT:
+        raise ValueError("not an Escapement capture file")
     d["words"] = [int(w, 16) for w in d["words"]]
     d.setdefault("names", default_names())
     return d
@@ -100,7 +100,7 @@ def read_vcd(path, clock_hz=CLOCK_HZ, signals=None) -> tuple[list[tuple[int, int
     `signals` (names) or of their declaration (at most 8). Simultaneous changes form one
     record; x and z read as 0; vector and real changes, and comments, are skipped whole.
     Returns (records, names)."""
-    text = Path(path).read_text()
+    text = Path(path).read_text(encoding="utf-8", errors="replace")
     head, _, body = text.partition("$enddefinitions")
     m = re.search(r"\$timescale\s+(\d+)\s*([a-z]+)\s+\$end", head)
     tick_s = (int(m.group(1)) * _UNITS[m.group(2)]) if m else 1e-9

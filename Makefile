@@ -38,14 +38,14 @@ help:
 	@echo "formal     formal-quick, then the unbounded core proof split over JOBS cores (formal-pdr)"
 	@echo "formal-quick  formal-bmc and formal-props"
 	@echo "formal-bmc    the bounded core check from reset, one task per assertion group (BMC_JOBS side by side)"
-	@echo "formal-props  cover, ahead, never-late, clock-gate, latch, configuration, live-write grant, line unit, capture unit, bus monitor and what the core hands it, host interface (X1-X10), tape path, digest, waiting-fetch (park) and instruction (isa) proofs"
+	@echo "formal-props  cover, ahead, never-late, clock-gate, latch, configuration, live-write grant, line unit, capture unit, bus monitor and what the core hands it, host interface (X1-X11), tape path, digest, waiting-fetch (park) and instruction (isa) proofs"
 	@echo "formal-v2  the v2 proofs: tripwires (esc_core tw), the line and capture units bounded from reset, non-interference (esc_ni_ind kind + base; esc_ni_units kind + base, 3.4), the tape macro, the tape path, the digest and the monitor from reset (3.4)"
 	@echo "formal-teeth  known bugs planted one at a time (formal/teeth.sh): each proof they stand for must fail (TEETH_SHARD=K/N: every N-th from the K-th)"
 	@echo "equiv      the gate-level netlist is sequentially equivalent to the RTL (yosys, ABC; ~6 min)"
 	@echo "gds-equiv  the GDS read back (KLayout, cells by geometry) = sign-off netlist = RTL (RUN=runs/wokwi; ~6 min)"
 	@echo "microscope which contexts reach each flip-flop and latch, on the GDS read back; redraws paper/fig/microscope.pdf and the site data (RUN=runs/wokwi; ~7-13 min)"
 	@echo "puzzle-files the puzzle's GDS and VCD at a pinned commit, its netlist rebuilt (KLayout); then PUZZLE_REPO=\$$PWD/test/puzzle/build/puzzle for sw-test"
-	@echo "puzzle-proofs the puzzle chip's netlist = its reference model, and five controls caught (after puzzle-files; ~5 min)"
+	@echo "puzzle-proofs the puzzle chip's netlist = its reference model = the Verilog escrtl translates, and eight controls caught (after puzzle-files; ~5 min)"
 	@echo "mutation   RTL mutation campaign against the co-simulation (JOBS in parallel)"
 	@echo "harden     local LibreLane harden with the pinned CI toolchain (TAG=name)"
 	@echo "precheck   Tiny Tapeout precheck on a local harden (RUN=runs/name)"
@@ -255,6 +255,7 @@ puzzle-files:
 	bash test/puzzle/fetch.sh
 
 puzzle-proofs:
+	bash test/puzzle/small/prove.sh
 	bash test/puzzle/prove_all.sh test/puzzle/build/puzzle
 
 mutation:

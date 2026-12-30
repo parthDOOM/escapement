@@ -20,7 +20,7 @@ from pathlib import Path
 
 from escasm import Image
 
-from . import edited, load, reference_image, rule_rows
+from . import ContractError, edited, load, reference_image, rule_rows
 from . import i2c, spi
 from .validate import replay, validate, validate_spi
 
@@ -72,7 +72,11 @@ def main(argv=None):
     t.add_argument("contract")
     args = parser.parse_args(argv)
 
-    contract = load(args.contract)
+    try:
+        contract = load(args.contract)
+    except ContractError as e:
+        print(f"{args.contract}: {e}", file=sys.stderr)
+        return 1
     if args.cmd == "rules":
         print("| Rule | Bound | Ticks | Source | Assumption | Checked by |\n| --- | --- | ---: | --- | --- | --- |")
         for row in rule_rows(contract):
@@ -91,9 +95,12 @@ def main(argv=None):
         print(json.dumps(report, indent=1))
         return 0 if report["verdict"] == "PASS" else 1
 
-    edits = dict(e.split("=", 1) for e in args.edit)
-    if edits:
-        contract = edited(contract, **edits)
+    try:
+        edits = dict(e.split("=", 1) for e in args.edit)
+        if edits:
+            contract = edited(contract, **edits)
+    except (KeyError, ValueError) as e:
+        parser.error(f"--edit takes RULE=TIME, such as controller.t_low=\"1.3 us\": {e}")
     args.out.mkdir(parents=True, exist_ok=True)
     started = time.time()
     if is_spi(contract):

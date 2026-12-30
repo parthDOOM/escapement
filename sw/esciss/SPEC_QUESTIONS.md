@@ -1,9 +1,10 @@
 # The simulator: questions about the specification
 
-What the [specification](../../docs/11-SEMANTICS.md) left open when we wrote the simulator from it, and what the
-simulator does. The specification has since been made to say most of it, in the section named. The RTL's
-[list](../../src/ESC_CORE_SPEC_QUESTIONS.md) was written separately. Where a program can tell the difference, the two
-must choose alike, and lockstep compares them.
+What the [specification](../../docs/11-SEMANTICS.md) left open when the simulator was drafted from it, and what the
+simulator does. The simulator and the RTL were drafted in separate AI sessions that could not read each other's code,
+under the authors' supervision and review ([how AI was used](../../docs/29-AI-USE.md)). The specification has since
+been made to say most of it, in the section named. The RTL's [list](../../src/ESC_CORE_SPEC_QUESTIONS.md) was written
+separately. Where a program can tell the difference, the two must choose alike, and lockstep compares them.
 
 [`machine.py`](machine.py) marks the places as `SPEC-Q n`, so the numbers are kept. 4, 6, 10 and 19 were about an
 instruction that version 4 no longer has.

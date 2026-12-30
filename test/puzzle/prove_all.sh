@@ -10,6 +10,7 @@ set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 PUZ=${1:?puzzle directory (test/puzzle/fetch.sh)}
 OUT=${2:-$ROOT/test/puzzle/build/proofs}
+[ -f "$PUZ/pin_nets_geometry.json" ] || { echo "no puzzle files in $PUZ: make puzzle-files fetches them first" >&2; exit 2; }
 mkdir -p "$OUT"
 bad=0
 

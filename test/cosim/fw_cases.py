@@ -638,8 +638,8 @@ def case_i2c_timing():
 def case_spi_sniff(quiet=2000):
     """v3: the line unit's external-clock receiver as an SPI sniffer: a controller writes
     three frames in mode 1 (sampled on falling SCK edges) to a target the chip only listens
-    to, the first opening with a 1 bit (the receive starts at once, no start bit) and one
-    at 2 ticks a bit; the host gets every frame bit for bit. With quiet = 4000 (FW_EQU
+    to, the first opening with a 1 bit (the receive starts at once, no start bit); the host
+    gets every frame bit for bit. With quiet = 4000 (FW_EQU
     spi_sniff_long) a frame can only end at the bit timer's saturation: 1.5 x 4000 > 4,093."""
     from escmodels.spi import SpiController
     frames = [bytes([0xC5, 0x01, 0xFF, 0x80]), bytes([0x3A]), bytes(range(0x10, 0x20))]

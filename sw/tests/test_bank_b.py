@@ -1,5 +1,5 @@
-"""Pin bank B (docs/11-SEMANTICS.md v1.2.0 §5): expected values derived by hand from the
-spec, as in test_esciss.py. Context 0's i-th instruction commits at tick 3 + 4i,
+"""Pin bank B (docs/11-SEMANTICS.md v1.2.0 §5): expected values derived from the
+spec, not from a run, as in test_esciss.py. Context 0's i-th instruction commits at tick 3 + 4i,
 context 1's at 4 + 4i. A DRIVE with deadline d shows during cycle d+1; a context's sync
 during cycle t is its bank's inputs during cycle t-2. A released bank B output is high.
 """

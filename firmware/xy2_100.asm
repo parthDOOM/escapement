@@ -113,7 +113,7 @@ f20_done:
     RET
 
 ; ---- BC: both tables, then halt. It queues no events, so the axes' certificates do not
-; depend on it; it takes about 6,700 ticks (1,670 instructions), well before the axes read
+; depend on it; it takes up to 13,600 ticks (3,400 instructions), before the axes read
 ; the tables at T0 - LEADIN.
 build:
     MOVI  r2, 0

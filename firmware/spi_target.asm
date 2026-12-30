@@ -14,7 +14,7 @@
 ; whichever level SCK idles at. MODE 1 or 2 (3.4) builds the same target for the falling
 ; edge (.if FALL below): the chip has no complement of SCK, so each poll tests SCK and CS_n
 ; apart, and the limits are SCK high >= 32 ticks, low >= 24, period >= 76 (3.04 us,
-; 328 kHz at 25 MHz; 73 is the shortest period that passes, with a high of 32 to 35).
+; 328 kHz at 25 MHz; at 75 ticks some transfers already fail).
 ; The default build's image is the same as before MODE existed.
 ;
 ; Timing in ticks, from polls alone, so every limit below scales with the clock (40 ns

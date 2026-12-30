@@ -1,18 +1,12 @@
 """test/microscope: the bit-parallel gate simulator and the non-interference microscope.
 
 The cycle semantics and the SRAM model are checked on small netlists built here, with a
-small Liberty file, so they need nothing outside the repository. The run on the chip's own
-netlist (read back from the GDS by formal/gds_netlist.py extract) needs that netlist and the
-PDK's Liberty file, and skips without them:
-  MICROSCOPE_EXTRACTED  the extract's JSON
-  MICROSCOPE_LIBERTY    sg13cmos5l_stdcell_typ_1p20V_25C.lib
+small Liberty file, so they need nothing outside the repository. The chip's own netlist is
+make microscope's (test/microscope/run.sh).
 """
 
 from __future__ import annotations
 
-import copy
-import json
-import os
 import sys
 from pathlib import Path
 
@@ -154,61 +148,6 @@ def test_sram_model(lib):
     assert dout3() == 1                                     # word 0: lane 0 kept it, lane 1 cleared
     go(men=0, ren=M, a0=M)
     assert dout3() == 1                                     # memory off: no read
-
-
-# ---- the chip's own netlist --------------------------------------------------------------
-
-EXTRACTED = os.environ.get("MICROSCOPE_EXTRACTED")
-LIBERTY = os.environ.get("MICROSCOPE_LIBERTY")
-chip_files = pytest.mark.skipif(not (EXTRACTED and LIBERTY),
-                                reason="MICROSCOPE_EXTRACTED and MICROSCOPE_LIBERTY not set")
-
-
-def digest_run(ext, liberty, stuck=None):
-    from chip import Chip
-    from escasm import assemble_file
-    sim = GateSim(ext, liberty, lanes=1)
-    chip = Chip(sim)
-    image = assemble_file(REPO / "firmware" / "uart_tx.asm")
-    chip.reset()
-    chip.load_config(image)
-    chip.load_program(image)
-    chip.host.start()
-    chip.run(4 * 10 * 218 + 2000)        # uart_tx's four 8N1 bytes (217 ticks a bit), and margin
-    return (chip.host.read_dbg(0, 7) >> 2) & 3, chip.host.read_dbg(0, 16)
-
-
-@chip_files
-def test_digest_on_the_gds_netlist():
-    """The GL test's digest check (test/test.py test_digest_matches_iss), on the netlist read
-    back from the GDS: uart_tx through the pins, then one read of the digest, which must equal
-    the ISS's. Control: the program store's read bit 5 left open (stuck at 0) must change it."""
-    from esciss import Machine
-    from escasm import assemble_file
-    ext = json.loads(Path(EXTRACTED).read_text())
-    m = Machine(assemble_file(REPO / "firmware" / "uart_tx.asm"))
-    m.run(200_000)
-    assert digest_run(ext, LIBERTY) == (2, m.dg)
-    bad = copy.deepcopy(ext)
-    store = next(c for c in bad["cells"] if c["ref"].startswith("RM_IHPSG13_1P_1024"))
-    store["pins"]["A_DOUT<5>"] = "control_open"
-    assert digest_run(bad, LIBERTY)[1] != m.dg
-
-
-MICROSCOPE_DEF = os.environ.get("MICROSCOPE_DEF")
-
-
-@pytest.mark.skipif(not (EXTRACTED and LIBERTY and MICROSCOPE_DEF),
-                    reason="MICROSCOPE_EXTRACTED, MICROSCOPE_LIBERTY and MICROSCOPE_DEF not set")
-def test_microscope(tmp_path):
-    """The whole experiment (test/microscope/microscope.py, about seven minutes): no cell named
-    as a context's own and no context's pin is reached by another context's changes, and the
-    control (a tape write the reload guard refuses) is seen in contexts 1 and 2's cells and on
-    context 1's pin."""
-    import microscope
-    assert microscope.main([EXTRACTED, LIBERTY, MICROSCOPE_DEF, "-o", str(tmp_path)]) == 0
-    data = json.loads((tmp_path / "microscope.json").read_text())
-    assert data["control_hits"].get("1") and data["control_hits"].get("2")
 
 
 # ---- the verdict, on made-up results: it must fail for want of evidence, not only on a leak

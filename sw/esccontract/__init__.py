@@ -151,7 +151,13 @@ def from_dict(data: dict, path: str = "") -> Contract:
 
 def load(path) -> Contract:
     path = Path(path)
-    return from_dict(yaml.safe_load(path.read_text(encoding="utf-8")), path.as_posix())
+    try:
+        d = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
+        raise ContractError(str(e)) from e
+    if not isinstance(d, dict):
+        raise ContractError("not a contract")
+    return from_dict(d, path.as_posix())
 
 
 def edited(contract: Contract, **times) -> Contract:

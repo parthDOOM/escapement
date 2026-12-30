@@ -383,7 +383,7 @@ class Side:
         """n frames; with `takeovers` the copy that drives is stopped once in each, anywhere from the host's last word to the end of the frame.
         `together`: then both copies start again in one frame, in step, as a program needs that keeps its working values on the tape
         (can_tx builds the frame there): a copy that joined alone is up to a slot apart, and a hard stop may then lose or repeat a store
-        (docs/11-SEMANTICS 9.1; diag/sweep.py: 26 of 960 such stops spoil the frame, none of 480 in step)"""
+        (docs/11-SEMANTICS 9.1; test/pairs/joined.py: 26 of 960 such stops spoil the frame, none of 480 in step)"""
         h, rec = self.h, self.rec; random.seed(rseed); spb = RATE // (1000 * self.d["kbps"]); t0 = said = time.ticks_ms(); acks = odd = silent = bad = 0
         done = {"starts": 0, "in_frame": 0, "outside": 0, "to": [0, 0]}; win = {}; bits = {}; push = bringup.P.plan_mbx_push
         if takeovers: assert self.both(done) if together else self.join(1, 1, 1, done), "the copies do not get into step"

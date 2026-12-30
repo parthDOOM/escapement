@@ -622,8 +622,10 @@ class _Trial:
             except NoRoom:
                 g, code = _generate(chip, plan, cap, self.end, careful=True)
             step = longest(code, "step", {"loop", "again"})
-            words = sum(c[0] not in ("label", "note") for c in code) + len(_start(chip, g)) + (len(_helper(chip, g)) if self.fr.helper else 0)
-            key = (max(0, words - 512), step, words)
+            help_ = _helper(chip, g) if self.fr.helper else []
+            words = sum(c[0] not in ("label", "note") for c in code) + len(_start(chip, g)) + sum(x[0] != "label" for x in help_)
+            ranked = words + sum(x[0] == "label" for x in help_)     # a label or a few too many, as when the stored programs were found
+            key = (max(0, ranked - 512), step, ranked)
             if self.best is None or key < self.best[0]:
                 self.best = (key, plan, g, code, step, words)
         except (NoRoom, ValueError) as e:
@@ -848,12 +850,12 @@ def _search(chip: Chip, ctx: int, helper: int, seconds: float, trials: int = 150
         idle = idle + 1 if len(trial.seen) == was_seen or trial.best[0] == was_best else 0
     if trial.best is None:
         raise Unsupported(f"no program found{' in the time given' if trial.late() else ''}: {', '.join(trial.refused)}")
-    key, plan, g, code, step, words = trial.best
-    if two or two is None and key[0] and chip.clock == "timer" and words < 1800:
+    _, plan, g, code, step, words = trial.best
+    if two or two is None and words > 512 and chip.clock == "timer" and words < 1800:
         from .double import compile_double
         c, names = trial.form(plan)
         return compile_double(chip, c, names, plan, seconds / 2, trials * 3 // 5, start)
-    if key[0]:
+    if words > 512:
         raise Unsupported(f"{words} words at best{' in the time given' if trial.late() else ''}, and a program has 512")
     c, names = trial.form(plan)
     p = _listing(c, g, code, step, words, plan.hot, ctx, helper, names)

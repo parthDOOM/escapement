@@ -2,10 +2,11 @@
 # The non-interference microscope from a hardened run, end to end (make microscope):
 #   1. formal/gds_netlist.py extract: the netlist read back from the run's GDS (skipped when
 #      OUT_DIR/extracted.json is newer than the GDS);
-#   2. test/microscope/microscope.py: the experiment and its audits, which must PASS;
-#   3. test/microscope/figure.py: the paper's figure (paper/fig/microscope.pdf) and the site's
+#   2. test/microscope/digest.py: uart_tx on that netlist, its digest the ISS's;
+#   3. test/microscope/microscope.py: the experiment and its audits, which must PASS;
+#   4. test/microscope/figure.py: the paper's figure (paper/fig/microscope.pdf) and the site's
 #      data (site/public/data/microscope.json), written only after a PASS;
-#   4. the numbers the paper (the paragraph "Non-interference under a microscope") and
+#   5. the numbers the paper (the paragraph "Non-interference under a microscope") and
 #      docs/04-VERIFICATION.md (the section of the same name) quote, to update by hand.
 #
 # Usage: test/microscope/run.sh [RUN_DIR] [OUT_DIR]
@@ -35,6 +36,8 @@ else
   echo "== extract $GDS"
   $PY "$ROOT/formal/gds_netlist.py" extract "$GDS" --stdcells "$STD" "${MACROS[@]}" -o "$OUT/extracted.json"
 fi
+echo "== the gate simulator on this netlist"
+$PY "$ROOT/test/microscope/digest.py" "$OUT/extracted.json" "$LIB"
 echo "== the experiment"
 $PY "$ROOT/test/microscope/microscope.py" "$OUT/extracted.json" "$LIB" "$DEF" -o "$OUT"
 echo "== the figure and the site's data"

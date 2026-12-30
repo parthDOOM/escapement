@@ -8,6 +8,7 @@ interval, and the counts must hold the coincident ones."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from escasm import assemble
@@ -105,3 +106,29 @@ def test_a_slow_host_loses_no_violation():
         m.run(20, stop_when_idle=False)
     counts = [sum(w >> 8 * r & 0xFF for w in words[2::3]) for r in range(4)]
     assert counts == [sum(k == r for _, k, _, _ in expected(wave)) for r in range(4)] == [7, 0, 0, 7]
+
+
+def test_the_pages_one_rule():
+    """docs/22's program for one setup time: silent while the data comes 10 ticks before the clock, and one
+    report, with the interval and the tick, for the bit whose data comes 4 ticks before it."""
+    doc = (Path(__file__).resolve().parents[2] / "docs" / "22-BUS-MONITOR.md").read_text(encoding="utf-8")
+    image = assemble(re.search(r"```asm\n(.*?)```", doc, re.S)[1])
+
+    def bus(late_bit):
+        def board(t, out, oe):
+            bit, phase = divmod(t - 200, 50)                # a bit of 50 ticks, the clock rises at 25
+            if t < 200:
+                return 0xFC
+            lead = 4 if bit == late_bit else 10
+            return 0xFC | (phase >= 25) | (bit + (phase >= 25 - lead) & 1) << 1
+        return board
+
+    m = Machine(image, board=bus(late_bit=3))
+    m.run(1000, stop_when_idle=False)
+    record = m.host_tx_pop(0)
+    m.run(8, stop_when_idle=False)
+    assert (record, m.host_tx_pop(0)) == (0x80000004, 200 + 3 * 50 + 25 + 2)
+    assert "`0x80000004`" in doc and "tick 377" in doc
+    m = Machine(image, board=bus(late_bit=None))
+    m.run(1000, stop_when_idle=False)
+    assert m.host_tx_pop(0) is None and not m.ff.valid

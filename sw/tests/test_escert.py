@@ -1053,8 +1053,7 @@ def _paired(image):
 @pytest.mark.parametrize("fw", sorted(SHIPPED))
 def test_pair_shipped_firmware_is_certified_and_telemetry_agrees(fw):
     image = _paired(assemble_file(FW / fw))
-    if not any(image.ctx_pair):
-        pytest.skip("no context has a free partner slot")
+    assert any(image.ctx_pair), "no context has a free partner slot"
     certs = certify(image)
     board_f, pushes, ticks, _ = SHIPPED[fw]
     m = Machine(image, board=board_f())

@@ -24,12 +24,15 @@ NTAB = {"modbus_rtu": 64, "modbus_full": 128}
 FWN = "modbus_rtu"
 
 
-@pytest.fixture(autouse=True, params=["modbus_rtu", "modbus_full"])
-def program(request):
+def pytest_generate_tests(metafunc):
     """Each test on both programs; a test_full_ test on modbus_full alone."""
+    both = [] if metafunc.function.__name__.startswith("test_full_") else ["modbus_rtu"]
+    metafunc.parametrize("program", [*both, "modbus_full"], indirect=True)
+
+
+@pytest.fixture(autouse=True)
+def program(request):
     global FWN
-    if request.node.name.startswith("test_full_") and request.param != "modbus_full":
-        pytest.skip("a modbus_full function")
     FWN = request.param
     yield FWN
     FWN = "modbus_rtu"

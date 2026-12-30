@@ -86,6 +86,8 @@ def decode(events) -> str:
 
 def main(argv: list[str]) -> int:
     text = argv[0] if argv else "Hello from Escapement!\n"
+    if not sys.platform.startswith("linux"):
+        raise SystemExit("this needs a Linux kernel with vhci_hcd")
     if os.geteuid() != 0:
         raise SystemExit("run as root (vhci_hcd's attach file needs it)")
     for mod in ("vhci-hcd", "usbhid", "hid-generic", "evdev"):

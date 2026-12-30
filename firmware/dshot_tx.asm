@@ -26,7 +26,7 @@
 ; [14] = 1: all four motors, which change in the same frame. Every word waiting is taken
 ; before the next build, but one that comes later waits for the build after: values sent
 ; one by one over the host link (12.8 us a word and more) reach the motors up to two
-; frames (0.25 ms) apart. Latency: under 0.2 ms.
+; frames (0.25 ms) apart. A word is on the pins 0.17 to 0.3 ms later, 0.5 ms at most if another is being built.
 
 .default OUT, 0                             ; context driving the pins
 .default FEED, 1                            ; context taking host values

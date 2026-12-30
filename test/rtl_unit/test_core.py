@@ -1,6 +1,6 @@
 """Unit tests for esc_core against docs/11-SEMANTICS.md (v1.0.1).
 
-Every expected value below is derived by hand from the spec; the derivation is in
+Every expected value below is derived from the spec, not from a run; the derivation is in
 the comments next to it.  Conventions used throughout:
 
 * The testbench samples and drives at the FALLING edge of each clock.  Sample

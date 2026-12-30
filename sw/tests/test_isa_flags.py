@@ -1,7 +1,7 @@
 """Two facts the instruction-set proof settled (docs/04-VERIFICATION.md, "What each instruction
 does"), pinned here on the ISS and on the tools that share isa/isa.yaml.
 
-Every expected value is derived by hand from docs/11-SEMANTICS.md (3.2); nothing here was
+Every expected value is derived from docs/11-SEMANTICS.md (3.2); nothing here was
 produced by running the ISS. Timing (§3): context 0 alone, with no waits, commits its i-th
 instruction at tick 3 + 4i.
 """

@@ -257,3 +257,33 @@ def test_nec_frames_from_a_table():
         bit = raw[0] >> i & 1
         assert starts[i + 2] - starts[i + 1] == (2500 * 9 // 4 if bit else 2500 * 9 // 8)
     assert host.received[0] == [1, 1] and not m.ff.valid
+
+
+def test_the_pages_own_protocol(tmp_path):
+    """docs/18's table for a remote nobody makes: the sizes the page gives, both ends certified, and words
+    across one wire, from the transmitter's host to the receiver's (at 2.5 MHz, to be quick)."""
+    import re
+    from escasm import assemble_file
+    doc = (ROOT / "docs" / "18-PROTOCOLS-AS-DATA.md").read_text(encoding="utf-8")
+    section = doc.split("## A protocol of your own")[1].split("\n## ")[0]
+    path = tmp_path / "blinds_tx.yaml"
+    path.write_text(re.search(r"```yaml\n(.*?)```", section, re.S)[1], encoding="utf-8")
+    for build, name in ((escgen.build, "blinds_tx"), (escgen.build_rx, "blinds_tx_rx")):
+        text, image = build(escgen.load(path))
+        assert f"{name}.asm ({sum(1 for w in image.words if w)} words, CHECKED)" in section
+        (tmp_path / f"{name}.asm").write_text(text, encoding="utf-8")
+    both = re.search(r"```asm\n(.*?)```", section, re.S)[1]
+    (tmp_path / "both.asm").write_text(
+        ".equ blinds_tx.CLK_KHZ, 2500\n.equ blinds_tx_rx.CLK_KHZ, 2500\n" + both, encoding="utf-8")
+    m = Machine(assemble_file(tmp_path / "both.asm"), record=False,
+                board=lambda t, out, oe: 0xFD | (out & oe & 1) << 1)
+    for word in (0xA53C, 0x0001, 0xFFFF):
+        m.host_rx_push(0, word)
+        got = None
+        for _ in range(80):
+            m.run(2500, stop_when_idle=False)
+            got = m.host_tx_pop(1)
+            if got is not None:
+                break
+        assert got == word
+    assert not m.ff.valid

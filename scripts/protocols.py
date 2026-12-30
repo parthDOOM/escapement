@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The protocols the library implements, grouped from the programs in firmware/, and the list of them
-in docs/31-PROTOCOLS.md. The rest of that page, how they are tested, is written by hand.
+in docs/31-PROTOCOLS.md. The rest of that page, how they are tested, is not generated.
 
     python3 scripts/protocols.py            # print the counts
     python3 scripts/protocols.py --write    # rewrite the list in docs/31-PROTOCOLS.md

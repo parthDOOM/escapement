@@ -1306,15 +1306,15 @@ def test_spi_target_modes_1_and_2_rated_period_every_phase(mode, high, low):
         assert not m.ff.valid
 
 
-@pytest.mark.parametrize("high,low", [(31, 45), (53, 23), (36, 37)])
+@pytest.mark.parametrize("high,low", [(31, 45), (53, 23), (32, 43), (38, 37)])
 def test_spi_target_modes_1_and_2_limits_are_tight(high, low):
-    """Just below the phase limits (high 31, low 23) some alignment fails. The rated period,
-    76, has 3 ticks in hand: 73 is the shortest that passes, and only with a high of 32 to
-    35, so a 73-tick period with a high of 36 fails too."""
+    """One tick below each limit (a high of 31, a low of 23, a period of 75) some alignment fails.
+    The read is six bytes long: a short one passes at some alignments down to a period of 73."""
     fails = 0
+    read = ([0x03, 0x2F] + [0] * 6, [None, None] + SPIT_MEM[0x2F:0x35])
     for mode in (1, 2):
         for phase in range(20):
-            _, _, board = spit_run(SPIT_FRAMES[:2], mode, build=mode, t_high=high, t_low=low,
+            _, _, board = spit_run([SPIT_FRAMES[0], read], mode, build=mode, t_high=high, t_low=low,
                                    t_css=25, t_idle=100, start_at=100 + phase)
             fails += bool(board.errors())
     assert fails > 0

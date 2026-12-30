@@ -1,4 +1,4 @@
-"""ISS tests. Every expected value is derived by hand from docs/11-SEMANTICS.md (v1.0.1);
+"""ISS tests. Every expected value is derived from docs/11-SEMANTICS.md (v1.0.1);
 the derivation is written next to it. Nothing here was produced by running the ISS.
 
 Timing facts used throughout (§3): context k fetches in cycles t = k (mod 4) and commits

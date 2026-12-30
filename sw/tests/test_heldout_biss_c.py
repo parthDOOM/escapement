@@ -59,7 +59,7 @@ def clean(slave, m):
 
 
 def test_crc6_reference():
-    """The test's own CRC against a value worked by hand from AN3's definition."""
+    """The test's own CRC against a value worked out from AN3's definition."""
     assert crc6(0, 26) == 0x3F and crc6(1, 1) == 0x3F ^ 0x03
 
 

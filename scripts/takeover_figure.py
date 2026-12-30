@@ -137,23 +137,23 @@ def draw_ticks():
         return "".join(out)
 
     s = ["<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 336' width='960' height='336' role='img' "
-         "aria-label='Pin levels of a pair, tick by tick. The lead changes level one tick before the understudy; one register later "
-         "the two are equal. When the lead is stopped the multiplexer selects the understudy and the pin does not change.'>",
+         "aria-label='Pin levels of a pair, tick by tick. The lead copy changes level one tick before the understudy; one register later "
+         "the two are equal. When the lead copy is stopped the multiplexer selects the understudy and the pin does not change.'>",
          "<rect width='960' height='336' rx='10' fill='#ffffff' stroke='#d0d7de'/>"]
     for t in range(a, b + 1):
         s.append(f"<line x1='{x(t)}' x2='{x(t)}' y1='40' y2='312' stroke='#eaeef2'/>")
         if t < b and (t - a) % 4 == 0:
             s.append(text(round((x(t) + x(t + 1)) / 2, 1), 30, f"t+{t - a}" if t > a else "t", GREY, 12, "middle"))
-    s += [text(20, 75, "lead"), text(20, 125, "lead, one tick later"), text(20, 175, "understudy"),
+    s += [text(20, 75, "lead copy"), text(20, 125, "the same, a tick later"), text(20, 175, "understudy"),
           text(20, 231, "multiplexer selects"), text(20, 285, "the pin")]
     s += [wave(lead, 56, GREEN), wave(late, 106, GREEN), wave(under, 156, BLUE)]
     turn = stop + 1                                            # the first cycle after the edge that stops the lead
     s += [f"<rect x='{x0}' y='216' width='{x(turn) - x0:.1f}' height='20' rx='3' fill='{GREEN}'/>",
           f"<rect x='{x(turn)}' y='216' width='{x1 - x(turn):.1f}' height='20' rx='3' fill='{BLUE}'/>",
-          text(x0 + 10, 231, "lead", "#ffffff", 13), text(x(turn) + 10, 231, "understudy", "#ffffff", 13)]
+          text(x0 + 10, 231, "lead copy", "#ffffff", 13), text(x(turn) + 10, 231, "understudy", "#ffffff", 13)]
     s += [wave(pin, 266, GREEN, a, turn), wave(pin, 266, BLUE, turn, b)]
     s += [f"<line x1='{x(turn)}' x2='{x(turn)}' y1='44' y2='312' stroke='{RED}' stroke-width='2'/>",
-          text(x(turn) + 8, 60, "lead stopped", RED, 13)]
+          text(x(turn) + 8, 60, "lead copy stopped", RED, 13)]
     return "\n".join(s + ["</svg>"]) + "\n"
 
 

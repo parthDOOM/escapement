@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import zipfile
 from pathlib import Path
 
 from . import build_replay, decode_records
@@ -45,7 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     if args.cmd == "export":
-        d = load_capture(args.capture)
+        try:
+            d = load_capture(args.capture)
+        except (OSError, ValueError) as e:
+            print(f"refused: {args.capture}: {e}", file=sys.stderr)
+            return 1
         recs = decode_records(d["words"], d.get("first_epoch", 0))
         if Path(args.out).suffix == ".sr":
             n = write_sr(recs, args.out, d["clock_hz"], args.div, d["names"])
@@ -56,7 +61,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     signals = args.signals.split(",") if args.signals else None
-    recs, names = read_trace(args.trace, args.clock, signals)
+    try:
+        recs, names = read_trace(args.trace, args.clock, signals)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
+        print(f"refused: {args.trace}: {e}", file=sys.stderr)
+        return 1
     try:
         pins = [int(p) for p in args.pins.split(",") if p != ""]
     except ValueError:

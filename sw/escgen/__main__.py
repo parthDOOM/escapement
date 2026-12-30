@@ -39,7 +39,8 @@ def main(argv=None) -> int:
             print(f"{p.name}: {'up to date' if same else 'DIFFERS from ' + str(out)}")
             status |= 0 if same else 1
         else:
-            out.write_text(text, newline="\n")
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding="utf-8", newline="\n")
             print(f"{p.name}: {out} ({n} words, CHECKED)")
     return status
 

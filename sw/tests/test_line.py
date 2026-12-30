@@ -1,6 +1,6 @@
 """Tests for the v1.4 line unit (docs/11-SEMANTICS.md §6.6, §7.7) on the ISS.
 
-Expected values come from the semantics document by hand (ticks), from the published CRC
+Expected values come from the semantics document (ticks), from the published CRC
 catalogue check values (reveng), and from `escmodels.usb`, a USB model written separately
 from the line unit. Context 0 runs the programs; it fetches in cycles 0 mod 4, so its
 commits are at ticks 3 mod 4. The configuration block sits in tape words 0xF0..0xF2.

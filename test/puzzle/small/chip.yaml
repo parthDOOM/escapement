@@ -1,0 +1,20 @@
+# The puzzle chip's rules for escrtl: starchip_small.v, proved equal to the netlist recovered from the layout by way
+# of ../starchip_ref.v (prove.sh, ../prove_all.sh). The pins are those of firmware/puzzle_chip.asm.
+title: the puzzle chip of 2026, from Verilog written after its layout
+files: [starchip_small.v]
+top: starchip_small
+clock: pins                 # a step at every change of the pins, because the reset waits for no clock
+pins:
+  clk: B0
+  rst_n: B1
+  enable: B2
+  I: B3
+  success: B4
+  "O[0]": A0
+  "O[1]": A1
+  "O[2]": A2
+  "O[3]": A3
+  "O[4]": A4
+  "O[5]": A5
+  "O[6]": A6
+  "O[7]": A7
