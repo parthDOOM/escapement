@@ -186,9 +186,10 @@ export default function App() {
                   1,300 takeovers and 500 live updates. With two pairs at once the chip typed on a laptop and drew the same
                   characters on a display, and nothing was lost when both driving copies were stopped at each.{" "}
                   <a href={asset("fpga/#esp32")}>The ESP32 bench</a></p>
-                <p>Two copies share the program's mistakes. The pair can also run two programs written apart for one
-                  protocol, and the chip raises a flag on the tick at which they ask for different pins.{" "}
-                  <a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md#two-programs`}>Two UART transmitters as a pair</a>,
+                <p>Two copies share the program's mistakes. The pair can also run two independently written programs for one
+                  protocol, and the chip raises a flag on the tick at which they ask for different pins. On the FPGA one of
+                  two UART transmitters was made to crash 5,731 times in 40,000 bytes, and none was lost.{" "}
+                  <a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md#two-programs`}>The two programs</a>,
                   and an understudy's <a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md#limits`}>limits</a></p>
               </div>
             </div>
@@ -267,17 +268,19 @@ export default function App() {
                 steps for each chip, the pins were equal in every one.</p>
               <p>A program is slower than the hardware it copies. The I²C chip needs two programs that share the work to
                 keep up with a bus at 20 kHz. Of 511 published designs, 175 could be translated, and each matched its
-                netlist in simulation for the 1,500 steps it was run.{" "}
+                netlist in simulation for the 1,500 steps it was run. A chip known only from its layout has to be written down again
+                first, as we did with Jane Street's <a href={`${REPO}/blob/master/docs/26-PUZZLE-CHIP.md#from-verilog`}>puzzle
+                chip</a>.{" "}
                 <a href={`${REPO}/blob/master/docs/34-CHIPS-FROM-VERILOG.md`}>How it works, and its limits</a></p>
             </div>
             <TableBox label="The four translated chips">
               <table>
-                <thead><tr><th>Chip</th><th>Designed by</th><th className="num">Program words</th><th>At 50 MHz</th></tr></thead>
+                <thead><tr><th>Chip</th><th>Designed by</th><th className="num">Instructions</th><th>At 50 MHz</th></tr></thead>
                 <tbody>
                   <tr><td>I²C register chip: memory, an I/O pin and PWM</td><td>Jonas Nilsson</td><td className="num">498, in two programs</td><td>an I²C bus at 20 kHz</td></tr>
-                  <tr><td>SPI driver for seven PWM outputs</td><td>Ivan Krasin</td><td className="num">231</td><td>a clock of 247 kHz</td></tr>
-                  <tr><td>RC-5 infrared receiver with a volume counter</td><td>Jean Thomas</td><td className="num">94</td><td>a clock of 342 kHz</td></tr>
-                  <tr><td>74HC595 shift register</td><td>Hirosh Dabui</td><td className="num">51</td><td>568,000 pin changes a second</td></tr>
+                  <tr><td>SPI driver for seven PWM outputs</td><td>Ivan Krasin</td><td className="num">230</td><td>a clock of 247 kHz</td></tr>
+                  <tr><td>RC-5 infrared receiver with a volume counter</td><td>Jean Thomas</td><td className="num">93</td><td>a clock of 342 kHz</td></tr>
+                  <tr><td>74HC595 shift register</td><td>Hirosh Dabui</td><td className="num">48</td><td>568,000 pin changes a second</td></tr>
                 </tbody>
               </table>
             </TableBox>
@@ -293,8 +296,9 @@ export default function App() {
             <div className="sub-head learn-intro" id="heldout">
               <h3>Protocols it was not designed for</h3>
               <p>We listed 24 protocols with public specifications and drew eight at random. The hash of the draw was
-                committed before any of the eight was written. They were then written with the chip, assembler and
-                simulator of version 3.1 frozen, each against a model of the other device made in a separate session. All
+                committed before any of the eight was written. They were then written without a change to the chip, assembler
+                or simulator of version 3.1, each against a model of the other device. Program and model were drafted in separate
+                AI sessions under the authors' supervision and review. Samhita Patil led the round and verified its work. All
                 eight fit, certify and match the RTL in lockstep. Six could be read by a sigrok decoder, and seven were
                 recorded on the FPGA's pins.</p>
               <p>What ran short was registers and program words: two programs needed a second page. Version 4 answers the
@@ -304,8 +308,9 @@ export default function App() {
                 <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/RESULTS.md">Every result and
                 limit</a>, and <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/README.md">the
                 seal, to check yourself</a>.</p>
-              <p>A second round took the other sixteen on version 3.4.1. There one session wrote both the programs and their
-                tests, which makes it weaker evidence. All sixteen run and certify. Of 186 planted timing
+              <p>A second round, led by Dhruv Shah and Gahan Makwana, took the other sixteen on version 3.4.1. There one AI
+                session drafted both the programs and their tests, under the same supervision and review, which makes it weaker
+                evidence. All sixteen run and certify. Of 186 planted timing
                 bugs <code>escert</code> refused 48, and none of the 138 it certified faulted in the searches. Two programs keep
                 the round's FAIL mark, because four of their cases let through a control that the rules say they must
                 catch. A review the next day found faults in thirteen of the programs that their own cases had
@@ -357,11 +362,11 @@ export default function App() {
               <div className="cols">
               <div className="prose">
               <p>Version 4 passes 174 formal proof, cover and bounded-check tasks, every lockstep case against the
-                simulator on two builds of the RTL, and 3,291 <strong>software tests</strong>, with seven skipped by design.
+                simulator on two builds of the RTL, and 3,386 <strong>software tests</strong>, with seven skipped by design.
                 Each of 258 bugs planted in the RTL makes its proof fail.
                 <Sources><a href={`${REPO}/actions/runs/52443035839`}>Proofs</a>
                 <a href={`${REPO}/actions/runs/52443035417`}>Lockstep</a>
-                <a href={`${REPO}/actions/runs/52443035417`}>Software tests</a></Sources></p>
+                <a href={`${REPO}/actions/runs/52576314908`}>Software tests</a></Sources></p>
               </div>
               <div className="prose">
               <p>The routed netlist and a netlist read back from the GDS are each proved equivalent to the RTL.
@@ -401,19 +406,20 @@ export default function App() {
             <div className="cols" style={{ marginTop: "3rem" }}>
               <div className="prose">
                 <h3>Two models in lockstep</h3>
-                <p>The RTL and a simulator written separately from the same specification run side by side. They are
+                <p>The RTL and a simulator were drafted from the same specification in separate AI sessions, under the authors'
+                  supervision and review, and run side by side. They are
                   compared on every commit and on every pin on every tick, and at the end of a run on the debug state, the
                   digest and all 256 tape words. 198 random programs, 100 aimed at the corners of the specification and the
                   library's 182 cases agree without a difference.</p>
                 <p>Two models that agree can still share a misreading, so a third reading checks both: a checker of every
-                  instruction, written from the specification alone, proved against the RTL at every commit and also run
+                  instruction, drafted from the specification in a session of its own, proved against the RTL at every commit and also run
                   in the lockstep. Writing it found one mistake, in the specification itself. <code>GETM</code> sets the Z
                   flag in both models, and its row had listed no flag.</p>
                 <p>None of this helps when the specification is wrong. A review found four such faults, fixed in version
                   3.4.2, and one more in version 4. The chip is now also compared with itself: the same program after a
                   short wait and a very long one, or after a restart and from reset.</p>
-                <p>A 32-bit <strong>execution digest</strong> folds every commit, register write and pin change of a run into
-                  one word. The host reads it over SPI and compares it with the simulator's prediction.</p>
+                <p>A 32-bit <strong>execution digest</strong> folds every commit, every value written to a general register and
+                  every pin change of a run into one word. The host reads it over SPI and compares it with the simulator's prediction.</p>
                 <p>The tests are tested too. 1,146 faults were planted in the RTL one at a time. The suites catch 1,059, 26
                   are proved to change no output, and 61 are excluded with a written argument, 57 of them with a
                   proof.</p>
@@ -506,7 +512,9 @@ export default function App() {
                   <li><a href="https://github.com/parthDOOM/escapement">Source: github.com/parthDOOM/escapement</a></li>
                   <li><a href={`${REPO}#run-it`}>Run <code>make quickstart</code></a> to assemble, certify,
                     simulate and run one example on the RTL.</li>
-                  <li><a href={`${REPO}/blob/master/docs/00-WRITEUP.md`}>Write-up</a> and <a href={`${REPO}/blob/master/docs/30-TUTORIAL.md`}>tutorial</a></li>
+                  <li><a href={`${REPO}/blob/master/docs/00-WRITEUP.md`}>Write-up</a></li>
+                  <li><a href={`${REPO}/blob/master/docs/30-TUTORIAL.md`}>Tutorial</a>: a new protocol from an empty file, stopped
+                    in the middle of a byte and finished by its understudy</li>
                   <li><a href={PAPER} target="_blank" rel="noopener">Paper (PDF)</a></li>
                   <li><a href={asset("isa/")}>Instruction set, bit by bit</a> and the <a href="https://github.com/parthDOOM/escapement/blob/master/docs/02-ISA.md">ISA reference</a></li>
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/14-FIRMWARE-GUIDE.md">Firmware guide</a></li>
@@ -515,6 +523,7 @@ export default function App() {
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/19-LINE-UNIT.md">Line unit and the USB keyboard</a></li>
                   <li><a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md`}>The understudy</a></li>
                   <li><a href={`${REPO}/blob/master/docs/34-CHIPS-FROM-VERILOG.md`}>Chips from their Verilog</a></li>
+                  <li><a href={`${REPO}/blob/master/docs/29-AI-USE.md`}>How AI was used</a></li>
                 </ul>
               </div>
             </div>

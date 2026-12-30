@@ -6,8 +6,8 @@ const P: [string, string, string, string, string][] = [
   ["P2", "Never late", "No queue head is ever past its deadline, in any reachable state, including the wrap of the 32-bit counter.", "unbounded, k-induction on one context, with P6 and P8 proved on the core", "time"],
   ["P6", "Admitted means ahead", "An admitted event is ahead of the tick it was admitted on and of the event at the queue's tail.", "unbounded, PDR", "time"],
   ["R1", "A due event reaches its pins", "When a DRIVE retires, its pins take its values and enables at that edge, unless the line unit claims the pin or its context ends there.", "unbounded, k-induction", "time"],
-  ["UN", "A copy of one tick ago", "Until one of a pair ends, the understudy is its lead of one tick before, register by register, and the pins are the same whichever drives, with a swap allowed at any edge.", "unbounded, k-induction", "takeover"],
-  ["UE", "The end does not reach the understudy", "Nothing done to the lead, by its program, a stop, a restart or a fault, changes the understudy's state, commits or pin values.", "unbounded, k-induction on two chips side by side", "takeover"],
+  ["UN", "A copy of one tick ago", "Until one of a pair ends, the understudy is the lead copy of one tick before, register by register, and the pins are the same whichever drives, with a swap allowed at any edge.", "unbounded, k-induction", "takeover"],
+  ["UE", "The end does not reach the understudy", "Nothing done to the lead copy, by its program, a stop, a restart or a fault, changes the understudy's state, commits or pin values.", "unbounded, k-induction on two chips side by side", "takeover"],
   ["Y10", "One store from two copies", "A pair's tape store is written exactly when its context drives after that edge. While the copies are in step, none is lost or made twice.", "unbounded, k-induction", "takeover"],
   ["Y11", "A swap waits for quiet", "A swap changes the driver only at the end of a whole window in which neither copy acted, and at most two windows after the pair last acted.", "unbounded, k-induction", "takeover"],
   ["PN1–PN8", "Pins, owners and drivers", "The pin registers, ownership, synchronisers and the choice of driver, after every combination of stops, faults, restarts and swaps, equal a model of the specification.", "unbounded, k-induction", "takeover"],
@@ -84,7 +84,7 @@ export default function Proof() {
 }
 
 const CHECKS = [
-  ["Formal proof, cover and bounded-check tasks", "174", "All pass. 258 planted bugs each make their proof fail, 174 with a counterexample from reset and 84 in the induction step"],
+  ["Formal proof, cover and bounded-check tasks", "174", "All pass. 258 planted bugs each make their proof fail, 148 with a counterexample from reset and 110 in the induction step"],
   ["Instructions against the specification, at every commit", "53", "Proved for every program"],
   ["Lockstep with the simulator, on two builds of the RTL", "198 random, 100 aimed at corners, 182 library cases", "No difference on any commit or pin. The second round's 97 cases run on one build"],
   ["Netlist against RTL, sequential equivalence", "337 bits", "Proved"],
@@ -100,7 +100,8 @@ const CHECKS = [
   ["Cases with every pin three ticks slower each way", "182", "180 pass. The USB keyboard passes with two ticks, and an SSI encoder at the limit of its clock allows none"],
   ["Contract suites on the RTL, the netlist and at three corners", "1,614 runs", "All pass"],
   ["The puzzle chip's reference model against the netlist recovered from the puzzle", "4 proofs, 5 controls", "Equivalent, and every control fails"],
-  ["Software tests: assembler, simulator, certificates, models, bench scripts", "3,291", "Pass, with 7 skipped by design"],
+  ["Programs made from other people's Verilog against their originals, on the RTL", "102,000 steps, 2,744 alignments of the clocks", "All equal. Of 348 originals changed in one cell, 316 differ on the pins, as their netlists do"],
+  ["Software tests: assembler, simulator, certificates, models, bench scripts", "3,386", "Pass, with 7 skipped by design"],
 ];
 const CHECKS_PER_PAGE = 8;
 

@@ -197,7 +197,7 @@ One of 98 has passed, and one of 108 would come before the last event in the que
   \node[blk=orange!15] (tick) at (7.2,1.6)  {Tick counter\\32 bits};
   \node[blk=orange!15] (q)    at (7.2,0)    {Event queues\\4 per context};
   \node[blk=orange!15] (lu)   at (7.2,-1.6) {Line unit\\coding, stuffing, CRC};
-  \node[blk=under!30]  (pair) at (10.8,0)   {Pair registers\\lead or understudy};
+  \node[blk=under!30]  (pair) at (10.8,0)   {Pair registers\\lead copy, understudy};
   \node[blk=under!30]  (dly)  at (10.8,1.6) {Tick and inputs\\of the cycle before};
   \node[blk=yellow!10]  (pins) at (14.4,0)   {13 protocol pins\\one owner each};
   \node[blk=yellow!10]  (in)   at (14.4,-1.6){Synchronisers\\to contexts and units};
@@ -303,7 +303,7 @@ between chosen edges against up to four rules, counts the violations of each, an
 
 A microcontroller loads and controls the chip over SPI, at up to an eighth of its clock. During a run it exchanges
 words with each context through mailboxes, takes interrupts that a program raises with \ins{IRQ}, reads the tape, and can stop, rewrite and restart one context while
-the others go on. The chip folds every commit, register write and pin change into a 32-bit digest that the simulator
+the others go on. The chip folds every commit, every value written to a general register and every pin change into a 32-bit digest that the simulator
 predicts, so that one word read back compares a whole run. Twelve of the proved properties are also watched in
 hardware, among them that no queue head is late, that no open-drain pin is driven high, and that no unowned pin and no pin of a faulted
 context is driven. Each has a flag that stays set, so a defect that breaks one is reported by name.
@@ -320,10 +320,10 @@ context that holds the same events.
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[x=0.52cm,y=0.40cm,font=\scriptsize]
+\begin{tikzpicture}[x=0.49cm,y=0.40cm,font=\scriptsize]
   \foreach \c in {0,...,13} { \node at (\c+0.5,0.6) {\c}; }
   \node[left] at (0,0.6) {tick};
-  \foreach \k/\n in {0/lead,1/understudy} {
+  \foreach \k/\n in {0/lead copy,1/understudy} {
     \node[left] at (0,-\k-0.5) {\n};
     \foreach \c in {0,...,13} { \draw[gray!35] (\c,-\k) rectangle (\c+1,-\k-1); } }
   \foreach \s in {0,4} { \foreach \st/\o in {F/0,D/1,X/2,C/3} {
@@ -334,9 +334,9 @@ context that holds the same events.
       \pgfmathtruncatemacro{\cc}{\s+\o}
       \fill[under!25] (\cc,-1) rectangle (\cc+1,-2); \node at (\cc+0.5,-1.5) {\st}; } }
   \draw[bad, thick, densely dashed] (9,0.2) -- (9,-11.2);
-  \node[bad, below] at (9,-11.1) {lead stopped};
+  \node[bad, below] at (9,-11.1) {lead copy stopped};
   % levels: events with deadlines 5 and 10
-  \node[left] at (0,-3.4) {lead's level};
+  \node[left] at (0,-3.4) {lead copy's level};
   \draw[lead, thick] (0,-3.8) -- (6,-3.8) -- (6,-3) -- (9,-3);
   \node[left] at (0,-5.4) {a tick later};
   \draw[lead, very thick] (0,-5.8) -- (7,-5.8) -- (7,-5) -- (9,-5);
@@ -346,32 +346,32 @@ context that holds the same events.
   \draw[lead, very thick] (0,-10.3) -- (7,-10.3) -- (7,-9.5) -- (9,-9.5);
   \draw[under, very thick] (9,-9.5) -- (12,-9.5) -- (12,-10.3) -- (14,-10.3);
 \end{tikzpicture}
-\caption{A pair around a stop of the lead at the end of tick 8. The program has queued a rise for tick 5 and a fall
-for tick 10. An instruction is fetched (F), its word arrives (D), its registers are read (X), and it commits (C). The lead's last fetch comes to nothing. The two copies of the level that reach the
+\caption{A pair around a stop of the lead copy at the end of tick 8. The program has queued a rise for tick 5 and a fall
+for tick 10. An instruction is fetched (F), its word arrives (D), its registers are read (X), and it commits (C). The lead copy's last fetch comes to nothing. The two copies of the level that reach the
 multiplexer are equal in every cycle, so the change of driver does not show on the pin.}
 \label{fig:pair}
 \end{figure}
 
-Contexts 0 and 1, or 2 and 3, can form a pair that runs one program. The even one is the \emph{lead}. The
-barrel gives the other its slots exactly one tick after the lead's. If it read the same counter and the same
+Contexts 0 and 1, or 2 and 3, can form a pair that runs one program. The even one is the \emph{lead copy}, and the other its understudy. The copy whose values reach the pins is the \emph{driver}. The
+barrel gives the understudy its slots exactly one tick after the lead copy's. If it read the same counter and the same
 inputs, that tick would pull the two apart: a poll could see an edge the other missed, and
 every deadline computed from the current time would differ by one. So the chip shows the understudy the counter and
-the inputs of the cycle before. In cycle $t+1$ it then has in front of it what the lead had in cycle $t$, and it commits
-the same instruction with the same result. By induction its whole state is the lead's of one tick ago. The two never
+the inputs of the cycle before. In cycle $t+1$ it then has in front of it what the lead copy had in cycle $t$, and it commits
+the same instruction with the same result. By induction its whole state is the lead copy's of one tick ago. The two never
 exchange anything, so there is no comparison to get wrong and no resynchronisation to come late.
 
-Their pin levels are a tick apart as well, and one more register on the lead's side removes the difference
+Their pin levels are a tick apart as well, and one more register on the lead copy's side removes the difference
 (Fig.~\ref{fig:pair}). A multiplexer then chooses between two equal values, and moving its select changes nothing on the
 pin. The price is that a pair's edges come one tick later than the program's would alone, all by the same amount.
 
 Three things exist only once, and each needs a rule.
 \begin{itemize}
-\item \textbf{The tape.} Both copies execute every store, and only that of the copy which drives is written. When the lead ends, the
-understudy makes the same store a tick later, and none is lost. When the understudy drives, the lead's store has passed without
+\item \textbf{The tape.} Both copies execute every store, and only that of the copy which drives is written. When the lead copy ends, the
+understudy makes the same store a tick later, and none is lost. When the understudy drives, the lead copy's store has passed without
 effect, and a stop in the tick between the two loses it. A program that cannot afford this makes the store twice.
-\item \textbf{The mailboxes.} A word from the host reaches the lead's mailbox and, a tick later, the understudy's. The
+\item \textbf{The mailboxes.} A word from the host reaches the lead copy's mailbox and, a tick later, the understudy's. The
 host reads the replies of the copy that drives.
-\item \textbf{The line unit} belongs to the pair and works on the understudy's tick. A request of the lead's waits
+\item \textbf{The line unit} belongs to the pair and works on the understudy's tick. A request of the lead copy's waits
 one tick, so both copies ask the same thing at the same edge, and a packet under way when one copy ends goes on.
 A second line unit would have been simpler, but it is 15.5\% of the core.
 \end{itemize}
@@ -401,7 +401,7 @@ bus and usually falls in with it at the next transaction, but it can settle up t
 An edge timed from a polled input can then move by that much at a takeover, which is the uncertainty that
 polling has in any case. A tape store is less forgiving: a stop that falls between the two copies' stores loses one or
 makes it twice. The software CAN transmitter builds its frame on the tape, and in simulation 26 of 960 stops spoiled a
-frame after a copy had joined alone, against none of 480 with copies started together, after which the lead drives. Such a program is replaced by a
+frame after a copy had joined alone, against none of 480 with copies started together, after which the lead copy drives. Such a program is replaced by a
 swap, and after a crash both copies are started together at the next pause.
 
 % =====================================================================================
@@ -428,7 +428,7 @@ The chip measures the quantity that \texttt{escert} bounds, so every run tests a
 
 \textbf{How far to trust it.} \texttt{escert} is tested and not proved. We have found 27 soundness bugs in it, one of which had hidden
 a real fault in two Ethernet transmitters. Its mistakes cannot put a late edge on a pin, because admission does not consult it.
-It is also attacked on purpose. Of 1{,}023 changes planted in the library, each a wait or a delay deleted or cut, or a branch inverted, it refused 266.
+It is also attacked on purpose. Of 1{,}023 changes planted in the library, each a wait or a delay deleted or cut, or a branch inverted, it refuted 233 with a run that faults and could not settle 33.
 None of the 757 it certified faulted in simulation, against random pins and host words, the programs' own bus models, and benches aimed at the paths
 that those miss. For a host that would rather not trust it, a 334-line kernel checks a certificate when the image is
 loaded, in the manner of proof-carrying code \cite{pcc}. The kernel keeps less in a state than \texttt{escert} and so far accepts 39 of the programs. Of the other 68, 46 need a
@@ -444,7 +444,7 @@ it, the answer is the chain of times that is too long: at 50\,MHz a 1\,MHz \iic{
 \section{Verification}
 \label{sec:verif}
 
-One document defines the machine cycle by cycle. The RTL and a simulator were written from it separately and share only the instruction
+One document defines the machine cycle by cycle. The RTL and a simulator were drafted from it in separate AI sessions, under the authors' supervision and review, and share only the instruction
 encodings. Table~\ref{tab:props} says what is proved and Table~\ref{tab:evidence} lists every kind of check. The repository gives every property, the command for every check
 and the run behind every figure.\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/docs/04-VERIFICATION.md}}
 
@@ -461,10 +461,10 @@ On time & No queue head is ever past its deadline. A due event sets its pin regi
 Pins & No open-drain pin is driven high, no unowned pin is driven, and a faulted context drives none of its pins & \\
 Instructions & Each of the 53 instructions changes exactly the state the specification lists, for every operand and outcome & For a unit, what is handed over and what comes back. The units have proofs of their own \\
 Line unit & Every bit boundary of a packet falls on the specified tick with the specified level. What a receive samples, decodes, stores and reports is as specified & One request at an edge and only from the owner, which the core is proved to keep \\
-In step & Until one copy of a pair ends, the understudy is the lead of one tick ago, register by register, and the pins are the same whichever drives. A swap may come at any edge & Both hold the same words and configuration. Neither uses the capture unit or the monitor. Nobody else uses the line unit or changes a tape word between their two loads of it \\
-Takeover & Two chips that differ in everything done to the lead (its program words, stops, restarts, faults) give the understudy the same state, commits and pins, which are the chip's pins from the takeover on & The understudies hold the same words and configuration, and every tape word they load is the same. The pair uses neither the capture unit nor the monitor. On the line unit, also that the lead asks the same of it for as long as it drives \\
+In step & Until one copy of a pair ends, the understudy is the lead copy of one tick ago, register by register, and the pins are the same whichever drives. A swap may come at any edge & Both hold the same words and configuration. Neither uses the capture unit or the monitor. Nobody else uses the line unit or changes a tape word between their two loads of it \\
+Takeover & Two chips that differ in everything done to the lead copy (its program words, stops, restarts, faults) give the understudy the same state, commits and pins, which are the chip's pins from the takeover on & The understudies hold the same words and configuration, and every tape word they load is the same. The pair uses neither the capture unit nor the monitor. On the line unit, also that the lead copy asks the same of it for as long as it drives \\
 Driver & After every mix of stops, faults, restarts and swaps, the copy that the specification names drives the pins & \\
-Stores, swap & In step, every store of a pair is written exactly once, and none is lost when the lead ends. A swap changes the driver only at the end of a quiet window & While the understudy drives, a stop in the tick between the lead's store and its own loses that store \\
+Stores, swap & In step, every store of a pair is written exactly once, and none is lost when the lead copy ends. A swap changes the driver only at the end of a quiet window & While the understudy drives, a stop in the tick between the lead copy's store and its own loses that store \\
 Reload & Two chips that differ only in what is done to other contexts give a context the same commits, state and pins & The scope that the host library enforces: no shared page, unit, pin or tape word, and no use of the capture unit \\
 \bottomrule
 \end{tabular}
@@ -484,23 +484,23 @@ clause. Lateness depends on state alone and never on the inputs of the same cycl
 
 \subsection{A takeover leaves no trace}
 
-The claim joins two properties. The first is an induction over a pair in one chip, and says that the understudy is the lead of one tick
+The claim joins two properties. The first is an induction over a pair in one chip, and says that the understudy is the lead copy of one tick
 ago for as long as both run. The second compares two chips, in the way non-interference is stated \cite{noninterference}.
-Their understudies are treated alike, and everything about the leads may differ. It shows that the
+Their understudies are treated alike, and everything about the lead copies may differ. It shows that the
 understudies cannot tell. Together they say that the pins after a takeover are those of the run in which it did not happen.
 
-The second proof is about the end of the lead. When the understudy drives and ends, the first holds up to that edge, and the proof of the driver in Table~\ref{tab:props} covers the change.
-How the lead goes on is tested, in lockstep and on the bench, where the understudy drove at half of the 4{,}000 stops on the shared CAN wire. With the copies in step, only the
+The second proof is about the end of the lead copy. When the understudy drives and ends, the first holds up to that edge, and the proof of the driver in Table~\ref{tab:props} covers the change.
+How the lead copy goes on is tested, in lockstep and on the bench, where the understudy drove at half of the 4{,}000 stops on the shared CAN wire. With the copies in step, only the
 tape store of Section~\ref{sec:understudy} can be lost in this direction.
 
-Nor is either proof about a particular way for the lead to end. A stop, a refused event and an illegal word are
-all just differences between the two leads. A lead that goes wrong \emph{without} ending is another matter. It keeps the pins, and what it stores on the
+Nor is either proof about a particular way for the lead copy to end. A stop, a refused event and an illegal word are
+all just differences between the two lead copies. A lead copy that goes wrong \emph{without} ending is another matter. It keeps the pins, and what it stores on the
 tape or asks of the line unit reaches its understudy, which the assumptions in Table~\ref{tab:props} exclude. The chip then does no more than set the flag of
 Section~\ref{sec:understudy}, once a pin level or a request to the line unit differs.
 
-\textbf{Two programs.} Two copies also share the program's mistakes. A pair can instead run two programs written apart, if a set of rules fixes the tick of every edge and
-of every decision. We did this with two UART transmitters. An independent session wrote the second, from those rules and the chip's documentation. The flag went up at the first byte and showed a
-fault in ours that every test beside a copy had missed. On the RTL 1{,}249 of the 3{,}520 single-bit changes to the two reach the pin, and each raised the flag.
+\textbf{Two programs.} Two copies also share the program's mistakes. A pair can instead run two independently written programs, if a set of rules fixes the tick of every edge and
+of every decision. We did this with two UART transmitters. An independent AI session drafted the second from those rules and the chip's documentation, under the authors' supervision and review, without sight of the first. The flag went up at the first byte. The rules had left one tick
+open, and the first program sent every byte 3 ticks late, which every test beside a copy of itself had missed. Both are corrected. On the RTL 1{,}249 of the 3{,}520 single-bit changes to the two reach the pin, and each raised the flag.
 
 \subsection{Each instruction, and each unit}
 
@@ -638,7 +638,7 @@ gate-level activity and extracted wires, without the pads. Ethernet is the heavi
 
 The library's 107 programs implement 61 protocols. Among them are UART, SPI, \iic{}, CAN, 1-Wire, SWD, JTAG, low-speed USB and 10BASE-T, and slower or odder ones
 such as DMX512, DALI, HDMI-CEC, infrared remotes and time signals. The programs below use the chip for more than one protocol at a time, or for something that is
-not a protocol. The bench results are from the session of Section~\ref{sec:eval}.
+not a protocol. The bench results are from the runs of Section~\ref{sec:eval}.
 
 \begin{figure}[t]
 \centering
@@ -675,9 +675,9 @@ a generator drew 200 protocols at random, with pulse-distance, pulse-width, puls
 pins. Yosys \cite{yosys} reads the source, and \texttt{escrtl} turns the logic of one clock step into branches and searches for the program whose longest path is shortest. In a chip that keeps its own time, the outputs of every step
 have their deadline at a fixed tick. They change on that tick whichever path ran, and \texttt{escert} certifies it for every input. Four chips that others designed for Tiny Tapeout were translated: an \iic{} register chip, an SPI PWM driver, an infrared
 receiver and a 74HC595.\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/docs/34-CHIPS-FROM-VERILOG.md}} On the bench the authors' own Verilog and the programs ran in the same FPGA on the same inputs, 12 million steps for each chip, and the pins,
-taken once a step, were equal throughout. To see that the comparison finds a fault, one cell was changed in 345 copies of the originals. The programs made from 332 of them differed on the pins, and in the other 13 the change does not show in the netlist either on these inputs. Of 511 published designs,
-175 were translated, and each matched its netlist on the RTL for the 1{,}500 steps it was run. Another 143 need more pins than the chip has, and 86 are too large. A program is slower than the hardware it copies: the \iic{} chip, whose author asks for a clock of at least 10\,MHz, takes 255{,}000 steps a
-second as two programs that share the work, enough for a bus at 20\,kHz.
+taken once a step, were equal throughout. To see that the comparison finds a fault, one cell was changed in 345 copies of the originals. On the FPGA the programs made from 332 of them differed on the pins within 24{,}000 steps, and in the other 13 the change does not show in the netlist either on these inputs. Of 511 published designs,
+175 were translated, and each matched its netlist on the RTL for the 1{,}500 steps it was run. Another 143 need more pins than the chip has, 86 are too large, and 61 have incomplete source or do not synthesise. Of the other 46, 24 have analog or bidirectional pins, and 22 were refused for reasons such as a loop without a register. A design too long for one program is divided between two contexts that share the work, as 27 of the 175 were. A program is slower than the hardware it copies: the \iic{} chip, whose author asks for a clock of at least 10\,MHz, takes 255{,}000 steps a
+second when divided in this way, enough for a bus at 20\,kHz.
 
 \textbf{Watching a bus.} The chip also works as an instrument on a bus between other devices. PulseView records from it as from a logic analyser, and on the bench every interval of two square waves came
 out exact. The line unit decodes traffic by the bus's own clock. At 25\,MHz it heard 746 frames of 746 between an ESP32 and a flash memory at each of 1, 5 and 10\,MHz. The bus monitor
@@ -733,8 +733,10 @@ Four web pages to a browser over 10BASE-T$^\dagger$ & 80 stops, one inside each 
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:takeover} gives the results. As a control the same stops were made with the understudy switched off, where a stop has to do damage. It showed in 40 recordings of 40. On the ESP32's \iic{} bus 38 stops of
-40 broke a transfer, each of 52 on CAN and of 54 on Ethernet cut its frame off, and each of 16 on the flash broke its page. The Pico served the web pages. Since TCP repeats lost data, the table counts frames in the laptop's capture. With one copy each of the low-speed keyboard and the display, one stop of both ended the typing and cut the picture off. In the update test two builds alternate, one of which answers a tick later. In 376 of the 500 updates the two copies
+Table~\ref{tab:takeover} gives the results. To compare, we made the same stops with the understudy switched off on purpose. The stop showed in 40 recordings of 40. On the ESP32's \iic{} bus 38 stops of
+40 broke a transfer, each of 52 on CAN and of 54 on Ethernet cut its frame off, and each of 16 on the flash broke its page. With one copy each of the low-speed keyboard and the display, one stop of both ended the typing and cut the picture off. The Pico served the web pages. Since TCP repeats lost data, the table counts frames in the laptop's capture.
+
+In the update test two builds alternate, one of which answers a tick later. In 376 of the 500 updates the two copies
 ran different builds side by side, and the flag of Section~\ref{sec:understudy} marked all 376. In the other 124 a random choice had picked the build that was already running, and the flag stayed clear.
 
 The ESP32's controllers are Espressif's design and not ours, which is why they are there. They found a fault that every earlier check had
@@ -743,8 +745,7 @@ unused pins floating, 205 of 8{,}250 transfers failed. The corrected program car
 
 \subsection{The library and other devices}
 
-All 107 library programs match the simulator on the FPGA, and none measured a lead below its certificate. Two programs ask for the impossible, a
-bit too short to queue and a pin they do not own. Each was refused at the predicted instruction, and neither edge appeared on a pin.
+All 107 library programs match the simulator tick for tick on the FPGA, which ran the same images with its clock at 25\,MHz and again at 50\,MHz, and none measured a lead below its certificate. Two programs were written to be refused: one sends bits too short to queue, the other drives a pin it does not own. Each was refused at the predicted instruction, and neither edge appeared on a pin.
 
 Against real devices the chip also sent and received every UART byte at eight rates up to 921{,}600 baud, received 9{,}000 CAN frames of 9{,}000, and
 read the debug port of both cores of an RP2040. As a low-speed USB keyboard it typed exactly in 12 runs of 12 on a Windows laptop. As a
@@ -763,7 +764,7 @@ the bus to the end of the frame and repeats what a node rejects, which happened 
 
 ``A new protocol is another program'' is easy to claim for protocols chosen by the claimant. We listed 24 that the library did not have,
 each with a public specification or interface reference, and drew eight at random. For three of the 24 the library had the other end of the wire. One of these, the PS/2 host, was drawn. The hash of the draw was committed before any of the eight was written. They were then
-written with the chip, assembler and simulator frozen, each against a model of the other device made in a separate session.
+written without a change to the chip, assembler or simulator, each against a model of the other device. Program and model were drafted in separate AI sessions, under the authors' supervision and review.
 
 All eight run: a MIL-STD-1553B terminal, an S/PDIF transmitter, Microwire, DHT22, BiSS~C and PS/2 hosts, a SNES pad reader and an M-Bus slave.
 No instruction was missing. What ran short was registers and program words. Their limits are listed with the results,\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/heldout/RESULTS.md}} and most
@@ -771,12 +772,12 @@ come from bits of a few instructions: the 1553B terminal needs a clock of 40\,MH
 A later audit against the specifications found faults in four of the programs, those for 1553B, BiSS~C, DHT22 and Microwire, most of them at the edge of a timing limit. The round's
 checks had missed them because each program's model shared them.
 
-The other sixteen protocols followed in a second round, so that nothing on the list was left out. There one session wrote both the programs and their
-tests, which makes it weaker evidence. All sixteen certify and pass their cases. Two, the ISO~7816 reader and the SMBus host, keep the round's FAIL mark, which is about their tests: four cases let through
+The other sixteen protocols followed in a second round, so that nothing on the list was left out. There one AI session drafted both the programs and their
+tests, under the same supervision and review, which makes it weaker evidence. All sixteen certify and pass their cases. Two, the ISO~7816 reader and the SMBus host, keep the round's FAIL mark, which is about their tests: four cases let through
 a control that the rules say they must catch. A review the next day found faults in thirteen of the programs that their own tests had passed.
 The faults found in the programs of both rounds are fixed. Both rounds were written for four registers, and the chip has six because of them.
 
-The experiment has two weak points. The hardware went on changing for three weeks after the draw, before it was frozen for the writing, so it rests on our word that nobody
+The experiment has two weak points. The hardware went on changing for three weeks after the draw, before the eight were written, so it rests on our word that nobody
 designed for the eight. And the list is ours.
 
 % =====================================================================================
@@ -797,7 +798,7 @@ timestamps and raises an exception for one in the past \cite{artiq}, and timesta
 \caption{How an edge is timed, and what happens to a late one}
 \label{tab:related}
 \footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.155\columnwidth}>{\raggedright\arraybackslash}p{0.355\columnwidth}>{\raggedright\arraybackslash}p{0.40\columnwidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.155\columnwidth}>{\raggedright\arraybackslash}p{0.355\columnwidth}>{\raggedright\arraybackslash}p{0.39\columnwidth}@{}}
 \toprule
 & Timed by & If the program is late \\
 \midrule
@@ -813,7 +814,7 @@ Escapement & a deadline in each queued event & refused, and the program stops wi
 \textbf{Going on after a fault.} Process pairs let a backup take over from its primary \cite{nonstop}, and plant controllers are sold in pairs of which one
 stands by \cite{s7rh}. Processors in delayed lockstep run a program a few cycles apart and compare their outputs \cite{delayedlockstep}, others
 continue on one processor when its partner fails \cite{lockstepcont}, and three behind a voter can outvote one \cite{tcls}. Lockstep has also been added to a processor built for predictable timing
-\cite{ftpret}. N-version programming compares programs written apart \cite{nversion}, which still fail together more often than independent ones would \cite{knightleveson}. Escapement brings the two lines together at the pin. Because an edge is queued ahead of its tick, a second copy can hold it, and because the
+\cite{ftpret}. N-version programming compares independently written programs \cite{nversion}, which still fail together more often than independent ones would \cite{knightleveson}. Escapement brings the two lines together at the pin. Because an edge is queued ahead of its tick, a second copy can hold it, and because the
 barrel already separates neighbouring contexts by one tick, the copies need neither a comparison nor a second pipeline. The takeover is then
 exact to the tick. In exchange, a wrong value in one copy is not outvoted but only flagged, once it reaches a pin or a request to the line unit.
 
@@ -830,7 +831,7 @@ a step is bounded before the program runs, and a chip that keeps its own time ch
 
 \begin{itemize}
 \item The guarantee ends at the pin registers. The delay of this process's pads is not characterised, and it lies outside the guarantee, as does the board's.
-\item An understudy covers a copy that is stopped, faults or is replaced. A copy that goes wrong without ending keeps the pins, and the chip only flags it. While the understudy drives, a stop in the tick between the lead's tape store and its own loses that store. Two copies share the program's mistakes, and two
+\item An understudy covers a copy that is stopped, faults or is replaced. A copy that goes wrong without ending keeps the pins, and the chip only flags it. While the understudy drives, a stop in the tick between the lead copy's tape store and its own loses that store. Two copies share the program's mistakes, and two
 programs can share one. Neither helps when the clock fails. A pair takes two of the four contexts.
 \item An instruction every four ticks, or every two, bounds the bit rate of a protocol that has to be decided bit by bit, and some protocols need a fast clock for it.
 \item There is one line unit for all four contexts, and it belongs to its first user until the run ends or that user is restarted.
@@ -856,8 +857,8 @@ version of the simulator is at \url{https://parthdoom.github.io/escapement/}.
 \section*{Contributions and use of AI}
 
 parthDOOM conceived the architecture, authored the specification, reviewed and integrated the changes, and ran the
-hardware bring-up and bench experiments. Samhita Patil led the first held-out round, Dhruv Shah and Gahan Makwana led the second, and parthDOOM reviewed the work of both. Pranav Jasoliya led the physical-design move to $8\times4$ tiles. Work that is not attributed to anyone by name has had input and work from all the authors, to varying degrees. AI coding assistants were used strictly as drafting
-tools for RTL, software, tests and prose, under human specification and review. All architectural, verification and
+hardware bring-up and bench experiments. Samhita Patil led the first held-out round and verified its work, Dhruv Shah and Gahan Makwana led the second, and parthDOOM reviewed the work of both. Pranav Jasoliya led the physical-design move to $8\times4$ tiles. Work that is not attributed to anyone by name has had input and work from all the authors, to varying degrees. AI coding assistants were used strictly as drafting
+tools for RTL, software, tests and prose, for layout trials, and to condense specifications, under human specification and review. At least one author looked at everything that went into the project. All architectural, verification and
 sign-off decisions belong to the authors, and correctness is anchored in solver proofs, third-party decoders and real hardware.
 The repository's \texttt{docs/29-AI-USE.md} details the division of work, the independent checks,
 and the faults caught and fixed during audits and bench testing. This work received no external funding, and the authors declare

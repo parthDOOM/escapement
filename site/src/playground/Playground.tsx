@@ -484,8 +484,8 @@ export default function Playground() {
           <div className="panel">
             <h4>Execution digest</h4>
             <p className="digest mono">{run.digest}</p>
-            <p className="dim small">Every commit, register write and pin change of the run folded into one
-              32-bit word. After a run, one SPI read compares the chip with this prediction.</p>
+            <p className="dim small">Every commit, every value written to a general register and every pin
+              change of the run, folded into one 32-bit word. After a run, one SPI read compares the chip with this prediction.</p>
           </div>
         </div>
       )}

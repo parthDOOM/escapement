@@ -174,7 +174,8 @@ function Page({ d }: { d: Fpga }) {
               <p>All {lib} library programs gave the model's 32-bit digest, on the board where the Pico can hold the
                 prediction and otherwise by replaying the recorded run on the simulator. The
                 other {d.firmware.length - lib} cases are fixtures of the benches. {d.firmware.length - digestMatches === 1 ? "One of them" : "Some of them"}, <code>eth_trx</code>,
-                has no prediction and ran without a fault.</p>
+                has no prediction and ran without a fault. The table has the run at 25 MHz. On 28 December all {lib} library programs
+                matched again at 50 MHz.</p>
             </div>
             <div className="prose">
               <p>Nothing is connected to the pins here, so most receivers wait. The benches below give them something to
@@ -210,7 +211,7 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <TableBox label="The ESP32's tests" stack>
             <table>
-              <thead><tr><th>Bus</th><th>What ran</th><th>Result</th><th>Control, which has to fail</th></tr></thead>
+              <thead><tr><th>Bus</th><th>What ran</th><th>Result</th><th>To compare</th></tr></thead>
               <tbody>{ESP.map(([a, b, c, e]) => <tr key={b}><td><b>{a}</b></td><td>{b}</td><td>{c}</td><td>{e}</td></tr>)}</tbody>
             </table>
           </TableBox>
@@ -278,7 +279,7 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <TableBox label="The flash, display and keyboard tests" stack>
             <table>
-              <thead><tr><th>Bus</th><th>What ran</th><th>Result</th><th>Control, which has to fail</th></tr></thead>
+              <thead><tr><th>Bus</th><th>What ran</th><th>Result</th><th>To compare</th></tr></thead>
               <tbody>{FLASH.map(([a, b, c, e]) => <tr key={b}><td><b>{a}</b></td><td>{b}</td><td>{c}</td><td>{e}</td></tr>)}</tbody>
             </table>
           </TableBox>
@@ -389,7 +390,7 @@ function Page({ d }: { d: Fpga }) {
                 the host's packet. USB 2.0 allows 6.5.</p>
               <p><strong>Written again for its understudy.</strong> The program before it answered at the limit, which left no
                 tick for a second copy. This one compares a token as one word and answers three ticks sooner.
-                With both copies stopped after ten key reports, as a control, the window got five letters and nothing more.
+                To compare, both copies were stopped on purpose after ten key reports, and the window got five letters and nothing more.
                 <Sources><a href={RECORD}>Record</a>
                 <a href={`${REPO}/tree/master/fpga/tangprimer25k#full-speed`}>Circuit and program</a></Sources></p>
             </div>
@@ -494,9 +495,10 @@ function Page({ d }: { d: Fpga }) {
       <section id="swd">
         <div className="wrap">
           <div className="sec-head">
-            <h2>The chip debugs an RP2040</h2>
-            <p className="lede">The firmware <code>swd_idcode</code> is an Arm Serial Wire Debug host. Here it debugs a
-              second Raspberry Pi Pico through that Pico's 3-pin debug header, as a debug probe would, while a logic
+            <h2>The chip as an RP2040's debug probe</h2>
+            <p className="lede">The firmware <code>swd_idcode</code> is an Arm Serial Wire Debug host. Here it reads the
+              identity of both cores of a second Raspberry Pi Pico, and a word of its boot ROM, through that Pico's 3-pin debug
+              header, while a logic
               analyser that is not ours records the two wires and sigrok's decoder reads them.
               <span className="run-dates">Version 4, 28 December 2026.</span></p>
           </div>
@@ -532,7 +534,7 @@ function Page({ d }: { d: Fpga }) {
                 and samples both lines at 25 MS/s during each step. sigrok's <code>swd</code> decoder reads each
                 recording. In every access after the wake-up, it took off the wire exactly the data the chip reported
                 to its host, or the data the host asked it to write, each with ACK OK.</p>
-              <p><strong>The control fails.</strong> The DPIDR recording with one SWDIO pulse inverted no longer
+              <p><strong>One pulse changed on purpose.</strong> With one SWDIO pulse inverted, the DPIDR recording no longer
                 decodes to the chip's value. The wake-up step is judged on its clock only: sigrok's decoder (0.7.2)
                 has no dormant state or TARGETSEL, so it reads the selection alert as packets. The next step shows
                 that the wake-up worked, because the RP2040 answers only once it is woken and selected.</p>
@@ -716,7 +718,7 @@ function Page({ d }: { d: Fpga }) {
           <div className="facts">
             <div><b>8 of 8</b><span>programs match the model on the board, three of them by replay</span></div>
             <div><b>7 of 7</b><span>captured programs passed their judges: the simulator, the protocol's limits, and sigrok where it can</span></div>
-            <div><b>0</b><span>controls passed: each judge refused the same capture with one pulse inverted</span></div>
+            <div><b>All</b><span>captures with one pulse inverted on purpose were refused by their judges</span></div>
             <div><b>22.0</b><span>bit times from each M-Bus telegram to the slave's reply, live with the Pico W as master</span></div>
           </div>
           <figure className="panel" style={{ marginTop: "2rem" }}>
@@ -783,6 +785,12 @@ function Page({ d }: { d: Fpga }) {
                 the <a href="../#play">playground</a>.
                 Log, sequences and judge: <a href={`${REPO}/tree/master/fpga/tangprimer25k#the-puzzle-chip`}>fpga/tangprimer25k</a>;
                 the program and its proofs: <a href={`${REPO}/blob/master/docs/26-PUZZLE-CHIP.md`}>the puzzle chip</a>.</p>
+              <p><strong>From Verilog as well.</strong> The bench ran our own program, 148 instructions long.{" "}
+                <a href="#chips"><code>escrtl</code></a> can make one too, of 364 instructions, once the puzzle is written down
+                as Verilog that suits it. That Verilog is proved equal to the netlist recovered from the layout, its
+                undriven net at 0. With the chip at 50 MHz the program follows a clock of up to 52 kHz in simulation, and ours
+                352 kHz.{" "}
+                <a href={`${REPO}/blob/master/docs/26-PUZZLE-CHIP.md#from-verilog`}>What it took</a></p>
             </div>
           </div>
         </div>
@@ -870,8 +878,9 @@ function Page({ d }: { d: Fpga }) {
               <p>The netlist that went into place and route is <a href={`${REPO}/blob/master/docs/04-VERIFICATION.md#the-tang-primer-fpga-synthesis-netlist`}>proved
                 equivalent to the RTL</a>. The FPGA has flip-flops where the chip has gated clocks and latches, and block RAM
                 where it has SRAM macros. Those rest on the gate-level tests and the equivalence proofs of the layout.</p>
-              <p><strong>Two placements.</strong> I²C at its timing limits, SPI, SWD, the held-out programs and the flash,
-                display and keyboard ran on another placement of the same netlist, because at 50 MHz this one was too slow for one path of the compiled I²C controller. <Sources><a href={`${REPO}/blob/master/fpga/tangprimer25k/README.md#the-image`}>The image</a></Sources></p>
+              <p><strong>Two placements.</strong> I²C at its timing limits, SPI, live reload, SWD, the held-out programs, the flash,
+                display and keyboard, the library at 50 MHz and everything of 29 December ran on another placement of the same
+                netlist, because at 50 MHz this one was too slow for one path of the compiled I²C controller. <Sources><a href={`${REPO}/blob/master/fpga/tangprimer25k/README.md#the-image`}>The image</a></Sources></p>
               <p>To repeat the run, follow <a href={`${REPO}/tree/master/fpga/tangprimer25k`}>fpga/tangprimer25k</a>: two boards, 32
                 jumper wires and the OSS CAD Suite. Earlier runs are in{" "}
                 <a href={`${REPO}/blob/master/docs/history/BENCH.md`}>the history</a>.</p>
@@ -910,7 +919,7 @@ const ESP: [string, string, string, string][] = [
   ["I²C", "The same at 100 kHz", "300 takeovers; 8,020 transfers, no error", "The same"],
   ["I²C", "A build written into the idle copy and swapped in", "500 updates; 95,112 transfers, no error", "The same"],
   ["CAN", "can_tx at 250 kbit/s and can_tx_lu at 500 and 1,000, stopped once in each frame", "2,946 stops, 2,273 inside a frame; 3,000 of 3,000 frames right", "The understudy switched off: each of 52 stops cut its frame off"],
-  ["CAN", "can_tx at 250 kbit/s", "10,000 of 10,000 frames acknowledged and right", "No acknowledgement, a wrong CRC and a rate 5% fast, each reported"],
+  ["CAN", "can_tx at 250 kbit/s", "10,000 of 10,000 frames acknowledged and right", "No acknowledgement, a wrong CRC and a rate 5% fast, each made on purpose and reported"],
   ["CAN", "can_rx at 250, 500 and 1,000 kbit/s, standard and extended", "9,000 of 9,000 frames right", ""],
   ["UART", "uart_tx_gen and uart_rx at eight rates from 9,600 to 921,600 baud", "Every byte, singly and in bursts", "The ESP32 set 8% too fast, so that bytes must garble: 31 of 10,000 bytes right"],
   ["Infrared", "nec_tx timed pulse by pulse; frames to nec_rx at 93, 100 and 107% of their length", "40 of 40 frames each way", "Frames at 125% refused"],
@@ -920,7 +929,7 @@ const FLASH: [string, string, string, string][] = [
   ["USB and I²C", "usb_hid types while i2c_burst draws, a pair each, both stopped at every character", "Two lines exact; 67 of 67 pictures right on the wire", "The understudies switched off: typing ends at the stop and the picture is cut off"],
   ["SPI", "spi_flash erases, writes and reads the W25Q32", "The ESP32 reads the chip's 8 KB and the chip the ESP32's 4 KB, none wrong", ""],
   ["SPI", "The same over 32 KB, the driving copy stopped once in each command", "264 stops, 254 inside a transfer; no byte wrong", "The understudy switched off: each of 16 stops broke its page"],
-  ["SPI", "spi_sniff listens while the ESP32 reads the flash at 1, 5 and 10 MHz", "746 of 746 frames right at each clock", "One bit changed: that frame alone differs"],
+  ["SPI", "spi_sniff listens while the ESP32 reads the flash at 1, 5 and 10 MHz", "746 of 746 frames right at each clock", "One bit changed on purpose: that frame alone differs"],
   ["I²C", "i2c_timing listens while the ESP32 writes to the display at 400 kHz", "Held to Standard-mode, 99.9% of the clocks reported as too short", "Held to Fast-mode, no report in 282,897 clocks"],
 ];
 
@@ -941,6 +950,14 @@ const CANBUS: [string, string, string][] = [
   ["1 Mbit/s, three senders", "2,000 of 2,000", "48,497, and 93,730 of the third node"],
 ];
 
+const TWO: [string, string, string][] = [
+  ["The pin recorded on 524,288 consecutive ticks", "600 runs undisturbed, 600 with a stop, 600 with a swap", "every edge on its tick"],
+  ["Bytes at random moments", "100,000", "all received, the flag clear"],
+  ["Either program stopped at a random tick, then started again alone", "3,490 stops in 40,002 bytes", "all received, the flag clear"],
+  ["A bug that makes the first program crash on some bytes", "5,731 crashes in 40,000 bytes", "all received"],
+  ["To compare, the same bug with the second program switched off on purpose", "707 crashes in 5,000 bytes", "707 bytes lost"],
+  ["One bit changed in the program that drives", "3,520 changes in turn", "the flag up at all 778 wrong pins, and the pin right wherever it was clear"],
+];
 const PAIR: Record<string, string> = { pair_edges: "Edges of its own", pair_line: "Packets from the line unit" };
 
 function TakeoverSection({ t }: { t: Takeovers }) {
@@ -981,6 +998,22 @@ function TakeoverSection({ t }: { t: Takeovers }) {
               <Sources><a href={RECORD}>Record, items 10 and 11</a></Sources></p>
           </div>
         </div>
+        <div className="sub-head" id="two-programs">
+          <h3>Two programs in one pair</h3>
+          <p>Two copies of a program share its mistakes. Here the pair runs two UART transmitters instead. One came from a timing
+            table; the other was drafted by an independent AI session, under the authors' supervision and review, that had seen
+            neither the first nor any other UART program of ours. One page of rules fixes the tick of every edge.
+            <span className="run-dates">Version 4, 29 December 2026.</span></p>
+        </div>
+        <TableBox label="Two independently written programs in one pair" stack>
+          <table>
+            <thead><tr><th>Test</th><th>Done</th><th>Result</th></tr></thead>
+            <tbody>{TWO.map(([a, b, c]) => <tr key={a}><td>{a}</td><td>{b}</td><td><b>{c}</b></td></tr>)}</tbody>
+          </table>
+        </TableBox>
+        <p className="note" style={{ marginTop: "1.5rem" }}>The flag is the chip's own: it goes up when the two ask for different
+          pins. <Sources><a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md#two-programs`}>How they stay in step</a>
+          <a href={`${REPO}/blob/master/fpga/results/2026-12-29-two-programs/RUNLOG.md`}>Record</a></Sources></p>
       </div>
     </section>
   );
