@@ -22,8 +22,9 @@ results](../esp32/README.md#results-27-and-28-december-2026) are on its own page
 [The record](../results/2026-12-28-bench/RUNLOG.md) has the logs, with the attempts that failed. The web page and the
 pings through takeovers have [a record of their own](../results/2026-12-29-webpage/RUNLOG.md), and so do the [two
 programs in one pair](../results/2026-12-29-two-programs/RUNLOG.md), the [translated
-chips](../results/2026-12-29-chips/RUNLOG.md) and [Pallet](../results/2026-12-31-pallet/RUNLOG.md). Two [placements of
-one netlist](#the-image) ran the benches.
+chips](../results/2026-12-29-chips/RUNLOG.md), [Pallet](../results/2026-12-31-pallet/RUNLOG.md), the [debugging over
+SWD](../results/2026-12-31-swd-debug/RUNLOG.md) and [DOOM](../results/2026-12-31-doom/RUNLOG.md). Two [placements of one
+netlist](#the-image) ran the benches.
 
 | Bench | Result | To compare |
 | --- | --- | --- |
@@ -41,8 +42,8 @@ one netlist](#the-image) ran the benches.
 | [Ethernet](#ethernet) | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered | |
 | [Ethernet through takeovers](#stopped-inside-a-frame) | 100 of 100 frames of 900 bytes and 149 of 149 replies arrived, each with a stop while it was on the wire | The understudy switched off: each of 30 stops cut its frame off |
 | [A web page](#a-web-page) | Chrome loaded four pages. All 80 frames arrived whole, each with a stop inside it, and no part of a page was sent twice | The understudy switched off: 24 frames stopped, none arrived |
-| [SWD](#swd) | Both cores of an RP2040, and 15 accesses read off the wire by sigrok | A port that does not exist does not answer; a recording with one pulse inverted reads differently |
-| [Pong and DOOM](#display-and-sound) | 381 steps of play; 768 pictures and 170,728 sound words, none lost | |
+| [SWD](#swd) | Both cores of an RP2040 halted, stepped and stopped at a breakpoint in 5 of 5 runs, and 15 accesses read off the wire by sigrok | A port that does not exist does not answer; a recording with one pulse inverted reads differently |
+| [Pong and DOOM](#display-and-sound) | 381 steps of play; 3,386 pictures and 535,537 sound words in three games, none lost | |
 | [Probing](#probing-a-device) | The limits of a known target, of an SSD1306 and of the chip's emulator of it | An address nobody has is never acknowledged; a limit moved by 10 ticks moves the answer |
 | [Held-out round](#held-out-round) | 7 of 7 captured programs | Each capture with one pulse inverted on purpose is refused |
 | [Contracts](../../docs/28-CONTRACTS.md#on-the-fpga-bench) | Compiled I²C controller and SPI target, a program replaced four times beside a running one, admission by certificate | [As described there](../../docs/28-CONTRACTS.md#on-the-fpga-bench) |
@@ -191,7 +192,7 @@ fault, or swaps the two. The recording has to equal that of an undisturbed run i
 | Edges of its own | 2,000 equal | 2,000 equal | 2,000 equal | 20 of 20 differ |
 | Packets from the line unit | 2,000 equal | 2,000 equal | 2,000 equal | 20 of 20 differ |
 
-A third program sends a UART stream without a pause at 115,200 baud. In ten minutes the bench stopped the driving copy
+A third program sends a UART byte every 4,096 ticks at 115,200 baud. In ten minutes the bench stopped the driving copy
 2,979 times and swapped the two 2,926 times, starting the other copy again each time, and the Pico received 3,662,605
 bytes in unbroken order.
 
@@ -508,6 +509,7 @@ Take wires 26 and 27 out of the Dock first. The target runs from its own USB.
 ```powershell
 .\bench.ps1 swd -Port COM8                                  # core 0
 .\bench.ps1 swd -Port COM8 -Opts "targetsel=0x11002927"     # core 1
+.\bench.ps1 swddebug -Port COM8                             # debugs both cores
 python swdjudge.py --la COM12 --host COM8 --tc <TerminalCapture.exe> --out <dir>
 ```
 
@@ -517,10 +519,19 @@ python swdjudge.py --la COM12 --host COM8 --tc <TerminalCapture.exe> --out <dir>
 | Core 1 | The same, with DLPIDR 0x10000001 |
 | A port that does not exist | No answer, as it must be |
 
-Nothing is written to the target's memory and no core is halted. For [`swdjudge.py`](swdjudge.py) the target Pico also
-runs the recorder, with its GP2 on SWCLK and GP3 on SWDIO. sigrok's `swd` decoder read the same 15 accesses from the
-wire that the chip reported to its host, and another value when one pulse was inverted. It has no dormant state, so
-the wake-up is judged on its clock alone.
+For [`swdjudge.py`](swdjudge.py) the target Pico also runs the recorder, with its GP2 on SWCLK and GP3 on SWDIO.
+sigrok's `swd` decoder read the same 15 accesses from the wire that the chip reported to its host, and another value
+when one pulse was inverted. It has no dormant state, so the wake-up is judged on its clock alone.
+
+[`swddebug.py`](swddebug.py) debugs both cores, one after the other. It halts a core in whatever it is running, reads r0
+to r15 and xPSR, and lets it go. Then it writes a program that counts into the core's RAM and takes it through six
+steps, checking the address, the register and the counter, and on to a breakpoint after a number of rounds drawn for
+the run. At the end both cores count and each is halted in turn. Its counter has to stand still while the other core's
+goes on.
+
+All [five runs](../results/2026-12-31-swd-debug/RUNLOG.md) of 31 December passed. The chip runs `swd_idcode` unchanged,
+and the Pico W decides which registers of the target to read and write. An access takes some 35 ms, nearly all of it in
+the slow bring-up link between the Pico W and the chip.
 
 ## Display and sound
 
@@ -673,7 +684,7 @@ library program at 50 MHz, twice the clock of the library's bench.
 | Puzzle chip | `puzzle_bundles.py`, `puzzlebench.py` |
 | USB | `usbbench.py`, `usb_fs_line.asm` |
 | Ethernet | `ethbench.py`, `eth_bundles.py`, `eth_rx_bench.asm` and `eth_link.asm` (receive, and link pulses beside it), `eth_edges.asm` (line check), `eth_trx.asm`, `udpecho.py`, `ethdemo.ps1` |
-| SWD | `swdbench.py`, `swdjudge.py` |
+| SWD | `swdbench.py`, `swddebug.py`, `swdjudge.py` |
 | Probing | `probe_bundles.py`, `probebench.py`, `probetarget.py`, `probewitness.py`, `i2c_limit_target.asm` |
 | Reference transaction | `i2c_*.py`, `replay_measured_i2c.py`, `i2c_reference.json` ([page](I2C-REFERENCE.md)) |
 | Held-out round | `heldoutbench.py`, `heldoutjudge.py` |

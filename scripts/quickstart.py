@@ -9,7 +9,7 @@ step needs Icarus Verilog and test/requirements.txt.
 Each step prints what it did and what to read next. The steps:
 
   1. assemble firmware/uart_tx.asm, which sends "UK!" and a newline at 115,200 baud;
-  2. certify it: escert proves how early every edge is queued, for every input;
+  2. certify it: escert certifies how early every edge is queued, for every input;
   3. run it on the instruction-set simulator, with a UART receiver on its pin;
   4. let sigrok's UART decoder, written by other people, read the same pin;
   5. ask for the impossible, a bit 5 ticks long, and watch it be refused, not made late.

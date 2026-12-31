@@ -143,8 +143,8 @@ export default function App() {
                 <h3>Certified before it runs</h3>
                 <p>An absolute deadline can be worked out from the program's code. <code>escert</code> follows every path
                   through it, for any input, and certifies how early each event is queued. All 107 programs of the library
-                  certify. The checker itself is tested and not proved, and the chip checks every event whatever the
-                  certificate says.{" "}
+                  certify. The chip checks every event itself, so a mistake in the checker, which is tested and not
+                  proved, means a refused program and never a late edge.{" "}
                   <a href={`${REPO}/blob/master/docs/33-CERTIFICATES.md`}>Certificates</a></p>
               </div>
             </div>
@@ -308,9 +308,9 @@ export default function App() {
                 <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/RESULTS.md">Every result and
                 limit</a>, and <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/README.md">the
                 seal, to check yourself</a>.</p>
-              <p>A second round, led by Dhruv Shah and Gahan Makwana, took the other sixteen on version 3.4.1. There one AI
-                session drafted both the programs and their tests, under the same supervision and review, which makes it weaker
-                evidence. All sixteen run and certify. Of 186 planted timing
+              <p>A second round, led by Dhruv Shah and Gahan Makwana, took the other sixteen on version 3.4.1. All
+                sixteen fit and certify. One AI session drafted both the programs and their tests, under the same supervision
+                and review. Of 186 planted timing
                 bugs <code>escert</code> refused 48, and none of the 138 it certified faulted in the searches. Two programs keep
                 the round's FAIL mark, because four of their cases let through a control that the rules say they must
                 catch. A review the next day found faults in thirteen of the programs that their own cases had
@@ -415,8 +415,8 @@ export default function App() {
                   instruction, drafted from the specification in a session of its own, proved against the RTL at every commit and also run
                   in the lockstep. Writing it found one mistake, in the specification itself. <code>GETM</code> sets the Z
                   flag in both models, and its row had listed no flag.</p>
-                <p>None of this helps when the specification is wrong. A review found four such faults, fixed in version
-                  3.4.2, and one more in version 4. The chip is now also compared with itself: the same program after a
+                <p>A mistake in the specification would pass all of this, so it has checks of its own. Four such faults were
+                  found and fixed in version 3.4.2, and two more in version 4. The chip is now also compared with itself: the same program after a
                   short wait and a very long one, or after a restart and from reset.</p>
                 <p>A 32-bit <strong>execution digest</strong> folds every commit, every value written to a general register and
                   every pin change of a run into one word. The host reads it over SPI and compares it with the simulator's prediction.</p>

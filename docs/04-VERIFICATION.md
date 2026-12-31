@@ -75,9 +75,13 @@ checker](#what-each-instruction-does), watches each commit at the same time.
 The random programs mix every kind of instruction with subroutines, mailbox traffic and deliberate faults, on both pin
 banks. Separate generators cover the line unit used by several contexts at once, bus monitor rules, live reload,
 programs that span two pages, and pairs with an understudy. A sign-off run with fresh seeds added 1,197 random and 600
-corner programs, 1.5 million commits, without a difference
-([run](https://github.com/parthDOOM/escapement-lab/actions/runs/51812779508)). All but the round 2 cases run a second
-time with the process's own clock gate and latch cells in place of their behavioural models, as the chip is built.
+corner programs, 1.5 million commits, without a difference, in four jobs
+([1](https://github.com/parthDOOM/escapement-lab/actions/runs/51812779508/job/160181432331),
+[2](https://github.com/parthDOOM/escapement-lab/actions/runs/51812779508/job/160181432293),
+[3](https://github.com/parthDOOM/escapement-lab/actions/runs/51812779508/job/160181432281),
+[4](https://github.com/parthDOOM/escapement-lab/actions/runs/51812779508/job/160181432294)). All but the round 2 cases
+run a second time with the process's own clock gate and latch cells in place of their behavioural models, as the chip
+is built.
 
 ### Runs of one chip that must look alike
 
@@ -146,8 +150,7 @@ the cycle of a commit it computes, in its own logic, every field the instruction
 timer and the flag that it has passed, loop counter, address, outcome, fault record, queue entries and telemetry. In
 the next cycle it compares each with the core, and a field the instruction does not list must be unchanged. It was
 drafted from the specification in an AI session that had not read the core's execute logic, under the authors'
-supervision and review. Illegal words of every opcode must fault, and
-so must a jump outside the context's pages.
+supervision and review. Illegal words of every opcode must fault, and so must a jump outside the context's pages.
 
 Fifteen of the 53 instructions hand work to something outside the context: pins, mailboxes, tape, capture unit, line
 unit or monitor. For those the checker covers what is handed over and what comes back, and the unit's own proofs below
@@ -450,7 +453,7 @@ have a test. The thirteenth was a fault that did not compile, and was repaired a
 | Firmware through the pins (`make pin-test`, `make gl-pin-test`) | 9 | SWD, SPI target, NEC at three clocks, both pin banks, VGA Pong, a learned protocol |
 | Core (`make unit-test`), host interface (`make host-test`), monitor (`make mon-test`) | 41, 30, 1 | On the RTL, also as the baseline of the mutation campaign |
 | Bring-up script (`make bringup-test`) | 3 | The board script against the RTL |
-| FPGA bench scripts (`make bench-test`) | 369 | Every bench against a simulated chip |
+| FPGA bench scripts (`make bench-test`) | 374 | Every bench against a simulated chip |
 | Lint (`make lint`) | | Verilator with every warning, clean |
 
 Gate-level runs without delays show that the gates compute what the RTL computes. With the layout's extracted delays
@@ -459,8 +462,9 @@ timing analysis.
 
 ## Faults found in the chip
 
-Each entry is a fault in the RTL or the specification that a finished check had passed. None was reached by a program
-in the library at its own settings. [The decisions](06-DECISIONS.md) tell each in full.
+Each entry is a fault in the RTL or the specification that a finished check had passed. The last one touched a program
+of the library at its own settings: `i2c_timing` would have missed data that changed on the very tick of the clock's
+rise. None of the others was reached by one. [The decisions](06-DECISIONS.md) tell each in full.
 
 | Fixed in | Fault | Found by | Why the checks had passed |
 | --- | --- | --- | --- |
@@ -473,8 +477,9 @@ in the library at its own settings. [The decisions](06-DECISIONS.md) tell each i
 | 4.0 | A tape store was lost if the lead copy's CONFIG faulted at that edge (D-95) | reading, before layout | The simulator had the fault too, and two proofs took the RTL's own answer as the rule |
 | 4.0 | A stopped chip's pin registers, with the outputs already off, followed the driver for one more edge (D-95) | reading | No property looked at the levels after a stop; PN5 does |
 | 4.0 | A pair restarted together could lose one tape store at a later stop (D-95) | reading | The specification had the fault too |
+| 4.0 | The bus monitor saw no interval between edges of two pins on one tick, so it did not report data that changed together with the clock (D-101) | writing down the monitor's limits | The same |
 
-Five of the nine were invisible to every comparison with the specification. That is why the look-alike runs exist, and
+Six of the ten were invisible to every comparison with the specification. That is why the look-alike runs exist, and
 why version 4's RTL was read from end to end against the specification before it was laid out. Earlier faults are in
 the [history](history/README.md#what-the-checks-taught-us).
 

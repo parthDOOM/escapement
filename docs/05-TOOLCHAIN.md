@@ -38,7 +38,10 @@ device](20-LEARN.md#asking-a-device). On a board, `rp2350/bringup.py` does the [
 comparing](16-BRING-UP.md).
 
 The examples are the library's 107 programs in [`firmware/`](../firmware), the tables in [`protocols/`](../protocols)
-and the contracts in [`contracts/`](../contracts).
+and the contracts in [`contracts/`](../contracts). Beside the library, [`firmware/pallet/`](../firmware/pallet) is
+[our own control link](35-PALLET.md), [`firmware/chips/`](../firmware/chips) has the programs translated from
+[other chips' Verilog](34-CHIPS-FROM-VERILOG.md), and [`firmware/pairs/`](../firmware/pairs) the [two programs written
+independently](32-UNDERSTUDY.md#two-programs) to one page of rules.
 
 [`isa/isa.yaml`](../isa/isa.yaml) holds the instruction encodings, and nothing else is shared between the assembler,
 the simulator, the RTL and the proofs. The assembler and the simulator read it, the constants of the proofs'
@@ -146,8 +149,8 @@ the tools, how each shows itself, and what we do about it.
 ## FPGA image
 
 [`fpga/`](../fpga/README.md) builds the chip's RTL for an FPGA. Clock gates and latches become plain flip-flops
-(`ESC_NO_CG`), and each SRAM becomes block RAM with the same timing. Every bench runs on the Sipeed Tang
-Primer 25K, with an image built with Yosys and nextpnr by [`fpga/tangprimer25k/build.sh`](../fpga/tangprimer25k/build.sh).
+(`ESC_NO_CG`), and each SRAM becomes block RAM with the same timing. Every bench runs on the Sipeed Tang Primer 25K,
+with an image built with Yosys and nextpnr by [`fpga/tangprimer25k/build.sh`](../fpga/tangprimer25k/build.sh).
 
 With the tools' defaults the version 4.0 image reached 45.1 MHz, too slow for full-speed USB, which runs it at 48 MHz.
 Three changes took the estimate to 59.2:

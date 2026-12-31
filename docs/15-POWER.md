@@ -24,8 +24,9 @@ layout.
 | Capturing a UART into the tape, program halted | 1.24 mW | 2.47 mW | 1.81 mW | −31% |
 | Stopped, program loaded | 0.85 mW | 1.70 mW | 1.41 mW | −39% |
 
-Sending a 10BASE-T frame, which needs 40 MHz, takes 3.73 mW, against 4.54 mW for version 3.4.2. It is the heaviest
-load we have measured for each cycle, 93 pJ, where the UART takes 63 and a stopped chip 34. Leakage is 9 µW in every
+Sending a 10BASE-T frame, which needs 40 MHz, takes 3.73 mW, against 4.54 mW for version 3.4.2. It is the highest
+total we have estimated. For each cycle it takes 93 pJ, a UART 63, a stopped chip 34, and four programs at once
+([below](#what-waiting-costs)) 143. Leakage is 9 µW in every
 case, so power follows the clock. The UART takes slightly less than twice as much at 50 MHz, because its bits still
 last as long and its program still fetches as often. The changes are computed before rounding.
 

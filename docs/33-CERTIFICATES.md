@@ -16,7 +16,7 @@ one small program by asking it for more and more speed.
 
 [Method](#method) · [Certified leads](#certified-leads) · [Bounds against measurements](#bounds-against-measurements) ·
 [Every clock](#every-clock-from-4-to-50-mhz) · [How far to trust it](#how-far-to-trust-it) ·
-[Its own bugs](#soundness-bugs-found-so-far) · [Bugs it has found](#bugs-it-has-found)
+[Its own mistakes](#mistakes-found-in-escert-all-fixed) · [Bugs it has found](#bugs-it-has-found)
 
 A certificate covers the image, its configuration and one clock. It says when edges are queued, not whether they are
 the right edges; [the protocol tests](31-PROTOCOLS.md#how-they-are-tested) judge that. Every program in the library is
@@ -283,18 +283,20 @@ Fourteen slow protocols were also certified at every integer kHz from 1 to 4,000
 
 ## How far to trust it
 
-`escert` is 2,600 lines of Python and is not proved. Three things limit the damage of a mistake in it. The
-chip checks every event whatever the certificate says, so a wrong certificate means a refused program and never a late
-edge. The bounds are compared with measurements on every run. And it is attacked on purpose, in two ways. It reasons
-about the [specification](11-SEMANTICS.md); that the RTL is the specified machine is [checked
+The chip checks every event itself, so a mistake in `escert` means a refused program and never a late edge. `escert` is
+2,600 lines of Python, tested and not proved. Its bounds are compared with measurements on every run, and it is attacked
+on purpose, in two ways. It reasons about the [specification](11-SEMANTICS.md); that the RTL is the specified machine is [checked
 separately](04-VERIFICATION.md#two-implementations-of-one-specification).
 
 **Random programs.** A generator writes programs, `escert` certifies them, and every `CHECKED` context runs on the
 simulator, where a fault or a lead below the bound is a bug in `escert`. For version 3.4, 15,174 programs from 11
 generators found bugs 8 to 13 below: the old `escert` broke its word on 279 contexts, and the corrected one on none of
 7,852. Two generators added since write what those had left out, such as second configurations, `OFF`, higher pages
-and silent hosts. On version 4.0, 2,194 certified contexts of new programs kept their word
-([run](https://github.com/parthDOOM/escapement-lab/actions/runs/51812779508), in our second repository).
+and silent hosts. On version 4.0, 2,194 certified contexts of new programs kept their word (jobs
+[1](https://github.com/parthDOOM/escapement-lab/actions/runs/51812779508/job/160181432403),
+[2](https://github.com/parthDOOM/escapement-lab/actions/runs/51812779508/job/160181432308),
+[3](https://github.com/parthDOOM/escapement-lab/actions/runs/51812779508/job/160181432347),
+[4](https://github.com/parthDOOM/escapement-lab/actions/runs/51812779508/job/160181432427), in our second repository).
 
 **Planted timing bugs.** `make fw-mutants` plants the mistakes firmware authors make, one at a time, in the library's
 programs: a wait deleted, a delay deleted or cut to a quarter, a branch inverted. Each mutant is certified and then
@@ -318,7 +320,7 @@ A smaller checker is available to a host that does not want to rely on `escert` 
 kernel](28-CONTRACTS.md#admission-certificates) is 334 lines, checks a certificate against the image at load time, and
 accepts 39 of the programs.
 
-### Soundness bugs found so far
+### Mistakes found in `escert`, all fixed
 
 Each of these made `escert` certify something it should not have. Each has a test that fails on the old code, and the
 library was certified again after every fix. One of them, bug 8, had hidden a real fault in two library programs.

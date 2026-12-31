@@ -180,8 +180,7 @@ inputs once in each of these steps, so step *n* has the same inputs in all three
 | To compare, originals changed in one cell on purpose | on 24,000 steps a chip, longer than the lists above, 332 of 345 differ on the pins, 16 more than there; the other 13 do not differ in the netlist either |
 | To compare, a bus faster than that | one program fails at 14 kHz; two still pass 500 transfers at 22 kHz and fail at 24 |
 
-[The record](../fpga/results/2026-12-29-chips/RUNLOG.md) has the logs. It also keeps six earlier runs that do not count:
-in five the bench script still had mistakes, and one stopped when a program read back wrong after loading.
+[The record](../fpga/results/2026-12-29-chips/RUNLOG.md) has the logs.
 
 ## Other published designs
 

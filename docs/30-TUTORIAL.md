@@ -1,6 +1,6 @@
 # Tutorial
 
-This page teaches the chip a protocol that nobody has written for it. You write the program, have its timing proved,
+This page teaches the chip a protocol that nobody has written for it. You write the program, have its timing certified,
 watch its pin in a simulator, load it into the chip's own design and compare the two. Then you stop the program in
 the middle of a byte and see a second copy finish it, and ask for more speed than the chip has.
 

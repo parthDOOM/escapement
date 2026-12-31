@@ -5,8 +5,8 @@ DOOM runs on a Raspberry Pi Pico W, and Escapement makes every signal of its dis
 | ![DOOM on the panel](img/doom-panel.jpg) | ![DOOM on the bench](img/doom-console.jpg) |
 | --- | --- |
 
-A couple of our team members have been lifelong DOOM fans. The game has run on nearly anything that computes since
-MS-DOS, and [lab-grown
+A couple of our team members have been lifelong DOOM fans (if the team lead's name didn't make it obvious already).
+The game has run on nearly anything that computes since MS-DOS, and [lab-grown
 neurons](https://www.smithsonianmag.com/smart-news/a-clump-of-human-brain-cells-on-a-computer-chip-learned-to-play-the-nostalgic-video-game-doom-180988447/)
 have played it. Once the bench worked, the chip had to have its turn.
 
@@ -103,28 +103,26 @@ alone, on version 3.1, it carried 35,413 words a second and lost none of 102,400
 
 ## On the bench
 
-Version 4 on the [FPGA bench](../fpga/tangprimer25k/README.md), 28 December 2026. A script started a game, walked and
-fired for 65 seconds, and the Pico printed its counts 31 times, a little over two seconds apart:
+Version 4 on the [FPGA bench](../fpga/tangprimer25k/README.md), 31 December 2026. A script started a game, walked and
+fired for 65 seconds, three times over, and every two seconds the Pico printed its counts
+([record](../fpga/results/2026-12-31-doom/RUNLOG.md)):
 
 | | |
 | --- | --- |
-| Pictures | 768, about 12 a second. The display acknowledged every byte |
-| Sound | 170,728 words. The Pico reads 173 to 176 edges a millisecond on the pin; the program makes 176 |
-| Host link | No word lost. Just under 6,000 a second, a sixth of the 35,413 measured |
-| Memory | At least 28,352 bytes free of the 54,404 that the game has for a level's data, out of the Pico's 264 KB |
+| Pictures | 1,129, 1,128 and 1,129 in the three runs, 17.4 a second. The display acknowledged every byte |
+| Sound | Connected and heard. Every sample that the chip was due to play, but for 39 of silence, 3.5 ms, while the game started |
+| Host link | No word lost, at 7,200 words a second |
+| Bus monitor | Nothing to report: the display's bus kept Fast mode's limits |
+| Smallest leads | 6 ticks on the bus and 12 on the sound pin, the same as in the simulator, where 2 and 7 are certified |
+| Memory | At least 28,252 bytes free of the 54,344 that the game has for a level's data, out of the Pico's 264 KB |
 
-Then it was played by hand, with the sound connected and heard.
+The Pico is the slow part. It takes 15 to 20 ms to prepare a picture and then 39 to send it, which the bus could do in
+24. When we played the game by hand on 28 December, with the sound connected and heard, it still served the mailboxes
+once a millisecond. A mailbox's two words last 0.18 ms, so the bus stood waiting for most of the time. That run had 12
+pictures a second, and in its worst two seconds 5% of the sound was silence. A model of the two mailboxes gave 18
+pictures and the whole sound for twice as many visits, which is how the Pico does it now.
 
-**The Pico was the slow part.** In this run it served the mailboxes once a millisecond, and the two words in one last
-0.18 ms, on the bus as in the sound. In between the bus stood with its clock low, so a picture took far longer than
-its 24 ms and the next one had to wait. The sound had next to nothing to spare: in at least 10 of the 30 intervals the
-Pico sent less than the chip played. In the worst it sent 5,250 words where at least 5,511 were due, and the missing
-5% was silence. A model of the two mailboxes gives the same 12 pictures and a loss of 6% when a picture takes the Pico
-23 ms to prepare. The Pico now serves them twice as often, as described above. In the model that gives the whole sound
-and 18 pictures.
-
-**Two instruments ran unread.** The Pico counted the bus monitor's reports but did not print the count, so the run
-does not say whether there were any. Nothing read the capture. The simulator checks both.
+Nothing read the capture on the bench. The simulator checks it.
 
 ## In the simulator
 

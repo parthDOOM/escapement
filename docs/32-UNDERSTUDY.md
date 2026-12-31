@@ -143,7 +143,8 @@ it twice.
 Whether that matters depends on the program. `can_tx` computes a frame's CRC and stuff bits on the tape before it
 sends them, so one lost store spoils the frame. In simulation ([`joined.py`](../test/pairs/joined.py)) 26 of 960 hard
 stops did so after a copy had joined alone, and none of 480 did when both had been started together, after which the
-lead copy drives. `can_tx_lu`, which leaves that work to the line unit, does not have the problem. So for a program that keeps working state on the tape:
+lead copy drives. `can_tx_lu`, which leaves that work to the line unit, does not have the problem. So for a program
+that keeps working state on the tape:
 
 - replace it with a swap, which waits until no store is under way;
 - after a crash, start both copies together at the next pause between transfers.
@@ -271,8 +272,8 @@ What two programs do not give:
   pins until the host acts.
 - A driver that is already late when it crashes has been late on the wire. In the RTL runs the start bit of such a
   byte fell up to 36 ticks late, at the takeover, and its other edges on their ticks.
-- Two independently written programs can share a mistake, and the flag then stays clear. Running separate versions side by side is
-  [N-version programming](https://doi.org/10.1109/TSE.1985.231893). In [an experiment with 27
+- Two independently written programs can share a mistake, and the flag then stays clear. Running separate versions
+  side by side is [N-version programming](https://doi.org/10.1109/TSE.1985.231893). In [an experiment with 27
   versions](https://doi.org/10.1109/TSE.1986.6312924) of one program, more of them failed on the same inputs than
   independent faults would explain, and [the same with coding agents](https://arxiv.org/abs/2606.20158) as the authors
   gave the same result.

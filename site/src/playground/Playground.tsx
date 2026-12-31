@@ -395,7 +395,7 @@ export default function Playground() {
                         <td className="num">{c.C} / {c.W} / {c.F}</td>
                         <td className="num">{c.min_lead === 0xffff ? "–" : c.min_lead}</td>
                         <td>{cert ? <span className={"pill " + (cert.status === "CHECKED" ? "ok" : "bad")}
-                          title={cert.status === "CHECKED" ? "Proved within the certificate's assumptions" : (cert.findings || []).map((f) => `pc ${f[0]}: ${f[1]} ${f[2]}`).join("; ")}>
+                          title={cert.status === "CHECKED" ? "Certified within the certificate's assumptions" : (cert.findings || []).map((f) => `pc ${f[0]}: ${f[1]} ${f[2]}`).join("; ")}>
                           {cert.status === "CHECKED" ? cert.min_lead == null ? "checked" : "lead ≥ " + cert.min_lead : cert.status === "POSSIBLE" ? "not proved" : cert.status.toLowerCase()}</span> : "–"}</td>
                       </tr>
                     );

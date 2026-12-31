@@ -145,7 +145,7 @@ simulator](16-BRING-UP.md), most of them [with nothing connected](16-BRING-UP.md
 
 ## Live devices
 
-Benches of 27 to 29 December 2026, version 4.0. The device at the other end runs its own hardware controller or its own
+Benches of 27 to 31 December 2026, version 4.0. The device at the other end runs its own hardware controller or its own
 firmware. Many of these runs also stopped or swapped the program while it worked. What its understudy did then is in
 [measurements](32-UNDERSTUDY.md#measurements).
 
@@ -161,7 +161,7 @@ firmware. Many of these runs also stopped or swapped the program while it worked
 | NEC infrared | `nec_tx`, `nec_rx` | ESP32's pulse and capture units | 40 of 40 frames each way |
 | USB, low speed | `usb_hid` | a Windows laptop | enumerated and typed exactly in 12 of 12 runs, and in two more beside a display |
 | 10BASE-T | `eth_tx`, `eth_rx`; the bench's `eth_trx` for the pings and the web page | the laptop's Ethernet port | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered; [web pages](../fpga/tangprimer25k/README.md#a-web-page) loaded in Chrome |
-| SWD | `swd_idcode` | an RP2040's debug port | both cores identified, the exchange read off the wire by sigrok |
+| SWD | `swd_idcode` | an RP2040's debug port | both cores halted, stepped and stopped at a breakpoint; the exchange that identifies them read off the wire by sigrok |
 
 CAN ran on one open-drain wire in place of a bus with transceivers. In the 13,000 frames the chip was the only sender.
 In the 14,000 it shared the wire with the ESP32, which always had its next frame waiting, and in two of the seven runs

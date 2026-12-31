@@ -1,7 +1,7 @@
 # Protocols as data
 
 Most of a transmitter is a timing table: the pins, their idle levels, how long each symbol lasts, and how symbols make
-a frame. `sw/escgen` turns such a table into a program and refuses it unless [`escert`](33-CERTIFICATES.md) proves
+a frame. `sw/escgen` turns such a table into a program and refuses it unless [`escert`](33-CERTIFICATES.md) certifies
 that no edge can be late. Sixteen of the library's programs come from tables in [`protocols/`](../protocols). Three
 have `_gen` in their names, since the library also has one written by hand.
 

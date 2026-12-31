@@ -10,7 +10,8 @@
 #   .\bench.ps1 eth [-Opts "count=30"]   # 10BASE-T frames from eth_tx at 40 MHz (README.md, Ethernet)
 #   .\bench.ps1 ethrx [-Opts "seconds=60"]   # 10BASE-T frames into eth_rx (the receive bench)
 #   .\bench.ps1 ethedges              # receive line check: high and low times on RXP
-#   .\bench.ps1 swd                   # swd_idcode debugs a second Pico (README.md, SWD)
+#   .\bench.ps1 swd                   # swd_idcode reads a second Pico's debug port (README.md, SWD)
+#   .\bench.ps1 swddebug              # and debugs both of its cores
 #   .\bench.ps1 late                  # programs that ask for the impossible are refused (README.md, The chip refuses)
 #   .\bench.ps1 learn [REC.sr]        # learn a transmitter from the chip's own capture, then run it (README.md, Learned on the bench)
 #   .\bench.ps1 usb ["more text"]     # the chip as a USB keyboard on this laptop types a line (README.md, USB keyboard)
@@ -80,6 +81,7 @@ function Deploy-Files {
         @{ src = "$Here\pinid.py"; dst = "pinid.py" },
         @{ src = "$Here\ethbench.py"; dst = "ethbench.py" },
         @{ src = "$Here\swdbench.py"; dst = "swdbench.py" },
+        @{ src = "$Here\swddebug.py"; dst = "swddebug.py" },
         @{ src = "$Here\usbbench.py"; dst = "usbbench.py" },
         @{ src = "$Here\latebench.py"; dst = "latebench.py" },
         @{ src = "$Here\learnbench.py"; dst = "learnbench.py" },
@@ -148,6 +150,7 @@ switch ($Cmd) {
     "ethedges" { Invoke-Bench $EthImport "ethbench.edges($Opts)" "r is not None" }
     "ethping" { Invoke-Bench $EthImport "ethbench.ping($Opts)" "r is not None" }
     "swd" { Invoke-Bench "import swdbench" "swdbench.run($Opts)" "swdbench.PASSED" }
+    "swddebug" { Invoke-Bench "import swddebug" "swddebug.run($Opts)" "swddebug.PASSED" }
     "late" { Invoke-Bench "import latebench" "latebench.run($Opts)" "r == []" }
     "learn" {
         # README.md, "Learned on the bench": a real transmitter's recording (default: the

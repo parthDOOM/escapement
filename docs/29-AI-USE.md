@@ -33,6 +33,10 @@ to varying degrees.
 | Physical design | The floorplan, 6 × 4 and then 8 × 4 tiles, the constraints, the sign-off targets, and which trial became the layout | Layout trials when routing failed or an area was congested: changing settings and placement, running the flow, comparing the timing, routing and DRC reports |
 | Benches and demos | The wiring, work with the oscilloscope and logic analyser, the physical runs (FPGA, ESP32, USB, SWD, 10BASE-T), the design of the demos | Drafting bench scripts, log parsers, the glue between [DOOM and the chip](25-DOOM-CONSOLE.md), and media scripts |
 
+**Programs written by hand.** The authors led the assistants through the drafting of these programs step by step, and
+reviewed what came out. Where a page calls a program written by hand, it means written in assembly in this way, and not
+generated from a table, a contract or a chip's Verilog.
+
 The models used were mostly Claude Opus 5.5, Claude Opus 5.6 and Sol 6.1, at high reasoning effort.
 
 Four pieces of work were divided between AI sessions on purpose, so that one could show up the mistakes of another:
@@ -51,7 +55,7 @@ Four pieces of work were divided between AI sessions on purpose, so that one cou
 ## What does not depend on an assistant
 
 - **Solvers.** SymbiYosys proves the deadline property and each of the 53 instructions against the specification. A
-  property can still be written so that it says nothing, so 258 bugs are planted in the RTL, and each must make its
+  property can still be written so that it says nothing, so 258 bugs are planted in the RTL, and each makes its
   proof fail ([verification](04-VERIFICATION.md)).
 - **Other people's decoders.** sigrok, IRMP, Wireshark, rtl_433 and others read the pins of 86 of the 107 programs.
   Each must also reject the same waveform with one pulse inverted ([outside
@@ -69,10 +73,11 @@ certified](33-CERTIFICATES.md#how-far-to-trust-it) could be made to miss a deadl
 
 No single check catches everything. These faults had passed the checks before them:
 
-- **Four faults in the specification.** The RTL, the simulator and the proofs all followed it, so comparing them could
-  not show that it was wrong. A review that read the specification for what it should say found all four, fixed in
-  version 3.4.2 ([D-86 to D-89](06-DECISIONS.md#version-342)). A fifth was found the same way and fixed in version 4
-  ([D-95](06-DECISIONS.md#the-understudy)).
+- **Six faults in the specification.** The RTL, the simulator and the proofs all followed it, so comparing them could
+  not show that it was wrong. Reading the specification for what it should say, and running the chip against itself,
+  found four, fixed in version 3.4.2 ([D-86 to D-89](06-DECISIONS.md#version-342)). A fifth came from reading too
+  ([D-95](06-DECISIONS.md#the-understudy)), and the sixth from writing down the bus monitor's limits
+  ([D-101](06-DECISIONS.md#the-bus-monitor)). Both are fixed in version 4.
 - **Four of the first round's eight programs.** They had passed bus models from separate sessions, tests with planted
   mistakes, outside decoders and the first bench runs. The [audit](history/PROTOCOL-AUDIT.md) of programs and models
   against the published specifications found them.
@@ -81,7 +86,7 @@ No single check catches everything. These faults had passed the checks before th
   day](../heldout/round2/RESULTS.md#after-the-round) against the specifications found them.
 - **`escert`.** Random programs, planted bugs and reading its code turned up 28 mistakes that let it certify something
   it should not have, one of which hid a real fault in two Ethernet transmitters ([the
-  list](33-CERTIFICATES.md#soundness-bugs-found-so-far)). The chip would have refused the late edges in any case.
+  list](33-CERTIFICATES.md#mistakes-found-in-escert-all-fixed)). The chip would have refused the late edges in any case.
 - **`i2c_eeprom`.** Its model, its decoder and earlier benches had passed it. An ESP32 then lost transfers, because the
   program also reacted to two unconnected pins ([the ESP32 bench](../fpga/esp32/README.md#a-fault-it-found)).
 

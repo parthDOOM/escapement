@@ -168,27 +168,29 @@ unit. Every command starts on its tick for any input, and at both ends an unders
 
 ## 5. Protocols we did not choose
 
-In November 2026 we listed 24 protocols with public specifications and drew eight at random. The draw was sealed under
-a committed hash before any of the eight was written. The hardware changed for three more weeks after that, so the
-claim that nobody designed for the eight rests on our word that the list stayed closed. They were then written without
-a change to the chip, the assembler or the simulator. Each was tested against a model of the far device, and program
-and model were drafted in separate AI sessions under the authors' supervision and review.
+In November 2026 we listed 24 protocols with public specifications and drew eight at random. The
+[list](../heldout/pool.txt) was committed, and the draw sealed under a hash, before any of the eight was written. The
+hardware changed for three more weeks. Those changes are in the history, and none was made for a protocol on the list.
+The eight were then written without a change to the chip, the assembler or the simulator. Each was tested against a
+model of the far device, and program and model were drafted in separate AI sessions under the authors' supervision and
+review.
 
 [All eight fit](../heldout/RESULTS.md), among them a MIL-STD-1553B terminal, an S/PDIF transmitter and an M-Bus slave.
 A later audit against the specifications found a fault in four of the programs that the round's checks had missed, and
 all four are fixed.
 
-[A second round](../heldout/round2/RESULTS.md) took the other sixteen. There the programs and their tests were drafted
-in one AI session, again under the authors' supervision and review. That makes it weaker evidence, because a program
-and its test can then share a misreading. All sixteen certify and pass their cases. Two keep the round's FAIL mark
-because some of their tests do not catch a control the rules require. A review the next day found faults in thirteen
-of the programs that their own tests had passed. All are fixed.
+[A second round](../heldout/round2/RESULTS.md) took the other sixteen, so that nothing on the list was left out. All
+sixteen fit, certify and pass their cases. One AI session drafted both the programs and their tests, under the authors'
+supervision and review, so a review against the specifications followed. It found faults in thirteen programs that their
+own tests had passed, and all are fixed. Two programs keep the round's FAIL mark, because some of their tests do not
+catch a control the rules require.
 
 ## 6. Checking it
 
 The machine is defined in one document. The RTL and the simulator were drafted from it in separate AI sessions, under
-the authors' supervision and review, and share only the instruction encodings. In [lockstep](04-VERIFICATION.md#two-implementations-of-one-specification) they must agree
-on every commit and every pin on every tick, over random programs and the library's own.
+the authors' supervision and review, and share only the instruction encodings. In
+[lockstep](04-VERIFICATION.md#two-implementations-of-one-specification) they must agree on every commit and every pin
+on every tick, over random programs and the library's own.
 
 Simulation covers the programs it runs, so the central claims are proved with the program memory left as a free input,
 which makes them hold for any program:
@@ -204,8 +206,8 @@ which makes them hold for any program:
 
 Each kind of check is itself tested with planted faults:
 
-- **Proofs.** A proof can pass because it says nothing, so 258 bugs are planted in the RTL one at a time, and each must
-  stop its proof from passing.
+- **Proofs.** A proof can pass because it says nothing, so 258 bugs are planted in the RTL one at a time, and each
+  makes its proof fail.
 - **Test suites.** They face 1,146 planted faults of their own. Each is either caught or shown, by proof or written
   argument, to change no behaviour.
 - **`escert`.** We changed the waits, delays and branches of the library's programs in [1,023
@@ -216,16 +218,16 @@ Each kind of check is itself tested with planted faults:
 The chip also watches twelve of the proved properties as it runs, so a manufacturing defect that breaks one is
 [reported by name](04-VERIFICATION.md#proof-tripwires).
 
-A mistake in `escert` cannot produce a late edge, because the chip checks every deadline itself and does not consult it.
-`escert` is tested and not proved. The tests, reviews of its code and new protocols have turned up [28
-cases](33-CERTIFICATES.md#soundness-bugs-found-so-far) in which it certified something it should not have. All are
-fixed, each with a test, and the library was certified again after every fix. One of them had hidden a real fault in the
-two Ethernet transmitters.
+A mistake in `escert` cannot produce a late edge, because the chip checks every deadline itself and does not consult
+it. `escert` is tested and not proved. The tests, reviews of its code and new protocols have turned up [28
+cases](33-CERTIFICATES.md#mistakes-found-in-escert-all-fixed) in which it certified something it should not have. All
+are fixed, each with a test, and the library was certified again after every fix. One of them had hidden a real fault
+in the two Ethernet transmitters.
 
-None of this helps when the specification is wrong, since the RTL, the simulator and the proofs then agree on the
-mistake. A review found four such faults, fixed in version 3.4.2, the release before this one, and one more in version
-4. We now also compare the chip with itself, running the same program after a short wait and a very long one, or after
-a restart and from reset, where a difference is a fault whatever the document says.
+A mistake in the specification would pass all of this, because the RTL, the simulator and the proofs then agree on it.
+So the specification has checks of its own. Four such faults were found and fixed in version 3.4.2, the release before
+this one, and two more in version 4. We now also compare the chip with itself, running the same program after a short
+wait and a very long one, or after a restart and from reset, where a difference is a fault whatever the document says.
 
 The same trap exists for protocols, where a program and its bus model can share a misreading. So [decoders written by
 other people](31-PROTOCOLS.md#outside-decoders) read the pins of 86 of the 107 programs, and [recordings of 21 real
@@ -259,7 +261,7 @@ are the runs of 27 to 31 December 2026 on version 4:
 | Listening to an ESP32 | Its SPI traffic with the flash heard right at up to 10 MHz, 746 of 746 frames. Its 400 kHz I²C clock reported as too fast for Standard-mode and within Fast-mode's limits |
 | 10BASE-T | 100 of 100 frames of 900 bytes reached a laptop whole, the sending copy stopped inside each, and so did 149 of 149 replies to ping, ARP and UDP. With the understudy switched off, each of 30 stops cut its frame off |
 | [Web page](../fpga/tangprimer25k/README.md#a-web-page) over 10BASE-T, the Pico as the server | Chrome loaded four pages, the sending copy stopped inside every frame. The laptop's capture has all 80 frames as they were sent, and no part of a page twice. With the understudy switched off, none of 24 frames arrived, and TCP sent each again |
-| SWD | Both cores of an RP2040 identified; an outside decoder read the same 15 accesses off the wire |
+| SWD | Both cores of an RP2040 halted, their registers read, programs written into their RAM, stepped and stopped at a breakpoint, in 5 of 5 runs. An outside decoder read the 15 accesses that identify a core as the chip did |
 
 ![The keyboard, display and flash bench](img/flash-display-bench.jpg)
 
@@ -268,11 +270,11 @@ for SCL to fall it compared all eight pins, so a change on an unrelated one coul
 pins floating, 205 of 8,250 transfers failed. The corrected program carried 146,196 transfers without an error: 43,064
 at 400 kHz and 8,020 at 100 kHz through takeovers, and 95,112 through live updates.
 
-On 28 December the chip shared [one CAN wire](../fpga/esp32/README.md#a-bus-with-three-senders-28-december-2026) with the
-ESP32, which always had its next frame waiting, and a third controller, which sent too in two of the seven runs. All
-14,000 of the chip's frames arrived right at both, 4,000 of them through a takeover. The first attempts lost frames that
-the chip had reported as delivered: `can_tx_lu` took another node's error flag for an acknowledgement. It now watches the
-bus to the end of the frame and repeats what a node rejects.
+On 28 December the chip shared [one CAN wire](../fpga/esp32/README.md#a-bus-with-three-senders-28-december-2026) with
+the ESP32, which always had its next frame waiting, and a third controller, which sent too in two of the seven runs.
+All 14,000 of the chip's frames arrived right at both, 4,000 of them through a takeover. The first attempts lost
+frames that the chip had reported as delivered: `can_tx_lu` took another node's error flag for an acknowledgement. It
+now watches the bus to the end of the frame and repeats what a node rejects.
 
 The FPGA replaces the chip's SRAM macros and clock gates, so those rest on the gate-level tests and the equivalence
 proof. CAN ran on one open-drain wire, without transceivers. The full-speed keyboard was written for this bench and is
@@ -310,8 +312,9 @@ Giving an output a time of its own is older than this chip. XMOS processors have
 experiments raises an exception when an output is scheduled in the past, and [timestamp
 peripherals](https://doi.org/10.1145/3610579.3611084) have been built from the RP2040's PIO. Delayed lockstep and hot
 standby are older still, and keep processors and plant controllers running through a fault. [N-version
-programming](https://doi.org/10.1109/TSE.1985.231893) runs independently written versions of a program and compares them.
-Escapement brings these together at the pin. The [references](09-REFERENCES.md#earlier-work) give the other sources.
+programming](https://doi.org/10.1109/TSE.1985.231893) runs independently written versions of a program and compares
+them. Escapement brings these together at the pin. The [references](09-REFERENCES.md#earlier-work) give the other
+sources.
 
 ## 10. Limits
 

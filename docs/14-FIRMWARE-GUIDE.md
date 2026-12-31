@@ -95,7 +95,7 @@ Compare such a tick by the time elapsed (`RDTIME`, `SUB`), or take a new base.
 transaction with `WAITT`, with `tmr` at the last event's deadline. That empties the queue. A packet that a `SEND` has
 started is still going out then, and `GETL` waits for its end. `escert` found this fault in `ps2_device` and
 `jtag_idcode`, which had passed all their tests because none sent two requests back to back. `swd_idcode` does the
-same inside a packet: each segment starts on an empty queue with its own time base, and is proved on its own.
+same inside a packet: each segment starts on an empty queue with its own time base, and is certified on its own.
 
 **4. Make `WAITP` exact, and name only the pins you mean.** `WAITP` ends on a match or when `tmr` comes. With `tmr`
 far ahead it completes in the first slot that sees the edge. `ADDT 0xFFFFFF` after each `EMIT` does that, as long as

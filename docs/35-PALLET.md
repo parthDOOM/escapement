@@ -114,7 +114,7 @@ holds it. We take a loose contact for the cause but have not shown it.
 - **A mistake in `escert`.** It certified the first version of the far end, and the simulator stopped it with a fault.
   A `SEND` that comes while the line unit changes from receiving to sending is refused, because the old configuration
   counts until the new one is complete. `escert` took the `SEND` to wait. The RTL, the simulator and the specification
-  agree. It is [number 28](33-CERTIFICATES.md#soundness-bugs-found-so-far) of the list, and no library program was
+  agree. It is [number 28](33-CERTIFICATES.md#mistakes-found-in-escert-all-fixed) of the list, and no library program was
   affected.
 - **A far end that would not let go.** Each damaged frame put off the 60 µs, so a noisy wire could have held the motor's
   pins for good. A test written from the rules found it.
@@ -138,13 +138,13 @@ holds it. We take a loose contact for the cause but have not shown it.
 - **The CRC has 16 bits.** About one in 65,536 of the frames that noise has scrambled passes it.
 - **Our own rules and our own ends.** No decoder or device of others can judge this link, as they do for [86 of the
   library's programs](31-PROTOCOLS.md#outside-decoders).
-- **An understudy guards against a program that stops**, not against a wrong regulator, which both copies would run, or a
-  chip that fails.
+- **An understudy guards against a program that stops**, not against a wrong regulator, which both copies would run,
+  or a chip that fails.
 
 ## Earlier work
 
 Links with a fixed schedule are common where a late message is as bad as a wrong one.
 [TTP](https://doi.org/10.1109/2.248873) (Kopetz and Grünsteidl, 1994) gives every node of a bus its own slots, and
-[FlexRay](31-PROTOCOLS.md), of which the library has a transmitter, does so in cars. For motors,
-[HIPERFACE DSL](https://www.sick.com/us/en/hiperface-dsl-motor-feedback-purely-digital-for-the-first-time/w/blog-hiperface-dsl-motor-feedback-purely-digital-for-the-first-time)
+[FlexRay](31-PROTOCOLS.md), of which the library has a transmitter, does so in cars. For motors, [HIPERFACE
+DSL](https://www.sick.com/us/en/hiperface-dsl-motor-feedback-purely-digital-for-the-first-time/w/blog-hiperface-dsl-motor-feedback-purely-digital-for-the-first-time)
 sends the encoder's position over the wires of its supply, in step with the regulator, in cycles down to 11.95 µs.

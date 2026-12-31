@@ -138,7 +138,8 @@ failure faults the context, except that a late `SEND` is dropped and clears Z.
 **Retirement** happens at the clock edge that ends the deadline's tick. `HALT` waits for the queue to empty and for a
 line unit the context is using.
 
-A 32-bit comparison followed by a pin update does not fit in 20 ns, so both ends are decided a cycle early and registered:
+A 32-bit comparison followed by a pin update does not fit in 20 ns, so both ends are decided a cycle early and
+registered:
 
 - For the context that commits next: whether its `tmr` is ahead of the next tick and of its queue's tail, whether
   `tmr` has been reached, the lead, the decoded instruction and both operands.
@@ -182,8 +183,8 @@ in the odd one. When one ends, the other keeps the pins driven from that clock e
 because the barrel already runs context *k* + 1 one tick behind context *k*:
 
 - a view of the tick counter and the inputs that is one tick old, so that the understudy sees what the lead copy saw;
-- two copies of the understudy pair's pin levels, with one more register on the lead copy's to line them up, and a multiplexer
-  that picks the copy whose context drives;
+- two copies of the understudy pair's pin levels, with one more register on the lead copy's to line them up, and a
+  multiplexer that picks the copy whose context drives;
 - a rule for each thing that exists only once. The tape takes the driver's stores, the host's mailbox words go to
   both, and the line unit takes the request of whichever drives.
 
@@ -267,9 +268,9 @@ with the chip's own clock, which keeps the design to one clock domain and limits
 protocol](12-HOST-PROTOCOL.md) lists the commands.
 
 The host loads and reads back both memories while the chip is stopped. During a run it exchanges mailbox words, reads
-status and the tape, swaps the two copies of an understudy pair, and **reloads** a single context: it stops the context, writes
-the new program into store cycles that no running context uses, and starts it again at its place in the barrel,
-exactly as at the start of a run. The certificate of the new program holds unchanged.
+status and the tape, swaps the two copies of an understudy pair, and **reloads** a single context: it stops the
+context, writes the new program into store cycles that no running context uses, and starts it again at its place in
+the barrel, exactly as at the start of a run. The certificate of the new program holds unchanged.
 
 What the other contexts see of this is proved to be nothing, within a scope that the hardware does not enforce and the
 host library does. It refuses a reload beside a context that

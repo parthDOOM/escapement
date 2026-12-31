@@ -149,7 +149,7 @@ events out, the head of a queue is never past due. The chip checks this anyway, 
 Section~\ref{sec:verif} shows that the check cannot fire.
 
 The ticks between admission and deadline are the event's \emph{lead}. The chip keeps the smallest lead of
-each run, so that a measurement can be held against the bound proved for the program
+each run, so that a measurement can be held against the bound certified for the program
 (Section~\ref{sec:cert}).
 
 A 32-bit comparison followed by a pin update does not fit in 20\,ns. The chip therefore makes each
@@ -530,14 +530,14 @@ register for the head of its queue, which takes whatever is on the shared write 
 
 \subsection{Checks that can fail}
 
-A proof can pass because it says nothing. 258 bugs are therefore planted in the RTL, one at a time, and each must make its proof fail.
+A proof can pass because it says nothing. 258 bugs are therefore planted in the RTL, one at a time, and each makes its proof fail.
 148 of them give a counterexample from reset. The other 110 break the induction step, which shows that the proof depends on what the bug
 breaks and leaves open whether it can be reached. The simulation suites face 1{,}146 planted faults of their own \cite{mutation}.
 
 \subsection{When the specification is wrong}
 
-The RTL, the simulator and the proofs then agree on the mistake. We have found four such faults in the text of the previous release and one in the
-understudy's rules, where a pair restarted together could lose a store at a later stop. All are fixed. Reading the text found most of them. The last came from a kind
+The RTL, the simulator and the proofs then agree on the mistake. We have found six such faults: four fixed in the previous release, one in the
+understudy's rules, where a pair restarted together could lose a store at a later stop, and one in the bus monitor's, which overlooked two edges on one tick. All are fixed. Reading the text found most of them. One came from a kind
 of test that needs no reference: it runs the chip twice under conditions that must not matter, such as a short wait and one of $2^{32}$ ticks, or a
 restart and a start from reset, and compares the runs.
 
@@ -631,7 +631,7 @@ held 15\% of a context's state, and that no program used. That is why it has few
 \textbf{Power.} A protocol engine waits far more than it works, so what it draws while waiting matters most. 146 clock gates load
 registers only when they change, a waiting context holds its instruction and does not fetch it again, and the memories are selected only for a word that is
 used. An understudy costs a third more than the UART alone, since it runs the whole program. The figures are estimates at the typical corner, from
-gate-level activity and extracted wires, without the pads. Ethernet is the heaviest load we have estimated; none has four busy programs.
+gate-level activity and extracted wires, without the pads. Ethernet at 40\,MHz is the highest total we have estimated. Four busy programs at 25\,MHz take 3.57\,mW.
 
 % =====================================================================================
 \section{What runs on it}
@@ -654,9 +654,9 @@ not a protocol. The bench results are from the runs of Section~\ref{sec:eval}.
 \textbf{DOOM.} The game \cite{rp2040doom} runs on a Raspberry Pi Pico W, and the chip makes every signal of its display and its sound (Fig.~\ref{fig:screens}). One context
 sends each picture to an OLED over \iic{}. A second plays 11{,}023 samples a second as pulse widths on an 88\,kHz carrier. A third checks the display's bus against
 the limits of Fast mode while a fourth records the edges of the sound pin. The game produces its data unevenly, so both programs are written so that a late
-host cannot move an edge out of its limits: the display's clock waits low, and the sound falls silent. Their certificates cover both, whatever the Pico does. In about 63
-seconds of play on the bench the chip took 768 pictures and 170{,}728 words of sound, four samples to a word, without losing one. The Pico was the slow part. Over the run it
-sent about 2\% less sound than the chip had time to play, and in its worst two seconds 5\%, and the chip played silence instead.
+host cannot move an edge out of its limits: the display's clock waits low, and the sound falls silent. Their certificates cover both, whatever the Pico does. In three
+games of 65 seconds on the bench the chip took 3{,}386 pictures, 17.4 a second, and 535{,}537 words of sound, four samples to a word, without losing one. The only silence was 3.5\,ms while each game
+started, the bus kept Fast mode's limits, and the smallest leads were those of the simulator, 6 ticks on the bus and 12 on the sound pin.
 
 \textbf{Pong on two displays.} For VGA the chip has to place every edge of the picture. One context makes the sync signals, the other draws a frame buffer from the tape and
 plays the game between two pictures. No deadline depends on what is on the screen: each edge is a constant number of ticks from the start of the run. The certified leads are 1{,}597
@@ -695,8 +695,8 @@ probe asks a device which timing it still accepts: an SSD1306 display took a dat
 
 The RTL runs on a Sipeed Tang Primer 25K, an FPGA board, with a Raspberry Pi Pico W in place of the board that carries a Tiny
 Tapeout chip (Fig.~\ref{fig:bench}). It is built with Yosys and nextpnr \cite{nextpnr} on Project Apicula \cite{apicula}. One netlist of version 4 ran in two placements. On the first, which gave Table~\ref{tab:takeover} but for the four marked rows, a compiled \iic{} program later read a wrong value at 50\,MHz, through a path slower than the
-tool's estimate. A second placement reads it right and ran those four rows, the debug port, the listening to an ESP32 and the translated chips. The right answers of the first stand, since a slow path does not produce them. It could produce a refusal, so the display's limit in Section~\ref{sec:apps} was measured on both, with the same result. The clock is 25\,MHz except where a protocol
-or a test needs another clock: 24\,MHz for low-speed USB and 48 for full speed, 40 for Ethernet, and 50 for some UART rates, the probe and the translated chips. The FPGA has flip-flops and block RAM where the chip has gated clocks, latches and SRAM macros, so
+tool's estimate. A second placement reads it right and ran those four rows, the debug port, the listening to an ESP32, the translated chips, Pallet and DOOM. The right answers of the first stand, since a slow path does not produce them. It could produce a refusal, so the display's limit in Section~\ref{sec:apps} was measured on both, with the same result. The clock is 25\,MHz except where a protocol
+or a test needs another clock: 24\,MHz for low-speed USB and 48 for full speed, 40 for Ethernet, and 50 for some UART rates, the probe, the translated chips and Pallet. The FPGA has flip-flops and block RAM where the chip has gated clocks, latches and SRAM macros, so
 those rest on the equivalence proof and the gate-level tests. The full logs, failed attempts included, are in the
 repository.\footnote{\url{https://github.com/parthDOOM/escapement/tree/master/fpga/results}}
 
@@ -750,10 +750,10 @@ unused pins floating, 205 of 8{,}250 transfers failed. The corrected program car
 
 \subsection{The library and other devices}
 
-All 107 library programs match the simulator tick for tick on the FPGA, which ran the same images with its clock at 25\,MHz and again at 50\,MHz, and none measured a lead below its certificate. Two programs were written to be refused: one sends bits too short to queue, the other drives a pin it does not own. Each was refused at the predicted instruction, and neither edge appeared on a pin.
+All 107 library programs match the simulator on the FPGA, in a digest of every commit and every pin change. It ran the same images with its clock at 25\,MHz and again at 50\,MHz, and none measured a lead below its certificate. Two programs were written to be refused: one sends bits too short to queue, the other drives a pin it does not own. Each was refused at the predicted instruction, and neither edge appeared on a pin.
 
 Against real devices the chip also sent and received every UART byte at eight rates up to 921{,}600 baud, received 9{,}000 CAN frames of 9{,}000, and
-read the debug port of both cores of an RP2040. As a low-speed USB keyboard it typed exactly in 12 runs of 12 on a Windows laptop. As a
+debugged both cores of an RP2040 over SWD: it halted them, read their registers, stepped programs it had written into their RAM and stopped them at a breakpoint. As a low-speed USB keyboard it typed exactly in 12 runs of 12 on a Windows laptop. As a
 full-speed one, a bench program outside the library, it typed exactly in ten runs of ten, and its replies started 5.7 to 6.3 bit times after the host's packet, where USB allows 6.5.
 Over 10BASE-T, through resistors and capacitors in place of a transceiver, it answered 29 pings of 30. The other arrived while the Pico was
 still reading out the frame before.
@@ -777,13 +777,13 @@ come from bits of a few instructions: the 1553B terminal needs a clock of 40\,MH
 A later audit against the specifications found faults in four of the programs, those for 1553B, BiSS~C, DHT22 and Microwire, most of them at the edge of a timing limit. The round's
 checks had missed them because each program's model shared them.
 
-The other sixteen protocols followed in a second round, so that nothing on the list was left out. There one AI session drafted both the programs and their
-tests, under the same supervision and review, which makes it weaker evidence. All sixteen certify and pass their cases. Two, the ISO~7816 reader and the SMBus host, keep the round's FAIL mark, which is about their tests: four cases let through
+The other sixteen protocols followed in a second round, so that nothing on the list was left out. All sixteen fit, certify and pass their cases. One AI session drafted both the programs and their
+tests, under the same supervision and review. Two, the ISO~7816 reader and the SMBus host, keep the round's FAIL mark, which is about their tests: four cases let through
 a control that the rules say they must catch. A review the next day found faults in thirteen of the programs that their own tests had passed.
 The faults found in the programs of both rounds are fixed. Both rounds were written for four registers, and the chip has six because of them.
 
-The experiment has two weak points. The hardware went on changing for three weeks after the draw, before the eight were written, so it rests on our word that nobody
-designed for the eight. And the list is ours.
+The hardware went on changing for three weeks after the draw. The list was committed by then, every change since is in the history, and none was made for a protocol
+on it. The second round took the rest of the list, so nothing was left out by choice. The list itself is ours.
 
 % =====================================================================================
 \section{Related work}
@@ -862,7 +862,7 @@ version of the simulator is at \url{https://parthdoom.github.io/escapement/}.
 \section*{Contributions and use of AI}
 
 parthDOOM conceived the architecture, authored the specification, reviewed and integrated the changes, and ran the
-hardware bring-up and bench experiments. Samhita Patil led the first held-out round and verified its work, Dhruv Shah and Gahan Makwana led the second, and parthDOOM reviewed the work of both. Pranav Jasoliya led the physical-design move to $8\times4$ tiles. Work that is not attributed to anyone by name has had input and work from all the authors, to varying degrees. AI coding assistants were used strictly as drafting
+hardware bring-up and bench experiments. Samhita Patil led the first held-out round and verified its work, Dhruv Shah and Gahan Makwana led the second, and parthDOOM reviewed the work of both. Pranav Jasoliya led the physical-design move to $8\times4$ tiles. Work that is not attributed to anyone by name has had input and work from all the authors, to varying degrees. AI coding assistants were used as drafting
 tools for RTL, software, tests and prose, for layout trials, and to condense specifications, under human specification and review. At least one author looked at everything that went into the project. All architectural, verification and
 sign-off decisions belong to the authors, and correctness is anchored in solver proofs, third-party decoders and real hardware.
 The repository's \texttt{docs/29-AI-USE.md} details the division of work, the independent checks,

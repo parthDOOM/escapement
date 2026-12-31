@@ -75,9 +75,9 @@ certify.
 **Protocols drawn at random.** To see how the chip does on protocols it was not designed for, we listed 24 with public
 specifications and drew [eight at random](heldout/RESULTS.md), sealing the draw under a committed hash before any of
 them was written. All eight fit without a change to the chip, among them a MIL-STD-1553B terminal, an S/PDIF
-transmitter and an M-Bus slave. So did the other sixteen in a [second round](heldout/round2/RESULTS.md). The programs
-were harder to get right than to fit: later reviews against the specifications found mistakes in four of the eight and
-thirteen of the sixteen that their own tests had passed. All are fixed.
+transmitter and an M-Bus slave. So did the other sixteen in a [second round](heldout/round2/RESULTS.md). Later
+reviews against the specifications found mistakes in four of the eight and thirteen of the sixteen that their own tests
+had passed. All are fixed.
 
 **Programs from Verilog.** A program can also be made from [a chip's source](docs/34-CHIPS-FROM-VERILOG.md). Four chips
 that others designed, an I²C register chip, an SPI PWM driver, an infrared receiver and a 74HC595, were translated this
@@ -89,8 +89,7 @@ logic.
 **A protocol of our own.** [Pallet](docs/35-PALLET.md) is a control link for a motor on one wire, with a command and its
 answer every 15 µs at 12.5 Mbit/s, the highest rate at which the line unit sends. Each command starts on its own tick
 for any input. On the FPGA the link and its speed regulator went on through 252,150 stops of their programs in 104
-million beats. One earlier run [failed with damaged frames](docs/35-PALLET.md#on-the-bench), probably from a loose
-contact. With the understudies switched off, each of 40 stops ended the control.
+million beats. With the understudies switched off, each of 40 stops ended the control.
 
 ## Evidence
 
@@ -104,10 +103,11 @@ contact. With the understudies switched off, each of 40 stops ended the control.
 
 - **Bugs planted in the RTL.** A proof can pass because it says nothing, so we planted 258 bugs, and each makes its
   proof fail.
-- **Mistakes planted in the programs.** `escert` is tested rather than proved. We changed the library's waits, delays
-  and branches in [1,023 places](docs/33-CERTIFICATES.md#how-far-to-trust-it), one at a time. Many such changes send the
-  wrong thing on time, and `escert` judges only the timing. It certified 757 of them, and none of those could be made to
-  miss a deadline. For 233 it produced a run that faults, and 33 it could not settle.
+- **Mistakes planted in the programs.** The chip refuses a late edge whatever `escert` says. To test `escert` itself,
+  we changed the library's waits, delays and branches in [1,023 places](docs/33-CERTIFICATES.md#how-far-to-trust-it),
+  one at a time. Many such changes send the wrong thing on time, and `escert` judges only the timing. It certified 757
+  of them, and none of those could be made to miss a deadline. For 233 it produced a run that faults, and 33 it could
+  not settle.
 - **Other people's decoders.** sigrok, Wireshark, IRMP, rtl_433 and others read the pins of [86 of the 107
   programs](docs/31-PROTOCOLS.md#outside-decoders).
 - **Recordings.** Those of [21 real devices](docs/31-PROTOCOLS.md#recordings-of-real-devices) are played against the
@@ -115,7 +115,7 @@ contact. With the understudies switched off, each of 40 stops ended the control.
 
 ## On the bench
 
-The RTL ran on the FPGA with real devices from 27 to 29 December 2026. In the runs below the copy that drives the pins
+The RTL ran on the FPGA with real devices from 27 to 31 December 2026. In the runs below the copy that drives the pins
 was stopped or swapped while it worked, and the other took over. To compare, we also stopped programs with the
 understudy switched off:
 
@@ -134,7 +134,7 @@ The chip also:
 - sent 14,000 CAN frames on a wire shared with the ESP32 and a third controller, all received right, 4,000 of them
   through a takeover;
 - typed as a low-speed and a full-speed USB keyboard through 1,984 takeovers;
-- read the identity of both cores of an RP2040 through its SWD debug port;
+- debugged both cores of an RP2040 over SWD: halted them, stepped them and stopped them at a breakpoint;
 - drove DOOM's display and sound;
 - recorded for [PulseView](docs/17-INSTRUMENT.md#live-in-pulseview), [learned a remote's protocol](docs/20-LEARN.md)
   from a recording and sent it, and [found the shortest clock](docs/20-LEARN.md#asking-a-device) an I²C device still

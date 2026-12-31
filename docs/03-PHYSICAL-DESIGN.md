@@ -62,8 +62,8 @@ cell, so we accept them (D-65).
 **Supply.** The drop is a static analysis of the block's own grid, from an ideal 1.2 V at its power pins and the
 flow's default activity. It leaves out the package, the shuttle's supply network and the droop within a cycle, which
 we have not simulated and which matters more in a block without decoupling cells ([why there are
-none](#metal1-for-signals-and-no-decoupling-cells)). The current is small: the program that draws the most of those we
-measured, 10BASE-T at 40 MHz, takes 3.73 mW, or 93 pJ a cycle.
+none](#metal1-for-signals-and-no-decoupling-cells)). The current is small: the highest total we have estimated is
+10BASE-T at 40 MHz, which takes 3.73 mW, or 93 pJ a cycle.
 
 **Function.** The routed netlist and the netlist read back from the GDS are each proved equivalent to the RTL, and the
 chip tests pass on the netlist with its extracted delays at all three corners
@@ -100,8 +100,8 @@ The shuttle's action and its tools run unmodified, pinned by commit. What is our
 flow's power report which corner it is for. In brief:
 
 - **Supply of the memories.** Our script lets the supply stripes run through both memories, and checks that they
-  connect ([below](#their-supply)). Where the stripes cross, the memories' LEF blocked Metal4 that the GDS does not have,
-  and we leave those blockages out.
+  connect ([below](#their-supply)). Where the stripes cross, the memories' LEF blocked Metal4 that the GDS does not
+  have, and we leave those blockages out.
 - **Constraints.** The clock uncertainty for hold is 0.05 ns instead of 0.25 ([below](#timing-constraints)).
 - **Memory inputs.** Each input that switches has a buffer of its own ([below](#the-memories)).
 - **Checks.** Magic DRC is off, and KLayout's DRC runs in the precheck ([below](#checks-switched-off-or-replaced)).

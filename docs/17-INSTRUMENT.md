@@ -5,11 +5,9 @@ the tick at which it happened, and the host tools turn the recording into files 
 program that drives the same edges again. A tick is 40 ns at 25 MHz and 20 ns at 50. How the recording is kept in the
 chip is in [the tape](13-TAPE-AND-DIGEST.md). This page is about using it.
 
-[Three ways to record](#three-ways-to-record) ([after a STOP](#after-a-stop), [streamed](#streamed), [live in PulseView](#live-in-pulseview)) ·
-[Files](#files) ·
-[Driving it again](#driving-it-again) ·
-[Reading a bus as it runs](#reading-a-bus-as-it-runs) ·
-[Limits](#limits)
+[Three ways to record](#three-ways-to-record) ([after a STOP](#after-a-stop), [streamed](#streamed), [live in
+PulseView](#live-in-pulseview)) · [Files](#files) · [Driving it again](#driving-it-again) · [Reading a bus as it
+runs](#reading-a-bus-as-it-runs) · [Limits](#limits)
 
 ## Three ways to record
 

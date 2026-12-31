@@ -153,7 +153,7 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <TableBox label="The bring-up stages and their results" stack>
             <table>
-              <thead><tr><th>Stage</th><th>Proves</th><th>Result on the board</th></tr></thead>
+              <thead><tr><th>Stage</th><th>Shows</th><th>Result on the board</th></tr></thead>
               <tbody>
                 {d.stages.map((s) => (
                   <tr key={s.n}>
@@ -496,11 +496,11 @@ function Page({ d }: { d: Fpga }) {
         <div className="wrap">
           <div className="sec-head">
             <h2>The chip as an RP2040's debug probe</h2>
-            <p className="lede">The firmware <code>swd_idcode</code> is an Arm Serial Wire Debug host. Here it reads the
-              identity of both cores of a second Raspberry Pi Pico, and a word of its boot ROM, through that Pico's 3-pin debug
-              header, while a logic
-              analyser that is not ours records the two wires and sigrok's decoder reads them.
-              <span className="run-dates">Version 4, 28 December 2026.</span></p>
+            <p className="lede">The firmware <code>swd_idcode</code> is an Arm Serial Wire Debug host. Through the 3-pin debug
+              header of a second Raspberry Pi Pico it halts both cores, reads their registers, writes programs into the RAM,
+              steps them and stops them at a breakpoint. In another session a logic analyser that is not ours recorded the two
+              wires, and sigrok's decoder read them.
+              <span className="run-dates">Version 4, 28 and 31 December 2026.</span></p>
           </div>
           <div className="facts">
             <div><b>0x0BC12477</b><span>the RP2040's debug port ID, read by the chip</span></div>
@@ -521,8 +521,12 @@ function Page({ d }: { d: Fpga }) {
           <div className="cols" style={{ marginTop: "2rem" }}>
             <div className="prose">
               <p><strong>The host only asks.</strong> The bench Pico W pushes one command at a time into the
-                chip's mailbox and reads the reply. Every SWCLK edge, and every SWDIO edge of the host's side, comes from the chip, with SWCLK at 781 kHz. Nothing is written to the target's memory and no core is halted: the session reads
-                the debug port, powers up the debug domain, and reads one word of the boot ROM through the AP.</p>
+                chip's mailbox and reads the reply. Every SWCLK edge, and every SWDIO edge of the host's side, comes from the chip, with SWCLK at 781 kHz.</p>
+              <p><strong>Debugging both cores.</strong> Each core was halted in whatever it was running, its registers were
+                read, and it was let go. Then a small counting program was written into its RAM and stepped, with the
+                address, the register and the counter checked after each step, and run to a breakpoint after a number of rounds
+                drawn at random. At the end both cores counted, and each was halted in turn: its counter stood still while the
+                other core's went on. Five runs, all passed.</p>
               <p><strong>A multi-drop port.</strong> The RP2040 puts core 0, core 1 and a rescue port on the same two
                 wires (SWD protocol version 2). They start dormant, and a probe must wake them and select one before
                 any of them answers. In <code>swd_idcode</code> one command bit sends the
@@ -530,7 +534,7 @@ function Page({ d }: { d: Fpga }) {
                 no target acknowledges.</p>
             </div>
             <div className="prose">
-              <p><strong>Judged from outside.</strong> The spare Pico runs gusmanb's LogicAnalyzer firmware (v6.0)
+              <p><strong>Judged from outside.</strong> For the session in the table below the second Pico also runs gusmanb's LogicAnalyzer firmware (v6.0)
                 and samples both lines at 25 MS/s during each step. sigrok's <code>swd</code> decoder reads each
                 recording. In every access after the wake-up, it took off the wire exactly the data the chip reported
                 to its host, or the data the host asked it to write, each with ACK OK.</p>
@@ -576,16 +580,16 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">A Pico W runs the game and hands the chip words over the host link. One context sends each
               picture to an OLED over I²C, a second plays the sound as pulse widths, a third checks the display's bus against
               Fast mode's limits, and a fourth records the sound pin.
-              <span className="run-dates">Version 4, 28 December 2026.</span></p>
+              <span className="run-dates">Version 4, 31 December 2026.</span></p>
             <p className="lede"><em>A couple of our team members have been lifelong DOOM fans. The game has run on nearly anything
               that computes since MS-DOS, and lab-grown neurons have played it. Once the bench worked, the chip had to have its
               turn.</em></p>
           </div>
           <div className="facts">
-            <div><b>768</b><span>pictures in about 63 seconds of play, 12 a second, every byte acknowledged by the display</span></div>
-            <div><b>170,728</b><span>sound words, four samples to a word, none lost</span></div>
+            <div><b>17.4</b><span>pictures a second, 3,386 in three games of 65 seconds, every byte acknowledged by the display</span></div>
+            <div><b>535,537</b><span>sound words, four samples to a word, none lost and none late after the first four seconds</span></div>
             <div><b>11,023</b><span>samples a second played by <code>pwm_audio</code>, 8 bits on an 88 kHz carrier</span></div>
-            <div><b>173 to 176</b><span>edges a millisecond on the sound pin, as the Pico counted them; the program makes 176</span></div>
+            <div><b>6 and 12</b><span>ticks, the smallest leads on the bus and the sound pin, as in the simulator; 2 and 7 are certified</span></div>
           </div>
           <div className="cols">
             <figure className="panel photo">
@@ -601,10 +605,10 @@ function Page({ d }: { d: Fpga }) {
                 edge at an absolute deadline, and certifies. A ring of 127 words on the tape absorbs the host's timing: a full
                 ring leaves the word in the mailbox, which holds the host back, and an empty one plays silence and counts
                 it.</p>
-              <p><strong>The Pico was the slow part.</strong> In this run it served the mailboxes once a millisecond, and the
-                two words in one last 0.18 ms. In the worst of 30 intervals 5% of the sound was silence because no word had
-                arrived in time. The Pico now serves them twice as often. In a model of the two mailboxes that gives the whole
-                sound and 18 pictures a second; it has not run on the bench since.</p>
+              <p><strong>The Pico is the slow part.</strong> It takes 15 to 20 ms to prepare a picture and 39 to send it. On 28
+                December it served the mailboxes once a millisecond, though the two words in one last 0.18 ms. That gave 12
+                pictures a second, and in the worst two seconds 5% of the sound was silence. It now serves them twice as
+                often. The only silence left is 3.5 ms while the game starts, and the bus monitor has nothing to report.</p>
             </div>
           </div>
           <figure className="panel" style={{ marginTop: "2rem" }}>
@@ -756,7 +760,7 @@ function Page({ d }: { d: Fpga }) {
           <div className="sec-head">
             <h2>The chip of Jane Street's 2026 puzzle, played as its tester would</h2>
             <p className="lede">Jane Street's 2026 reverse-engineering puzzle published the layout of a small chip and
-              nothing else. Recovered from that layout, it judges 11 × 11 Star Battle boards sent one cell per clock and
+              one waveform. Recovered from that layout, it judges 11 × 11 Star Battle boards sent one cell per clock and
               answers with a 16-byte message. <code>puzzle_chip</code> makes the chip behave as that one,
               pin for pin. Here the Pico plays the puzzle's tester: it drives the clock, reset, enable and data bit on
               bank B, and reads the byte on <code>uio[7:0]</code> and the success flag just before every rising edge.
@@ -871,7 +875,7 @@ function Page({ d }: { d: Fpga }) {
             <div><b>{n(lut[0])}</b><span>LUT4 of {n(lut[1])} ({Math.round((100 * lut[0]) / lut[1])}%)</span></div>
             <div><b>{n(ff[0])}</b><span>flip-flops of {n(ff[1])} ({Math.round((100 * ff[0]) / ff[1])}%)</span></div>
             <div><b>{bram[0]}</b><span>block RAMs of {bram[1]}</span></div>
-            <div><b>{d.pnr.fmax_mhz?.toFixed(1)} MHz</b><span>nextpnr's routed estimate (bench run at 25 MHz)</span></div>
+            <div><b>{d.pnr.fmax_mhz?.toFixed(1)} MHz</b><span>nextpnr's routed estimate (the benches ran at 24 to 50 MHz)</span></div>
             <div><b>{d.chip.skew_ns?.toFixed(3)} ns</b><span>clock skew{packed ? ", the falling-edge sink" : ""}</span></div>
           </div>
           <div className="cols" style={{ marginTop: "3rem" }}>
@@ -1019,8 +1023,8 @@ function TakeoverSection({ t }: { t: Takeovers }) {
         </TableBox>
         <div className="cols" style={{ marginTop: "2rem" }}>
           <div className="prose">
-            <p><strong>Ten minutes without a pause.</strong> A third program sends a UART stream at 115,200 baud, each byte
-              computed from the tick, so the two copies need no state from each other. The bench stopped the driving copy {n(u.stops)} times
+            <p><strong>Ten minutes of stops.</strong> A third program sends a UART byte every 4,096 ticks at 115,200
+              baud. Each byte is computed from the tick, so the two copies need no state from each other. The bench stopped the driving copy {n(u.stops)} times
               and swapped the two {n(u.swaps)} times, starting the other copy again each time. The Pico received {n(u.bytes)} bytes,
               {u.bad === 0 ? " none" : ` ${u.bad}`} wrong, missing or repeated.</p>
           </div>

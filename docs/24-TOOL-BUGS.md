@@ -135,5 +135,3 @@ writes the witness and ends normally.
 The memories' LEF is not a tool, but the current OpenROAD tripped over it. It blocks Metal4 between the memory's two
 supplies, where the macro has none, and OpenROAD reported our supply stripes there as shorts. [We give the flow a copy
 without those blockages](03-PHYSICAL-DESIGN.md#checks-switched-off-or-replaced).
-
-We have reported none of these ourselves.

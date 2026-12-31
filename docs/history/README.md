@@ -69,7 +69,7 @@ fast corner. Version 3.1 corrected both and has no slew or capacitance violation
 
 ## Power
 
-Measured from gate-level activity after clock-tree synthesis, at 1.2 V, 25 °C and 25 MHz, with estimated wires ([every
+Estimated from gate-level activity after clock-tree synthesis, at 1.2 V, 25 °C and 25 MHz, with estimated wires ([every
 step](POWER.md)). The figures compare versions with each other and are lower than those of a routed layout.
 
 | Version | Sending a UART | Capturing | Stopped |

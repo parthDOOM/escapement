@@ -74,7 +74,7 @@ define each.
 
 ## Two programs and a wire
 
-A link of our own: packets of 32 bits in Manchester code at 1 Mbit/s, with a preamble, a start byte and a CRC-8. A bit
+An example link: packets of 32 bits in Manchester code at 1 Mbit/s, with a preamble, a start byte and a CRC-8. A bit
 is 25 ticks at 25 MHz, so half a bit is 12½. The sender takes words from its host:
 
 ```asm
