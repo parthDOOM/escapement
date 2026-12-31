@@ -15,7 +15,7 @@ import run
 from espdata import byte_at, frame, rnd
 
 CLI, BOARD = os.environ.get("ARDUINO_CLI", "arduino-cli"), "esp32:esp32:esp32"
-MODULES = [R / "sw/rp2350/bringup.py", R / "sw/eschost/protocol.py", R / "fpga/tangprimer25k/barepico.py", H / "espdata.py", H / "espside.py"]
+MODULES = [R / "sw/rp2350/bringup.py", R / "sw/eschost/protocol.py", R / "fpga/tangprimer25k/barepico.py", H / "espdata.py", H / "espside.py", H / "esprepair.py"]
 MORE = [R / "sw/rp2350/escapement_demo.py", H / "espmore.py"]; NEW = ("eeread", "eewrite", "flash", "mon_std", "mon_fast", "sniff", "usboled", "usboled1")
 
 

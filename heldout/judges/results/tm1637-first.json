@@ -1,0 +1,149 @@
+{
+ "judge": "tm1637",
+ "judge_sha256": "099b142b05e5c35d07641cd1630bd30618ef6bbb0000f38d2fb53be4305915db",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/tm1637.asm",
+ "program_sha256": "b64a13db4e5b27a95c8ba277d728398137a7071cadd3b79ea76e616fd3e2d358",
+ "revision": "6406211de61f8282afcc9a412a7def8b9c7607e6",
+ "rows": [
+  {
+   "case": "six digits",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 249
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 9
+   },
+   "lines": [],
+   "seconds": 0.6
+  },
+  {
+   "case": "one digit at a fixed address",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 249
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 6
+   },
+   "lines": [],
+   "seconds": 0.5
+  },
+  {
+   "case": "a key",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 249
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 3
+   },
+   "lines": [],
+   "seconds": 0.3
+  },
+  {
+   "case": "no key, then the display",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 249
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 5
+   },
+   "lines": [],
+   "seconds": 0.5
+  },
+  {
+   "case": "the display at its slowest",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 249
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 6
+   },
+   "lines": [],
+   "seconds": 0.5
+  },
+  {
+   "case": "nobody there",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 249
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 3
+   },
+   "lines": [],
+   "seconds": 0.3
+  },
+  {
+   "case": "six digits",
+   "build": {
+    "CLK_KHZ": 4000,
+    "BIT_KHZ": 100
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 9
+   },
+   "lines": [],
+   "seconds": 0.4
+  },
+  {
+   "case": "six digits",
+   "build": {
+    "CLK_KHZ": 50000,
+    "BIT_KHZ": 200,
+    "CTX": 3,
+    "PIN_CLK": 6,
+    "PIN_DIO": 7
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 9
+   },
+   "lines": [],
+   "seconds": 1.2
+  },
+  {
+   "case": "six digits",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 249
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 9
+   },
+   "lines": [],
+   "seconds": 0.6
+  }
+ ]
+}

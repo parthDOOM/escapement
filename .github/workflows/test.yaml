@@ -435,3 +435,38 @@ jobs:
         with:
           name: ci-summary-round2-${{ matrix.shard }}
           path: results/summary.json
+
+  # The second judges of round 2 (heldout/judges/README.md): the library's programs in the
+  # simulator, every case, and on the chip's Verilog in lockstep, the 116 cases of up to
+  # 500,000 ticks (12.4M ticks in all). The judges' own controls run in the software job.
+  judges:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - uses: ./.github/actions/iverilog
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
+
+      - name: The programs before their second judges
+        run: |
+          bad=0
+          for f in heldout/round2/handins/*.json; do
+            python heldout/judges/score.py "$(basename "$f" .json)" --jobs 4 || bad=1
+          done
+          exit $bad
+
+      - name: The same cases on the chip's Verilog
+        env:
+          COSIM_CASES: judges
+          JUDGE_TICKS: 500000
+        run: make cosim-parallel JOBS=4

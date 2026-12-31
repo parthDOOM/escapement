@@ -1,0 +1,226 @@
+{
+ "judge": "hdlc",
+ "judge_sha256": "63fc0350b60a3a1ccf1c223369c8dda6475cbf5bd0fa88909b9c0913cb717a9f",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/hdlc.asm",
+ "program_sha256": "0dbc7686b5d47953f8f763eeb2d573b606d66f2629d0875d83876fcc60687d86",
+ "revision": "working tree on ff69df03168045e003759ef8a46e803b5410aecd",
+ "rows": [
+  {
+   "case": "send: octets that need stuffing",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 339,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 4.0
+  },
+  {
+   "case": "send: 1s across octets and into the FCS",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 309,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 3.8
+  },
+  {
+   "case": "send: a host that stops for 60 bits",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 409,
+    "aborts": 1,
+    "frames": 1
+   },
+   "lines": [],
+   "seconds": 4.7
+  },
+  {
+   "case": "send: a host that gives a frame up",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 409,
+    "aborts": 1,
+    "frames": 2
+   },
+   "lines": [],
+   "seconds": 4.6
+  },
+  {
+   "case": "receive: good frames",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 226,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 3.1
+  },
+  {
+   "case": "receive: a wrong FCS, then a good frame",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 140,
+    "frames": 2
+   },
+   "lines": [],
+   "seconds": 2.0
+  },
+  {
+   "case": "receive: aborted, then a good frame",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 137,
+    "frames": 2
+   },
+   "lines": [],
+   "seconds": 2.0
+  },
+  {
+   "case": "receive: one bit more than whole octets",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 187,
+    "frames": 2
+   },
+   "lines": [],
+   "seconds": 2.6
+  },
+  {
+   "case": "receive: one bit less",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 185,
+    "frames": 2
+   },
+   "lines": [],
+   "seconds": 2.5
+  },
+  {
+   "case": "receive: three octets, idle 1s, a good frame",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 134,
+    "frames": 2
+   },
+   "lines": [],
+   "seconds": 1.8
+  },
+  {
+   "case": "send: octets that need stuffing",
+   "build": {
+    "CLK_KHZ": 4000,
+    "BAUD": 20000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 339,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 3.6
+  },
+  {
+   "case": "send: octets that need stuffing",
+   "build": {
+    "CLK_KHZ": 50000,
+    "BAUD": 600000,
+    "RX_BAUD": 250000,
+    "CTX_TX": 2,
+    "CTX_RX": 3,
+    "PIN_TXC": 7,
+    "PIN_TXD": 6
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 349,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 1.7
+  },
+  {
+   "case": "send: octets that need stuffing",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 339,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 3.2
+  }
+ ]
+}

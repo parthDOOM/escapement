@@ -77,7 +77,8 @@ specifications and drew [eight at random](heldout/RESULTS.md), sealing the draw 
 them was written. All eight fit without a change to the chip, among them a MIL-STD-1553B terminal, an S/PDIF
 transmitter and an M-Bus slave. So did the other sixteen in a [second round](heldout/round2/RESULTS.md). Later
 reviews against the specifications found mistakes in four of the eight and thirteen of the sixteen that their own tests
-had passed. All are fixed.
+had passed. All are fixed, and [second judges](heldout/judges/README.md) for the sixteen catch each of the thirteen as
+it was handed in.
 
 **Programs from Verilog.** A program can also be made from [a chip's source](docs/34-CHIPS-FROM-VERILOG.md). Four chips
 that others designed, an I²C register chip, an SPI PWM driver, an infrared receiver and a 74HC595, were translated this

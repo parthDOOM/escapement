@@ -1763,8 +1763,25 @@ def _round2_cases(root=Path(__file__).resolve().parents[2]):
             ROUND2_MODULES.append(mod)
 
 
-_round2_cases()
+def _judge_cases(root=Path(__file__).resolve().parents[2]):
+    """COSIM_CASES=judges: the cases of heldout/judges alone (heldout/judges/rtl.py)."""
+    import sys
+    from case_scope import shard
+    sys.path.insert(0, str(root / "heldout" / "judges"))
+    import rtl
+    found = rtl.cases()
+    FIRMWARE_CASES.clear()
+    for name in shard(list(found)):
+        program, equ, ticks, factory = found[name]
+        FIRMWARE_CASES[name] = (program, ticks, factory)
+        FW_EQU[name] = dict(equ)
+
+
 from case_scope import scope as _scope  # noqa: E402
+if _scope() == "judges":
+    _judge_cases()
+else:
+    _round2_cases()
 if _scope() == "round2":                # round 2's cases alone (CI's round-2 job)
     for _n in [n for n in FIRMWARE_CASES if n not in ROUND2_CASES]:
         del FIRMWARE_CASES[_n]

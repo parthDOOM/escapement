@@ -1,0 +1,217 @@
+{
+ "judge": "joybus_console",
+ "judge_sha256": "e79d3676325c9d36bba5758b8bd55029a6247ca12b66dacbe0d2e58fbef3a307",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/joybus_console.asm",
+ "program_sha256": "1f605274934b13907191cb6b47decc4e5b42ba0f95c9472d7ea00e1d5570e47a",
+ "revision": "6406211de61f8282afcc9a412a7def8b9c7607e6",
+ "rows": [
+  {
+   "case": "identity and state",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 1.7
+  },
+  {
+   "case": "a GameCube poll of three bytes",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 1.4
+  },
+  {
+   "case": "33 bytes",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 2.4
+  },
+  {
+   "case": "all 0, the controller 5% fast",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "answer"
+   ],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [
+    "answer: t=50846: 55 aa d5 aa for 00 00 00 00",
+    "answer: t=50846: 55 aa d5 aa d5 aa d5 aa d5 aa d5 aa d5 aa d5 aa d5 aa d5 aa d5 aa d5 aa d5 aa d5 aa d5 aa d5 aa d5 00 00 00 for 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
+   ],
+   "seconds": 2.7
+  },
+  {
+   "case": "all 0",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "answer"
+   ],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [
+    "answer: t=29519: 00 00 80 00 for 00 00 00 00"
+   ],
+   "seconds": 1.8
+  },
+  {
+   "case": "the controller 5% slow",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 1.2
+  },
+  {
+   "case": "a controller that thinks for 90 us",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 1.1
+  },
+  {
+   "case": "no controller",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 1.7
+  },
+  {
+   "case": "an answer that breaks off",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 1.2
+  },
+  {
+   "case": "no stop bit",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 1.0
+  },
+  {
+   "case": "identity and state",
+   "build": {
+    "CLK_KHZ": 33333,
+    "CTX": 3,
+    "PIN_DATA": 7
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 2.3
+  },
+  {
+   "case": "identity and state",
+   "build": {
+    "CLK_KHZ": 50000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 3.3
+  },
+  {
+   "case": "identity and state",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 1.4
+  }
+ ]
+}

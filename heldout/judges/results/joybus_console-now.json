@@ -1,0 +1,208 @@
+{
+ "judge": "joybus_console",
+ "judge_sha256": "e79d3676325c9d36bba5758b8bd55029a6247ca12b66dacbe0d2e58fbef3a307",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/joybus_console.asm",
+ "program_sha256": "05546bbe8bc8018835fb4992a1eb08981ddf06e191296f445077a58e92499f1c",
+ "revision": "working tree on ff69df03168045e003759ef8a46e803b5410aecd",
+ "rows": [
+  {
+   "case": "identity and state",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 1.6
+  },
+  {
+   "case": "a GameCube poll of three bytes",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 1.3
+  },
+  {
+   "case": "33 bytes",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 2.2
+  },
+  {
+   "case": "all 0, the controller 5% fast",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 2.7
+  },
+  {
+   "case": "all 0",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 1.6
+  },
+  {
+   "case": "the controller 5% slow",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 1.1
+  },
+  {
+   "case": "a controller that thinks for 90 us",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 1.1
+  },
+  {
+   "case": "no controller",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 1.6
+  },
+  {
+   "case": "an answer that breaks off",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 1.2
+  },
+  {
+   "case": "no stop bit",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 0.9
+  },
+  {
+   "case": "identity and state",
+   "build": {
+    "CLK_KHZ": 33333,
+    "CTX": 3,
+    "PIN_DATA": 7
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 2.3
+  },
+  {
+   "case": "identity and state",
+   "build": {
+    "CLK_KHZ": 50000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 2.9
+  },
+  {
+   "case": "identity and state",
+   "build": {
+    "CLK_KHZ": 20000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 1.3
+  }
+ ]
+}

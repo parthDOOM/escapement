@@ -155,7 +155,7 @@ Load the FPGA and MicroPython 1.24.1 as for [the other benches](../tangprimer25k
 
 ```sh
 python prep.py esp32      # with nothing on the ESP32's pins: writes escbench, which tests itself
-python prep.py pico       # the 50 certified programs and the Pico's modules, checked by SHA-256
+python prep.py pico       # the 52 certified programs and the Pico's modules, checked by SHA-256
 python run.py             # every step; stops if a wire is wrong (canshare needs the third node)
 python run.py canpair     # one step
 python run.py usboled monitor sniff flash flashpair    # with the flash and the display
@@ -167,6 +167,7 @@ python run.py --sim       # a short run of every step but canshare, on the simul
 | `escbench/` | the ESP32's program: one command a line, one JSON object back |
 | `espside.py` | the Pico's part: loads the chip, stops and swaps the copies, and records all pins at 2 MHz around each stop to see where it fell |
 | `espmore.py` | its part for the flash, the display and the listeners |
+| `esprepair.py` | its part for `run.py repair`: the fault found below, trapped and corrected while the ESP32 uses the memory |
 | `run.py`, `prep.py` | the steps and what must hold in each; the set-up |
 | `third_node/` | the third CAN node, for a Pico; can2040 is fetched when it is built |
 | `bundles.py`, `echo_tx.asm` | the chip programs, each certified before it is packed |

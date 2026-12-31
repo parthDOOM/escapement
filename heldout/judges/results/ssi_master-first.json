@@ -1,0 +1,206 @@
+{
+ "judge": "ssi_master",
+ "judge_sha256": "bd8c021814fb84594d9d38f57fd2d7f06b2b1b62ab66f8831f6394b1dfcff075",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/ssi_master.asm",
+ "program_sha256": "e563adcf2ffc45913d0f0fe3f918074e4b7a54eb5f7f201fe47d76860d7e660e",
+ "revision": "6406211de61f8282afcc9a412a7def8b9c7607e6",
+ "rows": [
+  {
+   "case": "a position in every train",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD_KHZ": 500,
+    "BITS": 25,
+    "PERIOD_US": 100
+   },
+   "source": "clause",
+   "status": "FAIL",
+   "rules": [
+    "answer"
+   ],
+   "counts": {
+    "trains": 9
+   },
+   "lines": [
+    "answer: t=3264: A5A50000, the encoder's last was 00000000",
+    "incomplete: no position was read"
+   ],
+   "seconds": 1.6
+  },
+  {
+   "case": "asked before the first train is over",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD_KHZ": 500,
+    "BITS": 25,
+    "PERIOD_US": 100
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "answer"
+   ],
+   "counts": {
+    "trains": 2
+   },
+   "lines": [
+    "answer: t=32: A5A50000, the encoder's last was 00000000",
+    "incomplete: no position was read"
+   ],
+   "seconds": 0.6
+  },
+  {
+   "case": "the slowest data",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD_KHZ": 500,
+    "BITS": 25,
+    "PERIOD_US": 100
+   },
+   "source": "clause",
+   "status": "FAIL",
+   "rules": [
+    "answer"
+   ],
+   "counts": {
+    "trains": 5
+   },
+   "lines": [
+    "answer: t=3264: A5A50000, the encoder's last was 00000000",
+    "incomplete: no position was read"
+   ],
+   "seconds": 1.0
+  },
+  {
+   "case": "the fastest data",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD_KHZ": 500,
+    "BITS": 25,
+    "PERIOD_US": 100
+   },
+   "source": "clause",
+   "status": "FAIL",
+   "rules": [
+    "answer"
+   ],
+   "counts": {
+    "trains": 5
+   },
+   "lines": [
+    "answer: t=3264: A5A50000, the encoder's last was 00000000",
+    "incomplete: no position was read"
+   ],
+   "seconds": 1.0
+  },
+  {
+   "case": "an encoder that is not ready",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD_KHZ": 500,
+    "BITS": 25,
+    "PERIOD_US": 100
+   },
+   "source": "sheet",
+   "status": "FAIL",
+   "rules": [
+    "answer"
+   ],
+   "counts": {
+    "trains": 4
+   },
+   "lines": [
+    "answer: t=3264: A5A50000, the encoder's last was 00000000",
+    "incomplete: no position was read"
+   ],
+   "seconds": 0.9
+  },
+  {
+   "case": "a position in every train",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD_KHZ": 893,
+    "PERIOD_US": 60
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "trains": 14,
+    "answers": 7,
+    "positions": 7
+   },
+   "lines": [],
+   "seconds": 1.5
+  },
+  {
+   "case": "a position in every train",
+   "build": {
+    "CLK_KHZ": 33333,
+    "BAUD_KHZ": 400,
+    "BITS": 31,
+    "PERIOD_US": 150,
+    "CTX": 3,
+    "CTX_HOST": 2,
+    "PIN_CLK": 6,
+    "PIN_DATA": 7
+   },
+   "source": "clause",
+   "status": "FAIL",
+   "rules": [
+    "answer"
+   ],
+   "counts": {
+    "trains": 6
+   },
+   "lines": [
+    "answer: t=4336: A5A50000, the encoder's last was 00000000",
+    "incomplete: no position was read"
+   ],
+   "seconds": 2.2
+  },
+  {
+   "case": "a position in every train",
+   "build": {
+    "CLK_KHZ": 50000,
+    "BAUD_KHZ": 1786,
+    "BITS": 16,
+    "PERIOD_US": 100
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "trains": 9,
+    "answers": 7,
+    "positions": 7
+   },
+   "lines": [],
+   "seconds": 2.5
+  },
+  {
+   "case": "a position in every train",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD_KHZ": 500,
+    "BITS": 25,
+    "PERIOD_US": 100
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "FAIL",
+   "rules": [
+    "answer"
+   ],
+   "counts": {
+    "trains": 9
+   },
+   "lines": [
+    "answer: t=3264: 5A5AFFFF, the encoder's last was 00000000",
+    "incomplete: no position was read"
+   ],
+   "seconds": 1.5
+  }
+ ]
+}

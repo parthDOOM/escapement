@@ -62,6 +62,11 @@ if __name__ == "__main__":
         for old, new, to in ((A, B, "b"), (B, A, "a")):
             runs[f"{ctx}{to}"] = [[at & 255, ws] for at, ws in plan_update(old, new, ctx)]
     bundle("ee", ee, pair=True, runs=runs)
+    # the repair (scripts/repair.py): the program as released in 3.4.2 beside the corrected one, and what the host writes into its page
+    sys.path.insert(0, str(REPO / "scripts")); import repair
+    faulty, trap = assemble(repair.OLD), assemble(repair.TRAPPED); at = [with_understudy(x, 1, a) for x in (faulty, trap, a)]
+    assert all(c.status == "CHECKED" for i in at for c in certify(i))
+    bundle("eeold", faulty); bundle("eefix", at[0], runs={k: plan_update(x, y, 0) for k, x, y in (("trap", at[0], at[1]), ("fix", at[1], at[2]))})
     # UART
     for clk, rates in ((25000, (9600, 19200, 38400, 57600, 115200, 230400, 460800)), (50000, (9600, 115200, 460800, 921600))):
         for baud in rates:

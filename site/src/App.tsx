@@ -314,7 +314,9 @@ export default function App() {
                 bugs <code>escert</code> refused 48, and none of the 138 it certified faulted in the searches. Two programs keep
                 the round's FAIL mark, because four of their cases let through a control that the rules say they must
                 catch. A review the next day found faults in thirteen of the programs that their own cases had
-                missed.{" "}
+                missed. <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/judges/README.md">Second
+                judges</a>, written later with their rules taken again from the specifications, fail all thirteen as they
+                were handed in and pass all sixteen as they are now.{" "}
                 <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/round2/RESULTS.md">The round's
                 results</a></p>
               <p>Every fault named here is fixed, and all 24 programs are in the library.</p>

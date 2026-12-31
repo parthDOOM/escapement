@@ -1,0 +1,151 @@
+{
+ "judge": "i2s_tx",
+ "judge_sha256": "544ddd15177e7950f75d3684924b011db77b661ed1b6d150d87cf92f88a41c72",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/i2s_tx.asm",
+ "program_sha256": "67f964ee4dac15690c5ed536db36b55c79a9d6ad9572d9b64143ae1a6589a44d",
+ "revision": "working tree on ff69df03168045e003759ef8a46e803b5410aecd",
+ "rows": [
+  {
+   "case": "samples of every sign",
+   "build": {
+    "CLK_KHZ": 25000,
+    "FS_HZ": 26000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 383,
+    "frames": 6,
+    "silent": 5
+   },
+   "lines": [],
+   "seconds": 0.8
+  },
+  {
+   "case": "the channels differ",
+   "build": {
+    "CLK_KHZ": 25000,
+    "FS_HZ": 26000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 319,
+    "frames": 4,
+    "silent": 5
+   },
+   "lines": [],
+   "seconds": 0.7
+  },
+  {
+   "case": "a host that is late once",
+   "build": {
+    "CLK_KHZ": 25000,
+    "FS_HZ": 26000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 543,
+    "frames": 6,
+    "silent": 10
+   },
+   "lines": [],
+   "seconds": 1.0
+  },
+  {
+   "case": "late in the frame",
+   "build": {
+    "CLK_KHZ": 25000,
+    "FS_HZ": 26000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 516,
+    "frames": 6,
+    "silent": 10
+   },
+   "lines": [],
+   "seconds": 1.0
+  },
+  {
+   "case": "samples of every sign",
+   "build": {
+    "CLK_KHZ": 33333,
+    "FS_HZ": 22050
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 377,
+    "frames": 6,
+    "silent": 5
+   },
+   "lines": [],
+   "seconds": 1.1
+  },
+  {
+   "case": "samples of every sign",
+   "build": {
+    "CLK_KHZ": 50000,
+    "FS_HZ": 48000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 389,
+    "frames": 6,
+    "silent": 6
+   },
+   "lines": [],
+   "seconds": 0.8
+  },
+  {
+   "case": "samples of every sign",
+   "build": {
+    "CLK_KHZ": 25000,
+    "FS_HZ": 16000,
+    "CTX": 3,
+    "PIN_SCK": 5,
+    "PIN_WS": 7,
+    "PIN_SD": 6
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 390,
+    "frames": 6,
+    "silent": 6
+   },
+   "lines": [],
+   "seconds": 1.1
+  },
+  {
+   "case": "samples of every sign",
+   "build": {
+    "CLK_KHZ": 25000,
+    "FS_HZ": 26000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 383,
+    "frames": 6,
+    "silent": 5
+   },
+   "lines": [],
+   "seconds": 0.8
+  }
+ ]
+}

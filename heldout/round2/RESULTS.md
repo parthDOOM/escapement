@@ -121,6 +121,8 @@ transmit pin, so they never saw the flip. A real receiver reads the line. Both m
 the received line (RX) whenever they decode the chip's characters, and with that every case of
 both passes and every control in them is caught.
 
+[Second judges](../judges/README.md), written on 31 December, tell the legal disturbances above from illegal ones.
+
 ## Found after the hand-in
 
 - **KNX TP1 sender: no lower clock guard.** A sweep of every program at every clock from 1 to

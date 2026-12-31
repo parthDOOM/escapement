@@ -265,7 +265,8 @@ A model is only as good as its reading of the specification, so each of the firs
 timing tables limit by limit. [The audit](history/PROTOCOL-AUDIT.md) tightened fifteen models, and the stricter models
 exposed faults in the programs, their host side and the assembler, all since fixed. It gives the edition and clause
 behind each limit, and names the models it left out and what they are written from. The second round's models were
-reviewed [after that round](../heldout/round2/RESULTS.md#after-the-round).
+reviewed [after that round](../heldout/round2/RESULTS.md#after-the-round), and each of its programs has a [second
+judge](../heldout/judges/README.md) that shares nothing with its model.
 
 A model that cannot fail would pass a broken program. `test/mutation/judge_probe.py` instruments every comparison in
 the models and records how close each case came to it, which shows the checks that no test has tripped and the limits
@@ -387,5 +388,6 @@ about the pads.
   does not do it, and a controller that forbids stretching will not work with it.
 - The second held-out round's programs and their tests were drafted in one AI session, under the authors' supervision
   and review, so a program and its test can share a misreading. A review the next day found faults in thirteen of the
-  sixteen that their cases had missed ([the list](../heldout/round2/RESULTS.md#after-the-round)). All are fixed.
+  sixteen that their cases had missed ([the list](../heldout/round2/RESULTS.md#after-the-round)). All are fixed. The
+  [second judges](../heldout/judges/README.md) catch every one of the thirteen, but were written knowing the faults.
 - Levels, edge rates and noise are outside every test here. They belong to the board.

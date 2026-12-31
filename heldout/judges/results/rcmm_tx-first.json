@@ -1,0 +1,130 @@
+{
+ "judge": "rcmm_tx",
+ "judge_sha256": "ba8efc265bbb037cff65d8455e47db2093ab9587172321beb20269d14609022d",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/rcmm_tx.asm",
+ "program_sha256": "b88b61a167d6844082cb23c262df705b0f1eba802347fba14a3b453290198c5c",
+ "revision": "6406211de61f8282afcc9a412a7def8b9c7607e6",
+ "rows": [
+  {
+   "case": "every symbol, both lengths",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "flashes": 150,
+    "messages": 2,
+    "right": 2
+   },
+   "lines": [],
+   "seconds": 9.8
+  },
+  {
+   "case": "one message, all 0",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "flashes": 57,
+    "messages": 1,
+    "right": 1
+   },
+   "lines": [],
+   "seconds": 4.5
+  },
+  {
+   "case": "24 bits, all 1",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "flashes": 150,
+    "messages": 2,
+    "right": 2
+   },
+   "lines": [],
+   "seconds": 9.8
+  },
+  {
+   "case": "a long silence, then a message",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "not sent"
+   ],
+   "counts": {
+    "flashes": 57,
+    "messages": 1,
+    "right": 1
+   },
+   "lines": [
+    "not sent: t=118040: a message in hand for 5 ms with the air free",
+    "incomplete: 1 of 2 messages"
+   ],
+   "seconds": 9.8
+  },
+  {
+   "case": "every symbol, both lengths",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "flashes": 150,
+    "messages": 2,
+    "right": 2
+   },
+   "lines": [],
+   "seconds": 57.6
+  },
+  {
+   "case": "every symbol, both lengths",
+   "build": {
+    "CLK_KHZ": 33333,
+    "CTX": 3,
+    "PIN_IR": 7
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "flashes": 150,
+    "messages": 2,
+    "right": 2
+   },
+   "lines": [],
+   "seconds": 74.2
+  },
+  {
+   "case": "every symbol, both lengths",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "flashes": 150,
+    "messages": 2,
+    "right": 2
+   },
+   "lines": [],
+   "seconds": 9.8
+  }
+ ]
+}

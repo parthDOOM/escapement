@@ -5,7 +5,8 @@ Escapement is meant to take protocols that nobody had in mind when it was design
 published interface reference, and none was in [`firmware/`](../firmware). For three the library had the other end of
 the wire: the PS/2 device, the DMX512 transmitter and the MIDI transmitter. The list is [`pool.txt`](pool.txt).
 
-All 24 are written now, in two rounds. No round changed the chip, and no protocol was dropped.
+All 24 are written now, in two rounds, and the sixteen of the second have [second judges](judges/README.md). No round
+changed the chip, and no protocol was dropped.
 
 | | First round | Second round |
 | --- | --- | --- |

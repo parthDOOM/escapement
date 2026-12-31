@@ -1,0 +1,159 @@
+{
+ "judge": "hd44780",
+ "judge_sha256": "723a9d16e72348cd1fe99d81feebb46138b7be7ffc8eb5b2cd41ff8551463c74",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/hd44780.asm",
+ "program_sha256": "5959ce63b4fa3871e64540dc6e32b111dfb0a64e2ba8657fcfb56709bd9f2f73",
+ "revision": "working tree on ff69df03168045e003759ef8a46e803b5410aecd",
+ "rows": [
+  {
+   "case": "set up, write and read back",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "strobes": 140,
+    "writes": 9,
+    "reads": 3
+   },
+   "lines": [],
+   "seconds": 3.1
+  },
+  {
+   "case": "a character of its own",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "strobes": 138,
+    "writes": 10,
+    "reads": 2
+   },
+   "lines": [],
+   "seconds": 3.1
+  },
+  {
+   "case": "the slowest oscillator",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "strobes": 242,
+    "writes": 8,
+    "reads": 1
+   },
+   "lines": [],
+   "seconds": 4.1
+  },
+  {
+   "case": "busy for 18 ms",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "strobes": 874,
+    "writes": 6,
+    "reads": 1
+   },
+   "lines": [],
+   "seconds": 7.3
+  },
+  {
+   "case": "busy for ever, then well again",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "strobes": 1618,
+    "writes": 6,
+    "reads": 1
+   },
+   "lines": [],
+   "seconds": 16.2
+  },
+  {
+   "case": "no display",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "strobes": 3024,
+    "told": 2
+   },
+   "lines": [],
+   "seconds": 17.8
+  },
+  {
+   "case": "set up, write and read back",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "strobes": 534,
+    "writes": 9,
+    "reads": 3
+   },
+   "lines": [],
+   "seconds": 16.0
+  },
+  {
+   "case": "set up, write and read back",
+   "build": {
+    "CLK_KHZ": 33333,
+    "CTX": 3,
+    "PIN_D4": 0,
+    "PIN_RS": 4,
+    "PIN_RW": 5,
+    "PIN_E": 6
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "strobes": 690,
+    "writes": 9,
+    "reads": 3
+   },
+   "lines": [],
+   "seconds": 19.9
+  },
+  {
+   "case": "set up, write and read back",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "strobes": 140,
+    "writes": 9,
+    "reads": 3
+   },
+   "lines": [],
+   "seconds": 3.2
+  }
+ ]
+}

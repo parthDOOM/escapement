@@ -511,6 +511,7 @@ In full:
 make sw-test cert test host-test unit-test mon-test lint          # software and RTL tests
 COSIM_CASES=main make cosim-parallel                              # lockstep; CELLS=yes for the standard-cell build
 COSIM_CASES=round2 make cosim-parallel JOBS=4                     # the second held-out round: hours
+COSIM_CASES=judges make cosim-parallel JOBS=4                     # its second judges; SIM=verilator is quicker
 make proof-table fw-mutants judges pad-audit contracts contract-rtl
 make formal formal-v2 formal-teeth JOBS=8                         # SKIP=1 reuses proofs whose inputs have not changed
 CELLS=yes make mutation JOBS=8                                    # hours; CI uses 80 runners
@@ -526,7 +527,7 @@ page](https://parthdoom.github.io/escapement/#results) shows the latest run of e
 
 | Workflow | What it runs |
 | --- | --- |
-| `test` | software, chip, lockstep on both builds, certificates against measured leads, outside decoders, pin audit, contracts, the second held-out round |
+| `test` | software, chip, lockstep on both builds, certificates against measured leads, outside decoders, pin audit, contracts, the second held-out round and its second judges |
 | `formal` | every proof, cover and planted bug |
 | `gds` | the layout from scratch, the Tiny Tapeout precheck, gate-level chip tests, equivalence, the GDS read back and its three controls |
 | `mutation`, `fw-mutants` | the two campaigns, in 80 and 24 shares |

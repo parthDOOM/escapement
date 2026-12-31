@@ -1,0 +1,158 @@
+{
+ "judge": "knx_tx",
+ "judge_sha256": "64104b4670527382a861a2c8c0932d4a5ae028aee21945ae10cf62174751337b",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/knx_tx.asm",
+ "program_sha256": "6c6bc26702cbf3b26a5cdfd4e1b92163a09ab1ff92c61c42fd32c84fd7c62da9",
+ "revision": "working tree on ff69df03168045e003759ef8a46e803b5410aecd",
+ "rows": [
+  {
+   "case": "acknowledged",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 134,
+    "transmissions": 2,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 8.6
+  },
+  {
+   "case": "refused, silent, spoilt, then acknowledged",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 108,
+    "transmissions": 4,
+    "replies": 1
+   },
+   "lines": [],
+   "seconds": 11.3
+  },
+  {
+   "case": "busy, then acknowledged",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 158,
+    "transmissions": 3,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 12.5
+  },
+  {
+   "case": "never acknowledged",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 132,
+    "transmissions": 5,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 14.6
+  },
+  {
+   "case": "a rival wins",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 69,
+    "transmissions": 2,
+    "replies": 1
+   },
+   "lines": [],
+   "seconds": 9.1
+  },
+  {
+   "case": "a bus that carries nothing",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 4,
+    "transmissions": 4,
+    "replies": 1
+   },
+   "lines": [],
+   "seconds": 11.6
+  },
+  {
+   "case": "acknowledged",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 134,
+    "transmissions": 2,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 44.7
+  },
+  {
+   "case": "acknowledged",
+   "build": {
+    "CLK_KHZ": 33333,
+    "CTX": 3,
+    "PIN_TX": 6,
+    "PIN_RX": 7
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 134,
+    "transmissions": 2,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 58.5
+  },
+  {
+   "case": "acknowledged",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 134,
+    "transmissions": 2,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 8.7
+  }
+ ]
+}

@@ -21,7 +21,8 @@
 ;           messages; any other status ends the SysEx too)
 ;   0x02000000 | byte: a byte whose stop bit was low (a framing error): not taken. The message
 ;           it was in is dropped, and the running status with it: which data byte the next one
-;           is cannot be known, so data bytes are dropped until a status byte comes
+;           is cannot be known, so data bytes are dropped until a status byte comes. A line still low
+;           after it is taken for a start bit, so without a pause the next bytes can be lost too
 ; A data byte with no status to belong to (no running status) is dropped and counted in tape
 ; word TAPE.
 ;

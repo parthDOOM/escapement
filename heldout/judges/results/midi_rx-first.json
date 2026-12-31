@@ -1,0 +1,205 @@
+{
+ "judge": "midi_rx",
+ "judge_sha256": "d1be4360d91bf5741ada8cda2535600aeb19993281ba8cab758027e10b3547e6",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/midi_rx.asm",
+ "program_sha256": "ba8a2c036cfb14305a21b228215890569c633888c433e0284ab69f4a59358e87",
+ "revision": "6406211de61f8282afcc9a412a7def8b9c7607e6",
+ "rows": [
+  {
+   "case": "one of each",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 34,
+    "words": 16
+   },
+   "lines": [],
+   "seconds": 4.6
+  },
+  {
+   "case": "running status",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 19,
+    "words": 9
+   },
+   "lines": [],
+   "seconds": 2.8
+  },
+  {
+   "case": "real-time bytes inside messages",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 17,
+    "words": 12
+   },
+   "lines": [],
+   "seconds": 2.6
+  },
+  {
+   "case": "system exclusive",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 17,
+    "words": 12
+   },
+   "lines": [],
+   "seconds": 2.6
+  },
+  {
+   "case": "stray data",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 14,
+    "words": 5
+   },
+   "lines": [],
+   "seconds": 2.2
+  },
+  {
+   "case": "framing error in a message",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "message"
+   ],
+   "counts": {
+    "bytes": 15,
+    "words": 7
+   },
+   "lines": [
+    "message: t=52399: word 3 is 0FF0000, the line said 0803C40"
+   ],
+   "seconds": 2.3
+  },
+  {
+   "case": "120 random bytes, 1% fast",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "message"
+   ],
+   "counts": {
+    "bytes": 123,
+    "words": 44
+   },
+   "lines": [
+    "message: t=337519: word 5 is 2000012, the line said 0DA1200"
+   ],
+   "seconds": 13.0
+  },
+  {
+   "case": "120 random bytes, 1% slow",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 123,
+    "words": 44
+   },
+   "lines": [],
+   "seconds": 13.2
+  },
+  {
+   "case": "a long run of data, 1% fast",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "message"
+   ],
+   "counts": {
+    "bytes": 64,
+    "words": 61
+   },
+   "lines": [
+    "message: t=181759: word 5 is 2000005, the line said 0C00500"
+   ],
+   "seconds": 7.6
+  },
+  {
+   "case": "one of each",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 34,
+    "words": 16
+   },
+   "lines": [],
+   "seconds": 11.6
+  },
+  {
+   "case": "one of each",
+   "build": {
+    "CLK_KHZ": 50000,
+    "CTX": 1,
+    "PIN_IN": 6
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 34,
+    "words": 16
+   },
+   "lines": [],
+   "seconds": 22.7
+  },
+  {
+   "case": "one of each",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 34,
+    "words": 16
+   },
+   "lines": [],
+   "seconds": 4.0
+  }
+ ]
+}

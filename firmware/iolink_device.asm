@@ -18,7 +18,8 @@
 ; levels are the transceiver's.
 ;
 ; Host (mailbox, context CTX): each word is the input Process Data, [7:0]; until the first
-; one the Device reports its Process Data invalid. From the program, one word for each
+; one the Device reports its Process Data invalid. It is looked for once a message, so it
+; can go out a cycle later. From the program, one word for each
 ; MasterCommand: [7:0] the command, [10:8] the state after it (0 SIO, 1 STARTUP,
 ; 2 PREOPERATE, 3 OPERATE); dropped if the host's mailbox is full.
 ;

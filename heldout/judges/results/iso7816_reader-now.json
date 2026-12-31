@@ -1,0 +1,192 @@
+{
+ "judge": "iso7816_reader",
+ "judge_sha256": "4c3cbb1b25a7b70316e211fcb578dafea6eb4e7993f20363079ab748342de384",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/iso7816_reader.asm",
+ "program_sha256": "4e230065ed01b289946c7766053fd4bfe8213593d47f3e12443aed9da50b1a28",
+ "revision": "working tree on ff69df03168045e003759ef8a46e803b5410aecd",
+ "rows": [
+  {
+   "case": "answer and a read command",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CP": 20
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 61377,
+    "characters": 12
+   },
+   "lines": [],
+   "seconds": 54.1
+  },
+  {
+   "case": "inverse convention",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CP": 20
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 32733,
+    "characters": 6
+   },
+   "lines": [],
+   "seconds": 30.6
+  },
+  {
+   "case": "card's parity wrong once",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CP": 20
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 29757,
+    "characters": 6
+   },
+   "lines": [],
+   "seconds": 28.5
+  },
+  {
+   "case": "card refuses twice",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CP": 20
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 37197,
+    "characters": 7
+   },
+   "lines": [],
+   "seconds": 34.3
+  },
+  {
+   "case": "card always refuses",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CP": 20
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 40917,
+    "characters": 7
+   },
+   "lines": [],
+   "seconds": 37.7
+  },
+  {
+   "case": "first character is no TS",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CP": 20
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 11157,
+    "characters": 1
+   },
+   "lines": [],
+   "seconds": 11.0
+  },
+  {
+   "case": "card's edges 0.2 etu late",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CP": 20
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 24549,
+    "characters": 4
+   },
+   "lines": [],
+   "seconds": 23.6
+  },
+  {
+   "case": "card's edges 0.2 etu early",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CP": 20
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 24549,
+    "characters": 4
+   },
+   "lines": [],
+   "seconds": 23.7
+  },
+  {
+   "case": "a long silence, then a command",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CP": 20
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 33477,
+    "characters": 6
+   },
+   "lines": [],
+   "seconds": 31.7
+  },
+  {
+   "case": "answer and a read command",
+   "build": {
+    "CLK_KHZ": 50000,
+    "CP": 20,
+    "CTX": 2,
+    "CTX_CLK": 3,
+    "PIN_IO": 5,
+    "PIN_CLK": 6,
+    "PIN_RST": 7
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 61377,
+    "characters": 12
+   },
+   "lines": [],
+   "seconds": 51.6
+  },
+  {
+   "case": "answer and a read command",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CP": 20
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "clocks": 61377,
+    "characters": 12
+   },
+   "lines": [],
+   "seconds": 47.8
+  }
+ ]
+}

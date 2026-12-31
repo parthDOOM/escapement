@@ -183,7 +183,9 @@ all four are fixed.
 sixteen fit, certify and pass their cases. One AI session drafted both the programs and their tests, under the authors'
 supervision and review, so a review against the specifications followed. It found faults in thirteen programs that their
 own tests had passed, and all are fixed. Two programs keep the round's FAIL mark, because some of their tests do not
-catch a control the rules require.
+catch a control the rules require. [Second judges](../heldout/judges/README.md), with their own far ends and their rules
+taken again from the specifications, fail the handed-in version of all thirteen and pass all sixteen programs as they
+are now. The faults were known when the judges were written.
 
 ## 6. Checking it
 

@@ -1,0 +1,235 @@
+{
+ "judge": "hdlc",
+ "judge_sha256": "63fc0350b60a3a1ccf1c223369c8dda6475cbf5bd0fa88909b9c0913cb717a9f",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/hdlc.asm",
+ "program_sha256": "e0f02f025c1735f63d6b94105efae92c8ef591c7e81dd0ce76f9046d9e8705a6",
+ "revision": "6406211de61f8282afcc9a412a7def8b9c7607e6",
+ "rows": [
+  {
+   "case": "send: octets that need stuffing",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 339,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 4.7
+  },
+  {
+   "case": "send: 1s across octets and into the FCS",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 309,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 4.3
+  },
+  {
+   "case": "send: a host that stops for 60 bits",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "frame"
+   ],
+   "counts": {
+    "bits": 409,
+    "aborts": 1,
+    "frames": 2
+   },
+   "lines": [
+    "frame: t=81999: number 0 is ff ff 00 3f f8, the host gave ff 03 c0 21",
+    "frame: t=81999: one that the host did not give: ff 03 c0 21"
+   ],
+   "seconds": 5.0
+  },
+  {
+   "case": "send: a host that gives a frame up",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "sheet",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 409,
+    "aborts": 1,
+    "frames": 2
+   },
+   "lines": [],
+   "seconds": 5.2
+  },
+  {
+   "case": "receive: good frames",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 226,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 3.5
+  },
+  {
+   "case": "receive: a wrong FCS, then a good frame",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 140,
+    "frames": 2
+   },
+   "lines": [],
+   "seconds": 2.3
+  },
+  {
+   "case": "receive: aborted, then a good frame",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 137,
+    "frames": 2
+   },
+   "lines": [],
+   "seconds": 2.2
+  },
+  {
+   "case": "receive: one bit more than whole octets",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "status"
+   ],
+   "counts": {
+    "bits": 187,
+    "frames": 2
+   },
+   "lines": [
+    "status: t=40999: frame 0 is called 1, it was 4"
+   ],
+   "seconds": 3.0
+  },
+  {
+   "case": "receive: one bit less",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 185,
+    "frames": 2
+   },
+   "lines": [],
+   "seconds": 2.9
+  },
+  {
+   "case": "receive: three octets, idle 1s, a good frame",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 134,
+    "frames": 2
+   },
+   "lines": [],
+   "seconds": 2.0
+  },
+  {
+   "case": "send: octets that need stuffing",
+   "build": {
+    "CLK_KHZ": 4000,
+    "BAUD": 20000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 339,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 3.8
+  },
+  {
+   "case": "send: octets that need stuffing",
+   "build": {
+    "CLK_KHZ": 50000,
+    "BAUD": 600000,
+    "RX_BAUD": 250000,
+    "CTX_TX": 2,
+    "CTX_RX": 3,
+    "PIN_TXC": 7,
+    "PIN_TXD": 6
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 349,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 1.9
+  },
+  {
+   "case": "send: octets that need stuffing",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 125000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bits": 339,
+    "frames": 3
+   },
+   "lines": [],
+   "seconds": 3.4
+  }
+ ]
+}

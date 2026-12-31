@@ -6,7 +6,8 @@
 //   lines                             each pin: its level, and whether a pull-up outside this board holds it
 //   low PIN                           pull that one of the five low (off releases it)
 //   selftest                          with nothing connected: CAN and infrared on their own pins, the UART inside itself, the test data
-//   i2c KHZ SEED GAP_US               controller of a 24C02 at 0x50: fills it, reads it back, then random writes and reads until off
+//   i2c KHZ SEED GAP_US [CUR]         controller of a 24C02 at 0x50: fills it, reads it back, then random writes and reads until off; after
+//                                     every CUR-th read one byte more without an address, from where that read ended
 //   uopen BAUD | uecho | urun SEED BYTES BURST    UART: send back what comes, or send BYTES and expect them back
 //   iropen | irtx WORD PERCENT REPEATS START_MS    infrared: decodes frames with their carrier; sends demodulated frames
 //   canopen KBPS ack|listen|self|share TX RX SEED MIXED  CAN controller (TX and RX the same pin: one open-drain wire); checks what arrives against sequence SEED
@@ -54,7 +55,7 @@ static void endTask() { busy = false; task = nullptr; vTaskDelete(nullptr); }
 static bool wait_ms(uint32_t ms) { for (uint32_t t = millis(); millis() - t < ms;) { if (quit) return false; delay(1); } return !quit; }
 
 // ---------------------------------------------------------------- I2C
-struct { volatile uint32_t ops, writes, reads, bytes, bad_ops, nack, timeout, other, wrong, ready, last_bad_ms; uint32_t khz, seed, gap; } I;
+struct { volatile uint32_t ops, writes, reads, bytes, bad_ops, nack, timeout, other, wrong, ready, last_bad_ms, cur, most_us, ended_us; uint32_t khz, seed, gap, every; } I;
 static uint8_t shadow[256], atEnd[256]; static bool endRead; static i2c_master_bus_handle_t ibus; static i2c_master_dev_handle_t idev;
 static esp_err_t iWrite(uint8_t a, const uint8_t *d, int n) { uint8_t b[9]; b[0] = a; memcpy(b + 1, d, n); return i2c_master_transmit(idev, b, n + 1, 50); }
 static esp_err_t iRead(uint8_t a, uint8_t *d, int n) { return i2c_master_transmit_receive(idev, &a, 1, d, n, 50); }
@@ -93,7 +94,7 @@ static void i2cTask(void *) {
   ok = ok && !quit; I.ready = ok; out("{\"ev\":\"i2c\",\"what\":\"filled\",\"ok\":%s}", ok ? "true" : "false");
   for (uint32_t op = 1; ok && !quit; op++) {
     uint32_t r = rnd(I.seed ^ 0xA5A5A5A5u, op); uint8_t a = r;
-    if (r >> 31) {
+    if (r >> 31) {                                                  // (most_us: the longest from one transfer's end to the next one's, since the last stat)
       int n = 1 + ((r >> 8) & 7); if (n > 8 - (a & 7)) n = 8 - (a & 7);         // inside a page of eight
       uint8_t v[8]; for (int k = 0; k < n; k++) v[k] = byteAt(~I.seed, 8 * op + k);
       ok = iOp(true, op, a, v, n); memcpy(shadow + a, v, n); I.writes++; I.bytes += n;
@@ -105,15 +106,21 @@ static void i2cTask(void *) {
         if (I.wrong <= 12) out("{\"ev\":\"i2c\",\"op\":%u,\"what\":\"wrong\",\"addr\":%u,\"got\":%u,\"want\":%u,\"ms\":%u}", op, a + k, d[k], shadow[a + k], millis());
         shadow[a + k] = d[k];
       }
+      if (ok && I.every && I.reads % I.every == 0) {               // on from there: the memory's own address counter
+        uint8_t c, at = a + n; esp_err_t x = i2c_master_receive(idev, &c, 1, 50); I.cur++;
+        if (x != ESP_OK) { I.bad_ops++; iError("read on", op, at, x); } else if (c != shadow[at]) { I.wrong++; mark(); I.last_bad_ms = millis(); }
+      }
     }
+    uint32_t now = micros(), since = now - I.ended_us; if (I.ended_us && since > I.most_us) I.most_us = since; I.ended_us = now;
     I.ops = op; esp_rom_delay_us(I.gap);
   }
   endRead = true; for (int a = 0; a < 256 && endRead; a += 16) endRead = iRead(a, atEnd + a, 16) == ESP_OK;
   i2c_master_bus_rm_device(idev); i2c_del_master_bus(ibus); endTask();
 }
 static void i2cStat(bool end) {
-  out("{\"job\":\"i2c\",\"ready\":%u,\"ops\":%u,\"writes\":%u,\"reads\":%u,\"bytes\":%u,\"bad_ops\":%u,\"nack\":%u,\"timeout\":%u,\"other\":%u,\"wrong\":%u,\"running\":%s,\"ms\":%u}",
-      I.ready, I.ops, I.writes, I.reads, I.bytes, I.bad_ops, I.nack, I.timeout, I.other, I.wrong, busy ? "true" : "false", millis());
+  out("{\"job\":\"i2c\",\"ready\":%u,\"ops\":%u,\"writes\":%u,\"reads\":%u,\"bytes\":%u,\"bad_ops\":%u,\"nack\":%u,\"timeout\":%u,\"other\":%u,\"wrong\":%u,\"cur\":%u,\"most_us\":%u,\"running\":%s,\"ms\":%u}",
+      I.ready, I.ops, I.writes, I.reads, I.bytes, I.bad_ops, I.nack, I.timeout, I.other, I.wrong, I.cur, I.most_us, busy ? "true" : "false", millis());
+  I.most_us = 0;
   if (!end) return;
   char h[513]; int bad = 0; for (int i = 0; i < 256; i++) { sprintf(h + 2 * i, "%02x", shadow[i]); bad += atEnd[i] != shadow[i]; }
   out("{\"job\":\"i2c\",\"memory\":\"%s\",\"read_at_end\":%s,\"differ_at_end\":%d}", h, endRead ? "true" : "false", endRead ? bad : -1);
@@ -446,7 +453,7 @@ static void command(char *l) {
   if (is("lines")) lines();
   else if (is("low")) { bool mine = false; for (int p : PINS) mine |= p == (int)N(1); if (!mine) { done(ESP_ERR_INVALID_ARG); return; } gpio_num_t g = (gpio_num_t)N(1); gpio_set_level(g, 0); gpio_set_direction(g, GPIO_MODE_INPUT_OUTPUT_OD); done(ESP_OK); }
   else if (is("selftest")) selftest();
-  else if (is("i2c") && n == 4 && N(1) >= 10 && N(1) <= 400) { memset((void *)&I, 0, sizeof I); I.khz = N(1); I.seed = N(2); I.gap = N(3); endRead = false; job = I2C; run(i2cTask); done(ESP_OK); }
+  else if (is("i2c") && (n == 4 || n == 5) && N(1) >= 10 && N(1) <= 400) { memset((void *)&I, 0, sizeof I); I.khz = N(1); I.seed = N(2); I.gap = N(3); I.every = n == 5 ? N(4) : 0; endRead = false; job = I2C; run(i2cTask); done(ESP_OK); }
   else if (is("uopen") && n == 2 && N(1) >= 1200 && N(1) <= 2000000) { U = {}; U.baud = N(1); esp_err_t e = uOpen(U.baud); job = UART; done(e); }
   else if (is("oled") && n == 4 && N(1) >= 10 && N(1) <= 400) { O = {}; O.khz = N(1); O.seed = N(2); O.gap = N(3); esp_err_t e = oledOpen(); job = OLED; done(e); }
   else if (is("eefind")) eeFind();

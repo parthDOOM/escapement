@@ -266,7 +266,7 @@ class Side:
     def close(self):
         """Stop, and what the run left: a fault, a broken proof invariant"""
         h = self.h; ff = h.read_dbg(0, 14) >> 31; tape = h.stop() and h.read_tape(0, 256); tw = h.tripwires(); self.rest()
-        self.say(closed=True, fault=ff, tripwires=tw, tape="".join("%02x" % (w & 255) for w in tape) if self.d["name"] == "ee" else None)
+        self.say(closed=True, fault=ff, tripwires=tw, tape="".join("%02x" % (w & 255) for w in tape) if self.d["name"].startswith("ee") else None)
 
     # the stopped copy k starts again while the other one works, and must do the same as it does before it is trusted: the
     # difference flag stays clear for `watch` ms of traffic. A start that falls badly is tried again

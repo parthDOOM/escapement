@@ -1,0 +1,295 @@
+{
+ "judge": "smbus_host",
+ "judge_sha256": "34ad687b3d3e591cbf5e41f27f1747025bf782d45d4f0e56137c993a3f1ebc0d",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/smbus_host.asm",
+ "program_sha256": "37a957c2dc0b9964ec5bb93c3590e58b4a02a969c9986f932ac676fb27b85f13",
+ "revision": "working tree on ff69df03168045e003759ef8a46e803b5410aecd",
+ "rows": [
+  {
+   "case": "every protocol",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 52,
+    "messages": 11
+   },
+   "lines": [],
+   "seconds": 3.0
+  },
+  {
+   "case": "stretch after a byte",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 16,
+    "messages": 3
+   },
+   "lines": [],
+   "seconds": 1.4
+  },
+  {
+   "case": "stretch in a byte",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 16,
+    "messages": 3
+   },
+   "lines": [],
+   "seconds": 1.2
+  },
+  {
+   "case": "stretch of 20 ms",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 11,
+    "messages": 2
+   },
+   "lines": [],
+   "seconds": 4.2
+  },
+  {
+   "case": "wrong code from the target",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 11,
+    "messages": 2
+   },
+   "lines": [],
+   "seconds": 0.9
+  },
+  {
+   "case": "target refuses a byte",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 7,
+    "messages": 2
+   },
+   "lines": [],
+   "seconds": 0.7
+  },
+  {
+   "case": "SCL held low while the host sends",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 7,
+    "messages ended early": 1,
+    "messages": 1
+   },
+   "lines": [],
+   "seconds": 6.3
+  },
+  {
+   "case": "SCL held low in an acknowledgement",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 7,
+    "messages ended early": 1,
+    "messages": 1
+   },
+   "lines": [],
+   "seconds": 6.5
+  },
+  {
+   "case": "SCL held low while the target sends",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 9,
+    "messages ended early": 1,
+    "messages": 1
+   },
+   "lines": [],
+   "seconds": 6.5
+  },
+  {
+   "case": "host late while the target sends a 0",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 9,
+    "messages ended early": 1,
+    "messages": 1
+   },
+   "lines": [],
+   "seconds": 2.4
+  },
+  {
+   "case": "host late in a write",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 7,
+    "messages ended early": 1,
+    "messages": 1
+   },
+   "lines": [],
+   "seconds": 2.2
+  },
+  {
+   "case": "every protocol",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 52,
+    "messages": 11
+   },
+   "lines": [],
+   "seconds": 22.2
+  },
+  {
+   "case": "every protocol",
+   "build": {
+    "CLK_KHZ": 50000,
+    "CTX": 2,
+    "PIN_SCL": 6,
+    "PIN_SDA": 7
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 52,
+    "messages": 11
+   },
+   "lines": [],
+   "seconds": 47.7
+  },
+  {
+   "case": "every protocol",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 52,
+    "messages": 11
+   },
+   "lines": [],
+   "seconds": 2.8
+  },
+  {
+   "case": "every protocol",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "disturbance",
+   "disturbance": {
+    "pin": 0,
+    "ticks": [
+     26537,
+     26588
+    ]
+   },
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 52,
+    "messages": 11
+   },
+   "lines": [],
+   "seconds": 6.3
+  },
+  {
+   "case": "stretch after a byte",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "disturbance",
+   "disturbance": {
+    "pin": 0,
+    "ticks": [
+     15397,
+     15448
+    ]
+   },
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 16,
+    "messages": 3
+   },
+   "lines": [],
+   "seconds": 2.7
+  },
+  {
+   "case": "wrong code from the target",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "disturbance",
+   "disturbance": {
+    "pin": 0,
+    "ticks": [
+     5629,
+     5680
+    ]
+   },
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "bytes": 11,
+    "messages": 2
+   },
+   "lines": [],
+   "seconds": 1.8
+  }
+ ]
+}

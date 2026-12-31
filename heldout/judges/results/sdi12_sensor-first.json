@@ -1,0 +1,178 @@
+{
+ "judge": "sdi12_sensor",
+ "judge_sha256": "1c88ced720da42e8adfc7dd26bc66d558cd5e677f1059ecfa3f43143c52f98fc",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/sdi12_sensor.asm",
+ "program_sha256": "5ec7f860cd07defba4a60d81e224adab5495b34818165b10c0849f2991b4abb1",
+ "revision": "6406211de61f8282afcc9a412a7def8b9c7607e6",
+ "rows": [
+  {
+   "case": "address, wildcard, change of address",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 12,
+    "commands": 5,
+    "answers": 4
+   },
+   "lines": [],
+   "seconds": 76.2
+  },
+  {
+   "case": "a measurement and its data",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 20,
+    "commands": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 65.8
+  },
+  {
+   "case": "other sensors, a parity error, a short spacing",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 6,
+    "commands": 5,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 102.9
+  },
+  {
+   "case": "asleep after 100 ms of marking",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 6,
+    "commands": 3,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 68.1
+  },
+  {
+   "case": "a wildcard that is not the address query",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "answer",
+    "the line"
+   ],
+   "counts": {
+    "characters": 8,
+    "commands": 2,
+    "answers": 1
+   },
+   "lines": [
+    "the line: t=373440: driven by both ends",
+    "answer: t=226668: '0??\\r\\n' to '?M!', which is not for this sensor to answer"
+   ],
+   "seconds": 46.4
+  },
+  {
+   "case": "a host that has stopped",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "letting go",
+    "no answer",
+    "the line"
+   ],
+   "counts": {
+    "characters": 0,
+    "commands": 4
+   },
+   "lines": [
+    "the line: t=650800: driven by both ends",
+    "no answer: t=803866: to '0!'",
+    "no answer: t=1141012: to '0!'",
+    "letting go: t=2079999: the line is held at the end"
+   ],
+   "seconds": 81.7
+  },
+  {
+   "case": "an answer that comes too late",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "answer",
+    "no answer",
+    "the line"
+   ],
+   "counts": {
+    "characters": 7,
+    "commands": 3
+   },
+   "lines": [
+    "the line: t=657173: driven by both ends",
+    "answer: t=507068: '00012\\r\\n' to '0C!', which is not for this sensor to answer",
+    "no answer: t=803866: to '0!'"
+   ],
+   "seconds": 65.9
+  },
+  {
+   "case": "address, wildcard, change of address",
+   "build": {
+    "CLK_KHZ": 8000,
+    "CTX": 1,
+    "PIN": 6
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 12,
+    "commands": 5,
+    "answers": 4
+   },
+   "lines": [],
+   "seconds": 139.3
+  },
+  {
+   "case": "address, wildcard, change of address",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 12,
+    "commands": 5,
+    "answers": 4
+   },
+   "lines": [],
+   "seconds": 76.9
+  }
+ ]
+}

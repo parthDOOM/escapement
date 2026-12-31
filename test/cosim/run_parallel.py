@@ -69,6 +69,10 @@ def firmware_cases() -> list[str]:
     main = re.findall(r'^\s+"(\w+)":', block, re.M)
     if scope() == "main":
         return main
+    if scope() == "judges":
+        sys.path[:0] = [str(HERE.parents[1] / "sw"), str(HERE.parents[1] / "heldout" / "judges")]
+        import rtl
+        return shard(list(rtl.cases()))
     r2 = shard(round2_cases())
     return r2 if scope() == "round2" else main + r2
 
@@ -167,7 +171,7 @@ def main() -> int:
             s += count
     if args.only_corner:
         work = []
-    round2 = scope() == "round2"
+    round2 = scope() in ("round2", "judges")
     if round2:              # round 2's cases alone (CI's round-2 job): no directed or random tests
         work = [w for w in work if w[1] == BUS]
     nc = 0 if round2 else max(1, min(args.jobs, args.corner_seeds))
@@ -200,7 +204,7 @@ def main() -> int:
             failed += fails
             print(tail)
     if round2:
-        print(f"\n{len(work)} held-out round 2 cases (COSIM_CASES=round2, "
+        print(f"\n{len(work)} held-out cases (COSIM_CASES={scope()}, "
               f"COSIM_SHARD={os.environ.get('COSIM_SHARD') or 'all'}), ISA checker "
               f"{'on' if ISA else 'off'}: {'PASS' if not failed else 'FAIL'}")
         return 1 if failed else 0

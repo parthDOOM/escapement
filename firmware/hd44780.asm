@@ -14,7 +14,9 @@
 ; 1 data), [9] R/W (1 read: [7:0] ignored). A read is answered by one word: the byte read
 ; (RS 0: the busy flag, which is 0, and the address counter; RS 1: the data). Writes are not
 ; answered. If the busy flag stays 1 for BUSY_MS, longer than any instruction (or no LCD is
-; there and DB7 floats high), the program drops the host's word, read or write, and says 0x100. The host's first instruction is the function set with DL = 0 (N and F its own).
+; there and DB7 floats high), the program drops the host's word, read or write, and says 0x100.
+; BUSY_MS is the least time: for 20 the program gives up after 27 ms at 25 MHz and 35 at 4 MHz.
+; The host's first instruction is the function set with DL = 0 (N and F its own).
 ;
 ; Each nibble is a transfer: RS, R/W and DB4 to DB7 set at S (DB let go in a read), E rises at
 ; S + T_AS (100 ns), the LCD's DB read at S + T_AS + T_DDR (360 ns, and 3 ticks for the input
@@ -32,7 +34,7 @@
 .default PIN_RW, 1
 .default PIN_E, 2
 .default PIN_D4, 4                       ; DB4 to DB7 on PIN_D4 to PIN_D4 + 3
-.default BUSY_MS, 20                     ; the busy flag 1 for longer: no answer (at most 2.2 ms)
+.default BUSY_MS, 20                     ; the busy flag 1 for longer, at least: given up (an instruction takes 2.2 ms at most)
 .default POWER_MS, 0                     ; the wait before initialization
 .equ T_AS, (100 * CLK_KHZ + 999999) // 1000000       ; tAS 60 ns
 .equ T_DDR, (360 * CLK_KHZ + 999999) // 1000000 + 3  ; tDDR 360 ns, and the synchroniser

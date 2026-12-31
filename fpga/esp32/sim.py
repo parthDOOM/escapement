@@ -64,16 +64,19 @@ class Paused(I2cController):
 class I2c:
     """escbench.ino's I2C job on the repository's controller model, which also judges the target's timing. It fills 32 bytes, not 256"""
 
-    def __init__(self, khz, seed, gap, tick_ns):
+    def __init__(self, khz, seed, gap, tick_ns, every=0):
+        self.every = every; self.reads = self.cur = 0; self.last = None; self.most = 0; self.tick_us = tick_ns / 1000
         self.shadow = [0] * 256; self.seed, self.gap, self.quit, self.ready, self.ops, self.nbytes, self.bad, self.wrong = seed, gap, False, 0, 0, 0, 0, 0; self.seen = 0
         self.c = Paused(2, 3, [], mode="fast" if khz > 100 else "standard", tick_ns=tick_ns); self.c.script = self.script(); self.c.gap = gap * 1000 / tick_ns; self.step = self.c.step
 
     def op(self, op):
         while True:
             n = len(self.c.results); yield op; r = self.c.results[n]
-            if all(r["acks"]) and len(r["acks"]) == (3 if op[0] == "read" else 2 + len(op[3])): break
+            if all(r["acks"]) and len(r["acks"]) == (3 if op[0] == "read" else 1 if op[0] == "cur" else 2 + len(op[3])): break
             self.bad += 1
+            if self.quit: return
         if op[0] == "write": self.shadow[op[2]:op[2] + len(op[3])] = op[3]
+        elif op[0] == "cur": self.wrong += r["data"] != [self.shadow[self.at]]
         else:
             w = sum(a != b for a, b in zip(r["data"], self.shadow[op[2]:])); self.wrong += w
             if w: self.shadow[op[2]:op[2] + op[3]] = r["data"]
@@ -85,7 +88,11 @@ class I2c:
         while not self.quit:
             k += 1; r = rnd(self.seed ^ 0xA5A5A5A5, k); a = r & 255
             if r >> 31: n = min(1 + (r >> 8 & 7), 8 - (a & 7)); yield from self.op(("write", 0x50, a, [byte_at(~self.seed & 0xFFFFFFFF, 8 * k + j) for j in range(n)]))
-            else: n = min(1 + (r >> 8 & 15), 256 - a); yield from self.op(("read", 0x50, a, n))
+            else:
+                n = min(1 + (r >> 8 & 15), 256 - a); yield from self.op(("read", 0x50, a, n)); self.reads += 1
+                if self.every and self.reads % self.every == 0: self.at = a + n & 255; self.cur += 1; yield from self.op(("cur", 0x50, 1))
+            if self.last is not None: self.most = max(self.most, self.c.t - self.last)
+            self.last = self.c.t
             self.ops = k; self.nbytes += n
         for a in range(0, 32, 16): yield from self.op(("read", 0x50, a, 16))
 
@@ -94,7 +101,8 @@ class I2c:
     def end(self): self.quit = True
 
     def stat(self):
-        return dict(job="i2c", ready=self.ready, ops=self.ops, bytes=self.nbytes, bad_ops=self.bad, nack=self.bad, timeout=0, other=len(self.c.violations), wrong=self.wrong, first=self.c.violations[:2])
+        most, self.most = round(self.most * self.tick_us), 0
+        return dict(job="i2c", ready=self.ready, ops=self.ops, bytes=self.nbytes, bad_ops=self.bad, nack=self.bad, timeout=0, other=len(self.c.violations), wrong=self.wrong, cur=self.cur, most_us=most, first=self.c.violations[:2])
 
     def more(self): return dict(job="i2c", memory="".join("%02x" % b for b in self.shadow), read_at_end=True, differ_at_end=0)
 
@@ -363,8 +371,26 @@ def boards(keep, say):
         def usb_open(self, name, attach=9): chip.script = computer; Hook(self, name, attach)
         espmore.More.usb_open = usb_open
 
+    fixer = None
+    if "repair" in sys.argv:
+        import esprepair
+        from escmodels.board import Device
+        esprepair.time = fake
+
+        class Moving(Device):
+            """The two square waves the Pico puts on uio[0] and uio[1]; quicker here, as the runs are short"""
+            on = False
+
+            def step(self, t, bus):
+                if not self.on: return 0, 0
+                v = (t // 97 & 1) | (t // 131 & 1) << 1; return ~v & 3, v
+        moving = Moving(); fixed.append(moving); chip.devices.append(moving)
+
+        class fixer(esprepair.Repair):
+            def loose(self, on): board.sync(); moving.on = on; chip.ext = 0b11111; self.say(loose=on)      # (up when not pulled low)
+
     class Pico:
-        def __init__(self): self.rows = []; self.ns = {"s": (espmore.More if new else espside.Side)(out=self.put)}
+        def __init__(self): self.rows = []; self.ns = {"s": (espmore.More if new else fixer if "repair" in sys.argv else espside.Side)(out=self.put)}
 
         def put(self, l): self.rows.append(keep("pico", l) or {})
 
@@ -411,7 +437,7 @@ def boards(keep, say):
             if c == "lines": return self.emit({"lines": {str(p): [1, 1] if p in (21, 22, 25) else [0, 0] for p in (21, 22, 16, 17, 25, 26)}})
             if c == "oled": self.dev = Oled(n[0], n[1], 1e9 / 25e6)
             if c == "spiopen": self.dev = Spi(hz)
-            if c == "i2c": self.dev = I2c(*n, 1e9 / hz)
+            if c == "i2c": self.dev = I2c(*n[:3], 1e9 / hz, *n[3:])
             if c == "uopen": self.dev = Uart(n[0], self.next_hz)
             if c == "iropen": self.dev = Ir(2.5e6, self.emit)
             if c == "canopen": self.dev = Can(n[0], a[2], n[2], n[3], n[4], hz)

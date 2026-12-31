@@ -79,7 +79,7 @@ class Esp:
 class Pico:
     def __init__(self, port):
         from mpremote.transport_serial import SerialTransport
-        self.t = SerialTransport(port, 115200); self.t.enter_raw_repl(soft_reset=True); self.run("import sys, json; sys.path.insert(0, '/pb'); " + ("import espmore; s = espmore.More()" if MORE & set(sys.argv) else "import espside; s = espside.Side()"))
+        self.t = SerialTransport(port, 115200); self.t.enter_raw_repl(soft_reset=True); self.run("import sys, json; sys.path.insert(0, '/pb'); " + ("import espmore; s = espmore.More()" if MORE & set(sys.argv) else "import esprepair; s = esprepair.Repair()" if "repair" in sys.argv else "import espside; s = espside.Side()"))
 
     def run(self, code):
         """Runs it, keeps its rows as they come and returns them; a Python error there is one here"""
@@ -162,6 +162,30 @@ def s_i2calone():
     pico.run("s.open('ee')"); esp.cmd("i2c 400 14 40"); esp.wait(0.5 if not SIM else 0.0035); pico.run(f"s.alone({N['controls']})" if not SIM else f"s.alone({N['controls']}, every_ms=4)")
     e, m = i2c_end(); pico.run("s.close()")
     return want(e["ready"] and e["bad_ops"] >= 0.9 * N["controls"], f"{e['bad_ops']} transfers with an error for {N['controls']} stops ({e['nack']} not acknowledged, {e['timeout']} timed out)")
+
+
+def s_repair():
+    """The program with the fault this bench found on 26 December is corrected while the ESP32 uses it. The Pico moves the two unused pins"""
+    T = 3 if not SIM else 0.004; ok = True; asked = "i2c 400 31 60 4"                  # a current-address read after every fourth read
+    bad = lambda e: e["bad_ops"] + e["wrong"] + e["nack"] + e["timeout"] + e["other"]
+    for name, what, faulty in (("eeold", "3.4.2's program alone", True), ("eefix", "3.4.2's program driving, the corrected one silent", True), ("ee", "the corrected program alone", False)):
+        pico.run(f"s.open('{name}')"); esp.cmd(asked); esp.wait(0.5 if not SIM else 0.0045); first = esp.cmd("stat", "job")
+        pico.run("s.loose(True)"); esp.wait(T); pico.run("s.loose(False)"); e, m = i2c_end(); pico.run("s.close()")
+        ok &= want(first["ready"] and not bad(first) and (bad(e) > 0) == faulty, f"{what}: {e['ops']} transfers, {e['bad_ops']} with an error, {e['wrong']} wrong bytes")
+    pico.run("s.open('eefix')"); d = pico.one("s.first()", "driver"); esp.cmd(asked); esp.wait(0.5 if not SIM else 0.0045); was = esp.cmd("stat", "job")
+    ok &= want(d["driver"] == 1 and was["ready"], "the corrected copy drives, and the memory was filled and read back"); pico.run("s.loose(True)"); calm = was["most_us"]
+
+    def stage(what, good, call=None, key=None, wait=T):
+        nonlocal was, ok
+        r = pico.one(call, key) if call else None; esp.wait(wait); e = esp.cmd("stat", "job"); n = e["ops"] - was["ops"]
+        ok &= want(good(r) and n > 0 and not bad(e), f"{what}: {n} transfers meanwhile, {bad(e)} errors, at most {e['most_us']} us from one end to the next" + (f"; {json.dumps(r)}" if r else "")); was = e
+    stage("the faulty copy runs in silence", lambda r: True); stage("and the chip says that the two differ", lambda r: r["state"]["differ"] and r["state"]["driver"] == 1, "s.look()", "state", 0)
+    stage("a trap in the silent copy", lambda r: r["caught"] and r["before"] >> 2 & 1 and not r["after"] >> 2 & 1 and r["driver"] == 1, "s.trap()" if not SIM else "s.trap(40)", "caught", 0)
+    stage("the corrected program in its place", lambda r: r["state"] == {"driver": 1, "live": [0, 1], "differ": False, "swapping": False}, "s.fix()" if not SIM else "s.fix(1, 2)", "starts", 0)
+    stage("it takes the pins", lambda r: r["driver"] == 0, "s.swap()", "driver"); stage("and keeps in step", lambda r: r["state"] == {"driver": 0, "live": [0, 1], "differ": False, "swapping": False}, "s.look()", "state", T / 2)
+    pico.run("s.loose(False)"); e, m = i2c_end(); c = pico.one("s.close()", "closed")
+    ok &= want(not bad(e) and m["read_at_end"] and m["differ_at_end"] == 0 and c["tape"] == m["memory"], f"in all {e['ops']} transfers, {e['cur']} of them from the current address, {bad(e)} errors; the 256 bytes at the end are the same on both sides")
+    return ok & want(c["fault"] == 0 and c["tripwires"] == 0, f"no fault, tripwires clear; the longest wait before the pins moved was {calm} us")
 
 
 RATES = [(b, 25) for b in (9600, 19200, 38400, 57600, 115200, 230400, 460800)] + [(b, 50) for b in (9600, 115200, 460800, 921600)]
@@ -457,10 +481,10 @@ def s_usboled():
     return ok
 
 
-STEPS = [("wiring", s_wiring), ("i2c400", s_i2c400), ("i2c100", s_i2c100), ("update", s_update), ("i2calone", s_i2calone), ("uart", s_uart), ("ir", s_ir), ("can", s_can), ("canpair", s_canpair), ("canrx", s_canrx), ("canshare", s_canshare)]
+STEPS = [("wiring", s_wiring), ("i2c400", s_i2c400), ("i2c100", s_i2c100), ("update", s_update), ("repair", s_repair), ("i2calone", s_i2calone), ("uart", s_uart), ("ir", s_ir), ("can", s_can), ("canpair", s_canpair), ("canrx", s_canrx), ("canshare", s_canshare)]
 if SIM: STEPS.pop()                                              # (canshare needs three real nodes; sw/tests/test_can_lu.py has the bus in simulation)
 LATER = [("usboled", s_usboled), ("monitor", s_monitor), ("sniff", s_sniff), ("flash", s_flash), ("flashpair", s_flashpair), ("eeprom", s_eeprom), ("eepair", s_eepair), ("eekeep", s_eekeep)]; MORE = {n for n, _ in LATER}   # (a wiring of their own)
-NEED = {"monitor": (21, 22), "ee": (21, 22), "sniff": (18, 23, 19, 5), "flash": (18, 23, 19, 5), "i2c": (21, 22), "update": (21, 22), "uart": (16, 17), "ir": (16, 17), "can": (25,)}
+NEED = {"monitor": (21, 22), "ee": (21, 22), "sniff": (18, 23, 19, 5), "flash": (18, 23, 19, 5), "i2c": (21, 22), "update": (21, 22), "repair": (21, 22, 16, 17), "uart": (16, 17), "ir": (16, 17), "can": (25,)}
 
 
 def ports():

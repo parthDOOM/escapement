@@ -1,0 +1,192 @@
+{
+ "judge": "profibus_master",
+ "judge_sha256": "9cd359f1c480da841a760bf20f15a6cf26af254d5952cedfc581d6d4b73c8235",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/profibus_master.asm",
+ "program_sha256": "f5e9aa3b830e64337018c0885202d5cad7b77916c0ff6e2c1a0e83a48102204a",
+ "revision": "6406211de61f8282afcc9a412a7def8b9c7607e6",
+ "rows": [
+  {
+   "case": "one of each telegram",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 500000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 49,
+    "telegrams": 5,
+    "answers": 5
+   },
+   "lines": [],
+   "seconds": 6.3
+  },
+  {
+   "case": "a request nobody answers",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 500000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 31,
+    "telegrams": 3,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 4.3
+  },
+  {
+   "case": "answers that are spoilt",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 500000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 102,
+    "telegrams": 9,
+    "answers": 5
+   },
+   "lines": [],
+   "seconds": 8.9
+  },
+  {
+   "case": "silence",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 500000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 30,
+    "telegrams": 3,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 4.0
+  },
+  {
+   "case": "the last moment of the slot time",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 500000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 18,
+    "telegrams": 2,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 2.8
+  },
+  {
+   "case": "one of each telegram",
+   "build": {
+    "CLK_KHZ": 4000,
+    "BAUD": 9600
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 49,
+    "telegrams": 5,
+    "answers": 5
+   },
+   "lines": [],
+   "seconds": 42.1
+  },
+  {
+   "case": "one of each telegram",
+   "build": {
+    "CLK_KHZ": 33333,
+    "BAUD": 93750,
+    "CTX": 3,
+    "PIN_RX": 5,
+    "PIN_TX": 6,
+    "PIN_DE": 7
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 49,
+    "telegrams": 5,
+    "answers": 5
+   },
+   "lines": [],
+   "seconds": 37.0
+  },
+  {
+   "case": "one of each telegram",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 500000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 49,
+    "telegrams": 5,
+    "answers": 5
+   },
+   "lines": [],
+   "seconds": 6.2
+  },
+  {
+   "case": "as many retries as asked",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 500000,
+    "MAX_RETRY": 14
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "characters": 96,
+    "telegrams": 16,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 11.9
+  },
+  {
+   "case": "as many retries as asked",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BAUD": 500000,
+    "MAX_RETRY": 15
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "status"
+   ],
+   "counts": {
+    "characters": 102,
+    "telegrams": 17,
+    "answers": 2
+   },
+   "lines": [
+    "status: t=326199: request 0: 10200 for 10200",
+    "status: t=326199: request 0: 0 transmissions told, there were 16"
+   ],
+   "seconds": 11.6
+  }
+ ]
+}

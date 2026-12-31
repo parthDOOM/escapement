@@ -1,0 +1,126 @@
+{
+ "judge": "mdio_manager",
+ "judge_sha256": "f9c3294a4d04e31d8c13103b0996c7fc92105c7d204fbc0e3abd8a91f5377641",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/mdio_manager.asm",
+ "program_sha256": "c350b32d5da9f9dbd0337956b5dcaa9c0a50ca2e3f0e1686092d2c257c991b63",
+ "revision": "working tree on ff69df03168045e003759ef8a46e803b5410aecd",
+ "rows": [
+  {
+   "case": "write, then read back",
+   "build": {
+    "CLK_KHZ": 25000,
+    "MDC_KHZ": 800
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "frames": 8,
+    "reads": 4
+   },
+   "lines": [],
+   "seconds": 0.9
+  },
+  {
+   "case": "a PHY that is not there",
+   "build": {
+    "CLK_KHZ": 25000,
+    "MDC_KHZ": 800
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "frames": 3,
+    "reads": 2
+   },
+   "lines": [],
+   "seconds": 0.5
+  },
+  {
+   "case": "a PHY at its slowest",
+   "build": {
+    "CLK_KHZ": 25000,
+    "MDC_KHZ": 800
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "frames": 4,
+    "reads": 3
+   },
+   "lines": [],
+   "seconds": 0.5
+  },
+  {
+   "case": "a PHY at its fastest",
+   "build": {
+    "CLK_KHZ": 25000,
+    "MDC_KHZ": 800
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "frames": 4,
+    "reads": 3
+   },
+   "lines": [],
+   "seconds": 0.6
+  },
+  {
+   "case": "write, then read back",
+   "build": {
+    "CLK_KHZ": 4000,
+    "MDC_KHZ": 140
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "frames": 8,
+    "reads": 4
+   },
+   "lines": [],
+   "seconds": 0.7
+  },
+  {
+   "case": "write, then read back",
+   "build": {
+    "CLK_KHZ": 50000,
+    "MDC_KHZ": 1780,
+    "CTX": 2,
+    "PIN_MDC": 7,
+    "PIN_MDIO": 3
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "frames": 8,
+    "reads": 4
+   },
+   "lines": [],
+   "seconds": 1.0
+  },
+  {
+   "case": "write, then read back",
+   "build": {
+    "CLK_KHZ": 25000,
+    "MDC_KHZ": 800
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "frames": 8,
+    "reads": 4
+   },
+   "lines": [],
+   "seconds": 0.9
+  }
+ ]
+}

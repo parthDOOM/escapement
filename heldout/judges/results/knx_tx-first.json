@@ -1,0 +1,164 @@
+{
+ "judge": "knx_tx",
+ "judge_sha256": "64104b4670527382a861a2c8c0932d4a5ae028aee21945ae10cf62174751337b",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/knx_tx.asm",
+ "program_sha256": "aee6836561cc26c0b9f0222369712d6e4074d6f04341f90974315651fc6ae362",
+ "revision": "6406211de61f8282afcc9a412a7def8b9c7607e6",
+ "rows": [
+  {
+   "case": "acknowledged",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 134,
+    "transmissions": 2,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 10.2
+  },
+  {
+   "case": "refused, silent, spoilt, then acknowledged",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 108,
+    "transmissions": 4,
+    "replies": 1
+   },
+   "lines": [],
+   "seconds": 13.1
+  },
+  {
+   "case": "busy, then acknowledged",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 158,
+    "transmissions": 3,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 14.1
+  },
+  {
+   "case": "never acknowledged",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 132,
+    "transmissions": 5,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 16.9
+  },
+  {
+   "case": "a rival wins",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 69,
+    "transmissions": 2,
+    "replies": 1
+   },
+   "lines": [],
+   "seconds": 11.0
+  },
+  {
+   "case": "a bus that carries nothing",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "repetitions",
+    "told nothing"
+   ],
+   "counts": {
+    "pulses": 13,
+    "transmissions": 13
+   },
+   "lines": [
+    "repetitions: t=105892: 13 transmissions, 4 are due",
+    "told nothing: t=291665: the bus carries nothing and the host was not told",
+    "incomplete: 0 of 1 replies"
+   ],
+   "seconds": 13.8
+  },
+  {
+   "case": "acknowledged",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 134,
+    "transmissions": 2,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 46.3
+  },
+  {
+   "case": "acknowledged",
+   "build": {
+    "CLK_KHZ": 33333,
+    "CTX": 3,
+    "PIN_TX": 6,
+    "PIN_RX": 7
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 134,
+    "transmissions": 2,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 60.8
+  },
+  {
+   "case": "acknowledged",
+   "build": {
+    "CLK_KHZ": 4000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "pulses": 134,
+    "transmissions": 2,
+    "replies": 2
+   },
+   "lines": [],
+   "seconds": 9.9
+  }
+ ]
+}

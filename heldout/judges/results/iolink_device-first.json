@@ -1,0 +1,238 @@
+{
+ "judge": "iolink_device",
+ "judge_sha256": "a5edde9819dd5acde3ce0b92282870f099822b0f08ac01c8e138580aa8a74022",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/iolink_device.asm",
+ "program_sha256": "fbcb97bd8472f45e5cc57688b3c1c0a95fbe0682ac398ac37d52143778a5a2f1",
+ "revision": "6406211de61f8282afcc9a412a7def8b9c7607e6",
+ "rows": [
+  {
+   "case": "page 1",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "messages": 13,
+    "answers": 12
+   },
+   "lines": [],
+   "seconds": 8.8
+  },
+  {
+   "case": "up to OPERATE and process data",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "messages": 13,
+    "answers": 12
+   },
+   "lines": [],
+   "seconds": 9.2
+  },
+  {
+   "case": "messages that are wrong",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "messages": 11,
+    "answers": 7
+   },
+   "lines": [],
+   "seconds": 7.6
+  },
+  {
+   "case": "a slow master",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "messages": 4,
+    "answers": 3
+   },
+   "lines": [],
+   "seconds": 2.8
+  },
+  {
+   "case": "nobody woke it",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "messages": 5,
+    "answers": 2
+   },
+   "lines": [],
+   "seconds": 3.3
+  },
+  {
+   "case": "OPERATE before the host has data",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "defect",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "messages": 11,
+    "answers": 10
+   },
+   "lines": [],
+   "seconds": 7.7
+  },
+  {
+   "case": "a master that starts again",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "no answer",
+    "told"
+   ],
+   "counts": {
+    "messages": 18,
+    "answers": 10
+   },
+   "lines": [
+    "no answer: t=172778: 0 octets to a2 00, 2 are due",
+    "no answer: t=188195: 0 octets to a4 33, 2 are due",
+    "no answer: t=203612: 0 octets to a5 22, 2 are due",
+    "no answer: t=221321: 0 octets to 20 36 9a, 1 are due",
+    "no answer: t=236738: 0 octets to a7 03, 2 are due",
+    "no answer: t=254447: 0 octets to 20 06 99, 1 are due"
+   ],
+   "seconds": 11.9
+  },
+  {
+   "case": "the counter wraps after the wake-up",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "defect",
+   "status": "FAIL",
+   "rules": [
+    "no answer",
+    "told"
+   ],
+   "counts": {
+    "messages": 9
+   },
+   "lines": [
+    "no answer: t=14024: 0 octets to a2 00, 2 are due",
+    "no answer: t=29441: 0 octets to a3 11, 2 are due",
+    "no answer: t=44858: 0 octets to a4 33, 2 are due",
+    "no answer: t=60275: 0 octets to a5 22, 2 are due",
+    "no answer: t=77984: 0 octets to 20 36 9a, 1 are due",
+    "no answer: t=93401: 0 octets to a7 03, 2 are due"
+   ],
+   "seconds": 6.2
+  },
+  {
+   "case": "page 1",
+   "build": {
+    "CLK_KHZ": 4000,
+    "COM": 1
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "messages": 13,
+    "answers": 12
+   },
+   "lines": [],
+   "seconds": 29.4
+  },
+  {
+   "case": "page 1",
+   "build": {
+    "CLK_KHZ": 50000,
+    "COM": 3
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "messages": 13,
+    "answers": 12
+   },
+   "lines": [],
+   "seconds": 10.6
+  },
+  {
+   "case": "page 1",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 3,
+    "PIN_RX": 5,
+    "PIN_TX": 6,
+    "PIN_EN": 7
+   },
+   "source": "clause",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "messages": 13,
+    "answers": 12
+   },
+   "lines": [],
+   "seconds": 23.5
+  },
+  {
+   "case": "page 1",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "clause",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "messages": 13,
+    "answers": 12
+   },
+   "lines": [],
+   "seconds": 7.7
+  },
+  {
+   "case": "OPERATE before the host has data",
+   "build": {
+    "CLK_KHZ": 8000
+   },
+   "source": "defect",
+   "memory": "inverted",
+   "status": "FAIL",
+   "rules": [
+    "process data"
+   ],
+   "counts": {
+    "messages": 11,
+    "answers": 10
+   },
+   "lines": [
+    "process data: t=132872: C6 called valid before the host gave any",
+    "process data: t=148288: C6 called valid before the host gave any",
+    "process data: t=163704: C6 for 77"
+   ],
+   "seconds": 6.6
+  }
+ ]
+}

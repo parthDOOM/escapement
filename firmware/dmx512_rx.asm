@@ -27,7 +27,8 @@
 ; slots a word, the lowest slot in the low byte: the START Code in word TAPE's low byte, data
 ; slot n in byte (n mod 4) of word TAPE + n / 4, as dmx512_tx.asm sends them: a whole universe,
 ; 513 slots, in 129 words (dmx512_tx.asm sends the first 512 of them). A packet with another
-; START Code is counted, not stored.
+; START Code is counted, not stored. After a packet that ends within a word, the word's other slots
+; (three at most) read 0; the words after it keep what an earlier, longer packet left.
 ;
 ; Host (mailbox, context CTX): from the program, one word a packet, once the next BREAK ends
 ; it: [7:0] the START Code, [25:16] the slots taken (the START Code among them, 513 at most),
