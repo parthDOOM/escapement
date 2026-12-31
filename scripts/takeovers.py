@@ -198,13 +198,20 @@ def to_the_end(job):
     trace = []
     see = r.board
     r.board = lambda t, out, oe: (trace.append((out & oe, oe)), see(t, out, oe))[1]
-    if at is None:
-        r.m.run(r.ticks, stop_when_idle=False)
-    else:
-        r.m.run(at, stop_when_idle=False)
-        r.m.host_ctx_stop(1 << (2 * r.p + driver if pair else r.c))
-        r.m.run(r.ticks - at, stop_when_idle=False)
-    return {"case": name, "driver": driver, "at": at, "pair": pair, "errors": errors(name, pair, r.check(see, r.host)),
+    gave_up = []
+    try:
+        if at is None:
+            r.m.run(r.ticks, stop_when_idle=False)
+        else:
+            r.m.run(at, stop_when_idle=False)
+            r.m.host_ctx_stop(1 << (2 * r.p + driver if pair else r.c))
+            r.m.run(r.ticks - at, stop_when_idle=False)
+        gave_up = r.check(see, r.host)
+    except Exception as e:                                       # the peer or the check could not go on
+        if at is None:
+            raise
+        gave_up = [f"{type(e).__name__}: {e}"]
+    return {"case": name, "driver": driver, "at": at, "pair": pair, "errors": errors(name, pair, gave_up),
             "trace": hash(tuple(trace)), "moves": [t for t in range(1, len(trace)) if trace[t] != trace[t - 1]] if at is None else []}
 
 
@@ -268,6 +275,8 @@ def main():
             if i % 100 == 99:
                 print(f"  {i + 1} of {len(jobs)} parts, {sum(sum(x['stops']) for x in rows.values())} stops, "
                       f"{sum(sum(x['seen']) for x in rows.values())} seen", file=sys.stderr, flush=True)
+        if a.json:                                               # an hour's work, kept before the rest
+            Path(a.json + ".part").write_text(json.dumps(rows) + "\n", encoding="utf-8", newline="\n")
         after = [(fw, plain[fw].result()["trace"], pool.submit(to_the_end, (x["case"], d, at, True, a.wrap)))      # what became of it
                  for fw, x in rows.items() for d, at in random.Random(fw).sample(x["at"], min(16, len(x["at"])))]
         for fw, trace, j in ends:
