@@ -37,7 +37,7 @@ const SECTIONS = [
   ["learn", "Learning"],
   ["measured-i2c", "Measured I²C"],
   ["heldout", "Held-out"],
-  ["puzzle", "Puzzle chip"], ["chips", "Translated chips"],
+  ["puzzle", "Puzzle chip"], ["chips", "Translated chips"], ["pallet", "Pallet"],
   ["design", "On the FPGA"],
   ["trace", "What ran"],
 ] as const;
@@ -97,7 +97,7 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">A Sipeed Tang Primer 25K plays the chip, and a Raspberry Pi Pico W plays the Tiny Tapeout
               demo board. Around them stand a laptop's USB and Ethernet ports, an OLED, another Pico's debug port, a
               flash chip and an ESP32.
-              <span className="run-dates">Version 4, 27 to 29 December 2026.</span></p>
+              <span className="run-dates">Version 4, 27 to 31 December 2026.</span></p>
             <p className="hero-hw">
                 <Sources><a href="#takeovers">Takeovers, tick by tick</a>
               <a href="#esp32">An ESP32's own controllers</a>
@@ -824,6 +824,39 @@ function Page({ d }: { d: Fpga }) {
         </div>
       </section>
 
+      <Ruler n={26} />
+
+      <section id="pallet">
+        <div className="wrap">
+          <div className="sec-head">
+            <h2>Pallet, a control link of our own</h2>
+            <p className="lede">The chip sends a motor a command over one wire every 15 µs and has its speed back within the
+              same beat, at 12.5 Mbit/s. A second Pico is the far end and simulates the motor. It works out every command
+              the regulator has to send and compares.
+              <span className="run-dates">Version 4, 31 December 2026.</span></p>
+          </div>
+          <div className="facts">
+            <div><b>104 million</b><span>beats through 252,150 stops of the link or its regulator, every command as worked out</span></div>
+            <div><b>14,995 to 15,005 ns</b><span>from one beat to the next in the runs that passed, measured in steps of 10 ns</span></div>
+            <div><b>40 of 40</b><span>stops ended the control when the second copies were switched off to compare</span></div>
+          </div>
+          <div className="cols">
+            <figure className="panel photo">
+              <img src="../img/pallet-bench.jpg" width={1080} height={1457} loading="lazy" alt="The Pallet bench" />
+            </figure>
+            <div className="prose">
+              <p><strong>The wires.</strong> The second Pico's GP2 and the chip share one row of the breadboard, and a 1 kΩ
+                resistor holds it at 3.3 V while nobody sends. The two boards also share a ground.</p>
+              <p><strong>One run failed.</strong> The first with stops was right for 7.6 million beats. Then 17 frames
+                arrived with a damaged start and the rest whole. In simulation the far end reads such frames when the idle
+                wire goes low for a moment. We suspect a loose contact.
+                <Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-31-pallet/RUNLOG.md`}>Record</a>
+                  <a href={`${REPO}/blob/master/docs/35-PALLET.md`}>How it works</a></Sources></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <Ruler n={25} />
 
       <section id="design">
@@ -879,7 +912,7 @@ function Page({ d }: { d: Fpga }) {
                 equivalent to the RTL</a>. The FPGA has flip-flops where the chip has gated clocks and latches, and block RAM
                 where it has SRAM macros. Those rest on the gate-level tests and the equivalence proofs of the layout.</p>
               <p><strong>Two placements.</strong> I²C at its timing limits, SPI, live reload, SWD, the held-out programs, the flash,
-                display and keyboard, the library at 50 MHz and everything of 29 December ran on another placement of the same
+                display and keyboard, the library at 50 MHz and everything of 29 and 31 December ran on another placement of the same
                 netlist, because at 50 MHz this one was too slow for one path of the compiled I²C controller. <Sources><a href={`${REPO}/blob/master/fpga/tangprimer25k/README.md#the-image`}>The image</a></Sources></p>
               <p>To repeat the run, follow <a href={`${REPO}/tree/master/fpga/tangprimer25k`}>fpga/tangprimer25k</a>: two boards, 32
                 jumper wires and the OSS CAD Suite. Earlier runs are in{" "}

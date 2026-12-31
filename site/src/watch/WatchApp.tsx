@@ -37,7 +37,7 @@ export default function WatchApp() {
       <Header sections={NONE} page="watch" />
       <main id="top" className="watch">
         <div className="wrap">
-          <h1>The full film</h1>
+          <h1 className="visually-hidden">Escapement, the film</h1>
           {info ? (
             <>
               <Player ref={player} info={info} startAt={Math.min(asked(), info.duration - 1)} autoplay={fromSite} onTime={onTime} />
@@ -60,7 +60,7 @@ export default function WatchApp() {
                   ))}
                 </ol>
               )}
-              {info.url && <p className="watch-get"><a href={info.url}>Download the film</a> (MP4, {info.height}p)</p>}
+              {info.url && <p className="watch-get"><a href={info.url}>Download</a> (MP4, {info.height}p)</p>}
             </>
           ) : error ? (
             <div className="film-err" role="status">

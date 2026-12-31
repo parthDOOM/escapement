@@ -41,6 +41,15 @@ The work this design follows, and what its programs, proofs and checks were buil
 | [High reliability industrial controller using tandem independent programmable gate-arrays](https://patents.google.com/patent/US6463339B1/en), US 6,463,339 | One control program built differently in several FPGAs, whose outputs are compared |
 | M. Hicks and S. Nettles, [Dynamic Software Updating](https://doi.org/10.1145/1108970.1108971), ACM TOPLAS 27(6), 2005 | Changing a program while it runs |
 
+### Links with a fixed schedule
+
+[Pallet](35-PALLET.md#earlier-work) says how our own link relates to these. FlexRay is under [Protocols](#protocols).
+
+| Work | What it does |
+| --- | --- |
+| H. Kopetz and G. Grünsteidl, [TTP: A Protocol for Fault-Tolerant Real-Time Systems](https://doi.org/10.1109/2.248873), IEEE Computer 27(1), 1994 | A bus on which every node sends in slots of its own |
+| SICK, [HIPERFACE DSL](https://www.sick.com/us/en/hiperface-dsl-motor-feedback-purely-digital-for-the-first-time/w/blog-hiperface-dsl-motor-feedback-purely-digital-for-the-first-time) | A motor's position over the wires of the encoder's supply, in step with the regulator |
+
 ### Programs from hardware
 
 [Chips from their Verilog](34-CHIPS-FROM-VERILOG.md) says how `escrtl` relates to these.

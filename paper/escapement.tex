@@ -426,8 +426,9 @@ one parameter.
 The chip measures the quantity that \texttt{escert} bounds, so every run tests a certificate. In lockstep on the RTL
 (Section~\ref{sec:verif}) the library's cases measured 191 bounds. 168 were met to the tick and none was undercut.
 
-\textbf{How far to trust it.} \texttt{escert} is tested and not proved. We have found 27 soundness bugs in it, one of which had hidden
-a real fault in two Ethernet transmitters. Its mistakes cannot put a late edge on a pin, because admission does not consult it.
+\textbf{How far to trust it.} A mistake in \texttt{escert} cannot put a late edge on a pin, because the chip checks every deadline itself and does not consult it.
+\texttt{escert} is tested and not proved. Random programs, planted bugs, reviews of its code and new protocols have turned up 28 cases in which it certified something it should not have.
+All are fixed, each with a test, and the library was certified again after every fix. One of them had hidden a real fault in two Ethernet transmitters.
 It is also attacked on purpose. Of 1{,}023 changes planted in the library, each a wait or a delay deleted or cut, or a branch inverted, it refuted 233 with a run that faults and could not settle 33.
 None of the 757 it certified faulted in simulation, against random pins and host words, the programs' own bus models, and benches aimed at the paths
 that those miss. For a host that would rather not trust it, a 334-line kernel checks a certificate when the image is
@@ -678,6 +679,10 @@ receiver and a 74HC595.\footnote{\url{https://github.com/parthDOOM/escapement/bl
 taken once a step, were equal throughout. To see that the comparison finds a fault, one cell was changed in 345 copies of the originals. On the FPGA the programs made from 332 of them differed on the pins within 24{,}000 steps, and in the other 13 the change does not show in the netlist either on these inputs. Of 511 published designs,
 175 were translated, and each matched its netlist on the RTL for the 1{,}500 steps it was run. Another 143 need more pins than the chip has, 86 are too large, and 61 have incomplete source or do not synthesise. Of the other 46, 24 have analog or bidirectional pins, and 22 were refused for reasons such as a loop without a register. A design too long for one program is divided between two contexts that share the work, as 27 of the 175 were. A program is slower than the hardware it copies: the \iic{} chip, whose author asks for a clock of at least 10\,MHz, takes 255{,}000 steps a
 second when divided in this way, enough for a bus at 20\,kHz.
+
+\textbf{A link of our own.} Pallet\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/docs/35-PALLET.md}} is a protocol made to use what the machine guarantees. A controller sends a motor a command over one wire every 15\us{} and has the speed back within the beat, at 12.5\,Mbit/s,
+the highest rate at which the line unit sends. The program never waits for the wire, so \texttt{escert} can bound every beat, and a copy that starts beside a running one finds the beat on the tape. On the bench a second Pico simulated the motor and compared every drive with the one it worked out. In 104 million beats the link and its speed regulator were stopped
+252{,}150 times, and every drive was right. An earlier run of the same kind failed after 7.6 million beats, when 17 frames arrived with a damaged start; we suspect a loose contact. With the second copies switched off, each of 40 stops ended the control.
 
 \textbf{Watching a bus.} The chip also works as an instrument on a bus between other devices. PulseView records from it as from a logic analyser, and on the bench every interval of two square waves came
 out exact. The line unit decodes traffic by the bus's own clock. At 25\,MHz it heard 746 frames of 746 between an ESP32 and a flash memory at each of 1, 5 and 10\,MHz. The bus monitor

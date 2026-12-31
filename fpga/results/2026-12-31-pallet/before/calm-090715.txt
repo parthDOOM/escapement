@@ -1,0 +1,4 @@
+09:07:16 far end: {"far": "ready", "beats": 400000}
+09:07:19 chip: {"PASS": true, "by_context": [0, 0, 0, 0], "of_them_driving": 0, "longest_away_us": 0, "fault": 0, "chip": "pairs", "last_lost_beat": 0, "tripwires": 0, "seconds": 2, "stops": 0}
+09:07:23 far end: {"damaged": 0, "speed_high": 32861, "wrong_drive": 0, "speed_low": 27160, "beat_ns": [14995, 15000.7, 15005], "beats": 400000, "wrong_number": 0, "silent": 0, "PASS": true, "least_spare": 42, "first_wrong": 0}
+calm: PASS

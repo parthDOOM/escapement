@@ -79,7 +79,7 @@ No single check catches everything. These faults had passed the checks before th
 - **Thirteen of the second round's sixteen programs.** Program and model had come from one session and shared their
   blind spots, the failure described at the top of this page. A [review the next
   day](../heldout/round2/RESULTS.md#after-the-round) against the specifications found them.
-- **`escert`.** Random programs, planted bugs and reading its code turned up 27 mistakes that let it certify something
+- **`escert`.** Random programs, planted bugs and reading its code turned up 28 mistakes that let it certify something
   it should not have, one of which hid a real fault in two Ethernet transmitters ([the
   list](33-CERTIFICATES.md#soundness-bugs-found-so-far)). The chip would have refused the late edges in any case.
 - **`i2c_eeprom`.** Its model, its decoder and earlier benches had passed it. An ESP32 then lost transfers, because the

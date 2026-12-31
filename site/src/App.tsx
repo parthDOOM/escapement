@@ -523,6 +523,7 @@ export default function App() {
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/19-LINE-UNIT.md">Line unit and the USB keyboard</a></li>
                   <li><a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md`}>The understudy</a></li>
                   <li><a href={`${REPO}/blob/master/docs/34-CHIPS-FROM-VERILOG.md`}>Chips from their Verilog</a></li>
+                  <li><a href={`${REPO}/blob/master/docs/35-PALLET.md`}>Pallet, a control link of our own</a></li>
                   <li><a href={`${REPO}/blob/master/docs/29-AI-USE.md`}>How AI was used</a></li>
                 </ul>
               </div>

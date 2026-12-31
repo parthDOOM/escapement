@@ -94,9 +94,9 @@ MOSI, and reads MISO, IRQ and RUN. Every pin is 3.3 V; connect the grounds.
 ## On hardware
 
 [`tangprimer25k/`](tangprimer25k/README.md) is the bench: a Raspberry Pi Pico W runs the repository's bring-up script
-against the chip on a Sipeed Tang Primer 25K Dock (Gowin GW5A-25). From 27 to 29 December 2026 version 4 ran all of it
+against the chip on a Sipeed Tang Primer 25K Dock (Gowin GW5A-25). From 27 to 31 December 2026 version 4 ran all of it
 ([record](results/2026-12-28-bench/RUNLOG.md)): the whole library, 12,000 takeovers recorded tick by tick, two
-independently written programs as one pair, four translated chips beside their originals, USB keyboards at both
-speeds, Ethernet and a web page, a debug probe, Pong and DOOM. The [ESP32 bench](esp32/README.md) puts Espressif's
+independently written programs as one pair, four translated chips beside their originals, our own control
+link, USB keyboards at both speeds, Ethernet and a web page, a debug probe, Pong and DOOM. The [ESP32 bench](esp32/README.md) puts Espressif's
 I²C, CAN, UART and infrared hardware on the same wires. The [bench page](https://parthdoom.github.io/escapement/fpga/)
 of the site draws every wire.

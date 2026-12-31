@@ -123,7 +123,8 @@ Not counted as protocols:
 
 <!-- to here -->
 
-The four programs [made from a chip's Verilog](34-CHIPS-FROM-VERILOG.md) are in neither count.
+The four programs [made from a chip's Verilog](34-CHIPS-FROM-VERILOG.md) and those of [a link of our own](35-PALLET.md)
+are in neither count.
 
 ## How they are tested
 

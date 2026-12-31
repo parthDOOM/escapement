@@ -982,9 +982,8 @@ def test_claimed_pins_follow_the_configuration_in_force(pad, faults):
 
 
 def test_send_needs_tx_pins_in_the_configuration_in_force():
-    """SEND checks the configuration in force at its commit (it waits for a running
-    CONFIG first): after switching to the receive configuration it faults; after
-    switching back, it is admitted."""
+    """SEND checks the configuration in force at its commit: after switching to the receive
+    configuration it faults; after switching back, it is admitted."""
     rx = DONE + " LDT r0, r3, 0xE4\n LINE r0\n" + DONE
     tx = " LDT r0, r3, 0xE0\n LINE r0\n" + DONE
     send = " ADDT 300\n LDT r0, r3, 0xE2\n SEND r0\n HALT\n"
@@ -992,6 +991,16 @@ def test_send_needs_tx_pins_in_the_configuration_in_force():
     assert owner and iss
     assert lu_switch_case(rx + tx + send) == ([], False)
     assert lu_switch_case(rx + " LDT r0, r3, 0xE0\n LINE r0\n" + send) == ([], False)
+
+
+@pytest.mark.parametrize("pad,faults", [(0, True), (1, True), (2, False)])
+def test_a_send_does_not_wait_for_a_config_that_gives_it_the_pins(pad, faults):
+    """While the switch from the receive configuration to the transmit one still runs, the receive one is in force: a SEND
+    then faults, before it would wait for the CONFIG as a running job (sec. 6.2 step 3). escert once took it to wait."""
+    rx = DONE + " LDT r0, r3, 0xE4\n LINE r0\n" + DONE
+    body = rx + " ADDT 300\n LDT r1, r3, 0xE2\n LDT r0, r3, 0xE0\n LINE r0\n" + " NOP\n" * pad + " SEND r1\n HALT\n"
+    owner, iss = lu_switch_case(body)
+    assert (bool(owner), iss) == (faults, faults)
 
 
 MON_HEAD = ".entry 0, a\n.entry 1, b\na:\n MOVI r0, 0\n MOVI r1, 0\n"

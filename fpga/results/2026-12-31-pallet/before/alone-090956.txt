@@ -1,0 +1,20 @@
+09:09:57 far end: {"far": "ready", "beats": 100000}
+09:09:58 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 3844, "run": 0, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:09:58 far end: {"far": "ready", "beats": 100000}
+09:10:02 far end: {"damaged": 0, "speed_high": 35165, "wrong_drive": 60002, "speed_low": 23428, "beat_ns": [14995, 15000.7, 15005], "beats": 61976, "run": 1, "wrong_number": 59849, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 1914}
+09:10:02 far end: {"far": "ready", "beats": 100000}
+09:10:03 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 2271, "run": 2, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:10:03 far end: {"far": "ready", "beats": 100000}
+09:10:07 far end: {"damaged": 0, "speed_high": 36215, "wrong_drive": 60014, "speed_low": 24478, "beat_ns": [14995, 15000.7, 15005], "beats": 62343, "run": 3, "wrong_number": 59784, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 2326}
+09:10:07 far end: {"far": "ready", "beats": 100000}
+09:10:09 far end: {"damaged": 0, "speed_high": 29994, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 1744, "run": 4, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:10:09 far end: {"far": "ready", "beats": 100000}
+09:10:12 far end: {"damaged": 0, "speed_high": 36217, "wrong_drive": 60040, "speed_low": 24480, "beat_ns": [14995, 15000.7, 15005], "beats": 62386, "run": 5, "wrong_number": 59812, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 2340}
+09:10:12 chip: {"alone": 0, "stopped": "the link"}
+09:10:12 chip: {"alone": 1, "stopped": "the regulator"}
+09:10:12 chip: {"alone": 2, "stopped": "the link"}
+09:10:12 chip: {"alone": 3, "stopped": "the regulator"}
+09:10:12 chip: {"alone": 4, "stopped": "the link"}
+09:10:12 chip: {"alone": 5, "stopped": "the regulator"}
+09:10:14 chip: {"PASS": true, "stops": 6, "chip": "alone"}
+alone: PASS

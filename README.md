@@ -86,6 +86,12 @@ than the original: the I²C chip works on a bus of up to 20 kHz. Of 511 publishe
 became programs that matched them for 1,500 steps in simulation, and most of the others had too many pins or too much
 logic.
 
+**A protocol of our own.** [Pallet](docs/35-PALLET.md) is a control link for a motor on one wire, with a command and its
+answer every 15 µs at 12.5 Mbit/s, the highest rate at which the line unit sends. Each command starts on its own tick
+for any input. On the FPGA the link and its speed regulator went on through 252,150 stops of their programs in 104
+million beats. One earlier run [failed with damaged frames](docs/35-PALLET.md#on-the-bench), probably from a loose
+contact. With the understudies switched off, each of 40 stops ended the control.
+
 ## Evidence
 
 | Property | Established by |

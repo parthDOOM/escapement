@@ -2074,6 +2074,11 @@ def analyse(image: Image, ctx: int, max_states: int = 60_000, keys_lc: Optional[
                 s1 = lu_owned(pc, s1, True)
                 if s1 is None:
                     continue
+                if s1.cp is not None and s1.cl[1]:       # sec. 6.2 step 3 comes before the wait: a CONFIG that
+                    if s1.copy().z.constrain(NOW, LUE, 0):      # still runs leaves the old one in force
+                        flag(pc, "OWNER", "the configuration in force has no tx_pins until the running CONFIG completes")
+                    if not s1.z.constrain(LUE, NOW, -1):
+                        continue
                 for t in (e for w in _lu_wait(s1) for e in _entry_wait(w)):
                     if _cl_settle(t, True)[1]:           # sec. 6.2 step 3: tx_pins
                         flag(pc, "OWNER", "the line unit may be configured without tx_pins")

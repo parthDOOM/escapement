@@ -8,21 +8,22 @@ another Pico's debug port and [an ESP32](../esp32/README.md).
 ![The FPGA bench](../../docs/img/bench-setup.jpg)
 
 [Results](#results) · [Setting it up](#setting-it-up) · [Wiring](#wiring) · [Library and refusals](#the-library) ·
-[Takeovers](#takeovers) · [Translated chips](#chips-from-their-verilog) · [Learning](#learned-on-the-bench) · [Puzzle
-chip](#the-puzzle-chip) · [USB](#usb-keyboard) · [Ethernet](#ethernet) · [SWD](#swd) · [Display and
-sound](#display-and-sound) · [Probing](#probing-a-device) · [Held-out round](#held-out-round) · [The
-image](#the-image) · [Files](#files) · [Earlier runs](#earlier-runs)
+[Takeovers](#takeovers) · [Translated chips](#chips-from-their-verilog) · [Pallet](#pallet) ·
+[Learning](#learned-on-the-bench) · [Puzzle chip](#the-puzzle-chip) · [USB](#usb-keyboard) · [Ethernet](#ethernet) ·
+[SWD](#swd) · [Display and sound](#display-and-sound) · [Probing](#probing-a-device) · [Held-out
+round](#held-out-round) · [The image](#the-image) · [Files](#files) · [Earlier runs](#earlier-runs)
 
 ## Results
 
-27 to 29 December 2026, version 4.0. The library and the recordings show that the circuit does what the simulator
+27 to 31 December 2026, version 4.0. The library and the recordings show that the circuit does what the simulator
 predicts. The benches with a device show that hardware we did not design accepts what it does. The [ESP32's
 results](../esp32/README.md#results-27-and-28-december-2026) are on its own page.
 
 [The record](../results/2026-12-28-bench/RUNLOG.md) has the logs, with the attempts that failed. The web page and the
 pings through takeovers have [a record of their own](../results/2026-12-29-webpage/RUNLOG.md), and so do the [two
-programs in one pair](../results/2026-12-29-two-programs/RUNLOG.md) and the [translated
-chips](../results/2026-12-29-chips/RUNLOG.md). Two [placements of one netlist](#the-image) ran the benches.
+programs in one pair](../results/2026-12-29-two-programs/RUNLOG.md), the [translated
+chips](../results/2026-12-29-chips/RUNLOG.md) and [Pallet](../results/2026-12-31-pallet/RUNLOG.md). Two [placements of
+one netlist](#the-image) ran the benches.
 
 | Bench | Result | To compare |
 | --- | --- | --- |
@@ -32,6 +33,7 @@ chips](../results/2026-12-29-chips/RUNLOG.md). Two [placements of one netlist](#
 | [UART through takeovers](#takeovers) | 3,662,605 bytes in ten minutes and 5,905 takeovers, none wrong, missing or repeated | |
 | [Two programs in one pair](#two-programs) | 237,484 bytes received, none lost or wrong, through 3,490 stops, 5,731 crashes, and 1,200 stops and swaps recorded tick by tick | The second program switched off: 707 of 707 crashes lost their byte |
 | [Chips from their Verilog](#chips-from-their-verilog) | Four programs equal to the original chips, whose own Verilog ran in the same FPGA, for 12 million steps each | 345 originals changed in one cell on purpose: 332 differ on the pins, 13 neither there nor in the netlist |
+| [Pallet](#pallet), our own 12.5 Mbit/s link | 104,000,000 beats of 15 µs through 252,150 stops, every drive as worked out. An earlier run failed with 17 damaged frames | The second copies switched off: 40 of 40 stops ended the control |
 | [Learning](#learned-on-the-bench) | 8 of 8 frames received, and the learned transmitter's word read back | |
 | [Puzzle chip](#the-puzzle-chip) | 226 of 226 sequences | All 84 runs whose reply depends on the image show its own answer and not the other image's |
 | [USB, low speed](#usb-keyboard) | 12 of 12 lines typed exactly, seven of them through 948 takeovers | |
@@ -57,7 +59,7 @@ chip's, and no bench here measured them.
 | --- | --- |
 | Chip | Sipeed Tang Primer 25K Dock (GW5A-LV25MG121NC1/I0), loaded through its own USB debugger |
 | Host | Raspberry Pi Pico W with MicroPython 1.24.1 |
-| Second Pico | Only as an [outside recorder](https://github.com/gusmanb/logicanalyzer) and as the target of SWD |
+| Second Pico | Only as an [outside recorder](https://github.com/gusmanb/logicanalyzer), as the target of SWD and as the far end of [Pallet](#pallet) |
 | Tools | OSS CAD Suite (Yosys, nextpnr-himbaechel, gowin_pack, openFPGALoader), `mpremote`, Python 3 with PyYAML |
 
 ```sh
@@ -226,6 +228,35 @@ It needs no part beside the two boards. The I²C lines rise on the Pico's own pu
 measures first. Its I²C controller has to hold SDA for 8 µs after SCL falls, longer than MicroPython sets it to, so the
 script writes the controller's register itself. [The record](../results/2026-12-29-chips/RUNLOG.md) has every part of
 the run.
+
+## Pallet
+
+The chip is the controller of [our own control link](../../docs/35-PALLET.md), a command and an answer on one wire every
+15 µs, and [`palletfar.py`](palletfar.py) on a second Pico is the far end and its motor. Beside the bring-up's wiring,
+with nothing else on the row of wire 22:
+
+- the second Pico's GP2 (pin 4) to the row of wire 22
+- the second Pico's GND (pin 3) to a ground row
+- 1 kΩ from the row of wire 22 to the Pico W's 3.3 V (pin 36)
+
+<img src="../../docs/img/pallet-bench.jpg" width="440" alt="The Pallet bench">
+
+[`palletbench.py`](palletbench.py) and [`chipbench.py`](chipbench.py) go into `/pb` on the Pico W, compiled with
+`mpy-cross`, and the two files that `pallet_bundles.py` makes into `/pallet`. The second Pico, with MicroPython 1.24.1,
+needs `palletfar`. [`palletrun.py`](palletrun.py) on the laptop runs both boards:
+
+```sh
+python palletrun.py all        # wire, calm, stops, alone: 6 minutes. --quick: half a minute
+```
+
+| 31 December 2026 | Beats | Result |
+| --- | ---: | --- |
+| Undisturbed, the motor's load changed every 1,024 beats | 4,000,000 | every drive and number as the far end worked them out |
+| One of the four copies stopped at a random moment and started again within 3 ms, 252,150 times in 13 runs, 125,716 of them the copy that drove | 104,000,000 | the same, no frame damaged, no answer lost |
+| The first run of that kind | 8,000,000 | right for 7,588,867 beats, then 17 damaged frames. We suspect a loose contact |
+| To compare, second copies switched off | | 40 of 40 stops ended the control |
+
+[The record](../results/2026-12-31-pallet/RUNLOG.md) has the damaged frames bit by bit.
 
 ## Learned on the bench
 
@@ -613,9 +644,9 @@ time.
 | 44 | 56.0 MHz | | wrong at 52 MHz |
 
 Seed 13's image ran I²C at its timing limits, SPI, live reload, SWD, the held-out round, [the flash, display and
-keyboard](../esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026), the web page and the pings
-through takeovers, and seed 15's everything else. The right answers on seed 15's stand, since a path that is too slow
-does not produce them. A refusal could come from such a path, so [the SSD1306's limits](#probing-a-device) were
+keyboard](../esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) and everything of 29 and 31
+December, and seed 15's everything else. The right answers on seed 15's stand, since a path that is too slow does not
+produce them. A refusal could come from such a path, so [the SSD1306's limits](#probing-a-device) were
 measured on both images, [with the same
 result](../results/2026-12-28-flash-display/RUNLOG.md#the-displays-limits-again). Seed 13's image also ran every
 library program at 50 MHz, twice the clock of the library's bench.
@@ -637,6 +668,7 @@ library program at 50 MHz, twice the clock of the library's bench.
 | Bring-up | `pinid.v`, `pinid.py`, `barepico.py` |
 | Refusals | `late_bundles.py`, `refuse_owner.asm`, `latebench.py` |
 | Translated chips | `originals.v`, `chip_bundles.py`, `chipbench.py`, `chiprehearse.py` (the bench without the boards) |
+| Pallet | `palletrun.py` (laptop), `palletbench.py` (Pico W), `palletfar.py` (second Pico), `pallet_bundles.py`, `palletrehearse.py` (the bench without the boards) |
 | Learning | `learnhost.py` (laptop), `learnbench.py` (Pico) |
 | Puzzle chip | `puzzle_bundles.py`, `puzzlebench.py` |
 | USB | `usbbench.py`, `usb_fs_line.asm` |

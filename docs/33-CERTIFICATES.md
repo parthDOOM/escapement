@@ -351,6 +351,7 @@ library was certified again after every fix. One of them, bug 8, had hidden a re
 | 25 | a second `EXPECT` (removed in 4.0) after 2^31 idle ticks | the same |
 | 26 | with its state limits reached, a `POP` that may block was certified as if it never waits | the same |
 | 27 | a `RECV` the unit refuses ends at its own commit tick, one earlier than assumed | a random generator written for bugs 18 to 25 |
+| 28 | a `SEND` during a CONFIG that gives the unit its pins was taken to wait; until the CONFIG completes the old configuration counts, and the chip faults | [our own link](35-PALLET.md), whose first far end was certified and stopped on the simulator |
 
 ### Bugs it has found
 

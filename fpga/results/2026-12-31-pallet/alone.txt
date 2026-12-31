@@ -1,0 +1,122 @@
+09:22:05 far end: {"far": "ready", "beats": 100000}
+09:22:06 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 3827, "run": 0, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:22:06 far end: {"far": "ready", "beats": 100000}
+09:22:10 far end: {"damaged": 0, "speed_high": 35164, "wrong_drive": 60021, "speed_low": 23427, "beat_ns": [14995, 15000.7, 15005], "beats": 61903, "run": 1, "wrong_number": 59809, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 1882}
+09:22:10 far end: {"far": "ready", "beats": 100000}
+09:22:12 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 2271, "run": 2, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:22:12 far end: {"far": "ready", "beats": 100000}
+09:22:15 far end: {"damaged": 0, "speed_high": 36215, "wrong_drive": 60081, "speed_low": 24478, "beat_ns": [14995, 15000.7, 15005], "beats": 62410, "run": 3, "wrong_number": 59851, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 2326}
+09:22:15 far end: {"far": "ready", "beats": 100000}
+09:22:17 far end: {"damaged": 0, "speed_high": 29994, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 1744, "run": 4, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:22:17 far end: {"far": "ready", "beats": 100000}
+09:22:21 far end: {"damaged": 0, "speed_high": 36217, "wrong_drive": 60031, "speed_low": 24480, "beat_ns": [14995, 15000.7, 15005], "beats": 62377, "run": 5, "wrong_number": 59804, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 2340}
+09:22:21 far end: {"far": "ready", "beats": 100000}
+09:22:22 far end: {"damaged": 0, "speed_high": 29996, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 1782, "run": 6, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:22:22 far end: {"far": "ready", "beats": 100000}
+09:22:26 far end: {"damaged": 0, "speed_high": 35165, "wrong_drive": 59928, "speed_low": 23428, "beat_ns": [14995, 15000.7, 15005], "beats": 61670, "run": 7, "wrong_number": 59756, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 1684}
+09:22:26 far end: {"far": "ready", "beats": 100000}
+09:22:28 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 3685, "run": 8, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:22:28 far end: {"far": "ready", "beats": 100000}
+09:22:31 far end: {"damaged": 0, "speed_high": 41739, "wrong_drive": 60069, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 63842, "run": 9, "wrong_number": 59859, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 3750}
+09:22:31 far end: {"far": "ready", "beats": 100000}
+09:22:33 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 3362, "run": 10, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:22:33 far end: {"far": "ready", "beats": 100000}
+09:22:37 far end: {"damaged": 0, "speed_high": 36221, "wrong_drive": 60069, "speed_low": 24484, "beat_ns": [14995, 15000.7, 15005], "beats": 62457, "run": 11, "wrong_number": 59843, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 2381}
+09:22:37 far end: {"far": "ready", "beats": 100000}
+09:22:38 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 2669, "run": 12, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:22:38 far end: {"far": "ready", "beats": 100000}
+09:22:42 far end: {"damaged": 0, "speed_high": 35160, "wrong_drive": 60056, "speed_low": 23423, "beat_ns": [14995, 15000.7, 15005], "beats": 61477, "run": 13, "wrong_number": 59823, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 1420}
+09:22:42 far end: {"far": "ready", "beats": 100000}
+09:22:44 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 2291, "run": 14, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:22:44 far end: {"far": "ready", "beats": 100000}
+09:22:47 far end: {"damaged": 0, "speed_high": 41735, "wrong_drive": 60014, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 63586, "run": 15, "wrong_number": 59783, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 3569}
+09:22:47 far end: {"far": "ready", "beats": 100000}
+09:22:49 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 2430, "run": 16, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:22:49 far end: {"far": "ready", "beats": 100000}
+09:22:53 far end: {"damaged": 0, "speed_high": 36226, "wrong_drive": 59974, "speed_low": 24489, "beat_ns": [14995, 15000.7, 15005], "beats": 62911, "run": 17, "wrong_number": 59783, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 2937}
+09:22:53 far end: {"far": "ready", "beats": 100000}
+09:22:55 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 3472, "run": 18, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:22:55 far end: {"far": "ready", "beats": 100000}
+09:22:58 far end: {"damaged": 0, "speed_high": 38828, "wrong_drive": 60013, "speed_low": 27090, "beat_ns": [14995, 15000.7, 15005], "beats": 63126, "run": 19, "wrong_number": 59779, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 3113}
+09:22:58 far end: {"far": "ready", "beats": 100000}
+09:23:00 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 2235, "run": 20, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:23:00 far end: {"far": "ready", "beats": 100000}
+09:23:04 far end: {"damaged": 0, "speed_high": 36226, "wrong_drive": 59977, "speed_low": 24489, "beat_ns": [14995, 15000.7, 15005], "beats": 63052, "run": 21, "wrong_number": 59801, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 3074}
+09:23:04 far end: {"far": "ready", "beats": 100000}
+09:23:05 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 3810, "run": 22, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:23:05 far end: {"far": "ready", "beats": 100000}
+09:23:09 far end: {"damaged": 0, "speed_high": 35165, "wrong_drive": 59955, "speed_low": 23428, "beat_ns": [14995, 15000.7, 15005], "beats": 61990, "run": 23, "wrong_number": 59784, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 2035}
+09:23:09 far end: {"far": "ready", "beats": 100000}
+09:23:11 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 3478, "run": 24, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:23:11 far end: {"far": "ready", "beats": 100000}
+09:23:14 far end: {"damaged": 0, "speed_high": 35164, "wrong_drive": 60007, "speed_low": 23427, "beat_ns": [14995, 15000.7, 15005], "beats": 61978, "run": 25, "wrong_number": 59804, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 1971}
+09:23:14 far end: {"far": "ready", "beats": 100000}
+09:23:16 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 3435, "run": 26, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:23:16 far end: {"far": "ready", "beats": 100000}
+09:23:20 far end: {"damaged": 0, "speed_high": 35158, "wrong_drive": 60019, "speed_low": 23421, "beat_ns": [14995, 15000.7, 15005], "beats": 61411, "run": 27, "wrong_number": 59786, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 1391}
+09:23:20 far end: {"far": "ready", "beats": 100000}
+09:23:21 far end: {"damaged": 0, "speed_high": 29973, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.69, 15005], "beats": 1392, "run": 28, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:23:21 far end: {"far": "ready", "beats": 100000}
+09:23:25 far end: {"damaged": 0, "speed_high": 36224, "wrong_drive": 60040, "speed_low": 24487, "beat_ns": [14995, 15000.7, 15005], "beats": 62515, "run": 29, "wrong_number": 59807, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 2474}
+09:23:25 far end: {"far": "ready", "beats": 100000}
+09:23:27 far end: {"damaged": 0, "speed_high": 29973, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 1450, "run": 30, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:23:27 far end: {"far": "ready", "beats": 100000}
+09:23:30 far end: {"damaged": 0, "speed_high": 41624, "wrong_drive": 60066, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 63380, "run": 31, "wrong_number": 59832, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 3314}
+09:23:30 far end: {"far": "ready", "beats": 100000}
+09:23:32 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 4001, "run": 32, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:23:32 far end: {"far": "ready", "beats": 100000}
+09:23:36 far end: {"damaged": 0, "speed_high": 41719, "wrong_drive": 60084, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 63518, "run": 33, "wrong_number": 59852, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 3433}
+09:23:36 far end: {"far": "ready", "beats": 100000}
+09:23:38 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 29079, "beat_ns": [14995, 15000.7, 15005], "beats": 3100, "run": 34, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:23:38 far end: {"far": "ready", "beats": 100000}
+09:23:41 far end: {"damaged": 0, "speed_high": 35164, "wrong_drive": 60022, "speed_low": 23427, "beat_ns": [14995, 15000.7, 15005], "beats": 61778, "run": 35, "wrong_number": 59807, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 1743}
+09:23:41 far end: {"far": "ready", "beats": 100000}
+09:23:43 far end: {"damaged": 0, "speed_high": 29984, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 1612, "run": 36, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:23:43 far end: {"far": "ready", "beats": 100000}
+09:23:46 far end: {"damaged": 0, "speed_high": 41733, "wrong_drive": 60050, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 63572, "run": 37, "wrong_number": 59828, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 3510}
+09:23:46 far end: {"far": "ready", "beats": 100000}
+09:23:48 far end: {"damaged": 0, "speed_high": 30000, "wrong_drive": 0, "speed_low": 29577, "beat_ns": [14995, 15000.7, 15005], "beats": 2915, "run": 38, "wrong_number": 0, "silent": 1, "PASS": false, "least_spare": 41, "first_wrong": 0}
+09:23:48 far end: {"far": "ready", "beats": 100000}
+09:23:52 far end: {"damaged": 0, "speed_high": 40430, "wrong_drive": 60083, "speed_low": 28602, "beat_ns": [14995, 15000.7, 15005], "beats": 63245, "run": 39, "wrong_number": 59849, "silent": 1, "PASS": false, "least_spare": 39, "first_wrong": 3162}
+09:23:52 chip: {"alone": 0, "stopped": "the link"}
+09:23:52 chip: {"alone": 1, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 2, "stopped": "the link"}
+09:23:52 chip: {"alone": 3, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 4, "stopped": "the link"}
+09:23:52 chip: {"alone": 5, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 6, "stopped": "the link"}
+09:23:52 chip: {"alone": 7, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 8, "stopped": "the link"}
+09:23:52 chip: {"alone": 9, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 10, "stopped": "the link"}
+09:23:52 chip: {"alone": 11, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 12, "stopped": "the link"}
+09:23:52 chip: {"alone": 13, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 14, "stopped": "the link"}
+09:23:52 chip: {"alone": 15, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 16, "stopped": "the link"}
+09:23:52 chip: {"alone": 17, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 18, "stopped": "the link"}
+09:23:52 chip: {"alone": 19, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 20, "stopped": "the link"}
+09:23:52 chip: {"alone": 21, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 22, "stopped": "the link"}
+09:23:52 chip: {"alone": 23, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 24, "stopped": "the link"}
+09:23:52 chip: {"alone": 25, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 26, "stopped": "the link"}
+09:23:52 chip: {"alone": 27, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 28, "stopped": "the link"}
+09:23:52 chip: {"alone": 29, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 30, "stopped": "the link"}
+09:23:52 chip: {"alone": 31, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 32, "stopped": "the link"}
+09:23:52 chip: {"alone": 33, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 34, "stopped": "the link"}
+09:23:52 chip: {"alone": 35, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 36, "stopped": "the link"}
+09:23:52 chip: {"alone": 37, "stopped": "the regulator"}
+09:23:52 chip: {"alone": 38, "stopped": "the link"}
+09:23:52 chip: {"alone": 39, "stopped": "the regulator"}
+09:23:53 chip: {"PASS": true, "stops": 40, "chip": "alone"}
+alone: PASS

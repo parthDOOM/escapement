@@ -162,6 +162,10 @@ was taken. Four chips that others designed for Tiny Tapeout, among them an I²C 
 matched their originals in the same FPGA for 12 million steps each. The translation is slower than the hardware it
 copies: the I²C chip works on a bus of up to 20 kHz.
 
+[Pallet](35-PALLET.md) is a protocol of our own, made to use what the chip guarantees. A controller sends a motor a
+command over one wire every 15 µs and gets the speed back in the same beat, at 12.5 Mbit/s, the highest rate of the line
+unit. Every command starts on its tick for any input, and at both ends an understudy goes on when a program is stopped.
+
 ## 5. Protocols we did not choose
 
 In November 2026 we listed 24 protocols with public specifications and drew eight at random. The draw was sealed under
@@ -212,9 +216,11 @@ Each kind of check is itself tested with planted faults:
 The chip also watches twelve of the proved properties as it runs, so a manufacturing defect that breaks one is
 [reported by name](04-VERIFICATION.md#proof-tripwires).
 
-`escert` is itself unproved. We have found [27 soundness bugs](33-CERTIFICATES.md#soundness-bugs-found-so-far) in it,
-one of which had hidden a real fault in the two Ethernet transmitters. Its mistakes cannot produce a late edge,
-because admission does not consult it.
+A mistake in `escert` cannot produce a late edge, because the chip checks every deadline itself and does not consult it.
+`escert` is tested and not proved. The tests, reviews of its code and new protocols have turned up [28
+cases](33-CERTIFICATES.md#soundness-bugs-found-so-far) in which it certified something it should not have. All are
+fixed, each with a test, and the library was certified again after every fix. One of them had hidden a real fault in the
+two Ethernet transmitters.
 
 None of this helps when the specification is wrong, since the RTL, the simulator and the proofs then agree on the
 mistake. A review found four such faults, fixed in version 3.4.2, the release before this one, and one more in version
@@ -236,7 +242,7 @@ page](29-AI-USE.md) lists what the assistants did and what the authors decided.
 ![The FPGA bench](img/bench-setup.jpg)
 
 The RTL runs on a Tang Primer 25K, with a Pico W in place of the demo board that carries a Tiny Tapeout chip. These
-are the runs of 27 to 29 December 2026 on version 4:
+are the runs of 27 to 31 December 2026 on version 4:
 
 | Bench | Result |
 | --- | --- |
@@ -244,6 +250,7 @@ are the runs of 27 to 29 December 2026 on version 4:
 | Refusal | A late event and a write to a pin the program does not own, both refused at the predicted instruction, neither edge on a pin |
 | [Two independently written programs](32-UNDERSTUDY.md#two-programs), one UART | 40,002 bytes through 3,490 stops of either program, 1,777 of them of the one that drove, and 40,000 through 5,731 crashes of one program. None lost. With the second program switched off, each of 707 crashes lost its byte |
 | [Four translated chips](34-CHIPS-FROM-VERILOG.md#on-the-fpga-bench) | The program's pins equal to the original's in 12 million steps of each. To test the comparison we changed one cell of an original, in 345 ways: 332 show on the pins, and the other 13 change no output of the netlist either |
+| [Pallet](35-PALLET.md#on-the-bench), our own control link | 104,000,000 beats of 15 µs through 252,150 stops, every drive as the far end worked it out. An earlier run failed after 7.6 million beats, with 17 damaged frames; we suspect a loose contact. With the second copies switched off, each of 40 stops ended the control |
 | ESP32: UART, NEC infrared, CAN | Every byte at eight rates up to 921,600 baud; 40 of 40 frames each way; 10,000 frames sent and 9,000 received without an error |
 | USB keyboard, low speed | 12 of 12 runs typed exactly; seven of them with 948 takeovers between key reports |
 | USB keyboard, full speed | 10 of 10 runs typed exactly at 12 Mbit/s; seven of them with 1,036 takeovers, half of them with a key report still to be sent |
@@ -322,7 +329,7 @@ Escapement brings these together at the pin. The [references](09-REFERENCES.md#e
 
 | | |
 | --- | --- |
-| Programming | [Tutorial](30-TUTORIAL.md) · [Firmware guide](14-FIRMWARE-GUIDE.md) · [Instruction set](02-ISA.md) · [Toolchain](05-TOOLCHAIN.md) · [Timing tables](18-PROTOCOLS-AS-DATA.md) · [Chips from their Verilog](34-CHIPS-FROM-VERILOG.md) |
+| Programming | [Tutorial](30-TUTORIAL.md) · [Firmware guide](14-FIRMWARE-GUIDE.md) · [Instruction set](02-ISA.md) · [Toolchain](05-TOOLCHAIN.md) · [Timing tables](18-PROTOCOLS-AS-DATA.md) · [Chips from their Verilog](34-CHIPS-FROM-VERILOG.md) · [Pallet, a link of our own](35-PALLET.md) |
 | Hardware | [Architecture](01-ARCHITECTURE.md) · [Understudy](32-UNDERSTUDY.md) · [Semantics](11-SEMANTICS.md) · [Line unit](19-LINE-UNIT.md) · [Bus monitor](22-BUS-MONITOR.md) · [Tape and digest](13-TAPE-AND-DIGEST.md) · [Physical design](03-PHYSICAL-DESIGN.md) · [Power](15-POWER.md) |
 | Using a chip | [Bring-up](16-BRING-UP.md) · [Host protocol](12-HOST-PROTOCOL.md) · [Datasheet](info.md) · [FPGA build](../fpga/README.md) · [ESP32 bench](../fpga/esp32/README.md) |
 | Evidence | [Verification](04-VERIFICATION.md) · [Certificates](33-CERTIFICATES.md) · [Contracts](28-CONTRACTS.md) · [Protocols and their tests](31-PROTOCOLS.md) |

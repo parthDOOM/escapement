@@ -1,0 +1,14 @@
+one low, after the answer, 6 ns: 00101010101010110011, word and CRC whole; the chip lost none
+one low, after the answer, 8 ns: 00101010101010110011, word and CRC whole; the chip lost none
+one low, after the answer, 10 ns: 00101010101010110011, word and CRC whole; the chip lost none
+one low, after the answer, 12 ns: 00101010101010110011, word and CRC whole; the chip lost none
+one low, after the answer, 20 ns: 10010101010101011001, word and CRC whole; the chip lost none
+one low, after the answer, 40 ns: 10010101010101011001, word and CRC whole; the chip lost none
+one low, after the answer, 200 ns: 10010101010101011001, word and CRC whole; the chip lost none
+one low, after the answer, 600 ns: 10010101010101011001, word and CRC whole; the chip lost none
+two lows, after the answer, 8 ns: 10010101010101011001, word and CRC whole; the chip lost none
+two lows, after the answer, 10 ns: 00010101010101011001, word and CRC whole; the chip lost none
+two lows, after the answer, 12 ns: 00010101010101011001, word and CRC whole; the chip lost none
+one low, just before the answer, 20 ns: no frame damaged; the chip lost an answer
+one low, just before the answer, 40 ns: no frame damaged; the chip lost an answer
+one low, just before the answer, 200 ns: no frame damaged; the chip lost an answer

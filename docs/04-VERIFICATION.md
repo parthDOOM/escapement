@@ -47,6 +47,7 @@ jobs too long to repeat on every push.
 | [Slower pins](31-PROTOCOLS.md#slower-pins) | 180 of 182 cases pass with every pin three ticks late each way; the USB keyboard passes with two, and an SSI encoder at the limit of its clock allows none | `make pad-audit` |
 | [Timed contracts](28-CONTRACTS.md) | All 1,614 runs of the contract suites pass on the RTL, on the netlist, and at three corners ([run](https://github.com/parthDOOM/escapement-lab/actions/runs/51947910487)) | `make contracts contract-rtl` |
 | [Translated chips](34-CHIPS-FROM-VERILOG.md#how-it-is-checked) | Four programs made from other people's Verilog equal their originals on the RTL in 102,000 steps and 2,744 alignments of the clocks. Of 348 originals changed in one cell, 316 differ on the pins, as their netlists do | `make chips-test` |
+| [A link of our own](35-PALLET.md#how-it-is-checked) | Two complete chips on one wire: through 1,500 single stops and 13,607 stops with restarts, every word as worked out and no beat off its tick. Without understudies, 200 of 200 stops ended it | `python test/pallet/run.py` |
 | Software tests | 3,448 pass, none skipped ([run](https://github.com/parthDOOM/escapement/actions/runs/52690854976)) | `make sw-test` |
 
 ## Two implementations of one specification
@@ -364,7 +365,7 @@ compared at their pins.
 ### The Tang Primer FPGA synthesis netlist
 
 The [bench](../fpga/tangprimer25k/README.md) is evidence about the chip only if its image is the chip. The two images
-of the [runs of 27 to 29 December](../fpga/results/2026-12-28-bench/RUNLOG.md) are placements of one netlist, and that
+of the [runs of 27 to 31 December](../fpga/results/2026-12-28-bench/RUNLOG.md) are placements of one netlist, and that
 netlist is proved equivalent to the RTL, by the method and in the three steps of [an earlier
 image](../fpga/results/2026-12-10-spec-audit/FPGA-EQUIVALENCE.md): the line unit's recoding, the logic up to flip-flop
 mapping, and the mapping onto the FPGA's cells. The FPGA has flip-flops where the chip has gated clocks and latches,
@@ -449,7 +450,7 @@ have a test. The thirteenth was a fault that did not compile, and was repaired a
 | Firmware through the pins (`make pin-test`, `make gl-pin-test`) | 9 | SWD, SPI target, NEC at three clocks, both pin banks, VGA Pong, a learned protocol |
 | Core (`make unit-test`), host interface (`make host-test`), monitor (`make mon-test`) | 41, 30, 1 | On the RTL, also as the baseline of the mutation campaign |
 | Bring-up script (`make bringup-test`) | 3 | The board script against the RTL |
-| FPGA bench scripts (`make bench-test`) | 362 | Every bench against a simulated chip |
+| FPGA bench scripts (`make bench-test`) | 369 | Every bench against a simulated chip |
 | Lint (`make lint`) | | Verilator with every warning, clean |
 
 Gate-level runs without delays show that the gates compute what the RTL computes. With the layout's extracted delays

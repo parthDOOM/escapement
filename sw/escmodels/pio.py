@@ -52,9 +52,10 @@ def asm_pio(**options):
                 return p.code[-1]
             return add
         words = {"out": op("out"), "in_": op("in"), "mov": op("mov"), "set": op("set"), "jmp": op("jmp"), "wait": op("wait"), "nop": op("nop"),
+                 "irq": op("irq"), "push": op("push"), "pull": op("pull"), "invert": lambda x: ("invert", x),
                  "label": lambda n: p.labels.__setitem__(n, len(p.code)), "wrap_target": lambda: setattr(p, "top", len(p.code)),
                  "wrap": lambda: setattr(p, "bottom", len(p.code)),
-                 **{n: n for n in ("pins", "pindirs", "null", "x", "y", "gpio", "x_dec")}}
+                 **{n: n for n in ("pins", "pindirs", "null", "x", "y", "isr", "osr", "gpio", "pin", "x_dec", "y_dec", "not_x", "noblock", "block")}}
         kept = dict(f.__globals__)               # as MicroPython does it: these names alone, so the body can use nothing of its module's
         f.__globals__.clear()
         f.__globals__.update(words)
@@ -119,3 +120,75 @@ def run(p: Program, fifo: list[int], out_base: int = 0, side_base: int = 0, limi
         cyc += 1 + i.delay
         pc = p.top if nxt == end else nxt
     raise RuntimeError("the program does not end")
+
+
+class Sm:
+    """One of several state machines on shared pins, a cycle at a time: `step` with the pin levels its synchronisers show. The pin
+    of `wait` and `jmp(pin)`, and the only one it reads and drives, is one wire. `irqs` is the block's set of flags."""
+
+    def __init__(self, p: Program, irqs: set):
+        self.p, self.irqs, self.rx, self.tx = p, irqs, [], []
+        self.pc = self.busy = self.x = self.y = self.isr = self.osr = self.n_in = 0
+        self.n_out, self.level, self.drives = 32, 0, 0
+        self.auto_in, self.auto_out = p.options.get("autopush", False), p.options.get("autopull", False)
+        self.end = len(p.code) if p.bottom is None else p.bottom
+
+    def _value(self, a, pin):
+        if isinstance(a, tuple):
+            return ~self._value(a[1], pin) & 0xFFFFFFFF
+        return {"null": 0, "x": self.x, "y": self.y, "isr": self.isr, "osr": self.osr, "pins": pin}[a]
+
+    def step(self, pin: int) -> None:
+        if self.busy:
+            self.busy -= 1
+            return
+        i, a = self.p.code[self.pc], self.p.code[self.pc].args
+        nxt = self.p.top if self.pc + 1 == self.end else self.pc + 1        # a jump may go past the wrap
+        if i.op == "wait":
+            if a[1] not in ("pin", "gpio"):                        # irq, the name of an instruction too
+                if (a[2] in self.irqs) != bool(a[0]):
+                    return
+                self.irqs.discard(a[2])
+            elif pin != a[0]:
+                return
+        elif i.op == "jmp":
+            how, to = a if len(a) == 2 else (None, a[0])
+            go = {None: True, "pin": bool(pin), "not_x": self.x == 0, "x_dec": self.x != 0, "y_dec": self.y != 0}[how]
+            if how == "x_dec":
+                self.x = self.x - 1 & 0xFFFFFFFF
+            if how == "y_dec":
+                self.y = self.y - 1 & 0xFFFFFFFF
+            if go:
+                nxt = self.p.labels[to]
+        elif i.op == "set":
+            if a[0] == "pins":
+                self.level = a[1]
+            elif a[0] == "pindirs":
+                self.drives = a[1]
+            else:
+                setattr(self, a[0], a[1])
+        elif i.op == "out":
+            if self.n_out >= 32:                                   # autopull: waits for a word
+                if not self.tx:
+                    return
+                self.osr, self.n_out = self.tx.pop(0), 0
+            v, self.osr, self.n_out = self.osr & (1 << a[1]) - 1, self.osr >> a[1], self.n_out + a[1]
+            if a[0] in ("x", "y"):
+                setattr(self, a[0], v)
+        elif i.op == "in":
+            self.isr, self.n_in = (self.isr >> a[1] | (self._value(a[0], pin) & (1 << a[1]) - 1) << 32 - a[1]), self.n_in + a[1]
+            if self.auto_in and self.n_in >= 32:
+                self._push()
+        elif i.op == "mov":
+            setattr(self, a[0], self._value(a[1], pin))
+        elif i.op == "push":
+            self._push()
+        elif i.op == "irq":
+            self.irqs.add(a[0])
+        self.busy = i.delay
+        self.pc = nxt
+
+    def _push(self) -> None:
+        if len(self.rx) < 8:
+            self.rx.append(self.isr)
+        self.isr = self.n_in = 0

@@ -1,9 +1,8 @@
 /* The film's page: a wide player, its bar in as many parts as the film has chapters, and the chapters
    under it. The player is dark in either theme. */
 .watch { padding-block: clamp(1.2rem, 3vw, 2.4rem) clamp(3rem, 6vw, 5rem); }
-/* as wide as a film that fits the window with its title over it */
-.watch .wrap { max-width: clamp(640px, calc((100vh - 11.5rem) * 16 / 9 + 32px), 1352px); }
-.watch h1 { font: 600 var(--step-3)/1.05 var(--font-display); margin-bottom: 1.1rem; }
+/* as wide as a film that fits the window under the header */
+.watch .wrap { max-width: clamp(640px, calc((100vh - 8rem) * 16 / 9 + 32px), 1352px); }
 
 .player {
   --tip: 200px; --p-brass: #d6a646;
@@ -77,7 +76,7 @@
 
 @media (max-width: 640px) {
   .watch .wrap { padding-inline: 0; max-width: none; }
-  .watch h1, .chapters, .watch-get { padding-inline: 16px; }
+  .chapters, .watch-get { padding-inline: 16px; }
   .player { --tip: 150px; border-radius: 0; border-inline: 0; }
   .player-vol, .player-speed { display: none !important; }
   .player-here { font-size: 0.82rem; }
