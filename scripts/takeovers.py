@@ -63,6 +63,11 @@ class Host:
         self.log.append(("host_tx_pop", (self._of(ctx),), got))
         return got
 
+    @property
+    def ctx(self):
+        """Some hosts look into the mailbox itself for room. STATUS shows them the driver's."""
+        return [self.m.front(k & 2) if self.pair and k == self.c else x for k, x in enumerate(self.m.ctx)]
+
     def __getattr__(self, name):
         what = getattr(self.m, name)
         if not name.startswith("host_"):
