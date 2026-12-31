@@ -1,0 +1,71 @@
+{
+ "chain": "8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce",
+ "round": 6779126,
+ "round_time": "2027-01-01T12:00:00+00:00",
+ "rules_sha256": "501cb107a106813458e215a2b2890d9b566bcb7b3f5c221b26adf318614dba5a",
+ "manifest_sha256": "b94e061242b0ab4591fa42b8b66eba687083361c88082784f5f7142551398f7a",
+ "conventions_sha256": "3c855c6144d75897eb6e9b00d0ad5e8169f46e4a7347ee4d0c5ddd2f569774ee",
+ "draw_sha256": "e6ebbaf61a64e1de3d7c6c86dac99af664ccca21b5805eb6928444d4c495202c",
+ "tasks": [
+  {
+   "id": "sht1x",
+   "group": "responder",
+   "sha256": "c498fe41b920a4e937d7b7dd8cca5e584fdff7f58d3f835d2ee77cd4421d79d0"
+  },
+  {
+   "id": "opentherm",
+   "group": "responder",
+   "sha256": "c7f7791e93e8c003edfa524aaf427ce38957236bb3e913db474c6cec93b3436c"
+  },
+  {
+   "id": "adb",
+   "group": "responder",
+   "sha256": "25527c5d41e4ecf9e3d0ee954cbaabbe26c40579e29f16bd9a2698a526032db3"
+  },
+  {
+   "id": "ds1302",
+   "group": "responder",
+   "sha256": "bffe3765602fb7c022a0dfb6901524960eae3eaaecf52596851b2c6366013b23"
+  },
+  {
+   "id": "unio",
+   "group": "turnaround",
+   "sha256": "9d538efee70497a66fc1ba6f1834b72a636d2b2b912cd36f8c76b9dc60c299b1"
+  },
+  {
+   "id": "sbw",
+   "group": "turnaround",
+   "sha256": "02f2e445966527bccd2894eb9dd051b01817887f31ebed607750b52a4fcb2965"
+  },
+  {
+   "id": "c2",
+   "group": "turnaround",
+   "sha256": "aa387f2eb53555554a472300032bf42d3739c2e16b7d6227872ee57dbf11d081"
+  },
+  {
+   "id": "iec",
+   "group": "turnaround",
+   "sha256": "71e4a2f7f679425116b83be3c7141ef883d1cb742fd43282953eea5fa9c02818"
+  },
+  {
+   "id": "zxtape",
+   "group": "stream",
+   "sha256": "f0f1aabab8ace8060865749c8b370b7fe749fd0e74081b7695ade4235cf26adb"
+  },
+  {
+   "id": "ltc",
+   "group": "stream",
+   "sha256": "24e8b00e42672f75346d9031805c060a077db9e7a683092665bbb8ac23e7a68b"
+  },
+  {
+   "id": "mfm",
+   "group": "stream",
+   "sha256": "f4d515c72a061ae8221e3d70bc3118329fdafd4d246e7cd9bf724c09d8db7648"
+  },
+  {
+   "id": "nfca",
+   "group": "stream",
+   "sha256": "03eac2ba60f27750045829aba60b567d5fb2f66b05def71ab4ff4159d632cf88"
+  }
+ ]
+}
