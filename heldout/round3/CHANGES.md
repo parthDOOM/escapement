@@ -1,0 +1,13 @@
+# Changes to the plan
+
+The rules, the briefs and the pool stay as they were published on 31 December 2026, and so do their hashes. What was
+done differently is listed here.
+
+- **31 December 2026, before the draw: a second session writes the checkers and the programs.** The
+  [rules](README.md#what-this-cannot-show) say that one session of an AI assistant drafts the briefs, the checkers and
+  the programs. That session drafted the briefs. The checkers and the programs are left to another one that has not
+  worked on this project before. It works in a separate copy of the repository, with the published versions of the
+  files in [`MANIFEST.json`](MANIFEST.json). Whoever writes a program still writes its checker too, so that limit
+  stands.
+- **31 December 2026, before the draw: the harness.** `checkers/score.py` and `checkers/rtl.py` are the
+  [second judges'](../judges/README.md) scripts for this folder. `COSIM_CASES=round3` runs the cases on the chip's Verilog.

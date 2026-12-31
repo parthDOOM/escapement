@@ -130,45 +130,6 @@ The new build finds the tape as the old one left it, so it must be able to read 
 has been reloaded too, swapping back gives the pins to the lead copy again. Whether the two are then in step to the
 tick is the next section's subject.
 
-## Finding and repairing a fault in use
-
-The second copy need not be the same program. A suspect one can run there in silence, on the live bus, while a good one
-drives. [`scripts/repair.py`](../scripts/repair.py) does this with a real fault. `i2c_eeprom` as released in version
-3.4.2 loses a clock when a pin it does not use changes a few ticks before SCL falls, [as an ESP32 found
-out](../fpga/esp32/README.md#a-fault-it-found). One such change is enough: of 99 moments tried just before the clock's
-falls (`--moments`), 47 broke the program alone and 39 the pair that it drove. The corrected program works at all of
-them.
-
-An I²C controller writes, reads back and reads on, 60 µs apart, two loose wires move, and the host goes through four
-steps:
-
-1. **Watch.** The corrected copy drives and the faulty one follows. The difference flag is set, and every transfer is
-   right.
-2. **Trap.** The host writes the faulty program into the silent copy again, now with a `HALT` where it would lose a
-   clock. When the copy has stopped there, the host reads its registers: SCL high in the first look at the pins, low in
-   the second.
-3. **Replace.** The corrected program goes into the same page and joins the traffic. If it settles a few ticks beside
-   the other copy the flag says so, and it is started again; that took 1 to 6 starts.
-4. **Hand over.** `pair_swap` gives it the pins between two transfers.
-
-| The same transfers and loose wires | Transfers | Wrong |
-| --- | ---: | ---: |
-| the 3.4.2 program alone, 4 ms | 4 | 4 |
-| the 3.4.2 program driving a pair | 4 | 4 |
-| the corrected program alone | 24 | 0 |
-| the repair, 16 ms | 96 | 0 |
-
-The longest time from the end of one transfer to the end of the next was 206.6 µs, the same as without a repair. These
-are seed 1's figures. Eight seeds gave no wrong transfer on the simulator, and five gave none on the chip's Verilog
-with the same host code on its SPI pins ([`test_repair.py`](../test/test_repair.py)).
-
-**What a new copy does not know.** Its registers start empty. The memory's address counter, which a read without an
-address relies on, is in a register, so it is 0 until a transfer with an address sets it. The script also hands over
-before that, as a control: the difference flag was set, and all of the next 6 transfers were wrong. So clear the flag
-only after a transfer that sets everything the program keeps in registers, and do not swap while it is set.
-
-A suspect copy that is already driving is another matter: it can spoil a transfer before anyone knows.
-
 ## When a copy joins alone
 
 Two copies started by one `CTX_START` are in step from the first tick. A copy started beside one that is already
