@@ -1,7 +1,7 @@
 # Changes to the plan
 
 The rules, the briefs and the pool stay as they were published on 31 December 2026, and so do their hashes. What was
-done differently is listed here.
+done differently is listed here, under the day it was decided. This page was published with the results.
 
 - **31 December 2026, before the draw: a second session writes the checkers and the programs.** The
   [rules](README.md#what-this-cannot-show) say that one session of an AI assistant drafts the briefs, the checkers and
