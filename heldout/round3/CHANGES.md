@@ -10,4 +10,5 @@ done differently is listed here.
   files in [`MANIFEST.json`](MANIFEST.json). Whoever writes a program still writes its checker too, so that limit
   stands.
 - **31 December 2026, before the draw: the harness.** `checkers/score.py` and `checkers/rtl.py` are the
-  [second judges'](../judges/README.md) scripts for this folder. `COSIM_CASES=round3` runs the cases on the chip's Verilog.
+  [second judges'](../judges/README.md) scripts for this folder. `COSIM_CASES=round3` runs the cases on the chip's
+  Verilog.
