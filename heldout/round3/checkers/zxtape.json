@@ -1,0 +1,21 @@
+{
+ "checker": "zxtape",
+ "sha256": {
+  "checker": "d571aa73a26d44a83f046e40a66e0bafecf788584d7ed51dc8a01ec7af373f6b",
+  "seeds": "c73f0ff0639134b7e06469c62e0a3397578f3906542c7a5085cd1e4a21eed635",
+  "bench": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d"
+ },
+ "cases": {
+  "the brief's exchanges": "1cfdb558619037144bc2e5c661c93b496edc296f50a68774bf58aa85040b3667",
+  "one short block": "dbddd6022dff89a43855d0139ecd2ffd46bd6162586fd4fd0ca4ce8bdd293101",
+  "the FAQ's header and its data": "83dd656df86fbaba2acd0560bfef55a9a291499dbd9ec71b87a7005327d01aa9",
+  "blocks of zeros and of ones": "dbef4e094aca57e9802d2350ba3931ba91c7e7b2590cfdd604f7dbcb14b21a74",
+  "a byte that is there two bits before it is due": "ffbd004a28c386a1cdf5a2f76cb60d3a4d941955654058b524ecd3942784c859",
+  "our host reads late": "2a8ad83575466bb9403427c7f47028221c8e99a9cf505ff4cee53ba4db0677c3",
+  "a byte 1 ms late": "2489bfb5c9a0abd27edd910c8125a308a306b7fa1929518b9d1a66886356926d",
+  "a byte just too late": "571ad5aacfdadfd27ee4fbee19afb1ca520b0bef5e9cd155fd3bf6407e139ec5",
+  "a block of one byte": "55026017a365ddac71b3fe4e510755d7b8f6e3a00ec2ec179989a89c4158e52f",
+  "two blocks back to back": "2c7fd576e170c48bab71d049e253cb57b39d5fd45d4325ba18238bd094f551a1",
+  "bytes without the mark of a first one": "46dfff6a212c286cb200dd39d75e0bbb788652b16cc504046061f73d82e5541e"
+ }
+}
