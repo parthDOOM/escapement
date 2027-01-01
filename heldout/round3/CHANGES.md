@@ -31,3 +31,8 @@ done differently is listed here, under the day it was decided. This page was pub
   random session asked for more and went on without a reset. One row failed for that. Random sessions now stay within
   `WAIT_MAX`. The version that gave the first score is kept as `checkers/c2_v1.py`. Both score the first hand-in, and both
   score the corrected program `c2-2`.
+- **1 January 2027: the checker of `unio` corrected after the first score.** One row failed because the run was too short
+  for a master that waits for two standby pulses where an error and our host's wish for one meet. The brief allows that.
+  And a case is new: our host late by a bit or less. We had counted its lateness from the answers it gets, and this
+  program gives them only in a hold or at the end, so the shortest hold had never been asked for. No rule changed. The
+  version that gave the first score is kept as `checkers/unio_v1.py`, and the same program is scored with both.

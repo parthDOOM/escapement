@@ -14,7 +14,12 @@ How we read what the brief leaves open:
 - A slave whose read bit has no transition is lost: it sends nothing more, no SAK either. The master still ends the byte
   with its MAK bit. What it tells of that byte's data is not judged.
 - A dropped byte comes back with [9] = 1 and [8] = 0. Its [7:0] may be the byte or 0, and for a byte to read anything.
-- A hold is right only while the next word is not there, or while our host leaves two words unread."""
+- A hold is right only while the next word is not there, or while our host leaves two words unread.
+
+Corrected once, after the first score, which was made with unio_v1.py. A run was too short for a master that waits for two
+standby pulses where an error and our host's wish for one meet, which the brief allows. And "our host late by a bit or
+less" is new: how late our host is had been counted from the answers it gets, and a master that gives them only in a hold or
+at the end was never asked for a short one. No rule has changed."""
 import random
 
 from bench import FREE, HIGH, LOW, Host, Party, Reference, Scope, Verdict, at
@@ -210,10 +215,28 @@ class Eeprom(Party):
             self.wel, self.writes = 0, False
 
 
+class Watch(Party):
+    """Notes when the first bit of each header begins that comes after a standby pulse."""
+
+    def __init__(self, ns, pin):
+        super().__init__(ns)
+        self.pin, self.begun = pin, []
+
+    def script(self):
+        while True:
+            yield from self.until(self.pin, 1)
+            if (yield from self.until(self.pin, 0, 550)):
+                continue
+            yield from self.until(self.pin, 0)
+            yield from self.until(self.pin, 1)
+            self.begun.append(self.t - 1)
+
+
 # ---- a play: ("gap", us) and ("c", bytes, to read, {...}), a command. Options: standby: [11] is set; want: the bytes read, None
 # for any; fail: the byte that gets no SAK; late: {byte: us by which our host's word for it comes
 # after the master needs it, which is at the MAK bit before}; at_once: the next words follow
-# without waiting for the answers
+# without waiting for the answers; short: (byte, bits), its word comes so many bits after the MAK bit before it has begun, as
+# seen on the line, in a play in which every command has a standby pulse
 
 def words(item):
     _, out, n, o = item
@@ -222,14 +245,20 @@ def words(item):
             (i == 0 and o.get("standby", False)) << 11 for i in range(k)]
 
 
-def talk(play, khz, te):
+def talk(play, khz, te, watch):
     def script(h):
-        due = 0
+        due = commands = 0
         for item in play:
             if item[0] == "gap":
                 yield from h.pause(int(item[1] * khz / 1000))
                 continue
+            commands += 1
             for i, w in enumerate(words(item)):
+                if i == item[3].get("short", (None,))[0]:
+                    while len(watch.begun) < commands:
+                        yield
+                    while h.t < watch.begun[-1] + (8 + 10 * i + item[3]["short"][1]) * te * khz / 1000:
+                        yield
                 if i in item[3].get("late", {}):
                     # the byte before this one begins when the one before that has been told, or after the header
                     while len(h.words) < due - 1:
@@ -504,6 +533,13 @@ def _busy():
     return b.gap(5200).status(0).read(0x60, 2)
 
 
+def _short():
+    b = Book()
+    for i, late in ((1, 0.1), (2, 0.3), (3, 0.6), (4, 0.9), (1, 1.1), (5, 1.4), (3, 2.0)):
+        b.read(0x10 + i, 3, standby=True, short=(i, late))
+    return b
+
+
 def _random(rng):
     r, b = random.Random(rng), Book()
     for _ in range(5):
@@ -540,6 +576,7 @@ CASES = {       # what it stands for, the play, the slaves, and when our own hos
     "a read bit without a transition": ("bad peer", _bit().items, [dict(quits={0: (5, 3), 2: (4, 0)})], None),
     "a busy EEPROM": ("bad peer", _busy().items, [dict(cycle=8000)], None),
     "our host late with a byte": ("bad peer", _late().items, [{}], None),
+    "our host late by a bit or less": ("bad peer", _short().items, [{}], None),
     "our host late in reading": ("bad peer", Book().read(0x10, 8).read(0x33, 2).items, [{}], (900, 2400)),
 }
 _rng = random.Random(seed("unio"))
@@ -560,7 +597,7 @@ def length(play, te):
         if i[0] == "gap":
             us += i[1]
         else:
-            us += 660 + te * (11 + 10 * (len(i[1]) + i[2])) + sum(x + 2 * te + 700 for x in i[3].get("late", {}).values())
+            us += 1300 + te * (11 + 10 * (len(i[1]) + i[2])) + sum(x + 2 * te + 700 for x in i[3].get("late", {}).values())
     return us
 
 
@@ -570,10 +607,11 @@ def setup(name, equ):
     # at another bit rate a write has to outlast the commands that find it busy, and the pauses for it stay long enough
     slaves = [Eeprom(1e6 / khz, pin, **dict(x, cycle=x.get("cycle", 1500) * max(1, te / 20))) for x in slaves]
     play = [("gap", i[1] * max(1, te / 20)) if i[0] == "gap" else i for i in play]
-    host = Ours(talk(play, khz, te), equ.get("CTX", 0), max(4, khz // 200 & -4))
+    watch = Watch(1e6 / khz, pin)
+    host = Ours(talk(play, khz, te, watch), equ.get("CTX", 0), max(4, khz // 200 & -4))
     if deaf:
         host.deaf = tuple(x * khz / 1000 for x in deaf)
-    scope = Scope(*slaves, host)
+    scope = Scope(*slaves, watch, host)
     ticks = int((length(play, te) + (deaf[1] - deaf[0] if deaf else 0)) * khz / 1000)
     return scope, host, slaves, (lambda: Judge(scope, host, khz, pin, play, te * khz / 1000, ticks).run()), ticks
 
@@ -696,7 +734,7 @@ CONTROLS = [
     ("a standby pulse of 595 us", _A, "standby"), ("no standby pulse after an error", "a device that stops answering after a byte", "standby"),
     ("8 us between commands", _Q, "standby"), ("a header of 4 us", _A, "header"), ("bits 1% long", _A, "edge"), ("the lowest bit first", _A, "edge"),
     ("lets the pull-up make its highs", _A, "turn"), ("looks at 0.4 of a bit", "the slave's edges 0.24 of a bit early", "told"),
-    ("wants a SAK after the header", _A, "edge"), ("holds for half a bit", _L, "hold"), ("holds though the word is there", _A, "hold"),
+    ("wants a SAK after the header", _A, "edge"), ("holds for half a bit", _L, "hold"), ("holds for half a bit", "our host late by a bit or less", "hold"), ("holds though the word is there", _A, "hold"),
     ("goes on without a SAK", _G, "standby"), ("says nothing of dropped bytes", _G, "no answer"), ("takes dropped bytes for sent", _G, "told")]
 LEGAL = ["a standby pulse of 2 ms", "a header of 50 us"]
 
