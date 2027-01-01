@@ -1,0 +1,32 @@
+{
+ "checker": "ds1302",
+ "sha256": {
+  "checker": "ca0da36fab2e36ecd3166d060b7de8b070f472197a6071ff231b9a43f776920f",
+  "seeds": "c73f0ff0639134b7e06469c62e0a3397578f3906542c7a5085cd1e4a21eed635",
+  "bench": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d"
+ },
+ "cases": {
+  "the brief's exchanges": "9bda2df8b31634ce70c55dee39a8be24162ac883550a19a654867a7e2d1f0749",
+  "one write and one read": "62367084695b3daf3bf8435b108fb3e5b0ad9c991d23e71f04be2cbb1942ab7c",
+  "each register alone": "f3c3dd8afa7caa23b5442384a34a967ef7a7fa743d805ba11c71ecb879a3b587",
+  "bursts of all lengths that matter": "86c623161c62f6eb455af08c916a09fe313e851f94018995db0050a4d2509dee",
+  "write protection": "abea552406c57432e611de1aedfc4f7979c225ee529169de0568a999dc9e9319",
+  "500 kHz, each time at its limit": "0f5d46f06c9e5cd7ca5077d8a0877abbd1c200e12b52a94632682bce993004fd",
+  "500 kHz, data right only at the edge": "155ec49b33da726e3174254ef2035e62ec142226489c2133ca3540abf53f2d33",
+  "500 kHz, a full burst and at once another transfer": "594fe9e8ee01d3defd4530581a43d79ab5c8df6558268342279fbe47033a739f",
+  "the microcontroller holds IO to the fall": "bacb5ebf9e643a41780788a72d41ad8ee034b8f7bb3abe9f7226120f04af2fd1",
+  "SCLK high for long, low for 1 us": "8730814361732b94d60bce7ef8b712690022889b3e630d30154e8bbba7a6a1ff",
+  "SCLK low for long, high for 1 us": "ca9f337f52a492e83350bbbec9adb47ae1b65814438fd176c10d7e14b1357bfc",
+  "a slow and uneven clock": "468f8fa2043c768c79b7b23d72be64358afed42338e8a37df126f6d6a346db1d",
+  "CE dropped in a command": "378a08c97e719b672586273379adae418b2becc7b9c36e9488fed639eff36f74",
+  "CE dropped in a byte": "e0352cd9c4a677f56a732e6f9e64ee966e9130e6f16daf34f30cef77559c47c8",
+  "a clock burst of 5 bytes": "577ebd148002e35e28e41fd8a2874f493ee2b6bd4254b1f60e733b02a2eb43ec",
+  "20 clocks too many": "4d6e8318e4165151a2dd93e8a7340b395fc7fdcb257e058a36e4d98903cab103",
+  "an unused register": "cc366fb5ef5e4372485548741db420862eb0d2748d52d633276b19c765576774",
+  "a command with bit 7 = 0": "6e32945b0324ef8d4725ac5ea89cbde91237cbc503f3f6ff89c4b97b1834b0f3",
+  "clocks while CE is low": "3eb2f6d46aed5ae1adb7cc0599c1a4ad0e994482857cd049889cbc6bfcb8fa88",
+  "our host sets registers in a transfer": "882ea5cfbeb225be1a4f17fbd7ef457ccbcf30d62a456955f0de7d8304956fa9",
+  "our host takes no words": "d6a4cbe5de6c3a0caca480866de18f274057ff5f203b6d6b32f40ba0c6cdc5ec",
+  "our host takes no words for a while": "e4447768177ab53f1c9ad80f844f23848fd20db4f356fb534d21f94a10fe9df7"
+ }
+}

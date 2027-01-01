@@ -12,3 +12,7 @@ done differently is listed here, under the day it was decided. This page was pub
 - **31 December 2026, before the draw: the harness.** `checkers/score.py` and `checkers/rtl.py` are the
   [second judges'](../judges/README.md) scripts for this folder. `COSIM_CASES=round3` runs the cases on the chip's
   Verilog.
+- **1 January 2027, after the draw: the checker of `ds1302` corrected before there was a program.** Its hashes had been
+  committed. It rejected a bit that begins on IO just after CE has fallen, even when IO is free again within the 2 µs
+  the brief allows. No device can avoid that. The committed version is kept as `checkers/ds1302_v1.py`, and the first
+  hand-in is scored with both.

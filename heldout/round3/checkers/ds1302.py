@@ -16,7 +16,11 @@ How we read what the brief leaves open:
 - A write of up to two bytes has to be told if our host has read what came before. Of a longer burst the first two have to
   be told. The others may be lost, since two words may be unread, and we count them.
 - A register set by our host is due in a transfer that starts after CE has been low for 50 us since the word. Before that
-  the old value is right too."""
+  the old value is right too.
+
+Corrected once, after the hashes and before there was a program: the version in ds1302_v1.py also rejects a bit that begins
+on IO within the 2 us after CE has fallen. No device can avoid that, since CE can fall between its last look and the pin,
+and the brief asks only that IO is free by then. The program is scored with both."""
 import math
 import random
 
@@ -223,7 +227,7 @@ class Judge:
             if s == FREE or t2 <= t:
                 continue
             x = next((m for m in reversed(mine) if m[0] <= t), None)
-            if x is None or t > x[1]:
+            if x is None or t > x[1] + 2 * self.us:
                 self.v.broke("turn", t, "IO driven when it is not the chip's")
             elif t2 > x[1] + 2 * self.us:
                 self.v.broke("letting go", t2, f"IO still driven {(t2 - x[1]) / self.us:.2f} us after CE fell")
@@ -586,7 +590,7 @@ class Dev(Reference):
                 i = size - 1 - i if f == "a burst reads in the wrong order" and reg == 31 else i
                 v = self.m.get(base + i, 0)
             b = v >> (7 - k % 8 if f == "sends the highest bit first" else k % 8) & 1
-            if not self.level(CE):
+            if not self.level(CE) and f != "a bit begins after CE fell":
                 break
             self.drive(IO, b)
             if not (yield from self.edge(1)):
@@ -621,7 +625,7 @@ CONTROLS = [
     ("changes at the rise", _A, "late bit"), ("tells nothing", _A, "told"), ("tells only the first byte", _B, "told"),
     ("tells of an ignored write", _P, "told"), ("waits for its host", "our host takes no words", "data"),
     ("waits for its host", "our host takes no words for a while", "data")]
-LEGAL = ["answers in 0.75 us", "lets go while SCLK is high", "lets go 1.9 us after CE", "drops a word when two are unread"]
+LEGAL = ["answers in 0.75 us", "lets go while SCLK is high", "lets go 1.9 us after CE", "a bit begins after CE fell", "drops a word when two are unread"]
 
 
 def reference(name, fault=None, cut=1.0):
