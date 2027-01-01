@@ -134,11 +134,11 @@ def test_a_name_defined_further_down_may_divide_or_shift():
     assert img.words[0] == assemble("ADDT 50\n").words[0]
 
 
-@pytest.mark.parametrize("src, msg", [
-    (".equ A, 0\nIRQ 100 // A\n", r"2: integer division or modulo by zero in '100 // A'"),
-    ("IRQ 7 % 0\n", "modulo by zero"),
+@pytest.mark.parametrize("src, msg", [      # Python 3.14 says "division by zero" for all three
+    (".equ A, 0\nIRQ 100 // A\n", r"2: (integer )?division (or modulo )?by zero in '100 // A'"),
+    ("IRQ 7 % 0\n", r"1: .*by zero in '7 % 0'"),
     (".equ A, 0 - 1\nIRQ 1 << A\n", "negative shift count"),
-    (".assert 1 // 0, never\n", "division or modulo by zero"),
+    (".assert 1 // 0, never\n", r"1: (integer )?division (or modulo )?by zero in '1 // 0'"),
 ])
 def test_an_arithmetic_error_is_an_asm_error_with_its_line(src, msg):
     with pytest.raises(AsmError, match=msg):
