@@ -20,3 +20,10 @@ done differently is listed here, under the day it was decided. This page was pub
   too late for the checker to judge the run at 47 MHz, and the row was *incomplete*. We made the pause before it longer.
   No rule changed. The version that gave the first score is kept as `checkers/ds1302_v2.py`, and the same program is
   scored with both.
+- **1 January 2027: the checker of `c2` ran once on the program before the hand-in was committed.** This breaks the
+  rule that the hand-in is fixed first. A script had written the hand-in to the wrong folder, and the scoring that was
+  started with it ran all the same. The program had been committed before that run and was not changed after it. The
+  hand-in was committed as the script had written it, with the builds and the hash it already had. The 20 random
+  exchanges of that run came from the seed of the checker's controls. The result is kept as
+  `results/c2-before-handin.json`. The first score was made after the hand-in, with the seed the rules ask for. We had
+  seen four failing rows by then, and corrected neither the program nor the checker before it.
