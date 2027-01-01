@@ -23,6 +23,7 @@ import random
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import takeovers as T  # noqa: E402
@@ -146,9 +147,6 @@ def case():
     return Board(peer, pullups=0b11, record=False), None, check
 
 
-T.FIRMWARE_CASES["tally"] = ("../test/pairs/tally.asm", TICKS, case)
-
-
 def play(img, session=SESSION, ticks=TICKS, act=()):
     """One session. `act`: {tick: what to do with the machine}."""
     peer = Peer(session)
@@ -164,7 +162,9 @@ def play(img, session=SESSION, ticks=TICKS, act=()):
 
 def every_tick(job):
     driver, first, last = job
-    return T.sweep(("tally", driver, first, last, True, False))
+    # only for the sweep: the table is shared, and everything else reads the co-simulation's cases from it
+    with patch.dict(T.FIRMWARE_CASES, tally=("../test/pairs/tally.asm", TICKS, case)):
+        return T.sweep(("tally", driver, first, last, True, False))
 
 
 def alone(at):
