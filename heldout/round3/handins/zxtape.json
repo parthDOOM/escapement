@@ -1,0 +1,45 @@
+{
+ "task": "zxtape",
+ "program": "firmware/zxtape.asm",
+ "sha256": "5e139821d54ff54c1a87b39e21fc2d78b30cadf4eb5600eb4340f20c7d2bb7f7",
+ "builds": [
+  {
+   "CLK_KHZ": 25000,
+   "SPEED": 10,
+   "PILOT": 12
+  },
+  {
+   "CLK_KHZ": 50000,
+   "SPEED": 10,
+   "PILOT": 12
+  },
+  {
+   "CLK_KHZ": 33333,
+   "SPEED": 10,
+   "PILOT": 12
+  },
+  {
+   "CLK_KHZ": 25000,
+   "CTX": 1,
+   "PIN_EAR": 5,
+   "SPEED": 10,
+   "PILOT": 7
+  },
+  {
+   "CLK_KHZ": 25000,
+   "SPEED": 1,
+   "PILOT": 3
+  },
+  {
+   "CLK_KHZ": 25000,
+   "SPEED": 50
+  },
+  {
+   "CLK_KHZ": 33333,
+   "SPEED": 50,
+   "PILOT": 40
+  }
+ ],
+ "certificate": "CHECKED, min_lead >= 16, at every build and at the one without parameters; no MAY DROP",
+ "limits": "A pulse of 855 T has to be 96 ticks or more: SPEED up to 63 at 25 MHz."
+}
