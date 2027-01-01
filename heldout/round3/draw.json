@@ -1,0 +1,81 @@
+{
+  "pool_sha256": "e27421b94ea8dff2542b8ddf8877f010f748824933239a3b48d21d6f6c1f4b4b",
+  "pulse_sha256": "c0e30b30a5a1d3274f89243f33639cd4bb0a00dd70d7a54b3c96b0147ab8ac4f",
+  "chain": "8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce",
+  "round": 6779126,
+  "randomness": "f5eefd37fad47fe306b253491c22381fd1eddad7bab2c30a9852a78bee5d1b8e",
+  "groups": {
+    "responder": {
+      "ranked": [
+        [
+          "753fa1e270f2a6deb536239dd1e942c4e3769153edcd9a67eaad1b65656da210",
+          "adb"
+        ],
+        [
+          "8af8a5b6c6ba391f391422c885ac5219428cff414250fdc9235448dc8dba456a",
+          "ds1302"
+        ],
+        [
+          "8f24cf50ddaa831324936828738c5c1ccc8cbdb775b6d7b255341d1a3db1e451",
+          "sht1x"
+        ],
+        [
+          "a2af0545ee5c08e448f434e3f856a1de94d4386b6bc1f14a53fa09fa5d1f22d7",
+          "opentherm"
+        ]
+      ],
+      "selected": [
+        "adb",
+        "ds1302"
+      ]
+    },
+    "turnaround": {
+      "ranked": [
+        [
+          "06a3367528ec0b2ca662f4d13a96849cf7c7ecfcb7fe1ca173c3536efdee0f81",
+          "c2"
+        ],
+        [
+          "a370afcb1bf83aa5905d3eccfae4922976e96b2c4c3ab2f5e5f3fa2a7fea4e68",
+          "unio"
+        ],
+        [
+          "b30cc140baa913e6d23485a6b3715394f3f38cbe9f091253f58787988ad6ec2a",
+          "iec"
+        ],
+        [
+          "bc9fff8b34846ce83919bb3396b62aa5a7a6c3cd53caaf49ac0708ce52242dcf",
+          "sbw"
+        ]
+      ],
+      "selected": [
+        "c2",
+        "unio"
+      ]
+    },
+    "stream": {
+      "ranked": [
+        [
+          "336da948f5e3d9b0862d8f50df67775870e2d9520557985c93d0df1e628b3740",
+          "zxtape"
+        ],
+        [
+          "6211578c2fbb90c68c9dedf6a36fe4ad3d224295ac5df8dd8bc83c30fdd170f7",
+          "nfca"
+        ],
+        [
+          "a9182e9a9aa67abef72884ab46951e80656e612ba88ce49352048c5e013048d4",
+          "mfm"
+        ],
+        [
+          "c92dd72aff45b357e93f44cd43a34df5e5aa35be26aba2bea9857ceda6dbc38d",
+          "ltc"
+        ]
+      ],
+      "selected": [
+        "zxtape",
+        "nfca"
+      ]
+    }
+  }
+}
