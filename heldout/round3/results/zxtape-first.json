@@ -1,0 +1,1288 @@
+{
+ "judge": "zxtape",
+ "judge_sha256": "d571aa73a26d44a83f046e40a66e0bafecf788584d7ed51dc8a01ec7af373f6b",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/zxtape.asm",
+ "program_sha256": "5e139821d54ff54c1a87b39e21fc2d78b30cadf4eb5600eb4340f20c7d2bb7f7",
+ "revision": "working tree on cb48dd41c2b4be2ae67dc1727fb1840685868514",
+ "rows": [
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 10.8
+  },
+  {
+   "case": "one short block",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 1
+   },
+   "lines": [],
+   "seconds": 5.2
+  },
+  {
+   "case": "the FAQ's header and its data",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 20.7
+  },
+  {
+   "case": "blocks of zeros and of ones",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 4
+   },
+   "lines": [],
+   "seconds": 21.9
+  },
+  {
+   "case": "a byte that is there two bits before it is due",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 12.2
+  },
+  {
+   "case": "our host reads late",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 42.6
+  },
+  {
+   "case": "a byte 1 ms late",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 4,
+    "cut off": 2
+   },
+   "lines": [],
+   "seconds": 24.4
+  },
+  {
+   "case": "a byte just too late",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 6,
+    "cut off": 3
+   },
+   "lines": [],
+   "seconds": 31.8
+  },
+  {
+   "case": "a block of one byte",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 21.2
+  },
+  {
+   "case": "two blocks back to back",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 4
+   },
+   "lines": [],
+   "seconds": 22.0
+  },
+  {
+   "case": "bytes without the mark of a first one",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 3
+   },
+   "lines": [],
+   "seconds": 16.4
+  },
+  {
+   "case": "random 1",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 23.9
+  },
+  {
+   "case": "random 2",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 34.7
+  },
+  {
+   "case": "random 3",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 26.6
+  },
+  {
+   "case": "random 4",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 2
+   },
+   "lines": [],
+   "seconds": 38.5
+  },
+  {
+   "case": "random 5",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 19.8
+  },
+  {
+   "case": "random 6",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 23.1
+  },
+  {
+   "case": "random 7",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 23.3
+  },
+  {
+   "case": "random 8",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 26.3
+  },
+  {
+   "case": "random 9",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 33.9
+  },
+  {
+   "case": "random 10",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 18.9
+  },
+  {
+   "case": "random 11",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 25.9
+  },
+  {
+   "case": "random 12",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 1
+   },
+   "lines": [],
+   "seconds": 19.8
+  },
+  {
+   "case": "random 13",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 1
+   },
+   "lines": [],
+   "seconds": 28.8
+  },
+  {
+   "case": "random 14",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 2
+   },
+   "lines": [],
+   "seconds": 21.5
+  },
+  {
+   "case": "random 15",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 1
+   },
+   "lines": [],
+   "seconds": 22.3
+  },
+  {
+   "case": "random 16",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 23.9
+  },
+  {
+   "case": "random 17",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 2
+   },
+   "lines": [],
+   "seconds": 20.8
+  },
+  {
+   "case": "random 18",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 25.0
+  },
+  {
+   "case": "random 19",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 24.5
+  },
+  {
+   "case": "random 20",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 23.1
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 50000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 16.4
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 10.9
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 1,
+    "PIN_EAR": 5,
+    "SPEED": 10,
+    "PILOT": 7
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 7.6
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 1,
+    "PILOT": 3
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 73.7
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 50
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 156.1
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 3.7
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 25000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "exchange",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 8.4
+  },
+  {
+   "case": "one short block",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 1
+   },
+   "lines": [],
+   "seconds": 5.4
+  },
+  {
+   "case": "one short block",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 1
+   },
+   "lines": [],
+   "seconds": 2.2
+  },
+  {
+   "case": "the FAQ's header and its data",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 24.7
+  },
+  {
+   "case": "the FAQ's header and its data",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 6.3
+  },
+  {
+   "case": "blocks of zeros and of ones",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 4
+   },
+   "lines": [],
+   "seconds": 26.3
+  },
+  {
+   "case": "blocks of zeros and of ones",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 4
+   },
+   "lines": [],
+   "seconds": 7.0
+  },
+  {
+   "case": "a byte that is there two bits before it is due",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 12.5
+  },
+  {
+   "case": "a byte that is there two bits before it is due",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 2
+   },
+   "lines": [],
+   "seconds": 4.0
+  },
+  {
+   "case": "our host reads late",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 56.3
+  },
+  {
+   "case": "our host reads late",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 19.0
+  },
+  {
+   "case": "a byte 1 ms late",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 4,
+    "cut off": 2
+   },
+   "lines": [],
+   "seconds": 32.5
+  },
+  {
+   "case": "a byte 1 ms late",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 4,
+    "cut off": 2
+   },
+   "lines": [],
+   "seconds": 11.9
+  },
+  {
+   "case": "a byte just too late",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 6,
+    "cut off": 3
+   },
+   "lines": [],
+   "seconds": 41.2
+  },
+  {
+   "case": "a byte just too late",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 6,
+    "cut off": 3
+   },
+   "lines": [],
+   "seconds": 12.8
+  },
+  {
+   "case": "a block of one byte",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 28.3
+  },
+  {
+   "case": "a block of one byte",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 10.6
+  },
+  {
+   "case": "two blocks back to back",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 4
+   },
+   "lines": [],
+   "seconds": 28.6
+  },
+  {
+   "case": "two blocks back to back",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 4
+   },
+   "lines": [],
+   "seconds": 9.8
+  },
+  {
+   "case": "bytes without the mark of a first one",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 3
+   },
+   "lines": [],
+   "seconds": 21.7
+  },
+  {
+   "case": "bytes without the mark of a first one",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 3
+   },
+   "lines": [],
+   "seconds": 8.2
+  },
+  {
+   "case": "random 1",
+   "build": {
+    "CLK_KHZ": 50000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 46.9
+  },
+  {
+   "case": "random 2",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 46.1
+  },
+  {
+   "case": "random 3",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 1,
+    "PIN_EAR": 5,
+    "SPEED": 10,
+    "PILOT": 7
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 24.9
+  },
+  {
+   "case": "random 4",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 2
+   },
+   "lines": [],
+   "seconds": 16.5
+  },
+  {
+   "case": "random 5",
+   "build": {
+    "CLK_KHZ": 50000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 39.3
+  },
+  {
+   "case": "random 6",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 32.0
+  },
+  {
+   "case": "random 7",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 1,
+    "PIN_EAR": 5,
+    "SPEED": 10,
+    "PILOT": 7
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 19.8
+  },
+  {
+   "case": "random 8",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 12.0
+  },
+  {
+   "case": "random 9",
+   "build": {
+    "CLK_KHZ": 50000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 62.8
+  },
+  {
+   "case": "random 10",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 26.0
+  },
+  {
+   "case": "random 11",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 1,
+    "PIN_EAR": 5,
+    "SPEED": 10,
+    "PILOT": 7
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 26.8
+  },
+  {
+   "case": "random 12",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 1
+   },
+   "lines": [],
+   "seconds": 11.4
+  },
+  {
+   "case": "random 13",
+   "build": {
+    "CLK_KHZ": 50000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 1
+   },
+   "lines": [],
+   "seconds": 54.0
+  },
+  {
+   "case": "random 14",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 2
+   },
+   "lines": [],
+   "seconds": 33.6
+  },
+  {
+   "case": "random 15",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 1,
+    "PIN_EAR": 5,
+    "SPEED": 10,
+    "PILOT": 7
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 1
+   },
+   "lines": [],
+   "seconds": 25.4
+  },
+  {
+   "case": "random 16",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 13.1
+  },
+  {
+   "case": "random 17",
+   "build": {
+    "CLK_KHZ": 50000,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5,
+    "cut off": 2
+   },
+   "lines": [],
+   "seconds": 40.4
+  },
+  {
+   "case": "random 18",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 10,
+    "PILOT": 12
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 33.0
+  },
+  {
+   "case": "random 19",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 1,
+    "PIN_EAR": 5,
+    "SPEED": 10,
+    "PILOT": 7
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 24.8
+  },
+  {
+   "case": "random 20",
+   "build": {
+    "CLK_KHZ": 33333,
+    "SPEED": 50,
+    "PILOT": 40
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "blocks": 5
+   },
+   "lines": [],
+   "seconds": 12.3
+  }
+ ]
+}
