@@ -12,8 +12,8 @@ of 2, 2.5 and 3 µs, a byte that comes late, and 64 bytes followed by a short fr
 
 1. To look for the next word when the parity bit begins, the first set its deadline back by a bit from a register.
    `escert` keeps no bound on the time after that. It was not run.
-2. The second waits once in each bit, where the bit begins. It was `CHECKED` from 27 MHz up. At 25 MHz `escert` could not
-   exclude that the first pause of a byte comes 6 ticks too late to be queued.
+2. The second waits once in each bit, where the bit begins. It was `CHECKED` from 27 MHz up. At 25 MHz with pauses of 2.5 µs
+   `escert` could not exclude that the first pause of a byte is queued 6 ticks too late.
 3. The third has less to do between a host's word and that pause. It is `CHECKED` at all seven builds, with a lead of at
    least 16 ticks, and at 20 MHz with 1.
 
