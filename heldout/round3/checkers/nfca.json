@@ -1,0 +1,24 @@
+{
+ "checker": "nfca",
+ "sha256": {
+  "checker": "466031b7b1b89b48190766decb71cd435a1f0eac1bccbf6e3400cd881781209a",
+  "seeds": "c73f0ff0639134b7e06469c62e0a3397578f3906542c7a5085cd1e4a21eed635",
+  "bench": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d"
+ },
+ "cases": {
+  "the brief's exchanges": "898f346c3669ba432cdccb23bf6913527d02b04ce6557f74efb62f8d4c57fae8",
+  "a short frame": "579f0aeac156061cfdbfa5cde2fbdc5e433794ffbe7f41a948bd93ce43c70bfa",
+  "one byte and its CRC": "76a302466c111bf40790d02c2e1ce63b4fd8af8e1c10b44e273abb3543256250",
+  "zeros, ones and every parity": "16629939d78be97e9ae7dc08cbafb43b588ca5e2a77df5dc273fde0e52ca6a04",
+  "a card is selected": "63b94156b32877f2edf304ca2b35dc16909f4db07b20ffabcc83d7311e536263",
+  "a word that is there two bits before it is due": "614cf786ec9ea5accf52637316890eb0abe7a3c48bd2565b6919f5f06bbd536b",
+  "frames as close as they may be": "69e4a93ca805ba4c14f2e15917b9c3b1f0961488f790e08047111174cfcf6d1c",
+  "our host reads late": "8d7b45423f02bbed6b0cdecd01ecf89c67543bb8a00e9dbb16ffb0d682ad5fc4",
+  "a host late with the third byte": "a4e694ca0794ccb10ff38ba8d55238aa7eb10e2b518557e988d9018d14b7423e",
+  "a host just too late": "19234d252a7d053949bd7c3eb50583234a5457cfe8458c8dc7486a754bb9f98b",
+  "a frame of one byte": "c07a5c82ae98754b1b266f7c267b54f8d638bc40fc609f54f1386030ba438188",
+  "a frame of 64 bytes": "63ac8fa49858eb480835b0c999e73d3a957e696b9aaa5a9ef915cff33ff737d2",
+  "two frames asked for at once": "457d2e4a3134657cfe3600e6b352d990aa732715b7809da29b231f6f4c319328",
+  "a short frame between two long ones": "7945def581f848f8b128a3aae50426a3c1fc872286b066214195da9b7820a0ba"
+ }
+}

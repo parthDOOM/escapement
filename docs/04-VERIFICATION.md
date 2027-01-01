@@ -35,7 +35,7 @@ jobs too long to repeat on every push.
 
 | Check | Result | Command |
 | --- | --- | --- |
-| [Formal proofs](#formal-proofs) | 174 tasks pass. 258 planted bugs each make their proof fail, 148 with a counterexample from reset and 110 in the induction step ([run](https://github.com/parthDOOM/escapement/actions/runs/52443035839)) | `make formal formal-v2 formal-teeth` |
+| [Formal proofs](#formal-proofs) | 176 tasks pass. 261 planted bugs each make their proof fail, 148 with a counterexample from reset and 113 in the induction step ([run](https://github.com/parthDOOM/escapement/actions/runs/53103291355)) | `make formal formal-v2 formal-teeth` |
 | [Lockstep](#two-implementations-of-one-specification) | RTL and simulator agree on every commit and pin of 198 random programs, 100 aimed at corners, the directed cases, and the library's 182 cases with their bus models ([run](https://github.com/parthDOOM/escapement/actions/runs/52443035417)) | `make cosim-parallel` |
 | [Netlist against RTL](#rtl-to-netlist-equivalence) | Sequentially equivalent, 337 bits compared ([run](https://github.com/parthDOOM/escapement/actions/runs/52443035620)) | `make equiv` |
 | [GDS read back](#the-netlist-read-back-from-the-gds) | The sign-off netlist's 138,034 cells (42,654 standard cells, 95,378 fillers and the two SRAMs), 136,379 pins and 42,365 nets, and sequentially equivalent to the RTL. A deleted via, a short and a short to power are each caught | `make gds-equiv` |
@@ -48,7 +48,7 @@ jobs too long to repeat on every push.
 | [Timed contracts](28-CONTRACTS.md) | All 1,614 runs of the contract suites pass on the RTL, on the netlist, and at three corners ([run](https://github.com/parthDOOM/escapement-lab/actions/runs/51947910487)) | `make contracts contract-rtl` |
 | [Translated chips](34-CHIPS-FROM-VERILOG.md#how-it-is-checked) | Four programs made from other people's Verilog equal their originals on the RTL in 102,000 steps and 2,744 alignments of the clocks. Of 348 originals changed in one cell, 316 differ on the pins, as their netlists do | `make chips-test` |
 | [A link of our own](35-PALLET.md#how-it-is-checked) | Two complete chips on one wire: through 1,500 single stops and 13,607 stops with restarts, every word as worked out and no beat off its tick. Without understudies, 200 of 200 stops ended it | `python test/pallet/run.py` |
-| Software tests | 3,480 pass, none skipped ([run](https://github.com/parthDOOM/escapement/actions/runs/52963544095)) | `make sw-test` |
+| Software tests | 3,710 pass, none skipped ([run](https://github.com/parthDOOM/escapement/actions/runs/53130163723)) | `make sw-test` |
 
 ## Two implementations of one specification
 
@@ -289,7 +289,7 @@ bit alone sets, and the lockstep runs read the register at the end of every case
 ### Proofs that can fail
 
 A proof can pass because its precondition never happens or because its property says nothing. Cover tasks reach the
-precondition of every property. Against the second, [`teeth.sh`](../formal/teeth.sh) plants 258 bugs in a copy of the
+precondition of every property. Against the second, [`teeth.sh`](../formal/teeth.sh) plants 261 bugs in a copy of the
 RTL, one at a time, and runs the proof that has to catch each. A bug counts only if its edit applied exactly once and
 the proof failed on an assertion.
 
@@ -304,14 +304,14 @@ the proof failed on an assertion.
 | Understudy | reading this tick instead of the last; the lead copy's end reaching the understudy; a driver that has ended; both copies' stores written; a swap in a window already begun |
 | Clock gates | an enable that misses a term or opens on the wrong one |
 
-148 of them give a counterexample from reset. The other 110, most of them in single instructions, break the induction
+148 of them give a counterexample from reset. The other 113, most of them in single instructions, break the induction
 step. Those show that the proof depends on what the bug breaks, and leave open whether it can be reached from reset.
 
 ### Running them
 
 One after the other the proofs take a four-processor runner about 40 hours, so CI deals them and the planted bugs to
 seventeen jobs by the time each took before ([`costs.json`](../formal/costs.json)): 49 unbounded core tasks to four
-jobs, 65 other proofs and covers to four, 60 checks from reset to three, and the planted bugs to six. Splitting the
+jobs, 67 other proofs and covers to four, 60 checks from reset to three, and the planted bugs to six. Splitting the
 core's assertions into separate tasks makes a property that needs a lemma much slower, so those that rest on the same
 lemma stay together.
 
@@ -371,7 +371,7 @@ compared at their pins.
 ### The Tang Primer FPGA synthesis netlist
 
 The [bench](../fpga/tangprimer25k/README.md) is evidence about the chip only if its image is the chip. The two images
-of the [runs of 27 to 31 December](../fpga/results/2026-12-28-bench/RUNLOG.md) are placements of one netlist, and that
+of the [runs since 27 December](../fpga/results/2026-12-28-bench/RUNLOG.md) are placements of one netlist, and that
 netlist is proved equivalent to the RTL, by the method and in the three steps of [an earlier
 image](../fpga/results/2026-12-10-spec-audit/FPGA-EQUIVALENCE.md): the line unit's recoding, the logic up to flip-flop
 mapping, and the mapping onto the FPGA's cells. The FPGA has flip-flops where the chip has gated clocks and latches,
@@ -451,12 +451,12 @@ have a test. The thirteenth was a fault that did not compile, and was repaired a
 
 | Suite | Tests | Runs |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,480 | None is skipped |
+| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,710 | None is skipped |
 | Chip (`make test`, `make gl-test`) | 12 | Through the real pins: load over SPI, run, decode the pins, compare the digest. 11 of them run on a netlist too. The other one finds the memories' enable pins by their names in the RTL, which a netlist does not keep |
 | Firmware through the pins (`make pin-test`, `make gl-pin-test`) | 9 | SWD, SPI target, NEC at three clocks, both pin banks, VGA Pong, a learned protocol |
 | Core (`make unit-test`), host interface (`make host-test`), monitor (`make mon-test`) | 41, 30, 1 | On the RTL, also as the baseline of the mutation campaign |
 | Bring-up script (`make bringup-test`) | 3 | The board script against the RTL |
-| FPGA bench scripts (`make bench-test`) | 374 | Every bench against a simulated chip |
+| FPGA bench scripts (`make bench-test`) | 389 | Every bench against a simulated chip |
 | Lint (`make lint`) | | Verilator with every warning, clean |
 
 Gate-level runs without delays show that the gates compute what the RTL computes. With the layout's extracted delays
@@ -515,6 +515,7 @@ make sw-test cert test host-test unit-test mon-test lint          # software and
 COSIM_CASES=main make cosim-parallel                              # lockstep; CELLS=yes for the standard-cell build
 COSIM_CASES=round2 make cosim-parallel JOBS=4                     # the second held-out round: hours
 COSIM_CASES=judges make cosim-parallel JOBS=4                     # its second judges; SIM=verilator is quicker
+COSIM_CASES=round3 make cosim-parallel JOBS=4                     # the third round's checkers
 make proof-table fw-mutants judges pad-audit contracts contract-rtl
 make formal formal-v2 formal-teeth JOBS=8                         # SKIP=1 reuses proofs whose inputs have not changed
 CELLS=yes make mutation JOBS=8                                    # hours; CI uses 80 runners
@@ -530,7 +531,7 @@ page](https://parthdoom.github.io/escapement/#results) shows the latest run of e
 
 | Workflow | What it runs |
 | --- | --- |
-| `test` | software, chip, lockstep on both builds, certificates against measured leads, outside decoders, pin audit, contracts, the second held-out round and its second judges |
+| `test` | software, chip, lockstep on both builds, certificates against measured leads, outside decoders, pin audit, contracts, the second held-out round and its second judges, the third round's programs before their checkers |
 | `formal` | every proof, cover and planted bug |
 | `gds` | the layout from scratch, the Tiny Tapeout precheck, gate-level chip tests, equivalence, the GDS read back and its three controls |
 | `mutation`, `fw-mutants` | the two campaigns, in 80 and 24 shares |

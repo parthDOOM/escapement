@@ -5,8 +5,11 @@ Escapement is meant to take protocols that nobody had in mind when it was design
 published interface reference, and none was in [`firmware/`](../firmware). For three the library had the other end of
 the wire: the PS/2 device, the DMX512 transmitter and the MIDI transmitter. The list is [`pool.txt`](pool.txt).
 
-All 24 are written now, in two rounds, and the sixteen of the second have [second judges](judges/README.md). No round
-changed the chip, and no protocol was dropped.
+All 24 are written now, in two rounds, and the sixteen of the second have [second judges](judges/README.md). A [third
+round](#round-3) drew six more from a pool published after the hardware was final. No round changed the chip, and no
+protocol was dropped.
+
+## Rounds 1 and 2
 
 | | First round | Second round |
 | --- | --- | --- |
@@ -19,7 +22,7 @@ changed the chip, and no protocol was dropped.
 | On the FPGA | Seven recorded on the pins, in November and on three later versions, [the last being version 4](../fpga/results/2026-12-28-bench/RUNLOG.md). The 1553B terminal is silent without a bus controller and is judged by its digest | In the library run on version 4, where each matches the simulator |
 | Pages | [Results](RESULTS.md), [briefs](BRIEFS.md) | [Rules fixed beforehand](round2/README.md), [results](round2/RESULTS.md), [briefs](round2/BRIEFS.md), [interface sheets](round2/sheets) |
 
-parthDOOM reviewed the work of both rounds ([how AI was used](../docs/29-AI-USE.md)). Every fault in the table is
+parthDOOM reviewed the work of all three rounds ([how AI was used](../docs/29-AI-USE.md)). Every fault in the table is
 fixed, and the 24 programs are now in the [library](../docs/31-PROTOCOLS.md) with the rest. The results pages keep what
 each round found at the time.
 
@@ -27,7 +30,26 @@ The list is ours, so it shows what we thought of as a fair range of protocols an
 separation was an instruction to the sessions, not a barrier, and one kind of assistant drafted both sides. Where they
 exist, decoders by other people read the pins as well.
 
-## The draw
+## Round 3
+
+On 31 December 2026 we published [twelve tasks](round3/README.md), four in each of three groups: devices that answer,
+buses on which the direction of a line changes, and streams whose edges depend on the data. Each has a brief with its
+numbers, its bad peers and the violations that a checker must reject. A public random number of the next day, named in
+advance, picked two from each group: Apple Desktop Bus, the DS1302 clock chip, Silicon Labs' C2, UNI/O, the ZX
+Spectrum's tape and an NFC reader's transmitter.
+
+Dhruv Shah and Gahan Makwana led the round. An AI assistant that had not worked on the project before drafted the
+checkers and the programs, under the authors' supervision and review. All six run, in the simulator, on the chip's
+Verilog and on the FPGA with the other end played live, and each goes on through a stop of its driving copy in the
+middle of an exchange.
+
+[Results](round3/RESULTS.md) · [Rules](round3/README.md) · [Briefs](round3/briefs) · [Changes to the
+plan](round3/CHANGES.md) · [Record of the FPGA](../fpga/results/2027-01-01-round3/RUNLOG.md)
+
+[`draw.py`](round3/draw.py) repeats the draw, and [`check_round3.py`](check_round3.py) compares the rules, the briefs
+and the pool with the commit that published them.
+
+## The draw of round 1
 
 [`draw.json`](draw.json) records the draw with its date, its 128-bit seed and both hashes. [`sealed.txt`](sealed.txt)
 holds the eight lines and a random salt, and [`SEAL.sha256`](SEAL.sha256) its hash, which was

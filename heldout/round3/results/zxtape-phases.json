@@ -1,0 +1,92 @@
+{
+ "r3_zxtape_the_FAQ_s_header_and_its_data": {
+  "ticks": 360720,
+  "errors_undisturbed": [],
+  "stops": [
+   23917,
+   23917
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_zxtape_a_byte_1_ms_late": {
+  "ticks": 429075,
+  "errors_undisturbed": [],
+  "stops": [
+   22065,
+   22065
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_zxtape_a_byte_just_too_late": {
+  "ticks": 557395,
+  "errors_undisturbed": [],
+  "stops": [
+   28611,
+   28611
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_zxtape_a_block_of_one_byte": {
+  "ticks": 363085,
+  "errors_undisturbed": [],
+  "stops": [
+   20934,
+   20934
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_zxtape_bytes_without_the_mark_of_a_first_one": {
+  "ticks": 280808,
+  "errors_undisturbed": [],
+  "stops": [
+   16335,
+   16335
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ }
+}

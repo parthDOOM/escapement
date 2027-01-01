@@ -1763,11 +1763,11 @@ def _round2_cases(root=Path(__file__).resolve().parents[2]):
             ROUND2_MODULES.append(mod)
 
 
-def _judge_cases(root=Path(__file__).resolve().parents[2]):
-    """COSIM_CASES=judges: the cases of heldout/judges alone (heldout/judges/rtl.py)."""
+def _judge_cases(where="judges", root=Path(__file__).resolve().parents[2]):
+    """COSIM_CASES=judges: the cases of heldout/judges alone (heldout/judges/rtl.py); round3: of heldout/round3/checkers."""
     import sys
     from case_scope import shard
-    sys.path.insert(0, str(root / "heldout" / "judges"))
+    sys.path.insert(0, str(root / "heldout" / where))
     import rtl
     found = rtl.cases()
     FIRMWARE_CASES.clear()
@@ -1780,6 +1780,8 @@ def _judge_cases(root=Path(__file__).resolve().parents[2]):
 from case_scope import scope as _scope  # noqa: E402
 if _scope() == "judges":
     _judge_cases()
+elif _scope() == "round3":
+    _judge_cases("round3/checkers")
 else:
     _round2_cases()
 if _scope() == "round2":                # round 2's cases alone (CI's round-2 job)

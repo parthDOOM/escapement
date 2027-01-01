@@ -125,6 +125,9 @@ OTHER: dict[str, tuple[str, ...]] = {
     "the puzzle chip's emulation": ("puzzle_chip",),
     "the bench's replay player, outside the library": ("replay",),
 }
+# held-out round 3: counted by themselves, beside the library
+ROUND3 = {"Apple Desktop Bus device": "adb", "DS1302 clock and RAM chip": "ds1302", "Silicon Labs C2 programmer": "c2",
+          "UNI/O EEPROM master": "unio", "ZX Spectrum tape": "zxtape", "NFC reader, transmitter (106 kbit/s)": "nfca"}
 
 
 def programs(fw: Path = REPO / "firmware") -> list[str]:
@@ -135,7 +138,7 @@ def problems(fw: Path = REPO / "firmware") -> list[str]:
     """Every program in exactly one group, and every group's programs present."""
     out = []
     groups = [(p, n) for p, ns in PROTOCOLS.items() for n in ns] + \
-             [(k, n) for k, ns in OTHER.items() for n in ns]
+             [(k, n) for k, ns in OTHER.items() for n in ns] + list(ROUND3.items())
     seen: dict[str, str] = {}
     for g, n in groups:
         if n in seen:
@@ -158,7 +161,7 @@ def partner(p: str) -> str:
 
 
 def listing() -> str:
-    n_prog = len(programs())
+    n_prog = len(programs()) - len(ROUND3)
     n_other = sum(len(v) for v in OTHER.values())
     lib = n_prog - 1                                   # the replay player is the bench's
     paragraphs = [
@@ -192,6 +195,9 @@ def listing() -> str:
     for k, ns in OTHER.items():
         lines.append(wrap(f"- {k[0].upper() + k[1:]}: " + ", ".join(f"[`{n}`](../firmware/{n}.asm)" for n in ns),
                           subsequent_indent="  "))
+    lines += ["", wrap(f"[Held-out round 3](../heldout/round3/RESULTS.md) adds {len(ROUND3)} protocols, drawn from a public pool after the hardware "
+                       "was final: "
+                       + ", ".join(f"{k} ([`{n}`](../firmware/{n}.asm))" for k, n in ROUND3.items()) + ".")]
     return "\n".join(lines) + "\n"
 
 
@@ -217,7 +223,7 @@ def main() -> int:
             print("protocols: docs/31-PROTOCOLS.md is out of date (scripts/protocols.py --write)")
         return 1 if bad or stale else 0
     strict = len(PROTOCOLS) - len(SIGNALLING)
-    print(f"{len(programs()) - 1} library programs; {strict} protocols, {len(PROTOCOLS)} with "
+    print(f"{len(programs()) - 1 - len(ROUND3)} library programs, and {len(ROUND3)} of held-out round 3; {strict} protocols, {len(PROTOCOLS)} with "
           f"the rows left out ({', '.join(SIGNALLING)})")
     return 1 if bad else 0
 

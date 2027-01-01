@@ -780,6 +780,23 @@ function Page({ d }: { d: Fpga }) {
                 <Sources><a href={RECORD}>Record</a></Sources></p>
             </div>
           </div>
+          <div className="sub-head" id="round3">
+            <h3>Six more, with the other end played live</h3>
+            <p>The third round drew six protocols from a pool published after the hardware was final. The Pico W clocks the
+              chip, plays the other end from the checker's own model, tick by tick, and records the pins. Each recording is
+              held against the simulator, edge by edge, and judged by the round's checker.
+              <span className="run-dates">Version 4, 1 January 2027.</span></p>
+          </div>
+          <TableBox label="The third round on the FPGA" stack>
+            <table>
+              <thead><tr><th>Protocol</th><th>The exchange</th><th>Driving copy stopped inside it</th><th>The same stop, understudy switched off</th></tr></thead>
+              <tbody>{ROUND3.map(([a, b]) => <tr key={a}><td>{a}</td><td><b>{b}</b></td><td>20 of 20 stops, every run right</td><td>each of 4 stops broke the exchange</td></tr>)}</tbody>
+            </table>
+          </TableBox>
+          <p style={{ marginTop: "1.5rem" }}>A program of each broken on purpose was refused. The Spectrum's tape also played a whole
+            header block at a tape's speed, 8,370 edges in 5.09 s, each within 0.7 tick of its place.{" "}
+            <Sources><a href={`${REPO}/blob/master/heldout/round3/RESULTS.md#on-the-fpga`}>The results</a>
+              <a href={`${REPO}/tree/master/fpga/results/2027-01-01-round3`}>Record, with every recording</a></Sources></p>
         </div>
       </section>
 
@@ -946,7 +963,7 @@ function Page({ d }: { d: Fpga }) {
                 equivalent to the RTL</a>. The FPGA has flip-flops where the chip has gated clocks and latches, and block RAM
                 where it has SRAM macros. Those rest on the gate-level tests and the equivalence proofs of the layout.</p>
               <p><strong>Two placements.</strong> I²C at its timing limits, SPI, live reload, SWD, the held-out programs, the flash,
-                display and keyboard, the library at 50 MHz and everything of 29 and 31 December ran on another placement of the same
+                display and keyboard, the library at 50 MHz and everything from 29 December on ran on another placement of the same
                 netlist, because at 50 MHz this one was too slow for one path of the compiled I²C controller. <Sources><a href={`${REPO}/blob/master/fpga/tangprimer25k/README.md#the-image`}>The image</a></Sources></p>
               <p>To repeat the run, follow <a href={`${REPO}/tree/master/fpga/tangprimer25k`}>fpga/tangprimer25k</a>: two boards, 32
                 jumper wires and the OSS CAD Suite. Earlier runs are in{" "}
@@ -1004,6 +1021,14 @@ const FLASH: [string, string, string, string][] = [
   ["I²C", "i2c_timing listens while the ESP32 writes to the display at 400 kHz", "Held to Standard-mode, 99.9% of the clocks reported as too short", "Held to Fast-mode, no report in 282,897 clocks"],
 ];
 
+const ROUND3: [string, string][] = [
+  ["Apple Desktop Bus device", "72 edges, all in place"],
+  ["DS1302 clock and RAM chip", "99 edges, all in place"],
+  ["Silicon Labs C2 programmer", "453 edges, all in place"],
+  ["UNI/O EEPROM master", "449 edges, all in place"],
+  ["ZX Spectrum tape", "124 edges, all in place"],
+  ["NFC reader's transmitter", "168 edges, all in place"],
+];
 const EEPROM: [string, string, string][] = [
   ["i2c_burst writes all 32 KB at 400 kHz, and the ESP32 reads them", "No byte wrong", ""],
   ["The ESP32 writes 8 KB, and i2c_ctrl reads all 32, each byte by a random read", "No byte wrong", ""],

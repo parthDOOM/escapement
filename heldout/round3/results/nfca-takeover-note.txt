@@ -1,0 +1,3 @@
+0 of 14 runs have a finding of the checker, 0 another word for our host
+6 of 12 stopped runs differ from the undisturbed pair whose lead copy drives; 6 of these are tick by tick the undisturbed pair whose understudy drives
+the first difference: our host gives word 012 at tick 15252 in place of 15128, one of its looks (124 ticks) later, and the next frame begins later, at tick 15341 in place of 15241

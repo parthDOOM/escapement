@@ -130,6 +130,11 @@ host.pair_swap(0, quiet=1024, driver=1 - idle)   # longer than any pause inside 
 The same can be tried without a chip: `python -m esciss PROGRAM.asm --ticks 3000 --understudy --stop 0:300` stops one
 copy on the simulator, as in [step 9 of the tutorial](30-TUTORIAL.md#9-stop-it-halfway).
 
+`python scripts/replay.py adb` plays a [recording](../scripts/replay/adb.json) of such a stop. [`adb`](../firmware/adb.asm),
+a keyboard from [held-out round 3](../heldout/round3/RESULTS.md), is stopped while it tells the computer that a key has
+gone down. Alone it breaks off there, and the computer's next request gets no answer either, so it hears neither of the
+key going down nor of its coming up. As a pair the program answers both.
+
 `pair_swap` returns when the other copy drives, and takes the swap back if the pair never pauses for that long. It
 rounds `quiet` up to a power of two, from 16 to 524,288 ticks. With `driver` it asks for the swap only if its last look
 at the pair shows that copy driving, both live, no difference and no other swap waiting, and raises `NotInStep`
@@ -424,7 +429,7 @@ lockstep run had agreed with a rule under which a pair restarted together could 
 
 ## Measurements
 
-On the FPGA bench, 27 to 29 December 2026, and the EEPROM on 1 January 2027.
+On the FPGA bench, 27 to 29 December 2026 and 1 January 2027.
 
 | Test | Takeovers | Result |
 | --- | ---: | --- |
@@ -445,6 +450,7 @@ On the FPGA bench, 27 to 29 December 2026, and the EEPROM on 1 January 2027.
 | A program rebuilt and swapped in under the ESP32's traffic | 500 updates | 95,112 transfers without an error |
 | ESP32 receiving CAN at 250, 500 and 1,000 kbit/s | 2,946 stops, 2,273 of them inside a frame | 3,000 of 3,000 frames right |
 | `can_tx_lu` on a bus that the ESP32 fills with its own frames, 500 and 1,000 kbit/s | 4,000 stops, one for each frame | 4,000 of 4,000 frames right at the ESP32 and at a third node |
+| The six programs of [held-out round 3](../heldout/round3/RESULTS.md#on-the-fpga), each in the exchange of its brief with a Pico at the other end | 120 stops, 20 for each program, all inside the exchange | 120 of 120 runs right |
 
 To compare, the benches also stopped programs with the understudy switched off on purpose:
 
@@ -456,6 +462,7 @@ To compare, the benches also stopped programs with the understudy switched off o
 | Ethernet | 54 of 54 cut their frame off, 24 of them in a web page |
 | W25Q32 flash | 16 of 16 broke their page |
 | 24C256 EEPROM | 16 of 16 broke their page |
+| Held-out round 3 | 24 of 24 broke the exchange |
 | USB keyboard and I²C display | the typing and the picture ended at the stop |
 
 The update test had two builds, one of which answers a tick later. At every second update the idle copy got the build

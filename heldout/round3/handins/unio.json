@@ -1,0 +1,35 @@
+{
+ "task": "unio",
+ "program": "firmware/unio.asm",
+ "sha256": "3d8d2083aa07e469b81d1f335448f42242dba01a3684275f64305d45377ce859",
+ "builds": [
+  {
+   "CLK_KHZ": 25000
+  },
+  {
+   "CLK_KHZ": 50000
+  },
+  {
+   "CLK_KHZ": 33333
+  },
+  {
+   "CLK_KHZ": 25000,
+   "CTX": 3,
+   "PIN_SCIO": 6
+  },
+  {
+   "CLK_KHZ": 25000,
+   "BIT_KHZ": 100
+  },
+  {
+   "CLK_KHZ": 33333,
+   "BIT_KHZ": 37
+  },
+  {
+   "CLK_KHZ": 25000,
+   "BIT_KHZ": 10
+  }
+ ],
+ "certificate": "CHECKED, min_lead >= 12, at every build; no MAY DROP",
+ "limits": "A half bit has to be 120 ticks or more. After 200 bytes without a hold or an end of the command the program holds once."
+}

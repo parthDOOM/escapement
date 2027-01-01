@@ -109,7 +109,7 @@ program then took that page and, between two transfers, the pins. Six [such
 repairs](32-UNDERSTUDY.md#finding-and-repairing-a-fault-in-use) on the FPGA went on under 128,258 transfers, none of
 them wrong. Under the same traffic the faulty program broke 329 of 15,269 alone and 324 of 15,020 when it drove a pair,
 so the suspect has to be the silent copy: one that drives can spoil a transfer before anyone knows. `python
-scripts/replay.py` replays one such fault, and a stop with and without an understudy, from a recording of the
+scripts/replay.py` replays one such fault, and stops with and without an understudy, from recordings of the
 simulator.
 
 If [the host is lost halfway](32-UNDERSTUDY.md#when-the-host-is-lost-halfway) through an update, the driver goes on, and
@@ -231,6 +231,15 @@ catch a control the rules require. [Second judges](../heldout/judges/README.md),
 taken again from the specifications, fail the handed-in version of all thirteen and pass all sixteen programs as they
 are now. The faults were known when the judges were written.
 
+[A third round](../heldout/round3/RESULTS.md) came after the hardware was final. We published twelve new tasks with
+their briefs on 31 December 2026, and a public random number of the next day, named in advance, picked six: Apple
+Desktop Bus, the DS1302 clock chip, Silicon Labs' C2, UNI/O, ZX Spectrum tape and an NFC reader's transmitter. Dhruv
+and Gahan, who had led the second round, led this one. An AI assistant that had not worked on the project before
+drafted a checker and then the program for each, under the authors' supervision and review. All six certify, match the
+RTL in lockstep and run on the FPGA, where a Pico W played the other end and recorded the pins. Each ran there with an
+understudy too, and went on through 20 of 20 stops of the copy that drove, in the middle of an exchange. In the
+simulator a stop at any tick of a short exchange left no trace.
+
 ## 6. Checking it
 
 The machine is defined in one document. The RTL and the simulator were drafted from it in separate AI sessions, under
@@ -253,7 +262,7 @@ which makes them hold for any program:
 
 Each kind of check is itself tested with planted faults:
 
-- **Proofs.** A proof can pass because it says nothing, so 258 bugs are planted in the RTL one at a time, and each
+- **Proofs.** A proof can pass because it says nothing, so 261 bugs are planted in the RTL one at a time, and each
   makes its proof fail.
 - **Test suites.** They face 1,146 planted faults of their own. Each is either caught or shown, by proof or written
   argument, to change no behaviour.
@@ -304,6 +313,7 @@ are the runs of 27 December 2026 to 1 January 2027 on version 4:
 | [Numbered commands](32-UNDERSTUDY.md#done-exactly-once) from an ESP32, some sent twice | 50,800 commands, each done once, and 91,471 requests, each answered, through 8,097 stops. One copy alone left 815 of 10,060 unanswered |
 | [A night of takeovers](32-UNDERSTUDY.md#a-store-at-the-takeover) under the ESP32's transfers, 10.8 hours | 809,562 stops and 345,674 swaps in 91,818,944 transfers, no store seen lost. One byte arrived wrong, in the quarter of the time without stops |
 | [Pallet](35-PALLET.md#on-the-bench), our own control link | 104,000,000 beats of 15 µs through 252,150 stops, 125,716 of them of the copy that drove, every drive as the far end worked it out. An earlier run failed after 7.6 million beats, with 17 damaged frames; we suspect a loose contact. With the second copies switched off, each of 40 stops ended the control |
+| [Six protocols drawn from a public pool](../heldout/round3/RESULTS.md#on-the-fpga) | The exchange of each brief with the other end played live, every edge in its place. 120 of 120 runs the same with the driving copy stopped inside. With the understudy switched off, each of 24 stops broke the exchange |
 | ESP32: UART, NEC infrared, CAN | Every byte at eight rates up to 921,600 baud; 40 of 40 frames each way; 10,000 frames sent and 9,000 received without an error |
 | USB keyboard, low speed | 12 of 12 runs typed exactly; seven of them with 948 takeovers between key reports |
 | USB keyboard, full speed | 10 of 10 runs typed exactly at 12 Mbit/s; seven of them with 1,036 takeovers, half of them with a key report still to be sent |

@@ -1,0 +1,35 @@
+{
+ "checker": "adb",
+ "sha256": {
+  "checker": "1287fea7028752eb7dcf131c353a56ee2e85c7bd97552659f0870c9ca2a8aa4a",
+  "seeds": "c73f0ff0639134b7e06469c62e0a3397578f3906542c7a5085cd1e4a21eed635",
+  "bench": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d"
+ },
+ "cases": {
+  "the brief's exchanges": "5c987eb8ecfbf4dd57f0e024473178f5abc7b60844412f5bc0b09bb533b8ee8d",
+  "one answer": "c0bf49ab42e151b779bcb4c77e0db1c64ad56db6832f4ab6c85eb2fecbb88553",
+  "service requests, and turned off and on": "ddf293b058b16183f54f8314e0a50983a916574b149bc5121944c98f1e664719",
+  "handler IDs and moves": "af4a35697668dc79dc881feeab77515d6c72e9ff37c5a3ebf767f14ab721116c",
+  "resets by a long low and by a command": "96e0635a9f2184620b3eed0185a9750c0415f9774aabef55d26534bd50aa5c4a",
+  "another device asks for service, and then our answer": "8f8923dc46f037989af7b154c273902bf8f73118f1abc625da9b634577271bef",
+  "the host's times 3% long": "72af1376eee40a84943d94d4bd03c3483de7f1563ebf217d51ef756ec9fb911a",
+  "the host's times 3% short": "d49676bd49de5e6e7d13175efcd47defbe952010db8935f8fe4e019e5a0ba786",
+  "lows long and highs short": "04f5ac6f557294fe858da01213e896990091db5ec279739c9e220e85982ef0b2",
+  "lows short and highs long": "d0b4d9c92896d11d816f38a6f1d29307a315dd675b887813d8298e1e8214d095",
+  "a reset of 2.8 ms": "f0e27e665733196aa5d944f779a1a43ef8367b2535381ab87a83e869765f965e",
+  "commands close together": "3ddd585eda72cf104b677a8bbd4ec42ca44f2becf23cb3ece7daa4e4bb1676b5",
+  "a command cut off after four bits": "d1d07c475dced155f2aa9ea9956235dcb4a11642677e2c566450ab256544b36c",
+  "a listen without data": "d872fb42a1ccf758b1ea1203ad952693ff3be1c140a480b465e555e118cb6af0",
+  "an attention with no command": "34c148b3f6d21ac5261f115d7dd8a83464529490b0ceaeabd7d7555ff616413f",
+  "a command for another address": "6689b0f9eef8504f002587485ac45c94009def8387bc1488026871e82597060b",
+  "another device answers too, a 1 of ours lost": "ed0b996c3b5386779d6b1b2ac44eba2ba94c5ff9f916dd8b5d37ef1394b67043",
+  "another device answers too, and we lose at the first bit": "dfc8764d66dcbc7874a87700069a664229d20d46e96b9c35037849f6aa4afbe2",
+  "another device answers too and gives way": "bbb23cd461e0ddd021a20f15e51f29468ca3bf06f26f159968fe5b585c27e373",
+  "another device holds the line at a 0 of ours": "e366992f9467bc2494057fc454316af000d2a9c4c42041923740be1ba62f3f1d",
+  "another device answers first": "3ae855a0254ead30e419f8d93edc6cf4ff89ef46d2947d47a578880f3ec8e7a9",
+  "collisions in register 3, and moves": "259782006d8fe5dbd2e3c7a3a799870c561e46a0d5b5a97376b7778881a3d424",
+  "our host is late with its word": "ec30f0da6eea090448c821f609d9871dd0a7f2db5c920ca8512fa66c936323ed",
+  "our host takes no words": "075b16097caea509f7c5ecd0a0d43acb54794d7beaaf7beb0246d636ad4d3f77",
+  "our host takes no words for a while": "336e79df45224e60c36ab59e660010c54a6bfd17637aa03732c3afd0292713b8"
+ }
+}

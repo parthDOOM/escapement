@@ -18,11 +18,11 @@ nor on an assistant: a solver's verdict, other people's decoders, and real hardw
 ## Division of work
 
 **parthDOOM** conceived the architecture, owns the specification and the design decisions, reviewed and integrated the
-changes, and ran the FPGA and bus-controller benches. **Samhita** led the [first held-out
-round](../heldout/RESULTS.md) and verified its work. **Dhruv** and **Gahan** led the
-[second](../heldout/round2/RESULTS.md), and parthDOOM reviewed the work of both rounds. **Pranav** drove the move of
-the physical design to 8 × 4 tiles. Work that is not attributed to anyone by name has had input from all the authors,
-to varying degrees.
+changes, and ran the FPGA and bus-controller benches. **Samhita** led the [first held-out round](../heldout/RESULTS.md)
+and verified its work. **Dhruv** and **Gahan** led the [second](../heldout/round2/RESULTS.md) and the
+[third](../heldout/round3/RESULTS.md), and parthDOOM reviewed the work of all three. **Pranav** drove the move of the
+physical design to 8 × 4 tiles. Work that is not attributed to anyone by name has had input from all the authors, to
+varying degrees.
 
 | Area | Decided and owned by us | Done with AI, reviewed by us |
 | --- | --- | --- |
@@ -47,21 +47,23 @@ Four pieces of work were divided between AI sessions on purpose, so that one cou
 - The [checker of the 53 instructions](04-VERIFICATION.md#what-each-instruction-does) was drafted from the specification
   in a session that had not read the core's execute logic.
 - In the [first held-out round](../heldout/README.md) each program and the bus model that judges it came from separate
-  sessions, kept apart by instruction and not by a barrier. In the second round one session drafted both, which makes
-  that round weaker evidence.
+  sessions, kept apart by instruction and not by a barrier. In the second round one session drafted both, and [second
+  judges](../heldout/judges/README.md) followed from another. In the [third](../heldout/round3/README.md) the briefs
+  came from one session, and the checkers and programs from one that had never seen the project, each checker before
+  its program.
 - The second program of the [pair of UART transmitters](32-UNDERSTUDY.md#two-programs) was drafted without sight of
   the first.
 
 ## What does not depend on an assistant
 
 - **Solvers.** SymbiYosys proves the deadline property and each of the 53 instructions against the specification. A
-  property can still be written so that it says nothing, so 258 bugs are planted in the RTL, and each makes its
+  property can still be written so that it says nothing, so 261 bugs are planted in the RTL, and each makes its
   proof fail ([verification](04-VERIFICATION.md)).
 - **Other people's decoders.** sigrok, IRMP, Wireshark, rtl_433 and others read the pins of 86 of the 107 programs.
   Each must also reject the same waveform with one pulse inverted ([outside
   decoders](31-PROTOCOLS.md#outside-decoders)).
 - **Other people's hardware.** Eight protocols ran against an ESP32's controllers, a laptop's USB and Ethernet ports,
-  an RP2040's debug port, a flash chip or a display. [Recordings of 21 real
+  an RP2040's debug port, a flash chip, an EEPROM or a display. [Recordings of 21 real
   devices](31-PROTOCOLS.md#recordings-of-real-devices) are played against the programs and models.
 - **The chip itself.** It checks every deadline when an event is queued. A bug in `escert` can let a program through
   that later faults, but cannot put a late edge on a pin.

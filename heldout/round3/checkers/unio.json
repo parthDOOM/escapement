@@ -1,0 +1,26 @@
+{
+ "checker": "unio",
+ "sha256": {
+  "checker": "46e80c14825c9215aea6e621c76630ee31784cfed9ae71dea58657596c0b9687",
+  "seeds": "c73f0ff0639134b7e06469c62e0a3397578f3906542c7a5085cd1e4a21eed635",
+  "bench": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d"
+ },
+ "cases": {
+  "the brief's exchanges": "3b9974c168d202fe2c83138776f4b4e1ac4a568d405008c88c20054ccfe228f9",
+  "one status byte": "a8908244f3d85e79884f01680572768e74f3898a4ff9e798ee98c9e2992889d5",
+  "commands 10 us apart": "2cb68df1179456bbdc507263e7dd5dedf064760e16e73c2ab1c2d2a8567ed5b1",
+  "a page of 16 bytes": "3536feef5e41dcb673974959364168aa7c0b3c09e4362576eafa9992c772db57",
+  "two devices": "b4adffa53ca0bb048254f6c6b5890c0fa4c5eee716ac22572e0f312f366206ca",
+  "the slave's edges 0.24 of a bit late": "f75e57f1d4669ed081ba8c5584d0573cb9048c969dd61bd5c3947247180c3307",
+  "the slave's edges 0.24 of a bit early": "b22ea16dfc1019aa71b1c311605c768018830fade1b172ad7d6ab23c817c34ad",
+  "the slave's edges early and late in turn": "023990f3a6e912f5a8521a6a98ac3724be78ff7acc0e49057a25f40b26fb4fe6",
+  "the slave's edges here and there": "4da40a094da4a5811081dec18f2b84d8c554c63f1b0bdd7788d9d6047da28213",
+  "no device at the address": "ee51c6c8ce895d41f5467d69aa6342a7f9b0ce1b8e6239bdd60c9e0d10b42db7",
+  "a device that stops answering after a byte": "6e726a3802afd0aaeca221ff0c82aaafcf7a20784e72ee5a439109217b3d2c8e",
+  "a read bit without a transition": "126a83eec7619775c7172764bfdbd8375d6939a006dff6380708945ea66a6be4",
+  "a busy EEPROM": "3290857c4ba30ddc632cba7a2d638c0c07eaca9bfffaa4693c160d40e8069a8c",
+  "our host late with a byte": "b99a7bee40423778415e04b94da8b3d41cee75688a15abbc7f772b66ca6fd3ab",
+  "our host late by a bit or less": "4c5209738d01c6fa990bb0e34de74e3efa233e4c0c6f92e381202968b4a24c4a",
+  "our host late in reading": "2b524c13ec6831e6cb040b1a3b252302253f88ccc442a80f8a0d55fa8350f1b9"
+ }
+}

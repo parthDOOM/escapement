@@ -328,7 +328,30 @@ export default function App() {
                 <a href="https://github.com/parthDOOM/escapement/blob/master/heldout/round2/RESULTS.md">The round's
                 results</a></p>
               <p>Every fault named here is fixed, and all 24 programs are in the library.</p>
+              <p>The third round came after the hardware was final. We published a pool of twelve more protocols with their
+                briefs, and a public random number of the next day, named in advance, picked six. An AI assistant that had
+                never seen the project drafted the checkers and the programs, in a round led by Dhruv Shah and Gahan
+                Makwana, under the same supervision and review. All six run on the chip's Verilog and on the FPGA, where
+                a Pico W played the other end live. Each went on through 20 of 20 stops of its driving copy in the middle
+                of an exchange.{" "}
+                <a href={`${REPO}/blob/master/heldout/round3/RESULTS.md`}>The results</a>, and{" "}
+                <a href={`${REPO}/blob/master/heldout/round3/README.md`}>the pool, the rules and the draw</a></p>
             </div>
+            <p style={{ margin: "1.5rem 0 0" }}><strong>The third round</strong></p>
+            <TableBox label="The third round, protocol by protocol">
+              <table>
+                <thead><tr><th>Protocol</th><th>The chip is</th><th className="num">Words</th><th>Clocks</th><th className="num">Its edges recorded on the FPGA</th></tr></thead>
+                <tbody>
+                  <tr><td>Apple Desktop Bus</td><td>the device</td><td className="num">233</td><td>4 to 50 MHz</td><td className="num">72</td></tr>
+                  <tr><td>DS1302 clock and RAM</td><td>the chip itself</td><td className="num">177</td><td>40 to 50 MHz</td><td className="num">99</td></tr>
+                  <tr><td>Silicon Labs C2</td><td>the programmer</td><td className="num">169</td><td>18 ticks a strobe or more</td><td className="num">453</td></tr>
+                  <tr><td>UNI/O</td><td>the EEPROM's master</td><td className="num">220</td><td>240 ticks a bit or more</td><td className="num">449</td></tr>
+                  <tr><td>ZX Spectrum tape</td><td>the recorder</td><td className="num">109</td><td>96 ticks a pulse or more</td><td className="num">124, and 8,370 of a whole header</td></tr>
+                  <tr><td>NFC at 106 kbit/s</td><td>the reader's transmitter</td><td className="num">162</td><td>20 to 50 MHz</td><td className="num">168</td></tr>
+                </tbody>
+              </table>
+            </TableBox>
+            <p style={{ margin: "2.5rem 0 0" }}><strong>The first round</strong></p>
             <TableBox label="The first held-out round, protocol by protocol">
               <table>
                 <thead><tr><th>Protocol</th><th className="num">Words now</th><th>Clocks</th><th>Outside judge</th><th>On the bench</th></tr></thead>
@@ -371,12 +394,12 @@ export default function App() {
             <div id="results">
               <div className="cols">
               <div className="prose">
-              <p>Version 4 passes 174 formal proof, cover and bounded-check tasks, every lockstep case against the
-                simulator on two builds of the RTL, and 3,480 <strong>software tests</strong>.
-                Each of 258 bugs planted in the RTL makes its proof fail.
-                <Sources><a href={`${REPO}/actions/runs/52443035839`}>Proofs</a>
+              <p>Version 4 passes 176 formal proof, cover and bounded-check tasks, every lockstep case against the
+                simulator on two builds of the RTL, and 3,710 <strong>software tests</strong>.
+                Each of 261 bugs planted in the RTL makes its proof fail.
+                <Sources><a href={`${REPO}/actions/runs/53103291355`}>Proofs</a>
                 <a href={`${REPO}/actions/runs/52443035417`}>Lockstep</a>
-                <a href={`${REPO}/actions/runs/52690854976`}>Software tests</a></Sources></p>
+                <a href={`${REPO}/actions/runs/53130163723`}>Software tests</a></Sources></p>
               </div>
               <div className="prose">
               <p>The routed netlist and a netlist read back from the GDS are each proved equivalent to the RTL.

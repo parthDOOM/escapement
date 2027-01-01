@@ -1,0 +1,1474 @@
+{
+ "judge": "unio",
+ "judge_sha256": "cffbbe74d84cb1157b09c801dc74fb55cc6bb308b9f4bb32804fd705d638e57c",
+ "bench_sha256": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d",
+ "program": "firmware/unio.asm",
+ "program_sha256": "3d8d2083aa07e469b81d1f335448f42242dba01a3684275f64305d45377ce859",
+ "revision": "working tree on 9bc40b1af7c698bd0c7b81466b3cd654a30824cb",
+ "rows": [
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 23.0
+  },
+  {
+   "case": "one status byte",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 1,
+    "bytes": 3
+   },
+   "lines": [],
+   "seconds": 3.1
+  },
+  {
+   "case": "commands 10 us apart",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 6,
+    "bytes": 24
+   },
+   "lines": [],
+   "seconds": 17.5
+  },
+  {
+   "case": "a page of 16 bytes",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "bytes": 42
+   },
+   "lines": [],
+   "seconds": 20.3
+  },
+  {
+   "case": "two devices",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 32
+   },
+   "lines": [],
+   "seconds": 22.5
+  },
+  {
+   "case": "the slave's edges 0.24 of a bit late",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 22.7
+  },
+  {
+   "case": "the slave's edges 0.24 of a bit early",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 22.4
+  },
+  {
+   "case": "the slave's edges early and late in turn",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 22.9
+  },
+  {
+   "case": "the slave's edges here and there",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "bytes": 42
+   },
+   "lines": [],
+   "seconds": 20.1
+  },
+  {
+   "case": "no device at the address",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 4,
+    "bytes": 13,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 13.0
+  },
+  {
+   "case": "a device that stops answering after a byte",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 8,
+    "bytes": 37,
+    "without SAK": 3,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 24.6
+  },
+  {
+   "case": "a read bit without a transition",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 4,
+    "bytes": 24,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 15.4
+  },
+  {
+   "case": "a busy EEPROM",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 8,
+    "bytes": 28,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 27.3
+  },
+  {
+   "case": "our host late with a byte",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 8,
+    "commands": 4,
+    "bytes": 23
+   },
+   "lines": [],
+   "seconds": 24.9
+  },
+  {
+   "case": "our host late in reading",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "bytes": 18
+   },
+   "lines": [],
+   "seconds": 8.1
+  },
+  {
+   "case": "random 1",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 9,
+    "bytes": 37,
+    "without SAK": 2,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 27.1
+  },
+  {
+   "case": "random 2",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 9,
+    "bytes": 51,
+    "holds": 2,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 31.8
+  },
+  {
+   "case": "random 3",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 5,
+    "bytes": 27,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 14.1
+  },
+  {
+   "case": "random 4",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 29,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 19.3
+  },
+  {
+   "case": "random 5",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 40,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 22.0
+  },
+  {
+   "case": "random 6",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 2,
+    "commands": 7,
+    "bytes": 40,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 24.0
+  },
+  {
+   "case": "random 7",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 9,
+    "bytes": 47,
+    "holds": 2
+   },
+   "lines": [],
+   "seconds": 30.6
+  },
+  {
+   "case": "random 8",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 5,
+    "bytes": 20,
+    "holds": 2,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 14.8
+  },
+  {
+   "case": "random 9",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 9,
+    "bytes": 51
+   },
+   "lines": [],
+   "seconds": 29.3
+  },
+  {
+   "case": "random 10",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 4,
+    "commands": 9,
+    "bytes": 55
+   },
+   "lines": [],
+   "seconds": 34.9
+  },
+  {
+   "case": "random 11",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 46,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 24.0
+  },
+  {
+   "case": "random 12",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 5,
+    "bytes": 32
+   },
+   "lines": [],
+   "seconds": 15.3
+  },
+  {
+   "case": "random 13",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 43,
+    "holds": 1,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 22.7
+  },
+  {
+   "case": "random 14",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 1,
+    "commands": 7,
+    "bytes": 33,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 20.6
+  },
+  {
+   "case": "random 15",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 5,
+    "bytes": 19,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 11.2
+  },
+  {
+   "case": "random 16",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 11,
+    "bytes": 59,
+    "holds": 3,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 37.4
+  },
+  {
+   "case": "random 17",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 1,
+    "commands": 11,
+    "bytes": 64,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 36.1
+  },
+  {
+   "case": "random 18",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 2,
+    "commands": 7,
+    "bytes": 48
+   },
+   "lines": [],
+   "seconds": 23.3
+  },
+  {
+   "case": "random 19",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 5,
+    "bytes": 24,
+    "without SAK": 1,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 13.0
+  },
+  {
+   "case": "random 20",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 43,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 20.8
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 50000
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 35.9
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 24.2
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 3,
+    "PIN_SCIO": 6
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 17.9
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 12.7
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 33333,
+    "BIT_KHZ": 37
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 30.0
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 10
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 68.4
+  },
+  {
+   "case": "the brief's exchanges",
+   "build": {
+    "CLK_KHZ": 25000
+   },
+   "source": "exchange",
+   "memory": "inverted",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 18.5
+  },
+  {
+   "case": "one status byte",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 1,
+    "bytes": 3
+   },
+   "lines": [],
+   "seconds": 2.9
+  },
+  {
+   "case": "one status byte",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 1,
+    "bytes": 3
+   },
+   "lines": [],
+   "seconds": 1.7
+  },
+  {
+   "case": "commands 10 us apart",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 6,
+    "bytes": 24
+   },
+   "lines": [],
+   "seconds": 17.5
+  },
+  {
+   "case": "commands 10 us apart",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 6,
+    "bytes": 24
+   },
+   "lines": [],
+   "seconds": 9.3
+  },
+  {
+   "case": "a page of 16 bytes",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "bytes": 42
+   },
+   "lines": [],
+   "seconds": 21.6
+  },
+  {
+   "case": "a page of 16 bytes",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "bytes": 42
+   },
+   "lines": [],
+   "seconds": 10.2
+  },
+  {
+   "case": "two devices",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 32
+   },
+   "lines": [],
+   "seconds": 24.8
+  },
+  {
+   "case": "two devices",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "exchange",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 32
+   },
+   "lines": [],
+   "seconds": 13.8
+  },
+  {
+   "case": "the slave's edges 0.24 of a bit late",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 24.1
+  },
+  {
+   "case": "the slave's edges 0.24 of a bit late",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 13.2
+  },
+  {
+   "case": "the slave's edges 0.24 of a bit early",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 24.6
+  },
+  {
+   "case": "the slave's edges 0.24 of a bit early",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 13.4
+  },
+  {
+   "case": "the slave's edges early and late in turn",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 24.3
+  },
+  {
+   "case": "the slave's edges early and late in turn",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 35
+   },
+   "lines": [],
+   "seconds": 13.7
+  },
+  {
+   "case": "the slave's edges here and there",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "bytes": 42
+   },
+   "lines": [],
+   "seconds": 21.5
+  },
+  {
+   "case": "the slave's edges here and there",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "limit",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 3,
+    "bytes": 42
+   },
+   "lines": [],
+   "seconds": 10.5
+  },
+  {
+   "case": "no device at the address",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 4,
+    "bytes": 13,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 12.3
+  },
+  {
+   "case": "no device at the address",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "bad peer",
+   "status": "FAIL",
+   "rules": [
+    "no answer",
+    "told"
+   ],
+   "counts": {
+    "commands": 3,
+    "bytes": 8,
+    "without SAK": 2
+   },
+   "lines": [
+    "no answer: t=129499: after 3 of 4 commands",
+    "told: t=129499: 13 words for 15 bytes"
+   ],
+   "seconds": 6.2
+  },
+  {
+   "case": "a device that stops answering after a byte",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 8,
+    "bytes": 37,
+    "without SAK": 3,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 28.1
+  },
+  {
+   "case": "a device that stops answering after a byte",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 8,
+    "bytes": 37,
+    "without SAK": 3,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 14.2
+  },
+  {
+   "case": "a read bit without a transition",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 4,
+    "bytes": 24,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 14.6
+  },
+  {
+   "case": "a read bit without a transition",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 4,
+    "bytes": 24,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 7.0
+  },
+  {
+   "case": "a busy EEPROM",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 8,
+    "bytes": 28,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 32.7
+  },
+  {
+   "case": "a busy EEPROM",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 8,
+    "bytes": 28,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 18.5
+  },
+  {
+   "case": "our host late with a byte",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 8,
+    "commands": 4,
+    "bytes": 23
+   },
+   "lines": [],
+   "seconds": 30.8
+  },
+  {
+   "case": "our host late with a byte",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 8,
+    "commands": 4,
+    "bytes": 23
+   },
+   "lines": [],
+   "seconds": 20.1
+  },
+  {
+   "case": "our host late in reading",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "bytes": 18
+   },
+   "lines": [],
+   "seconds": 11.6
+  },
+  {
+   "case": "our host late in reading",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "bad peer",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 2,
+    "bytes": 18
+   },
+   "lines": [],
+   "seconds": 6.6
+  },
+  {
+   "case": "random 1",
+   "build": {
+    "CLK_KHZ": 50000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 9,
+    "bytes": 37,
+    "without SAK": 2,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 51.1
+  },
+  {
+   "case": "random 2",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 9,
+    "bytes": 51,
+    "holds": 2,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 39.2
+  },
+  {
+   "case": "random 3",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 3,
+    "PIN_SCIO": 6
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 5,
+    "bytes": 27,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 13.9
+  },
+  {
+   "case": "random 4",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 29,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 12.8
+  },
+  {
+   "case": "random 5",
+   "build": {
+    "CLK_KHZ": 33333,
+    "BIT_KHZ": 37
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 40,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 32.6
+  },
+  {
+   "case": "random 6",
+   "build": {
+    "CLK_KHZ": 50000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 2,
+    "commands": 7,
+    "bytes": 40,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 43.2
+  },
+  {
+   "case": "random 7",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 9,
+    "bytes": 47,
+    "holds": 2
+   },
+   "lines": [],
+   "seconds": 37.6
+  },
+  {
+   "case": "random 8",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 3,
+    "PIN_SCIO": 6
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 5,
+    "bytes": 20,
+    "holds": 2,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 14.3
+  },
+  {
+   "case": "random 9",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 9,
+    "bytes": 51
+   },
+   "lines": [],
+   "seconds": 19.2
+  },
+  {
+   "case": "random 10",
+   "build": {
+    "CLK_KHZ": 33333,
+    "BIT_KHZ": 37
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 4,
+    "commands": 9,
+    "bytes": 55
+   },
+   "lines": [],
+   "seconds": 46.9
+  },
+  {
+   "case": "random 11",
+   "build": {
+    "CLK_KHZ": 50000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 46,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 41.4
+  },
+  {
+   "case": "random 12",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 5,
+    "bytes": 32
+   },
+   "lines": [],
+   "seconds": 18.5
+  },
+  {
+   "case": "random 13",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 3,
+    "PIN_SCIO": 6
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 43,
+    "holds": 1,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 22.7
+  },
+  {
+   "case": "random 14",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 1,
+    "commands": 7,
+    "bytes": 33,
+    "without SAK": 2
+   },
+   "lines": [],
+   "seconds": 13.8
+  },
+  {
+   "case": "random 15",
+   "build": {
+    "CLK_KHZ": 33333,
+    "BIT_KHZ": 37
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 5,
+    "bytes": 19,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 16.9
+  },
+  {
+   "case": "random 16",
+   "build": {
+    "CLK_KHZ": 50000
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 11,
+    "bytes": 59,
+    "holds": 3,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 56.0
+  },
+  {
+   "case": "random 17",
+   "build": {
+    "CLK_KHZ": 33333
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 1,
+    "commands": 11,
+    "bytes": 64,
+    "without SAK": 1
+   },
+   "lines": [],
+   "seconds": 37.0
+  },
+  {
+   "case": "random 18",
+   "build": {
+    "CLK_KHZ": 25000,
+    "CTX": 3,
+    "PIN_SCIO": 6
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "holds": 2,
+    "commands": 7,
+    "bytes": 48
+   },
+   "lines": [],
+   "seconds": 20.8
+  },
+  {
+   "case": "random 19",
+   "build": {
+    "CLK_KHZ": 25000,
+    "BIT_KHZ": 100
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 5,
+    "bytes": 24,
+    "without SAK": 1,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 9.5
+  },
+  {
+   "case": "random 20",
+   "build": {
+    "CLK_KHZ": 33333,
+    "BIT_KHZ": 37
+   },
+   "source": "random",
+   "status": "PASS",
+   "rules": [],
+   "counts": {
+    "commands": 7,
+    "bytes": 43,
+    "holds": 1
+   },
+   "lines": [],
+   "seconds": 27.7
+  }
+ ]
+}

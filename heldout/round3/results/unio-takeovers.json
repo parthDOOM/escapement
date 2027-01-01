@@ -1,0 +1,47 @@
+{
+ "programs": {
+  "unio.asm": {
+   "case": "r3_unio_one_status_byte",
+   "ticks": 44500,
+   "swept": 44500,
+   "errors_undisturbed": [],
+   "stops": [
+    44500,
+    44500
+   ],
+   "seen": [
+    0,
+    0
+   ],
+   "only_a_store": 0,
+   "what": [],
+   "at": [],
+   "to_the_end": 8,
+   "seen_at_the_end": 0,
+   "control": 4,
+   "control_seen": 4,
+   "followed": 0,
+   "harm": 0
+  }
+ },
+ "not_here": {},
+ "total": {
+  "to_the_end": 8,
+  "seen_at_the_end": 0,
+  "control": 4,
+  "control_seen": 4,
+  "swept": 44500,
+  "ticks": 44500,
+  "only_a_store": 0,
+  "followed": 0,
+  "harm": 0,
+  "stops": [
+   44500,
+   44500
+  ],
+  "seen": [
+   0,
+   0
+  ]
+ }
+}

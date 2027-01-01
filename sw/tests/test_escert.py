@@ -104,10 +104,10 @@ FIXED_CLOCK = {"eth_tx": 40000, "udp_tx": 40000, "usb_hid": 24000, "vga_pong": 2
 # XY2-100 four instructions in each 500 ns bit, 40 to 50 MHz in 2 MHz steps; FlexRay at
 # 2.5 Mbit/s, 25 to 50 MHz in 2.5 MHz steps; the held-out round's MIL-STD-1553B terminal a
 # whole number of ticks per half bit and its decode between samples, 40 to 50 MHz in 2 MHz
-# steps.
+# steps; held-out round 3's DS1302 answers 0.8 us after an edge, so its brief begins at 40 MHz.
 STEP_CLOCKS = {"eth_rx": (40000, 50000), "xy2_100": tuple(range(40000, 50001, 2000)),
                "flexray_tx": tuple(range(25000, 50001, 2500)),
-               "mil1553_rt": tuple(range(40000, 50001, 2000))}
+               "mil1553_rt": tuple(range(40000, 50001, 2000)), "ds1302": (40000, 47000, 50000)}
 CLK_33 = sorted(p.stem for p in FW.glob("*.asm")
                 if ".default CLK_KHZ" in p.read_text()
                 and p.stem not in FIXED_CLOCK and p.stem not in STEP_CLOCKS)

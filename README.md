@@ -80,6 +80,12 @@ reviews against the specifications found mistakes in four of the eight and thirt
 had passed. All are fixed, and [second judges](heldout/judges/README.md) for the sixteen catch each of the thirteen as
 it was handed in.
 
+With the hardware final, we published a [pool of twelve more](heldout/round3/README.md), and a public random number of
+the next day picked six: Apple Desktop Bus, the DS1302 clock chip, Silicon Labs' C2, UNI/O, ZX Spectrum tape and an NFC
+reader's transmitter. An AI assistant that had never seen the project drafted them, in a round led by the authors of
+the second. [All six run](heldout/round3/RESULTS.md) on the chip's Verilog and on the FPGA, each against a live other
+end, and each went on through 20 of 20 stops of its driving copy in the middle of an exchange.
+
 **Programs from Verilog.** A program can also be made from [a chip's source](docs/34-CHIPS-FROM-VERILOG.md). Four chips
 that others designed, an I²C register chip, an SPI PWM driver, an infrared receiver and a 74HC595, were translated this
 way, and on the FPGA each program's pins equalled its original's for 12 million steps. A translated chip is much slower
@@ -102,7 +108,7 @@ of them of a copy that drove. With the understudies switched off, each of 40 sto
 | The RTL is the specified machine | Lockstep with a simulator written separately from the same specification: every instruction and every pin, over random programs and the library |
 | The layout is the RTL | Sequential equivalence, for the routed netlist and for one extracted from the GDS |
 
-- **Bugs planted in the RTL.** A proof can pass because it says nothing, so we planted 258 bugs, and each makes its
+- **Bugs planted in the RTL.** A proof can pass because it says nothing, so we planted 261 bugs, and each makes its
   proof fail.
 - **Mistakes planted in the programs.** The chip refuses a late edge whatever `escert` says. To test `escert` itself,
   we changed the library's waits, delays and branches in [1,023 places](docs/33-CERTIFICATES.md#how-far-to-trust-it),
@@ -157,7 +163,7 @@ browser. Locally, with Python 3.10 or later, GNU Make and Icarus Verilog 13:
 python -m pip install -r test/requirements.txt
 make quickstart      # assemble, certify and simulate a UART transmitter, then run it on the RTL
 make rerun           # a slice of six checks, each beside its published result
-python scripts/replay.py    # two I²C transfers that fail, and the same two protected, from a recording
+python scripts/replay.py    # three transfers that fail, and the same three protected, from recordings
 ```
 
 `make quickstart` needs nothing else, and `replay.py` only Python and PyYAML. The outside decoders that `make rerun`

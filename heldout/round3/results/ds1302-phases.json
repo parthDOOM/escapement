@@ -1,0 +1,92 @@
+{
+ "r3_ds1302_the_brief_s_exchanges": {
+  "ticks": 122704,
+  "errors_undisturbed": [],
+  "stops": [
+   39601,
+   39601
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_ds1302_write_protection": {
+  "ticks": 157984,
+  "errors_undisturbed": [],
+  "stops": [
+   50033,
+   50033
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_ds1302_500_kHz_a_full_burst_and_at_once_another_transfer": {
+  "ticks": 126768,
+  "errors_undisturbed": [],
+  "stops": [
+   56319,
+   56319
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_ds1302_CE_dropped_in_a_byte": {
+  "ticks": 121408,
+  "errors_undisturbed": [],
+  "stops": [
+   46611,
+   46611
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_ds1302_our_host_sets_registers_in_a_transfer": {
+  "ticks": 129824,
+  "errors_undisturbed": [],
+  "stops": [
+   45959,
+   45959
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ }
+}

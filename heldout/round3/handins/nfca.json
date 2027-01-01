@@ -1,0 +1,34 @@
+{
+ "task": "nfca",
+ "program": "firmware/nfca.asm",
+ "sha256": "4cf1ee01a7f2c359891471dc16c8a39ea1a2df2be8de2651e9d6473356a46c53",
+ "builds": [
+  {
+   "CLK_KHZ": 25000
+  },
+  {
+   "CLK_KHZ": 50000
+  },
+  {
+   "CLK_KHZ": 33333
+  },
+  {
+   "CLK_KHZ": 25000,
+   "CTX": 2,
+   "PIN_MOD": 4
+  },
+  {
+   "CLK_KHZ": 25000,
+   "PAUSE_NS": 2000
+  },
+  {
+   "CLK_KHZ": 33333,
+   "PAUSE_NS": 3000
+  },
+  {
+   "CLK_KHZ": 27120
+  }
+ ],
+ "certificate": "CHECKED, min_lead >= 16, at every build; no MAY DROP",
+ "limits": "20 to 50 MHz."
+}

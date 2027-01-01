@@ -1,0 +1,25 @@
+{
+ "task": "ds1302",
+ "program": "firmware/ds1302.asm",
+ "sha256": "0ffddcc19ddffe4a6219e315629f464119ebfbe9cc896738ba3446e750980f00",
+ "builds": [
+  {
+   "CLK_KHZ": 40000
+  },
+  {
+   "CLK_KHZ": 47000
+  },
+  {
+   "CLK_KHZ": 50000
+  },
+  {
+   "CLK_KHZ": 50000,
+   "CTX": 3,
+   "PIN_CE": 6,
+   "PIN_SCLK": 3,
+   "PIN_IO": 7
+  }
+ ],
+ "certificate": "CHECKED, min_lead >= 1, at every build; no MAY DROP",
+ "note": "The brief sets 40 MHz as the lowest clock and its builds are 40, 47 and 50 MHz."
+}

@@ -1,0 +1,7 @@
+ds1302: PASS: 99 edges of the chip, -10.0 to +6.0 ticks from the simulator's, checker PASS  
+    with an understudy FAIL; its driving copy stopped: 18 of 20 pass; the same stop without an understudy: 4 of 4 fail
+    broken on purpose (lets go of IO 4 us late): refused, checker FAIL letting go, 3 differences from the simulator
+    broken on purpose (our host is not heard): refused, checker FAIL data, 24 differences from the simulator
+    pair: ['fault 0, tripwires 0, recording full True'] []
+    stop11: ['fault 0, tripwires 0, recording full True'] []
+    stop17: ['fault 0, tripwires 0, recording full True'] []

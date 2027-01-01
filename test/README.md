@@ -35,7 +35,7 @@ The testbenches use [cocotb](https://docs.cocotb.org/) (`pip install -r test/req
 | `SIM=verilator` | Runs on Verilator 5.036 or later, three to seven times faster on the long suites. Icarus is the reference |
 | `CELLS=yes` | The process's own clock gate and latch cells in place of their behavioural models. Needs `PDK_ROOT` |
 | `JOBS=N` | Processes side by side, for the targets that split their work |
-| `COSIM_CASES=main` | Leaves out the second held-out round, whose 97 cases take hours. `round2` runs only those |
+| `COSIM_CASES=main` | Leaves out the second held-out round, whose 97 cases take hours. `round2` runs only those, `judges` its second judges and `round3` the third round's cases |
 | `COSIM_SEEDS`, `LINE_SEEDS` | Number of random programs (200 by default) and of line unit runs (8) |
 | `BRINGUP_FIRMWARE=all` | The whole library in the bring-up test, in place of four programs |
 | `COCOTB_TEST_FILTER=…` | Only the tests whose names match |

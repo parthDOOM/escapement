@@ -115,8 +115,8 @@ holds it. We take a loose contact for the cause but have not shown it.
 - **A mistake in `escert`.** It certified the first version of the far end, and the simulator stopped it with a fault.
   A `SEND` that comes while the line unit changes from receiving to sending is refused, because the old configuration
   counts until the new one is complete. `escert` took the `SEND` to wait. The RTL, the simulator and the specification
-  agree. It is [number 28](33-CERTIFICATES.md#mistakes-found-in-escert-all-fixed) of the list, and no library program was
-  affected.
+  agree. It is [number 28](33-CERTIFICATES.md#mistakes-found-in-escert-all-fixed) of the list, and no library program
+  was affected.
 - **A far end that would not let go.** Each damaged frame put off the 60 µs, so a noisy wire could have held the motor's
   pins for good. A test written from the rules found it.
 - **Two ways to go wrong with an understudy**, in our programs and not in the chip.

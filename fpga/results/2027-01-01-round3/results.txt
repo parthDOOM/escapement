@@ -1,0 +1,23 @@
+adb: PASS: 72 edges of the chip, +2.2 to +6.5 ticks from the simulator's, checker PASS  
+    with an understudy PASS; its driving copy stopped: 20 of 20 pass; the same stop without an understudy: 4 of 4 fail
+    broken on purpose (requests service for 200 us): refused, checker FAIL service request, 2 differences from the simulator
+ds1302: PASS: 99 edges of the chip, -9.0 to +7.0 ticks from the simulator's, checker PASS  
+    with an understudy PASS; its driving copy stopped: 20 of 20 pass; the same stop without an understudy: 4 of 4 fail
+    broken on purpose (lets go of IO 4 us late): refused, checker PASS , 3 differences from the simulator
+    broken on purpose (our host is not heard): refused, checker FAIL data, 24 differences from the simulator
+c2: PASS: 453 edges of the chip, +0.0 to +0.0 ticks from the simulator's, checker PASS  
+    with an understudy PASS; its driving copy stopped: 20 of 20 pass; the same stop without an understudy: 4 of 4 fail
+    broken on purpose (keeps C2D into the target's field): refused, checker FAIL told, 1 differences from the simulator
+    broken on purpose (C2D changes a tick after the rising edge): refused, checker FAIL bits, 66 differences from the simulator
+unio: PASS: 449 edges of the chip, -0.2 to +0.5 ticks from the simulator's, checker PASS  
+    with an understudy PASS; its driving copy stopped: 20 of 20 pass; the same stop without an understudy: 4 of 4 fail
+    broken on purpose (always holds): refused, checker FAIL told, 529 differences from the simulator
+zxtape: PASS: 124 edges of the chip, -0.2 to +0.2 ticks from the simulator's, checker PASS  
+    with an understudy PASS; its driving copy stopped: 20 of 20 pass; the same stop without an understudy: 4 of 4 fail
+    broken on purpose (a pilot pulse missing): refused, checker FAIL pilot, 238 differences from the simulator
+    broken on purpose (the sync pulses swapped): refused, checker FAIL rest, sync, 232 differences from the simulator
+    a whole header block at the speed of a tape: PASS: 8370 edges of 8370, -0.68 to +0.68 ticks from their places over 5.09 s, checker PASS 
+nfca: PASS: 168 edges of the chip, -0.5 to +0.0 ticks from the simulator's, checker PASS  
+    with an understudy PASS; its driving copy stopped: 20 of 20 pass; the same stop without an understudy: 4 of 4 fail
+    broken on purpose (a pause of 1.8 us): refused, checker FAIL pause, 168 differences from the simulator
+    broken on purpose (even parity): refused, checker FAIL parity, 16 differences from the simulator

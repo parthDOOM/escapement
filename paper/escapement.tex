@@ -85,7 +85,7 @@ comparison or resynchronisation, and lets a program be replaced while its device
 (Section~\ref{sec:understudy});
 \item a checker that certifies before loading that no input can make a program late, applied to the whole library at every clock
 its programs accept (Section~\ref{sec:cert});
-\item proofs of the first two for every program, within stated assumptions, carried to the netlist of the layout, and 258 planted
+\item proofs of the first two for every program, within stated assumptions, carried to the netlist of the layout, and 261 planted
 bugs that show the proofs can fail (Section~\ref{sec:verif});
 \item a signed-off layout and an evaluation on an FPGA, against commercial controllers and
 on protocols we did not choose (Sections~\ref{sec:impl} and~\ref{sec:eval}), and what the chip does with them, from
@@ -531,8 +531,8 @@ register for the head of its queue, which takes whatever is on the shared write 
 
 \subsection{Checks that can fail}
 
-A proof can pass because it says nothing. 258 bugs are therefore planted in the RTL, one at a time, and each makes its proof fail.
-148 of them give a counterexample from reset. The other 110 break the induction step, which shows that the proof depends on what the bug
+A proof can pass because it says nothing. 261 bugs are therefore planted in the RTL, one at a time, and each makes its proof fail.
+148 of them give a counterexample from reset. The other 113 break the induction step, which shows that the proof depends on what the bug
 breaks and leaves open whether it can be reached. The simulation suites face 1{,}146 planted faults of their own \cite{mutation}.
 
 \subsection{When the specification is wrong}
@@ -557,7 +557,7 @@ the models. They found four faults, all fixed since: the UART receiver lost a by
 \toprule
 Check & Result \\
 \midrule
-Proofs & 174 tasks pass, and 258 planted bugs each make their proof fail \\
+Proofs & 176 tasks pass, and 261 planted bugs each make their proof fail \\
 Lockstep & RTL and simulator agree on every commit and every pin of 298 random programs, the directed cases and the library's 182 cases with their bus models \\
 Netlist, GDS & Both sequentially equivalent to the RTL, 337 bits compared. The GDS matches the netlist in 42{,}365 nets and 138{,}034 cells: 42{,}654 standard cells, two memories and 95{,}378 fillers \\
 RTL mutation & Of 1{,}146 planted faults 1{,}059 are caught and 26 proved equivalent. For the other 61 there is a written argument that no output can show them, for 57 of those also a proof \\
@@ -697,8 +697,8 @@ probe asks a device which timing it still accepts: an SSD1306 display took a dat
 
 The RTL runs on a Sipeed Tang Primer 25K, an FPGA board, with a Raspberry Pi Pico W in place of the board that carries a Tiny
 Tapeout chip (Fig.~\ref{fig:bench}). It is built with Yosys and nextpnr \cite{nextpnr} on Project Apicula \cite{apicula}. One netlist of version 4 ran in two placements. On the first, which gave Table~\ref{tab:takeover} but for the five marked rows, a compiled \iic{} program later read a wrong value at 50\,MHz, through a path slower than the
-tool's estimate. A second placement reads it right and ran those five rows, the debug port, the listening to an ESP32, the translated chips, Pallet, DOOM, and the repair and the night of takeovers below. The right answers of the first stand, since a slow path does not produce them. It could produce a refusal, so the display's limit in Section~\ref{sec:apps} was measured on both, with the same result. The clock is 25\,MHz except where a protocol
-or a test needs another clock: 24\,MHz for low-speed USB and 48 for full speed, 40 for Ethernet, and 50 for some UART rates, the probe, the translated chips and Pallet. The FPGA has flip-flops and block RAM where the chip has gated clocks, latches and SRAM macros, so
+tool's estimate. A second placement reads it right and ran those five rows, the debug port, the listening to an ESP32, the translated chips, Pallet, DOOM, the probed EEPROM, and, below, the repair, the night of takeovers and the third round. The right answers of the first stand, since a slow path does not produce them. It could produce a refusal, so the display's limit in Section~\ref{sec:apps} was measured on both, with the same result. The clock is 25\,MHz except where a protocol
+or a test needs another clock: 24\,MHz for low-speed USB and 48 for full speed, 40 for Ethernet, and 50 for some UART rates, the probe, the translated chips, Pallet and the DS1302. The FPGA has flip-flops and block RAM where the chip has gated clocks, latches and SRAM macros, so
 those rest on the equivalence proof and the gate-level tests. The full logs, failed attempts included, are in the
 repository.\footnote{\url{https://github.com/parthDOOM/escapement/tree/master/fpga/results}}
 
@@ -801,6 +801,12 @@ such a judge would find. The faults found in the programs of both rounds are fix
 The hardware went on changing for three weeks after the draw. The list was committed by then, every change since is in the history, and none was made for a protocol
 on it. The second round took the rest of the list, so nothing was left out by choice. The list itself is ours.
 
+The third round came after the hardware was final. We published twelve more tasks with their briefs, and a round of the public randomness beacon drand, named in advance and drawn the
+next day, picked six: an Apple Desktop Bus device, the DS1302 clock chip, masters for Silicon Labs' C2 and for UNI/O, ZX Spectrum tape and an NFC reader's transmitter. An AI assistant that had not
+worked on the project before drafted a checker and then the program for each, under the same supervision and review. All six certify and match the RTL in lockstep. On the FPGA each ran the
+exchange of its brief, with a Pico playing the other end and recording the pins, and every edge was in its place. With an understudy each went on through 20 stops of 20 of the driving copy inside the exchange, and without one each of four
+stops broke it.\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/heldout/round3/RESULTS.md}}
+
 % =====================================================================================
 \section{Related work}
 \label{sec:related}
@@ -878,7 +884,7 @@ version of the simulator is at \url{https://parthdoom.github.io/escapement/}.
 \section*{Contributions and use of AI}
 
 parthDOOM conceived the architecture, authored the specification, reviewed and integrated the changes, and ran the
-hardware bring-up and bench experiments. Samhita Patil led the first held-out round and verified its work, Dhruv Shah and Gahan Makwana led the second, and parthDOOM reviewed the work of both. Pranav Jasoliya led the physical-design move to $8\times4$ tiles. Work that is not attributed to anyone by name has had input and work from all the authors, to varying degrees. AI coding assistants were used as drafting
+hardware bring-up and bench experiments. Samhita Patil led the first held-out round and verified its work, Dhruv Shah and Gahan Makwana led the second and the third, and parthDOOM reviewed the work of all three. Pranav Jasoliya led the physical-design move to $8\times4$ tiles. Work that is not attributed to anyone by name has had input and work from all the authors, to varying degrees. AI coding assistants were used as drafting
 tools for RTL, software, tests and prose, for layout trials, and to condense specifications, under human specification and review. At least one author looked at everything that went into the project. All architectural, verification and
 sign-off decisions belong to the authors, and correctness is anchored in solver proofs, third-party decoders and real hardware.
 The repository's \texttt{docs/29-AI-USE.md} details the division of work, the independent checks,

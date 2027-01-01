@@ -1,0 +1,47 @@
+{
+ "programs": {
+  "ds1302.asm": {
+   "case": "r3_ds1302_one_write_and_one_read",
+   "ticks": 26312,
+   "swept": 26312,
+   "errors_undisturbed": [],
+   "stops": [
+    26312,
+    26312
+   ],
+   "seen": [
+    0,
+    0
+   ],
+   "only_a_store": 0,
+   "what": [],
+   "at": [],
+   "to_the_end": 8,
+   "seen_at_the_end": 0,
+   "control": 4,
+   "control_seen": 4,
+   "followed": 0,
+   "harm": 0
+  }
+ },
+ "not_here": {},
+ "total": {
+  "to_the_end": 8,
+  "seen_at_the_end": 0,
+  "control": 4,
+  "control_seen": 4,
+  "swept": 26312,
+  "ticks": 26312,
+  "only_a_store": 0,
+  "followed": 0,
+  "harm": 0,
+  "stops": [
+   26312,
+   26312
+  ],
+  "seen": [
+   0,
+   0
+  ]
+ }
+}

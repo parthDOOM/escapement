@@ -1,0 +1,44 @@
+Round 3, unio: the cases on the chip's Verilog, in lockstep with the simulator (COSIM_CASES=round3, Verilator, ISA checker on).
+Left out: 'our host late in reading', because the co-simulation's host takes words at a fixed pace or not at all.
+fw_r3_unio_the_brief_s_exchanges pass=1 fail=0
+fw_r3_unio_one_status_byte   pass=1 fail=0
+fw_r3_unio_commands_10_us_apart pass=1 fail=0
+fw_r3_unio_a_page_of_16_bytes pass=1 fail=0
+fw_r3_unio_two_devices       pass=1 fail=0
+fw_r3_unio_the_slave_s_edges_0_24_of_a_bit_late pass=1 fail=0
+fw_r3_unio_the_slave_s_edges_0_24_of_a_bit_early pass=1 fail=0
+fw_r3_unio_the_slave_s_edges_early_and_late_in_turn pass=1 fail=0
+fw_r3_unio_the_slave_s_edges_here_and_there pass=1 fail=0
+fw_r3_unio_no_device_at_the_address pass=1 fail=0
+fw_r3_unio_a_device_that_stops_answering_after_a_byte pass=1 fail=0
+fw_r3_unio_a_read_bit_without_a_transition pass=1 fail=0
+fw_r3_unio_a_busy_EEPROM     pass=1 fail=0
+fw_r3_unio_our_host_late_with_a_byte pass=1 fail=0
+fw_r3_unio_random_1          pass=1 fail=0
+fw_r3_unio_random_2          pass=1 fail=0
+fw_r3_unio_random_3          pass=1 fail=0
+fw_r3_unio_random_4          pass=1 fail=0
+fw_r3_unio_random_5          pass=1 fail=0
+fw_r3_unio_random_6          pass=1 fail=0
+fw_r3_unio_random_7          pass=1 fail=0
+fw_r3_unio_random_8          pass=1 fail=0
+fw_r3_unio_random_9          pass=1 fail=0
+fw_r3_unio_random_10         pass=1 fail=0
+fw_r3_unio_random_11         pass=1 fail=0
+fw_r3_unio_random_12         pass=1 fail=0
+fw_r3_unio_random_13         pass=1 fail=0
+fw_r3_unio_random_14         pass=1 fail=0
+fw_r3_unio_random_15         pass=1 fail=0
+fw_r3_unio_random_16         pass=1 fail=0
+fw_r3_unio_random_17         pass=1 fail=0
+fw_r3_unio_random_18         pass=1 fail=0
+fw_r3_unio_random_19         pass=1 fail=0
+fw_r3_unio_random_20         pass=1 fail=0
+fw_r3_unio_the_brief_s_exchanges_build1 pass=1 fail=0
+fw_r3_unio_the_brief_s_exchanges_build2 pass=1 fail=0
+fw_r3_unio_the_brief_s_exchanges_build3 pass=1 fail=0
+fw_r3_unio_the_brief_s_exchanges_build4 pass=1 fail=0
+fw_r3_unio_the_brief_s_exchanges_build5 pass=1 fail=0
+fw_r3_unio_the_brief_s_exchanges_build6 pass=1 fail=0
+40 held-out cases (COSIM_CASES=round3, COSIM_SHARD=all), ISA checker on: PASS
+Again, the case 'our host late by a bit or less' of the corrected checker, alone: 1 held-out cases (COSIM_CASES=round3, COSIM_SHARD=all), ISA checker on: PASS

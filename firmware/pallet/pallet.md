@@ -57,5 +57,5 @@ command it follows in [23:16].
 ## Silence
 
 60 to 62 µs after the end of the last good command the far end lets go of its seven pins. A damaged frame does not put
-that off. It takes them back with the next good command. A command that ends in the same moment as the silence may get no
-answer.
+that off. It takes them back with the next good command. A command that ends in the same moment as the silence may get
+no answer.

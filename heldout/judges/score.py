@@ -86,7 +86,7 @@ def score(job):
         m = bench.simulate(img, scope, host, ticks, junk=0xFFFFFFFF if disturb == "memory" else 0)
         v = verdict()
         if m.ff.valid:
-            v.broke("chip fault", m.ff.t, str(m.ff))
+            v.broke("chip fault", m.ff.tick, str(m.ff))
         return scope, v
     scope, v = run()
     if disturb is True:

@@ -9,7 +9,8 @@ long (80.6M ticks in all, ISO 7816's eight 27.8M of them, against about 6 minute
 slowest job of the rest), so in the verification job they would make it hours longer.
 
 COSIM_CASES=judges runs the cases of heldout/judges alone (heldout/judges/rtl.py), split the same way. They are no part of
-`all`: they judge the same sixteen programs a second time.
+`all`: they judge the same sixteen programs a second time. COSIM_CASES=round3 does the same with the cases of
+heldout/round3/checkers (rtl.py there).
 
 fw_cases registers the cases through this choice, so the parallel runner, the proof table,
 the outside judges and the pad audit all run the same set.
@@ -19,11 +20,11 @@ from __future__ import annotations
 
 import os
 
-SCOPES = ("all", "main", "round2", "judges")
+SCOPES = ("all", "main", "round2", "judges", "round3")
 
 
 def scope() -> str:
-    """COSIM_CASES: all (default), main, round2 or judges."""
+    """COSIM_CASES: all (default), main, round2, judges or round3."""
     s = os.environ.get("COSIM_CASES", "") or "all"
     if s not in SCOPES:
         raise ValueError(f"COSIM_CASES={s!r}: one of {', '.join(SCOPES)}")

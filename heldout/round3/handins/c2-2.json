@@ -1,0 +1,38 @@
+{
+ "task": "c2",
+ "program": "firmware/c2.asm",
+ "sha256": "0c9dd1745e70a4aea02b974b396d82564db3e2ba7637dbce1cd29e3c410ad2f8",
+ "builds": [
+  {
+   "CLK_KHZ": 25000
+  },
+  {
+   "CLK_KHZ": 50000
+  },
+  {
+   "CLK_KHZ": 33333
+  },
+  {
+   "CLK_KHZ": 25000,
+   "CTX": 1,
+   "PIN_CK": 6,
+   "PIN_D": 3
+  },
+  {
+   "CLK_KHZ": 50000,
+   "CK_NS": 400
+  },
+  {
+   "CLK_KHZ": 25000,
+   "CK_NS": 8000
+  },
+  {
+   "CLK_KHZ": 33333,
+   "CK_NS": 1500,
+   "WAIT_MAX": 7
+  }
+ ],
+ "certificate": "CHECKED at every build, min_lead >= 1 at the least; no MAY DROP",
+ "refused": "A strobe period under 18 ticks does not assemble: CK_NS = 400 below 45 MHz, so at 25 MHz and 33,333 kHz.",
+ "corrects": "c2: the STOP after a WAIT that did not end came before the strobe period was over"
+}

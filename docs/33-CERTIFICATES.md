@@ -294,8 +294,8 @@ Fourteen slow protocols were also certified at every integer kHz from 1 to 4,000
 
 The chip checks every event itself, so a mistake in `escert` means a refused program and never a late edge. `escert` is
 2,600 lines of Python, tested and not proved. Its bounds are compared with measurements on every run, and it is attacked
-on purpose, in two ways. It reasons about the [specification](11-SEMANTICS.md); that the RTL is the specified machine is [checked
-separately](04-VERIFICATION.md#two-implementations-of-one-specification).
+on purpose, in two ways. It reasons about the [specification](11-SEMANTICS.md); that the RTL is the specified machine is
+[checked separately](04-VERIFICATION.md#two-implementations-of-one-specification).
 
 **Random programs.** A generator writes programs, `escert` certifies them, and every `CHECKED` context runs on the
 simulator, where a fault or a lead below the bound is a bug in `escert`. For version 3.4, 15,174 programs from 11

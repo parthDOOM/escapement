@@ -11,20 +11,22 @@ another Pico's debug port and [an ESP32](../esp32/README.md).
 [Takeovers](#takeovers) · [Translated chips](#chips-from-their-verilog) · [Pallet](#pallet) ·
 [Learning](#learned-on-the-bench) · [Puzzle chip](#the-puzzle-chip) · [USB](#usb-keyboard) · [Ethernet](#ethernet) ·
 [SWD](#swd) · [Display and sound](#display-and-sound) · [Probing](#probing-a-device) · [Held-out
-round](#held-out-round) · [The image](#the-image) · [Files](#files) · [Earlier runs](#earlier-runs)
+round](#held-out-round) · [Held-out round 3](#held-out-round-3) · [The image](#the-image) · [Files](#files) · [Earlier
+runs](#earlier-runs)
 
 ## Results
 
-27 December 2026 to 1 January 2027, version 4.0. The library and the recordings show that the circuit does what the simulator
-predicts. The benches with a device show that hardware we did not design accepts what it does. The [ESP32's
+27 December 2026 to 1 January 2027, version 4.0. The library and the recordings show that the circuit does what the
+simulator predicts. The benches with a device show that hardware we did not design accepts what it does. The [ESP32's
 results](../esp32/README.md#results-27-and-28-december-2026) are on its own page.
 
 [The record](../results/2026-12-28-bench/RUNLOG.md) has the logs, with the attempts that failed. The web page and the
 pings through takeovers have [a record of their own](../results/2026-12-29-webpage/RUNLOG.md), and so do the [two
 programs in one pair](../results/2026-12-29-two-programs/RUNLOG.md), the [translated
 chips](../results/2026-12-29-chips/RUNLOG.md), [Pallet](../results/2026-12-31-pallet/RUNLOG.md), the [debugging over
-SWD](../results/2026-12-31-swd-debug/RUNLOG.md), [DOOM](../results/2026-12-31-doom/RUNLOG.md) and the [probed
-EEPROM](../results/2027-01-01-eeprom/RUNLOG.md#probe). Two [placements of one netlist](#the-image) ran the benches.
+SWD](../results/2026-12-31-swd-debug/RUNLOG.md), [DOOM](../results/2026-12-31-doom/RUNLOG.md), the [probed
+EEPROM](../results/2027-01-01-eeprom/RUNLOG.md#probe) and [held-out round
+3](../results/2027-01-01-round3/RUNLOG.md). Two [placements of one netlist](#the-image) ran the benches.
 
 | Bench | Result | To compare |
 | --- | --- | --- |
@@ -46,6 +48,7 @@ EEPROM](../results/2027-01-01-eeprom/RUNLOG.md#probe). Two [placements of one ne
 | [Pong and DOOM](#display-and-sound) | 381 steps of play; 3,386 pictures and 535,537 sound words in three games, none lost | |
 | [Probing](#probing-a-device) | The limits of a known target, of an SSD1306, of the chip's emulator of it and of a 24C256 | An address nobody has is never acknowledged; a limit moved by 10 ticks moves the answer |
 | [Held-out round](#held-out-round) | 7 of 7 captured programs | Each capture with one pulse inverted on purpose is refused |
+| [Held-out round 3](#held-out-round-3) | Six protocols, the other end played live: every edge in its place, and 120 of 120 runs the same with the driving copy stopped inside an exchange | The understudy switched off: 24 of 24 stops broke the exchange. Programs broken on purpose: 10 of 10 refused |
 | [Contracts](../../docs/28-CONTRACTS.md#on-the-fpga-bench) | Compiled I²C controller and SPI target, a program replaced four times beside a running one, admission by certificate | [As described there](../../docs/28-CONTRACTS.md#on-the-fpga-bench) |
 | [Logic-analyser bridge](../../docs/17-INSTRUMENT.md#live-in-pulseview) | 2,000 samples through PulseView's driver, every interval exact | |
 
@@ -642,6 +645,39 @@ python heldoutjudge.py --la COM12 --host COM8 --tc <TerminalCapture.exe> --out <
 python heldoutjudge.py --la COM12 --host COM8 --tc <TerminalCapture.exe> --out <dir> --only microwire_93c46 --mw-half B
 ```
 
+## Held-out round 3
+
+The six protocols of the [third round](../../heldout/round3/RESULTS.md) run here with the bring-up's wires, one
+resistor of 4.7 kΩ from the row of wire 23 (`uio[1]`) to 3.3 V, and no other device. The Pico W is the other end.
+[`round3bench.py`](round3bench.py) plays the exchange of a task's brief in the simulator, with the model of the other
+end that the task's checker has, and sends the Pico that model's pin changes. The Pico's PIO plays them to the chip and
+samples the pins, both in step with the chip's clock, which it also makes. Where the chip is the master, the model's
+answers wait for the chip's own edges. The host's words come over the usual link, each after the answers that it
+follows.
+
+```sh
+python round3bench.py run COM8 build/round3/run            # six programs, 27 or 28 runs each, about seven minutes
+python round3bench.py judge ../results/2027-01-01-round3   # the published recordings again, without the boards
+```
+
+| Program | Pins | Chip's clock | Edges of the chip | Furthest from the simulator's |
+| --- | --- | ---: | ---: | --- |
+| [`adb`](../../firmware/adb.asm) | `uio[1]` | 25 MHz | 72 | 7 ticks |
+| [`ds1302`](../../firmware/ds1302.asm) | `uio[3]` to `uio[5]` | 50 MHz | 99 | 9 ticks |
+| [`c2`](../../firmware/c2.asm) | `uio[4]`, `uio[5]` | 25 MHz | 453 | 0 |
+| [`unio`](../../firmware/unio.asm) | `uio[1]` | 25 MHz | 449 | 0.5 tick |
+| [`zxtape`](../../firmware/zxtape.asm) | `uio[1]` | 25 MHz | 124 | 0.2 tick |
+| [`nfca`](../../firmware/nfca.asm) | `uio[1]` | 25 MHz | 168 | 0.5 tick |
+
+A tick is 40 ns at 25 MHz and 20 ns at 50. `adb` and `ds1302` answer edges that they wait for or poll for, so their own
+edges move by a few ticks with where one falls. The four address bits in `adb`'s register 3 come from the tick counter
+and differ in every run, as its brief has it.
+
+Each program also ran with an understudy, and then 20 times more with its driving copy stopped at a moment drawn within
+the exchange. All 120 runs passed both judges. The same stop without an understudy broke the exchange 24 times of 24.
+To test the judges, ten programs broken on purpose ran as well, and all were refused. The
+[record](../results/2027-01-01-round3/RUNLOG.md) has every recording.
+
 ## The image
 
 `build.sh chip` builds [`escapement_board.v`](../escapement_board.v) around the chip's own sources, with flip-flops
@@ -696,12 +732,12 @@ library program at 50 MHz, twice the clock of the library's bench.
 | SWD | `swdbench.py`, `swddebug.py`, `swdjudge.py` |
 | Probing | `probe_bundles.py`, `probebench.py`, `probetarget.py`, `probewitness.py`, `i2c_limit_target.asm` |
 | Reference transaction | `i2c_*.py`, `replay_measured_i2c.py`, `i2c_reference.json` ([page](I2C-REFERENCE.md)) |
-| Held-out round | `heldoutbench.py`, `heldoutjudge.py` |
+| Held-out rounds | `heldoutbench.py`, `heldoutjudge.py`; `round3bench.py` (laptop), `round3pico.py` (Pico W) |
 | Records | [`results/`](results/) and [`../results/`](../results/) |
 
-`make bench-test` runs all of these scripts against the simulated chip, with the wiring of the bare Pico and models of
-the devices. The tests are the `test_*.py` files here, and for each check they also break something on purpose that it
-has to notice.
+`make bench-test` runs these scripts, all but round 3's, against the simulated chip, with the wiring of the bare Pico
+and models of the devices. The tests are the `test_*.py` files here, and for each check they also break something on
+purpose that it has to notice.
 
 ## Earlier runs
 

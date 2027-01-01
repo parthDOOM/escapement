@@ -173,17 +173,19 @@ and the ESP32 sends them over its UART, repeating one in eight on purpose. Throu
 ### Stopped for a night, 31 December 2026
 
 `run.py soak` keeps the same traffic going and stops, swaps and rewrites the copies as often as it can. It found that
-the program of version 4.0 loses a byte in about one of 12,000 stops ([why](../../docs/32-UNDERSTUDY.md#a-store-at-the-takeover)).
-With a second store of each byte it ran for 10.8 hours without a pause:
+the program of version 4.0 loses a byte in about one of 12,000 stops
+([why](../../docs/32-UNDERSTUDY.md#a-store-at-the-takeover)). With a second store of each byte it ran
+for 10.8 hours without a pause:
 
 | | Stops and swaps | Transfers | Wrong |
 | --- | ---: | ---: | ---: |
 | stops, swaps and rewritten pages | 1,155,236 | 68,912,746 | 0 |
 | in between, nothing but the traffic | 0 | 22,904,394 | 1 |
 
-The longest time between two transfers was 959 µs in both. The wrong byte had been read right ten times before, and we
-suspect the ESP32's own driver. An earlier run of 14 minutes ended with a read that was not acknowledged, and we do not
-know why. [The record](../results/2026-12-31-endurance/RUNLOG.md) has all nine runs.
+Another 1,804 transfers, before the first half minute and after the last, make it 91,818,944. The longest time between
+two transfers was 959 µs in both. The wrong byte had been read right ten times before, and we suspect the ESP32's own
+driver. An earlier run of 14 minutes ended with a read that was not acknowledged, and we do not know why. [The
+record](../results/2026-12-31-endurance/RUNLOG.md) has all nine runs.
 
 ## Another fault, on the shared bus
 
@@ -216,8 +218,9 @@ The 3.3 V comes from the Pico W's pin 36. The ESP32 has its own USB cable, so it
 For the steps with the flash and the display the ESP32's D25 and the 1.5 kΩ come off, its D18, D23, D19 and D5 go to
 GP21, GP22, GP26 and GP27, and wires 22 and 23 leave the Dock for [the USB
 cable](../tangprimer25k/README.md#usb-keyboard) ([circuit](#a-flash-chip-a-display-and-a-keyboard-28-december-2026)).
-The flash takes 3.3 V, not 5 V, and so does the EEPROM, whose A0, A1, A2 and WP go to ground. Load the FPGA before the USB cable goes into the laptop: the Dock's start-up image
-pulls the data lines, and Windows then gives the port up.
+The flash takes 3.3 V, not 5 V, and so does the EEPROM, which has it from the Dock here and whose A0, A1, A2 and WP go
+to ground. Load the FPGA before the USB cable goes into the laptop: the Dock's start-up image pulls the data lines, and
+Windows then gives the port up.
 
 With two 3.3 V CAN transceivers, wire TXD to `uio[4]` and RXD to `uio[5]` on the chip's side and to D25 and D26 on the
 ESP32's, leave out the 1.5 kΩ, and add `--xcvr` to the commands.

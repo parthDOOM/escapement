@@ -1,0 +1,92 @@
+{
+ "r3_unio_the_brief_s_exchanges": {
+  "ticks": 379000,
+  "errors_undisturbed": [],
+  "stops": [
+   33256,
+   33256
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_unio_two_devices": {
+  "ticks": 364000,
+  "errors_undisturbed": [],
+  "stops": [
+   31731,
+   31731
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_unio_a_device_that_stops_answering_after_a_byte": {
+  "ticks": 427000,
+  "errors_undisturbed": [],
+  "stops": [
+   36885,
+   36885
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_unio_a_read_bit_without_a_transition": {
+  "ticks": 220500,
+  "errors_undisturbed": [],
+  "stops": [
+   20785,
+   20785
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_unio_our_host_late_with_a_byte": {
+  "ticks": 484475,
+  "errors_undisturbed": [],
+  "stops": [
+   29526,
+   29526
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ }
+}

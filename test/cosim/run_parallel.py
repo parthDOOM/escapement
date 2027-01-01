@@ -69,8 +69,9 @@ def firmware_cases() -> list[str]:
     main = re.findall(r'^\s+"(\w+)":', block, re.M)
     if scope() == "main":
         return main
-    if scope() == "judges":
-        sys.path[:0] = [str(HERE.parents[1] / "sw"), str(HERE.parents[1] / "heldout" / "judges")]
+    if scope() in ("judges", "round3"):
+        where = "judges" if scope() == "judges" else "round3/checkers"
+        sys.path[:0] = [str(HERE.parents[1] / "sw"), str(HERE.parents[1] / "heldout" / where)]
         import rtl
         return shard(list(rtl.cases()))
     r2 = shard(round2_cases())
@@ -171,7 +172,7 @@ def main() -> int:
             s += count
     if args.only_corner:
         work = []
-    round2 = scope() in ("round2", "judges")
+    round2 = scope() in ("round2", "judges", "round3")
     if round2:              # round 2's cases alone (CI's round-2 job): no directed or random tests
         work = [w for w in work if w[1] == BUS]
     nc = 0 if round2 else max(1, min(args.jobs, args.corner_seeds))

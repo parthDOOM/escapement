@@ -436,6 +436,49 @@ jobs:
           name: ci-summary-round2-${{ matrix.shard }}
           path: results/summary.json
 
+  # Held-out round 3 (heldout/round3/README.md): each program before its checker, every case, and the
+  # cases of up to 500,000 ticks on the chip's Verilog in lockstep. Three runners, adb on its own.
+  round3:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        names: [adb, unio nfca, ds1302 zxtape c2]
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - uses: ./.github/actions/iverilog
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
+
+      - name: The programs before their checkers
+        env:
+          NAMES: ${{ matrix.names }}
+        run: |
+          bad=0
+          for n in $NAMES; do
+            # the random sessions of a program come from the hash of its hand-in, and c2 has a second one
+            if [ $n = c2 ]; then export ROUND3_HANDIN=c2-2; fi
+            python heldout/round3/checkers/score.py $n --jobs 4 || bad=1
+          done
+          exit $bad
+
+      - name: The same cases on the chip's Verilog
+        env:
+          COSIM_CASES: round3
+          JUDGE_TICKS: 500000
+          NAMES: ${{ matrix.names }}
+        run: JUDGE_ONLY="^(${NAMES// /|}) " make cosim-parallel JOBS=4
+
   # The second judges of round 2 (heldout/judges/README.md): the library's programs in the
   # simulator, every case, and on the chip's Verilog in lockstep, the 116 cases of up to
   # 500,000 ticks (12.4M ticks in all). The judges' own controls run in the software job. Then

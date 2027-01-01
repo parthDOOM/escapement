@@ -1,0 +1,48 @@
+Round 3, ds1302: the cases on the chip's Verilog, in lockstep with the simulator (COSIM_CASES=round3, Verilator, ISA checker on).
+Left out: 'our host takes no words for a while', because the co-simulation's host takes words at a fixed pace or not at all.
+fw_r3_ds1302_the_brief_s_exchanges pass=1 fail=0
+fw_r3_ds1302_one_write_and_one_read pass=1 fail=0
+fw_r3_ds1302_each_register_alone pass=1 fail=0
+fw_r3_ds1302_bursts_of_all_lengths_that_matter pass=1 fail=0
+fw_r3_ds1302_write_protection pass=1 fail=0
+fw_r3_ds1302_500_kHz_each_time_at_its_limit pass=1 fail=0
+fw_r3_ds1302_500_kHz_data_right_only_at_the_edge pass=1 fail=0
+fw_r3_ds1302_500_kHz_a_full_burst_and_at_once_another_transfer pass=1 fail=0
+fw_r3_ds1302_the_microcontroller_holds_IO_to_the_fall pass=1 fail=0
+fw_r3_ds1302_SCLK_high_for_long_low_for_1_us pass=1 fail=0
+fw_r3_ds1302_SCLK_low_for_long_high_for_1_us pass=1 fail=0
+fw_r3_ds1302_a_slow_and_uneven_clock pass=1 fail=0
+fw_r3_ds1302_CE_dropped_in_a_command pass=1 fail=0
+fw_r3_ds1302_CE_dropped_in_a_byte pass=1 fail=0
+fw_r3_ds1302_a_clock_burst_of_5_bytes pass=1 fail=0
+fw_r3_ds1302_20_clocks_too_many pass=1 fail=0
+fw_r3_ds1302_an_unused_register pass=1 fail=0
+fw_r3_ds1302_a_command_with_bit_7_0 pass=1 fail=0
+fw_r3_ds1302_clocks_while_CE_is_low pass=1 fail=0
+fw_r3_ds1302_our_host_sets_registers_in_a_transfer pass=1 fail=0
+fw_r3_ds1302_our_host_takes_no_words pass=1 fail=0
+fw_r3_ds1302_random_1        pass=1 fail=0
+fw_r3_ds1302_random_2        pass=1 fail=0
+fw_r3_ds1302_random_3        pass=1 fail=0
+fw_r3_ds1302_random_4        pass=1 fail=0
+fw_r3_ds1302_random_5        pass=1 fail=0
+fw_r3_ds1302_random_6        pass=1 fail=0
+fw_r3_ds1302_random_7        pass=1 fail=0
+fw_r3_ds1302_random_8        pass=1 fail=0
+fw_r3_ds1302_random_9        pass=1 fail=0
+fw_r3_ds1302_random_10       pass=1 fail=0
+fw_r3_ds1302_random_11       pass=1 fail=0
+fw_r3_ds1302_random_12       pass=1 fail=0
+fw_r3_ds1302_random_13       pass=1 fail=0
+fw_r3_ds1302_random_14       pass=1 fail=0
+fw_r3_ds1302_random_15       pass=1 fail=0
+fw_r3_ds1302_random_16       pass=1 fail=0
+fw_r3_ds1302_random_17       pass=1 fail=0
+fw_r3_ds1302_random_18       pass=1 fail=0
+fw_r3_ds1302_random_19       pass=1 fail=0
+fw_r3_ds1302_random_20       pass=1 fail=0
+fw_r3_ds1302_the_brief_s_exchanges_build1 pass=1 fail=0
+fw_r3_ds1302_the_brief_s_exchanges_build2 pass=1 fail=0
+fw_r3_ds1302_the_brief_s_exchanges_build3 pass=1 fail=0
+44 held-out cases (COSIM_CASES=round3, COSIM_SHARD=all), ISA checker on: PASS
+Again after the case 'one write and one read' was corrected (that case alone): 1 held-out cases (COSIM_CASES=round3, COSIM_SHARD=all), ISA checker on: PASS

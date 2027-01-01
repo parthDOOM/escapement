@@ -86,7 +86,7 @@ export default function Proof() {
 }
 
 const CHECKS = [
-  ["Formal proof, cover and bounded-check tasks", "174", "All pass. 258 planted bugs each make their proof fail, 148 with a counterexample from reset and 110 in the induction step"],
+  ["Formal proof, cover and bounded-check tasks", "176", "All pass. 261 planted bugs each make their proof fail, 148 with a counterexample from reset and 113 in the induction step"],
   ["Instructions against the specification, at every commit", "53", "Proved for every program"],
   ["Lockstep with the simulator, on two builds of the RTL", "198 random, 100 aimed at corners, 182 library cases", "No difference on any commit or pin. The second round's 97 cases run on one build"],
   ["Netlist against RTL, sequential equivalence", "337 bits", "Proved"],
@@ -103,7 +103,7 @@ const CHECKS = [
   ["Contract suites on the RTL, the netlist and at three corners", "1,614 runs", "All pass"],
   ["The puzzle chip's reference model against the netlist recovered from the puzzle", "4 proofs, 5 controls", "Equivalent, and every control fails"],
   ["Programs made from other people's Verilog against their originals, on the RTL", "102,000 steps, 2,744 alignments of the clocks", "All equal. Of 348 originals changed in one cell, 316 differ on the pins, as their netlists do"],
-  ["Software tests: assembler, simulator, certificates, models, bench scripts", "3,480", "Pass"],
+  ["Software tests: assembler, simulator, certificates, models, bench scripts", "3,710", "Pass"],
 ];
 const CHECKS_PER_PAGE = 8;
 

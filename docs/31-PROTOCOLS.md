@@ -19,6 +19,7 @@ loads over SPI. This page lists them, says what each was tested against, and wha
 | Checks computed on the chip | CRC-32 (Ethernet, USB Power Delivery), CRC-24 and CRC-11 (FlexRay), CRC-16 (USB, HDLC, Modbus, SD card), CRC-15 (CAN), CRC-8 (1-Wire, SMBus, J1850), CRC-6 (BiSS C) and shorter ones |
 | Clock recovered from the line | Ethernet, USB and CAN receivers, by the [line unit](19-LINE-UNIT.md) |
 | Protocols from a list fixed beforehand | 24 programs in two [held-out rounds](../heldout/README.md). None of them had been written when the list was fixed, and none needed a change to the chip. Eight were drawn at random (`mil1553_rt`, `spdif_tx`, `microwire_93c46`, `dht22`, `biss_c`, `ps2_host`, `snes_pad`, `mbus_slave`), and the second round took the other sixteen |
+| Protocols drawn from a public pool | Six programs in a [third round](../heldout/round3/RESULTS.md), after the hardware was final: Apple Desktop Bus, DS1302, Silicon Labs C2, UNI/O, ZX Spectrum tape and an NFC reader's transmitter. None needed a change to the chip |
 
 ## The library
 
@@ -121,6 +122,12 @@ Not counted as protocols:
 - The puzzle chip's emulation: [`puzzle_chip`](../firmware/puzzle_chip.asm)
 - The bench's replay player, outside the library: [`replay`](../firmware/replay.asm)
 
+[Held-out round 3](../heldout/round3/RESULTS.md) adds 6 protocols, drawn from a public pool after the hardware was
+final: Apple Desktop Bus device ([`adb`](../firmware/adb.asm)), DS1302 clock and RAM chip
+([`ds1302`](../firmware/ds1302.asm)), Silicon Labs C2 programmer ([`c2`](../firmware/c2.asm)), UNI/O EEPROM master
+([`unio`](../firmware/unio.asm)), ZX Spectrum tape ([`zxtape`](../firmware/zxtape.asm)), NFC reader, transmitter (106
+kbit/s) ([`nfca`](../firmware/nfca.asm)).
+
 <!-- to here -->
 
 The four programs [made from a chip's Verilog](34-CHIPS-FROM-VERILOG.md) and those of [a link of our own](35-PALLET.md)
@@ -171,7 +178,8 @@ with the second controller as well.
 The programs of the first held-out round ran on the FPGA with no real device at the other end. A separate logic
 analyser recorded the pins of seven of the eight, and each recording was judged; for the M-Bus slave a Pico played the
 master. The eighth, the MIL-STD-1553B terminal, stays silent without a bus controller and was compared with the
-simulator only.
+simulator only. For the six of the [third round](../heldout/round3/RESULTS.md#on-the-fpga) a Pico W played the other
+end of each and recorded the pins.
 
 ## Recordings of real devices
 
@@ -365,7 +373,8 @@ fixed.
 
 </details>
 
-The [second round's results](../heldout/round2/RESULTS.md) list the same for its sixteen protocols.
+The [second round's results](../heldout/round2/RESULTS.md) list the same for its sixteen protocols, and the [third's
+briefs](../heldout/round3/briefs) for its six.
 
 ## Slower pins
 

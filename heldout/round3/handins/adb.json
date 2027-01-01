@@ -1,0 +1,27 @@
+{
+ "task": "adb",
+ "program": "firmware/adb.asm",
+ "sha256": "904e080b4fe7439a76ecc2957ba30cb3b9a3cc12ddf46660e479eee5187177e2",
+ "builds": [
+  {
+   "CLK_KHZ": 25000
+  },
+  {
+   "CLK_KHZ": 50000
+  },
+  {
+   "CLK_KHZ": 33333
+  },
+  {
+   "CLK_KHZ": 25000,
+   "CTX": 2,
+   "PIN_ADB": 5,
+   "ADDR": 6,
+   "HID": 34
+  },
+  {
+   "CLK_KHZ": 8000
+  }
+ ],
+ "certificate": "CHECKED, min_lead >= 13, at every build; no MAY DROP"
+}
