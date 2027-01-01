@@ -1,13 +1,13 @@
 {
  "checker": "ds1302",
  "sha256": {
-  "checker": "5a591d8aafb769660b1be05f76bb4476df991d39e4b27da7bb9808fe034a2539",
+  "checker": "fc2f74790747bfcfd4af33251ff26b5d6f5ae9bac927c31697dea213ff263d5e",
   "seeds": "c73f0ff0639134b7e06469c62e0a3397578f3906542c7a5085cd1e4a21eed635",
   "bench": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d"
  },
  "cases": {
   "the brief's exchanges": "9bda2df8b31634ce70c55dee39a8be24162ac883550a19a654867a7e2d1f0749",
-  "one write and one read": "62367084695b3daf3bf8435b108fb3e5b0ad9c991d23e71f04be2cbb1942ab7c",
+  "one write and one read": "a0215d9499bff5d71df7a0084b87a51ca217ef5faf3e8ef986314577c85bb85d",
   "each register alone": "f3c3dd8afa7caa23b5442384a34a967ef7a7fa743d805ba11c71ecb879a3b587",
   "bursts of all lengths that matter": "86c623161c62f6eb455af08c916a09fe313e851f94018995db0050a4d2509dee",
   "write protection": "abea552406c57432e611de1aedfc4f7979c225ee529169de0568a999dc9e9319",

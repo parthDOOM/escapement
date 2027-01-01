@@ -20,7 +20,11 @@ How we read what the brief leaves open:
 
 Corrected once, after the hashes and before there was a program: the version in ds1302_v1.py also rejects a bit that begins
 on IO within the 2 us after CE has fallen. No device can avoid that, since CE can fall between its last look and the pin,
-and the brief asks only that IO is free by then. The program is scored with both."""
+and the brief asks only that IO is free by then. The program is scored with both.
+
+Corrected again after the first score, which was made with ds1302_v2.py: in "one write and one read" the pause after our
+host's word was 55 us. The word may take 10 us to go, so at 47 MHz less than the 50 us named above were left, and the
+checker could not judge the case. The pause is now 80 us. No rule has changed."""
 import math
 import random
 
@@ -408,7 +412,7 @@ def _random(rng):
 TIGHT = dict(low=1.0, high=1.0, cc=4, cwh=4, setup=0.2, hold=0.28, cch=0.24)
 CASES = {       # what it stands for, the play, the times of the microcontroller, when our host takes no words (us)
     "the brief's exchanges": ("exchange", BRIEF, {}, None),
-    "one write and one read": ("exchange", [("set", 7, 0), ("gap", 55), w(35, 0x5A), r(35)], {}, None),
+    "one write and one read": ("exchange", [("set", 7, 0), ("gap", 80), w(35, 0x5A), r(35)], {}, None),
     "each register alone": ("exchange", _each(), {}, None),
     "bursts of all lengths that matter": ("exchange", [OPEN, x(RBW, BYTES), LONG, x(RBR, 31), x(CBW, DAY), LONG, x(CBR, 8), x(RBW, [0xEE]), x(RBR, 31),
                                                        x(RBW, BYTES[10:12]), x(RBR, 4), x(CBR, 3), r(8), w(8, 0x5C), x(CBW, DAY[::-1][1:] + [0]), LONG,

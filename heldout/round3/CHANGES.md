@@ -16,3 +16,7 @@ done differently is listed here, under the day it was decided. This page was pub
   committed. It rejected a bit that begins on IO just after CE has fallen, even when IO is free again within the 2 µs
   the brief allows. No device can avoid that. The committed version is kept as `checkers/ds1302_v1.py`, and the first
   hand-in is scored with both.
+- **1 January 2027: a case of the checker of `ds1302` corrected after the first score.** In one case our host's word came
+  too late for the checker to judge the run at 47 MHz, and the row was *incomplete*. We made the pause before it longer.
+  No rule changed. The version that gave the first score is kept as `checkers/ds1302_v2.py`, and the same program is
+  scored with both.
