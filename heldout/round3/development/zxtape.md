@@ -23,5 +23,5 @@ tape word. The lead is at least 16 ticks at every build. There is no MAY DROP.
 takes about 5 seconds, 125 million ticks. The whole pilots ran at `SPEED` 50 alone, and a real tape's speed with three
 pilot pulses alone.
 
-**Our choices.** The rest after a block is 1 ms / `SPEED` and two ticks. Our host is told of a block after that rest. For
-a block that was cut off it gets the parity of the bytes that went out.
+**Our choices.** The rest after a block is 1 ms / `SPEED` and two ticks. Our host is told of a block after that rest.
+For a block that was cut off it gets the parity of the bytes that went out.

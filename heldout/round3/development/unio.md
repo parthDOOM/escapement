@@ -13,9 +13,9 @@ and a read of 230 bytes.
 1. The first shared its half bits, its acknowledge and its byte handling between callers. `escert` did not certify it.
    It merges what reaches a shared routine from different places, and it bounds a `GETI` by everything that can have
    gone before. We do not know whether that version could really fault. It was not run.
-2. The second has the half bits written out, and a `WAITT` in each acknowledge. It is `CHECKED` at all seven builds, with
-   a lead of at least 12 ticks and no MAY DROP. Its sessions came out right at the first run. Three of them looked wrong
-   at first, for two mistakes in our slave.
+2. The second has the half bits written out, and a `WAITT` in each acknowledge. It is `CHECKED` at all seven builds,
+   with a lead of at least 12 ticks and no MAY DROP. Its sessions came out right at the first run. Three of them
+   looked wrong at first, for two mistakes in our slave.
 
 **The host's words come late.** `escert` takes every `PUSH` for one that may wait for ever. A program that told its host
 of each byte at once would have no certificate. So the words wait on the tape and go out in a hold or after the command.
@@ -26,5 +26,6 @@ the next word is there. The brief knows a hold only for a host that is late. Non
 
 **Size.** 166 words, or 220 where a half bit is not a whole number of ticks, one context, and up to 201 tape words.
 
-**Our choices.** A header is low for 6 µs. The next command begins 11 µs or more after the last, and 601 µs or more after
-an error. Each store on the tape is made twice, for an understudy ([docs/11](../../../docs/11-SEMANTICS.md) §9.1).
+**Our choices.** A header is low for 6 µs. The next command begins 11 µs or more after the last, and 601 µs or more
+after an error. Each store on the tape is made twice, for an understudy ([docs/11](../../../docs/11-SEMANTICS.md)
+§9.1).
