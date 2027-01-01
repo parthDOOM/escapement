@@ -1,0 +1,47 @@
+{
+ "programs": {
+  "zxtape.asm": {
+   "case": "r3_zxtape_the_brief_s_exchanges_build6",
+   "ticks": 83910,
+   "swept": 83910,
+   "errors_undisturbed": [],
+   "stops": [
+    83910,
+    83910
+   ],
+   "seen": [
+    0,
+    0
+   ],
+   "only_a_store": 0,
+   "what": [],
+   "at": [],
+   "to_the_end": 8,
+   "seen_at_the_end": 0,
+   "control": 4,
+   "control_seen": 4,
+   "followed": 0,
+   "harm": 0
+  }
+ },
+ "not_here": {},
+ "total": {
+  "to_the_end": 8,
+  "seen_at_the_end": 0,
+  "control": 4,
+  "control_seen": 4,
+  "swept": 83910,
+  "ticks": 83910,
+  "only_a_store": 0,
+  "followed": 0,
+  "harm": 0,
+  "stops": [
+   83910,
+   83910
+  ],
+  "seen": [
+   0,
+   0
+  ]
+ }
+}

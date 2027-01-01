@@ -1,0 +1,39 @@
+Round 3, zxtape: the cases on the chip's Verilog, in lockstep with the simulator (COSIM_CASES=round3, Verilator, ISA checker on).
+Left out: 'our host reads late', because the co-simulation's host takes words at a fixed pace or not at all.
+fw_r3_zxtape_the_brief_s_exchanges pass=1 fail=0
+fw_r3_zxtape_one_short_block pass=1 fail=0
+fw_r3_zxtape_the_FAQ_s_header_and_its_data pass=1 fail=0
+fw_r3_zxtape_blocks_of_zeros_and_of_ones pass=1 fail=0
+fw_r3_zxtape_a_byte_that_is_there_two_bits_before_it_is_due pass=1 fail=0
+fw_r3_zxtape_a_byte_1_ms_late pass=1 fail=0
+fw_r3_zxtape_a_byte_just_too_late pass=1 fail=0
+fw_r3_zxtape_a_block_of_one_byte pass=1 fail=0
+fw_r3_zxtape_two_blocks_back_to_back pass=1 fail=0
+fw_r3_zxtape_bytes_without_the_mark_of_a_first_one pass=1 fail=0
+fw_r3_zxtape_random_1        pass=1 fail=0
+fw_r3_zxtape_random_2        pass=1 fail=0
+fw_r3_zxtape_random_3        pass=1 fail=0
+fw_r3_zxtape_random_4        pass=1 fail=0
+fw_r3_zxtape_random_5        pass=1 fail=0
+fw_r3_zxtape_random_6        pass=1 fail=0
+fw_r3_zxtape_random_7        pass=1 fail=0
+fw_r3_zxtape_random_8        pass=1 fail=0
+fw_r3_zxtape_random_9        pass=1 fail=0
+fw_r3_zxtape_random_10       pass=1 fail=0
+fw_r3_zxtape_random_11       pass=1 fail=0
+fw_r3_zxtape_random_12       pass=1 fail=0
+fw_r3_zxtape_random_13       pass=1 fail=0
+fw_r3_zxtape_random_14       pass=1 fail=0
+fw_r3_zxtape_random_15       pass=1 fail=0
+fw_r3_zxtape_random_16       pass=1 fail=0
+fw_r3_zxtape_random_17       pass=1 fail=0
+fw_r3_zxtape_random_18       pass=1 fail=0
+fw_r3_zxtape_random_19       pass=1 fail=0
+fw_r3_zxtape_random_20       pass=1 fail=0
+fw_r3_zxtape_the_brief_s_exchanges_build1 pass=1 fail=0
+fw_r3_zxtape_the_brief_s_exchanges_build2 pass=1 fail=0
+fw_r3_zxtape_the_brief_s_exchanges_build3 pass=1 fail=0
+fw_r3_zxtape_the_brief_s_exchanges_build4 pass=1 fail=0
+fw_r3_zxtape_the_brief_s_exchanges_build5 pass=1 fail=0
+fw_r3_zxtape_the_brief_s_exchanges_build6 pass=1 fail=0
+36 held-out cases (COSIM_CASES=round3, COSIM_SHARD=all), ISA checker on: PASS
