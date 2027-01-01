@@ -11,7 +11,11 @@ How we read what the brief leaves open:
   let go on that edge (AN127: high-Z setup time 0 ns).
 - When WAIT has not ended after WAIT_MAX + 1 zeros the master gives up. Whether it still sends a STOP is open.
 - Request F is one word, with nothing in its other bits, and no data follows. Bytes of data that were not asked for are 0.
-- How soon a request is served is open. A master may wait for its host to read, so no word may be lost."""
+- How soon a request is served is open. A master may wait for its host to read, so no word may be lost.
+
+Corrected once, after the first score, which was made with c2_v1.py: a random session could ask for more zeros in WAIT than a
+build with a small WAIT_MAX accepts, and then go on without the reset that has to follow. It now stays within WAIT_MAX. No
+rule has changed, and no case of the builds with the default WAIT_MAX."""
 import random
 
 from bench import FREE, HIGH, LOW, Host, Party, Reference, Scope, Verdict, at
@@ -366,7 +370,7 @@ def _random(rng):
         out, known = [R, GET_ID], [0, 1]
         for _ in range(14):
             what = q.choice(["write", "write", "read", "read", "status", "address", "reset", "pair", "gap"])
-            zeros = q.choice([0, 0, 1, 2, q.randrange(13), min(m, q.randrange(60))])
+            zeros = min(m, q.choice([0, 0, 1, 2, q.randrange(13), q.randrange(60)]))
             n = q.randrange(1, 5)
             if what == "write":
                 known += [q.randrange(2, 256)]

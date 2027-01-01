@@ -1,0 +1,24 @@
+{
+ "checker": "c2",
+ "sha256": {
+  "checker": "9c381f9fe8cc4df3c8e295f4e0ff8e4b13fe723a3ce0586ff047644a5ca35fe2",
+  "seeds": "c73f0ff0639134b7e06469c62e0a3397578f3906542c7a5085cd1e4a21eed635",
+  "bench": "65e2cb95d0a729d872bb96e1854e6213a21583bd5066b7563f33621423dd226d"
+ },
+ "cases": {
+  "the brief's exchanges": "a767d3ffe0c280db16d6f795a8a5dcc210f0fc1348e41521e0a24c6ed7163c0a",
+  "one address write and read": "01fb873f18f4b5c8c845f51078abb0802e44c6a63996635c7fc92ddba8889da2",
+  "each length": "145c38136c972086e17d34d2b784aebd71dd1b21e215c4b4f4519f8f557696fa",
+  "two requests at once": "8154d8881aa7578a48719d28a1d2c0cb77aaee0617349c1ff9d579297aeea88c",
+  "each bit there only from 120 ns after the rise to the next fall": "ee681062286edff8c220cfa8b98568b2602dc8b23e9528258fbc5908b3fab539",
+  "each bit at once": "3066578c10408a558ac4ea8186d5294450650053049b8716aa70cfe44175620a",
+  "the target uses C2D between frames": "ed5dcf0d861b997197b8d1504dc96877a48eb3ed45c314c4b12fa872a4ad5fca",
+  "WAIT with the most zeros": "11b5f037189755e93f60d5d904b28d90a22cba7462cf81a1b991d05dce705531",
+  "our host reads late": "c2e754236836b2a0eb29e4ab5d285b48a1bb0b369f1036f27e4e8f9ca75fe415",
+  "no target": "dc823dd1a1a4826d041ff845b7be680a7472ace7e0c330eb97c515f30577c63d",
+  "a WAIT that never ends": "00b4a594ee72176a3f316b8f35670a1826c1000792d7ac164159613ac7dcffa7",
+  "a WAIT with one zero too many": "0171c5fb8143b55c9d061b8ff0e10fb3307395493f933c411c84cd50362bb664",
+  "a target that needs 100 zeros": "b44b8078b3abad020eb635d8852447248e1f1e9295beef7f96866ec8992df9ce",
+  "our host is late with the data word": "5a3c0a71fa34b4101a0a11f33f30365945b2ee3b57fd7e4ee7836d071a5da34e"
+ }
+}

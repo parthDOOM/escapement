@@ -27,3 +27,7 @@ done differently is listed here, under the day it was decided. This page was pub
   exchanges of that run came from the seed of the checker's controls. The result is kept as
   `results/c2-before-handin.json`. The first score was made after the hand-in, with the seed the rules ask for. We had
   seen four failing rows by then, and corrected neither the program nor the checker before it.
+- **1 January 2027: the checker of `c2` corrected after the first score.** In a build that accepts only 7 zeros in WAIT, a
+  random session asked for more and went on without a reset. One row failed for that. Random sessions now stay within
+  `WAIT_MAX`. The version that gave the first score is kept as `checkers/c2_v1.py`. Both score the first hand-in, and both
+  score the corrected program `c2-2`.
