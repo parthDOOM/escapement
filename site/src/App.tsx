@@ -242,7 +242,8 @@ export default function App() {
             <div className="sec-head">
               <h2>Protocols are programs</h2>
               <p className="lede">Run library firmware on the chip’s instruction-set simulator against models of the
-                devices on the bus. Edit the source, or change what the device sends. The browser
+                devices on the bus. Edit the source, change what the device sends, or stop the
+                program at a tick of your choice, with an understudy and without. The browser
                 runs the project’s assembler, certificate checker and simulator. The library has 107 programs for{" "}
                 <a href="https://github.com/parthDOOM/escapement/blob/master/docs/31-PROTOCOLS.md">61 protocols</a>,
                 68 counting SMBus, UDP/IPv4 and signalling conventions such as Morse code.</p>
@@ -364,7 +365,7 @@ export default function App() {
               <div className="cols">
               <div className="prose">
               <p>Version 4 passes 174 formal proof, cover and bounded-check tasks, every lockstep case against the
-                simulator on two builds of the RTL, and 3,448 <strong>software tests</strong>.
+                simulator on two builds of the RTL, and 3,480 <strong>software tests</strong>.
                 Each of 258 bugs planted in the RTL makes its proof fail.
                 <Sources><a href={`${REPO}/actions/runs/52443035839`}>Proofs</a>
                 <a href={`${REPO}/actions/runs/52443035417`}>Lockstep</a>

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The repair of scripts/repair.py on the complete chip's Verilog: the same host, the same commands, over the SPI pins.
 
-    make -C test SIM=verilator COCOTB_TEST_MODULES=test_repair        (REPAIR_SEED=N, REPAIR_TRANSFERS=N)"""
+    cd test && make SIM=verilator COCOTB_TEST_MODULES=test_repair        (REPAIR_SEED=N, REPAIR_TRANSFERS=N)"""
 import os
 import sys
 from pathlib import Path

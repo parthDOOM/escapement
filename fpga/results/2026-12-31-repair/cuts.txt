@@ -1,0 +1,267 @@
+== cuts, 2026-12-31 18:26:08
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 251}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 247}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[0,0],"18":[0,0],"23":[0,0],"19":[0,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+>> s.open('eefix')
+pico: {"clock": 25000000, "phase_ns": 681, "free": 65328, "understudy": false, "open": "eefix"}
+>> s.loose(False)
+pico: {"loose": false}
+>> s.first()
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "driver": 1}
+> tries 400
+esp32: {"ok":true,"cmd":"tries","err":"ESP_OK"}
+> i2c 400 32 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1382,"writes":678,"reads":704,"bytes":8155,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":176,"most_us":957,"running":true,"ms":1297186}
+>> s.loose(True)
+pico: {"loose": true}
+  ok    the corrected copy drives, and the memory was filled and read back
+>> s.cuts(1)
+OSError: on the Pico: OSError: pair 0 has no second context running
+18:26  cuts      FAIL  3 s  OSError
+> off
+esp32: {"job":"i2c","ready":1,"ops":3700,"writes":1860,"reads":1840,"bytes":21354,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":460,"most_us":956,"running":false,"ms":1298177}
+esp32: {"job":"i2c","memory":"cd03e92c5d3ba7326bb94d008332edc6508fdc646c3024f90169e457e599481c037e9dc5781b0140ed6294d9eccfdf429ab90aa35369de7913dc86c813dbc6a1b890af3aba2ff177fa5eed1c1332a5e28089ca33dd09fbe5795bc0982b7fcc74b1025176054ed2b72449e5eed840c3be0ede66f762579822cb659d38cc8682bebb7cce0b3e8daf0586a87a806ed180b48055d07779639b55a224f786c4cf4bd18c5736b1ed724d000eae733d74032c4c5a1a8d4e3f37f06f070d162301edf2d20aec1921e64d7bdbb070439793aca3752e176bda542dc34fc12b27dc7fba452704b179d7ad155d26b03da1541b20e2b5f3427f8859e6973e7b8894ea901a0748","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()
+== cuts, 2026-12-31 18:28:32
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 251}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 247}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[0,0],"18":[0,0],"23":[0,0],"19":[0,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+>> s.open('eefix')
+pico: {"clock": 25000000, "phase_ns": 683, "free": 64080, "understudy": false, "open": "eefix"}
+>> s.loose(False)
+pico: {"loose": false}
+>> s.first()
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "driver": 1}
+> tries 400
+esp32: {"ok":true,"cmd":"tries","err":"ESP_OK"}
+> i2c 400 32 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1389,"writes":683,"reads":706,"bytes":8201,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":176,"most_us":957,"running":true,"ms":1440930}
+>> s.loose(True)
+pico: {"loose": true}
+  ok    the corrected copy drives, and the memory was filled and read back
+>> s.cuts(1)
+pico: {"words": 112, "places": 145, "frames": 33}
+pico: {"cuts": 20}
+pico: {"cuts": 40}
+pico: {"cuts": 60}
+pico: {"cuts": 80}
+pico: {"cuts": 100}
+pico: {"cuts": 120}
+pico: {"cuts": 140}
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "new_one_drove": 1, "bad": null, "one_was_off": 137, "cut": 145, "starts": 145, "most_starts": 1}
+>> s.loose(False)
+pico: {"loose": false}
+> off
+esp32: {"job":"i2c","ready":1,"ops":66072,"writes":33008,"reads":33064,"bytes":382103,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":8266,"most_us":963,"running":false,"ms":1468542}
+esp32: {"job":"i2c","memory":"6c4b5201b2565d1bd3f81f23ec1e80f663792e9f91af8ff2ea6cff2a0b3680e8b34b9ab6fbbc5a73f0c97e1a9b36fe19f3e812b0c698c79ba057787c1b31812e1d17c4c3227db84b470c891993f81730a380ba4153a99310c2860c6530f3b1b12e5006c1dfe43636f322a646d5d2d5088ec6a8b7e59e1dc55a0c6a4b015db32c62406d262e863619226b0458fdb1725d9990d44deb28c8becd1ff5ba4b0dad5e6d89f9837ec2822806e1a4f11c133ce99bd8eb85dfcc774e7e5db40ca0a02b450a95a8a463496af512587f26aa1ce9fb4bced59a4cbf760b50b6e6034bb7020d62d28d49798a04590ec60aac753f6f1b2ff002d67d3e9292e47777dd958ecf9f","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "6c4b5201b2565d1bd3f81f23ec1e80f663792e9f91af8ff2ea6cff2a0b3680e8b34b9ab6fbbc5a73f0c97e1a9b36fe19f3e812b0c698c79ba057787c1b31812e1d17c4c3227db84b470c891993f81730a380ba4153a99310c2860c6530f3b1b12e5006c1dfe43636f322a646d5d2d5088ec6a8b7e59e1dc55a0c6a4b015db32c62406d262e863619226b0458fdb1725d9990d44deb28c8becd1ff5ba4b0dad5e6d89f9837ec2822806e1a4f11c133ce99bd8eb85dfcc774e7e5db40ca0a02b450a95a8a463496af512587f26aa1ce9fb4bced59a4cbf760b50b6e6034bb7020d62d28d49798a04590ec60aac753f6f1b2ff002d67d3e9292e47777dd958ecf9f", "closed": true}
+  ok    145 installations of 33 frames and 112 words cut off, each at another place, and all finished by the next host: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "new_one_drove": 1, "bad": null, "one_was_off": 137, "cut": 145, "starts": 145, "most_starts": 1}
+  ok    the ESP32: 66072 transfers, 8266 of them from the current address, 0 errors, at most 963 us from one end to the next (957 before); the 256 bytes at the end are the same on both sides
+  ok    no fault, tripwires clear
+18:29  cuts      PASS  30 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()
+== cuts, 2026-12-31 18:29:13
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 251}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 247}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[0,0],"18":[0,0],"23":[1,0],"19":[0,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+>> s.open('eefix')
+pico: {"clock": 25000000, "phase_ns": 679, "free": 64080, "understudy": false, "open": "eefix"}
+>> s.loose(False)
+pico: {"loose": false}
+>> s.first()
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "driver": 1}
+> tries 400
+esp32: {"ok":true,"cmd":"tries","err":"ESP_OK"}
+> i2c 400 32 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1364,"writes":665,"reads":699,"bytes":8060,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":174,"most_us":957,"running":true,"ms":1481544}
+>> s.loose(True)
+pico: {"loose": true}
+  ok    the corrected copy drives, and the memory was filled and read back
+>> s.cuts(1)
+pico: {"words": 112, "places": 145, "frames": 33}
+pico: {"cuts": 20}
+pico: {"cuts": 40}
+pico: {"cuts": 60}
+pico: {"cuts": 80}
+pico: {"cuts": 100}
+pico: {"cuts": 120}
+pico: {"cuts": 140}
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "new_one_drove": 1, "bad": null, "one_was_off": 137, "cut": 145, "starts": 145, "most_starts": 1}
+>> s.loose(False)
+pico: {"loose": false}
+> off
+esp32: {"job":"i2c","ready":1,"ops":66009,"writes":32981,"reads":33028,"bytes":381719,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":8257,"most_us":962,"running":false,"ms":1509138}
+esp32: {"job":"i2c","memory":"6c4b5210128c5438d3f81f23ece0e305d5ce9493f5f8c026ea6cff2a0b5c2f1ab34b9ab6fbbc5a73f0c97e1a915122f5f3e812b0c698c79ba057787c1b31812e1d17c4c3bd7e6a4b470c4892d3dc72d2a380ba4153a99310c2860c6530f3b1fe2e50067f7c96da36f323d6afcd2f13088ec6a8b7e59e1dc55a0c6a4b015db32c62406d262e863619226b0458fdb1986a9990d44deb28c8cdcd1ff5ba4b0dad9b790db4069ccd252806e1a4f11c133ce99b936271c7bc1a817e5db40ca0a02b450a95dcd8d6f039be12587f26aa1ce9fb4bced59a4cbf820b50b6e60324a4c80162d28d49798a04590ec60aac753f6f1b2ff002f102be9285e477779753ddbb8e","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "6c4b5210128c5438d3f81f23ece0e305d5ce9493f5f8c026ea6cff2a0b5c2f1ab34b9ab6fbbc5a73f0c97e1a915122f5f3e812b0c698c79ba057787c1b31812e1d17c4c3bd7e6a4b470c4892d3dc72d2a380ba4153a99310c2860c6530f3b1fe2e50067f7c96da36f323d6afcd2f13088ec6a8b7e59e1dc55a0c6a4b015db32c62406d262e863619226b0458fdb1986a9990d44deb28c8cdcd1ff5ba4b0dad9b790db4069ccd252806e1a4f11c133ce99b936271c7bc1a817e5db40ca0a02b450a95dcd8d6f039be12587f26aa1ce9fb4bced59a4cbf820b50b6e60324a4c80162d28d49798a04590ec60aac753f6f1b2ff002f102be9285e477779753ddbb8e", "closed": true}
+  ok    145 installations of 33 frames and 112 words cut off, each at another place, and all finished by the next host: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "new_one_drove": 1, "bad": null, "one_was_off": 137, "cut": 145, "starts": 145, "most_starts": 1}
+  ok    the ESP32: 66009 transfers, 8257 of them from the current address, 0 errors, at most 962 us from one end to the next (957 before); the 256 bytes at the end are the same on both sides
+  ok    no fault, tripwires clear
+18:29  cuts      PASS  30 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()
+== cuts, 2026-12-31 18:29:46
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 251}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 247}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[0,0],"18":[0,0],"23":[0,0],"19":[0,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+>> s.open('eefix')
+pico: {"clock": 25000000, "phase_ns": 680, "free": 64080, "understudy": false, "open": "eefix"}
+>> s.loose(False)
+pico: {"loose": false}
+>> s.first()
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "driver": 1}
+> tries 400
+esp32: {"ok":true,"cmd":"tries","err":"ESP_OK"}
+> i2c 400 32 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1250,"writes":613,"reads":637,"bytes":7364,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":159,"most_us":952,"running":true,"ms":1514467}
+>> s.loose(True)
+pico: {"loose": true}
+  ok    the corrected copy drives, and the memory was filled and read back
+>> s.cuts(1)
+pico: {"words": 112, "places": 145, "frames": 33}
+pico: {"cuts": 20}
+pico: {"cuts": 40}
+pico: {"cuts": 60}
+pico: {"cuts": 80}
+pico: {"cuts": 100}
+pico: {"cuts": 120}
+pico: {"cuts": 140}
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "new_one_drove": 1, "bad": null, "one_was_off": 137, "cut": 145, "starts": 145, "most_starts": 1}
+>> s.loose(False)
+pico: {"loose": false}
+> off
+esp32: {"job":"i2c","ready":1,"ops":65786,"writes":32879,"reads":32907,"bytes":380353,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":8226,"most_us":962,"running":false,"ms":1542012}
+esp32: {"job":"i2c","memory":"6c4b4601cf168538d3970fd7c479891fd5ce943637f8bf2fea6cff83c30dd755b34b9a9c6f8afa85f02b96a1af51eecf776fdf898717f7dba057787c1b31b7391d17bf27bde8fd19ee32dab440f525fda380ba4153a99360c2b4765129ffb96f11c41aaf0b54ff36555fd0537661f7458e65f39a259e1e897880f82a28a1b1fb62d6fb392e863619ba9120ac47574ae7992a529bca0aa3e0298a2c181a5cfb55790dcb49c1dff18d06e1a4f11c133ce99343ccc1ebca59cfd62223f15220733b0a95dcd8d6b9170112587ffbfab9394e4b344e07b09e9cd350f73f4919f761fb62d2b47de4ee12590ec60aacef10dfcc2ff01bf6032f7800e4bb2ed092ddbb8e","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "6c4b4601cf168538d3970fd7c479891fd5ce943637f8bf2fea6cff83c30dd755b34b9a9c6f8afa85f02b96a1af51eecf776fdf898717f7dba057787c1b31b7391d17bf27bde8fd19ee32dab440f525fda380ba4153a99360c2b4765129ffb96f11c41aaf0b54ff36555fd0537661f7458e65f39a259e1e897880f82a28a1b1fb62d6fb392e863619ba9120ac47574ae7992a529bca0aa3e0298a2c181a5cfb55790dcb49c1dff18d06e1a4f11c133ce99343ccc1ebca59cfd62223f15220733b0a95dcd8d6b9170112587ffbfab9394e4b344e07b09e9cd350f73f4919f761fb62d2b47de4ee12590ec60aacef10dfcc2ff01bf6032f7800e4bb2ed092ddbb8e", "closed": true}
+  ok    145 installations of 33 frames and 112 words cut off, each at another place, and all finished by the next host: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "new_one_drove": 1, "bad": null, "one_was_off": 137, "cut": 145, "starts": 145, "most_starts": 1}
+  ok    the ESP32: 65786 transfers, 8226 of them from the current address, 0 errors, at most 962 us from one end to the next (952 before); the 256 bytes at the end are the same on both sides
+  ok    no fault, tripwires clear
+18:30  cuts      PASS  30 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

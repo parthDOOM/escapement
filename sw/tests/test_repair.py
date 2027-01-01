@@ -6,6 +6,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
+import interrupted as I  # noqa: E402
 import repair as R  # noqa: E402
 
 FIXED = REPO / "firmware" / "i2c_eeprom.asm"
@@ -40,3 +41,12 @@ def test_a_copy_that_has_not_seen_an_address_is_told_apart():
     the chip's difference flag says so in time."""
     r = R.too_early(seed=1)
     assert r["flagged"] and r["wrong"] == r["transfers"]
+
+
+@pytest.mark.parametrize("frames, words", [(22, 40), (29, None), (41, None)])
+def test_a_host_that_dies_during_the_repair_is_replaced(frames, words):
+    """In the middle of a word of the program, before the difference flag is read, and with the swap asked for. The next
+    host writes the whole page (plan_restore) and finishes."""
+    r = I.cut(frames, words)
+    assert not r["wrong"] and r["page_right"] and r["swapped"] and r["driver_at_the_end_right"]
+    assert (r["live_found"] == [1]) == (words is not None)

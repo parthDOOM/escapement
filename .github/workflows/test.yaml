@@ -438,7 +438,8 @@ jobs:
 
   # The second judges of round 2 (heldout/judges/README.md): the library's programs in the
   # simulator, every case, and on the chip's Verilog in lockstep, the 116 cases of up to
-  # 500,000 ticks (12.4M ticks in all). The judges' own controls run in the software job.
+  # 500,000 ticks (12.4M ticks in all). The judges' own controls run in the software job. Then
+  # the repair of a program in use, and the change of all four pages, on the same Verilog.
   judges:
     needs: changes
     if: needs.changes.outputs.run == 'true'
@@ -470,3 +471,17 @@ jobs:
           COSIM_CASES: judges
           JUDGE_TICKS: 500000
         run: make cosim-parallel JOBS=4
+
+      # docs/32-UNDERSTUDY.md: scripts/repair.py and scripts/four_pages.py, whose host drives the
+      # chip's SPI pins here. Two simulations side by side, about 1 and 3 million ticks.
+      - name: Programs repaired and replaced in use, on the chip's Verilog
+        run: |
+          cd test
+          for t in repair four_pages; do
+            COCOTB_RESULTS_FILE=results_$t.xml make -s COCOTB_TEST_MODULES=test_$t SIM_BUILD=sim_build/$t &
+          done
+          wait
+          for t in repair four_pages; do
+            test -s results_$t.xml
+            if grep -E '<(failure|error)' results_$t.xml; then exit 1; fi
+          done

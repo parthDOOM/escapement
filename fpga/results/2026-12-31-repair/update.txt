@@ -1,0 +1,25 @@
+== update, 2026-12-31 18:14:25
+>> s.open('ee', True)
+pico: {"clock": 25000000, "phase_ns": 674, "free": 71904, "understudy": true, "open": "ee"}
+> i2c 400 13 60
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1514,"writes":750,"reads":764,"bytes":8811,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":0,"most_us":809,"running":true,"ms":592951}
+>> s.update(500)
+pico: {"done": 211, "of": 500, "s": 10}
+pico: {"done": 422, "of": 500, "s": 20}
+pico: {"kinds": {"bb": 62, "aa": 62, "ab": 188, "ba": 188}, "updates": 500, "bad": 0, "another_build_shows": 376, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "ms": 23779, "written": 500}
+> off
+esp32: {"job":"i2c","ready":1,"ops":60193,"writes":30012,"reads":30181,"bytes":346614,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":0,"most_us":813,"running":false,"ms":616889}
+esp32: {"job":"i2c","memory":"84f14ce477e0989d8cade09ac1310886201a11f7d1979f2b47af3bcab2e3f1bb1fdcd62816bc76df5f1b645d973382d733f0c78d958feefd27c93dfe3a67f2e3455d8a1d9ce9aa3ea8c35451bad67b89a9ab616a8ef8d891d439f1eac77e8332d064e8e047367902aa51c7930f215384a67bb45c283badd33a8091ddb8b71d5d1251e9c072f1d77d96e78cd01a9eec9f48c47a664c3f0ee915823d2e972cb1a0922f766734b07944cf82dde12a3e8012f360770562141d54e89deba5401dc0ad9bf650e20fc3f3093540beee3f94931b07b2602d1b98eb2e33343353ecb2cc8588cce569dc9e6bece5419c0382f877cd65f8d868f33a9300a84fe02dc76935e8","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "84f14ce477e0989d8cade09ac1310886201a11f7d1979f2b47af3bcab2e3f1bb1fdcd62816bc76df5f1b645d973382d733f0c78d958feefd27c93dfe3a67f2e3455d8a1d9ce9aa3ea8c35451bad67b89a9ab616a8ef8d891d439f1eac77e8332d064e8e047367902aa51c7930f215384a67bb45c283badd33a8091ddb8b71d5d1251e9c072f1d77d96e78cd01a9eec9f48c47a664c3f0ee915823d2e972cb1a0922f766734b07944cf82dde12a3e8012f360770562141d54e89deba5401dc0ad9bf650e20fc3f3093540beee3f94931b07b2602d1b98eb2e33343353ecb2cc8588cce569dc9e6bece5419c0382f877cd65f8d868f33a9300a84fe02dc76935e8", "closed": true}
+  ok    the memory was filled and read back before the first takeover
+  ok    the pair: {"kinds": {"bb": 62, "aa": 62, "ab": 188, "ba": 188}, "updates": 500, "bad": 0, "another_build_shows": 376, "state": {"live": [0, 1], "differ": false, "swapping
+  ok    the ESP32: 60193 transfers, 346614 bytes, 0 with an error, 0 wrong bytes
+  ok    the 256 bytes on the chip's tape, as read over the bus at the end, and as the ESP32 wrote them are the same
+  ok    no fault, tripwires clear
+  ok    the other build shows on the pins: the chip flags it in 376 of 376
+18:14  update    PASS  25 s

@@ -1,0 +1,426 @@
+== soak, 2026-12-31 19:59:33
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 251}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 247}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[0,0],"18":[0,0],"23":[0,0],"19":[0,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+>> s.open('ee', True)
+pico: {"clock": 25000000, "phase_ns": 870, "free": 67552, "understudy": true, "open": "ee"}
+>> s.loose(True)
+pico: {"loose": true}
+> tries 400
+esp32: {"ok":true,"cmd":"tries","err":"ESP_OK"}
+> i2c 400 33 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1272,"writes":629,"reads":643,"bytes":7292,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":160,"old":0,"most_us":951,"running":true,"ms":2823391}
+  ok    the memory was filled and read back, with the program that stores a byte twice
+>> s.soak(30, 0, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39644, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30005, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":72423,"writes":36349,"reads":36074,"bytes":415838,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":9018,"old":0,"most_us":958,"running":true,"ms":2853471}
+  20:00  0.01 h  1484 takeovers  {"stops": 1484, "swaps": 0, "updates": 0, "starts": 1484}  72423 transfers, 0 errors, 0 of them a byte with its old value
+>> s.soak(30, 1, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 741], "most_away_us": 39230, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30013, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":143632,"writes":72048,"reads":71584,"bytes":826561,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":17896,"old":0,"most_us":959,"running":true,"ms":2883634}
+>> s.soak(30, 2, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39659, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30009, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":214940,"writes":107702,"reads":107238,"bytes":1235928,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":26809,"old":0,"most_us":958,"running":true,"ms":2913790}
+>> s.soak(30, 3, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39653, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30007, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":286223,"writes":143251,"reads":142972,"bytes":1646946,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":35743,"old":0,"most_us":959,"running":true,"ms":2944010}
+>> s.soak(30, 4, False)
+pico: {"swaps": 0, "updates": 0, "to": [743, 744], "most_away_us": 39371, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1487, "bad": null, "soaked": 30008, "stops": 1487}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":357483,"writes":178916,"reads":178567,"bytes":2056465,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":44641,"old":0,"most_us":959,"running":true,"ms":2974161}
+>> s.soak(30, 5, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39651, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30011, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":428504,"writes":214482,"reads":214022,"bytes":2466149,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":53505,"old":0,"most_us":958,"running":true,"ms":3004254}
+>> s.soak(30, 6, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 740], "most_away_us": 39170, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30004, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":499702,"writes":250054,"reads":249648,"bytes":2875942,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":62412,"old":0,"most_us":959,"running":true,"ms":3034405}
+>> s.soak(30, 7, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 743], "most_away_us": 39452, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1485, "bad": null, "soaked": 30016, "stops": 1485}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":571090,"writes":285788,"reads":285302,"bytes":3286789,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":71325,"old":0,"most_us":959,"running":true,"ms":3064627}
+>> s.soak(30, 8, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 739], "most_away_us": 39157, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1479, "bad": null, "soaked": 30006, "stops": 1479}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":642128,"writes":321269,"reads":320859,"bytes":3697548,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":80214,"old":0,"most_us":955,"running":true,"ms":3094775}
+>> s.soak(30, 9, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 741], "most_away_us": 39670, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30011, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":713505,"writes":357166,"reads":356340,"bytes":4107653,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":89084,"old":0,"most_us":958,"running":true,"ms":3124946}
+>> s.soak(30, 10, False)
+pico: {"swaps": 0, "updates": 0, "to": [743, 743], "most_away_us": 39310, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1486, "bad": null, "soaked": 30017, "stops": 1486}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":784736,"writes":392873,"reads":391863,"bytes":4518693,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":97965,"old":0,"most_us":958,"running":true,"ms":3155126}
+  20:05  0.09 h  16315 takeovers  {"stops": 16315, "swaps": 0, "updates": 0, "starts": 16315}  784736 transfers, 0 errors, 0 of them a byte with its old value
+>> s.soak(30, 11, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39521, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30013, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":856189,"writes":428586,"reads":427603,"bytes":4928949,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":106900,"old":0,"most_us":959,"running":true,"ms":3185353}
+>> s.soak(30, 12, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39651, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30005, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":927352,"writes":464060,"reads":463292,"bytes":5338570,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":115823,"old":0,"most_us":958,"running":true,"ms":3215501}
+>> s.soak(30, 13, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39514, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30002, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":998705,"writes":499874,"reads":498831,"bytes":5747934,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":124707,"old":0,"most_us":958,"running":true,"ms":3245650}
+>> s.soak(30, 14, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39794, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30002, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1069881,"writes":535331,"reads":534550,"bytes":6158597,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":133637,"old":0,"most_us":959,"running":true,"ms":3275847}
+>> s.soak(30, 15, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 741], "most_away_us": 39547, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30028, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1141050,"writes":570800,"reads":570250,"bytes":6569324,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":142562,"old":0,"most_us":959,"running":true,"ms":3306031}
+>> s.soak(30, 16, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 740], "most_away_us": 39212, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30005, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1212286,"writes":606427,"reads":605859,"bytes":6979304,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":151464,"old":0,"most_us":958,"running":true,"ms":3336192}
+>> s.soak(30, 17, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 741], "most_away_us": 39489, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1482, "bad": null, "soaked": 30002, "stops": 1482}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1283459,"writes":642204,"reads":641255,"bytes":7388065,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":160313,"old":0,"most_us":958,"running":true,"ms":3366266}
+>> s.soak(30, 18, False)
+pico: {"swaps": 0, "updates": 0, "to": [743, 744], "most_away_us": 39761, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1487, "bad": null, "soaked": 30007, "stops": 1487}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1354410,"writes":677682,"reads":676728,"bytes":7797624,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":169182,"old":0,"most_us":958,"running":true,"ms":3396346}
+>> s.soak(30, 19, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39795, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30013, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1425703,"writes":713205,"reads":712498,"bytes":8206342,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":178124,"old":0,"most_us":958,"running":true,"ms":3426496}
+>> s.soak(30, 20, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 742], "most_away_us": 40049, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30001, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1497278,"writes":749271,"reads":748007,"bytes":8617041,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":187001,"old":0,"most_us":959,"running":true,"ms":3456718}
+  20:10  0.18 h  31147 takeovers  {"stops": 31147, "swaps": 0, "updates": 0, "starts": 31147}  1497278 transfers, 0 errors, 0 of them a byte with its old value
+>> s.soak(30, 21, False)
+pico: {"swaps": 0, "updates": 0, "to": [743, 743], "most_away_us": 39576, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1486, "bad": null, "soaked": 30041, "stops": 1486}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1568516,"writes":784878,"reads":783638,"bytes":9027597,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":195909,"old":0,"most_us":959,"running":true,"ms":3486902}
+>> s.soak(30, 22, False)
+pico: {"swaps": 0, "updates": 0, "to": [744, 743], "most_away_us": 39525, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1487, "bad": null, "soaked": 30009, "stops": 1487}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1639540,"writes":820196,"reads":819344,"bytes":9438611,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":204836,"old":0,"most_us":959,"running":true,"ms":3517075}
+>> s.soak(30, 23, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39801, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30008, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1710638,"writes":855790,"reads":854848,"bytes":9847478,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":213712,"old":0,"most_us":959,"running":true,"ms":3547164}
+>> s.soak(30, 24, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 742], "most_away_us": 39353, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30015, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1781601,"writes":891143,"reads":890458,"bytes":10257076,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":222614,"old":0,"most_us":958,"running":true,"ms":3577265}
+>> s.soak(30, 25, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 38998, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30001, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1852719,"writes":926727,"reads":925992,"bytes":10667712,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":231498,"old":0,"most_us":959,"running":true,"ms":3607413}
+>> s.soak(30, 26, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39573, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30001, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1924089,"writes":962603,"reads":961486,"bytes":11077530,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":240371,"old":0,"most_us":957,"running":true,"ms":3637574}
+>> s.soak(30, 27, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 741], "most_away_us": 39489, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1482, "bad": null, "soaked": 30013, "stops": 1482}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1995511,"writes":998457,"reads":997054,"bytes":11488466,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":249263,"old":0,"most_us":955,"running":true,"ms":3667788}
+>> s.soak(30, 28, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 742], "most_away_us": 39561, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30010, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2066574,"writes":1033860,"reads":1032714,"bytes":11899123,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":258178,"old":0,"most_us":958,"running":true,"ms":3697949}
+>> s.soak(30, 29, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39217, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30004, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2137702,"writes":1069462,"reads":1068240,"bytes":12309406,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":267060,"old":0,"most_us":959,"running":true,"ms":3728093}
+>> s.soak(30, 30, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 742], "most_away_us": 39362, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30005, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2208826,"writes":1105016,"reads":1103810,"bytes":12719632,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":275952,"old":0,"most_us":959,"running":true,"ms":3758239}
+  20:15  0.26 h  45985 takeovers  {"stops": 45985, "swaps": 0, "updates": 0, "starts": 45985}  2208826 transfers, 0 errors, 0 of them a byte with its old value
+>> s.soak(30, 31, False)
+pico: {"swaps": 0, "updates": 0, "to": [743, 742], "most_away_us": 39547, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1485, "bad": null, "soaked": 30029, "stops": 1485}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2279792,"writes":1140244,"reads":1139548,"bytes":13130465,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":284887,"old":0,"most_us":959,"running":true,"ms":3788400}
+>> s.soak(30, 32, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 743], "most_away_us": 39215, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1485, "bad": null, "soaked": 30001, "stops": 1485}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2350907,"writes":1175713,"reads":1175194,"bytes":13540416,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":293798,"old":0,"most_us":958,"running":true,"ms":3818543}
+>> s.soak(30, 33, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39250, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30004, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2422065,"writes":1211226,"reads":1210839,"bytes":13950755,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":302709,"old":0,"most_us":958,"running":true,"ms":3848708}
+>> s.soak(30, 34, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 741], "most_away_us": 39577, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30005, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2492988,"writes":1246640,"reads":1246348,"bytes":14360445,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":311587,"old":0,"most_us":958,"running":true,"ms":3878792}
+>> s.soak(30, 35, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 741], "most_away_us": 39299, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1482, "bad": null, "soaked": 30005, "stops": 1482}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2564187,"writes":1282176,"reads":1282011,"bytes":14771670,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":320502,"old":0,"most_us":959,"running":true,"ms":3908996}
+>> s.soak(30, 36, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 740], "most_away_us": 39570, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30002, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2635168,"writes":1317667,"reads":1317501,"bytes":15180853,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":329375,"old":0,"most_us":956,"running":true,"ms":3939071}
+>> s.soak(30, 37, False)
+pico: {"swaps": 0, "updates": 0, "to": [743, 743], "most_away_us": 39258, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1486, "bad": null, "soaked": 30013, "stops": 1486}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2706209,"writes":1353154,"reads":1353055,"bytes":15590216,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":338263,"old":0,"most_us":958,"running":true,"ms":3969168}
+>> s.soak(30, 38, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 742], "most_away_us": 39370, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30007, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2777228,"writes":1388737,"reads":1388491,"bytes":15999444,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":347122,"old":0,"most_us":957,"running":true,"ms":3999245}
+>> s.soak(30, 39, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39226, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30001, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2848479,"writes":1424239,"reads":1424240,"bytes":16410228,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":356060,"old":0,"most_us":959,"running":true,"ms":4029454}
+>> s.soak(30, 40, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 743], "most_away_us": 39532, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1485, "bad": null, "soaked": 30008, "stops": 1485}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2919603,"writes":1459879,"reads":1459724,"bytes":16820843,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":364931,"old":0,"most_us":959,"running":true,"ms":4059602}
+  20:20  0.34 h  60819 takeovers  {"stops": 60819, "swaps": 0, "updates": 0, "starts": 60819}  2919603 transfers, 0 errors, 0 of them a byte with its old value
+>> s.soak(30, 41, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39266, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30000, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":2990727,"writes":1495431,"reads":1495296,"bytes":17230827,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":373824,"old":0,"most_us":958,"running":true,"ms":4089736}
+>> s.soak(30, 42, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39501, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30013, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3061652,"writes":1530652,"reads":1531000,"bytes":17641753,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":382750,"old":0,"most_us":959,"running":true,"ms":4119888}
+>> s.soak(30, 43, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 741], "most_away_us": 39304, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30033, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3132902,"writes":1566408,"reads":1566494,"bytes":18050783,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":391623,"old":0,"most_us":959,"running":true,"ms":4150005}
+>> s.soak(30, 44, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39690, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30005, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3204135,"writes":1602125,"reads":1602010,"bytes":18460850,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":400502,"old":0,"most_us":959,"running":true,"ms":4180160}
+>> s.soak(30, 45, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39383, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30016, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3275398,"writes":1637732,"reads":1637666,"bytes":18872116,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":409416,"old":0,"most_us":959,"running":true,"ms":4210374}
+>> s.soak(30, 46, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39511, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30012, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3346739,"writes":1673541,"reads":1673198,"bytes":19281820,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":418299,"old":0,"most_us":959,"running":true,"ms":4240534}
+>> s.soak(30, 47, False)
+pico: {"swaps": 0, "updates": 0, "to": [743, 742], "most_away_us": 40001, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1485, "bad": null, "soaked": 30030, "stops": 1485}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3417858,"writes":1708888,"reads":1708970,"bytes":19691949,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":427242,"old":0,"most_us":958,"running":true,"ms":4270701}
+>> s.soak(30, 48, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39568, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30004, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3489126,"writes":1744641,"reads":1744485,"bytes":20101600,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":436121,"old":0,"most_us":959,"running":true,"ms":4300842}
+>> s.soak(30, 49, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 742], "most_away_us": 39466, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30012, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3560267,"writes":1780314,"reads":1779953,"bytes":20510424,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":444988,"old":0,"most_us":958,"running":true,"ms":4330929}
+>> s.soak(30, 50, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 741], "most_away_us": 39573, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1482, "bad": null, "soaked": 30015, "stops": 1482}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3631624,"writes":1815942,"reads":1815682,"bytes":20921526,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":453920,"old":0,"most_us":959,"running":true,"ms":4361158}
+  20:25  0.43 h  75653 takeovers  {"stops": 75653, "swaps": 0, "updates": 0, "starts": 75653}  3631624 transfers, 0 errors, 0 of them a byte with its old value
+>> s.soak(30, 51, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39230, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30009, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3702614,"writes":1851394,"reads":1851220,"bytes":21330992,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":462805,"old":0,"most_us":958,"running":true,"ms":4391252}
+>> s.soak(30, 52, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39349, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30017, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3773428,"writes":1886506,"reads":1886922,"bytes":21740723,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":471730,"old":0,"most_us":957,"running":true,"ms":4421351}
+>> s.soak(30, 53, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39531, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30035, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3844652,"writes":1922105,"reads":1922547,"bytes":22151092,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":480636,"old":0,"most_us":958,"running":true,"ms":4451525}
+>> s.soak(30, 54, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 743], "most_away_us": 39593, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1485, "bad": null, "soaked": 30009, "stops": 1485}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3915867,"writes":1957594,"reads":1958273,"bytes":22560796,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":489568,"old":0,"most_us":959,"running":true,"ms":4481686}
+>> s.soak(30, 55, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39351, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30009, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":3987192,"writes":1993452,"reads":1993740,"bytes":22970947,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":498435,"old":0,"most_us":959,"running":true,"ms":4511846}
+>> s.soak(30, 56, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39723, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30015, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4058431,"writes":2029084,"reads":2029347,"bytes":23380722,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":507336,"old":0,"most_us":957,"running":true,"ms":4542000}
+>> s.soak(30, 57, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39586, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30004, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4129841,"writes":2064872,"reads":2064969,"bytes":23789780,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":516242,"old":0,"most_us":958,"running":true,"ms":4572159}
+>> s.soak(30, 58, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 743], "most_away_us": 39344, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1485, "bad": null, "soaked": 30010, "stops": 1485}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4200835,"writes":2100259,"reads":2100576,"bytes":24198848,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":525144,"old":0,"most_us":959,"running":true,"ms":4602249}
+>> s.soak(30, 59, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39516, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30017, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4271985,"writes":2135703,"reads":2136282,"bytes":24608992,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":534070,"old":0,"most_us":958,"running":true,"ms":4632413}
+>> s.soak(30, 60, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 741], "most_away_us": 39464, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30005, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4342956,"writes":2171233,"reads":2171723,"bytes":25018924,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":542930,"old":0,"most_us":956,"running":true,"ms":4662499}
+  20:30  0.51 h  90489 takeovers  {"stops": 90489, "swaps": 0, "updates": 0, "starts": 90489}  4342956 transfers, 0 errors, 0 of them a byte with its old value
+>> s.soak(30, 61, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39764, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30004, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4414112,"writes":2206943,"reads":2207169,"bytes":25427552,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":551792,"old":0,"most_us":959,"running":true,"ms":4692583}
+>> s.soak(30, 62, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 743], "most_away_us": 39590, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1485, "bad": null, "soaked": 30017, "stops": 1485}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4485200,"writes":2242311,"reads":2242889,"bytes":25837572,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":560722,"old":0,"most_us":958,"running":true,"ms":4722733}
+>> s.soak(30, 63, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39584, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30003, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4556469,"writes":2278013,"reads":2278456,"bytes":26247679,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":569614,"old":0,"most_us":957,"running":true,"ms":4752897}
+>> s.soak(30, 64, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39474, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30000, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4627529,"writes":2313451,"reads":2314078,"bytes":26658254,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":578519,"old":0,"most_us":957,"running":true,"ms":4783052}
+>> s.soak(30, 65, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 741], "most_away_us": 39381, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1482, "bad": null, "soaked": 30004, "stops": 1482}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4698886,"writes":2349208,"reads":2349678,"bytes":27067519,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":587419,"old":0,"most_us":959,"running":true,"ms":4813207}
+>> s.soak(30, 66, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 741], "most_away_us": 39375, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1482, "bad": null, "soaked": 30000, "stops": 1482}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4770250,"writes":2384907,"reads":2385343,"bytes":27477972,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":596335,"old":0,"most_us":958,"running":true,"ms":4843414}
+>> s.soak(30, 67, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 742], "most_away_us": 39423, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30008, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4841690,"writes":2420799,"reads":2420891,"bytes":27888365,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":605222,"old":0,"most_us":955,"running":true,"ms":4873611}
+>> s.soak(30, 68, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 741], "most_away_us": 39533, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1482, "bad": null, "soaked": 30002, "stops": 1482}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4912545,"writes":2456073,"reads":2456472,"bytes":28299182,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":614118,"old":0,"most_us":959,"running":true,"ms":4903735}
+>> s.soak(30, 69, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39487, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30007, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":4983744,"writes":2491833,"reads":2491911,"bytes":28708357,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":622977,"old":0,"most_us":959,"running":true,"ms":4933839}
+>> s.soak(30, 70, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 741], "most_away_us": 39681, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1482, "bad": null, "soaked": 30003, "stops": 1482}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5054725,"writes":2527408,"reads":2527317,"bytes":29118165,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":631829,"old":0,"most_us":958,"running":true,"ms":4963926}
+  20:35  0.59 h  105319 takeovers  {"stops": 105319, "swaps": 0, "updates": 0, "starts": 105319}  5054725 transfers, 0 errors, 0 of them a byte with its old value
+>> s.soak(30, 71, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 739], "most_away_us": 39619, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1479, "bad": null, "soaked": 30001, "stops": 1479}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5125988,"writes":2563001,"reads":2562987,"bytes":29528806,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":640746,"old":0,"most_us":957,"running":true,"ms":4994122}
+>> s.soak(30, 72, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 743], "most_away_us": 39429, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1485, "bad": null, "soaked": 30004, "stops": 1485}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5197162,"writes":2598509,"reads":2598653,"bytes":29938942,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":649663,"old":0,"most_us":959,"running":true,"ms":5024284}
+>> s.soak(30, 73, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 740], "most_away_us": 39362, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1480, "bad": null, "soaked": 30006, "stops": 1480}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5268574,"writes":2634224,"reads":2634350,"bytes":30349056,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":658587,"old":0,"most_us":959,"running":true,"ms":5054490}
+>> s.soak(30, 74, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39594, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30025, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5339888,"writes":2669905,"reads":2669983,"bytes":30758986,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":667495,"old":0,"most_us":959,"running":true,"ms":5084664}
+>> s.soak(30, 75, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 741], "most_away_us": 39320, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1482, "bad": null, "soaked": 30002, "stops": 1482}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5411012,"writes":2705542,"reads":2705470,"bytes":31167859,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":676367,"old":0,"most_us":955,"running":true,"ms":5114751}
+>> s.soak(30, 76, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39438, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30012, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5482354,"writes":2741102,"reads":2741252,"bytes":31578198,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":685313,"old":0,"most_us":959,"running":true,"ms":5144965}
+>> s.soak(30, 77, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 742], "most_away_us": 39845, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30012, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5553495,"writes":2776640,"reads":2776855,"bytes":31988318,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":694213,"old":0,"most_us":959,"running":true,"ms":5175113}
+>> s.soak(30, 78, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39481, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30009, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5624734,"writes":2812193,"reads":2812541,"bytes":32398042,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":703135,"old":0,"most_us":958,"running":true,"ms":5205279}
+>> s.soak(30, 79, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 742], "most_away_us": 39380, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30002, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5695819,"writes":2847770,"reads":2848049,"bytes":32808939,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":712012,"old":0,"most_us":958,"running":true,"ms":5235426}
+>> s.soak(30, 80, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 740], "most_away_us": 39724, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30011, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5766832,"writes":2883188,"reads":2883644,"bytes":33220030,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":720911,"old":0,"most_us":955,"running":true,"ms":5265587}
+  20:40  0.68 h  120142 takeovers  {"stops": 120142, "swaps": 0, "updates": 0, "starts": 120142}  5766832 transfers, 0 errors, 0 of them a byte with its old value
+>> s.soak(30, 81, False)
+pico: {"swaps": 0, "updates": 0, "to": [743, 744], "most_away_us": 39411, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1487, "bad": null, "soaked": 30014, "stops": 1487}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5838057,"writes":2918739,"reads":2919318,"bytes":33630891,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":729829,"old":0,"most_us":959,"running":true,"ms":5295780}
+>> s.soak(30, 82, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 740], "most_away_us": 39479, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30001, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5909117,"writes":2954189,"reads":2954928,"bytes":34039308,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":738732,"old":0,"most_us":959,"running":true,"ms":5325858}
+>> s.soak(30, 83, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 740], "most_away_us": 39850, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1480, "bad": null, "soaked": 30001, "stops": 1480}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":5980251,"writes":2989756,"reads":2990495,"bytes":34447575,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":747623,"old":0,"most_us":956,"running":true,"ms":5355940}
+>> s.soak(30, 84, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 741], "most_away_us": 39693, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1482, "bad": null, "soaked": 30001, "stops": 1482}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":6051434,"writes":3025427,"reads":3026007,"bytes":34857844,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":756501,"old":0,"most_us":956,"running":true,"ms":5386087}
+>> s.soak(30, 85, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 741], "most_away_us": 39522, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1482, "bad": null, "soaked": 30006, "stops": 1482}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":6122356,"writes":3060607,"reads":3061749,"bytes":35266813,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":765437,"old":0,"most_us":958,"running":true,"ms":5416180}
+>> s.soak(30, 86, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 39481, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30021, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":6193331,"writes":3095945,"reads":3097386,"bytes":35675833,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":774346,"old":0,"most_us":958,"running":true,"ms":5446269}
+>> s.soak(30, 87, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 742], "most_away_us": 39262, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30007, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":6264267,"writes":3131374,"reads":3132893,"bytes":36085363,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":783223,"old":0,"most_us":956,"running":true,"ms":5476352}
+>> s.soak(30, 88, False)
+pico: {"swaps": 0, "updates": 0, "to": [743, 743], "most_away_us": 39452, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1486, "bad": null, "soaked": 30004, "stops": 1486}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":6335366,"writes":3166906,"reads":3168460,"bytes":36494098,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":792115,"old":0,"most_us":956,"running":true,"ms":5506443}
+>> s.soak(30, 89, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 741], "most_away_us": 39366, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1483, "bad": null, "soaked": 30018, "stops": 1483}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":6406599,"writes":3202495,"reads":3204104,"bytes":36904017,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":801026,"old":0,"most_us":958,"running":true,"ms":5536607}
+>> s.loose(False)
+pico: {"loose": false}
+> off
+esp32: {"job":"i2c","ready":1,"ops":6406780,"writes":3202585,"reads":3204195,"bytes":36905026,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":801048,"old":0,"most_us":942,"running":false,"ms":5536694}
+esp32: {"job":"i2c","memory":"01353626dfc5c66a1cc3aa91bc853d54221cbcc13c93c21ac7f7c1db8b1dce570d1808db4934576636494b07fce2cd53ff8099eda7ec968aed2bf2c6790a20ed77aa411db148900d5a7819888dee10430cd3e8cf96b34e54eb378010d60172fdcf2a519ca01ff76ad0b1553f1535091b8ffc7ea65176d462676643b90fe5e186ba368b57a4751dc1458af22b66c3448417b02d0d25dff35380624d1aec91f65935679769ff069ec7ddc936cb32b65125c457e0fe400d2e931e2260f47a65d5d0d0be011c1a609648e593e2ccc7c54858e5294511cdbf442d68e598b6c05c905920bdef90de9e6aec28a29d5d215e835b7884046f4273b1369c1307a3fdc7c1d6","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "01353626dfc5c66a1cc3aa91bc853d54221cbcc13c93c21ac7f7c1db8b1dce570d1808db4934576636494b07fce2cd53ff8099eda7ec968aed2bf2c6790a20ed77aa411db148900d5a7819888dee10430cd3e8cf96b34e54eb378010d60172fdcf2a519ca01ff76ad0b1553f1535091b8ffc7ea65176d462676643b90fe5e186ba368b57a4751dc1458af22b66c3448417b02d0d25dff35380624d1aec91f65935679769ff069ec7ddc936cb32b65125c457e0fe400d2e931e2260f47a65d5d0d0be011c1a609648e593e2ccc7c54858e5294511cdbf442d68e598b6c05c905920bdef90de9e6aec28a29d5d215e835b7884046f4273b1369c1307a3fdc7c1d6", "closed": true}
+  ok    0.75 hours, 133490 takeovers, 66745 to context 0 and 66745 to context 1: {"stops": 133490, "swaps": 0, "updates": 0, "starts": 133490}; a stopped copy was away for 40.0 ms at most
+  ok    the ESP32: 6406780 transfers, 801048 of them from the current address, 36905026 bytes, 0 errors, 0 of them a byte with its old value, at most 942 us from one end to the next; the 256 bytes at the end are the same on both sides
+  ok    no fault, tripwires clear; the chip's 32-bit tick counter went round 15 times
+20:44  soak      PASS  2715 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

@@ -1,0 +1,45 @@
+> id
+esp32: {"id":"escbench 3, Dec 31 2026 17:39:10","idf":"v6.1.1-dirty","chip":"ESP32-D0WD-V3 rev 301","reset":1,"heap":322860}
+esp32: {"self":"data","rnd":"b94a814b","byte":174,"id":"7e22f9a","dlc":8}
+esp32: {"self":"can","err":"ESP_OK"}
+esp32: {"job":"can","got":0,"good":0,"missed":0,"twice":0,"wrong":0,"lost_here":0,"sent":50,"send_failed":0,"state":0,"tec":0,"rec":0,"bus_errors":0,"arb":0,"bit":0,"form":0,"stuff":0,"ack":0,"passive":0,"off":0,"other":0,"busy":false}
+esp32: {"self":"uart","err":"ESP_OK"}
+esp32: {"job":"uart","baud":921600,"sent":20000,"got":20000,"good":20000,"wrong":0,"first_wrong":-1,"echoed":0,"framing":0,"overflow":0,"done":1}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":246,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108442,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","word":"cb34ed12","since_us":108000,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"ev":"nec","repeat":"00000000","since_us":107930,"lead":342,"pulses":22,"on_ns":[8800,8800],"period_ns":[26400,26400]}
+esp32: {"self":"ir","err":"ESP_OK"}
+esp32: {"job":"ir","frames":30,"repeats":1,"bad_shape":0,"lost_edges":0,"lost_bursts":0,"sent":31,"busy":false,"timer_hz":80000000,"edges":64808,"late_ns":4575}
+esp32: {"self":"done"}
+  ok    test data as on the laptop
+  ok    CAN: 50 of 50 frames sent on its own pin, 0 errors
+  ok    UART: 20000 of 20,000 bytes at 921,600 baud inside itself
+  ok    infrared: 30 of 30 frames and 1 of 1 repeat code decoded from their 38 kHz carrier, 64808 of 64808 edges, 0 lost

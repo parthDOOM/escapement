@@ -5,7 +5,7 @@ H = Path(__file__).resolve().parent; REPO = H.parents[1]; FW = REPO / "firmware"
 sys.dont_write_bytecode = True; sys.path[:0] = [str(REPO / "sw")]
 from escasm import assemble, paged, understudy
 from escert import certify
-from eschost.live import plan_update, with_understudy
+from eschost.live import plan_restore, plan_update, with_understudy
 
 text = lambda n: (FW / f"{n}.asm").read_text(encoding="utf-8")
 
@@ -61,12 +61,14 @@ if __name__ == "__main__":
     for ctx in (0, 1):
         for old, new, to in ((A, B, "b"), (B, A, "a")):
             runs[f"{ctx}{to}"] = [[at & 255, ws] for at, ws in plan_update(old, new, ctx)]
-    bundle("ee", ee, pair=True, runs=runs)
+    bundle("ee", ee, pair=True, runs={**runs, "page": plan_restore(A, 0)})
+    once = swap_in(ee, ("    STT   r0, r3, 0             ; the same store again: a stop of a pair's driving copy can take\n", "", 1))      # version 4.0's: one store for each byte
+    bundle("eeonce", once, pair=True, runs={"page": plan_restore(with_understudy(assemble(once, base_dir=FW), 1), 0)})
     # the repair (scripts/repair.py): the program as released in 3.4.2 beside the corrected one, and what the host writes into its page
     sys.path.insert(0, str(REPO / "scripts")); import repair
     faulty, trap = assemble(repair.OLD), assemble(repair.TRAPPED); at = [with_understudy(x, 1, a) for x in (faulty, trap, a)]
     assert all(c.status == "CHECKED" for i in at for c in certify(i))
-    bundle("eeold", faulty); bundle("eefix", at[0], runs={k: plan_update(x, y, 0) for k, x, y in (("trap", at[0], at[1]), ("fix", at[1], at[2]))})
+    bundle("eeold", faulty); bundle("eefix", at[0], runs={**{k: plan_update(x, y, 0) for k, x, y in (("trap", at[0], at[1]), ("fix", at[1], at[2]), ("new", at[0], at[2]))}, "old": plan_restore(at[0], 0), "page": plan_restore(at[2], 0)})
     # UART
     for clk, rates in ((25000, (9600, 19200, 38400, 57600, 115200, 230400, 460800)), (50000, (9600, 115200, 460800, 921600))):
         for baud in rates:

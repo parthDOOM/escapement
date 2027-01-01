@@ -8,7 +8,10 @@ normative rules are [§9.1 of the semantics](11-SEMANTICS.md#91-understudy).
 [How two contexts stay in step](#how-two-contexts-stay-in-step) ·
 [Changing the driver](#two-ways-to-change-the-driver) ·
 [Using it](#using-it) ·
+[Repairing a fault in use](#finding-and-repairing-a-fault-in-use) ·
+[When the host is lost](#when-the-host-is-lost-halfway) ·
 [When a copy joins alone](#when-a-copy-joins-alone) ·
+[A store at the takeover](#a-store-at-the-takeover) ·
 [Proof](#proof) ·
 [Measurements](#measurements) ·
 [Two programs](#two-programs) ·
@@ -109,11 +112,16 @@ the idle copy's words only:
 ```python
 new  = with_understudy(assemble_file("mine/i2c_eeprom_v2.asm"), page=1)
 idle = 1 - host.pair_state(0)["driver"]
-host.reload(idle, plan_update(old, new, idle), paged=True)   # the driver goes on; the idle copy gets the new build
-# ... let it follow a few complete transactions ...
-host.pair_watch(0)                                           # clear the difference flag, then more traffic
-assert not host.pair_state(0)["differ"]                      # for a build that should behave the same
-host.pair_swap(0, quiet=1024)                                # longer than any pause inside a transfer
+runs = plan_update(old, new, idle)               # checked, and only the idle copy's page is written
+while True:
+    host.reload(idle, runs, paged=True)          # the driver goes on; the idle copy starts with the new build
+    follow()                                     # wait for a few complete transactions
+    host.pair_watch(0)                           # clear the difference flag
+    follow()
+    if not host.pair_state(0)["differ"]:         # for a build that should behave the same
+        break
+    runs = []                                    # it started a tick or two beside the other: start it again
+host.pair_swap(0, quiet=1024)                    # longer than any pause inside a transfer
 ```
 
 The same can be tried without a chip: `python -m esciss PROGRAM.asm --ticks 3000 --understudy --stop 0:300` stops one
@@ -139,6 +147,13 @@ out](../fpga/esp32/README.md#a-fault-it-found). One such change is enough: of 99
 falls (`--moments`), 47 broke the program alone and 39 the pair that it drove. The corrected program works at all of
 them.
 
+`python scripts/replay.py` shows one such change in a few seconds, from a
+[recording](../scripts/replay/i2c_eeprom.json) of every pin on every tick. The 3.4.2 program does not acknowledge the
+last byte of a write, and the read after it brings back `80` in place of `AD`. With the corrected program driving and
+the old one beside it, all four transactions are right. Two more runs stop the driving copy at the same tick, as a pair
+and alone. The recorded inputs go to the simulated chip, whose pins have to match the recording on every tick, and a
+recording with one bit, edge or program changed is refused.
+
 An I²C controller writes, reads back and reads on, 60 µs apart, two loose wires move, and the host goes through four
 steps:
 
@@ -156,11 +171,17 @@ steps:
 | the 3.4.2 program alone, 4 ms | 4 | 4 |
 | the 3.4.2 program driving a pair | 4 | 4 |
 | the corrected program alone | 24 | 0 |
-| the repair, 16 ms | 96 | 0 |
+| the repair, 15 ms | 90 | 0 |
 
 The longest time from the end of one transfer to the end of the next was 206.6 µs, the same as without a repair. These
 are seed 1's figures. Eight seeds gave no wrong transfer on the simulator, and five gave none on the chip's Verilog
 with the same host code on its SPI pins ([`test_repair.py`](../test/test_repair.py)).
+
+On the FPGA an ESP32 is the controller at 400 kHz, and a Pico moves the two pins without a pause. Six runs on 31
+December 2026 made 128,258 transfers through all four steps without an error, 16,045 of them reads without an address.
+The same traffic broke 329 of 15,269 transfers with the 3.4.2 program alone and 324 of 15,020 with it driving a pair,
+and none of 53,276 with the corrected program alone. The longest wait the ESP32 saw between two transfers, 964 µs, was
+962 µs before anything moved ([the record](../fpga/results/2026-12-31-repair/RUNLOG.md)).
 
 **What a new copy does not know.** Its registers start empty. The memory's address counter, which a read without an
 address relies on, is in a register, so it is 0 until a transfer with an address sets it. The script also hands over
@@ -168,6 +189,47 @@ before that, as a control: the difference flag was set, and all of the next 6 tr
 only after a transfer that sets everything the program keeps in registers, and do not swap while it is set.
 
 A suspect copy that is already driving is another matter: it can spoil a transfer before anyone knows.
+
+## When the host is lost halfway
+
+The host can crash or be unplugged in the middle of an update. The copy that drives needs nothing from it, so the
+device goes on. The next host has to find out where things stand:
+
+```python
+host.clear_err()
+host.ctx_swap(0, 0, True)                        # take back a swap that may still be waiting
+idle = 1 - host.pair_state(0)["driver"]          # either copy: the swap may have gone through
+runs = plan_restore(new, idle)                   # from eschost.live: the whole page, checked as plan_update is
+```
+
+and from there it goes on as [above](#using-it), from `reload` to `pair_swap`. A list of changed words will not do
+here. It is right only for a page that holds what the host believes, and after half an update the page holds neither
+program. `plan_restore` therefore gives all 256 words, zeros included.
+
+[`scripts/interrupted.py`](../scripts/interrupted.py) cuts step 3 of the repair and its swap off at every frame of the
+host, and in the frames that write the program at every word, with half of the next word sent. Then the next host does
+the above, and at the end the copy it wrote is stopped, so that the other takes over once more.
+
+| | Places cut | Finished by the next host | Transfers | Wrong |
+| --- | ---: | ---: | ---: | ---: |
+| Simulator | 206 | 206 | 9,031 | 0 |
+| FPGA with the ESP32, three passes | 145 each | all | 197,867 | 0 |
+
+The simulated installation writes 171 words and the bench's 112, because `i2c_eeprom` gained [an
+instruction](#a-store-at-the-takeover) in between and every word after it moved. The longest wait between two
+transfers was the same as in an update that nobody cut.
+
+The script also stops the driver of a pair at a random moment, 48 times, and rewrites the page of the stopped copy.
+That copy was in step again 3.7 to 9.7 ms after the stop, with two times three transfers of watching included, and
+none of 1,589 transfers was wrong. Until then there is no second copy, and a crash of the one left ends the service.
+
+These are the host's to get right, because the chip cannot know them:
+
+- **The image.** It has to be the one the chip runs in its other contexts, with the same configuration. The planners
+  compare two images and never see the chip's own configuration.
+- **The clock.** A certificate holds for the clock the image was assembled for.
+- **The link.** A frame has no checksum. A host that restarts is covered here, a wire that changes bits is not.
+- **The tape.** The new program must be able to read what the old one left there.
 
 ## When a copy joins alone
 
@@ -187,6 +249,50 @@ that keeps working state on the tape:
 
 - replace it with a swap, which waits until no store is under way;
 - after a crash, start both copies together at the next pause between transfers.
+
+## A store at the takeover
+
+While the lead copy drives, a hard stop loses nothing. While the understudy drives there is one tick at which it can:
+the lead copy has made the store a tick earlier, without effect, and if the understudy ends on the tick of its own, the
+store is not made ([§9.1](11-SEMANTICS.md#91-understudy)).
+
+[`scripts/takeovers.py`](../scripts/takeovers.py) looks for every such tick. It runs 76 library programs as pairs, all
+that can be one and have a test case of their own, against the bus models of the tests. At every tick of the case the
+driving copy is stopped, and the run goes on until nothing distinguishes it from the run without the stop: the pins,
+the tape, and the registers, queue and mailboxes of the copy that is left.
+
+| Stopped | At | Not as without the stop |
+| --- | ---: | --- |
+| The lead copy, driving | 9,699,972 ticks | none |
+| The understudy, driving | 9,699,972 ticks | 2,345, in 38 programs, each a store that was not made |
+
+Of 355 of those that we followed to the end of their case, 259 spoiled it. Another 608 stops at random ticks were
+followed to the end with the peer free to react, and all were as without the stop. Without an understudy 297 of 304
+broke the case. The same around a wrap of the 32-bit tick counter, 600 ticks for each program and direction, gave no
+other result. The simulator is deterministic, which is why a stop need not be followed further than this. It shows
+these programs in these cases, not every program for every input.
+
+A program can close the gap where storing the same word again does no harm: it makes the store twice, more than four
+ticks apart. Whichever store the stop falls on, the copy that is left makes the other. `i2c_eeprom` now does this for
+each byte it receives, at the cost of one instruction, and none of 220,000 stops in its case shows.
+
+On the FPGA the driving copy was stopped as often as the bench could, about 50 times a second, while an ESP32 wrote
+and read the memory and two unused pins moved:
+
+| 31 December 2026 and the night after | Hours | Stops | Transfers | Bytes lost | Other errors |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `i2c_eeprom` of version 4.0, one store for each byte | 0.75 | 133,690 | 6,406,691 | 11 | 0 |
+| with the store made twice | 0.75 | 133,490 | 6,406,780 | 0 | 0 |
+| made twice, with swaps too for half of the time and nothing but traffic for a quarter | 10.80 | 809,562 | 91,818,944 | 0 | 1 |
+
+The one error of the night came in the quarter without stops: a byte that had been read right ten times arrived
+wrong, with the value that the ESP32's own buffer had held there before. We suspect the ESP32, but the wires were not
+recorded. An earlier run of 14 minutes ended with a read that was not acknowledged, whose cause we do not know. [The
+record](../fpga/results/2026-12-31-endurance/RUNLOG.md) has all nine runs.
+
+A lost byte is one that still had its old value, though the chip had acknowledged the new one. Storing twice does not
+help a program that reads a word back and builds on it, as `can_tx` does. That needs a swap or a fresh start of both
+copies, as above.
 
 ## Proof
 
@@ -304,6 +410,27 @@ clear for the 571 that change nothing in that traffic. The other 1,700 crash, an
 pair's pin was never wrong with the flag clear. On the FPGA, with the changed program driving, the Pico recorded the
 pin for each change. The flag was up for 998 of them, among them all 778 with a wrong pin in the recording. For the
 other 2,522 it was clear and the pin right. `python test/pairs/run.py` repeats the runs on the RTL.
+
+### Every page changed
+
+[`scripts/four_pages.py`](../scripts/four_pages.py) runs two such pairs, each sending a stream of its own, with
+program A in all four pages. It replaces A with B one copy at a time, always the one that does not drive, and gives it
+the pins before it touches the other: by context `AAAA`, `ABAA`, `BBAA`, `BBAB`, `BBBB`. A receiver for each stream
+checks every byte. Because no word may arrive in the two slots after a start, each restart needs a pause in its own
+stream, so a second run makes the same pauses and changes nothing.
+
+| | Bytes sent and received right | Longest time from one start bit to the next | Longer than a slot |
+| --- | ---: | ---: | ---: |
+| Simulator, the update | 292 | 491.5 µs, 3 slots | 4 times |
+| Simulator, the same pauses | 284 | 491.5 µs, 3 slots | 4 times |
+| RTL, the update | 289 | 655.4 µs, 4 slots | 10 times |
+| RTL, the same pauses | 288 | 655.4 µs, 4 slots | 4 times |
+
+On the RTL ([`test_four_pages.py`](../test/test_four_pages.py)) the host is on the SPI pins at 2 MHz and the pages are
+read back at the end. The extra six there are slots that stayed empty because the host was writing the new program over
+the same SPI port. What must not go through is tried on both. A program that can miss a deadline is refused by the
+planner. One that keeps every deadline but sends each edge a tick late sets `differ`, so it is not given the pins. A
+swap asked for while the pair is never quiet is taken back. Program A drove on through all three.
 
 What two programs do not give:
 

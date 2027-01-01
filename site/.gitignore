@@ -10,6 +10,7 @@ public/data/runs/
 public/data/learn/
 public/data/late/
 public/data/stop/
+public/data/stopat/
 node_modules/
 dist/
 public/data/ci.json

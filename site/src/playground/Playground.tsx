@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { json, useJson, fmtTime, hex } from "../lib/util";
 import { loadPython, py, usePyStatus } from "../lib/py";
 import Editor from "./Editor";
+import StopIt from "./StopIt";
 import WaveView, { View } from "./WaveView";
 import type { Commit, Ev, Run, RunError, Scenario } from "./types";
 import { EVENT_KIND, runTickNs } from "./types";
@@ -424,6 +425,8 @@ export default function Playground() {
             hitPcs={hitPcs} text={text} onStep={step} />
         </div>
       )}
+
+      {run && stockRun && <StopIt key={sid} sid={sid} source={source} params={p} stock={!edited} view={view} tickNs={tickNs} />}
 
       {run && (
         <div className="pg-foot">

@@ -271,6 +271,24 @@ def test_the_host_replaces_a_running_eeprom_step_by_step():
     assert not board.errors() and len(ctl.results) == 60 and all(all(r["acks"]) for r in ctl.results)
 
 
+def test_an_update_leaves_the_page_of_the_running_copy_alone():
+    """The new image holds the new program in both pages, as docs/32 builds it; the plan had written both."""
+    from eschost import Host
+    from eschost.live import plan_update, with_understudy
+    released = (FW.parent / "scripts/repair/i2c_eeprom_342.asm").read_text(encoding="utf-8")
+    old, new = (with_understudy(assemble(s, base_dir=FW), 1) for s in (released, EEPROM))
+    script = [("write", 0x50, i & 0xF8, [i, 255 - i]) if i % 2 else ("read", 0x50, i & 0xF8, 2) for i in range(20)]
+    ctl = I2cController(2, 3, script, mode="fast")
+    chip = Chip(old, Board(ctl))
+    host = Host(chip)
+    runs = plan_update(old, new, 1)
+    assert {a >> 8 for a, _ in runs} == {1}
+    host.reload(1, runs, paged=True)
+    chip.m.run(300000 - chip.m.now, stop_when_idle=False)
+    assert host.pair_state(0)["driver"] == 0 and list(chip.m.imem[:256]) == list(old.words[:256])
+    assert len(ctl.results) == 20 and all(all(r["acks"]) for r in ctl.results)
+
+
 def test_what_an_update_refuses():
     from eschost.live import plan_update, with_understudy
     ee = assemble(EEPROM, base_dir=FW)
@@ -428,7 +446,8 @@ def test_the_host_replaces_an_eeprom_and_no_write_is_lost():
         host.pair_watch(0)
         chip.m.run(6000, stop_when_idle=False)
         s = host.pair_state(0)
-        assert s == {"driver": 1 - ctx, "live": [0, 1], "differ": False, "swapping": False}
+        # LAT 9 answers a tick later than LAT 8: the two differ until both are new
+        assert s == {"driver": 1 - ctx, "live": [0, 1], "differ": ctx == 1, "swapping": False}
         assert host.pair_swap(0, 32) == ctx
     chip.m.run(260000 - chip.m.now, stop_when_idle=False)
     assert len(ctl.results) == 100 and all(all(r["acks"]) for r in ctl.results)
@@ -437,20 +456,64 @@ def test_the_host_replaces_an_eeprom_and_no_write_is_lost():
     assert chip.m.tape == ref.tape and sum(1 for w in ref.tape if w) >= 25
 
 
+def lost_stores(source, driver, alone):
+    """An EEPROM pair takes two bytes, its driver stopped at one of 28 ticks around each store, a run for each stop. How
+    often the memory did not get both. `alone`: ticks into a slot at which the other copy had joined by itself."""
+    image = assemble(source, base_dir=FW)
+
+    def run(stop=None):
+        m = Machine(understudy(image), board=Board(I2cController(2, 3, [("write", 0x50, 0x10, [1, 201])], mode="fast",
+                                                                 start_at=600), record=False), record=False)
+        m.driver[0] = driver
+        if alone is not None:
+            m.host_ctx_stop(2 >> driver)
+            m.run(40 + alone, stop_when_idle=False)
+            m.host_ctx_start(2 >> driver)
+        stores = []
+        while m.now < 3700:
+            was = m.tape[0x10:0x12]
+            if m.now == stop:
+                m.host_ctx_stop(1 << driver)
+            m.run(1, stop_when_idle=False)
+            stores += [m.now] * (m.tape[0x10:0x12] != was)
+        return stores, m.tape[0x10:0x12] == [1, 201]
+
+    stores, whole = run()
+    assert whole and len(stores) == 2
+    return sum(not run(at + k)[1] for at in stores for k in range(-14, 14))
+
+
+@pytest.mark.parametrize("driver", [0, 1])
+@pytest.mark.parametrize("alone", [None, 2])
+def test_a_stop_at_any_tick_costs_the_eeprom_no_store(driver, alone):
+    """docs/32, "A store at the takeover". Both copies store each byte twice, further apart than the copies can be."""
+    assert EEPROM.count("STT   r0, r3, 0") == 2
+    assert not lost_stores(EEPROM, driver, alone)
+
+
+def test_one_store_can_be_lost_at_a_takeover():
+    """With the single store of version 4.0: never while the lead copy of a pair in step drives, and at one tick for each
+    store while the understudy does (9.1)."""
+    once = re.sub(r"    STT   r0, r3, 0  .*\n", "", EEPROM)
+    assert once.count("STT   r0, r3, 0") == 1
+    assert lost_stores(once, 0, None) == 0 and lost_stores(once, 1, None) > 0
+
+
 def test_the_pages_update(tmp_path, monkeypatch):
     """The two code blocks of docs/32-UNDERSTUDY.md under "Using it", run as printed: `i2c_eeprom` replaced under a
     controller's writes. This chip model has no `load`, so the image is put into it instead."""
     import eschost
     page = (FW.parent / "docs" / "32-UNDERSTUDY.md").read_text(encoding="utf-8").split("\n## Using it\n")[1]
     load, update = re.findall(r"```python\n(.*?)```", page, re.S)[:2]
-    before, after = re.split(r"# \.\.\. let it follow.*\n", update)
     (tmp_path / "mine").mkdir()
-    (tmp_path / "mine" / "i2c_eeprom_v2.asm").write_text(EEPROM.replace(".equ LAT, 8", ".equ LAT, 9"), encoding="utf-8")
+    first = "    MOVI  r3, 0 "                                      # one word more: every later one moves, the bus sees the same
+    assert EEPROM.count(first) == 1
+    (tmp_path / "mine" / "i2c_eeprom_v2.asm").write_text(EEPROM.replace(first, "    NOP\n" + first), encoding="utf-8")
     shutil.copytree(FW, tmp_path / "firmware")
     monkeypatch.chdir(tmp_path)
     # bursts of ten writes with a pause after each, as a real controller leaves; the swap waits for one
     bursts = [I2cController(2, 3, [("write", 0x50, 0x10 + 10 * b + i, [10 * b + i + 1]) for i in range(10)],
-                            mode="fast", start_at=200 + 40000 * b) for b in range(5)]
+                            mode="fast", start_at=200 + 40000 * b) for b in range(10)]
 
     class Host(eschost.Host):
         def load(self, image):
@@ -461,16 +524,14 @@ def test_the_pages_update(tmp_path, monkeypatch):
 
     monkeypatch.setattr(eschost, "Host", Host)
     chip = Chip(understudy(assemble(EEPROM, base_dir=FW)))
-    names = {"xfer": chip}
+    names = {"xfer": chip, "follow": lambda: chip.m.run(6000, stop_when_idle=False)}
     exec(load, names)
-    exec(before, names)
-    chip.m.run(20000, stop_when_idle=False)
-    exec(after, names)
+    exec(update, names)
     assert names["idle"] == 1 and names["host"].pair_state(0)["driver"] == 1
-    assert sum(b.done for b in bursts) in range(1, 4)               # with traffic before the swap and after it
-    chip.m.run(210000 - chip.m.now, stop_when_idle=False)
+    assert sum(b.done for b in bursts) in range(1, 9)               # with traffic before the swap and after it
+    chip.m.run(410000 - chip.m.now, stop_when_idle=False)
     results = [r for b in bursts for r in b.results]
-    assert all(b.errors() == [] for b in bursts) and len(results) == 50 and all(all(r["acks"]) for r in results)
+    assert all(b.errors() == [] for b in bursts) and len(results) == 100 and all(all(r["acks"]) for r in results)
 
 
 def test_a_swap_that_finds_no_quiet_is_taken_back():
@@ -534,3 +595,16 @@ def test_two_programs_that_cannot_be_a_pair_are_refused(src, why):
         with_understudy(a, 1, assemble(src))
     with pytest.raises(ValueError, match="page of its own"):
         understudy(a, None, a)
+
+
+@pytest.mark.parametrize("wrap", [False, True])
+def test_every_tick_of_a_transfer_can_be_the_drivers_last(wrap):
+    """scripts/takeovers.py on `spi_tx`. The lead copy can stop at any tick. A stop of the understudy costs a store at the
+    store's own tick and nothing else (9.1). Without an understudy the peer sees nearly every stop while bits go out."""
+    sys.path.insert(0, str(REPO / "scripts"))
+    import takeovers as T
+    first, last = (1200, 1800) if wrap else (0, 3000)
+    lead, under = (T.sweep(("spi_tx", d, first, last, True, wrap)) for d in (0, 1))
+    assert lead["stops"] == under["stops"] == last - first and not lead["bad"]
+    assert under["bad"] == under["only_a_store"] > 0
+    assert T.sweep(("spi_tx", 0, 1200, 1600, False, wrap))["bad"] > 300

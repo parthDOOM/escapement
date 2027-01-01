@@ -106,7 +106,10 @@ Three things a pair does not cover by itself:
   its frame there. In simulation 26 of 960 such stops spoiled a frame, against none of 480 when both copies had
   started together.
 - **A store while the understudy drives.** The lead copy makes each store a tick earlier, without effect. If the
-  understudy is stopped within that tick, the store is lost.
+  understudy is stopped within that tick, the store is lost. An ESP32 found 11 bytes missing after 133,690 stops of a
+  memory's driving copy. The program now makes each store twice, and in a night with 809,562 stops none was seen lost. One of
+  that night's 91.8 million transfers brought a wrong byte, while nothing was stopped or swapped; we suspect the ESP32
+  ([both](32-UNDERSTUDY.md#a-store-at-the-takeover)).
 
 A swap avoids the last two, because it waits for the window.
 

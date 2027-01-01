@@ -430,4 +430,7 @@ pre.code .c { color: var(--fg-3); }
 .stop-verdicts .pill { border-radius: 8px; white-space: normal; }
 .stop-verdicts .pill::first-letter { text-transform: none; }
 .stop-verdicts .dim { font-size: var(--step--1); }
+.stopit canvas { height: auto; }
+.stopit .pg-status { padding: 0; border: 0; min-height: 1.6rem; }
+.provenance a { color: inherit; }
 @media (max-width: 560px) { .stop-verdicts { grid-template-columns: minmax(0, 1fr); } .stop-verdicts > div { min-height: 5.4rem; } }

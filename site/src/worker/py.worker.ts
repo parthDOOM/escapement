@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-// Runs the real toolchain (sw/escasm, esciss, escert, escmodels, escgen, esclearn) in
+// Runs the real toolchain (sw/escasm, esciss, escert, eschost, escmodels, escgen, esclearn) in
 // Pyodide, off the main thread. The runtime and the bundle are served from the site itself.
 
 type Req = { id: number; fn: string; args: unknown[] };
@@ -51,7 +51,7 @@ async function boot(): Promise<void> {
   py.runPython(`
 import sys
 sys.path[:0] = ["/esc/shim", "/esc/sw", "/esc/site/py"]
-import escplay, learnplay, lateplay
+import escplay, learnplay, lateplay, stopat
 escplay.set_firmware_dir("/esc/firmware")
 learnplay.set_data_dir("/esc/sw/tests/data/sigrok")
 `);

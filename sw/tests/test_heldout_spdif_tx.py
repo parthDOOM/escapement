@@ -96,6 +96,18 @@ def test_audio_and_channel_status_at_48_khz():
     for blk in rx.blocks:
         assert blk["a"] == want and blk["b"] == want and blk["crc_ok_a"] and blk["crc_ok_b"]
     assert abs(rx.ui_ns - 1e9 / (128 * 48000)) < 0.01
+    # docs/33: the chained SEND that escert marks MAY DROP is always early. The program waits for the packet before it
+    get, send = (next(i for i, w in enumerate(m.image.words) if i > 200 and w >> 24 == op) for op in (0x3D, 0x2D))
+    begun, spare = None, []
+    for c in m.commits:
+        if c["pc"] == get:
+            begun = c["t"] if begun is None else begun
+            if c["outcome"] == "C":
+                spare.append(c["t"] - begun)
+                begun = None
+        elif c["pc"] == send and c["outcome"] == "C":
+            assert c["post"]["z"] == 1
+    assert len(spare) == 401 and min(spare) == 528
 
 
 @pytest.mark.parametrize("cell,fs,b0,crc", [(10, 48000, 0x81, 0x9B), (8, 44100, 0x41, 0xDE),

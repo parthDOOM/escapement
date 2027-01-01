@@ -79,6 +79,10 @@ export const py = {
   encode: (line: string) => call<string>("encode", line).then((s) => JSON.parse(s)),
   learn: (source: string, pin: number, send: string, data = "") =>
     call<string>("learnplay.learn", source, pin, send, data).then((s) => JSON.parse(s)),
+  stopReady: (source: string, scenario: string, params: Record<string, string>) =>
+    call<string>("stopat.prepare", source, scenario, JSON.stringify(params)).then((s) => JSON.parse(s)),
+  stopAt: (source: string, scenario: string, params: Record<string, string>, at: number) =>
+    call<string>("stopat.stop", source, scenario, JSON.stringify(params), at).then((s) => JSON.parse(s)),
   late: (source: string) => call<string>("lateplay.attempt", source).then((s) => JSON.parse(s)),
 };
 

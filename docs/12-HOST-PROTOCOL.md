@@ -217,7 +217,8 @@ nothing. READ_DBG select 28 shows which copy drives, which are live, the differe
 (`Host.pair_state`).
 
 1. Read select 28 for the driver. Plan the new build for the other context (`eschost.live.plan_update`), and reload
-   that one as above. The driver goes on.
+   that one as above. The driver goes on. A host that does not know what the page holds, such as one that restarted in
+   the middle of an update, writes the whole page ([`plan_restore`](32-UNDERSTUDY.md#when-the-host-is-lost-halfway)).
 2. Let the new copy follow whole transactions, clear the difference flag (IRQ_CLEAR of the odd context,
    `Host.pair_watch`), and read it again after at least two more. A new build of the same behaviour leaves it clear.
    If it is set, restart the new copy and watch again. A build that is meant to move an edge sets it too, and then

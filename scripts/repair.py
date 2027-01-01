@@ -111,9 +111,9 @@ class Controller(I2cController):
                 if (r["acks"], r["data"]) != (w[1], w[2])]
 
 
-def machine(image, board):
+def machine(image, board, tape=MEMORY):
     m = Machine(image, board=board, record=False)
-    m.tape[:256] = MEMORY                # the host's WRITE_TAPE before the start
+    m.tape[:256] = tape                  # the host's WRITE_TAPE before the start
     return m
 
 
@@ -158,7 +158,11 @@ class Chip:
         elif c == 0x10:
             for i in range((len(tx) - 2) // 4):
                 m.imem_write(tx[1] + i, int.from_bytes(tx[2 + 4 * i:6 + 4 * i], "big"), self.page)
-        elif c not in (0x00, 0x01, 0x51):
+        elif c == 0x40:
+            m.host_rx_push(tx[1], int.from_bytes(tx[2:6], "big"))
+        elif c == 0x00:
+            out[1:3] = bytes((0, sum((len(m.front(k).rx) >= 2) << 4 + k for k in range(4))))
+        elif c not in (0x01, 0x51):
             raise ValueError(f"command {c:02X} is not played here")
         m.run(4, stop_when_idle=False)
         return bytes(out)

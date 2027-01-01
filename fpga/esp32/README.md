@@ -107,6 +107,41 @@ program the sample in which SCL was low.
 The program now tests SCL and SDA alone, and a software test moves the other six pins at random. No other program in
 the library waited that way.
 
+### Repaired in use, 31 December 2026
+
+The same fault is the subject of `run.py repair`. The corrected program serves the ESP32 while the faulty one runs in
+the silent copy, is trapped where it loses the clock, and is replaced, in [four
+steps](../../docs/32-UNDERSTUDY.md#finding-and-repairing-a-fault-in-use). This time the Pico moves the two unused pins
+on purpose.
+
+| Six runs | Transfers | With an error |
+| --- | ---: | ---: |
+| as released in 3.4.2, alone | 15,269 | 329 |
+| as released in 3.4.2, driving a pair | 15,020 | 324 |
+| the corrected program alone | 53,276 | 0 |
+| the repair, from the faulty copy to the corrected one taking the pins | 128,258 | 0 |
+
+`run.py cuts` lets the host die in the middle of that update, after each of its frames and each word of the program it
+writes. In three passes the next host finished all 435 of them from [the image
+alone](../../docs/32-UNDERSTUDY.md#when-the-host-is-lost-halfway), and none of the ESP32's 197,867 transfers was wrong.
+
+[The record](../results/2026-12-31-repair/RUNLOG.md) has every run of both, the failed ones included.
+
+### Stopped for a night, 31 December 2026
+
+`run.py soak` keeps the same traffic going and stops, swaps and rewrites the copies as often as it can. It found that
+the program of version 4.0 loses a byte in about one of 12,000 stops ([why](../../docs/32-UNDERSTUDY.md#a-store-at-the-takeover)).
+With a second store of each byte it ran for 10.8 hours without a pause:
+
+| | Stops and swaps | Transfers | Wrong |
+| --- | ---: | ---: | ---: |
+| stops, swaps and rewritten pages | 1,155,236 | 68,912,746 | 0 |
+| in between, nothing but the traffic | 0 | 22,904,394 | 1 |
+
+The longest time between two transfers was 959 µs in both. The wrong byte had been read right ten times before, and we
+suspect the ESP32's own driver. An earlier run of 14 minutes ended with a read that was not acknowledged, and we do not
+know why. [The record](../results/2026-12-31-endurance/RUNLOG.md) has all nine runs.
+
 ## Another fault, on the shared bus
 
 `can_tx_lu` did not repeat a frame that another node had rejected. It read the ACK slot and took a dominant level
@@ -159,6 +194,7 @@ python prep.py pico       # the 52 certified programs and the Pico's modules, ch
 python run.py             # every step; stops if a wire is wrong (canshare needs the third node)
 python run.py canpair     # one step
 python run.py usboled monitor sniff flash flashpair    # with the flash and the display
+python run.py soak --hours=8       # stops, swaps, new pages and plain traffic in turn; counts every error
 python run.py --sim       # a short run of every step but canshare, on the simulated board
 ```
 
@@ -167,7 +203,7 @@ python run.py --sim       # a short run of every step but canshare, on the simul
 | `escbench/` | the ESP32's program: one command a line, one JSON object back |
 | `espside.py` | the Pico's part: loads the chip, stops and swaps the copies, and records all pins at 2 MHz around each stop to see where it fell |
 | `espmore.py` | its part for the flash, the display and the listeners |
-| `esprepair.py` | its part for `run.py repair`: the fault found below, trapped and corrected while the ESP32 uses the memory |
+| `esprepair.py` | its part for `repair`, `cuts` and `soak` |
 | `run.py`, `prep.py` | the steps and what must hold in each; the set-up |
 | `third_node/` | the third CAN node, for a Pico; can2040 is fetched when it is built |
 | `bundles.py`, `echo_tx.asm` | the chip programs, each certified before it is packed |

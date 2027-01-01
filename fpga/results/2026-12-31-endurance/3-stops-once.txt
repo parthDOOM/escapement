@@ -1,0 +1,93 @@
+== soak, 2026-12-31 18:54:16
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 251}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 247}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[0,0],"18":[0,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+>> s.open('eefix')
+pico: {"clock": 25000000, "phase_ns": 678, "free": 64016, "understudy": false, "open": "eefix"}
+>> s.loose(False)
+pico: {"loose": false}
+>> s.first()
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "driver": 1}
+> tries 400
+esp32: {"ok":true,"cmd":"tries","err":"ESP_OK"}
+> i2c 400 33 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1282,"writes":635,"reads":647,"bytes":7353,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":161,"old":0,"most_us":957,"running":true,"ms":46460}
+>> s.loose(True)
+pico: {"loose": true}
+  ok    the memory was filled and read back
+>> s.say(n=s.into(1 - s.h.pair_state(0)['driver'], s.d['runs']['page']))
+pico: {"n": 1}
+>> s.soak(30, 0, False)
+pico: {"swaps": 0, "updates": 0, "to": [741, 740], "most_away_us": 39081, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30013, "stops": 1481}
+> stat
+esp32: {"ev":"i2c","op":6893,"what":"wrong","addr":115,"got":160,"want":98,"ms":48829}
+esp32: {"job":"i2c","ready":1,"ops":73071,"writes":36672,"reads":36399,"bytes":419538,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":1,"cur":9099,"old":1,"most_us":956,"running":true,"ms":76649}
+  18:54  0.01 h  1481 takeovers  {"stops": 1481, "swaps": 0, "updates": 0, "starts": 1481}  73071 transfers, 1 errors, 1 of them a byte with its old value
+>> s.soak(30, 1, False)
+pico: {"swaps": 0, "updates": 0, "to": [739, 739], "most_away_us": 39276, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1478, "bad": null, "soaked": 30000, "stops": 1478}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":144619,"writes":72553,"reads":72066,"bytes":832284,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":1,"cur":18016,"old":1,"most_us":956,"running":true,"ms":106798}
+>> s.soak(30, 2, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 741], "most_away_us": 39247, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1481, "bad": null, "soaked": 30010, "stops": 1481}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":216260,"writes":108321,"reads":107939,"bytes":1243668,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":1,"cur":26984,"old":1,"most_us":954,"running":true,"ms":136946}
+>> s.soak(30, 3, False)
+pico: {"swaps": 0, "updates": 0, "to": [739, 738], "most_away_us": 39476, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1477, "bad": null, "soaked": 30003, "stops": 1477}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":287645,"writes":143971,"reads":143674,"bytes":1655104,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":1,"cur":35918,"old":1,"most_us":956,"running":true,"ms":167038}
+>> s.soak(30, 4, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 743], "most_away_us": 39556, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1485, "bad": null, "soaked": 30030, "stops": 1485}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":359330,"writes":179834,"reads":179496,"bytes":2067362,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":1,"cur":44874,"old":1,"most_us":955,"running":true,"ms":197220}
+>> s.soak(30, 5, False)
+pico: {"swaps": 0, "updates": 0, "to": [742, 742], "most_away_us": 40035, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "tripwires": 0, "starts": 1484, "bad": null, "soaked": 30015, "stops": 1484}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":430721,"writes":215565,"reads":215156,"bytes":2479095,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":1,"cur":53789,"old":1,"most_us":955,"running":true,"ms":227311}
+>> s.soak(30, 6, False)
+pico: {"swaps": 0, "updates": 0, "to": [740, 739], "most_away_us": 39411, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "tripwires": 0, "starts": 1479, "bad": null, "soaked": 30018, "stops": 1479}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":502242,"writes":251345,"reads":250897,"bytes":2890283,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":1,"cur":62724,"old":1,"most_us":956,"running":true,"ms":257416}
+>> s.loose(False)
+pico: {"loose": false}
+> off
+esp32: {"job":"i2c","ready":1,"ops":502750,"writes":251624,"reads":251126,"bytes":2893173,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":1,"cur":62781,"old":1,"most_us":942,"running":false,"ms":257637}
+esp32: {"job":"i2c","memory":"287fc5741e6764026f3937ebc074641233f47e31c87b13f95ad7ea7757338e339f08917c38bd7aa610f18873f93695bbd4761928fafeb75e35437bd84d9ee62df9affccbb1b71d9b6090f3004f3b50bb83b2f97c3a55fd84d6572f9b3d0e27a8da20078d5d02088b93137ea51b9c34dbe4de83cf4c41bbc1b5d1e79c52e6ab2026ab0ae4240bc09004e878ff4a58ce23b7e665a6526b653dc0144c385dfd3d69f132c7ec90d1e5610515650d85210385e0bbd6cb76654b3540eecb7316a893d826dd707ddd865e6b93bdcde899aa15b60e715eb3029d463bea9ba874278bb3ce6dc79183f78d0a24305aa1d1762014c5d94b52ac0a1174779c956c3bfccb8c2a","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "287fc5741e6764026f3937ebc074641233f47e31c87b13f95ad7ea7757338e339f08917c38bd7aa610f18873f93695bbd4761928fafeb75e35437bd84d9ee62df9affccbb1b71d9b6090f3004f3b50bb83b2f97c3a55fd84d6572f9b3d0e27a8da20078d5d02088b93137ea51b9c34dbe4de83cf4c41bbc1b5d1e79c52e6ab2026ab0ae4240bc09004e878ff4a58ce23b7e665a6526b653dc0144c385dfd3d69f132c7ec90d1e5610515650d85210385e0bbd6cb76654b3540eecb7316a893d826dd707ddd865e6b93bdcde899aa15b60e715eb3029d463bea9ba874278bb3ce6dc79183f78d0a24305aa1d1762014c5d94b52ac0a1174779c956c3bfccb8c2a", "closed": true}
+  ok    0.06 hours, 10365 takeovers, 5183 to context 0 and 5182 to context 1: {"stops": 10365, "swaps": 0, "updates": 0, "starts": 10365}; a stopped copy was away for 40.0 ms at most
+  ok    the ESP32: 502750 transfers, 62781 of them from the current address, 2893173 bytes, 1 errors, 1 of them a byte with its old value, at most 942 us from one end to the next; the 256 bytes at the end are the same on both sides
+  ok    no fault, tripwires clear; the chip's 32-bit tick counter went round 1 times
+18:57  soak      PASS  212 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import Provenance, { type Revision } from "./Provenance";
 import { css, fit, fmtTime, useJson, useResize, useThemeTick } from "../lib/util";
 
 /** site/py/stopplay.py: a program with and without an understudy, stopped, crashed or
@@ -6,7 +7,7 @@ import { css, fit, fmtTime, useJson, useResize, useThemeTick } from "../lib/util
 type Edges = [tick: number, level: number][];
 type Case = { at: number; took: number; differ: number; ticks: number; pair: string; pair_ok: boolean;
   one: string; one_ok: boolean; released: number | null; w: Edges[] };
-type Program = { id: string; title: string; firmware: string; blurb: string; span: number; tick_ns: number;
+type Program = Revision & { id: string; title: string; firmware: string; blurb: string; span: number; tick_ns: number;
   result: string; points: number[]; signals: { name: string; w: Edges }[]; runs: Record<Action, Case[]> };
 type Action = "stop" | "crash" | "swap";
 
@@ -150,6 +151,7 @@ export default function Stop() {
         </div>
       </div>
       <figcaption>Drag the marker, or use the arrow keys. {d?.blurb} <code>{d?.firmware}</code> on the simulator at 25 MHz.</figcaption>
+      <Provenance of={d} />
     </figure>
   );
 }

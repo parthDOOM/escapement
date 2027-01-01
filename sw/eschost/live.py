@@ -120,21 +120,33 @@ def _alone(image, k: int):
 
 def plan_update(running, new, ctx: int) -> list:
     """The runs that put `new`'s program into context ctx, the one of a pair with an understudy that does not
-    drive (READ_DBG 28), while the other goes on driving the pins. ValueError where a reload of
-    ctx beside the other pair's contexts would be refused (plan_reload), the two contexts of the pair share a page,
-    or the new program uses the capture unit or the monitor. The new program finds the tape as the old one leaves it,
-    and the line unit too: while the old one drives, what the new one asks of the unit changes nothing."""
+    drive (READ_DBG 28), while the other goes on driving the pins. ValueError where a reload of ctx beside the
+    other pair's contexts would be refused (plan_reload), the two contexts of the pair share a page, or the
+    new program uses the capture unit or the monitor. Only ctx's page is written, also where `new` holds the new
+    program in both. The new program finds the tape as the old one leaves it, and the line unit too: while the old one
+    drives, what the new one asks of the unit changes nothing."""
     if not has_understudy(running, ctx):
         raise ValueError(f"context {ctx} is not in a pair with an understudy")
     if running.ctx_page[ctx] == running.ctx_page[ctx ^ 1]:
         raise ValueError(f"contexts {ctx & 2} and {ctx & 2 | 1} share a page, so an update would change both; "
                          "load() the image with the understudy in a page of its own")
+    at = 256 * running.ctx_page[ctx ^ 1]             # the page the other one runs from stays as it is
+    new = replace(new, words=new.words[:at] + running.words[at:at + 256] + new.words[at + 256:])
     shared = sorted(_ops(new, ctx) & (CAPTURE_OPS | MON_OPS))
     if shared:
         raise ValueError(f"the new program uses a shared unit ({', '.join(shared)})")
     if getattr(running, "ctx_under_mask") != getattr(new, "ctx_under_mask"):
         raise ValueError("reload changes the configuration (ctx_under_mask); load() it while stopped")
     return plan_reload(_alone(running, ctx), _alone(new, ctx), ctx, before_342=False)
+
+
+def plan_restore(image, ctx: int) -> list:
+    """ctx's whole page of `image`, for a host that does not know what the page holds: one that lost its place during
+    an update, where plan_update's list of changed words would leave the rest as it is. The conditions are
+    plan_update's, with `image` as what the chip holds otherwise."""
+    plan_update(image, image, ctx)
+    at = 256 * image.ctx_page[ctx]
+    return [(at, list(image.words[at:at + 256]))]
 
 
 def _may_have_changed(images) -> frozenset:

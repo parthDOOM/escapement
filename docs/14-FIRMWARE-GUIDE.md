@@ -247,11 +247,15 @@ the whole Modbus data model in 420 words, and `modbus_rtu` the holding registers
 
 **21. Leave room for an understudy.** A second copy can [take over a program's pins](32-UNDERSTUDY.md) if the program
 leaves the capture unit and the monitor alone. The host library makes the copy from an image of one context and one
-page, paired or not. Two habits make the takeover cleaner:
+page, paired or not. Three habits make the takeover cleaner:
 
 - *Keep the state of an unfinished transfer in registers.* The copies share the tape, and one that joined later stores
   at other ticks. A hard stop between the two loses a store or makes it twice. `can_tx` builds its frame on the tape
   and can lose one that way; `can_tx_lu` cannot.
+- *Store twice what may be stored twice.* While the understudy drives, a stop on the tick of its store loses that
+  store. A second `STT` of the same word a few instructions later is then made by the other copy. `i2c_eeprom` does
+  this for each byte that it receives. The two have to be more than four ticks apart, as far as copies that joined
+  alone can be, and the program must not have read the word back in between.
 - *Have a pause between transfers.* A swap needs a stretch in which neither copy completes anything but arithmetic,
   branches, `RDTIME`, `WAITT`, `GETP` and tests of the mailbox. A `WAITP` or a `POP` that is still waiting does not
   break it, and one that ends does.

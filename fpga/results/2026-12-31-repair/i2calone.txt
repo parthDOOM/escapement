@@ -1,0 +1,48 @@
+== i2calone, 2026-12-31 18:14:50
+>> s.open('ee')
+pico: {"clock": 25000000, "phase_ns": 760, "free": 72896, "understudy": false, "open": "ee"}
+> i2c 400 14 40
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+>> s.alone(40)
+pico: {"stopped": 40}
+> off
+esp32: E (633166) i2c.master: I2C software timeout
+esp32: {"ev":"i2c","op":1646,"what":"read","addr":65,"err":"ESP_ERR_INVALID_RESPONSE","ms":618092}
+esp32: {"ev":"i2c","op":1768,"what":"write","addr":130,"err":"ESP_ERR_INVALID_RESPONSE","ms":618147}
+esp32: {"ev":"i2c","op":1768,"what":"write","addr":130,"err":"ESP_ERR_INVALID_RESPONSE","ms":618148}
+esp32: {"ev":"i2c","op":2022,"what":"write","addr":213,"err":"ESP_ERR_INVALID_RESPONSE","ms":618254}
+esp32: {"ev":"i2c","op":2022,"what":"write","addr":213,"err":"ESP_ERR_INVALID_RESPONSE","ms":618254}
+esp32: {"ev":"i2c","op":2264,"what":"read","addr":108,"err":"ESP_ERR_INVALID_RESPONSE","ms":618357}
+esp32: {"ev":"i2c","op":2264,"what":"read","addr":108,"err":"ESP_ERR_INVALID_RESPONSE","ms":618357}
+esp32: E (633587) i2c.master: I2C bus is still busy but software timeout detected
+esp32: {"ev":"i2c","op":2506,"what":"read","addr":216,"err":"ESP_ERR_INVALID_RESPONSE","ms":618514}
+esp32: {"ev":"i2c","op":2613,"what":"read","addr":2,"err":"ESP_ERR_INVALID_RESPONSE","ms":618569}
+esp32: {"ev":"i2c","op":2613,"what":"read","addr":2,"err":"ESP_ERR_INVALID_RESPONSE","ms":618570}
+esp32: {"ev":"i2c","op":2871,"what":"write","addr":96,"err":"ESP_ERR_INVALID_RESPONSE","ms":618675}
+esp32: {"ev":"i2c","op":2871,"what":"write","addr":96,"err":"ESP_ERR_INVALID_RESPONSE","ms":618675}
+esp32: {"ev":"i2c","op":3915,"what":"wrong","addr":65,"got":255,"want":101,"ms":619096}
+esp32: {"ev":"i2c","op":3915,"what":"wrong","addr":66,"got":255,"want":141,"ms":619097}
+esp32: {"ev":"i2c","op":3915,"what":"wrong","addr":67,"got":255,"want":17,"ms":619108}
+esp32: {"ev":"i2c","op":3961,"what":"wrong","addr":65,"got":101,"want":255,"ms":619126}
+esp32: E (634429) i2c.master: I2C software timeout
+esp32: {"ev":"i2c","op":4831,"what":"wrong","addr":48,"got":127,"want":114,"ms":619516}
+esp32: {"ev":"i2c","op":4884,"what":"wrong","addr":48,"got":114,"want":127,"ms":619538}
+esp32: {"ev":"i2c","op":5107,"what":"wrong","addr":110,"got":255,"want":46,"ms":619621}
+esp32: {"ev":"i2c","op":5368,"what":"wrong","addr":205,"got":7,"want":4,"ms":619726}
+esp32: {"ev":"i2c","op":5368,"what":"wrong","addr":206,"got":255,"want":47,"ms":619726}
+esp32: {"ev":"i2c","op":5368,"what":"wrong","addr":207,"got":255,"want":62,"ms":619737}
+esp32: {"ev":"i2c","op":5368,"what":"wrong","addr":208,"got":255,"want":114,"ms":619737}
+esp32: {"ev":"i2c","op":5368,"what":"wrong","addr":209,"got":255,"want":3,"ms":619749}
+esp32: E (635060) i2c.master: I2C bus is still busy but software timeout detected
+esp32: E (637161) i2c.master: I2C software timeout
+esp32: {"job":"i2c","ready":1,"ops":11358,"writes":5682,"reads":5676,"bytes":65008,"bad_ops":38,"nack":248,"timeout":0,"other":0,"wrong":62,"cur":0,"most_us":62835,"running":false,"ms":622270}
+esp32: {"job":"i2c","memory":"4ac444494036ebf72e7d2db1d250007ee7fca76f149300ff5a6f114d8476aff9c2acb4d9e1ecd9d12611d87b09c3cb8c5d9e82d3951a2ae067db3c6db3f5f96f5faf1ef5d989fda31f1b1ea0c1c77d97ce563ffac01a8728d713422c3dbd2d1cd6e19a66fb2ef236565957a9130c309a2db08dc420689587225a80c165cf983dd5ad7f00d1966875e5403806005ea329e97e0b0b1ab6a243cf871731cf62114ca394e9b50470e7b00aa2ac30eed64af032917250f5651061ec031059792651e5cbddfa9f56ec64272c123c3e31068769998137121bfe09356d9cb0348b624dc415f35c814a4bee9b4cc3821af21cec41b512e58a42b2ab02698b47db1785781b","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "4ac444494036ebf72e7d2db1d250007ee7fca76f149300ff5a6f114d8476aff9c2acb4d9e1ecd9d12611d87b09c3cb8c5d9e82d3951a2ae067db3c6db3f5f96f5faf1ef5d989fda31f1b1ea0c1c77d97ce563ffac01a8728d713422c3dbd2d1cd6e19a66fb2ef236565957a9130c309a2db08dc420689587225a80c165cf983dd5ad7f00d1966875e5403806005ea329e97e0b0b1ab6a243cf871731cf62114ca394e9b50470e7b00aa2ac30eed64af032917250f5651061ec031059792651e5cbddfa9f56ec64272c123c3e31068769998137121bfe09356d9cb0348b624dc415f35c814a4bee9b4cc3821af21cec41b512e58a42b2ab02698b47db1785781b", "closed": true}
+  ok    38 transfers with an error for 40 stops (248 not acknowledged, 0 timed out)
+18:14  i2calone  PASS  5 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

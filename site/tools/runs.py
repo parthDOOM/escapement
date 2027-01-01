@@ -10,7 +10,8 @@ its new message built, certified and sent on the simulator; and site/public/data
 "make it late": each trick run and audited, refused or on time as the page says; and
 site/public/data/stop/ for "when the program stops": three programs, each stopped, crashed
 and replaced at 48 points, with an understudy and without. It stops if a pair's pins
-differ from the undisturbed run on any tick.
+differ from the undisturbed run on any tick. site/public/data/stopat/ has one stop of every stock
+program of the playground, held to the same.
 """
 import json
 import os
@@ -24,12 +25,15 @@ sys.path[:0] = [str(SITE.parent / "sw"), str(SITE / "py")]
 import escplay  # noqa: E402
 import lateplay  # noqa: E402
 import learnplay  # noqa: E402
+import stopat  # noqa: E402
 import stopplay  # noqa: E402
+from revision import revision  # noqa: E402
 
 OUT = SITE / "public" / "data" / "runs"
 LEARN = SITE / "public" / "data" / "learn"
 LATE = SITE / "public" / "data" / "late"
 STOP = SITE / "public" / "data" / "stop"
+STOPAT = SITE / "public" / "data" / "stopat"
 
 
 def main():
@@ -69,14 +73,23 @@ def main():
 
 def stops():
     STOP.mkdir(parents=True, exist_ok=True)
+    STOPAT.mkdir(parents=True, exist_ok=True)
+    rev = revision()
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
         for pid in stopplay.PROGRAMS:
             d = stopplay.everything(pid, lambda f, jobs: pool.map(f, jobs, chunksize=6))
             if bad := stopplay.wrong(d):
                 raise SystemExit("\n".join(bad[:5]))
-            (STOP / f"{pid}.json").write_text(stopplay.dump(d), encoding="utf-8", newline="\n")
+            (STOP / f"{pid}.json").write_text(stopplay.dump({**d, **rev}), encoding="utf-8", newline="\n")
             lost = {a: sum(not r["one_ok"] for r in rs) for a, rs in d["runs"].items()}
             print(f"stop  {pid:7s} {sum(map(len, d['runs'].values()))} takeovers, 0 ticks differ; alone it lost {lost}")
+        ids = sorted(escplay.BY_ID, key=lambda sid: sid != "usb")        # the longest first
+        for sid, d in zip(ids, pool.map(stopat.stock, ids)):
+            if d["ok"] and (d["pair"]["differ"] or not d["pair"]["ok"] or d["one"]["ok"]):
+                raise SystemExit(f"stopat {sid}: {d['pair']} {d['one']}")
+            (STOPAT / f"{sid}.json").write_text(stopplay.dump({**d, **rev}), encoding="utf-8", newline="\n")
+            print(f"stopat {sid:8s} " + (f"tick {d['at']}: 0 ticks differ; alone: {d['one']['result']}" if d["ok"]
+                                         else d["why"]))
 
 
 if __name__ == "__main__":

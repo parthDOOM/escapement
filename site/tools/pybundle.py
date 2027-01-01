@@ -6,6 +6,7 @@ Writes, under site/public/ (all generated, git-ignored):
   py/bundle.json  sw/ packages, the playground modules, firmware sources, the ISA
                   table and the sample recordings (base64), as {path: text} laid out as
                   in the repository, for the worker to write into Pyodide's file system
+  py/revision.json  which sources those are (revision.py)
   pyodide/        the Pyodide runtime, copied from node_modules (self-hosted)
   paper/          the paper, so that the page's link opens it in the browser
   data/isa.json   the instruction table for the explorer: isa/isa.yaml (encodings)
@@ -23,10 +24,12 @@ from pathlib import Path
 
 import yaml
 
+from revision import revision
+
 SITE = Path(__file__).resolve().parents[1]
 ROOT = SITE.parent
 PUB = SITE / "public"
-PACKAGES = ["escasm", "esciss", "escert", "escmodels", "escgen", "esclearn", "esctape"]
+PACKAGES = ["escasm", "esciss", "escert", "eschost", "escmodels", "escgen", "esclearn", "esctape"]
 SKIP_FW = {"westminster.asm", "seven_seg.asm"}
 RUNTIME = ["pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip",
            "pyodide-lock.json"]
@@ -53,6 +56,7 @@ def bundle():
     (PUB / "py").mkdir(parents=True, exist_ok=True)
     text = json.dumps(files, separators=(",", ":"))
     (PUB / "py" / "bundle.json").write_text(text, encoding="utf-8")
+    (PUB / "py" / "revision.json").write_text(json.dumps(revision()), encoding="utf-8")
     return len(text)
 
 

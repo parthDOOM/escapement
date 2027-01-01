@@ -48,7 +48,7 @@ jobs too long to repeat on every push.
 | [Timed contracts](28-CONTRACTS.md) | All 1,614 runs of the contract suites pass on the RTL, on the netlist, and at three corners ([run](https://github.com/parthDOOM/escapement-lab/actions/runs/51947910487)) | `make contracts contract-rtl` |
 | [Translated chips](34-CHIPS-FROM-VERILOG.md#how-it-is-checked) | Four programs made from other people's Verilog equal their originals on the RTL in 102,000 steps and 2,744 alignments of the clocks. Of 348 originals changed in one cell, 316 differ on the pins, as their netlists do | `make chips-test` |
 | [A link of our own](35-PALLET.md#how-it-is-checked) | Two complete chips on one wire: through 1,500 single stops and 13,607 stops with restarts, every word as worked out and no beat off its tick. Without understudies, 200 of 200 stops ended it | `python test/pallet/run.py` |
-| Software tests | 3,448 pass, none skipped ([run](https://github.com/parthDOOM/escapement/actions/runs/52690854976)) | `make sw-test` |
+| Software tests | 3,480 pass, none skipped ([run](https://github.com/parthDOOM/escapement/actions/runs/52963544095)) | `make sw-test` |
 
 ## Two implementations of one specification
 
@@ -448,7 +448,7 @@ have a test. The thirteenth was a fault that did not compile, and was repaired a
 
 | Suite | Tests | Runs |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,448 | None is skipped |
+| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,480 | None is skipped |
 | Chip (`make test`, `make gl-test`) | 12 | Through the real pins: load over SPI, run, decode the pins, compare the digest. 11 of them run on a netlist too. The other one finds the memories' enable pins by their names in the RTL, which a netlist does not keep |
 | Firmware through the pins (`make pin-test`, `make gl-pin-test`) | 9 | SWD, SPI target, NEC at three clocks, both pin banks, VGA Pong, a learned protocol |
 | Core (`make unit-test`), host interface (`make host-test`), monitor (`make mon-test`) | 41, 30, 1 | On the RTL, also as the baseline of the mutation campaign |

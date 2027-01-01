@@ -170,8 +170,8 @@ def sc_ws2812(p):
     def result(m):
         dec.finish()
         leds = dec.frames[0] if dec.frames else []
-        return "Decoder model: %d LED%s, %s" % (len(leds), "" if len(leds) == 1 else "s",
-                                                " ".join("%06X" % c for c in leds))
+        return "Decoder model: %d LED%s%s" % (len(leds), "" if len(leds) == 1 else "s",
+                                              "".join((" " if i else ", ") + "%06X" % c for i, c in enumerate(leds)))
     w.result = result
     w.leds = lambda: (dec.frames[0] if dec.frames else [])
     return w
@@ -416,9 +416,9 @@ def sc_usb(p):
 
     def steps(m):
         while not host.done and m.now < MAX_TICKS and not m.ff.valid:
-            while words and len(m.ctx[1].rx) < 2:      # context 1 stages one report at a time
-                m.host_rx_push(1, words.pop(0))
-                m.run(1, stop_when_idle=False)
+            while words and len(m.ctx[0].rx) < 2:      # a report is two words
+                m.host_rx_push(0, words.pop(0))
+                m.run(100, stop_when_idle=False)       # about an MBX_PUSH's 48 bits at 12 MHz
             m.run(256, stop_when_idle=False)
         m.run(64, stop_when_idle=False)
     w.steps = steps
@@ -794,6 +794,17 @@ def _changes(hist, pin, t1):
     return out
 
 
+def plotted(s, image, has_b: bool) -> list:
+    """The pins a run shows: [(name, label, bank, pin)], the scenario's and then every other pin the program owns."""
+    out = [(g["name"], ("uio%d" if g["bank"] == "A" else "B%d") % g["pin"], g["bank"], g["pin"]) for g in s["signals"]]
+    named = {label for _, label, *_ in out}
+    for p in range(13):
+        label = "uio%d" % p if p < 8 else "B%d" % (p - 8)
+        if image.pin_owned[p] and label not in named and (p < 8 or has_b):
+            out.append(("ctx%d" % image.pin_owner[p], label, "A" if p < 8 else "B", p if p < 8 else p - 8))
+    return out
+
+
 def _cause_names():
     isa = load_isa()
     causes = {v: k for k, v in isa.fault_causes.items()}
@@ -846,26 +857,9 @@ def run(source: str, sid: str, params_json: str = "{}", *, trace: dict | None = 
                            "error": f"The run stopped: {type(e).__name__}: {e}"})
 
     span = len(w.board.history)
-    sigs = []
-    for g in s["signals"]:
-        hist = w.board.history if g["bank"] == "A" else (w.board_b.history if w.board_b else [])
-        sigs.append({"name": g["name"], "pin": ("uio%d" if g["bank"] == "A" else "B%d") % g["pin"],
-                     "w": _changes(hist, g["pin"], span)})
-    named = {x["pin"] for x in sigs}
-    for p in range(13):                          # every owned pin the scenario did not name
-        if not image.pin_owned[p]:
-            continue
-        label = "uio%d" % p if p < 8 else "B%d" % (p - 8)
-        if label in named:
-            continue
-        if p < 8:
-            hist, bit = w.board.history, p
-        elif w.board_b is not None:
-            hist, bit = w.board_b.history, p - 8
-        else:
-            continue
-        sigs.append({"name": "ctx%d" % image.pin_owner[p], "pin": label,
-                     "w": _changes(hist, bit, span)})
+    sigs = [{"name": name, "pin": label,
+             "w": _changes((w.board if bank == "A" else w.board_b).history, pin, span)}
+            for name, label, bank, pin in plotted(s, image, w.board_b is not None)]
 
     causes, subs = _cause_names()
     commits = []

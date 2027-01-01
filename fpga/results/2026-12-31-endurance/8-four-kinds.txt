@@ -1,0 +1,80 @@
+== soak, 2026-12-31 21:00:43
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 251}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 247}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[1,0],"18":[1,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+>> s.open('ee', True)
+pico: {"clock": 25000000, "phase_ns": 859, "free": 66848, "understudy": true, "open": "ee"}
+>> s.loose(True)
+pico: {"loose": true}
+> tries 400
+esp32: {"ok":true,"cmd":"tries","err":"ESP_OK"}
+> i2c 400 33 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1397,"writes":692,"reads":705,"bytes":7976,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":176,"old":0,"most_us":951,"running":true,"ms":6493660}
+  ok    the memory was filled and read back, with the program that stores a byte twice
+>> s.soak(30, 0, 0)
+pico: {"swaps": 0, "stops": 1440, "soaked": 30014, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "to": [720, 720], "updates": 0, "most_away_us": 40469, "bad": null, "kind": 0, "starts": 1440, "tripwires": 0}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":72591,"writes":36433,"reads":36158,"bytes":416768,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":9039,"old":0,"most_us":958,"running":true,"ms":6523758}
+  21:01  0.01 h  1440 takeovers, 72591 transfers; kind 0: 1440 stops, 0 swaps, 71194 transfers, 0 lost, 0 other; kind 1: 0 stops, 0 swaps, 0 transfers, 0 lost, 0 other; kind 2: 0 stops, 0 swaps, 0 transfers, 0 lost, 0 other
+>> s.soak(30, 1, 1)
+pico: {"swaps": 403, "stops": 806, "soaked": 30005, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "to": [803, 803], "updates": 397, "most_away_us": 43622, "bad": null, "kind": 1, "starts": 1203, "tripwires": 0}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":143604,"writes":72031,"reads":71573,"bytes":826418,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":17893,"old":0,"most_us":959,"running":true,"ms":6553840}
+>> s.soak(30, 2, 2)
+pico: {"swaps": 133, "stops": 285, "soaked": 30020, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "to": [267, 267], "updates": 116, "most_away_us": 88179, "bad": null, "kind": 2, "starts": 401, "tripwires": 0}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":215006,"writes":107724,"reads":107282,"bytes":1236352,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":26820,"old":0,"most_us":958,"running":true,"ms":6584037}
+>> s.soak(30, 3, 0)
+pico: {"swaps": 0, "stops": 1438, "soaked": 30007, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "to": [719, 719], "updates": 0, "most_away_us": 40418, "bad": null, "kind": 0, "starts": 1438, "tripwires": 0}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":286200,"writes":143241,"reads":142959,"bytes":1646781,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":35739,"old":0,"most_us":959,"running":true,"ms":6614215}
+>> s.loose(False)
+pico: {"loose": false}
+> off
+esp32: {"job":"i2c","ready":1,"ops":286363,"writes":143322,"reads":143041,"bytes":1647817,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":35760,"old":0,"most_us":948,"running":false,"ms":6614299}
+esp32: {"job":"i2c","memory":"3bc3dfb4dce18fbc47272a88d9b5e29111a5c2e997e40e85c3f1180e469909c12a771c81646ddbf34d7e4563663179578c9770cc6c65812440cc6fed1ea2856e29aceca386ccaf9267f6695053fedb82152ccd26952c467f969462dcb53717e902874b5d046dd56123de5527edf761010f4d0a31fae5a8026219ca5467f90add11299ffb29af8775776894ea011c2ebac9d8f7b80e0a22df591136797e9866d59b00edbb320d7f9669acd4259b035111affc1f9a5fe70640c99ad96def18b4fab92aa1a1f6858fce69f4fe77b6809bba4edcfd0157bcba5714b131c58bbb234af45683aa63898fa424e851a844f4dbfd15537169d6700be0aabd520f34b1fba8","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.pages()
+pico: {"first": [], "pages_wrong": 0}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "3bc3dfb4dce18fbc47272a88d9b5e29111a5c2e997e40e85c3f1180e469909c12a771c81646ddbf34d7e4563663179578c9770cc6c65812440cc6fed1ea2856e29aceca386ccaf9267f6695053fedb82152ccd26952c467f969462dcb53717e902874b5d046dd56123de5527edf761010f4d0a31fae5a8026219ca5467f90add11299ffb29af8775776894ea011c2ebac9d8f7b80e0a22df591136797e9866d59b00edbb320d7f9669acd4259b035111affc1f9a5fe70640c99ad96def18b4fab92aa1a1f6858fce69f4fe77b6809bba4edcfd0157bcba5714b131c58bbb234af45683aa63898fa424e851a844f4dbfd15537169d6700be0aabd520f34b1fba8", "closed": true}
+  ok    0.03 hours, 5018 takeovers, 2509 to context 0 and 2509 to context 1; a stopped copy was away for 88.2 ms at most
+  kind 0: {"stops": 2878, "swaps": 0, "updates": 0, "starts": 2878, "transfers": 142388, "lost": 0, "other": 0}
+  kind 1: {"stops": 806, "swaps": 403, "updates": 397, "starts": 1203, "transfers": 71013, "lost": 0, "other": 0}
+  kind 2: {"stops": 285, "swaps": 133, "updates": 116, "starts": 401, "transfers": 71402, "lost": 0, "other": 0}
+  ok    the ESP32: 286363 transfers, 35760 of them from the current address, 1647817 bytes, 0 bytes with their old value and 0 other errors; the 256 bytes at the end are the same on both sides: True
+  ok    both pages read back as they were written: 0 words are not
+  ok    no fault, tripwires clear; the chip's 32-bit tick counter went round 0 times
+21:02  soak      PASS  123 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

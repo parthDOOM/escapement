@@ -93,7 +93,8 @@ wloop:
     ADDI  r1, 1
     MOVI  r2, 7
     AND   r1, r2
-    MOVI  r2, 0xF8
+    STT   r0, r3, 0             ; the same store again: a stop of a pair's driving copy can take
+    MOVI  r2, 0xF8              ; one of the two, and the other copy then makes the next
     AND   r3, r2
     OR    r3, r1
     JMP   wloop

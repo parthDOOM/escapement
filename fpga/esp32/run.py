@@ -44,7 +44,7 @@ class Esp:
         import serial
         self.s = s = serial.Serial(); s.port, s.baudrate, s.timeout = port, 115200, 0.1; s.dtr = s.rts = False; s.open()   # (its reset circuit hangs on DTR and RTS)
         self.q = queue.Queue(); threading.Thread(target=self.read, daemon=True).start(); time.sleep(1.5); self.drain()
-        r = self.cmd("id", "id"); assert "escbench 3" in r["id"], f"{r['id']}: python prep.py esp32 writes the present one"
+        r = self.cmd("id", "id"); assert "escbench 4" in r["id"], f"{r['id']}: python prep.py esp32 writes the present one"
 
     def read(self):
         b = b""
@@ -79,7 +79,7 @@ class Esp:
 class Pico:
     def __init__(self, port):
         from mpremote.transport_serial import SerialTransport
-        self.t = SerialTransport(port, 115200); self.t.enter_raw_repl(soft_reset=True); self.run("import sys, json; sys.path.insert(0, '/pb'); " + ("import espmore; s = espmore.More()" if MORE & set(sys.argv) else "import esprepair; s = esprepair.Repair()" if "repair" in sys.argv else "import espside; s = espside.Side()"))
+        self.t = SerialTransport(port, 115200); self.t.enter_raw_repl(soft_reset=True); self.run("import sys, json; sys.path.insert(0, '/pb'); " + ("import espmore; s = espmore.More()" if MORE & set(sys.argv) else "import esprepair; s = esprepair.Repair()" if REPAIR else "import espside; s = espside.Side()"))
 
     def run(self, code):
         """Runs it, keeps its rows as they come and returns them; a Python error there is one here"""
@@ -169,10 +169,11 @@ def s_repair():
     T = 3 if not SIM else 0.004; ok = True; asked = "i2c 400 31 60 4"                  # a current-address read after every fourth read
     bad = lambda e: e["bad_ops"] + e["wrong"] + e["nack"] + e["timeout"] + e["other"]
     for name, what, faulty in (("eeold", "3.4.2's program alone", True), ("eefix", "3.4.2's program driving, the corrected one silent", True), ("ee", "the corrected program alone", False)):
-        pico.run(f"s.open('{name}')"); esp.cmd(asked); esp.wait(0.5 if not SIM else 0.0045); first = esp.cmd("stat", "job")
+        pico.run(f"s.open('{name}')"); pico.run("s.loose(False)"); esp.cmd(f"tries {401 if faulty else 400}")    # (401: without the driver's messages, which would fill the line)
+        esp.cmd(asked); esp.wait(0.5 if not SIM else 0.0045); first = esp.cmd("stat", "job")
         pico.run("s.loose(True)"); esp.wait(T); pico.run("s.loose(False)"); e, m = i2c_end(); pico.run("s.close()")
         ok &= want(first["ready"] and not bad(first) and (bad(e) > 0) == faulty, f"{what}: {e['ops']} transfers, {e['bad_ops']} with an error, {e['wrong']} wrong bytes")
-    pico.run("s.open('eefix')"); d = pico.one("s.first()", "driver"); esp.cmd(asked); esp.wait(0.5 if not SIM else 0.0045); was = esp.cmd("stat", "job")
+    pico.run("s.open('eefix')"); pico.run("s.loose(False)"); d = pico.one("s.first()", "driver"); esp.cmd(asked); esp.wait(0.5 if not SIM else 0.0045); was = esp.cmd("stat", "job")
     ok &= want(d["driver"] == 1 and was["ready"], "the corrected copy drives, and the memory was filled and read back"); pico.run("s.loose(True)"); calm = was["most_us"]
 
     def stage(what, good, call=None, key=None, wait=T):
@@ -186,6 +187,50 @@ def s_repair():
     pico.run("s.loose(False)"); e, m = i2c_end(); c = pico.one("s.close()", "closed")
     ok &= want(not bad(e) and m["read_at_end"] and m["differ_at_end"] == 0 and c["tape"] == m["memory"], f"in all {e['ops']} transfers, {e['cur']} of them from the current address, {bad(e)} errors; the 256 bytes at the end are the same on both sides")
     return ok & want(c["fault"] == 0 and c["tripwires"] == 0, f"no fault, tripwires clear; the longest wait before the pins moved was {calm} us")
+
+
+def faulty_beside_good(asked):
+    """The pair of the repair, the corrected copy driving and the two unused pins moving, and the ESP32 at work on it"""
+    pico.run("s.open('eefix')"); pico.run("s.loose(False)"); d = pico.one("s.first()", "driver"); esp.cmd("tries 400"); esp.cmd(asked)
+    esp.wait(0.5 if not SIM else 0.0045); e = esp.cmd("stat", "job"); pico.run("s.loose(True)"); return d["driver"] == 1 and e["ready"], e
+
+
+def errors(e): return e["bad_ops"] + e["wrong"] + e["nack"] + e["timeout"] + e["other"]
+
+
+def s_cuts():
+    """A host dies at every frame and every word of the repair's installation, and another one finishes it, while the ESP32 uses the memory"""
+    ok, calm = faulty_beside_good("i2c 400 32 60 4"); ok = want(ok, "the corrected copy drives, and the memory was filled and read back"); rs = pico.run(f"s.cuts({80 if SIM else 1})"); a, r = next(x for x in rs if "places" in x), next(x for x in rs if "cut" in x)
+    pico.run("s.loose(False)"); e, m = i2c_end(); c = pico.one("s.close()", "closed")
+    ok &= want(r["bad"] is None and r["cut"] >= 0.9 * a["places"], f"{r['cut']} installations of {a['frames']} frames and {a['words']} words cut off, each at another place, and all finished by the next host: {json.dumps(r)}")
+    ok &= want(not errors(e) and m["read_at_end"] and m["differ_at_end"] == 0 and c["tape"] == m["memory"], f"the ESP32: {e['ops']} transfers, {e['cur']} of them from the current address, {errors(e)} errors, at most {e['most_us']} us from one end to the next ({calm['most_us']} before); the 256 bytes at the end are the same on both sides")
+    return ok & want(c["fault"] == 0 and c["tripwires"] == 0, "no fault, tripwires clear")
+
+
+def s_soak():
+    """Hours of it without a pause, half a minute each of four kinds in turn (esprepair.py, soak): nothing but the traffic; stops alone; stops, swaps and restarts; and
+    those with the page written anew. An error of the ESP32's does not end it: it is counted for its kind, with the operations around it.
+    --hours=N, --kind=K for one kind alone, --once for version 4.0's program"""
+    opt = lambda n, d: next((float(a.split("=")[1]) for a in sys.argv if a.startswith(f"--{n}=")), d); hours, only = opt("hours", 0.05), int(opt("kind", -1)); one = "--once" in sys.argv
+    pico.run(f"s.open('{'eeonce' if one else 'ee'}', True)"); pico.run("s.loose(True)"); esp.cmd("tries 400"); esp.cmd("i2c 400 33 60 4"); esp.wait(0.5 if not SIM else 0.0045); e = esp.cmd("stat", "job")
+    ok = want(e["ready"] and not errors(e), "the memory was filled and read back, " + ("with version 4.0's program, which stores a byte once" if one else "with the program that stores a byte twice"))
+    if not SIM and os.name == "nt": import ctypes; ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)        # the laptop stays awake
+    t0 = time.time(); n = 0; K = [dict(stops=0, swaps=0, updates=0, starts=0, transfers=0, lost=0, other=0) for _ in range(4)]; to = [0, 0]; away = 0; was = e
+    while ok and time.time() - t0 < hours * 3600:
+        kind = only if only >= 0 else n % 4; r = pico.one(f"s.soak({30 if not SIM else 0.03}, {n}, {kind})", "soaked"); n += 1; e = esp.cmd("stat", "job"); k = K[kind]; away = max(away, r["most_away_us"]); to = [a + b for a, b in zip(to, r["to"])]
+        for x in ("stops", "swaps", "updates", "starts"): k[x] += r[x]
+        k["transfers"] += e["ops"] - was["ops"]; k["lost"] += e["old"] - was["old"]; new = errors(e) - errors(was) - (e["old"] - was["old"]); k["other"] += new
+        if new:
+            for x in esp.also:
+                if "ms" in x and x.get("ev") == "i2c" and not x.get("old") == x.get("got", -1): pico.run(f"s.near({x['ms'] - was['ms']})")
+        ok &= r["bad"] is None and e["running"] and e["ops"] > was["ops"] and not r["tripwires"] and sum(x["other"] for x in K) < 100; was = e
+        if n % 12 == 1 or new or not ok: say(f"  {datetime.datetime.now():%H:%M}  {(time.time() - t0) / 3600:.2f} h  {sum(to)} takeovers, {e['ops']} transfers; " + "; ".join(f"kind {i}: {x['stops']} stops, {x['swaps'] + x['updates']} swaps, {x['transfers']} transfers, {x['lost']} lost, {x['other']} other" for i, x in enumerate(K)))
+    s = time.time() - t0; pico.run("s.loose(False)"); e, m = i2c_end(); p = pico.one("s.pages()", "pages_wrong"); c = pico.one("s.close()", "closed"); lost, other = (sum(x[y] for x in K) for y in ("lost", "other"))
+    ok = want(ok, f"{s / 3600:.2f} hours, {sum(to)} takeovers, {to[0]} to context 0 and {to[1]} to context 1; a stopped copy was away for {away / 1000:.1f} ms at most") & ok
+    for i, x in enumerate(K): say(f"  kind {i}: {json.dumps(x)}")
+    ok &= want(not other and (one or not lost) and m["read_at_end"] and m["differ_at_end"] == 0 and c["tape"] == m["memory"], f"the ESP32: {e['ops']} transfers, {e['cur']} of them from the current address, {e['bytes']} bytes, {lost} bytes with their old value and {other} other errors; the 256 bytes at the end are the same on both sides: {c['tape'] == m['memory']}")
+    ok &= want(not p["pages_wrong"], f"both pages read back as they were written: {p['pages_wrong']} words are not")
+    return ok & want(c["fault"] == 0 and c["tripwires"] == 0, f"no fault, tripwires clear; the chip's 32-bit tick counter went round {int(s * 25e6 / 2 ** 32)} times")
 
 
 RATES = [(b, 25) for b in (9600, 19200, 38400, 57600, 115200, 230400, 460800)] + [(b, 50) for b in (9600, 115200, 460800, 921600)]
@@ -481,10 +526,12 @@ def s_usboled():
     return ok
 
 
-STEPS = [("wiring", s_wiring), ("i2c400", s_i2c400), ("i2c100", s_i2c100), ("update", s_update), ("repair", s_repair), ("i2calone", s_i2calone), ("uart", s_uart), ("ir", s_ir), ("can", s_can), ("canpair", s_canpair), ("canrx", s_canrx), ("canshare", s_canshare)]
+STEPS = [("wiring", s_wiring), ("i2c400", s_i2c400), ("i2c100", s_i2c100), ("update", s_update), ("repair", s_repair), ("cuts", s_cuts), ("i2calone", s_i2calone), ("uart", s_uart), ("ir", s_ir), ("can", s_can), ("canpair", s_canpair), ("canrx", s_canrx), ("canshare", s_canshare)]
 if SIM: STEPS.pop()                                              # (canshare needs three real nodes; sw/tests/test_can_lu.py has the bus in simulation)
 LATER = [("usboled", s_usboled), ("monitor", s_monitor), ("sniff", s_sniff), ("flash", s_flash), ("flashpair", s_flashpair), ("eeprom", s_eeprom), ("eepair", s_eepair), ("eekeep", s_eekeep)]; MORE = {n for n, _ in LATER}   # (a wiring of their own)
-NEED = {"monitor": (21, 22), "ee": (21, 22), "sniff": (18, 23, 19, 5), "flash": (18, 23, 19, 5), "i2c": (21, 22), "update": (21, 22), "repair": (21, 22, 16, 17), "uart": (16, 17), "ir": (16, 17), "can": (25,)}
+ALONE = [("soak", s_soak)]                                                             # only when asked for
+ASKED = {a for a in sys.argv[1:] if not a.startswith("-")}; REPAIR = not ASKED or bool(ASKED & {"repair", "cuts", "soak"})   # (the Pico has little memory: the module only when it is needed)
+NEED = {"monitor": (21, 22), "ee": (21, 22), "sniff": (18, 23, 19, 5), "flash": (18, 23, 19, 5), "i2c": (21, 22), "update": (21, 22), "repair": (21, 22, 16, 17), "cuts": (21, 22, 16, 17), "soak": (21, 22, 16, 17), "uart": (16, 17), "ir": (16, 17), "can": (25,)}
 
 
 def ports():
@@ -501,14 +548,14 @@ def ports():
 
 
 if __name__ == "__main__":
-    if "--list" in sys.argv: print(*(n for n, _ in STEPS + LATER)); sys.exit()
-    todo = [a for a in sys.argv[1:] if not a.startswith("-")] or [n for n, _ in STEPS]; assert set(todo) <= {n for n, _ in STEPS + LATER}, todo; assert not MORE & set(todo) or set(todo) <= MORE, "these need another wiring: run them apart"
+    if "--list" in sys.argv: print(*(n for n, _ in STEPS + LATER + ALONE)); sys.exit()
+    todo = [a for a in sys.argv[1:] if not a.startswith("-")] or [n for n, _ in STEPS]; assert set(todo) <= {n for n, _ in STEPS + LATER + ALONE}, todo; assert not MORE & set(todo) or set(todo) <= MORE, "these need another wiring: run them apart"
     D = OUT / ("logs-sim" if SIM else "logs"); D.mkdir(parents=True, exist_ok=True); log = (D / ("start.txt" if not SIM else f"start-{todo[0]}.txt")).open("a", encoding="utf-8", newline="\n")
     say(f"== {datetime.datetime.now():%F %T}  run.py {hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]}, {' '.join(todo)}, {'simulated' if SIM else 'bench'}, CAN by {WAY}")
     if SIM: import sim; pico, esp = sim.boards(keep, say)
     else: a, b = ports(); esp = Esp(b); pico = Pico(a)
     bad = []; checked = set()
-    for name, f in STEPS + LATER:
+    for name, f in STEPS + LATER + ALONE:
         if name not in todo: continue
         STEP = name; log = (D / f"{name}.txt").open("a", encoding="utf-8", newline="\n"); t = time.time(); say(f"== {name}, {datetime.datetime.now():%F %T}"); why = ""
         try:
