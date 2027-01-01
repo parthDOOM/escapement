@@ -1,0 +1,92 @@
+{
+ "r3_nfca_the_brief_s_exchanges": {
+  "ticks": 73000,
+  "errors_undisturbed": [],
+  "stops": [
+   7551,
+   7551
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_nfca_frames_as_close_as_they_may_be": {
+  "ticks": 115227,
+  "errors_undisturbed": [],
+  "stops": [
+   12365,
+   12365
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_nfca_a_host_late_with_the_third_byte": {
+  "ticks": 89526,
+  "errors_undisturbed": [],
+  "stops": [
+   8567,
+   8567
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_nfca_a_host_just_too_late": {
+  "ticks": 106754,
+  "errors_undisturbed": [],
+  "stops": [
+   11136,
+   11136
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 6,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_nfca_a_short_frame_between_two_long_ones": {
+  "ticks": 146367,
+  "errors_undisturbed": [],
+  "stops": [
+   25499,
+   25499
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ }
+}

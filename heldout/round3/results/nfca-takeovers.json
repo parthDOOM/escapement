@@ -1,0 +1,47 @@
+{
+ "programs": {
+  "nfca.asm": {
+   "case": "r3_nfca_a_short_frame",
+   "ticks": 25000,
+   "swept": 25000,
+   "errors_undisturbed": [],
+   "stops": [
+    25000,
+    25000
+   ],
+   "seen": [
+    0,
+    0
+   ],
+   "only_a_store": 0,
+   "what": [],
+   "at": [],
+   "to_the_end": 8,
+   "seen_at_the_end": 0,
+   "control": 4,
+   "control_seen": 4,
+   "followed": 0,
+   "harm": 0
+  }
+ },
+ "not_here": {},
+ "total": {
+  "to_the_end": 8,
+  "seen_at_the_end": 0,
+  "control": 4,
+  "control_seen": 4,
+  "swept": 25000,
+  "ticks": 25000,
+  "only_a_store": 0,
+  "followed": 0,
+  "harm": 0,
+  "stops": [
+   25000,
+   25000
+  ],
+  "seen": [
+   0,
+   0
+  ]
+ }
+}
