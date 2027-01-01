@@ -161,7 +161,8 @@ wait1:
     GETI  r1
     JNZ   got
     JNC   wait
-    CALL  start                 ; given up: a STOP, on a time base of its own
+    ADDT  8                     ; given up: a STOP, a period and a little after the last strobe
+    CALL  strobe
     WAITT
     MOVI  r0, 0
     MOVHI r0, 0xF000
@@ -227,7 +228,7 @@ setup:
     MOVHI r5, ZEROS >> 16
     RET
 
-; ---- START, or a STOP that comes when it may: a new time base
+; ---- START: a new time base
 start:
     RDTIME r1
     ADDI  r1, LAT
