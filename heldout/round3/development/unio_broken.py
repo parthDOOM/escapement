@@ -11,7 +11,7 @@ sys.path[:0] = [str(ROUND / "checkers"), str(ROUND.parent / "judges")]
 import score  # noqa: E402
 import unio  # noqa: E402
 
-A, G, S = "the brief's exchanges", "no device at the address", "one status byte", "our host late with a byte"
+A, G, S = "the brief's exchanges", "no device at the address", "one status byte"
 MID = "    WAITT                       ; GETI would wait as well, but escert can bound this\n    ADDT  H - QS\n    MOV   r5, r1\n    GETI  r1                    ; [1] at a quarter, [0] at three quarters\n    CMPI  r1, 1\n    JZ    byte\n"
 BROKEN = [
     ("half bits 1% long", ".equ H, CLK_KHZ // (2 * BIT_KHZ)", ".equ H, CLK_KHZ * 101 // (200 * BIT_KHZ)", S),
