@@ -45,3 +45,4 @@ fw_r3_ds1302_the_brief_s_exchanges_build1 pass=1 fail=0
 fw_r3_ds1302_the_brief_s_exchanges_build2 pass=1 fail=0
 fw_r3_ds1302_the_brief_s_exchanges_build3 pass=1 fail=0
 44 held-out cases (COSIM_CASES=round3, COSIM_SHARD=all), ISA checker on: PASS
+Again after the case 'one write and one read' was corrected (that case alone): 1 held-out cases (COSIM_CASES=round3, COSIM_SHARD=all), ISA checker on: PASS
