@@ -1,0 +1,47 @@
+{
+ "programs": {
+  "c2.asm": {
+   "case": "r3_c2_one_address_write_and_read",
+   "ticks": 4600,
+   "swept": 4600,
+   "errors_undisturbed": [],
+   "stops": [
+    4600,
+    4600
+   ],
+   "seen": [
+    0,
+    0
+   ],
+   "only_a_store": 0,
+   "what": [],
+   "at": [],
+   "to_the_end": 8,
+   "seen_at_the_end": 0,
+   "control": 4,
+   "control_seen": 4,
+   "followed": 0,
+   "harm": 0
+  }
+ },
+ "not_here": {},
+ "total": {
+  "to_the_end": 8,
+  "seen_at_the_end": 0,
+  "control": 4,
+  "control_seen": 4,
+  "swept": 4600,
+  "ticks": 4600,
+  "only_a_store": 0,
+  "followed": 0,
+  "harm": 0,
+  "stops": [
+   4600,
+   4600
+  ],
+  "seen": [
+   0,
+   0
+  ]
+ }
+}

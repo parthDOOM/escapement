@@ -1,0 +1,92 @@
+{
+ "r3_c2_the_brief_s_exchanges": {
+  "ticks": 22477,
+  "errors_undisturbed": [],
+  "stops": [
+   6038,
+   6038
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_c2_each_length": {
+  "ticks": 34685,
+  "errors_undisturbed": [],
+  "stops": [
+   11022,
+   11022
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_c2_the_target_uses_C2D_between_frames": {
+  "ticks": 22477,
+  "errors_undisturbed": [],
+  "stops": [
+   6037,
+   6037
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_c2_a_WAIT_with_one_zero_too_many": {
+  "ticks": 32380,
+  "errors_undisturbed": [],
+  "stops": [
+   13578,
+   13578
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ },
+ "r3_c2_our_host_is_late_with_the_data_word": {
+  "ticks": 41787,
+  "errors_undisturbed": [],
+  "stops": [
+   5965,
+   5965
+  ],
+  "seen": [
+   0,
+   0
+  ],
+  "what": [],
+  "at": [],
+  "played": 12,
+  "played_wrong": 0,
+  "alone": 6,
+  "alone_wrong": 6
+ }
+}

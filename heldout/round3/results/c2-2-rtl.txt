@@ -1,0 +1,42 @@
+Round 3, c2, second hand-in (c2-2): the cases on the chip's Verilog, in lockstep with the simulator (COSIM_CASES=round3, Verilator, ISA checker on).
+Left out: 'our host reads late', because the co-simulation's host takes words at a fixed pace or not at all.
+fw_r3_c2_the_brief_s_exchanges pass=1 fail=0
+fw_r3_c2_one_address_write_and_read pass=1 fail=0
+fw_r3_c2_each_length         pass=1 fail=0
+fw_r3_c2_two_requests_at_once pass=1 fail=0
+fw_r3_c2_each_bit_there_only_from_120_ns_after_the_rise_to_the_next_fall pass=1 fail=0
+fw_r3_c2_each_bit_at_once    pass=1 fail=0
+fw_r3_c2_the_target_uses_C2D_between_frames pass=1 fail=0
+fw_r3_c2_WAIT_with_the_most_zeros pass=1 fail=0
+fw_r3_c2_no_target           pass=1 fail=0
+fw_r3_c2_a_WAIT_that_never_ends pass=1 fail=0
+fw_r3_c2_a_WAIT_with_one_zero_too_many pass=1 fail=0
+fw_r3_c2_a_target_that_needs_100_zeros pass=1 fail=0
+fw_r3_c2_our_host_is_late_with_the_data_word pass=1 fail=0
+fw_r3_c2_random_1            pass=1 fail=0
+fw_r3_c2_random_2            pass=1 fail=0
+fw_r3_c2_random_3            pass=1 fail=0
+fw_r3_c2_random_4            pass=1 fail=0
+fw_r3_c2_random_5            pass=1 fail=0
+fw_r3_c2_random_6            pass=1 fail=0
+fw_r3_c2_random_7            pass=1 fail=0
+fw_r3_c2_random_8            pass=1 fail=0
+fw_r3_c2_random_9            pass=1 fail=0
+fw_r3_c2_random_10           pass=1 fail=0
+fw_r3_c2_random_11           pass=1 fail=0
+fw_r3_c2_random_12           pass=1 fail=0
+fw_r3_c2_random_13           pass=1 fail=0
+fw_r3_c2_random_14           pass=1 fail=0
+fw_r3_c2_random_15           pass=1 fail=0
+fw_r3_c2_random_16           pass=1 fail=0
+fw_r3_c2_random_17           pass=1 fail=0
+fw_r3_c2_random_18           pass=1 fail=0
+fw_r3_c2_random_19           pass=1 fail=0
+fw_r3_c2_random_20           pass=1 fail=0
+fw_r3_c2_the_brief_s_exchanges_build1 pass=1 fail=0
+fw_r3_c2_the_brief_s_exchanges_build2 pass=1 fail=0
+fw_r3_c2_the_brief_s_exchanges_build3 pass=1 fail=0
+fw_r3_c2_the_brief_s_exchanges_build4 pass=1 fail=0
+fw_r3_c2_the_brief_s_exchanges_build5 pass=1 fail=0
+fw_r3_c2_the_brief_s_exchanges_build6 pass=1 fail=0
+39 held-out cases (COSIM_CASES=round3, COSIM_SHARD=all), ISA checker on: PASS
