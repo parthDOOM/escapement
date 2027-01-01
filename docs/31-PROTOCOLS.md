@@ -57,7 +57,7 @@ in 8 rows, a [recording](#recordings-of-real-devices) of one in 6, and a [model]
 | HD44780 LCD bus | [`hd44780`](../firmware/hd44780.asm) | Model |
 | HDLC | [`hdlc`](../firmware/hdlc.asm) | Model |
 | HDMI-CEC | [`cec`](../firmware/cec.asm) | **Recorded:** a Sony TV with two amplifiers |
-| I²C | [`i2c_burst`](../firmware/i2c_burst.asm), [`i2c_ctrl`](../firmware/i2c_ctrl.asm), [`i2c_eeprom`](../firmware/i2c_eeprom.asm), [`i2c_timing`](../firmware/i2c_timing.asm), [`oled_disp`](../firmware/oled_disp.asm) | **Live:** ESP32 (chip as target), SSD1306 display (chip as controller) |
+| I²C | [`i2c_burst`](../firmware/i2c_burst.asm), [`i2c_ctrl`](../firmware/i2c_ctrl.asm), [`i2c_eeprom`](../firmware/i2c_eeprom.asm), [`i2c_timing`](../firmware/i2c_timing.asm), [`oled_disp`](../firmware/oled_disp.asm) | **Live:** ESP32 (chip as target), SSD1306 display and 24C256 EEPROM (chip as controller) |
 | I²S | [`i2s_tx`](../firmware/i2s_tx.asm) | Model |
 | IO-Link | [`iolink_device`](../firmware/iolink_device.asm) | Model |
 | ISO 7816-3 smart card | [`iso7816_reader`](../firmware/iso7816_reader.asm) | Model |
@@ -154,6 +154,7 @@ understudy did then is in [measurements](32-UNDERSTUDY.md#measurements).
 | UART | `uart_tx_gen`, `uart_rx` | ESP32's UART | every byte at eight rates from 9,600 to 921,600 baud |
 | I²C target | `i2c_eeprom` | ESP32's I²C controller, 100 and 400 kHz | 146,196 transfers without an error; then 91.8 million in [one night](../fpga/results/2026-12-31-endurance/RUNLOG.md), one byte wrong |
 | I²C controller | `oled_disp`, `i2c_burst` | SSD1306 display | Pong and DOOM played on it, no NACK |
+| I²C controller | `i2c_burst`, `i2c_ctrl` | a [24C256 EEPROM](../fpga/esp32/README.md#an-eeprom-1-january-2027), written and read by the ESP32 as well | 32 KB written and 32 KB read by the chip at 400 kHz, none wrong |
 | I²C between two others | `i2c_timing` | an ESP32 writing to the SSD1306, 100 and 400 kHz | 99.9% of the clocks at 400 kHz reported as too short for Standard-mode; nothing at 100 kHz or against Fast-mode |
 | SPI controller | `spi_flash` | Winbond W25Q32, read back by the ESP32 | 40 KB erased, written and read, none wrong |
 | SPI between two others | `spi_sniff` | an ESP32 and the W25Q32, 1, 5 and 10 MHz | 746 of 746 frames at each clock, and a write of 4 KB |

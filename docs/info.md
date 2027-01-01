@@ -35,8 +35,8 @@ Three units do what a program is too slow for:
 The [library](https://github.com/parthDOOM/escapement/blob/master/docs/31-PROTOCOLS.md) has 107 programs for 61
 protocols, among them UART, SPI, I2C, CAN, 1-Wire, SWD, infrared remotes, USB and 10BASE-T Ethernet. A checker,
 `escert`, certifies each program before it is loaded: for no input does the chip refuse one of its changes. The RTL
-ran on an FPGA with a laptop's USB and Ethernet ports, an ESP32's I2C, CAN and UART controllers, a flash chip and a
-display ([results](https://github.com/parthDOOM/escapement/blob/master/fpga/tangprimer25k/README.md)).
+ran on an FPGA with a laptop's USB and Ethernet ports, an ESP32's I2C, CAN and UART controllers, a flash chip, an
+EEPROM and a display ([results](https://github.com/parthDOOM/escapement/blob/master/fpga/tangprimer25k/README.md)).
 
 The design clock is 25 MHz and the layout is signed off at 50 MHz. All programs but these run at 25 MHz:
 

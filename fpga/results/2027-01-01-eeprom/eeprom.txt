@@ -1,0 +1,68 @@
+== eeprom, 2027-01-01 17:30:54
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 251}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 247}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[0,0],"18":[0,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+> eefind
+esp32: {"found":[80,88],"err":"ESP_OK"}
+  ok    I2C addresses that answer: 0x50, 0x58
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.open('eewrite')
+pico: {"clock": 25000000, "phase_ns": 678, "free": 59280, "understudy": false, "open": "eewrite"}
+>> s.ee_write(0, 91, 512)
+pico: {"of": 512, "done": 63}
+pico: {"of": 512, "done": 126}
+pico: {"of": 512, "done": 189}
+pico: {"of": 512, "done": 252}
+pico: {"of": 512, "done": 315}
+pico: {"of": 512, "done": 378}
+pico: {"of": 512, "done": 441}
+pico: {"of": 512, "done": 504}
+pico: {"stops": 0, "in_transfer": 0, "starts": 0, "bad": 0, "wrote": 32768, "busy_seen": 2048, "n_refused": 0, "ms": 41024, "in_byte": 0, "refused": [], "apart": 0, "transfers": 1024, "to": [0, 0], "unknown": 0}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f6", "closed": true}
+  ok    the chip wrote 32768 bytes in 1024 transfers, 0 refused; it saw the memory busy 2048 times
+> eeopen 400
+esp32: {"ok":true,"cmd":"eeopen","err":"ESP_OK"}
+  ok    the ESP32 opens it at 400 kHz
+> eecheck 91 0 32768
+esp32: {"check":"eeprom","addr":0,"bytes":32768,"wrong":0,"wrong_pages":0,"err":0}
+  ok    the ESP32 reads 32768 bytes, 0 wrong
+> eeprog 92 24576 8192
+esp32: {"prog":"eeprom","addr":24576,"bytes":8192,"err":0,"longest_write_us":2693}
+  ok    the ESP32 writes 8192 bytes, the longest write 2693 us
+> off
+esp32: {"job":"eeprom"}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.open('eeread')
+pico: {"clock": 25000000, "phase_ns": 638, "free": 59168, "understudy": false, "open": "eeread"}
+>> s.ee_read(((0, 24576, 91), (24576, 8192, 92)))
+pico: {"read": 4097}
+pico: {"read": 8193}
+pico: {"read": 12289}
+pico: {"read": 16385}
+pico: {"read": 20481}
+pico: {"read": 24577}
+pico: {"read": 28673}
+pico: {"ms": 40277, "refused": 0, "bytes": 32768, "wrong": 0, "first": []}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "closed": true}
+  ok    the chip reads 32768 bytes, each by a random read of its own, 0 wrong, 0 refused
+  ok    no fault, tripwires clear
+17:32  eeprom    PASS  85 s

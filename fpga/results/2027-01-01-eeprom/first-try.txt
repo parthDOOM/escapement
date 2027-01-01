@@ -1,0 +1,45 @@
+== eeprom, 2027-01-01 17:15:59
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 255}
+  WRONG ESP32 pin 22 low: uio[2] low and no other; low at the Pico: none
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 255}
+  WRONG ESP32 pin 21 low: uio[3] low and no other; low at the Pico: none
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[1,0],"18":[0,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+17:15  eeprom    FAIL  1 s  (its wires)
+== eepair, 2027-01-01 17:15:59
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 255}
+  WRONG ESP32 pin 22 low: uio[2] low and no other; low at the Pico: none
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 255}
+  WRONG ESP32 pin 21 low: uio[3] low and no other; low at the Pico: none
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[1,0],"18":[0,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+17:16  eepair    FAIL  0 s  (its wires)
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

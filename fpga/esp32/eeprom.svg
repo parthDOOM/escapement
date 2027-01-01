@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 400" font-family="Segoe UI, Arial, sans-serif" font-size="17"><rect width="1500" height="400" fill="#fff"/>
+<rect x="40" y="90" width="200" height="270" rx="8" fill="#f4f6f8" stroke="#1f2933" stroke-width="2"/><text x="140.0" y="120" text-anchor="middle" font-weight="600" font-size="20">ESP32 DevKit V1</text><text x="140.0" y="142" text-anchor="middle" font-size="14" fill="#52606d">own USB cable</text>
+<rect x="560" y="90" width="230" height="270" rx="8" fill="#f4f6f8" stroke="#1f2933" stroke-width="2"/><text x="675.0" y="120" text-anchor="middle" font-weight="600" font-size="20">Pico W's rows</text><text x="675.0" y="142" text-anchor="middle" font-size="14" fill="#52606d">on the breadboard</text>
+<rect x="860" y="90" width="260" height="270" rx="8" fill="#f4f6f8" stroke="#1f2933" stroke-width="2"/><text x="990.0" y="120" text-anchor="middle" font-weight="600" font-size="20">24C256 module</text><text x="990.0" y="142" text-anchor="middle" font-size="14" fill="#52606d">A0, A1, A2 and WP to GND</text>
+<rect x="1240" y="90" width="220" height="270" rx="8" fill="#f4f6f8" stroke="#1f2933" stroke-width="2"/><text x="1350.0" y="120" text-anchor="middle" font-weight="600" font-size="20">Dock, J6</text><text x="1350.0" y="142" text-anchor="middle" font-size="14" fill="#52606d">through its jumpers</text>
+<polyline points="240,185 560,185" fill="none" stroke="#222" stroke-width="7"/><polyline points="240,185 560,185" fill="none" stroke="#f57c00" stroke-width="5"/>
+<polyline points="790,185 860,185" fill="none" stroke="#222" stroke-width="7"/><polyline points="790,185 860,185" fill="none" stroke="#f57c00" stroke-width="5"/>
+<polyline points="1120,185 1240,185" fill="none" stroke="#222" stroke-width="7"/><polyline points="1120,185 1240,185" fill="none" stroke="#f57c00" stroke-width="5"/>
+<circle cx="240" cy="185" r="6" fill="#f57c00" stroke="#222" stroke-width="1.2"/>
+<circle cx="560" cy="185" r="6" fill="#f57c00" stroke="#222" stroke-width="1.2"/>
+<circle cx="790" cy="185" r="6" fill="#f57c00" stroke="#222" stroke-width="1.2"/>
+<circle cx="860" cy="185" r="6" fill="#f57c00" stroke="#222" stroke-width="1.2"/>
+<circle cx="1120" cy="185" r="6" fill="#f57c00" stroke="#222" stroke-width="1.2"/>
+<circle cx="1240" cy="185" r="6" fill="#f57c00" stroke="#222" stroke-width="1.2"/>
+<text x="226" y="191" text-anchor="end" fill="#1f2933" font-size="17" font-weight="600">D22</text>
+<text x="675" y="184" text-anchor="middle" fill="#1f2933" font-size="17" font-weight="600">GP19</text>
+<text x="675" y="203" text-anchor="middle" fill="#52606d" font-size="14" font-weight="400">wire 24, orange</text>
+<text x="990" y="191" text-anchor="middle" fill="#1f2933" font-size="17" font-weight="600">SCL</text>
+<text x="1254" y="182" text-anchor="start" fill="#1f2933" font-size="17" font-weight="600">uio[2]</text>
+<text x="1254" y="201" text-anchor="start" fill="#52606d" font-size="14" font-weight="400">top row, col 4</text>
+<polyline points="240,250 560,250" fill="none" stroke="#222" stroke-width="7"/><polyline points="240,250 560,250" fill="none" stroke="#f2c12e" stroke-width="5"/>
+<polyline points="790,250 860,250" fill="none" stroke="#222" stroke-width="7"/><polyline points="790,250 860,250" fill="none" stroke="#f2c12e" stroke-width="5"/>
+<polyline points="1120,250 1240,250" fill="none" stroke="#222" stroke-width="7"/><polyline points="1120,250 1240,250" fill="none" stroke="#f2c12e" stroke-width="5"/>
+<circle cx="240" cy="250" r="6" fill="#f2c12e" stroke="#222" stroke-width="1.2"/>
+<circle cx="560" cy="250" r="6" fill="#f2c12e" stroke="#222" stroke-width="1.2"/>
+<circle cx="790" cy="250" r="6" fill="#f2c12e" stroke="#222" stroke-width="1.2"/>
+<circle cx="860" cy="250" r="6" fill="#f2c12e" stroke="#222" stroke-width="1.2"/>
+<circle cx="1120" cy="250" r="6" fill="#f2c12e" stroke="#222" stroke-width="1.2"/>
+<circle cx="1240" cy="250" r="6" fill="#f2c12e" stroke="#222" stroke-width="1.2"/>
+<text x="226" y="256" text-anchor="end" fill="#1f2933" font-size="17" font-weight="600">D21</text>
+<text x="675" y="249" text-anchor="middle" fill="#1f2933" font-size="17" font-weight="600">GP20</text>
+<text x="675" y="268" text-anchor="middle" fill="#52606d" font-size="14" font-weight="400">wire 25, yellow</text>
+<text x="990" y="256" text-anchor="middle" fill="#1f2933" font-size="17" font-weight="600">SDA</text>
+<text x="1254" y="247" text-anchor="start" fill="#1f2933" font-size="17" font-weight="600">uio[3]</text>
+<text x="1254" y="266" text-anchor="start" fill="#52606d" font-size="14" font-weight="400">top row, col 3</text>
+<text x="400" y="165" text-anchor="middle" fill="#52606d" font-size="14" font-weight="400">4.7 kΩ each to 3.3 V</text>
+<polyline points="1120,315 1240,315" fill="none" stroke="#222" stroke-width="7"/><polyline points="1120,315 1240,315" fill="none" stroke="#c62828" stroke-width="5"/>
+<circle cx="1120" cy="315" r="6" fill="#c62828" stroke="#222" stroke-width="1.2"/>
+<circle cx="1240" cy="315" r="6" fill="#c62828" stroke="#222" stroke-width="1.2"/>
+<text x="990" y="321" text-anchor="middle" fill="#1f2933" font-size="17" font-weight="600">VCC</text>
+<text x="1254" y="321" text-anchor="start" fill="#1f2933" font-size="17" font-weight="600">3.3 V</text>
+<text x="40" y="40" text-anchor="start" fill="#1f2933" font-size="24" font-weight="600">The EEPROM on the I²C rows</text>
+<text x="40" y="66" text-anchor="start" fill="#52606d" font-size="17" font-weight="400">All grounds joined. 3.3 V, never 5 V.</text>
+</svg>

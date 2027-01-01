@@ -11,6 +11,7 @@ import UsbCircuit from "./UsbCircuit";
 import UsbFsCircuit from "./UsbFsCircuit";
 import DoomCircuit from "./DoomCircuit";
 import CanBusCircuit from "./CanBusCircuit";
+import EepromCircuit from "./EepromCircuit";
 import EspCircuit from "./EspCircuit";
 import FlashCircuit from "./FlashCircuit";
 import Pinout from "../components/Pinout";
@@ -96,7 +97,7 @@ function Page({ d }: { d: Fpga }) {
             <p className="claim">The chip's RTL in an FPGA, with real devices on its pins.</p>
             <p className="lede">A Sipeed Tang Primer 25K plays the chip, and a Raspberry Pi Pico W plays the Tiny Tapeout
               demo board. Around them stand a laptop's USB and Ethernet ports, an OLED, another Pico's debug port, a
-              flash chip and an ESP32.
+              flash chip, an EEPROM and an ESP32.
               <span className="run-dates">Version 4, 27 December 2026 to 1 January 2027.</span></p>
             <p className="hero-hw">
                 <Sources><a href="#takeovers">Takeovers, tick by tick</a>
@@ -309,6 +310,29 @@ function Page({ d }: { d: Fpga }) {
           </div>
           <p style={{ marginTop: "1.5rem" }}><Sources><a href={`${REPO}/blob/master/fpga/esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026`}>The bench</a>
             <a href={`${REPO}/tree/master/fpga/results/2026-12-28-flash-display`}>Record, failed runs included</a></Sources></p>
+          <div className="sub-head" id="eeprom">
+            <h3>An EEPROM</h3>
+            <p>A 24C256, an I²C memory of 32 KB, shares SCL and SDA with the ESP32. Both the chip and the ESP32 write it
+              and read it, so each checks what the other stored.
+              <span className="run-dates">Version 4, 1 January 2027.</span></p>
+          </div>
+          <div className="cols">
+            <figure className="panel photo">
+              <img src="../img/eeprom-bench.jpg" width={1400} height={1022} loading="lazy" alt="The EEPROM bench" />
+            </figure>
+            <TableBox label="The EEPROM tests" stack>
+              <table>
+                <thead><tr><th>What ran</th><th>Result</th><th>To compare</th></tr></thead>
+                <tbody>{EEPROM.map(([a, b, c]) => <tr key={a}><td>{a}</td><td><b>{b}</b></td><td>{c}</td></tr>)}</tbody>
+              </table>
+            </TableBox>
+          </div>
+          <figure className="panel" style={{ marginTop: "2rem" }}>
+            <div className="scroll-x"><EepromCircuit /></div>
+          </figure>
+          <p style={{ marginTop: "1.5rem" }}><Sources><a href={`${REPO}/blob/master/fpga/esp32/README.md#an-eeprom-1-january-2027`}>The bench</a>
+            <a href={`${REPO}/blob/master/docs/20-LEARN.md#asking-a-device`}>How a device is probed</a>
+            <a href={`${REPO}/tree/master/fpga/results/2027-01-01-eeprom`}>Record</a></Sources></p>
         </div>
       </section>
 
@@ -978,6 +1002,14 @@ const FLASH: [string, string, string, string][] = [
   ["SPI", "The same over 32 KB, the driving copy stopped once in each command", "264 stops, 254 inside a transfer; no byte wrong", "The understudy switched off: each of 16 stops broke its page"],
   ["SPI", "spi_sniff listens while the ESP32 reads the flash at 1, 5 and 10 MHz", "746 of 746 frames right at each clock", "One bit changed on purpose: that frame alone differs"],
   ["I²C", "i2c_timing listens while the ESP32 writes to the display at 400 kHz", "Held to Standard-mode, 99.9% of the clocks reported as too short", "Held to Fast-mode, no report in 282,897 clocks"],
+];
+
+const EEPROM: [string, string, string][] = [
+  ["i2c_burst writes all 32 KB at 400 kHz, and the ESP32 reads them", "No byte wrong", ""],
+  ["The ESP32 writes 8 KB, and i2c_ctrl reads all 32, each byte by a random read", "No byte wrong", ""],
+  ["4 KB written and 256 bytes read, the driving copy stopped once for each transfer", "384 stops, 292 inside a transfer; no byte wrong", "The understudy switched off: each of 16 stops broke its page"],
+  ["The memory read after all power had been off", "None of 23,552 bytes wrong, for the ESP32 and for the chip", ""],
+  ["The clock's high phase shortened, at 50 MHz, until the memory stops answering", "180 ns accepted, 160 refused", "An address nobody has is never acknowledged"],
 ];
 
 const ETHSTOP: [string, string, string][] = [

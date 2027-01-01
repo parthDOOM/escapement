@@ -90,6 +90,25 @@ port. [The record](../results/2026-12-28-flash-display/RUNLOG.md) has every run,
 counts and clearing them, about the 0.1% that is left. Of the 254 stops of `flashpair`, 21 came while the flash's clock
 was running and the rest while the program waited for the host with /CS low.
 
+## An EEPROM, 1 January 2027
+
+![The EEPROM bench](../../docs/img/eeprom-bench.jpg)
+
+![EEPROM circuit](eeprom.svg)
+
+A 24C256, an I²C memory of 32 KB, joins the ESP32 on SCL and SDA. Both the chip and the ESP32 write it and read it, so
+each checks what the other stored. [The record](../results/2027-01-01-eeprom/RUNLOG.md) has the logs.
+
+| Step | What runs | Result | To compare |
+| --- | --- | --- | --- |
+| `eeprom` | `i2c_burst` fills the memory at 400 kHz and the ESP32 reads it. The ESP32 writes 8 KB, and `i2c_ctrl` reads all 32 KB, each byte by a random read of its own | no byte wrong either way | |
+| `eepair` | both with an understudy, the driving copy stopped once for each of 128 writes and 256 reads | 292 stops inside a transfer, 213 of them inside a byte; no byte wrong | the understudy switched off: each of 16 stops broke its page |
+| `eekeep` | the memory is read after all power has been off | none of 23,552 bytes wrong, for the ESP32 and for the chip | |
+
+While the memory stores what it was sent it does not acknowledge. After each of the 1,024 transfers of `eeprom` the
+chip asked for its address until it did, and was refused 2,048 times. With the ESP32 out of the breadboard the chip also
+[probed the memory's timing](../../docs/20-LEARN.md#asking-a-device).
+
 ## A fault it found
 
 The bench's first I²C run failed: 890 of 26,696 transfers went wrong, and as many without any takeover. In each the
@@ -197,7 +216,7 @@ The 3.3 V comes from the Pico W's pin 36. The ESP32 has its own USB cable, so it
 For the steps with the flash and the display the ESP32's D25 and the 1.5 kΩ come off, its D18, D23, D19 and D5 go to
 GP21, GP22, GP26 and GP27, and wires 22 and 23 leave the Dock for [the USB
 cable](../tangprimer25k/README.md#usb-keyboard) ([circuit](#a-flash-chip-a-display-and-a-keyboard-28-december-2026)).
-The flash takes 3.3 V, not 5 V. Load the FPGA before the USB cable goes into the laptop: the Dock's start-up image
+The flash takes 3.3 V, not 5 V, and so does the EEPROM, whose A0, A1, A2 and WP go to ground. Load the FPGA before the USB cable goes into the laptop: the Dock's start-up image
 pulls the data lines, and Windows then gives the port up.
 
 With two 3.3 V CAN transceivers, wire TXD to `uio[4]` and RXD to `uio[5]` on the chip's side and to D25 and D26 on the
@@ -218,6 +237,7 @@ python prep.py pico       # the 56 certified programs and the Pico's modules, ch
 python run.py             # every step; stops if a wire is wrong (canshare needs the third node)
 python run.py canpair     # one step
 python run.py usboled monitor sniff flash flashpair    # with the flash and the display
+python run.py eeprom eepair    # with the EEPROM; eekeep after its power has been off
 python run.py tally             # numbered commands, each done once while copies stop
 python run.py four              # every program page changed under two UART streams
 python run.py soak --hours=8       # stops, swaps, new pages and plain traffic in turn; counts every error
@@ -237,7 +257,7 @@ violation fails the step. A successful repair requires a completed final read.
 | --- | --- |
 | `escbench/` | the ESP32's program, one command per line and one JSON object per reply or event |
 | `espside.py` | the Pico's part: loads the chip, stops and swaps the copies, and records all pins at 2 MHz around each stop to see where it fell |
-| `espmore.py` | its part for the flash, the display and the listeners |
+| `espmore.py` | its part for the flash, the EEPROM, the display and the listeners |
 | `esprepair.py` | its part for `repair`, `cuts` and `soak` |
 | `espfour.py` | its part for `four` and `tally` |
 | `run.py`, `prep.py` | the steps and what must hold in each; the set-up |

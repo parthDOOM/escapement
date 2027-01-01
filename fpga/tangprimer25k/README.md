@@ -15,7 +15,7 @@ round](#held-out-round) · [The image](#the-image) · [Files](#files) · [Earlie
 
 ## Results
 
-27 to 31 December 2026, version 4.0. The library and the recordings show that the circuit does what the simulator
+27 December 2026 to 1 January 2027, version 4.0. The library and the recordings show that the circuit does what the simulator
 predicts. The benches with a device show that hardware we did not design accepts what it does. The [ESP32's
 results](../esp32/README.md#results-27-and-28-december-2026) are on its own page.
 
@@ -23,8 +23,8 @@ results](../esp32/README.md#results-27-and-28-december-2026) are on its own page
 pings through takeovers have [a record of their own](../results/2026-12-29-webpage/RUNLOG.md), and so do the [two
 programs in one pair](../results/2026-12-29-two-programs/RUNLOG.md), the [translated
 chips](../results/2026-12-29-chips/RUNLOG.md), [Pallet](../results/2026-12-31-pallet/RUNLOG.md), the [debugging over
-SWD](../results/2026-12-31-swd-debug/RUNLOG.md) and [DOOM](../results/2026-12-31-doom/RUNLOG.md). Two [placements of one
-netlist](#the-image) ran the benches.
+SWD](../results/2026-12-31-swd-debug/RUNLOG.md), [DOOM](../results/2026-12-31-doom/RUNLOG.md) and the [probed
+EEPROM](../results/2027-01-01-eeprom/RUNLOG.md#probe). Two [placements of one netlist](#the-image) ran the benches.
 
 | Bench | Result | To compare |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ netlist](#the-image) ran the benches.
 | [A web page](#a-web-page) | Chrome loaded four pages. All 80 frames arrived whole, each with a stop inside it, and no part of a page was sent twice | The understudy switched off: 24 frames stopped, none arrived |
 | [SWD](#swd) | Both cores of an RP2040 halted, stepped and stopped at a breakpoint in 12 of 12 runs, in the last 7 also reset and seen to restart, and 15 accesses read off the wire by sigrok | A port that does not exist does not answer; a recording with one pulse inverted reads differently; with the reset left out the run fails |
 | [Pong and DOOM](#display-and-sound) | 381 steps of play; 3,386 pictures and 535,537 sound words in three games, none lost | |
-| [Probing](#probing-a-device) | The limits of a known target, of an SSD1306 and of the chip's emulator of it | An address nobody has is never acknowledged; a limit moved by 10 ticks moves the answer |
+| [Probing](#probing-a-device) | The limits of a known target, of an SSD1306, of the chip's emulator of it and of a 24C256 | An address nobody has is never acknowledged; a limit moved by 10 ticks moves the answer |
 | [Held-out round](#held-out-round) | 7 of 7 captured programs | Each capture with one pulse inverted on purpose is refused |
 | [Contracts](../../docs/28-CONTRACTS.md#on-the-fpga-bench) | Compiled I²C controller and SPI target, a program replaced four times beside a running one, admission by certificate | [As described there](../../docs/28-CONTRACTS.md#on-the-fpga-bench) |
 | [Logic-analyser bridge](../../docs/17-INSTRUMENT.md#live-in-pulseview) | 2,000 samples through PulseView's driver, every interval exact | |
@@ -553,8 +553,8 @@ row, column 2. It has its own pull-ups, and no jumper moves.
 
 ## Probing a device
 
-The chip asks an I²C target what timing it will still accept ([the idea and the results of an
-SSD1306](../../docs/20-LEARN.md#asking-a-device)). It sends the target's address with one phase shortened to a chosen
+The chip asks an I²C target what timing it will still accept ([the idea, and the results of an SSD1306 and a
+24C256](../../docs/20-LEARN.md#asking-a-device)). It sends the target's address with one phase shortened to a chosen
 number of ticks and looks for the acknowledgement.
 
 | Mode | Shortened | The other phases are 232 ticks |
@@ -573,6 +573,7 @@ target that still holds SDA.
 ```powershell
 .\bench.ps1 probe pio                                   # a target whose limit is known
 .\bench.ps1 probe ssd1306 -Opts "f_chip=50_000_000"     # the display
+.\bench.ps1 probe eeprom -Opts "f_chip=50_000_000"      # an EEPROM at 0x50; take the ESP32 off the bus first
 .\bench.ps1 probe emu -Opts "f_chip=50_000_000"         # the chip probes its own emulator of it
 .\bench.ps1 probe measured                              # a controller built from the limits found
 ```
@@ -663,8 +664,8 @@ time.
 | 44 | 56.0 MHz | | wrong at 52 MHz |
 
 Seed 13's image ran I²C at its timing limits, SPI, live reload, SWD, the held-out round, [the flash, display and
-keyboard](../esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) and everything of 29 and 31
-December, and seed 15's everything else. The right answers on seed 15's stand, since a path that is too slow does not
+keyboard](../esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) and everything from 29 December
+on, and seed 15's everything else. The right answers on seed 15's stand, since a path that is too slow does not
 produce them. A refusal could come from such a path, so [the SSD1306's limits](#probing-a-device) were
 measured on both images, [with the same
 result](../results/2026-12-28-flash-display/RUNLOG.md#the-displays-limits-again). Seed 13's image also ran every

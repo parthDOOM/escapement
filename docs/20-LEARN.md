@@ -201,23 +201,24 @@ takes five times out of five. Each trial is repeated with an address that nobody
 acknowledges is noticed. The four programs are certified, and the host loads them one after the other and gives each
 trial its value.
 
-An SSD1306 display on the FPGA bench, 28 December 2026, at 50 MHz:
+An SSD1306 display and a 24C256 EEPROM on the FPGA bench, 28 December 2026 and 1 January 2027, at 50 MHz:
 
-| Phase | Shortest accepted | I²C Fast-mode asks the controller for |
-| --- | --- | --- |
-| Clock high | 200 ns; 180 ns refused | 600 ns |
-| Data setup | 40 ns; 20 ns refused | 100 ns |
-| Clock low | 40 ns, two ticks, the shortest the probe sends | 1,300 ns |
-| Data hold | 20 ns, one tick, the shortest the probe sends | 0 |
+| Phase | Shortest the display accepted | Shortest the EEPROM accepted | I²C Fast-mode asks the controller for |
+| --- | --- | --- | --- |
+| Clock high | 200 ns; 180 ns refused | 180 ns; 160 ns refused | 600 ns |
+| Data setup | 40 ns; 20 ns refused | 20 ns, one tick, the shortest the probe sends | 100 ns |
+| Clock low | 40 ns, two ticks, the shortest the probe sends | the same | 1,300 ns |
+| Data hold | 20 ns, one tick, the shortest the probe sends | the same | 0 |
 
-`escprobe.emulate` turns the answer back into a device: a target that acknowledges only if the measured phases were
-kept. The [bus monitor](22-BUS-MONITOR.md) has a rule for each phase with a measured limit, here clock high and data
-setup, and the capture unit reads the bits. The probe was then run on the emulator, both on one chip: the probe owned
-SCL and SDA, and the emulator read them and acknowledged on a third pin, wired to SDA. With either limit moved by 10
-ticks as a control, its answer moved by 10 and by 11. An analyser on the wire saw the same acknowledgements as the
-chip in four runs of four. The numbers are one module's on one bench, at the chip's pins. Two [placements of the
-FPGA](../fpga/tangprimer25k/README.md#the-image) gave the same four. The clock line takes about 130 ns to rise, so the
-display itself sees a shorter high phase ([how it was measured](../fpga/tangprimer25k/README.md#probing-a-device)).
+`escprobe.emulate` turns the display's answer back into a device: a target that acknowledges only if the measured
+phases were kept. The [bus monitor](22-BUS-MONITOR.md) has a rule for each phase with a measured limit, here clock high
+and data setup, and the capture unit reads the bits. The probe was then run on the emulator, both on one chip: the
+probe owned SCL and SDA, and the emulator read them and acknowledged on a third pin, wired to SDA. With either limit
+moved by 10 ticks as a control, its answer moved by 10 and by 11. An analyser on the wire saw the same acknowledgements
+as the chip in four runs of four. The numbers are those of one module of each kind on one bench, at the chip's pins.
+For the display two [placements of the FPGA](../fpga/tangprimer25k/README.md#the-image) gave the same four. On its bus
+the clock line takes about 130 ns to rise, so it itself sees a shorter high phase ([how it was
+measured](../fpga/tangprimer25k/README.md#probing-a-device)).
 
 ## Limits
 

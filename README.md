@@ -116,9 +116,9 @@ of them of a copy that drove. With the understudies switched off, each of 40 sto
 
 ## On the bench
 
-The RTL ran on the FPGA with real devices from 27 to 31 December 2026. In the runs below the copy that drives the pins
-was stopped or swapped while it worked, and the other took over. To compare, we also stopped programs with the
-understudy switched off:
+The RTL ran on the FPGA with real devices from 27 December 2026 to 1 January 2027. In the runs below the copy that
+drives the pins was stopped or swapped while it worked, and the other took over. To compare, we also stopped programs
+with the understudy switched off:
 
 | At the other end | Takeovers | Result | Understudy switched off |
 | --- | --- | --- | --- |
@@ -128,6 +128,7 @@ understudy switched off:
 | [Chrome, a web page over 10BASE-T](fpga/tangprimer25k/README.md#a-web-page) | 80, one inside each frame | 80 of 80 frames whole | 24 of 24 stops cut a frame off |
 | Pico's UART, [two independently written programs](docs/32-UNDERSTUDY.md#two-programs) | 1,777, and 5,731 crashes of one program | 80,002 bytes, none lost | 707 of 707 crashes lost a byte |
 | [W25Q32 flash chip](fpga/esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) | 264 | 32 KB erased, written and read, no byte wrong | 16 of 16 stops broke a page |
+| [24C256 EEPROM](fpga/esp32/README.md#an-eeprom-1-january-2027) | 384 | 4 KB written and 256 bytes read, none wrong | 16 of 16 stops broke a page |
 | Laptop and OLED, the chip as USB keyboard and display driver at once | 67 in each program | 67 characters typed and drawn, all right | typing and drawing ended at the stop |
 
 A faulty program can be found and replaced the same way while its device goes on. An EEPROM program that loses a clock

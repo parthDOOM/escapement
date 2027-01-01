@@ -424,7 +424,7 @@ lockstep run had agreed with a rule under which a pair restarted together could 
 
 ## Measurements
 
-On the FPGA bench, 27 to 29 December 2026.
+On the FPGA bench, 27 to 29 December 2026, and the EEPROM on 1 January 2027.
 
 | Test | Takeovers | Result |
 | --- | ---: | --- |
@@ -435,6 +435,8 @@ On the FPGA bench, 27 to 29 December 2026.
 | Full-speed USB keyboard on the laptop, 12 Mbit/s | 786 stops and 250 swaps: one between two key reports, one stop with a report still to be sent | seven runs of seven typed exactly |
 | Low-speed USB keyboard and an I²C display in one image, a pair each | 67 stops of each pair, one of each at every character; the display's all inside a transfer | every key and all 67 pictures right |
 | `spi_flash` erasing, writing and reading 32 KB of a W25Q32 | 264 stops, one in each command, 254 of them inside a transfer | no byte wrong at the ESP32 that reads it back |
+| `i2c_burst` writing 4 KB to a 24C256 EEPROM | 128 stops, one for each transfer, 97 of them inside it | no byte wrong at the ESP32 that reads it back |
+| `i2c_ctrl` reading 256 bytes of it, each by a random read | 256 stops, one for each read, 195 of them inside a transfer | every byte right |
 | 10BASE-T frames of 900 bytes to the laptop | 100 stops, one while each frame is on the wire | 100 of 100 frames arrived; the 40 that were captured had every byte |
 | ARP, ping and UDP echo replies over 10BASE-T | 149 stops, one inside each reply | 149 of 149 replies arrived |
 | Four [web pages](../fpga/tangprimer25k/README.md#a-web-page) to Chrome over 10BASE-T, 48 frames of 448 bytes and 32 short ones | 80 stops, one inside each frame | all 80 captured, every byte as sent; no part of a page sent twice |
@@ -453,6 +455,7 @@ To compare, the benches also stopped programs with the understudy switched off o
 | CAN | 52 of 52 cut their frame off |
 | Ethernet | 54 of 54 cut their frame off, 24 of them in a web page |
 | W25Q32 flash | 16 of 16 broke their page |
+| 24C256 EEPROM | 16 of 16 broke their page |
 | USB keyboard and I²C display | the typing and the picture ended at the stop |
 
 The update test had two builds, one of which answers a tick later. At every second update the idle copy got the build

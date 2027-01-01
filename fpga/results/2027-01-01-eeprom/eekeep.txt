@@ -1,0 +1,51 @@
+== eekeep, 2027-01-01 17:39:47
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 251}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 247}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[0,0],"18":[0,0],"23":[0,0],"19":[1,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+> eefind
+esp32: {"found":[80,88],"err":"ESP_OK"}
+  ok    I2C addresses that answer: 0x50, 0x58
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> eeopen 400
+esp32: {"ok":true,"cmd":"eeopen","err":"ESP_OK"}
+> eecheck 91 9216 15360
+esp32: {"check":"eeprom","addr":9216,"bytes":15360,"wrong":0,"wrong_pages":0,"err":0}
+> eecheck 92 24576 8192
+esp32: {"check":"eeprom","addr":24576,"bytes":8192,"wrong":0,"wrong_pages":0,"err":0}
+> off
+esp32: {"job":"eeprom"}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+  ok    the ESP32 reads 23552 bytes, 0 wrong
+>> s.open('eeread')
+pico: {"clock": 25000000, "phase_ns": 681, "free": 59280, "understudy": false, "open": "eeread"}
+>> s.ee_read(((9216, 15360, 91), (24576, 8192, 92)))
+pico: {"read": 5121}
+pico: {"read": 10241}
+pico: {"read": 14337}
+pico: {"read": 18433}
+pico: {"read": 22529}
+pico: {"ms": 28910, "refused": 0, "bytes": 23552, "wrong": 0, "first": []}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "closed": true}
+  ok    the chip reads 23552 bytes, 0 wrong
+17:40  eekeep    PASS  31 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

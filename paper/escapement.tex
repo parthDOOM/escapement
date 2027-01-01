@@ -689,15 +689,15 @@ the highest rate at which the line unit sends. The program never waits for the w
 \textbf{Watching a bus.} The chip also works as an instrument on a bus between other devices. PulseView records from it as from a logic analyser, and on the bench every interval of two square waves came
 out exact. The line unit decodes traffic by the bus's own clock. At 25\,MHz it heard 746 frames of 746 between an ESP32 and a flash memory at each of 1, 5 and 10\,MHz. The bus monitor
 reports an \iic{} interval that breaks a limit, with its length and its tick. An ESP32 sent 277{,}884 clocks at 400\,kHz, all too fast for Standard mode, and the monitor's program counted 99.9\% of them. It misses one that falls in the four ticks in which it clears the counts. Against Fast mode's limits it reported none of 282{,}897. A
-probe asks a device which timing it still accepts: an SSD1306 display took a data setup time of 40\,ns, where Fast mode asks for 100, and refused 20.
+probe asks a device which timing it still accepts: an SSD1306 display took a data setup time of 40\,ns, where Fast mode asks for 100, and refused 20. A 24C256 EEPROM took a high clock phase of 180\,ns, where Fast mode asks for 600.
 
 % =====================================================================================
 \section{Evaluation}
 \label{sec:eval}
 
 The RTL runs on a Sipeed Tang Primer 25K, an FPGA board, with a Raspberry Pi Pico W in place of the board that carries a Tiny
-Tapeout chip (Fig.~\ref{fig:bench}). It is built with Yosys and nextpnr \cite{nextpnr} on Project Apicula \cite{apicula}. One netlist of version 4 ran in two placements. On the first, which gave Table~\ref{tab:takeover} but for the four marked rows, a compiled \iic{} program later read a wrong value at 50\,MHz, through a path slower than the
-tool's estimate. A second placement reads it right and ran those four rows, the debug port, the listening to an ESP32, the translated chips, Pallet, DOOM, and the repair and the night of takeovers below. The right answers of the first stand, since a slow path does not produce them. It could produce a refusal, so the display's limit in Section~\ref{sec:apps} was measured on both, with the same result. The clock is 25\,MHz except where a protocol
+Tapeout chip (Fig.~\ref{fig:bench}). It is built with Yosys and nextpnr \cite{nextpnr} on Project Apicula \cite{apicula}. One netlist of version 4 ran in two placements. On the first, which gave Table~\ref{tab:takeover} but for the five marked rows, a compiled \iic{} program later read a wrong value at 50\,MHz, through a path slower than the
+tool's estimate. A second placement reads it right and ran those five rows, the debug port, the listening to an ESP32, the translated chips, Pallet, DOOM, and the repair and the night of takeovers below. The right answers of the first stand, since a slow path does not produce them. It could produce a refusal, so the display's limit in Section~\ref{sec:apps} was measured on both, with the same result. The clock is 25\,MHz except where a protocol
 or a test needs another clock: 24\,MHz for low-speed USB and 48 for full speed, 40 for Ethernet, and 50 for some UART rates, the probe, the translated chips and Pallet. The FPGA has flip-flops and block RAM where the chip has gated clocks, latches and SRAM macros, so
 those rest on the equivalence proof and the gate-level tests. The full logs, failed attempts included, are in the
 repository.\footnote{\url{https://github.com/parthDOOM/escapement/tree/master/fpga/results}}
@@ -733,6 +733,7 @@ Low-speed USB keyboard on a laptop & 483 stops and 465 swaps, two before each ke
 Full-speed USB keyboard on a laptop, 12\,Mbit/s & 786 stops and 250 swaps, two for each key report: one while the laptop polls an idle keyboard, one as soon as the program has the report. Where in a packet they fell was not recorded & Seven runs of seven typed exactly \\
 Low-speed USB keyboard and \iic{} display at once, a pair each$^\dagger$ & 67 stops of each pair, one of each at every character & Every key and every picture right \\
 W25Q32 flash, 32\,KB written and read at 500\,kHz$^\dagger$ & 264 stops, 254 of them inside a transfer & No byte wrong \\
+24C256 EEPROM at 400\,kHz, 4\,KB written and 256 bytes read$^\dagger$ & 384 stops, 292 of them inside a transfer & No byte wrong \\
 10BASE-T frames of 900 bytes to a laptop & 100 stops, each while a frame is on the wire & 100 of 100 frames arrived \\
 ARP, ping and UDP echo replies over 10BASE-T$^\dagger$ & 149 stops, one inside each reply & 149 of 149 replies arrived \\
 Four web pages to a browser over 10BASE-T$^\dagger$ & 80 stops, one inside each frame & 80 of 80 frames captured whole \\
@@ -741,7 +742,7 @@ Four web pages to a browser over 10BASE-T$^\dagger$ & 80 stops, one inside each 
 \end{table*}
 
 Table~\ref{tab:takeover} gives the results. To compare, we made the same stops with the understudy switched off on purpose. The stop showed in 40 recordings of 40. On the ESP32's \iic{} bus 38 stops of
-40 broke a transfer, each of 52 on CAN and of 54 on Ethernet cut its frame off, and each of 16 on the flash broke its page. With one copy each of the low-speed keyboard and the display, one stop of both ended the typing and cut the picture off. The Pico served the web pages. Since TCP repeats lost data, the table counts frames in the laptop's capture.
+40 broke a transfer, each of 52 on CAN and of 54 on Ethernet cut its frame off, and each of 16 on the flash and of 16 on the EEPROM broke its page. With one copy each of the low-speed keyboard and the display, one stop of both ended the typing and cut the picture off. The Pico served the web pages. Since TCP repeats lost data, the table counts frames in the laptop's capture.
 
 In the update test two builds alternate, one of which answers a tick later. In 376 of the 500 updates the two copies
 ran different builds side by side, and the flag of Section~\ref{sec:understudy} marked all 376. In the other 124 a random choice had picked the build that was already running, and the flag stayed clear.

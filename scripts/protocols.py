@@ -106,7 +106,7 @@ SIGNALLING = ("Morse code", "VGA timing", "RC servo pulses", "STEP/DIR", "Quadra
 # What stood at the other end, from the tables further down the page; every other protocol has met a model only.
 # LIVE: the chip on the FPGA bench, wired to the device. RECORDED: a program played against a recording of
 # the device. MODEL_RECORDED: the model that judges the program, checked on a recording.
-LIVE = {"UART": "ESP32", "I2C": "ESP32 (chip as target), SSD1306 display (chip as controller)", "CAN": "ESP32", "NEC infrared": "ESP32",
+LIVE = {"UART": "ESP32", "I2C": "ESP32 (chip as target), SSD1306 display and 24C256 EEPROM (chip as controller)", "CAN": "ESP32", "NEC infrared": "ESP32",
         "USB (low speed)": "a Windows laptop", "10BASE-T Ethernet": "a laptop's Ethernet port",
         "ARM Serial Wire Debug": "RP2040", "SPI": "W25Q32 flash (chip as controller), ESP32 (chip listening)"}
 RECORDED = {"1-Wire": "an STM32 reading two DS18B20s", "DALI": "a Rako controller and a ballast",
