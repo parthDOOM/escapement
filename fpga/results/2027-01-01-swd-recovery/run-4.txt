@@ -1,0 +1,10 @@
+swd: chip at 25.000 MHz, swd_idcode running in context 2
+swd: core 0 halted at 0x1002be12, sp 0x20041f90, xPSR 0x21000000; read, and let go
+swd: core 1 halted at 0x00000184, sp 0x20041f00, xPSR 0x01000000; read, and let go
+swd: core 0: a program written into its RAM, 6 steps as they should be, then to the breakpoint after 975 rounds
+swd: core 1: a program written into its RAM, 6 steps as they should be, then to the breakpoint after 1004 rounds
+swd: core 0 halted at 58423404; core 1 counts on, from 13918949 to 17893888
+swd: core 1 halted at 28635728; core 0 counts on, from 70682682 to 74665291
+swd: core 0 has been reset, and is running
+swd: core 1 has been reset, and is running
+swd: PASS: both cores halted, read, stepped, stopped at a breakpoint and let go

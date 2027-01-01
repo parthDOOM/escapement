@@ -76,6 +76,8 @@ QUICK = [
     # (formal-v2)
     ("esc_under_kind2", "An understudy keeps step with its lead, a tick apart (k-induction)"),
     ("esc_under_cover", "Understudy cover: the claim is not empty"),
+    ("esc_under_last", "The one store that a pair can lose is lost in a run from reset (the task has to fail)"),
+    ("esc_under_rev_lu", "Nothing its understudy does reaches a lead, with the pair's line unit (k-induction)"),
     ("esc_under_ni_kind", "Nothing its lead does reaches an understudy (k-induction)"),
     ("esc_under_ni_base", "Nothing its lead does reaches an understudy, 10 steps from reset"),
     ("esc_under_ni_lu", "Nothing its lead does reaches an understudy, with the pair's line unit (k-induction)"),
@@ -107,8 +109,10 @@ def secs_of(d: Path):
 
 
 def status_of(d: Path):
+    """PASS too for a task that says `expect fail` and failed: sby writes its own verdict, 0, behind the status."""
     s = d / "status"
-    return s.read_text().split()[0] if s.exists() else "NOT RUN"
+    words = s.read_text().split() if s.exists() else ["NOT RUN"]
+    return "PASS" if words[:2] == ["FAIL", "0"] else words[0]
 
 
 def formal(args):

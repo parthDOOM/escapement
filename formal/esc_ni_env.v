@@ -76,6 +76,17 @@ module esc_ni_env (
 `ifndef ESC_NI_UNDER
   always @(*) assume (!pr_und[j[1]]);
   wire [3:0]   js = jb;                                       // the host lanes that reach j
+`elsif ESC_NI_LEAD
+  // esc_under_rev.sby: the other way round. j is the lead, and its understudy is one of the contexts whose program,
+  // stops, restarts and faults are free in each copy, so either of the two may drive in either copy. The pair's host
+  // lane is j's own. The host pushes and pops only when the port, which is the driver's, shows room or a word.
+  always @(*) assume (!j[0] && pr_und[j[1]]);
+  wire [3:0]   js = jb;
+  always @(*) begin
+    assume ((cstart_a & jb) == 4'd0);
+    assume ((push_a & jb & (rfa | rfb)) == 4'd0);
+    assume ((pop_a & jb & (tea | teb)) == 4'd0);
+  end
 `else
   // esc_under_ni.sby: j is an understudy, and its lead is one of the contexts whose program, faults, stops and
   // restarts are free in each copy. The host's words, pops and clears for the pair go to the lead's lane, so
@@ -100,6 +111,11 @@ module esc_ni_env (
   // them), tied by ni_units.ys after flatten; widths from ni_units.vh
   (* keep *) wire [`NI_UNITS_WL-1:0] st_la, st_lb;
   (* keep *) wire [`NI_UNITS_WM-1:0] st_ma, st_mb;
+`ifdef ESC_NI_LEAD
+  // a lead's request on its way to the unit (esc_lpair g_ev, g_ev_v), tied by ni_lead.ys: {ops, halt, retire, pair}, value
+  (* keep *) wire [7:0]  ev_a, ev_b;
+  (* keep *) wire [29:0] evv_a, evv_b;
+`endif
 `else
   wire u_line = 1'b0, u_mon = 1'b0;
 `endif
@@ -207,7 +223,11 @@ module esc_ni_env (
     inv_kpin: assert (((una[59:8] | unb[59:8]) & {4{own_j}}) == 52'd0);
 `else
     // (esc_core.v f_und: the understudy's own copy of the pair's pins, its host strobes and its inputs)
+`ifdef ESC_NI_LEAD
+    if (!u_line || una[2 + j]) ni_pins: assert (((una[59:34] ^ unb[59:34]) & {own_j, own_j}) == 26'd0);      // the lead's
+`else
     if (!u_line || una[2 + j]) ni_pins: assert (((una[33:8] ^ unb[33:8]) & {own_j, own_j}) == 26'd0);
+`endif
     inv_und:  assert (una[72:60] == unb[72:60]
                       && {una[77 + j[1]], una[75 + j[1]], una[73 + j[1]]} == {unb[77 + j[1]], unb[75 + j[1]], unb[73 + j[1]]});
 `endif
@@ -347,8 +367,13 @@ module esc_ni_env (
   always @(*) if (!init) begin
     if (!u_line && a_run && a_p3v && a_cq == (j ^ 2'd1)) assume (!a_d_op[49]);
     if (!u_line && b_run && b_p3v && b_cq == (j ^ 2'd1)) assume (!b_d_op[49]);
+`ifdef ESC_NI_LEAD                                             // (while the understudy drives, it asks what j asks)
+    if (u_line && a_run && una[79 + j[1]]) assume (!una[81 + j[1]]);
+    if (u_line && b_run && unb[79 + j[1]]) assume (!unb[81 + j[1]]);
+`else
     if (u_line && a_run && !una[79 + j[1]]) assume (!una[81 + j[1]]);
     if (u_line && b_run && !unb[79 + j[1]]) assume (!unb[81 + j[1]]);
+`endif
 `ifdef ESC_NI_UNITS
     // the two copies are two ways one run can go on, so a run starts from the same chip: the unit's registers that a
     // start leaves (its configuration words, not read before the next CONFIG) are what the runs before left there
@@ -399,8 +424,8 @@ module esc_ni_env (
     if (!u_line) inv_lu: assert (!(a_lu_owned && a_lu_owner == j) && !(b_lu_owned && b_lu_owner == j));
 `else
     if (!u_line) inv_lu: assert (!(a_lu_owned && a_lu_owner[1] == j[1]) && !(b_lu_owned && b_lu_owner[1] == j[1]));
-    // (nor is a request of the lead on its way: esc_core.v f_und [92], in j's cycle)
-    if (!u_line && a_run && a_cq == j) inv_ev: assert (!una[92] && !unb[92]);
+    // (nor is a request of the lead on its way: esc_core.v f_und [92], in the understudy's cycle)
+    if (!u_line && a_run && a_cq == {j[1], 1'b1}) inv_ev: assert (!una[92] && !unb[92]);
 `endif
     if (!u_mon)  inv_mon: assert (!a_mon_sel[j] && !b_mon_sel[j]);
 `ifdef ESC_NI_UNITS
@@ -412,6 +437,12 @@ module esc_ni_env (
     if (u_line && a_run && a_cq[1] != j[1]) inv_evj: assert (!una[92] && !unb[92]);
     if (u_line) inv_luj: assert ((!a_lu_owned || a_lu_owner == {j[1], 1'b0}) && (!b_lu_owned || b_lu_owner == {j[1], 1'b0}));
     ni_live: assert (una[2 + j] == unb[2 + j]);
+`ifdef ESC_NI_LEAD
+    // (what j has asked of the unit and the unit does not have yet: it is j's own, and the same. The LINE entry that
+    // retired is the owner's, whichever pair's request is beside it)
+    if (u_line && a_run && j_live) inv_evl: assert ((ev_a[0] == j[1] ? ev_a[7:2] : 6'd0) == (ev_b[0] == j[1] ? ev_b[7:2] : 6'd0)
+                                          && ev_a[1] == ev_b[1] && (ev_a[0] != j[1] || ev_a[7:3] == 5'd0 || evv_a == evv_b));
+`endif
     inv_run: assert (ctx_ja[571 + GR +: 2] != 2'd1 || una[2 + j]);   // a RUNNING context of the pair is live
 `endif
 `ifdef ESC_NI_UNDER

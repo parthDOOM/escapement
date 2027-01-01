@@ -6,7 +6,8 @@ input, which [`escert`](33-CERTIFICATES.md) certifies, and shows on the motor's 
 place in every beat. When a program at either end is stopped, its [understudy](32-UNDERSTUDY.md) goes on. In 1,500
 such stops on the RTL of two complete chips the motor's path was the one worked out for an undisturbed run, to the last
 bit. On the FPGA the controller held a motor simulated on another board through 252,150 stops in 104 million beats,
-each drive the one worked out; [one earlier run](#on-the-bench) failed with damaged frames.
+125,716 of them of a copy that drove, each drive the one worked out; [one earlier run](#on-the-bench) failed with
+damaged frames.
 
 [The rules](../firmware/pallet/pallet.md) are a page of their own, enough to write either end from.
 [Programs](#the-programs) · [A beat](#a-beat) · [Checks](#how-it-is-checked) · [On the bench](#on-the-bench) · [What the
@@ -99,7 +100,7 @@ record](../fpga/results/2026-12-31-pallet/RUNLOG.md) the logs.
 | 31 December 2026 | Beats | Result |
 | --- | ---: | --- |
 | Undisturbed | 4,000,000 | every drive and number as worked out |
-| The four copies stopped and started again at random moments, 252,150 stops in 13 runs | 104,000,000 | the same, and no frame damaged or lost |
+| The four copies stopped and started again at random moments, 252,150 stops in 13 runs, 125,716 of them of a copy that drove | 104,000,000 | the same, and no frame damaged or lost |
 | The first such run, 19,383 stops | 8,000,000 | right for 7,588,867 beats, then 17 damaged frames |
 | To compare, without second copies, 40 stops | | the control ended in all 40. The far end heard nothing more, or the last command again and again |
 

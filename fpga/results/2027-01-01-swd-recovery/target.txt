@@ -1,0 +1,12 @@
+2027-01-01T11:57:17 target before run 1 : up 71976 ms
+2027-01-01T11:58:01 target after run 1 : up 2083 ms
+2027-01-01T11:58:01 target before run 2 : up 2297 ms
+2027-01-01T11:58:44 target after run 2 : up 2061 ms
+2027-01-01T11:58:45 target before run 3 : up 2260 ms
+2027-01-01T11:59:28 target after run 3 : up 2038 ms
+2027-01-01T11:59:28 target before run 4 : up 2245 ms
+2027-01-01T12:00:12 target after run 4 : up 2108 ms
+2027-01-01T12:00:12 target before run 5 : up 2305 ms
+2027-01-01T12:00:56 target after run 5 : up 2102 ms
+2027-01-01T12:00:56 target before the control : up 2311 ms
+2027-01-01T12:02:21 target after that : up 2018 ms

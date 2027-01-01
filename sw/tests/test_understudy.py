@@ -6,6 +6,7 @@ from __future__ import annotations
 import random
 import re
 import shutil
+import json
 import sys
 from pathlib import Path
 
@@ -542,6 +543,61 @@ def test_a_swap_that_finds_no_quiet_is_taken_back():
     assert chip.m.driver == [0, 0] and chip.m.swap == [None, None]
 
 
+@pytest.mark.parametrize("pair", [0, 1])
+def test_a_swap_of_two_that_should_do_the_same_is_sent_only_in_step(pair):
+    """`driver` named: the read right before CTX_SWAP decides. Without it, two programs that differ swap as before."""
+    from eschost import Host
+    from eschost.live import with_understudy
+    from eschost.protocol import CTX_SWAP, READ_DBG, NotInStep
+    lead = 2 * pair
+    src = f".entry {lead}, m\n.own 0, {lead}\nm: ADDT 100\n EMIT 1, 1, 1\nw: RXREADY\n JMP w\n"
+    one, other = assemble(src), assemble(src.replace("100", "140"))
+    frames = []
+
+    def host(image, ticks=400):
+        chip = Chip(image)
+        chip.m.run(ticks, stop_when_idle=False)
+        frames.clear()
+        return chip, Host(lambda tx: frames.append(bytes(tx)) or chip(tx))
+    asked = lambda: [f for f in frames if f[0] == CTX_SWAP]
+    chip, h = host(understudy(one))
+    with pytest.raises(NotInStep):
+        h.pair_swap(pair, 16, driver=lead + 1)       # the other one drives
+    assert not asked() and h.pair_swap(pair, 16, driver=lead) == lead + 1 and len(asked()) == 1
+    chip, h = host(with_understudy(one, 1, other))
+    with pytest.raises(NotInStep, match="'differ': True"):
+        h.pair_swap(pair, 16, driver=lead)
+    assert not asked() and frames[-1][0] == READ_DBG and chip.m.driver[pair] == 0
+    assert h.pair_swap(pair, 16) == lead + 1 and len(asked()) == 1       # as asked for, without the check
+    chip, h = host(understudy(one))
+    chip.m.host_ctx_stop(2 << lead)
+    chip.m.run(4, stop_when_idle=False)
+    with pytest.raises(NotInStep):
+        h.pair_swap(pair, 16, driver=lead)
+    assert not asked()
+    chip, h = host(understudy(one))
+    h.ctx_swap(pair, 15)                             # one already waits
+    with pytest.raises(NotInStep, match="'swapping': True"):
+        h.pair_swap(pair, 16, driver=lead)
+    assert len(asked()) == 1
+
+
+def test_a_checked_swap_is_taken_back_and_its_result_read():
+    """The check in front changes nothing behind it: no quiet moment, and a swap that was asked for and did not come."""
+    from eschost import Host
+    from eschost.protocol import CTX_SWAP
+    busy = ".entry 0, m\n.own 0, 0\nm: STT r2, r3, 0\n JMP m\n"
+    chip = Chip(understudy(assemble(busy)))
+    with pytest.raises(OSError, match="never quiet"):
+        Host(chip).pair_swap(0, 16, tries=5, driver=0)
+    assert chip.m.driver == [0, 0] and chip.m.swap == [None, None]
+    chip = Chip(understudy(assemble(busy)))
+    lost = lambda tx: bytes(len(tx)) if tx[0] == CTX_SWAP else chip(tx)
+    with pytest.raises(OSError, match="did not swap"):
+        Host(lost).pair_swap(0, 16, tries=5, driver=0)
+    assert chip.m.driver == [0, 0]
+
+
 def test_a_loop_that_only_asks_for_work_is_quiet():
     """9.1 Swap: the window counts what acts outside the two contexts. A loop that polls its mailbox acts on nothing,
     so such a pair swaps at once."""
@@ -606,5 +662,37 @@ def test_every_tick_of_a_transfer_can_be_the_drivers_last(wrap):
     first, last = (1200, 1800) if wrap else (0, 3000)
     lead, under = (T.sweep(("spi_tx", d, first, last, True, wrap)) for d in (0, 1))
     assert lead["stops"] == under["stops"] == last - first and not lead["bad"]
-    assert under["bad"] == under["only_a_store"] > 0
+    assert under["bad"] == under["a_store"] > 0
     assert T.sweep(("spi_tx", 0, 1200, 1600, False, wrap))["bad"] > 300
+
+
+def test_the_stops_on_record_lose_a_store_each():
+    """scripts/takeovers/seen.json, which docs/32 counts: each of its stops loses one store, and three programs' are as it says."""
+    sys.path.insert(0, str(REPO / "scripts"))
+    import takeovers as T
+    seen = json.loads(T.SEEN.read_text(encoding="utf-8"))
+    ends = [s[5] for x in seen["sweep"].values() for s in x["stops"]]
+    assert [ends.count(e) for e in T.ENDS] == [708, 124, 1513] and len(seen["sweep"]) == 38
+    assert all(s[1] == "store" for rows in seen.values() for x in rows.values() for s in x["stops"])
+    assert not T.again(T.SEEN, ["spi_tx", "can_tx_lu", "servo"], False, 2, None)
+
+
+def test_a_first_difference_that_is_not_a_missed_store_is_told_apart():
+    """Something else goes wrong at the takeover: in the copy that is left, on a pin, or in another word of the tape."""
+    sys.path.insert(0, str(REPO / "scripts"))
+    import takeovers as T
+    job = ("spi_tx", 1, 1200, 1300, True, False)
+
+    def register(c):
+        c.ctx[0].r[5] ^= 1
+
+    def enable(c):
+        c.oe ^= 1
+
+    def another_word(c):
+        c.tape[200] ^= 1
+    for change, says in ((register, "ctx.r"), (enable, "pins or host"), (another_word, "tape")):
+        r = T.sweep(job, change=change)
+        assert r["bad"] == r["stops"] == 100 and r["a_store"] == 0, change
+        assert all(says in str(w) for w in r["bad_at"]), (change, r["bad_at"][:3])
+    assert T.sweep(job)["bad"] == T.sweep(job)["a_store"]

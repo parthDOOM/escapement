@@ -5,9 +5,9 @@
 
 Six steps, each a slice of what CI runs in full, each printing what it measured beside the
 figure the documents publish. The whole run took 23 minutes on four cores of a laptop. It needs
-the tools in .devcontainer/Dockerfile (Python 3.11 with test/requirements.txt, Icarus
-Verilog 13, sigrok-cli, and the outside decoders of test/cosim/outside_decoders.sh). The
-container has all of them:
+the tools in .devcontainer/Dockerfile (Python 3.11 with test/requirements.txt, pytest-xdist,
+without which the software tests use one core, Icarus Verilog 13, sigrok-cli, and the outside
+decoders of test/cosim/outside_decoders.sh). The container has all of them:
 
     docker build -f .devcontainer/Dockerfile -t escapement-rerun .
     docker run --rm -v "$PWD:/work" -w /work escapement-rerun make rerun

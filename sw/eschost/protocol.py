@@ -83,6 +83,10 @@ def parse_pair(word, p):
             "swapping": bool(word >> 8 + p & 1)}
 
 
+class NotInStep(OSError):
+    """A swap was refused before anything was sent: the pair is not as `pair_swap(driver=...)` needs it."""
+
+
 def swap_n(quiet):
     """CTX_SWAP's n for a window of at least `quiet` ticks: 2^(n + 4), 16 to 524,288."""
     n = 0
@@ -319,6 +323,7 @@ def _poll_plan(base, lim, rptr, status_word):
 
 class Host:
     """Synchronous host: xfer(bytes) -> bytes performs one frame."""
+    NotInStep = NotInStep
 
     def __init__(self, xfer):
         self.xfer = xfer
@@ -404,7 +409,7 @@ class Host:
 
     # A pair with an understudy (4.0, docs/11 9.1). To replace a running program without a gap: plan
     # it (eschost.live.plan_update), `reload` the context that does not drive, let it watch the
-    # traffic, `pair_watch` and look for `differ`, then `pair_swap`. Reload the other one the same way
+    # traffic, `pair_watch` and look for `differ`, then `pair_swap` with the `driver` named. Reload the other one the same way
     # and swap back, and the lead drives again.
     def pair_state(self, p):
         return parse_pair(self.read_dbg(0, 28), p)
@@ -413,12 +418,18 @@ class Host:
         """Clear the difference flag: from now on it says whether the two copies differ."""
         self.irq_clear(2 << 2 * p)
 
-    def pair_swap(self, p, quiet, tries=1000):
+    def pair_swap(self, p, quiet, tries=1000, driver=None):
         """Hand pair p's pins and tape to the context that does not drive, once neither has completed an
         instruction for `quiet` ticks; both go on running. Take `quiet` longer than the program ever waits
         inside a transfer, and no transfer is split between the two. Returns the context that drives now;
-        after `tries` reads without a quiet moment the swap is taken back (OSError)."""
+        after `tries` reads without a quiet moment the swap is taken back (OSError).
+        For two copies that should do the same, name the `driver` you expect: then the last read before
+        CTX_SWAP has to show that one driving, both live, the difference flag clear and no swap waiting, or
+        nothing is sent (NotInStep). The chip does not check this itself, so a copy that goes out of step
+        after that read still gets the pins: look at the flag again after the swap."""
         st = self.pair_state(p)
+        if driver is not None and st != {"driver": driver, "live": [0, 1], "differ": False, "swapping": False}:
+            raise NotInStep("pair %d is not in step behind context %d: %r" % (p, driver, st))
         if len(st["live"]) != 2:
             raise OSError("pair %d has no second context running" % p)
         self.ctx_swap(p, swap_n(quiet))

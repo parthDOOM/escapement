@@ -255,7 +255,7 @@ def repair(seed, transfers=12, say=print, make=Chip):
 
     # 4. and drives, from a moment between two transfers
     before = len(ctl.results)
-    assert host.pair_swap(0, 1024) == 0
+    assert host.pair_swap(0, 1024, driver=1) == 0
     serve(transfers)
     s = host.pair_state(0)
     stage("the corrected copy drives", driver=s["driver"], they_differ=s["differ"], swapped_after_transfer=before)

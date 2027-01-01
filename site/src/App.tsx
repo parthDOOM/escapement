@@ -186,6 +186,13 @@ export default function App() {
                   1,300 takeovers and 500 live updates. With two pairs at once the chip typed on a laptop and drew the same
                   characters on a display, and nothing was lost when both driving copies were stopped at each.{" "}
                   <a href={asset("fpga/#esp32")}>The ESP32 bench</a></p>
+                <p>The silent copy is also where a fault can be looked for. An EEPROM program that loses a clock when an
+                  unrelated pin moves ran there while the corrected one served the ESP32. It was flagged, trapped and
+                  replaced in six runs, and none of 128,258 transfers was wrong, where the faulty program alone broke 329 of
+                  15,269 under the same traffic.
+                  <Sources><a href={`${REPO}/blob/master/docs/32-UNDERSTUDY.md#finding-and-repairing-a-fault-in-use`}>How it is done</a>
+                  <a href={`${REPO}/blob/master/fpga/results/2026-12-31-repair/RUNLOG.md`}>Record</a>
+                  <a href={`${REPO}/blob/master/scripts/replay.py`}>Replay one such fault</a></Sources></p>
                 <p>Two copies share the program's mistakes. The pair can also run two independently written programs for one
                   protocol, and the chip raises a flag on the tick at which they ask for different pins. On the FPGA one of
                   two UART transmitters was made to crash 5,731 times in 40,000 bytes, and none was lost.{" "}
@@ -269,7 +276,7 @@ export default function App() {
                 steps for each chip, the pins were equal in every one.</p>
               <p>A program is slower than the hardware it copies. The I²C chip needs two programs that share the work to
                 keep up with a bus at 20 kHz. Of 511 published designs, 175 could be translated, and each matched its
-                netlist in simulation for the 1,500 steps it was run. A chip known only from its layout has to be written down again
+                netlist in simulation for the 1,500 steps it was run, though in 19 of them no output moved in that time. A chip known only from its layout has to be written down again
                 first, as we did with Jane Street's <a href={`${REPO}/blob/master/docs/26-PUZZLE-CHIP.md#from-verilog`}>puzzle
                 chip</a>.{" "}
                 <a href={`${REPO}/blob/master/docs/34-CHIPS-FROM-VERILOG.md`}>How it works, and its limits</a></p>

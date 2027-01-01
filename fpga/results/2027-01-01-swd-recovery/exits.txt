@@ -1,0 +1,7 @@
+2027-01-01T11:58:00 .\bench.ps1 swddebug -Port COM8 -Opts seed=1 : exit 0
+2027-01-01T11:58:44 .\bench.ps1 swddebug -Port COM8 -Opts seed=2 : exit 0
+2027-01-01T11:59:28 .\bench.ps1 swddebug -Port COM8 -Opts seed=3 : exit 0
+2027-01-01T12:00:12 .\bench.ps1 swddebug -Port COM8 -Opts seed=4 : exit 0
+2027-01-01T12:00:55 .\bench.ps1 swddebug -Port COM8 -Opts seed=5 : exit 0
+2027-01-01T12:01:38 control, no reset asked for: exit 1
+2027-01-01T12:02:21 .\bench.ps1 swddebug -Port COM8 -Opts seed=7, after the control : exit 0

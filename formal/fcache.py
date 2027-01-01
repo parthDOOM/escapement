@@ -223,8 +223,9 @@ def report(cache, name, key, r, secs):
     """Prints a finished task's line, and its log if it did not pass; records a pass. 1 if it did not."""
     done = re.findall(r"DONE \((\w+)", r.stdout)
     status = done[-1] if done else "ERROR"
-    ok = r.returncode == 0 and status == "PASS"
+    ok = r.returncode == 0 and status in ("PASS", "FAIL")     # (0 after FAIL: a task that says `expect fail`, and did)
     if ok:
+        status = "PASS"
         cache.record(name, key)
     else:
         print(r.stdout[-3000:], end="")

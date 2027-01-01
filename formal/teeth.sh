@@ -110,6 +110,9 @@
 #   h-swap       4.0 X11: CTX_SWAP taken for a pair without an understudy        esc_host_check.sby x11
 #   un-now .. un-pads  4.0: an understudy that does not keep step, or pads that show it   esc_under.sby kind2
 #   nu-drive, nu-end   4.0: the lead's DRIVE or its end reaches the understudy's pins   esc_under_ni.sby kind
+#   nr-drive, nr-end   4.0: the understudy's DRIVE or its end reaches the lead's pins   esc_under_rev.sby lu
+#   un-uend      4.0: a store that the lead makes at the edge at which the understudy, driving, ends is not written
+#                esc_under.sby kind2
 #   tx-pol .. tx-w4    4.0 T1, T2, T8, L2: a transmit on a peer's clock          esc_line.sby kind
 #   l-fs         4.0 T8: rxs = 3 taken with other settings than full speed's       esc_line.sby kind
 #   e-dir, e-geti  3.4.1 E1: a SAMPLE's bit order swapped, GETI not clearing ish  esc_ctx.sby kind
@@ -708,6 +711,9 @@ ind_tooth un-push   esc_core.v "s/{un ? hd_push\[gk\] : mbx_rx_push/{un ? push :
 ind_tooth un-own    esc_pins.v "s/((pin_owner\[2\*p\] == k\[0\]) | und\[k\[1\]\])/(pin_owner[2*p] == k[0])/" "& (pin_owner\[2\*p\] == k\[0\])" esc_under.sby kind2 'esc_under_env\.u'
 ind_tooth un-pads   esc_pins.v "s/(un_val & by_u) | (k_val & ~by_u)/(un_val \& by_u) | (val_n \& shared \& ~by_u)/" "(val_n & shared & ~by_u)" esc_under.sby kind2 'esc_under_env\.u'
 ind_tooth nu-drive  esc_pins.v "s/\.drive(c_drv & is_u)/.drive(c_drv)/" "\.drive(c_drv)" esc_under_ni.sby kind 'esc_ni_env'
+ind_tooth nr-drive  esc_pins.v "s/\.drive(c_drv & ~is_u)/.drive(c_drv)/" "\.drive(c_drv)" esc_under_rev.sby lu 'esc_ni_env'
+ind_tooth nr-end    esc_pins.v "s/\.release_m(offs(off, ~is_u)/.release_m(offs(off, 4'hF)/" "offs(off, 4'hF)" esc_under_rev.sby lu 'esc_ni_env'
+ind_tooth un-uend   esc_core.v "s/ends_k = cs_k | c_late;/ends_k = c_late;/" 'ends_k = c_late;' esc_under.sby kind2 'un_uend'
 ind_tooth nu-end esc_pins.v "s/\.release_m(offs(off, is_u) | ur)/.release_m(offs(off, 4'hF) | ur)/" "offs(off, 4'hF)" esc_under_ni.sby kind 'esc_ni_env'
 ind_tooth tx-pol    esc_line.v "s/c_txs & (c_rxpol ? (nt/c_txs \& (!c_rxpol ? (nt/" "(!c_rxpol ? (nt" esc_line.sby kind 'esc_line'
 ind_tooth tx-both   esc_line.v "s/(c_rxpol ? (nt & ~view\[c_n\]) : (~nt & view\[c_n\]))/(nt ^ view[c_n])/" "(nt ^ view\[c_n\])" esc_line.sby kind 'esc_line'

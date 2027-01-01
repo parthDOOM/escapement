@@ -43,9 +43,10 @@ cycle.
 ## 2. Four contexts
 
 Each context has a program counter, six 32-bit registers, an event queue and a fixed slot in a four-cycle barrel. A
-waiting context keeps its slot and an idle one leaves it empty, so no program can shift another's instructions. The
-program store holds 1,024 instructions in four pages of 256. Contexts 0 and 2 are partners, and so are 1 and 3: when
-one of two partners is off, the other can take its slots, its page, or both.
+waiting context keeps its slot and an idle one leaves it empty, so no program can shift another's instructions. That
+costs speed: a context starts an instruction every four ticks, 12.5 million a second at 50 MHz, even when it runs
+alone. The program store holds 1,024 instructions in four pages of 256. Contexts 0 and 2 are partners, and so are 1
+and 3: when one of two partners is off, the other can take its slots, its page, or both.
 
 Eight of the 13 protocol pins are bidirectional and five are split into an input and an output. Each has one owner. On
 a pin configured as open-drain an event can only pull low or release, so no program can drive an I²C line high.
@@ -75,7 +76,11 @@ The barrel already runs the understudy's instructions one tick after the lead co
 the counter and the inputs of the tick before, it sees exactly what the lead copy saw and repeats it, waits and polls
 included, so there is nothing to compare and nothing to resynchronise. The lead copy's pin values pass through one more
 register, which delays them by a tick and so lines the two up. The pin multiplexer then chooses between equal values,
-and changing its select has no effect on the wire. The cost is one tick of output delay and a second context.
+and changing its select has no effect on the wire.
+
+A pair's edges reach the pins one tick later, 20 ns at 50 MHz, and it takes two of the four contexts. To be replaced
+while it runs, the program also needs a second page. A UART at 25 MHz draws an estimated 2.11 mW with an understudy and
+1.58 mW without.
 
 ![A pair's pin levels tick by tick, around a stop of the lead copy](img/understudy-ticks.svg)
 
@@ -96,6 +101,32 @@ swaps, half of them with the line unit transmitting. The checksums of every reco
 run. A UART transmitter at 115,200 baud then sent a byte every 4,096 ticks for ten minutes and through 5,905
 takeovers, 3,662,605 bytes with none wrong, missing or repeated.
 
+The second copy is also a place to look for a fault. `i2c_eeprom` as released in version 3.4.2 loses a clock when a pin
+it does not use changes at the wrong moment. We ran it in silence beside the corrected program, which served an ESP32
+at 400 kHz while two such pins moved. The chip flagged that the two differed. A `HALT` written into the silent copy
+stopped it where it lost the clock, with the clock high at one look and low at the next in its registers. The corrected
+program then took that page and, between two transfers, the pins. Six [such
+repairs](32-UNDERSTUDY.md#finding-and-repairing-a-fault-in-use) on the FPGA went on under 128,258 transfers, none of
+them wrong. Under the same traffic the faulty program broke 329 of 15,269 alone and 324 of 15,020 when it drove a pair,
+so the suspect has to be the silent copy: one that drives can spoil a transfer before anyone knows. `python
+scripts/replay.py` replays one such fault, and a stop with and without an understudy, from a recording of the
+simulator.
+
+If [the host is lost halfway](32-UNDERSTUDY.md#when-the-host-is-lost-halfway) through an update, the driver goes on, and
+the next host writes the other copy's whole page and finishes. We cut an installation of 171 words off at each of 206
+places on the simulator, and at each of 201 on the FPGA, three times over. Every one was finished and no transfer was
+wrong.
+
+All four pages can change under traffic too. On the FPGA [two pairs](32-UNDERSTUDY.md#every-page-changed), each sending
+a UART stream to an ESP32, went from one program to another and back while 4,004 pages were replaced, with all 307,596
+bytes right. Each restart there needs a pause in its own stream. The time between two bytes was at most 2 ms, but for 45
+rests of the host, each longer than 20 ms.
+
+A lost or doubled store matters most where a command may count only once. We gave a counter on the chip [numbered
+commands](32-UNDERSTUDY.md#done-exactly-once) from an ESP32, which asks again when it misses an answer. All 50,800 were
+done once and every request was answered, through 8,097 stops of the driving copy. One copy alone left 815 of 10,060
+requests without an answer under such stops.
+
 Three things a pair does not cover by itself:
 
 - **Mistakes in the program.** Identical copies share them, as they share the clock. A pair can instead run [two
@@ -106,10 +137,14 @@ Three things a pair does not cover by itself:
   its frame there. In simulation 26 of 960 such stops spoiled a frame, against none of 480 when both copies had
   started together.
 - **A store while the understudy drives.** The lead copy makes each store a tick earlier, without effect. If the
-  understudy is stopped within that tick, the store is lost. An ESP32 found 11 bytes missing after 133,690 stops of a
-  memory's driving copy. The program now makes each store twice, and in a night with 809,562 stops none was seen lost. One of
-  that night's 91.8 million transfers brought a wrong byte, while nothing was stopped or swapped; we suspect the ESP32
-  ([both](32-UNDERSTUDY.md#a-store-at-the-takeover)).
+  understudy is stopped within that tick, the store is lost. On the simulator we stopped each copy, while it drove, at
+  every tick of a test case of 76 programs, 9,699,972 ticks. No stop of the lead copy left a trace; 2,345 of the
+  understudy did, in 38 programs, each by the loss of one store. On the FPGA an ESP32 found 11 bytes missing after
+  133,690 stops of a memory's driving copy. The program now makes each store twice, and in a night with 809,562 stops
+  none was seen lost. One of that night's 91.8 million transfers brought a wrong byte, while nothing was stopped or
+  swapped; we suspect the ESP32 ([all three](32-UNDERSTUDY.md#a-store-at-the-takeover)). [A
+  report](32-UNDERSTUDY.md#which-copy-may-end) names the stores of a program that can be lost this way. Of the 86
+  library programs that can have an understudy, 42 have none.
 
 A swap avoids the last two, because it waits for the window.
 
@@ -165,6 +200,12 @@ was taken. Four chips that others designed for Tiny Tapeout, among them an I²C 
 matched their originals in the same FPGA for 12 million steps each. The translation is slower than the hardware it
 copies: the I²C chip works on a bus of up to 20 kHz.
 
+We also tried [511 published designs](34-CHIPS-FROM-VERILOG.md#other-published-designs) from 17 Tiny Tapeout shuttles,
+on 15 of which we had picked those whose title or description names a protocol or a small logic part. 175 became
+programs, and each gave the outputs of its design's netlist for 1,500 steps. In 19 of them no output moved in that
+time, which says little. The author's source also ran for 149 of the 175, and 13 of those simulate differently from
+their own netlist.
+
 [Pallet](35-PALLET.md) is a protocol of our own, made to use what the chip guarantees. A controller sends a motor a
 command over one wire every 15 µs and gets the speed back in the same beat, at 12.5 Mbit/s, the highest rate of the line
 unit. Every command starts on its tick for any input, and at both ends an understudy goes on when a program is stopped.
@@ -205,7 +246,8 @@ which makes them hold for any program:
 - **Instructions.** Each of the 53 instructions changes exactly the state the specification says, checked at every
   commit against a separate restatement of it.
 - **Takeover.** Until the lead copy ends, the understudy's state is the lead copy's of one tick before. Once it ends,
-  nothing it did can reach the understudy.
+  nothing it did can reach the understudy. The same holds the other way round, until the lead copy loads a word whose
+  store was lost, and no store can be lost but the one in section 3.
 - **Netlist.** The routed netlist is sequentially equivalent to the RTL, and so is a netlist we extract from the
   finished GDS with tools the flow does not use.
 
@@ -249,7 +291,7 @@ page](29-AI-USE.md) lists what the assistants did and what the authors decided.
 ![The FPGA bench](img/bench-setup.jpg)
 
 The RTL runs on a Tang Primer 25K, with a Pico W in place of the demo board that carries a Tiny Tapeout chip. These
-are the runs of 27 to 31 December 2026 on version 4:
+are the runs of 27 December 2026 to 1 January 2027 on version 4:
 
 | Bench | Result |
 | --- | --- |
@@ -257,7 +299,11 @@ are the runs of 27 to 31 December 2026 on version 4:
 | Refusal | A late event and a write to a pin the program does not own, both refused at the predicted instruction, neither edge on a pin |
 | [Two independently written programs](32-UNDERSTUDY.md#two-programs), one UART | 40,002 bytes through 3,490 stops of either program, 1,777 of them of the one that drove, and 40,000 through 5,731 crashes of one program. None lost. With the second program switched off, each of 707 crashes lost its byte |
 | [Four translated chips](34-CHIPS-FROM-VERILOG.md#on-the-fpga-bench) | The program's pins equal to the original's in 12 million steps of each. To test the comparison we changed one cell of an original, in 345 ways: 332 show on the pins, and the other 13 change no output of the netlist either |
-| [Pallet](35-PALLET.md#on-the-bench), our own control link | 104,000,000 beats of 15 µs through 252,150 stops, every drive as the far end worked it out. An earlier run failed after 7.6 million beats, with 17 damaged frames; we suspect a loose contact. With the second copies switched off, each of 40 stops ended the control |
+| [A faulty program replaced](32-UNDERSTUDY.md#finding-and-repairing-a-fault-in-use) while an ESP32 uses it, six times | 128,258 transfers, none wrong, the same traffic having broken 329 of 15,269 with the faulty program alone |
+| [Every page changed](32-UNDERSTUDY.md#every-page-changed) under two UART streams | 4,004 pages replaced in 44 s; 307,596 bytes received right by the ESP32, and all four pages read back |
+| [Numbered commands](32-UNDERSTUDY.md#done-exactly-once) from an ESP32, some sent twice | 50,800 commands, each done once, and 91,471 requests, each answered, through 8,097 stops. One copy alone left 815 of 10,060 unanswered |
+| [A night of takeovers](32-UNDERSTUDY.md#a-store-at-the-takeover) under the ESP32's transfers, 10.8 hours | 809,562 stops and 345,674 swaps in 91,818,944 transfers, no store seen lost. One byte arrived wrong, in the quarter of the time without stops |
+| [Pallet](35-PALLET.md#on-the-bench), our own control link | 104,000,000 beats of 15 µs through 252,150 stops, 125,716 of them of the copy that drove, every drive as the far end worked it out. An earlier run failed after 7.6 million beats, with 17 damaged frames; we suspect a loose contact. With the second copies switched off, each of 40 stops ended the control |
 | ESP32: UART, NEC infrared, CAN | Every byte at eight rates up to 921,600 baud; 40 of 40 frames each way; 10,000 frames sent and 9,000 received without an error |
 | USB keyboard, low speed | 12 of 12 runs typed exactly; seven of them with 948 takeovers between key reports |
 | USB keyboard, full speed | 10 of 10 runs typed exactly at 12 Mbit/s; seven of them with 1,036 takeovers, half of them with a key report still to be sent |
@@ -266,7 +312,7 @@ are the runs of 27 to 31 December 2026 on version 4:
 | Listening to an ESP32 | Its SPI traffic with the flash heard right at up to 10 MHz, 746 of 746 frames. Its 400 kHz I²C clock reported as too fast for Standard-mode and within Fast-mode's limits |
 | 10BASE-T | 100 of 100 frames of 900 bytes reached a laptop whole, the sending copy stopped inside each, and so did 149 of 149 replies to ping, ARP and UDP. With the understudy switched off, each of 30 stops cut its frame off |
 | [Web page](../fpga/tangprimer25k/README.md#a-web-page) over 10BASE-T, the Pico as the server | Chrome loaded four pages, the sending copy stopped inside every frame. The laptop's capture has all 80 frames as they were sent, and no part of a page twice. With the understudy switched off, none of 24 frames arrived, and TCP sent each again |
-| SWD | Both cores of an RP2040 halted, their registers read, programs written into their RAM, stepped and stopped at a breakpoint, in 5 of 5 runs. An outside decoder read the 15 accesses that identify a core as the chip did |
+| SWD | Both cores of an RP2040 halted, their registers read, programs written into their RAM, stepped and stopped at a breakpoint, in 12 of 12 runs, the last 7 of them with a reset at the end and both cores seen to restart. An outside decoder read the 15 accesses that identify a core as the chip did |
 
 ![The keyboard, display and flash bench](img/flash-display-bench.jpg)
 

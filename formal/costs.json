@@ -174,9 +174,11 @@
 "esc_top.sby:prove": 1,
 "esc_under.sby:cover": 88,
 "esc_under.sby:kind2": 1165,
+"esc_under.sby:last": 120,
 "esc_under_ni.sby:base": 2686,
 "esc_under_ni.sby:kind": 523,
 "esc_under_ni.sby:lu": 125,
-"esc_under_ni.sby:lubase": 4173
+"esc_under_ni.sby:lubase": 4173,
+"esc_under_rev.sby:lu": 130
 }
 }

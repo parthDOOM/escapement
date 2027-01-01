@@ -6,7 +6,10 @@ On each core in turn (Armv6-M Architecture Reference Manual, C1; RP2040 datashee
   1. halts whatever it runs, reads r0 to r15 and xPSR, and lets it go on
   2. halts it again, writes CODE into its RAM and steps through one round of the loop: the address, r0 and the counter after each step
   3. lets it run to the breakpoint, with a count drawn for this run
-Then both cores count at once, and each is halted while the other goes on. At the end the RP2040 is reset and starts its own program.
+Then both cores count at once, and each is halted while the other goes on. At the end the RP2040 is asked to reset itself, and each core is
+read again: it says whether it has been reset since it was last read. After an error the same is tried over whichever port still answers. Both are
+halted while that is asked, and a core that has not been reset stays so: the program in it may be ours, or half ours. PASSED, and the word PASS,
+only if the steps went right, both cores were seen to start again and the chip was stopped.
 Every access is a DP or AP read or write that the Pico W asks the chip for, some 35 ms each over the bring-up's host link."""
 import swdbench
 from bringup import Fail
@@ -15,7 +18,7 @@ from swdbench import AP_RD, AP_WR, DP_RD, DP_WR
 CORES = (0x01002927, 0x11002927)                   # TARGETSEL
 DHCSR, DCRSR, DCRDR, DFSR = 0xE000EDF0, 0xE000EDF4, 0xE000EDF8, 0xE000ED30
 KEY, DEBUGEN, HALT, STEP, MASKINTS = 0xA05F0000, 1, 2, 4, 8
-S_REGRDY, S_HALT, BKPT = 1 << 16, 1 << 17, 2
+S_REGRDY, S_HALT, S_RESET, BKPT = 1 << 16, 1 << 17, 1 << 25, 2
 PC, XPSR = 15, 16
 RAM = (0x20040000, 0x20041000)                     # a bank of 4 KB for each core
 COUNT = 0x100                                      # the counter, from there
@@ -30,7 +33,7 @@ STEPS = ((0x2, 0, None), (0x4, 1, None), (0x6, 1, 1), (0x8, 1, 1), (0x2, 1, 1), 
 
 
 class Debugger(swdbench.SwdBench):
-    core = None
+    core = None; touched = False                   # has a core been halted
 
     def ok(self, cmd, data=None):
         st, v = self.xfer(cmd, data)
@@ -57,7 +60,7 @@ class Debugger(swdbench.SwdBench):
             if v & bit: return v
         raise Fail("core %d: %s: DHCSR 0x%08x" % (self.core, what, v))
 
-    def halt(self): self.write(DHCSR, KEY | DEBUGEN | HALT); self.until(S_HALT, "it does not halt")
+    def halt(self): self.touched = True; self.write(DHCSR, KEY | DEBUGEN | HALT); self.until(S_HALT, "it does not halt")
 
     def go(self):
         self.write(DHCSR, KEY | DEBUGEN | MASKINTS)
@@ -109,9 +112,34 @@ def apart(d):                                      # both count without end; one
         d.say("swd: core %d halted at %d; core %d counts on, from %d to %d" % (k, a[k], 1 - k, a[1 - k], b[1 - k])); d.go()
 
 
-def reset(d):                                      # the watchdog's, for everything but the oscillators
-    for k in (0, 1): d.select_core(k); d.halt(); d.write(DHCSR, KEY)
-    d.write(0x40010008, 0x1FFFC); d.write(0x40058000, 1 << 31)
+def watchdog(d): d.write(0x40010008, 0x1FFFC); d.write(0x40058000, 1 << 31)      # everything but the oscillators
+
+
+def reset(d):
+    for k in (0, 1): d.select_core(k); d.halt()
+    watchdog(d); return restarted(d)
+
+
+def restarted(d):                                  # what each core says after the reset was asked for; True if both started again
+    good = 0
+    for k in (0, 1):
+        try:
+            d.core = None; d.select_core(k); v = d.read(DHCSR); new = v & S_RESET
+            if new: d.write(DHCSR, KEY); v = d.read(DHCSR)                       # its own program again: let go, and no longer debugged
+            good += bool(new and not v & S_HALT); d.say("swd: core %d %s, and is %s" % (k, "has been reset" if new else "shows no reset", "halted" if v & S_HALT else "running"))
+        except Exception as x: d.say("swd: core %d after the reset: not known (%s)" % (k, x))
+    return good == 2
+
+
+def recover(d):
+    for k in (0, 1):                               # first no core may run on in a program that is half ours
+        try: d.core = None; d.select_core(k); d.write(DHCSR, KEY | DEBUGEN | HALT | MASKINTS); d.read(DHCSR)
+        except Exception as x: d.say("swd: core %d cannot be halted (%s)" % (k, x))
+    for k in (0, 1):
+        try: d.core = None; d.select_core(k); watchdog(d); break
+        except Exception as x: d.say("swd: no reset over core %d's port (%s)" % (k, x))
+    else: d.say("swd: the target was not reset: take its power away before it is used again"); return False
+    return restarted(d)
 
 
 PASSED = False
@@ -121,11 +149,22 @@ def run(bundles="bundles", io=None, out=print, seed=1, link=None):
     global PASSED
     PASSED = False; import random; random.seed(seed)
     if io is None and link is None: import barepico; io = barepico.open_io(sys_hz=swdbench.SYS_HZ)
-    d = link or Debugger(io, bundles, out)
+    d = link or Debugger(io, bundles, out); first = regs = None; back = stopped = True
     try:
         d.setup(); regs = [look(d, k) for k in (0, 1)]
         for k in (0, 1): program(d, k, random.randrange(3, 10000))
-        apart(d); reset(d); PASSED = True
-    except Fail as x: regs = None; out("swd: FAIL  %s" % x)
-    if d.host is not None: d.host.stop()
-    out("swd: %s" % ("PASS: both cores halted, read, stepped, stopped at a breakpoint and let go" if PASSED else "FAIL")); return regs
+        apart(d); back = reset(d)
+    except (Exception, KeyboardInterrupt) as x:
+        first = x; out("swd: FAIL  %s" % (x if isinstance(x, Fail) else repr(x)))
+        try: back = recover(d) if d.touched else True
+        except Exception as y: back = False; out("swd: and the target could not be reset (%r)" % y)
+    try:
+        if d.host is not None:
+            d.host.stop()
+            if d.host.status()["running"]: raise Fail("it still runs")
+    except Exception as x: stopped = False; out("swd: the chip was not stopped (%r)" % x)
+    PASSED = first is None and back and stopped
+    out("swd: %s%s%s" % ("PASS: both cores halted, read, stepped, stopped at a breakpoint and let go" if PASSED else "FAIL",
+                         "" if back else "; the target was not seen to restart", "" if stopped else "; the chip was not stopped"))
+    if first is not None and not isinstance(first, Fail): raise first
+    return regs if PASSED else None

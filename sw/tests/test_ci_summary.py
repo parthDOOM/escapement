@@ -87,6 +87,13 @@ def test_formal_summary_counts_every_task(tmp_path):
     n = len(cs.QUICK) + 2
     assert check["status"] == "pass"
     assert check["detail"] == f"{n} of {n} tasks pass; 2 unbounded core proof tasks"
+    # a task that has to fail (`expect fail`, sby's verdict 0) counts when it did; any other failure does not
+    last = tmp_path / "esc_under_last" / "status"
+    last.write_text("FAIL 0 60\n")
+    assert cs.formal([str(tmp_path), str(split)])["status"] == "pass"
+    last.write_text("FAIL 2 60\n")
+    assert cs.formal([str(tmp_path), str(split)])["status"] == "fail"
+    last.write_text("FAIL 0 60\n")
     # one task not run makes the check fail rather than vanish from the count
     (tmp_path / cs.QUICK[-1][0] / "status").unlink()
     check = cs.formal([str(tmp_path), str(split)])

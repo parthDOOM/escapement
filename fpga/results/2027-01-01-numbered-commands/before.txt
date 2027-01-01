@@ -1,0 +1,452 @@
+== tally, 2027-01-01 09:48:29
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[1,0],"18":[0,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+>> s.open('tally', True, False)
+pico: {"clock": 25000000, "phase_ns": 684, "free": 71248, "understudy": true, "open": "tally"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 100 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(450, 0, True)
+pico: {"stops": 116, "to": [58, 58]}
+> stat
+esp32: {"job":"tally","asked":236,"answers":204,"done":127,"not_taken":32,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":236,"answers":204,"done":127,"not_taken":32,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 101 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(450, 1, True)
+pico: {"stops": 117, "to": [58, 59]}
+> stat
+esp32: {"job":"tally","asked":241,"answers":213,"done":127,"not_taken":28,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":241,"answers":213,"done":127,"not_taken":28,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 102 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(450, 2, True)
+pico: {"stops": 116, "to": [58, 58]}
+> stat
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 103 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(450, 3, True)
+pico: {"stops": 119, "to": [59, 60]}
+> stat
+esp32: {"job":"tally","asked":238,"answers":215,"done":127,"not_taken":23,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":238,"answers":215,"done":127,"not_taken":23,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 104 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(450, 4, True)
+pico: {"stops": 118, "to": [59, 59]}
+> stat
+esp32: {"job":"tally","asked":222,"answers":200,"done":127,"not_taken":22,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":222,"answers":200,"done":127,"not_taken":22,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+  ok    the driving copy of a pair stopped: 5 sessions, 635 commands, each done once; 1179 requests, 139 answers not taken and asked for again, 0 requests without an answer, 0 wrong answers; 586 stops, pins to [292, 294]
+>> s.open('tally', False, False)
+pico: {"clock": 25000000, "phase_ns": 654, "free": 72272, "understudy": false, "open": "tally"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 100 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(900, 0, False)
+pico: {"stops": 253, "to": [0, 0]}
+> stat
+esp32: {"job":"tally","asked":236,"answers":204,"done":127,"not_taken":32,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":236,"answers":204,"done":127,"not_taken":32,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 101 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(900, 1, False)
+pico: {"stops": 255, "to": [0, 0]}
+> stat
+esp32: {"job":"tally","asked":241,"answers":213,"done":127,"not_taken":28,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":241,"answers":213,"done":127,"not_taken":28,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 102 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(900, 2, False)
+pico: {"stops": 246, "to": [0, 0]}
+> stat
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 103 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(900, 3, False)
+pico: {"stops": 256, "to": [0, 0]}
+> stat
+esp32: {"job":"tally","asked":238,"answers":215,"done":127,"not_taken":23,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":238,"answers":215,"done":127,"not_taken":23,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 104 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(900, 4, False)
+pico: {"stops": 254, "to": [0, 0]}
+> stat
+esp32: {"job":"tally","asked":222,"answers":200,"done":127,"not_taken":22,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":222,"answers":200,"done":127,"not_taken":22,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+  WRONG one copy alone stopped: 5 sessions, 635 commands, each done once; 1179 requests, 139 answers not taken and asked for again, 0 requests without an answer, 0 wrong answers; 1264 stops, pins to [0, 0]
+>> s.open('tallybad', True, False)
+pico: {"clock": 25000000, "phase_ns": 731, "free": 71248, "understudy": true, "open": "tallybad"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 100 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(450, 0, True)
+pico: {"stops": 116, "to": [58, 58]}
+> stat
+esp32: {"job":"tally","asked":236,"answers":204,"done":127,"not_taken":32,"no_answer":0,"wrong":202,"first_wrong":[1,1,41,1,42],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 216, "last": 127}
+> off
+esp32: {"job":"tally","asked":236,"answers":204,"done":127,"not_taken":32,"no_answer":0,"wrong":202,"first_wrong":[1,1,41,1,42],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 101 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(450, 1, True)
+pico: {"stops": 117, "to": [58, 59]}
+> stat
+esp32: {"job":"tally","asked":241,"answers":213,"done":127,"not_taken":28,"no_answer":0,"wrong":204,"first_wrong":[4,4,44,4,45],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 206, "last": 127}
+> off
+esp32: {"job":"tally","asked":241,"answers":213,"done":127,"not_taken":28,"no_answer":0,"wrong":204,"first_wrong":[4,4,44,4,45],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 102 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(450, 2, True)
+pico: {"stops": 116, "to": [58, 58]}
+> stat
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":201,"first_wrong":[5,5,45,5,46],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 221, "last": 127}
+> off
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":201,"first_wrong":[5,5,45,5,46],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 103 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(450, 3, True)
+pico: {"stops": 119, "to": [59, 60]}
+> stat
+esp32: {"job":"tally","asked":238,"answers":215,"done":127,"not_taken":23,"no_answer":0,"wrong":204,"first_wrong":[4,4,44,4,45],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 222, "last": 127}
+> off
+esp32: {"job":"tally","asked":238,"answers":215,"done":127,"not_taken":23,"no_answer":0,"wrong":204,"first_wrong":[4,4,44,4,45],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 104 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(450, 4, True)
+pico: {"stops": 118, "to": [59, 59]}
+> stat
+esp32: {"job":"tally","asked":222,"answers":200,"done":127,"not_taken":22,"no_answer":0,"wrong":195,"first_wrong":[4,4,44,4,46],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 199, "last": 127}
+> off
+esp32: {"job":"tally","asked":222,"answers":200,"done":127,"not_taken":22,"no_answer":0,"wrong":195,"first_wrong":[4,4,44,4,46],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+  ok    the control, a program that does a repeated command again: 1006 wrong answers in 1040, the first (asked, right, got) [1, 1, 41, 1, 42], and the count wrong at the end of 5 sessions of 5
+09:48  tally     FAIL  15 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()
+== tally, 2027-01-01 09:49:31
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[1,0],"18":[0,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+>> s.open('tally', True, False)
+pico: {"clock": 25000000, "phase_ns": 677, "free": 71120, "understudy": true, "open": "tally"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 100 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(0, True)
+pico: {"last": 127, "ms": 73, "stops": 20, "to": [10, 10]}
+> stat
+esp32: {"job":"tally","asked":236,"answers":204,"done":127,"not_taken":32,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":236,"answers":204,"done":127,"not_taken":32,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 101 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(1, True)
+pico: {"last": 127, "ms": 70, "stops": 20, "to": [10, 10]}
+> stat
+esp32: {"job":"tally","asked":241,"answers":213,"done":127,"not_taken":28,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":241,"answers":213,"done":127,"not_taken":28,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 102 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(2, True)
+pico: {"last": 127, "ms": 79, "stops": 22, "to": [11, 11]}
+> stat
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 103 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(3, True)
+pico: {"last": 127, "ms": 75, "stops": 20, "to": [10, 10]}
+> stat
+esp32: {"job":"tally","asked":238,"answers":215,"done":127,"not_taken":23,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":238,"answers":215,"done":127,"not_taken":23,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 104 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(4, True)
+pico: {"last": 127, "ms": 8, "stops": 1, "to": [0, 1]}
+> stat
+esp32: {"job":"tally","asked":222,"answers":200,"done":127,"not_taken":22,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":222,"answers":200,"done":127,"not_taken":22,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+  ok    the driving copy of a pair stopped: 5 sessions, 635 commands, each done once; 1179 requests, 139 answers not taken and asked for again, 0 requests without an answer, 0 wrong answers; 83 stops, pins to [41, 42]
+>> s.open('tally', False, False)
+pico: {"clock": 25000000, "phase_ns": 662, "free": 72144, "understudy": false, "open": "tally"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 100 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(0, False)
+pico: {"last": 127, "ms": 13, "stops": 3, "to": [0, 0]}
+> stat
+esp32: {"job":"tally","asked":237,"answers":204,"done":127,"not_taken":32,"no_answer":1,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":237,"answers":204,"done":127,"not_taken":32,"no_answer":1,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 101 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(1, False)
+pico: {"last": 127, "ms": 43, "stops": 13, "to": [0, 0]}
+> stat
+esp32: {"job":"tally","asked":248,"answers":213,"done":127,"not_taken":28,"no_answer":7,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":248,"answers":213,"done":127,"not_taken":28,"no_answer":7,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 102 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(2, False)
+pico: {"last": 127, "ms": 3, "stops": 0, "to": [0, 0]}
+> stat
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 103 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(3, False)
+pico: {"last": 127, "ms": 156, "stops": 48, "to": [0, 0]}
+> stat
+esp32: {"job":"tally","asked":262,"answers":215,"done":127,"not_taken":23,"no_answer":24,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":262,"answers":215,"done":127,"not_taken":23,"no_answer":24,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 104 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(4, False)
+pico: {"last": 127, "ms": 137, "stops": 36, "to": [0, 0]}
+> stat
+esp32: {"job":"tally","asked":239,"answers":200,"done":127,"not_taken":22,"no_answer":17,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 167, "last": 127}
+> off
+esp32: {"job":"tally","asked":239,"answers":200,"done":127,"not_taken":22,"no_answer":17,"wrong":0,"first_wrong":[0,0,0,0,0],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+  ok    one copy alone stopped: 5 sessions, 635 commands, each done once; 1228 requests, 139 answers not taken and asked for again, 49 requests without an answer, 0 wrong answers; 100 stops, pins to [0, 0]
+>> s.open('tallybad', True, False)
+pico: {"clock": 25000000, "phase_ns": 655, "free": 71120, "understudy": true, "open": "tallybad"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 100 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(0, True)
+pico: {"last": 127, "ms": 59, "stops": 16, "to": [8, 8]}
+> stat
+esp32: {"job":"tally","asked":236,"answers":204,"done":127,"not_taken":32,"no_answer":0,"wrong":202,"first_wrong":[1,1,41,1,42],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 216, "last": 127}
+> off
+esp32: {"job":"tally","asked":236,"answers":204,"done":127,"not_taken":32,"no_answer":0,"wrong":202,"first_wrong":[1,1,41,1,42],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 101 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(1, True)
+pico: {"last": 127, "ms": 30, "stops": 8, "to": [4, 4]}
+> stat
+esp32: {"job":"tally","asked":241,"answers":213,"done":127,"not_taken":28,"no_answer":0,"wrong":204,"first_wrong":[4,4,44,4,45],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 206, "last": 127}
+> off
+esp32: {"job":"tally","asked":241,"answers":213,"done":127,"not_taken":28,"no_answer":0,"wrong":204,"first_wrong":[4,4,44,4,45],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 102 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(2, True)
+pico: {"last": 127, "ms": 79, "stops": 22, "to": [11, 11]}
+> stat
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":201,"first_wrong":[5,5,45,5,46],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 221, "last": 127}
+> off
+esp32: {"job":"tally","asked":242,"answers":208,"done":127,"not_taken":34,"no_answer":0,"wrong":201,"first_wrong":[5,5,45,5,46],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 103 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(3, True)
+pico: {"last": 127, "ms": 76, "stops": 20, "to": [10, 10]}
+> stat
+esp32: {"job":"tally","asked":238,"answers":215,"done":127,"not_taken":23,"no_answer":0,"wrong":204,"first_wrong":[4,4,44,4,45],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 222, "last": 127}
+> off
+esp32: {"job":"tally","asked":238,"answers":215,"done":127,"not_taken":23,"no_answer":0,"wrong":204,"first_wrong":[4,4,44,4,45],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.fresh()
+pico: {"fresh": true}
+> tally 104 127
+esp32: {"ok":true,"cmd":"tally","err":"ESP_OK"}
+>> s.stops(4, True)
+pico: {"last": 127, "ms": 11, "stops": 2, "to": [1, 1]}
+> stat
+esp32: {"job":"tally","asked":222,"answers":200,"done":127,"not_taken":22,"no_answer":0,"wrong":195,"first_wrong":[4,4,44,4,46],"over":1}
+>> s.word()
+pico: {"fault": 0, "tripwires": 0, "value": 199, "last": 127}
+> off
+esp32: {"job":"tally","asked":222,"answers":200,"done":127,"not_taken":22,"no_answer":0,"wrong":195,"first_wrong":[4,4,44,4,46],"over":1}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+  ok    the control, a program that does a repeated command again: 1006 wrong answers in 1040, the first (asked, right, got) [1, 1, 41, 1, 42], and the count wrong at the end of 5 sessions of 5
+09:49  tally     PASS  7 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

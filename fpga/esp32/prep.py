@@ -1,7 +1,7 @@
 """prep.py: the software the ESP32 bench needs on its boards; run.py comes after it.
 
     python prep.py esp32      builds escbench and writes it to the ESP32, which then tests itself with nothing connected to its pins
-    python prep.py pico       assembles and certifies the 50 programs, compiles the Pico's modules, copies both and compares their SHA-256
+    python prep.py pico       assembles and certifies the programs, compiles the Pico's modules, copies both and compares their SHA-256
     python prep.py more       as pico, but only what the steps with a flash or a display need
     python prep.py build      the same without a board: builds everything into build/
 
@@ -15,7 +15,7 @@ import run
 from espdata import byte_at, frame, rnd
 
 CLI, BOARD = os.environ.get("ARDUINO_CLI", "arduino-cli"), "esp32:esp32:esp32"
-MODULES = [R / "sw/rp2350/bringup.py", R / "sw/eschost/protocol.py", R / "fpga/tangprimer25k/barepico.py", H / "espdata.py", H / "espside.py", H / "esprepair.py"]
+MODULES = [R / "sw/rp2350/bringup.py", R / "sw/eschost/protocol.py", R / "fpga/tangprimer25k/barepico.py", H / "espdata.py", H / "espside.py", H / "esprepair.py", H / "espfour.py"]
 MORE = [R / "sw/rp2350/escapement_demo.py", H / "espmore.py"]; NEW = ("eeread", "eewrite", "flash", "mon_std", "mon_fast", "sniff", "usboled", "usboled1")
 
 

@@ -12,7 +12,7 @@ assembler, simulator and cases: the one handed in on 22 December and the one in 
 - **The programs now:** all 16 pass every case.
 - **The FAIL marks:** the two were the old tests'. The disturbance they were meant to catch was legal on the bus.
 
-This is regression testing. The faults were known when the judges were written, and 29 of the 116 cases were shaped by
+This is regression testing. The faults were known when the judges were written, and 30 of the 117 cases were shaped by
 one of them (`defect` in the [results](results)). It says the faults would be found again, and that the corrected
 programs meet a second reading of the specifications. It does not say how many unknown faults such a judge finds.
 
@@ -63,7 +63,8 @@ The marks in round 2's results stay as they are.
 
 Without the chip. A device written in Python from the specification takes the program's place:
 
-- it must pass all 116 cases, and at the two legal clock rates above;
+- it must pass every case but PROFIBUS's count of retries, which is about how the program is built, and at the two legal
+  clock rates above;
 - 123 times it carries one planted mistake, and the judge must fail it by the rule that the mistake breaks;
 - a run cut short, and one in which nothing happens, must come out as *incomplete*.
 

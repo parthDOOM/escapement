@@ -9,6 +9,8 @@
 //   i2c KHZ SEED GAP_US [CUR]         controller of a 24C02 at 0x50: fills it, reads it back, then random writes and reads until off; after
 //                                     every CUR-th read one byte more without an address, from where that read ended
 //   uopen BAUD | uecho | urun SEED BYTES BURST    UART: send back what comes, or send BYTES and expect them back
+//   two BAUD SEED SEED SLOT_US        only listens, on both UART pins at once: a stream of its own on each, compared byte by byte, and the gaps in slots
+//   tally SEED N                      commands 1 to N, numbered, for the counter of test/pairs/tally.asm at 500,000 baud, some of them sent twice
 //   iropen | irtx WORD PERCENT REPEATS START_MS    infrared: decodes frames with their carrier; sends demodulated frames
 //   canopen KBPS ack|listen|self|share TX RX SEED MIXED  CAN controller (TX and RX the same pin: one open-drain wire); checks what arrives against sequence SEED
 //   cantx SEED COUNT GAP_US MIXED START_MS         sends that sequence
@@ -39,10 +41,10 @@
 #include "freertos/semphr.h"
 #include <stdarg.h>
 
-#define BUILD "escbench 4, " __DATE__ " " __TIME__
+#define BUILD "escbench 5, " __DATE__ " " __TIME__
 static const int SDA_P = 21, SCL_P = 22, FROM_CHIP = 16, TO_CHIP = 17, CAN_P = 25, CAN_RX_P = 26, SCK_P = 18, MOSI_P = 23, MISO_P = 19, CS_P = 5;
 static const int PINS[] = {SDA_P, SCL_P, FROM_CHIP, TO_CHIP, CAN_P, CAN_RX_P, SCK_P, MOSI_P, MISO_P, CS_P};
-enum Job { NONE, I2C, UART, IR, CAN, OLED, SPI, EEP };
+enum Job { NONE, I2C, UART, IR, CAN, OLED, SPI, EEP, TWO, TALLY };
 static volatile Job job = NONE; static volatile bool quit = false, busy = false; static TaskHandle_t task = nullptr; static SemaphoreHandle_t pr;
 
 static void out(const char *f, ...) {
@@ -168,6 +170,70 @@ static void uartStat() {
   out("{\"job\":\"uart\",\"baud\":%u,\"sent\":%u,\"got\":%u,\"good\":%u,\"wrong\":%u,\"first_wrong\":%d,\"echoed\":%u,\"framing\":%u,\"overflow\":%u,\"done\":%u}",
       U.baud, U.sent, U.got, U.good, U.wrong, U.wrong ? (int)U.first_wrong : -1, U.echoed, U.framing, U.overflow, U.done);
 }
+
+// ---------------------------------------------------------------- two UARTs that only listen, each to a stream of its own
+struct Ear { uart_port_t port; int pin; QueueHandle_t q; TaskHandle_t t; uint32_t seed, slot; volatile uint32_t got, good, wrong, missed, framing, overflow, first, most, breaks; volatile uint32_t gaps[9]; };
+static Ear ear[2]; static bool twoUp = false; static uint32_t twoBaud;
+static void earTask(void *p) {                                     // byteAt(seed, 0 to 4095), again and again. After a wrong byte the next 8 are tried
+  Ear &e = *(Ear *)p; uint8_t b[128]; uint32_t at = 0; int64_t last = 0; uart_event_t v;
+  while (!quit) {
+    if (!xQueueReceive(e.q, &v, pdMS_TO_TICKS(20))) continue;
+    int64_t now = esp_timer_get_time();
+    if (v.type == UART_FRAME_ERR) { e.framing = e.framing + 1; continue; }
+    if (v.type == UART_FIFO_OVF || v.type == UART_BUFFER_FULL) { e.overflow = e.overflow + 1; continue; }
+    if (v.type != UART_DATA) continue;
+    int n = uart_read_bytes(e.port, b, v.size < sizeof b ? v.size : sizeof b, 0);
+    for (int k = 0; k < n; k++) {
+      e.got = e.got + 1; int d = 0; while (d < 8 && byteAt(e.seed, (at + d) & 4095) != b[k]) d++;
+      if (!d) { e.good = e.good + 1; at++; } else { if (!e.wrong && !e.missed) e.first = at; if (d < 8) { e.missed = e.missed + d; at += d + 1; } else { e.wrong = e.wrong + 1; at++; } }
+    }
+    if (n > 0) { if (last) { uint32_t g = now - last; if (g > 20000) e.breaks = e.breaks + 1; else { if (g > e.most) e.most = g; uint32_t s = (g + e.slot / 2) / e.slot; if (s > 8) s = 8; e.gaps[s] = e.gaps[s] + 1; } } last = now; }
+  }
+  e.t = nullptr; vTaskDelete(nullptr);
+}
+static esp_err_t twoOpen(uint32_t baud, uint32_t one, uint32_t other, uint32_t slot) {
+  uart_config_t c = {}; c.baud_rate = (int)baud; c.data_bits = UART_DATA_8_BITS; c.parity = UART_PARITY_DISABLE; c.stop_bits = UART_STOP_BITS_1; c.flow_ctrl = UART_HW_FLOWCTRL_DISABLE; c.source_clk = UART_SCLK_DEFAULT;
+  twoBaud = baud; quit = false; twoUp = true;
+  for (int i = 0; i < 2; i++) {
+    Ear &e = ear[i]; memset((void *)&e, 0, sizeof e); e.port = i ? UART_NUM_1 : UART_NUM_2; e.pin = i ? TO_CHIP : FROM_CHIP; e.seed = i ? other : one; e.slot = slot; esp_err_t r;
+    if ((r = uart_driver_install(e.port, 1024, 0, 200, &e.q, 0)) != ESP_OK) return r;
+    if ((r = uart_param_config(e.port, &c)) != ESP_OK) return r;
+    if ((r = uart_set_pin(e.port, UART_PIN_NO_CHANGE, e.pin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE)) != ESP_OK) return r;
+    gpio_set_pull_mode((gpio_num_t)e.pin, GPIO_PULLUP_ONLY); uart_set_rx_full_threshold(e.port, 1); uart_set_rx_timeout(e.port, 1); uart_flush_input(e.port); xQueueReset(e.q);
+    xTaskCreatePinnedToCore(earTask, "ear", 4096, &e, 10, &e.t, 0);
+  }
+  return ESP_OK;
+}
+static void twoClose() { if (!twoUp) return; quit = true; delay(60); for (int i = 0; i < 2; i++) if (ear[i].q) uart_driver_delete(ear[i].port); twoUp = false; }
+static void twoStat() {                                            // most_us and gaps are since the last look: from one byte to the next, in slots, 8 for 8 and more. Over 20 ms the host was at rest: breaks
+  Ear &a = ear[0], &b = ear[1]; char g[2][120];
+  for (int i = 0; i < 2; i++) { int n = 0; for (int k = 0; k < 9; k++) { n += snprintf(g[i] + n, sizeof g[i] - n, "%s%u", k ? "," : "", ear[i].gaps[k]); ear[i].gaps[k] = 0; } }
+  out("{\"job\":\"two\",\"baud\":%u,\"got\":[%u,%u],\"good\":[%u,%u],\"wrong\":[%u,%u],\"missed\":[%u,%u],\"first_bad\":[%u,%u],\"framing\":[%u,%u],\"overflow\":[%u,%u],\"most_us\":[%u,%u],\"breaks\":[%u,%u],\"gaps\":[[%s],[%s]]}",
+      twoBaud, a.got, b.got, a.good, b.good, a.wrong, b.wrong, a.missed, b.missed, a.first, b.first, a.framing, b.framing, a.overflow, b.overflow, a.most, b.most, a.breaks, b.breaks, g[0], g[1]);
+  a.most = b.most = a.breaks = b.breaks = 0;
+}
+
+// ---------------------------------------------------------------- numbered commands for test/pairs/tally.asm, whose head has the rules
+struct { volatile uint32_t asked, answers, done, deaf, again, wrong, over; uint32_t seed, n, first[5]; } Y;
+static void tallyTask(void *) {                                    // commands 1 to n, one answer in eight not taken and its request sent again; questions and old numbers between
+  uint32_t last = 0, i = 0; uint8_t b[16]; wait_ms(80);
+  while (last < Y.n && !quit && Y.again < 2000) {
+    uint32_t r = rnd(Y.seed, i++); uint8_t c = r % 8 < 5 ? last + 1 : r % 8 == 5 ? 0 : r % 8 == 6 ? last : last > 1 ? last - 1 : 0; bool deaf = (r >> 8) % 8 == 0;
+    bool fine = c == 0 || c == last || c == last + 1; uint32_t now = c == last + 1 ? c : last; uint8_t n = now | (fine ? 0 : 0x80), v = 40 + now;
+    for (;;) {
+      uint8_t q[2] = {c, (uint8_t)~c}; uart_flush_input(UART_NUM_2); uart_write_bytes(UART_NUM_2, q, 2); Y.asked = Y.asked + 1;
+      int k = uart_read_bytes(UART_NUM_2, b, 3, pdMS_TO_TICKS(3)); if (quit) break;
+      if (k != 3 || (uint8_t)(b[0] ^ b[1] ^ b[2]) != 0xFF) { Y.again = Y.again + 1; if (Y.again >= 2000) break; delay(1); continue; }
+      if (deaf) { deaf = false; Y.deaf = Y.deaf + 1; continue; }
+      Y.answers = Y.answers + 1; if (b[0] != n || b[1] != v) { if (!Y.wrong) { Y.first[0] = c; Y.first[1] = n; Y.first[2] = v; Y.first[3] = b[0]; Y.first[4] = b[1]; } Y.wrong = Y.wrong + 1; }
+      break;
+    }
+    if (c == last + 1) last = c;
+    Y.done = last; esp_rom_delay_us(100 + r % 300);
+  }
+  Y.over = 1; endTask();
+}
+static void tallyStat() { out("{\"job\":\"tally\",\"asked\":%u,\"answers\":%u,\"done\":%u,\"not_taken\":%u,\"no_answer\":%u,\"wrong\":%u,\"first_wrong\":[%u,%u,%u,%u,%u],\"over\":%u}", Y.asked, Y.answers, Y.done, Y.deaf, Y.again, Y.wrong, Y.first[0], Y.first[1], Y.first[2], Y.first[3], Y.first[4], Y.over); }
 
 // ---------------------------------------------------------------- infrared
 static mcpwm_cap_timer_handle_t ct; static mcpwm_cap_channel_handle_t cc; static rmt_channel_handle_t rt; static rmt_encoder_handle_t re;
@@ -404,11 +470,11 @@ static void spiCheck(uint32_t seed, uint32_t addr, uint32_t size) {
 static void spiStat() { out("{\"job\":\"spi\",\"hz\":%u,\"frames\":%u,\"hidden\":%u,\"id\":\"%06x\",\"id_bad\":%u,\"polls\":%u,\"err\":%u,\"done\":%u}", W.hz, W.frames, W.hidden, W.id, W.id_bad, W.polls, W.err, W.done); }
 
 // ---------------------------------------------------------------- commands
-static void stat(bool end = false) { switch (job) { case I2C: i2cStat(end); break; case UART: uartStat(); break; case IR: irPoll(); irStat(); break; case CAN: canPoll(); canStat(); break; case OLED: oledStat(); break; case SPI: spiStat(); break; case EEP: out("{\"job\":\"eeprom\"}"); break; default: out("{\"job\":\"none\"}"); } }
+static void stat(bool end = false) { switch (job) { case I2C: i2cStat(end); break; case UART: uartStat(); break; case TWO: twoStat(); break; case TALLY: tallyStat(); break; case IR: irPoll(); irStat(); break; case CAN: canPoll(); canStat(); break; case OLED: oledStat(); break; case SPI: spiStat(); break; case EEP: out("{\"job\":\"eeprom\"}"); break; default: out("{\"job\":\"none\"}"); } }
 static void off() {
   quit = true; for (uint32_t t = millis(); busy && millis() - t < 3000;) delay(1);
   if (job != NONE) stat(true);
-  uClose(); irClose(); canClose(); oledClose(); spiClose(); release(); job = NONE;
+  uClose(); twoClose(); irClose(); canClose(); oledClose(); spiClose(); release(); job = NONE;
 }
 static void lines() {
   char s[400]; int n = 0;
@@ -456,6 +522,8 @@ static void command(char *l) {
   else if (is("selftest")) selftest();
   else if (is("i2c") && (n == 4 || n == 5) && N(1) >= 10 && N(1) <= 400) { memset((void *)&I, 0, sizeof I); I.khz = N(1); I.seed = N(2); I.gap = N(3); I.every = n == 5 ? N(4) : 0; endRead = false; job = I2C; run(i2cTask); done(ESP_OK); }
   else if (is("uopen") && n == 2 && N(1) >= 1200 && N(1) <= 2000000) { U = {}; U.baud = N(1); esp_err_t e = uOpen(U.baud); job = UART; done(e); }
+  else if (is("tally") && n == 3 && N(2) && N(2) < 128) { U = {}; U.baud = 500000; esp_err_t e = uOpen(U.baud); gpio_set_pull_mode((gpio_num_t)FROM_CHIP, GPIO_PULLUP_ONLY); uart_set_rx_full_threshold(UART_NUM_2, 3); memset((void *)&Y, 0, sizeof Y); Y.seed = N(1); Y.n = N(2); job = TALLY; if (e == ESP_OK) run(tallyTask); done(e); }
+  else if (is("two") && n == 5 && N(1) >= 1200 && N(1) <= 1000000 && N(4)) { esp_err_t e = twoOpen(N(1), N(2), N(3), N(4)); job = TWO; done(e); }
   else if (is("oled") && n == 4 && N(1) >= 10 && N(1) <= 400) { O = {}; O.khz = N(1); O.seed = N(2); O.gap = N(3); esp_err_t e = oledOpen(); job = OLED; done(e); }
   else if (is("eefind")) eeFind();
   else if (is("eeopen") && n == 2 && N(1) >= 10 && N(1) <= 400) { esp_log_level_set("i2c.master", ESP_LOG_NONE); esp_err_t e = oledOpen(0x50, N(1)); if (obus) { i2c_master_bus_reset(obus); e = i2c_master_probe(obus, 0x50, 50); } job = EEP; done(e); }

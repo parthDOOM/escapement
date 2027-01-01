@@ -65,6 +65,7 @@ class I2c:
     """escbench.ino's I2C job on the repository's controller model, which also judges the target's timing. It fills 32 bytes, not 256"""
 
     def __init__(self, khz, seed, gap, tick_ns, every=0):
+        self.aborted = False
         self.every = every; self.reads = self.cur = 0; self.last = None; self.most = 0; self.tick_us = tick_ns / 1000
         self.shadow = [0] * 256; self.before = [None] * 256; self.old = 0; self.seed, self.gap, self.quit, self.ready, self.ops, self.nbytes, self.bad, self.wrong = seed, gap, False, 0, 0, 0, 0, 0; self.seen = 0
         self.c = Paused(2, 3, [], mode="fast" if khz > 100 else "standard", tick_ns=tick_ns); self.c.script = self.script(); self.c.gap = gap * 1000 / tick_ns; self.step = self.c.step
@@ -95,15 +96,22 @@ class I2c:
             self.ops = k; self.nbytes += n
         for a in range(0, 32, 16): yield from self.op(("read", 0x50, a, 16))
 
-    busy = property(lambda s: not s.c.done)
+    busy = property(lambda s: not (s.c.done or s.aborted))
 
     def end(self): self.quit = True
 
+    def cancel_blocked(self):
+        """A broken target can hold SDA after STOP, so the next START waits forever.
+        Keep the violation and mark the final read incomplete when detaching the model.
+        A timeout with no observed bus violation still fails the shutdown check."""
+        if self.quit and self.busy and self.c.violations:
+            self.aborted = True
+
     def stat(self):
         most, self.most = round(self.most * self.tick_us), 0
-        return dict(job="i2c", ready=self.ready, ops=self.ops, bytes=self.nbytes, bad_ops=self.bad, nack=self.bad, timeout=0, other=len(self.c.violations), wrong=self.wrong, old=self.old, cur=self.cur, running=self.busy, most_us=most, first=self.c.violations[:2])
+        return dict(job="i2c", ready=self.ready, ops=self.ops, bytes=self.nbytes, bad_ops=self.bad, nack=self.bad, timeout=0, other=len(self.c.violations), wrong=self.wrong, old=self.old, cur=self.cur, running=self.busy, aborted=self.aborted, most_us=most, first=self.c.violations[:2])
 
-    def more(self): return dict(job="i2c", memory="".join("%02x" % b for b in self.shadow), read_at_end=True, differ_at_end=0)
+    def more(self): return dict(job="i2c", memory="".join("%02x" % b for b in self.shadow), read_at_end=self.c.done, differ_at_end=0 if self.c.done else -1)
 
 
 class Uart:
@@ -305,7 +313,7 @@ class Spi:
 
 
 def boards(keep, say):
-    new = bool(R0.MORE & set(sys.argv)); chip = Chip(); board = MockBoard(chip, op_ns=300); T = board.time_mod; gm = GpioMachine(board); gm.Pin.PULL_DOWN = 2
+    what = R0.side(sys.argv[1:])[0]; new = what == "espmore"; chip = Chip(); board = MockBoard(chip, op_ns=300); T = board.time_mod; gm = GpioMachine(board); gm.Pin.PULL_DOWN = 2
     opened = barepico.open_io; barepico.open_io = lambda sys_hz=None: opened(machine=gm, time_mod=T, sys_hz=sys_hz)
     now = lambda: T.ticks_us(); real = sys.modules["time"]
     fake = types.SimpleNamespace(ticks_us=now, ticks_ms=lambda: now() // 1000, ticks_diff=lambda a, b: a - b, ticks_add=lambda a, b: a + b, sleep_us=T.sleep_us, sleep_ms=T.sleep_ms)
@@ -371,8 +379,7 @@ def boards(keep, say):
         espmore.More.usb_open = usb_open
 
     fixer = None
-    asked = {a for a in sys.argv[1:] if not a.startswith("-")}
-    if not asked or asked & {"repair", "cuts", "soak"}:
+    if what == "esprepair":
         import esprepair
         from escmodels.board import Device
         esprepair.time = fake
@@ -426,6 +433,7 @@ def boards(keep, say):
                     for _ in range(400):
                         if not self.dev.busy: break
                         self.wait(0.0002)
+                    if isinstance(self.dev, I2c): self.dev.cancel_blocked()
                 self.also.append(self.emit(self.dev.stat()))
                 if hasattr(self.dev, "more"): self.also.append(self.emit(self.dev.more()))
                 chip.devices[:] = fixed; self.dev = None

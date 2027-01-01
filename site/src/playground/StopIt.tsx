@@ -100,14 +100,14 @@ export default function StopIt({ sid, source, params, stock, view, tickNs }: {
     if (busy) return;
     setFailed(null);
     try {
+      setPicked(at);
       setBusy("Loading Python…");
       await loadPython();
       setBusy("Running it undisturbed, as a pair and alone…");
       const ready = await py.stopReady(source, sid, params);
       if (!ready.ok) return setLive({ inputs, r: ready });
       setBusy("Stopping it…");
-      setLive({ inputs, r: await py.stopAt(source, sid, params, at) });
-      setPicked(at);
+      setLive({ inputs, r: await py.stopAt(source, sid, params, at) });      // (the marker may have been moved since)
     } catch (e) {
       setFailed(e instanceof Error ? e.message : String(e));
     } finally {

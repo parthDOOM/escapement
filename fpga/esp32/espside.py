@@ -292,7 +292,7 @@ class Side:
         for i in range(n):
             d = h.pair_state(0)["driver"]; o = d ^ 1
             if swaps and random.randrange(3) == 0:
-                now = h.pair_swap(0, quiet); done["swaps"] += 1
+                now = h.pair_swap(0, quiet, driver=d); done["swaps"] += 1
             else:
                 cmd = bytes((STOP, 1 << d)); wait = random.randrange(1200, 3600); rec.start(); time.sleep_us(wait); self.x(cmd)
                 r = rec.end(1); _scan_i2c(rec.buf, rec.n, r); done["stops"] += 1

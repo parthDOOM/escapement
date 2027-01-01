@@ -89,8 +89,8 @@ logic.
 
 **A protocol of our own.** [Pallet](docs/35-PALLET.md) is a control link for a motor on one wire, with a command and its
 answer every 15 µs at 12.5 Mbit/s, the highest rate at which the line unit sends. Each command starts on its own tick
-for any input. On the FPGA the link and its speed regulator went on through 252,150 stops of their programs in 104
-million beats. With the understudies switched off, each of 40 stops ended the control.
+for any input. On the FPGA the link and its speed regulator went on through 252,150 stops in 104 million beats, 125,716
+of them of a copy that drove. With the understudies switched off, each of 40 stops ended the control.
 
 ## Evidence
 
@@ -130,6 +130,12 @@ understudy switched off:
 | [W25Q32 flash chip](fpga/esp32/README.md#a-flash-chip-a-display-and-a-keyboard-28-december-2026) | 264 | 32 KB erased, written and read, no byte wrong | 16 of 16 stops broke a page |
 | Laptop and OLED, the chip as USB keyboard and display driver at once | 67 in each program | 67 characters typed and drawn, all right | typing and drawing ended at the stop |
 
+A faulty program can be found and replaced the same way while its device goes on. An EEPROM program that loses a clock
+when an unrelated pin moves ran in silence beside the corrected one. The chip flagged the difference, a trap in the
+silent copy showed the lost clock, and the corrected program took its place and then the pins. In six such repairs none
+of the ESP32's 128,258 transfers was wrong. Under the same traffic the faulty program alone broke 329 of 15,269. [How it
+is done](docs/32-UNDERSTUDY.md#finding-and-repairing-a-fault-in-use)
+
 The chip also:
 
 - sent 14,000 CAN frames on a wire shared with the ESP32 and a third controller, all received right, 4,000 of them
@@ -150,9 +156,11 @@ browser. Locally, with Python 3.10 or later, GNU Make and Icarus Verilog 13:
 python -m pip install -r test/requirements.txt
 make quickstart      # assemble, certify and simulate a UART transmitter, then run it on the RTL
 make rerun           # a slice of six checks, each beside its published result
+python scripts/replay.py    # two I²C transfers that fail, and the same two protected, from a recording
 ```
 
-`make quickstart` needs nothing else. The outside decoders that `make rerun` calls are in the [dev
+`make quickstart` needs nothing else, and `replay.py` only Python and PyYAML. The outside decoders that `make rerun`
+calls, and pytest-xdist, without which its software tests use one core, are in the [dev
 container](.devcontainer/Dockerfile), which a GitHub Codespace opens with.
 
 The [tutorial](docs/30-TUTORIAL.md) takes a protocol the library does not have from an empty file into the chip.

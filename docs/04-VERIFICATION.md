@@ -252,10 +252,13 @@ safe.
 | --- | --- | --- |
 | UN | Until one copy of an understudy pair ends, the understudy is the lead copy of one tick ago, and the pins are the same whichever drives, with a swap allowed at any edge | *k*-induction |
 | UE | Nothing done to the lead copy, by its program, a stop, a restart or a fault, reaches the understudy | *k*-induction |
-| Y10 | The pair's tape store is written exactly when its context drives after that edge, so in step none is made twice, and none is lost when the lead copy ends | *k*-induction |
+| UR | Nothing done to the understudy reaches the lead copy, as long as that loads the same words from the tape | *k*-induction |
+| US | In step, every store of the pair is written, whichever copy ends and at whichever edge, unless the understudy drives and ends on the tick of its own store. It is written by one copy alone, or by both, the same word, if the lead copy drives and ends in the tick after its store | *k*-induction, and a run from reset to the store that is lost |
+| Y10 | The pair's tape store is written exactly when its context drives after that edge | *k*-induction |
 | Y11 | A swap changes the driver only at the end of a whole quiet window, and at most two windows after the pair last acted | *k*-induction |
 
-UN and UE together say that the pins after a takeover are those of the run in which it did not happen. They cover
+UN and UE together say that the pins after the end of the lead copy are those of the run in which it did not end. UN, UR
+and US say it of the end of the understudy, up to a load of the word whose store was lost. They cover
 every program that uses neither the capture unit nor the bus monitor. [The understudy](32-UNDERSTUDY.md#proof) gives
 their assumptions, and PN1 to PN8 above cover who drives after each combination of stops, faults, restarts and swaps.
 

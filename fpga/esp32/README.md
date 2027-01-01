@@ -122,10 +122,34 @@ on purpose.
 | the repair, from the faulty copy to the corrected one taking the pins | 128,258 | 0 |
 
 `run.py cuts` lets the host die in the middle of that update, after each of its frames and each word of the program it
-writes. In three passes the next host finished all 435 of them from [the image
-alone](../../docs/32-UNDERSTUDY.md#when-the-host-is-lost-halfway), and none of the ESP32's 197,867 transfers was wrong.
+writes. In three passes on 1 January 2027 the next host finished all 603 of them from [the image
+alone](../../docs/32-UNDERSTUDY.md#when-the-host-is-lost-halfway), and none of the ESP32's 297,365 transfers was wrong.
 
-[The record](../results/2026-12-31-repair/RUNLOG.md) has every run of both, the failed ones included.
+The swap is asked for only when every stage before it has passed, from the start, with the ESP32 ready and without an
+error. The Pico looks at the pair twice more, the second time in the frame right before the command. Otherwise the copy
+that drives keeps the pins and the step fails. A copy that goes wrong after the last look would still get them, since
+the chip makes no such check, and the next stage is there to see it. Tried with a program that was kept from reaching
+the page, the swap was refused and the ESP32 went on without an error. The runs of 31 December had passed each of these
+stages before their swaps, but the script that made them would have gone on after a failed one.
+
+In [two further controls](../results/2027-01-01-repair-controls/RUNLOG.md), an incomplete memory fill stopped the
+repair before the trap, and a disagreement introduced between the Pico's two checks stopped the swap. The Pico sent
+no swap frame in the second case. After another repair it sent one. The earlier records cover
+[31 December](../results/2026-12-31-repair/RUNLOG.md) and [1 January](../results/2027-01-01-four-pages/RUNLOG.md).
+
+### Every page changed, 1 January 2027
+
+`run.py four` puts [two pairs of UART transmitters](../../docs/32-UNDERSTUDY.md#every-page-changed) on `uio[0]` and
+`uio[1]`, and the ESP32 listens to both, with a UART of its own for each. While they send, the Pico replaces all four
+program pages with another program and back. 4,004 pages changed and 307,596 bytes arrived right, and in the whole run
+1,243,412. With one bit changed and one byte left out on purpose, the ESP32 reported just those.
+
+### Each command done once, 1 January 2027
+
+In `run.py tally` the chip is [a counter that takes numbered commands](../../docs/32-UNDERSTUDY.md#done-exactly-once),
+and the ESP32 sends them over its UART, repeating one in eight on purpose. Through 8,097 stops of the driving copy all
+50,800 commands were done once and none of 91,471 requests went without an answer. With one copy alone 815 of 10,060 did
+([the record](../results/2027-01-01-numbered-commands/RUNLOG.md)).
 
 ### Stopped for a night, 31 December 2026
 
@@ -190,20 +214,32 @@ Load the FPGA and MicroPython 1.24.1 as for [the other benches](../tangprimer25k
 
 ```sh
 python prep.py esp32      # with nothing on the ESP32's pins: writes escbench, which tests itself
-python prep.py pico       # the 52 certified programs and the Pico's modules, checked by SHA-256
+python prep.py pico       # the 56 certified programs and the Pico's modules, checked by SHA-256
 python run.py             # every step; stops if a wire is wrong (canshare needs the third node)
 python run.py canpair     # one step
 python run.py usboled monitor sniff flash flashpair    # with the flash and the display
+python run.py tally             # numbered commands, each done once while copies stop
+python run.py four              # every program page changed under two UART streams
 python run.py soak --hours=8       # stops, swaps, new pages and plain traffic in turn; counts every error
 python run.py --sim       # a short run of every step but canshare, on the simulated board
 ```
 
+The ESP32 can send events between replies. For example, ending an I²C job during the initial fill produces a
+`filled` event with its own `ok` field. The host waits for the acknowledgement naming `off` and checks that it
+received the final counters, confirmation that the job stopped and the memory report.
+
+In `python run.py --sim repair` the deliberately faulty target can hold SDA low after STOP. If the simulated
+controller still cannot finish after the shutdown wait and has recorded a bus violation, the bench detaches it
+with `aborted=true` and `read_at_end=false`. The violation remains in the result. A timeout without a recorded
+violation fails the step. A successful repair requires a completed final read.
+
 | File | |
 | --- | --- |
-| `escbench/` | the ESP32's program: one command a line, one JSON object back |
+| `escbench/` | the ESP32's program, one command per line and one JSON object per reply or event |
 | `espside.py` | the Pico's part: loads the chip, stops and swaps the copies, and records all pins at 2 MHz around each stop to see where it fell |
 | `espmore.py` | its part for the flash, the display and the listeners |
 | `esprepair.py` | its part for `repair`, `cuts` and `soak` |
+| `espfour.py` | its part for `four` and `tally` |
 | `run.py`, `prep.py` | the steps and what must hold in each; the set-up |
 | `third_node/` | the third CAN node, for a Pico; can2040 is fetched when it is built |
 | `bundles.py`, `echo_tx.asm` | the chip programs, each certified before it is packed |

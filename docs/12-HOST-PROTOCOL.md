@@ -225,7 +225,9 @@ nothing. READ_DBG select 28 shows which copy drives, which are live, the differe
    needs a check of the host's own.
 3. CTX_SWAP (`Host.pair_swap`). The driver changes after a whole window of 2^(n + 4) ticks in which neither copy
    completed an instruction that acts outside its own context ([11-SEMANTICS §9.1](11-SEMANTICS.md#91-understudy)).
-   Both go on running.
+   Both go on running. The chip swaps two copies that differ as well, so for a build that should do the same read select
+   28 once more right before the command (`pair_swap` with `driver`), and again after it: the two frames are not one
+   step, and a copy can go wrong between them.
 4. Reload the old copy the same way and swap back, and both run the new build under the even context. A copy that
    joined alone can be up to four ticks off ([why it matters](32-UNDERSTUDY.md#when-a-copy-joins-alone)); only one
    CTX_STOP and one CTX_START of both, in a pause between transfers, puts them in step to the tick.

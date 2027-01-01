@@ -28,7 +28,7 @@ from cocotb.triggers import FallingEdge, Timer
 
 from escasm import AsmError, assemble, disassemble, paged
 from esciss import Machine
-from esciss.machine import no_board_b
+from esciss.machine import OP_STT, no_board_b
 
 from escmodels import Board, HostScript
 from escmodels import usb
@@ -999,6 +999,103 @@ async def test_v4_understudy_keeps_every_store(dut):
                 lost = [n for n in range(8) if not 120 <= m.tape[n] < 130]     # (the tick of the second run)
                 if errs or lost:
                     failures.append(f"pair {p}, {who} stopped at {at}: {'mismatch' if errs else ''} lost {lost}")
+    assert not failures, failures
+
+
+@cocotb.test()
+async def test_v4_a_store_at_the_takeover(dut):
+    """4.0: the understudy drives after a swap and is stopped at each tick around its stores (9.1). A stop on the tick of
+    a store loses that store and nothing else; the lead copy goes on with the next. A program that makes each store twice,
+    8 ticks apart, loses none. Nor does a stop of the lead copy, which does not drive."""
+    from escasm import understudy
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    failures = []
+    for p in (0, 1):
+        for name, n, stores in (("once", 6, [0, 1, 2, 3, 4, 5]), ("twice", 4, [0, 1, 0, 1, 2, 3, 2, 3])):
+            image = understudy(assemble(f".entry {2 * p}, m\n.own 0, {2 * p}\n.tape 0, {', '.join(['0xAAAA5555'] * n)}\n"
+                                        "m: MOVI r2, 77\n LDLC 30\nw: DJNZ w\n"
+                                        + "".join(f" STT r2, r3, {k}\n" for k in stores) + " HALT\n"))
+            whole = Machine(image, board=lambda t, o, oe: 0, record=False)
+            due = []                                  # the ticks of the understudy's stores
+            for t in range(220):
+                due += [t for f in whole.ctx[2 * p + 1].inflight if f.commit_tick == t and f.insn >> 24 == OP_STT]
+                whole.run(1, stop_when_idle=False)
+            assert len(due) == len(stores), due
+            for who in (2, 1):
+                lost = {}
+                for at in range(due[0] - 2, due[2] + 3):
+                    errs, m = await under_one(dut, f"pair {p}, {name}, {who} stopped at {at}", image, 220, lambda: ((lambda t, o, oe: 0), None),
+                                              dict(cstop={at: who << 2 * p}, swaps={12: (p, 0, False)}))
+                    if errs or m.driver[p] != 2 - who:
+                        failures.append(f"pair {p}, {name}, {who} stopped at {at}: {'mismatch' if errs else ''} driver {m.driver}")
+                    lost.update({at: w for w in [[k for k in range(n) if m.tape[k] != 77]] if w})
+                want = {due[k]: [k] for k in range(3)} if (name, who) == ("once", 2) else {}
+                if lost != want:
+                    failures.append(f"pair {p}, {name}, {who} stopped: lost {lost}, not {want}")
+    assert not failures, failures
+
+
+@cocotb.test()
+async def test_v4_a_takeover_beside_others_on_the_tape(dut):
+    """4.0: two more contexts read and write the words that a pair stores and loads (eschost.takeover). The lead copy drives
+    and ends at any tick: every word at the end is as without the stop, the copies that the other contexts made of what they
+    read among them. The understudy drives: a store that is made twice is not enough here, and some stops show."""
+    from escasm import understudy
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    wait, failures = " LDLC {}\nw: DJNZ w\n", []
+    both = " STT r0, r3, 4\n NOP\n NOP\n STT r0, r3, 4\n LDT r1, r3, 5\n STT r1, r3, 6\n"
+    for p in (0, 1):
+        k, c = 2 * p, 2 - 2 * p
+        pair = understudy(assemble(f".entry {k}, m\n.own 0, {k}\nm: MOVI r0, 77\n" + wait.format(12) + both + " MOVI r0, 78\n" + both + " HALT\n"))
+        copies = "".join(f" LDT r1, r3, 4\n STT r1, r3, {{}} + {i}\n" for i in range(7))
+        reader = assemble(f".entry {c}, m\n.own 1, {c}\nm: MOVI r0, 55\n" + wait.format(11) + copies.format(*[16] * 7) + " STT r0, r3, 5\n HALT\n")
+        writer = assemble(f".entry {c + 1}, m\n.own 2, {c + 1}\nm: MOVI r0, 99\n" + wait.format(16) + " STT r0, r3, 4\n STT r0, r3, 5\n"
+                          + copies.format(*[24] * 7) + " HALT\n")
+        image = paged({0: pair, 1: reader, 2: writer})
+        for who, swaps in ((0, {}), (1, {12: (p, 0, False)})):
+            whole, shows = None, []
+            for at in [None, *range(44, 130)]:
+                errs, m = await under_one(dut, f"pair {p}, copy {who} stopped at {at}", image, 180, lambda: ((lambda t, o, oe: 0), None),
+                                          dict(cstop={} if at is None else {at: 1 << k + who}, swaps=swaps))
+                whole = whole or list(m.tape)
+                if errs or m.ff.valid or m.driver[p] != (who if at is None else 1 - who):
+                    failures.append(f"pair {p}, copy {who} stopped at {at}: {'mismatch' if errs else ''} driver {m.driver}")
+                shows += [at] * (list(m.tape) != whole)
+            assert set(whole[16:23]) == {0, 77, 78, 99} and whole[6] == 99, whole               # they do meet
+            if shows != ([60 + 2 * p, 88 + 2 * p, 108 + 2 * p] if who else []):
+                failures.append(f"pair {p}, copy {who}: the stops that show are {shows}")
+    assert not failures, failures
+
+
+@cocotb.test()
+async def test_v4_numbered_commands(dut):
+    """4.0: scripts/once.py's session of numbered commands over a UART, one answer not heard by the peer, while the driving
+    copy is stopped: on the ticks of a store, between its two, inside a request and inside an answer. Each command is done
+    once, and the peer takes every answer at its first or, for the one it did not hear, second request."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    import once
+    from escasm import understudy
+    cocotb.start_soon(Clock(dut.clk, 40, unit="ns").start())
+    image, failures = understudy(once.image()), []
+    for swap in (False, True):
+        whole, due = Machine(image, board=once.case()[0], record=False), []
+        for t in range(3000):
+            due += [t for f in whole.ctx[swap].inflight if f.commit_tick == t and f.insn >> 24 == OP_STT]
+            whole.run(1, stop_when_idle=False)
+        assert len(due) == 2, due
+        for at in (due[0] - 1, due[0], due[0] + 1, due[1], 700, due[1] + 700):
+            peers = []
+
+            def world():
+                peers.append(once.Peer(once.SESSION[:3]))
+                return Board(peers[-1], pullups=0b11, record=False), None
+            errs, m = await under_one(dut, f"commands, {at}", image, 13_000, world, dict(
+                cstop={at: 1 << swap}, swaps={60: (0, 0, False)} if swap else {}))
+            done = once.effects(m.tape_log)
+            wrong = [w for p in peers for w in once.judge(once.SESSION[:3], p, done)]
+            if errs or wrong or m.driver[0] == swap or any(len(p.requests) != 4 for p in peers):
+                failures.append(f"{'understudy' if swap else 'lead'} stopped at {at}: {'mismatch ' if errs else ''}{wrong} driver {m.driver}")
     assert not failures, failures
 
 

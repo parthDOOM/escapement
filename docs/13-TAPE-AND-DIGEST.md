@@ -63,7 +63,8 @@ acknowledges, so the simulator predicts it. The lockstep runs provoke it both wa
 and with a slow host, and compare the overflow flag, its tick and all 256 words.
 
 **An understudy pair** runs two copies of a program, and only the stores of the one that drives the pins are written.
-In step, the two make the same stores a tick apart, so none is lost or made twice when one copy ends. Two different
+In step, the two make the same stores a tick apart, so none is lost when the lead copy ends. One is if the understudy
+drives and ends on the tick of its own ([why](32-UNDERSTUDY.md#a-store-at-the-takeover)). Two different
 builds store at different ticks, which is why a swap waits for a quiet moment ([the understudy](32-UNDERSTUDY.md)).
 
 ### Regions
@@ -146,7 +147,7 @@ anyway. The 297 bits would themselves hold nine records.
   all 256 words at the end of every run, and reads the tape through the host port while programs run.
 - [Proofs](04-VERIFICATION.md#capture-unit-tape-and-digest) against models written from the specification: what each
   record holds and when it is written (C1 to C5, C7 to C13), that every read returns the last word written and no
-  write is lost (Y1 to Y8), that a pair makes each store once (Y10), and the digest (DG1 to DG3). The memory macro's
+  write is lost (Y1 to Y8), which copy of a pair writes (Y10), and the digest (DG1 to DG3). The memory macro's
   wrapper has a bounded check (Y9).
 - [`test_v11.py`](../sw/tests/test_v11.py) and [`test_v13.py`](../sw/tests/test_v13.py) check the simulator against
   values worked out by hand, and compute the digest again from the observation records alone.

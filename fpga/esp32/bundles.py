@@ -69,6 +69,12 @@ if __name__ == "__main__":
     faulty, trap = assemble(repair.OLD), assemble(repair.TRAPPED); at = [with_understudy(x, 1, a) for x in (faulty, trap, a)]
     assert all(c.status == "CHECKED" for i in at for c in certify(i))
     bundle("eeold", faulty); bundle("eefix", at[0], runs={**{k: plan_update(x, y, 0) for k, x, y in (("trap", at[0], at[1]), ("fix", at[1], at[2]), ("new", at[0], at[2]))}, "old": plan_restore(at[0], 0), "page": plan_restore(at[2], 0)})
+    # two pairs of UART transmitters, and every page of the store changed under them (scripts/four_pages.py), there and back again
+    import four_pages as four; four.PINS = {0: 0, 2: 1}
+    way = [("aaaa", None), ("abaa", 1), ("bbaa", 0), ("bbab", 3), ("bbbb", 2), ("babb", 1), ("aabb", 0), ("aaba", 3), ("aaaa", 2)]; im = {v: four.image(v) for v, _ in way}
+    bundle("four", im["aaaa"], steps=[[ctx, [[at & 255, ws] for at, ws in plan_update(im[was], im[now], ctx)]] for (was, _), (now, ctx) in zip(way, way[1:])], b=im["bbbb"].words)
+    # the counter of scripts/once.py, and one that does a repeated command again
+    import once; bundle("tally", once.image(), pair=True); bundle("tallybad", once.image(once.PLANTED["a repeated command counts again"]), pair=True)
     # UART
     for clk, rates in ((25000, (9600, 19200, 38400, 57600, 115200, 230400, 460800)), (50000, (9600, 115200, 460800, 921600))):
         for baud in rates:

@@ -1,21 +1,28 @@
 # The understudy keeps step with its lead (4.0, docs/11-SEMANTICS.md 9.1): formal/esc_under_env.v, one core.
 #   kind2: k-induction, the counted proof    cover: the claim is not empty
+#   last: has to fail. From reset to the one store that is lost (un_lost): the driving understudy stopped on its tick
 # The units' own invariants are assumed here, as in esc_ni_ind.sby, whose comments say why that is sound.
 [tasks]
 kind2
 cover
+last
 
 [options]
 kind2: mode prove
 kind2: depth 2
 cover: mode cover
 cover: depth 24
+last: mode bmc
+last: depth 50
+last: expect fail
 
 [engines]
 kind2: smtbmc yices
 cover: smtbmc yices
+last: abc bmc3
 
 [script]
+last: read -define ESC_UNDER_LAST
 read -formal -DFORMAL -DESC_NI esc_greg.v esc_ctx.v esc_pins.v esc_cap.v esc_mon.v esc_line.v esc_core.v esc_under_env.v
 prep -top esc_under_env
 # (the clock gates' module, clk passed through in these builds: the solver wants to see clk itself)
@@ -23,6 +30,8 @@ flatten t:esc_cg
 opt_clean
 chformal -assert2assume esc_core esc_ctx esc_cap esc_line esc_lpair esc_greg esc_lreg
 chformal -cover -remove esc_core esc_ctx esc_cap esc_line esc_lpair esc_greg esc_lreg
+# (nothing but na_last may be what fails there)
+last: chformal -assert -remove esc_under_env/c:un_* esc_under_env/c:us_* esc_under_env/c:ui_*
 flatten
 memory_nordff
 opt -full

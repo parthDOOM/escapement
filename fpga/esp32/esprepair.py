@@ -10,6 +10,7 @@ import barepico
 from espside import Side
 
 HALTED = 2
+IN_STEP = {"driver": 1, "live": [0, 1], "differ": False, "swapping": False}          # before copy 0 may have the pins
 
 
 class Gone(Exception):
@@ -55,8 +56,19 @@ class Repair(Side):
         self.say(starts=n, state=st)
 
     def swap(self, quiet=512):
-        """The pins and the memory to the corrected copy, in a moment without a transfer"""
-        d = self.h.pair_swap(0, quiet); self.say(driver=d, state=self.h.pair_state(0))
+        """The pins and the memory to the corrected copy, in a moment without a transfer. Not if the two are not in step, here or in the last look
+        that pair_swap takes"""
+        st = self.h.pair_state(0)
+        try:
+            if st != IN_STEP: raise self.h.NotInStep
+            d = self.h.pair_swap(0, quiet, driver=1)
+        except self.h.NotInStep: st = self.h.pair_state(0); self.say(driver=st["driver"], refused="the silent copy is not in step", state=st); return
+        self.say(driver=d, state=self.h.pair_state(0))
+
+    def over(self, d):
+        """The pins from context d, which drives, to the other copy. False, and nothing asked of the chip, if the two are not in step"""
+        try: return self.h.pair_swap(0, 512, driver=d) == d ^ 1
+        except self.h.NotInStep: return False
 
     def into(self, k, runs, settle=4, watch=6):
         """`runs` into the page of copy k, which does not drive, and k started until it is in step. The starts, or 0"""
@@ -82,7 +94,9 @@ class Repair(Side):
         def install():
             k = 1 - h.pair_state(0)["driver"]; h.reload(k, [(k << 8 | a & 255, w) for a, w in r["old"]], paged=True); time.sleep_ms(3)
             del sent[:]; h.xfer = link
-            try: self.into(k, r["new"]); h.pair_swap(0, 512)
+            try:
+                if not self.into(k, r["new"]): raise self.h.NotInStep
+                h.pair_swap(0, 512, driver=1 - k)
             except Gone: return k
             finally: h.xfer = real
         install(); frames = list(sent); places = [(f, w) for f, n in enumerate(frames) for w in [None] + list(range(n))][::every]
@@ -92,7 +106,9 @@ class Repair(Side):
             if k is None: continue                                       # it was through sooner this time
             time.sleep_ms(2); assert h.status()["running"]; h.clear_err(); h.ctx_swap(0, 0, True); st = h.pair_state(0); o = 1 - st["driver"]
             drove += o != k; off += len(st["live"]) == 1; n = self.into(o, r["page"]); starts += n; most = max(most, n)
-            ok = n and h.pair_swap(0, 512) == o; h.ctx_stop(1 << o); time.sleep_ms(2); ok = ok and h.pair_state(0)["driver"] == 1 - o and self.into(o, ()); done += 1
+            ok = n and self.over(1 - o)
+            if not ok: bad = done + 1; break
+            h.ctx_stop(1 << o); time.sleep_ms(2); ok = ok and h.pair_state(0)["driver"] == 1 - o and self.into(o, ()); done += 1
             if not ok: bad = done; break
             if done % 20 == 0: self.say(cuts=done)
         self.say(cut=done, bad=bad, new_one_drove=drove, one_was_off=off, starts=starts, most_starts=most, state=h.pair_state(0))
@@ -113,7 +129,7 @@ class Repair(Side):
             else:
                 if what: k = self.into(o, page); updates += 1; starts += k
                 else: swaps += 1
-                ok = h.pair_swap(0, 512) == o
+                ok = k and self.over(d)
             to[o] += 1
             if not ok or not k or h.read_dbg(0, 14) >> 31: bad = what
         self.n = i; self.say(soaked=time.ticks_diff(time.ticks_ms(), t0), kind=kind, stops=stops, swaps=swaps, updates=updates, starts=starts, to=to, most_away_us=most, bad=bad, state=h.pair_state(0), tripwires=h.tripwires())

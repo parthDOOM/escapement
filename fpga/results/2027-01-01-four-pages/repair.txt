@@ -1,0 +1,245 @@
+== repair, 2027-01-01 09:29:27
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 22
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 251}
+  ok    ESP32 pin 22 low: uio[2] low and no other
+> low 21
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 247}
+  ok    ESP32 pin 21 low: uio[3] low and no other
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[1,0],"18":[1,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+  ok    SCL (ESP32 pin 22) has a pull-up to 3.3 V
+  ok    SDA (ESP32 pin 21) has a pull-up to 3.3 V
+>> s.open('eeold')
+pico: {"clock": 25000000, "phase_ns": 681, "free": 71808, "understudy": false, "open": "eeold"}
+>> s.loose(False)
+pico: {"loose": false}
+> tries 401
+esp32: {"ok":true,"cmd":"tries","err":"ESP_OK"}
+> i2c 400 31 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1438,"writes":712,"reads":726,"bytes":8362,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":181,"old":0,"most_us":936,"running":true,"ms":157409}
+>> s.loose(True)
+pico: {"loose": true}
+esp32: {"ev":"i2c","op":1742,"what":"write","addr":123,"err":"ESP_ERR_INVALID_RESPONSE","ms":157585}
+esp32: {"ev":"i2c","op":1745,"what":"write","addr":64,"err":"ESP_ERR_INVALID_RESPONSE","ms":157637}
+esp32: {"ev":"i2c","op":1756,"what":"write","addr":115,"err":"ESP_ERR_INVALID_RESPONSE","ms":157692}
+esp32: {"ev":"i2c","op":1756,"what":"write","addr":115,"err":"ESP_ERR_INVALID_RESPONSE","ms":157693}
+esp32: {"ev":"i2c","op":1783,"what":"read","addr":114,"err":"ESP_ERR_INVALID_RESPONSE","ms":157764}
+esp32: {"ev":"i2c","op":1783,"what":"read","addr":114,"err":"ESP_ERR_INVALID_RESPONSE","ms":157765}
+esp32: {"ev":"i2c","op":1798,"what":"write","addr":234,"err":"ESP_ERR_INVALID_RESPONSE","ms":157833}
+esp32: {"ev":"i2c","op":1801,"what":"write","addr":242,"err":"ESP_ERR_INVALID_RESPONSE","ms":157886}
+esp32: {"ev":"i2c","op":1822,"what":"write","addr":35,"err":"ESP_ERR_INVALID_RESPONSE","ms":157945}
+esp32: {"ev":"i2c","op":1831,"what":"read","addr":29,"err":"ESP_ERR_INVALID_RESPONSE","ms":157999}
+esp32: {"ev":"i2c","op":1850,"what":"wrong","addr":63,"got":255,"want":77,"old":28,"ms":158008}
+esp32: {"ev":"i2c","op":1855,"what":"read","addr":72,"err":"ESP_ERR_INVALID_RESPONSE","ms":158061}
+esp32: {"ev":"i2c","op":1855,"what":"read","addr":72,"err":"ESP_ERR_INVALID_RESPONSE","ms":158062}
+esp32: {"ev":"i2c","op":1928,"what":"wrong","addr":102,"got":255,"want":39,"old":115,"ms":158311}
+esp32: {"ev":"i2c","op":1928,"what":"wrong","addr":103,"got":255,"want":243,"old":19,"ms":158312}
+esp32: {"ev":"i2c","op":1939,"what":"wrong","addr":247,"got":255,"want":120,"old":215,"ms":158433}
+esp32: {"ev":"i2c","op":1946,"what":"wrong","addr":246,"got":255,"want":125,"old":63,"ms":158437}
+esp32: {"ev":"i2c","op":1947,"what":"wrong","addr":240,"got":255,"want":19,"old":11,"ms":158449}
+esp32: {"ev":"i2c","op":1947,"what":"wrong","addr":241,"got":255,"want":202,"old":43,"ms":158449}
+esp32: {"ev":"i2c","op":1947,"what":"wrong","addr":242,"got":255,"want":146,"old":134,"ms":158460}
+esp32: {"ev":"i2c","op":1947,"what":"wrong","addr":243,"got":255,"want":63,"old":104,"ms":158471}
+esp32: {"ev":"i2c","op":1947,"what":"wrong","addr":245,"got":255,"want":193,"old":122,"ms":158471}
+esp32: {"ev":"i2c","op":2018,"what":"wrong","addr":99,"got":255,"want":87,"old":16,"ms":158612}
+esp32: {"ev":"i2c","op":2018,"what":"wrong","addr":100,"got":255,"want":93,"old":108,"ms":158612}
+esp32: {"ev":"i2c","op":2018,"what":"wrong","addr":101,"got":255,"want":229,"old":155,"ms":158624}
+esp32: {"ev":"i2c","op":2057,"what":"wrong","addr":56,"got":255,"want":94,"old":30,"ms":158751}
+esp32: {"ev":"i2c","op":2284,"what":"wrong","addr":16,"got":255,"want":138,"old":200,"ms":159512}
+esp32: {"ev":"i2c","op":2284,"what":"wrong","addr":17,"got":255,"want":141,"old":235,"ms":159513}
+esp32: {"ev":"i2c","op":2284,"what":"wrong","addr":18,"got":255,"want":230,"old":31,"ms":159524}
+esp32: {"ev":"i2c","op":2284,"what":"wrong","addr":19,"got":255,"want":136,"old":217,"ms":159535}
+esp32: {"ev":"i2c","op":2284,"what":"wrong","addr":20,"got":255,"want":176,"old":132,"ms":159535}
+esp32: {"ev":"i2c","op":2284,"what":"wrong","addr":21,"got":255,"want":25,"old":151,"ms":159546}
+esp32: {"ev":"i2c","op":2284,"what":"wrong","addr":22,"got":255,"want":125,"old":90,"ms":159557}
+esp32: {"ev":"i2c","op":2284,"what":"wrong","addr":23,"got":255,"want":17,"old":82,"ms":159557}
+>> s.loose(False)
+pico: {"loose": false}
+> off
+esp32: {"job":"i2c","ready":1,"ops":2645,"writes":1336,"reads":1309,"bytes":15261,"bad_ops":50,"nack":80,"timeout":0,"other":0,"wrong":22,"cur":327,"old":0,"most_us":153540,"running":false,"ms":160600}
+esp32: {"job":"i2c","memory":"7a1aa3391b6916fb274bea815a5fd10189fd1d8fe6ce6a0a150678e8e9bbc0ceef2980ba8b32a85804d6e3b79383f757983dff57289d9a6d5dc16356777b01443cba11f238309c1caff98741d03a946d9bcec28d76f00174a3580dbff1846221879591915c1398c320898e77f5343b8ba8eabb398b5b18f5dc7313248113ff807f23469b3efcef255aceeb6acaba4661259561161116fda4cdebe49584313e0e7b29423aa7e70c701575934ecaf4038101fbd88ab99f0c082a7869621b7d1b2b04378862a777a90fb08a9c6fbc4d0ba4300250310a3764d19352891fa0f0c992ee1e093202420664289ed31561fa9088faa353c587a791efdadbaaa7440262a2","read_at_end":true,"differ_at_end":2}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "7a1aa3391b6916fb274bea815a5fd10189fd1d8fe6ce6a0a150678e8e9bbc0ceef2980ba8b32a85804d6e3b79383f757983dff57289d9a6d5dc16356777b01443cba11f238309c1caff98741d03a946d9bcec28d76f00174a3580dbff1846221879591915c1398c320898e77f5343b8ba8eabb398b5b18f5dc7313248113ff807f23469b3efcef255aceeb6acaba4661259561161116fda4cdebe49584317dc67b29423aa7e70c701575934ecaf4038101fbd88ab99f0c082a7869621b7d1b2b04378862a777a90fb08a9c6fbc4d0ba4300250310a3764d19352891fa0f0c992ee1e093202420664289ed31561fa9088faa353c587a791efdadbaaa7440262a2", "closed": true}
+  ok    3.4.2's program alone: 2645 transfers, 50 with an error, 22 wrong bytes
+>> s.open('eefix')
+pico: {"clock": 25000000, "phase_ns": 675, "free": 62496, "understudy": false, "open": "eefix"}
+>> s.loose(False)
+pico: {"loose": false}
+> tries 401
+esp32: {"ok":true,"cmd":"tries","err":"ESP_OK"}
+> i2c 400 31 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1286,"writes":633,"reads":653,"bytes":7514,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":163,"old":0,"most_us":952,"running":true,"ms":162020}
+>> s.loose(True)
+pico: {"loose": true}
+esp32: {"ev":"i2c","op":1754,"what":"write","addr":78,"err":"ESP_ERR_INVALID_RESPONSE","ms":162265}
+esp32: {"ev":"i2c","op":1806,"what":"write","addr":247,"err":"ESP_ERR_INVALID_RESPONSE","ms":162336}
+esp32: {"ev":"i2c","op":1807,"what":"write","addr":34,"err":"ESP_ERR_INVALID_RESPONSE","ms":162387}
+esp32: {"ev":"i2c","op":1824,"what":"read","addr":253,"err":"ESP_ERR_INVALID_RESPONSE","ms":162395}
+esp32: {"ev":"i2c","op":1824,"what":"wrong","addr":253,"got":208,"want":191,"old":227,"ms":162396}
+esp32: {"ev":"i2c","op":1824,"what":"wrong","addr":254,"got":255,"want":10,"old":17,"ms":162407}
+esp32: {"ev":"i2c","op":1832,"what":"read on","addr":177,"err":"ESP_ERR_INVALID_RESPONSE","ms":162421}
+esp32: {"ev":"i2c","op":1833,"what":"write","addr":133,"err":"ESP_ERR_INVALID_RESPONSE","ms":162471}
+esp32: {"ev":"i2c","op":1880,"what":"write","addr":8,"err":"ESP_ERR_INVALID_RESPONSE","ms":162545}
+esp32: {"ev":"i2c","op":1887,"what":"read","addr":71,"err":"ESP_ERR_INVALID_RESPONSE","ms":162599}
+esp32: {"ev":"i2c","op":1887,"what":"wrong","addr":72,"got":255,"want":58,"old":27,"ms":162600}
+esp32: {"ev":"i2c","op":1888,"what":"wrong","addr":73,"got":255,"want":244,"old":171,"ms":162612}
+esp32: {"ev":"i2c","op":1888,"what":"wrong","addr":74,"got":255,"want":246,"old":47,"ms":162612}
+esp32: {"ev":"i2c","op":1888,"what":"wrong","addr":75,"got":255,"want":98,"old":204,"ms":162623}
+esp32: {"ev":"i2c","op":1888,"what":"wrong","addr":76,"got":255,"want":45,"old":172,"ms":162634}
+esp32: {"ev":"i2c","op":1888,"what":"read on, wrong","addr":77,"got":255,"want":39,"old":178,"ms":162646}
+esp32: {"ev":"i2c","op":1892,"what":"write","addr":146,"err":"ESP_ERR_INVALID_RESPONSE","ms":162697}
+esp32: {"ev":"i2c","op":1904,"what":"write","addr":222,"err":"ESP_ERR_INVALID_RESPONSE","ms":162752}
+esp32: {"ev":"i2c","op":1909,"what":"read on","addr":240,"err":"ESP_ERR_INVALID_RESPONSE","ms":162756}
+esp32: {"ev":"i2c","op":1930,"what":"read","addr":192,"err":"ESP_ERR_INVALID_RESPONSE","ms":162826}
+esp32: {"ev":"i2c","op":1933,"what":"wrong","addr":128,"got":255,"want":242,"old":238,"ms":162828}
+esp32: {"ev":"i2c","op":1933,"what":"wrong","addr":129,"got":255,"want":21,"old":142,"ms":162840}
+esp32: {"ev":"i2c","op":1933,"what":"wrong","addr":130,"got":255,"want":107,"old":92,"ms":162840}
+esp32: {"ev":"i2c","op":1933,"what":"read on, wrong","addr":131,"got":255,"want":82,"old":100,"ms":162851}
+esp32: {"ev":"i2c","op":1935,"what":"wrong","addr":78,"got":255,"want":220,"old":11,"ms":162863}
+esp32: {"ev":"i2c","op":1935,"what":"wrong","addr":79,"got":255,"want":200,"old":152,"ms":162875}
+esp32: {"ev":"i2c","op":1947,"what":"wrong","addr":236,"got":255,"want":74,"old":123,"ms":162984}
+esp32: {"ev":"i2c","op":1947,"what":"wrong","addr":237,"got":255,"want":136,"old":2,"ms":162985}
+esp32: {"ev":"i2c","op":1947,"what":"wrong","addr":238,"got":255,"want":97,"old":62,"ms":162996}
+esp32: {"ev":"i2c","op":1947,"what":"wrong","addr":239,"got":255,"want":79,"old":47,"ms":163007}
+esp32: {"ev":"i2c","op":1948,"what":"wrong","addr":63,"got":255,"want":77,"old":28,"ms":163058}
+esp32: {"ev":"i2c","op":1954,"what":"wrong","addr":132,"got":255,"want":74,"old":88,"ms":163112}
+esp32: {"ev":"i2c","op":1954,"what":"wrong","addr":133,"got":255,"want":134,"old":173,"ms":163112}
+esp32: {"ev":"i2c","op":1954,"what":"wrong","addr":134,"got":255,"want":22,"old":209,"ms":163123}
+esp32: {"ev":"i2c","op":1973,"what":"wrong","addr":152,"got":254,"want":205,"old":93,"ms":163192}
+esp32: {"ev":"i2c","op":1991,"what":"wrong","addr":135,"got":255,"want":115,"old":38,"ms":163301}
+esp32: {"ev":"i2c","op":2014,"what":"wrong","addr":153,"got":255,"want":139,"old":87,"ms":163362}
+esp32: {"ev":"i2c","op":2014,"what":"wrong","addr":154,"got":255,"want":81,"old":101,"ms":163362}
+esp32: {"ev":"i2c","op":2049,"what":"wrong","addr":157,"got":255,"want":133,"old":1,"ms":163594}
+esp32: {"ev":"i2c","op":2049,"what":"wrong","addr":158,"got":255,"want":46,"old":116,"ms":163594}
+esp32: {"ev":"i2c","op":2049,"what":"wrong","addr":159,"got":255,"want":21,"old":73,"ms":163605}
+esp32: {"ev":"i2c","op":2057,"what":"wrong","addr":56,"got":255,"want":94,"old":30,"ms":163671}
+esp32: {"ev":"i2c","op":2094,"what":"wrong","addr":155,"got":255,"want":196,"old":248,"ms":163738}
+esp32: {"ev":"i2c","op":2094,"what":"wrong","addr":156,"got":255,"want":40,"old":140,"ms":163739}
+esp32: {"ev":"i2c","op":2105,"what":"wrong","addr":252,"got":255,"want":98,"old":80,"ms":163856}
+esp32: {"ev":"i2c","op":2105,"what":"wrong","addr":253,"got":255,"want":251,"old":94,"ms":163856}
+esp32: {"ev":"i2c","op":2105,"what":"wrong","addr":254,"got":255,"want":162,"old":255,"ms":163867}
+esp32: {"ev":"i2c","op":2118,"what":"wrong","addr":255,"got":255,"want":70,"old":209,"ms":163884}
+esp32: {"ev":"i2c","op":2129,"what":"wrong","addr":248,"got":255,"want":218,"old":232,"ms":163889}
+esp32: {"ev":"i2c","op":2129,"what":"wrong","addr":249,"got":255,"want":165,"old":175,"ms":163889}
+esp32: {"ev":"i2c","op":2129,"what":"wrong","addr":250,"got":254,"want":225,"old":112,"ms":163900}
+esp32: {"ev":"i2c","op":2129,"what":"wrong","addr":251,"got":255,"want":10,"old":187,"ms":163911}
+esp32: {"ev":"i2c","op":2136,"what":"wrong","addr":232,"got":255,"want":40,"old":122,"ms":163926}
+esp32: {"ev":"i2c","op":2136,"what":"wrong","addr":233,"got":255,"want":124,"old":249,"ms":163926}
+esp32: {"ev":"i2c","op":2136,"what":"wrong","addr":234,"got":255,"want":201,"old":31,"ms":163937}
+esp32: {"ev":"i2c","op":2136,"what":"wrong","addr":235,"got":255,"want":220,"old":178,"ms":163948}
+esp32: {"ev":"i2c","op":2180,"what":"wrong","addr":218,"got":208,"want":60,"old":107,"ms":164272}
+esp32: {"ev":"i2c","op":2206,"what":"wrong","addr":219,"got":255,"want":164,"old":63,"ms":164383}
+esp32: {"ev":"i2c","op":2217,"what":"wrong","addr":152,"got":255,"want":254,"old":93,"ms":164388}
+>> s.loose(False)
+pico: {"loose": false}
+> off
+esp32: {"job":"i2c","ready":1,"ops":2450,"writes":1226,"reads":1224,"bytes":14141,"bad_ops":52,"nack":76,"timeout":0,"other":0,"wrong":47,"cur":305,"old":1,"most_us":126620,"running":false,"ms":165268}
+esp32: {"job":"i2c","memory":"97e376a1b7d4df68c18b19005a5fd10189fd1d8fe6ce6a0aa366f7af395876c1f01bb2516d75f2b704693de6151fc66e983dffe62c8542535dca54fa48a6708f3cba11d4025f0797aff9803f77f87e029b5e91431b5bd388b7fc6cf4d1fa6221879591915c409d1b20a9cf517ec7f8f8a8eabb3939442010dc73132434b10bffffa161ca8b4003555aceeb6acaba466125951f116f16fda4ff5dffffff08ca567b29423aa7e70cadcb80e693bd51db36ada33e90521de591a78a8e01f88b798f043788a397c2a90f6c6ed94b886947143002602217f19f479352891f9ae6cf57ee905ebcf7f0c33bffffdf1561fa9088fa850282e7935e9afffffeffff90c507","read_at_end":true,"differ_at_end":8}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "97e376a1b7d4df68c18b19005a5fd10189fd1d8fe6ce6a0aa366f7af395876c1f01bb2516d75f2b704693de6151fc66e983dffe62c8542535dca54fa48a6708f3cba11d4025f0797aff9803f77f87e029b5e91431b5bd388ffffffffffffffff879591915c409d1b20a9cf517ec7f8f8a8eabb3939442010dc73132434b10bffffa161ca8b4003555aceeb6acaba466125951f116f16fda4ff5dffffff08ca567b29423aa7e70cadcb80e693bd51db36ada33e90521de591a78a8e01f88b798f043788a397c2a90f6c6ed94b886947143002602217f19f479352891f9ae6cf57ee905ebcf7f0c33bffffdf1561fa9088fa850282e7935e9afffffeffff90c507", "closed": true}
+  ok    3.4.2's program driving, the corrected one silent: 2450 transfers, 52 with an error, 47 wrong bytes
+>> s.open('ee')
+pico: {"clock": 25000000, "phase_ns": 713, "free": 67504, "understudy": false, "open": "ee"}
+>> s.loose(False)
+pico: {"loose": false}
+> tries 400
+esp32: {"ok":true,"cmd":"tries","err":"ESP_OK"}
+> i2c 400 31 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1452,"writes":720,"reads":732,"bytes":8437,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":183,"old":0,"most_us":929,"running":true,"ms":166519}
+>> s.loose(True)
+pico: {"loose": true}
+>> s.loose(False)
+pico: {"loose": false}
+> off
+esp32: {"job":"i2c","ready":1,"ops":9044,"writes":4517,"reads":4527,"bytes":51860,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":1131,"old":0,"most_us":939,"running":false,"ms":169696}
+esp32: {"job":"i2c","memory":"701e1d19c4975a5fd98dcb96b9928c6fce0cd5e423e218386018a7daab9b99dd06412fb54142e830eac1f25194185c7d80a0b1f1ed9db4dcf53bca0923b407544336d5ad0922b242a969379db24a4215524fec0e51ae61526fc2178595670ff9e655d436ae1e98c20f443fa67c2f78ec59ee0faa3ab7be04f9216211a35c839e8c2f0bf4f64fa370d9daa916a8d5fec5b761f7a139408430aad675b3fe1f4a28012bbb883967b645ca041dd2c1b4832cde12239162d691e0614f09a5bee4a2add4cba6bcb8863c3d38ba00c395e277b62794cf450cbc477ebbac4903f2755b639f047b04d41723ec71e08939bb22ce23e7cc8508773feb8d93bb292c782d2357","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "701e1d19c4975a5fd98dcb96b9928c6fce0cd5e423e218386018a7daab9b99dd06412fb54142e830eac1f25194185c7d80a0b1f1ed9db4dcf53bca0923b407544336d5ad0922b242a969379db24a4215524fec0e51ae61526fc2178595670ff9e655d436ae1e98c20f443fa67c2f78ec59ee0faa3ab7be04f9216211a35c839e8c2f0bf4f64fa370d9daa916a8d5fec5b761f7a139408430aad675b3fe1f4a28012bbb883967b645ca041dd2c1b4832cde12239162d691e0614f09a5bee4a2add4cba6bcb8863c3d38ba00c395e277b62794cf450cbc477ebbac4903f2755b639f047b04d41723ec71e08939bb22ce23e7cc8508773feb8d93bb292c782d2357", "closed": true}
+  ok    the corrected program alone: 9044 transfers, 0 with an error, 0 wrong bytes
+>> s.open('eefix')
+pico: {"clock": 25000000, "phase_ns": 745, "free": 62496, "understudy": false, "open": "eefix"}
+>> s.loose(False)
+pico: {"loose": false}
+>> s.first()
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "driver": 1}
+> i2c 400 31 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1281,"writes":631,"reads":650,"bytes":7469,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":162,"old":0,"most_us":951,"running":true,"ms":171053}
+  ok    the corrected copy drives, and the memory was filled and read back
+>> s.loose(True)
+pico: {"loose": true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":8729,"writes":4356,"reads":4373,"bytes":50089,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":1093,"old":0,"most_us":955,"running":true,"ms":174198}
+  ok    the faulty copy runs in silence: 7448 transfers meanwhile, 0 errors, at most 955 us from one end to the next
+>> s.look()
+pico: {"state": {"live": [0, 1], "differ": true, "swapping": false, "driver": 1}}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":8958,"writes":4472,"reads":4486,"bytes":51334,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":1121,"old":0,"most_us":954,"running":true,"ms":174292}
+  ok    and the chip says that the two differ: 229 transfers meanwhile, 0 errors, at most 954 us from one end to the next; {"state": {"live": [0, 1], "differ": true, "swapping": false, "driver": 1}}
+>> s.trap()
+pico: {"driver": 1, "ms": 43, "address": 92, "after": 249, "before": 253, "caught": true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":9279,"writes":4629,"reads":4650,"bytes":53321,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":1162,"old":0,"most_us":917,"running":true,"ms":174433}
+  ok    a trap in the silent copy: 321 transfers meanwhile, 0 errors, at most 917 us from one end to the next; {"driver": 1, "ms": 43, "address": 92, "after": 249, "before": 253, "caught": true}
+>> s.fix()
+pico: {"starts": 1, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":9842,"writes":4919,"reads":4923,"bytes":56454,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":1230,"old":0,"most_us":947,"running":true,"ms":174667}
+  ok    the corrected program in its place: 563 transfers meanwhile, 0 errors, at most 947 us from one end to the next; {"starts": 1, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}}
+>> s.swap()
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "driver": 0}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":17308,"writes":8665,"reads":8643,"bytes":99485,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":2160,"old":0,"most_us":954,"running":true,"ms":177829}
+  ok    it takes the pins: 7466 transfers meanwhile, 0 errors, at most 954 us from one end to the next; {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "driver": 0}
+>> s.look()
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":21195,"writes":10594,"reads":10601,"bytes":121819,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":2650,"old":0,"most_us":956,"running":true,"ms":179476}
+  ok    and keeps in step: 3887 transfers meanwhile, 0 errors, at most 956 us from one end to the next; {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}}
+>> s.loose(False)
+pico: {"loose": false}
+> off
+esp32: {"job":"i2c","ready":1,"ops":21374,"writes":10677,"reads":10697,"bytes":122845,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":2674,"old":0,"most_us":909,"running":false,"ms":179564}
+esp32: {"job":"i2c","memory":"fb8a0b26ddca39ad7be9b0ddc2446bf41c40900e088bbd965afa530523d459bd93ec9d111f4e9f399e28549766a5f75193acc2540acd7fe9d2459bb6adef94682260011938e24ebb5fa9edfd5a0e9f00bf266f91256d2fe98b39b6f38a294b6ce913ea788293e203fbd4d12e79ae0d99b5390a5ef6b7fa8dc9b22ff8d539dd550014bd9684992f56dbcd69dc4b821c91d72d8b08d4d34dcf157986153e60ee70424d572a8366b4f40029714d2cc4096a86fcc2d21dec0b316bc74c845ddc115da2fd6b2d15fa5b9bff121e62dc30aea7b3822d59a410621a4062dd0298416b1a22a92916d3446d7b636a737488696e9246bcc7153cbb230841d69210cf6956ec","read_at_end":true,"differ_at_end":0}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "fb8a0b26ddca39ad7be9b0ddc2446bf41c40900e088bbd965afa530523d459bd93ec9d111f4e9f399e28549766a5f75193acc2540acd7fe9d2459bb6adef94682260011938e24ebb5fa9edfd5a0e9f00bf266f91256d2fe98b39b6f38a294b6ce913ea788293e203fbd4d12e79ae0d99b5390a5ef6b7fa8dc9b22ff8d539dd550014bd9684992f56dbcd69dc4b821c91d72d8b08d4d34dcf157986153e60ee70424d572a8366b4f40029714d2cc4096a86fcc2d21dec0b316bc74c845ddc115da2fd6b2d15fa5b9bff121e62dc30aea7b3822d59a410621a4062dd0298416b1a22a92916d3446d7b636a737488696e9246bcc7153cbb230841d69210cf6956ec", "closed": true}
+  ok    in all 21374 transfers, 2674 of them from the current address, 0 errors; the 256 bytes at the end are the same on both sides
+  ok    no fault, tripwires clear; the longest wait before the pins moved was 951 us
+09:29  repair    PASS  24 s
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

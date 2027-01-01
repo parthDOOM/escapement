@@ -31,11 +31,10 @@ uses the first three on one program, from an empty file into the chip.
 | `escproof` | an image | a certificate that a 334-line kernel checks before loading | [Admission certificates](28-CONTRACTS.md#admission-certificates) |
 | `esctape` | a recording | a file for PulseView or GTKWave, or an image that plays it back | [Capture and replay](17-INSTRUMENT.md) |
 
-Three more are libraries. `eschost` loads, starts, reloads and swaps programs over the [host
-link](12-HOST-PROTOCOL.md), `escmodels` has the [devices at the other end of the
-wire](31-PROTOCOLS.md#how-they-are-tested) for the simulator and the RTL, and `escprobe` [measures an I²C
-device](20-LEARN.md#asking-a-device). On a board, `rp2350/bringup.py` does the [loading and
-comparing](16-BRING-UP.md).
+Three more are libraries. `eschost` loads, starts, reloads and swaps programs over the [host link](12-HOST-PROTOCOL.md)
+and says [which copy of a pair may end](32-UNDERSTUDY.md#which-copy-may-end), `escmodels` has the [devices at the other
+end of the wire](31-PROTOCOLS.md#how-they-are-tested) for the simulator and the RTL, and `escprobe` [measures an I²C
+device](20-LEARN.md#asking-a-device). On a board, `rp2350/bringup.py` does the [loading and comparing](16-BRING-UP.md).
 
 The examples are the library's 107 programs in [`firmware/`](../firmware), the tables in [`protocols/`](../protocols)
 and the contracts in [`contracts/`](../contracts). Beside the library, [`firmware/pallet/`](../firmware/pallet) is
@@ -45,7 +44,7 @@ independently](32-UNDERSTUDY.md#two-programs) to one page of rules.
 
 [`isa/isa.yaml`](../isa/isa.yaml) holds the instruction encodings, and nothing else is shared between the assembler,
 the simulator, the RTL and the proofs. The assembler and the simulator read it, the constants of the proofs'
-instruction checker are generated from it, and the RTL's decoder has its own copy, written by hand. What an
+instruction checker are generated from it, and the RTL's decoder has a separate copy of its own. What an
 instruction does is written separately in the RTL, in the simulator and in the checker, so that one mistake cannot
 pass in all three.
 

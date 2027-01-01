@@ -97,7 +97,7 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">A Sipeed Tang Primer 25K plays the chip, and a Raspberry Pi Pico W plays the Tiny Tapeout
               demo board. Around them stand a laptop's USB and Ethernet ports, an OLED, another Pico's debug port, a
               flash chip and an ESP32.
-              <span className="run-dates">Version 4, 27 to 31 December 2026.</span></p>
+              <span className="run-dates">Version 4, 27 December 2026 to 1 January 2027.</span></p>
             <p className="hero-hw">
                 <Sources><a href="#takeovers">Takeovers, tick by tick</a>
               <a href="#esp32">An ESP32's own controllers</a>
@@ -201,11 +201,11 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">Its I²C, CAN and UART controllers and its pulse units are Espressif's hardware, so what they
               accept has been accepted by a design that is not ours. The bench runs library programs against them, and stops,
               swaps and rewrites those programs while the traffic goes on.
-              <span className="run-dates">Version 4, 27 and 28 December 2026.</span></p>
+              <span className="run-dates">Version 4, 27 December 2026 to 1 January 2027.</span></p>
           </div>
           <div className="facts">
-            <div><b>146,196</b><span>transfers read and written by its I²C controller, none in error</span></div>
-            <div><b>500</b><span>times a new build was swapped in under that traffic</span></div>
+            <div><b>146,196</b><span>I²C transfers through 1,300 takeovers and 500 updates, none in error; in the 91.8 million of a night, one wrong byte</span></div>
+            <div><b>50,800</b><span>numbered commands, each done once, through 8,097 stops of the driving copy</span></div>
             <div><b>2,273</b><span>of 2,946 stops fell inside a CAN frame; 3,000 of 3,000 frames right</span></div>
             <div><b>921,600</b><span>baud, the fastest of eight UART rates, every byte right in both directions</span></div>
           </div>
@@ -232,6 +232,11 @@ function Page({ d }: { d: Fpga }) {
                 copies ran different builds side by side, and the chip's difference flag marked all 376.
                 <Sources><a href={`${REPO}/blob/master/fpga/esp32/README.md`}>The bench, its scripts and its limits</a>
                 <a href={`${REPO}/blob/master/fpga/results/2026-12-28-bench/RUNLOG.md`}>Record</a></Sources></p>
+              <p>On 31 December the faulty program went back onto the bench on purpose, and was found and replaced while the
+                ESP32 went on. The night after was 10.8 hours of stops and swaps. We suspect the ESP32 of its one wrong byte,
+                but the wires were not recorded.
+                <Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-31-repair/RUNLOG.md`}>The repair</a>
+                <a href={`${REPO}/blob/master/fpga/results/2026-12-31-endurance/RUNLOG.md`}>The night</a></Sources></p>
             </div>
           </div>
           <div className="sub-head" id="can-bus">
@@ -500,7 +505,7 @@ function Page({ d }: { d: Fpga }) {
               header of a second Raspberry Pi Pico it halts both cores, reads their registers, writes programs into the RAM,
               steps them and stops them at a breakpoint. In another session a logic analyser that is not ours recorded the two
               wires, and sigrok's decoder read them.
-              <span className="run-dates">Version 4, 28 and 31 December 2026.</span></p>
+              <span className="run-dates">Version 4, 28 and 31 December 2026 and 1 January 2027.</span></p>
           </div>
           <div className="facts">
             <div><b>0x0BC12477</b><span>the RP2040's debug port ID, read by the chip</span></div>
@@ -526,7 +531,8 @@ function Page({ d }: { d: Fpga }) {
                 read, and it was let go. Then a small counting program was written into its RAM and stepped, with the
                 address, the register and the counter checked after each step, and run to a breakpoint after a number of rounds
                 drawn at random. At the end both cores counted, and each was halted in turn: its counter stood still while the
-                other core's went on. Five runs, all passed.</p>
+                other core's went on. All 12 runs passed. In the last seven both cores were also reset and seen to start again, and with the
+                reset left out on purpose the run failed.</p>
               <p><strong>A multi-drop port.</strong> The RP2040 puts core 0, core 1 and a rescue port on the same two
                 wires (SWD protocol version 2). They start dormant, and a probe must wake them and select one before
                 any of them answers. In <code>swd_idcode</code> one command bit sends the
@@ -840,7 +846,7 @@ function Page({ d }: { d: Fpga }) {
               <span className="run-dates">Version 4, 31 December 2026.</span></p>
           </div>
           <div className="facts">
-            <div><b>104 million</b><span>beats through 252,150 stops of the link or its regulator, every command as worked out</span></div>
+            <div><b>104 million</b><span>beats through 252,150 stops of the link or its regulator, 125,716 of them of a copy that drove; every command as worked out</span></div>
             <div><b>14,995 to 15,005 ns</b><span>from one beat to the next in the runs that passed, measured in steps of 10 ns</span></div>
             <div><b>40 of 40</b><span>stops ended the control when the second copies were switched off to compare</span></div>
           </div>
@@ -955,6 +961,10 @@ const ESP: [string, string, string, string][] = [
   ["I²C", "i2c_eeprom at 400 kHz, the driving copy stopped or swapped", "1,000 takeovers, 432 of the 643 stops inside a byte; 43,064 transfers, no error", "The understudy switched off: 38 of 40 stops broke a transfer"],
   ["I²C", "The same at 100 kHz", "300 takeovers; 8,020 transfers, no error", "The same"],
   ["I²C", "A build written into the idle copy and swapped in", "500 updates; 95,112 transfers, no error", "The same"],
+  ["I²C", "The i2c_eeprom of version 3.4.2, faulty when an unused pin moves, run in silence, trapped, replaced and swapped in", "6 repairs; 128,258 transfers, no error", "The faulty program alone under the same traffic: 329 of 15,269 transfers broken"],
+  ["UART", "Two pairs send a stream each while all four program pages are replaced, a thousand times", "4,004 pages; 307,596 bytes, every one right", "One bit changed and one byte left out on purpose: both reported"],
+  ["UART", "A counter takes numbered commands, one in eight of them sent twice, the driving copy stopped", "8,097 stops; 50,800 commands, each done once, and every request answered", "One copy alone: 815 of 10,060 requests unanswered. A program that counts a repeated command again: caught"],
+  ["I²C", "i2c_eeprom for 10.8 hours, the driving copy stopped or swapped for three quarters of them", "809,562 stops, 345,674 swaps; 91,818,944 transfers, no store seen lost, one byte wrong in the quarter without stops", "The program of version 4.0, which stores each byte once: 11 bytes lost in 133,690 stops"],
   ["CAN", "can_tx at 250 kbit/s and can_tx_lu at 500 and 1,000, stopped once in each frame", "2,946 stops, 2,273 inside a frame; 3,000 of 3,000 frames right", "The understudy switched off: each of 52 stops cut its frame off"],
   ["CAN", "can_tx at 250 kbit/s", "10,000 of 10,000 frames acknowledged and right", "No acknowledgement, a wrong CRC and a rate 5% fast, each made on purpose and reported"],
   ["CAN", "can_rx at 250, 500 and 1,000 kbit/s, standard and extended", "9,000 of 9,000 frames right", ""],

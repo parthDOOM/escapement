@@ -255,7 +255,8 @@ page, paired or not. Three habits make the takeover cleaner:
 - *Store twice what may be stored twice.* While the understudy drives, a stop on the tick of its store loses that
   store. A second `STT` of the same word a few instructions later is then made by the other copy. `i2c_eeprom` does
   this for each byte that it receives. The two have to be more than four ticks apart, as far as copies that joined
-  alone can be, and the program must not have read the word back in between.
+  alone can be, and nobody may use the word in between, neither the program nor another context.
+  `python -m eschost.takeover` [lists the stores](32-UNDERSTUDY.md#which-copy-may-end) that have no such second one.
 - *Have a pause between transfers.* A swap needs a stretch in which neither copy completes anything but arithmetic,
   branches, `RDTIME`, `WAITT`, `GETP` and tests of the mailbox. A `WAITP` or a `POP` that is still waiting does not
   break it, and one that ends does.

@@ -1,7 +1,7 @@
 # The chip on an FPGA
 
 The RTL that is hardened for the chip also runs on an FPGA board, at up to 50 MHz, with firmware driving real devices
-on real pins. From 27 to 31 December 2026 version 4 ran there on two benches:
+on real pins. From 27 December 2026 to 1 January 2027 version 4 ran there on two benches:
 
 | Bench | At the other end |
 | --- | --- |

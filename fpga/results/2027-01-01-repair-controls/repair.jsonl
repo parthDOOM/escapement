@@ -1,0 +1,165 @@
+{"at": "2027-01-01 10:40:43", "step": "start", "from": "esp32", "id": "escbench 5, Jan  1 2027 09:50:10", "idf": "v6.1.1-dirty", "chip": "ESP32-D0WD-V3 rev 301", "reset": 1, "heap": 321920}
+{"at": "2027-01-01 10:40:44", "step": "start", "from": "pico", "ready": true, "free": 62864}
+{"at": "2027-01-01 10:40:44", "step": "repair", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:44", "step": "repair", "from": "esp32", "ok": true, "cmd": "low", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:44", "step": "repair", "from": "pico", "uio": 251}
+{"at": "2027-01-01 10:40:44", "step": "repair", "from": "esp32", "ok": true, "cmd": "low", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:44", "step": "repair", "from": "pico", "uio": 247}
+{"at": "2027-01-01 10:40:44", "step": "repair", "from": "esp32", "ok": true, "cmd": "low", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:44", "step": "repair", "from": "pico", "uio": 254}
+{"at": "2027-01-01 10:40:44", "step": "repair", "from": "esp32", "ok": true, "cmd": "low", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:44", "step": "repair", "from": "pico", "uio": 253}
+{"at": "2027-01-01 10:40:44", "step": "repair", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:44", "step": "repair", "from": "esp32", "lines": {"21": [1, 1], "22": [1, 1], "16": [1, 0], "17": [1, 0], "25": [1, 0], "26": [1, 0], "18": [0, 0], "23": [1, 0], "19": [1, 0], "5": [1, 1]}}
+{"at": "2027-01-01 10:40:45", "step": "repair", "from": "pico", "clock": 25000000, "phase_ns": 686, "free": 71552, "understudy": false, "open": "eeold"}
+{"at": "2027-01-01 10:40:45", "step": "repair", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:40:45", "step": "repair", "from": "esp32", "ok": true, "cmd": "tries", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:45", "step": "repair", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:45", "step": "repair", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 1408, "writes": 699, "reads": 709, "bytes": 8212, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 177, "old": 0, "most_us": 923, "running": true, "ms": 3024906}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "pico", "loose": true}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1877, "what": "read", "addr": 79, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025146}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1877, "what": "wrong", "addr": 79, "got": 255, "want": 200, "old": 152, "ms": 3025147}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1881, "what": "write", "addr": 212, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025211}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1886, "what": "wrong", "addr": 72, "got": 255, "want": 58, "old": 27, "ms": 3025214}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1886, "what": "wrong", "addr": 73, "got": 255, "want": 244, "old": 171, "ms": 3025225}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1886, "what": "wrong", "addr": 74, "got": 255, "want": 246, "old": 47, "ms": 3025225}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1888, "what": "wrong", "addr": 75, "got": 255, "want": 98, "old": 204, "ms": 3025238}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1888, "what": "wrong", "addr": 76, "got": 255, "want": 45, "old": 172, "ms": 3025249}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1888, "what": "read on, wrong", "addr": 77, "got": 255, "want": 39, "old": 178, "ms": 3025249}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1926, "what": "write", "addr": 239, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025324}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1935, "what": "wrong", "addr": 78, "got": 255, "want": 220, "old": 11, "ms": 3025329}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1943, "what": "read", "addr": 196, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025384}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1943, "what": "read", "addr": 196, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025385}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1943, "what": "read", "addr": 196, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025396}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1943, "what": "read", "addr": 196, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025408}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1943, "what": "read", "addr": 196, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025408}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1959, "what": "read", "addr": 81, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025477}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1959, "what": "read", "addr": 81, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025528}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1959, "what": "read", "addr": 81, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025529}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1959, "what": "read", "addr": 81, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3025540}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1959, "what": "wrong", "addr": 81, "got": 255, "want": 115, "old": 202, "ms": 3025553}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1959, "what": "wrong", "addr": 82, "got": 255, "want": 153, "old": 169, "ms": 3025553}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1959, "what": "wrong", "addr": 83, "got": 255, "want": 71, "old": 139, "ms": 3025564}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1959, "what": "wrong", "addr": 84, "got": 255, "want": 8, "old": 176, "ms": 3025576}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1959, "what": "wrong", "addr": 85, "got": 255, "want": 214, "old": 88, "ms": 3025576}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1959, "what": "wrong", "addr": 86, "got": 255, "want": 65, "old": 178, "ms": 3025587}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1959, "what": "wrong", "addr": 87, "got": 255, "want": 43, "old": 209, "ms": 3025598}
+{"at": "2027-01-01 10:40:46", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1962, "what": "wrong", "addr": 80, "got": 255, "want": 96, "old": 19, "ms": 3025599}
+{"at": "2027-01-01 10:40:47", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2073, "what": "wrong", "addr": 27, "got": 208, "want": 172, "old": 140, "ms": 3025959}
+{"at": "2027-01-01 10:40:47", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2073, "what": "wrong", "addr": 28, "got": 255, "want": 58, "old": 169, "ms": 3025959}
+{"at": "2027-01-01 10:40:47", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2202, "what": "read on, wrong", "addr": 136, "got": 80, "want": 86, "old": 35, "ms": 3026586}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2456, "what": "wrong", "addr": 231, "got": 208, "want": 59, "old": 160, "ms": 3027104}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2478, "what": "wrong", "addr": 224, "got": 255, "want": 238, "old": 116, "ms": 3027265}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2512, "what": "wrong", "addr": 8, "got": 255, "want": 193, "old": 147, "ms": 3027535}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2512, "what": "wrong", "addr": 9, "got": 255, "want": 188, "old": 139, "ms": 3027535}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2512, "what": "wrong", "addr": 10, "got": 255, "want": 16, "old": 25, "ms": 3027547}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2512, "what": "wrong", "addr": 11, "got": 255, "want": 53, "old": 0, "ms": 3027558}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2512, "what": "wrong", "addr": 12, "got": 255, "want": 90, "old": 128, "ms": 3027558}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2512, "what": "wrong", "addr": 13, "got": 255, "want": 95, "old": 190, "ms": 3027569}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2512, "what": "wrong", "addr": 14, "got": 255, "want": 209, "old": 44, "ms": 3027580}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2512, "what": "wrong", "addr": 15, "got": 255, "want": 1, "old": 112, "ms": 3027580}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2551, "what": "wrong", "addr": 136, "got": 255, "want": 90, "old": 34, "ms": 3027659}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2551, "what": "wrong", "addr": 137, "got": 255, "want": 206, "old": 10, "ms": 3027660}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2551, "what": "wrong", "addr": 138, "got": 255, "want": 235, "old": 216, "ms": 3027671}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2551, "what": "wrong", "addr": 139, "got": 255, "want": 106, "old": 53, "ms": 3027682}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2551, "what": "wrong", "addr": 140, "got": 255, "want": 202, "old": 54, "ms": 3027682}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2551, "what": "wrong", "addr": 141, "got": 255, "want": 186, "old": 174, "ms": 3027693}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2551, "what": "wrong", "addr": 142, "got": 255, "want": 70, "old": 102, "ms": 3027704}
+{"at": "2027-01-01 10:40:48", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2551, "what": "wrong", "addr": 143, "got": 255, "want": 97, "old": 96, "ms": 3027715}
+{"at": "2027-01-01 10:40:49", "step": "repair", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:40:49", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 2608, "writes": 1316, "reads": 1292, "bytes": 15052, "bad_ops": 51, "nack": 84, "timeout": 0, "other": 0, "wrong": 37, "cur": 323, "old": 0, "most_us": 171459, "running": false, "ms": 3028158}
+{"at": "2027-01-01 10:40:49", "step": "repair", "from": "esp32", "job": "i2c", "memory": "7a1aa3391b6916fb274bea81ffffffff89fd1d8fe6ce6a0a63b0ec907bd42e88ef2980ba8b32a85804d6e3b79383f7d7983dff57289d9a6d5dc16356777b018f3cba11d4025f07deaff9803f77f8946d9bcec28d76f00174a3580dbff1846221879591915c1398c320a9cf517efe5a8ba8eabb398b5b18f5dc7313248113ffff9ba457bb12fcef25ffffffffffffffff259561161116fda4cdebe49bb8370fc67b29423aa7e70c701575934ecaf4033601fbd88a521d6ea12a786962c169c52b043788a39777a90fb08a9c6fce4d0ba4300250310a377a529352891fa0f0c992ff1ee8c4b9173b86289ed31561fa9088fa8502c587a791efdadbaaa74407c507", "read_at_end": true, "differ_at_end": 5}
+{"at": "2027-01-01 10:40:49", "step": "repair", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:49", "step": "repair", "from": "pico", "fault": 0, "tripwires": 0, "tape": "7a1aa3391b6916fb274bea81ffffffff89fd1d8fe6ce6a0a63b0ec907bd42e88ef2980ba8b32a85804d6e3b79383f7d7983dff57289d9a6d5dc16356777b018f3cba11d4025f07deaff9803f77f8946d9bcec28d76f00174a3580dbff1846221879591915c1398c320a9cf517efe5a8ba8eabb398b5b18f5dc7313248113ffff9ba457bb12fcef25ffffffffffffffff259561161116fda4cdebe49bb8370fc67b29423aa7e70c701575934ecaf4033601fbd88a521d6ea12a786962c169c52b043788a39777a90fb08a9c6fce4d0ba4300250232b711b709352891fa0f0c992ff1ee8c4b9173b86289ed31561fa9088fa8502c587a791efdadbaaa74407c507", "closed": true}
+{"at": "2027-01-01 10:40:49", "step": "repair", "from": "pico", "clock": 25000000, "phase_ns": 673, "free": 62240, "understudy": false, "open": "eefix"}
+{"at": "2027-01-01 10:40:49", "step": "repair", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:40:50", "step": "repair", "from": "esp32", "ok": true, "cmd": "tries", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:50", "step": "repair", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:50", "step": "repair", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2027-01-01 10:40:50", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 1437, "writes": 712, "reads": 725, "bytes": 8354, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 181, "old": 0, "most_us": 941, "running": true, "ms": 3029575}
+{"at": "2027-01-01 10:40:50", "step": "repair", "from": "pico", "loose": true}
+{"at": "2027-01-01 10:40:50", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1722, "what": "write", "addr": 88, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3029744}
+{"at": "2027-01-01 10:40:50", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1734, "what": "read", "addr": 157, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3029800}
+{"at": "2027-01-01 10:40:50", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1734, "what": "read", "addr": 157, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3029801}
+{"at": "2027-01-01 10:40:50", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1734, "what": "read", "addr": 157, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3029812}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1754, "what": "write", "addr": 78, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3029881}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1754, "what": "write", "addr": 78, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3029882}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1839, "what": "write", "addr": 4, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3029976}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1846, "what": "read", "addr": 128, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3030030}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1846, "what": "read", "addr": 128, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3030031}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1851, "what": "read", "addr": 111, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3030095}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1851, "what": "wrong", "addr": 111, "got": 255, "want": 254, "old": 255, "ms": 3030096}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1862, "what": "read on", "addr": 0, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3030113}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1864, "what": "read", "addr": 85, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3030113}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1908, "what": "wrong", "addr": 104, "got": 255, "want": 28, "old": 247, "ms": 3030297}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1908, "what": "wrong", "addr": 105, "got": 255, "want": 209, "old": 193, "ms": 3030297}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1908, "what": "wrong", "addr": 106, "got": 255, "want": 225, "old": 99, "ms": 3030308}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1908, "what": "wrong", "addr": 107, "got": 255, "want": 252, "old": 25, "ms": 3030319}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1908, "what": "wrong", "addr": 108, "got": 255, "want": 66, "old": 173, "ms": 3030319}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1908, "what": "wrong", "addr": 109, "got": 255, "want": 234, "old": 222, "ms": 3030330}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1908, "what": "wrong", "addr": 110, "got": 255, "want": 105, "old": 240, "ms": 3030341}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1979, "what": "wrong", "addr": 240, "got": 255, "want": 19, "old": 11, "ms": 3030692}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1979, "what": "wrong", "addr": 241, "got": 255, "want": 202, "old": 43, "ms": 3030692}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1979, "what": "wrong", "addr": 242, "got": 255, "want": 146, "old": 134, "ms": 3030703}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1979, "what": "wrong", "addr": 243, "got": 255, "want": 63, "old": 104, "ms": 3030714}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1979, "what": "wrong", "addr": 245, "got": 255, "want": 193, "old": 122, "ms": 3030714}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1979, "what": "wrong", "addr": 246, "got": 255, "want": 125, "old": 63, "ms": 3030725}
+{"at": "2027-01-01 10:40:51", "step": "repair", "from": "esp32", "ev": "i2c", "op": 1979, "what": "wrong", "addr": 247, "got": 255, "want": 120, "old": 215, "ms": 3030736}
+{"at": "2027-01-01 10:40:52", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2074, "what": "wrong", "addr": 215, "got": 255, "want": 134, "old": 183, "ms": 3031092}
+{"at": "2027-01-01 10:40:52", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2126, "what": "wrong", "addr": 252, "got": 255, "want": 98, "old": 80, "ms": 3031369}
+{"at": "2027-01-01 10:40:52", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2126, "what": "wrong", "addr": 253, "got": 255, "want": 251, "old": 94, "ms": 3031369}
+{"at": "2027-01-01 10:40:52", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2126, "what": "wrong", "addr": 254, "got": 255, "want": 162, "old": 10, "ms": 3031380}
+{"at": "2027-01-01 10:40:52", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2126, "what": "wrong", "addr": 255, "got": 255, "want": 70, "old": 209, "ms": 3031391}
+{"at": "2027-01-01 10:40:52", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2129, "what": "wrong", "addr": 248, "got": 255, "want": 218, "old": 232, "ms": 3031393}
+{"at": "2027-01-01 10:40:52", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2129, "what": "wrong", "addr": 249, "got": 255, "want": 165, "old": 175, "ms": 3031404}
+{"at": "2027-01-01 10:40:52", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2129, "what": "wrong", "addr": 250, "got": 255, "want": 225, "old": 112, "ms": 3031415}
+{"at": "2027-01-01 10:40:52", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2129, "what": "wrong", "addr": 251, "got": 255, "want": 10, "old": 187, "ms": 3031416}
+{"at": "2027-01-01 10:40:52", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2155, "what": "wrong", "addr": 208, "got": 255, "want": 11, "old": 146, "ms": 3031641}
+{"at": "2027-01-01 10:40:53", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2301, "what": "wrong", "addr": 92, "got": 255, "want": 120, "old": 174, "ms": 3032166}
+{"at": "2027-01-01 10:40:53", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2301, "what": "wrong", "addr": 93, "got": 255, "want": 168, "old": 240, "ms": 3032166}
+{"at": "2027-01-01 10:40:53", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2301, "what": "wrong", "addr": 94, "got": 255, "want": 214, "old": 183, "ms": 3032177}
+{"at": "2027-01-01 10:40:53", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2301, "what": "wrong", "addr": 95, "got": 255, "want": 214, "old": 62, "ms": 3032189}
+{"at": "2027-01-01 10:40:53", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2336, "what": "wrong", "addr": 88, "got": 255, "want": 183, "old": 244, "ms": 3032254}
+{"at": "2027-01-01 10:40:53", "step": "repair", "from": "esp32", "ev": "i2c", "op": 2336, "what": "wrong", "addr": 89, "got": 255, "want": 72, "old": 220, "ms": 3032254}
+{"at": "2027-01-01 10:40:53", "step": "repair", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:40:53", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 2461, "writes": 1231, "reads": 1230, "bytes": 14195, "bad_ops": 49, "nack": 78, "timeout": 0, "other": 0, "wrong": 31, "cur": 307, "old": 1, "most_us": 103296, "running": false, "ms": 3032739}
+{"at": "2027-01-01 10:40:53", "step": "repair", "from": "esp32", "job": "i2c", "memory": "97e376a1b7d4df68c18b19005a5fd10189fd1d8fe6ce6a0a63b0bf4fb6c955b8f01bb2516d75f2b704693de6151f486e983dffe62c8542535dca54fa48a6708f3cba11d4025f0797aff9803f77f87e029b5e91431b5bd388fffc6cf4d1fa6221879591915c409d1b20a9cf517ec7f8f8a8eabb3939442010dc73132434b10bfff2a161ca8b4003555aceeb6acaba466125951f116f16fda4cd5db3a59091ca567b29423aa7e70cadcb80e693bd51db36ada33e90521de5912a78f56bb88b798f043788a397c2a90f6c6ed94b886947143002602217f19f479352891f9a2f3631ee905ebcf7f0c33b287cdf1561fa9088fa850282e7935e9affffffffff90c507", "read_at_end": true, "differ_at_end": 0}
+{"at": "2027-01-01 10:40:53", "step": "repair", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:54", "step": "repair", "from": "pico", "fault": 0, "tripwires": 0, "tape": "97e376a1b7d4df68c18b19005a5fd10189fd1d8fe6ce6a0a63b0bf4fb6c955b8f01bb2516d75f2b704693de6151f486e983dffe62c8542535dca54fa48a6708f3cba11d4025f0797aff9803f77f87e029b5e91431b5bd388fffc6cf4d1fa6221879591915c409d1b20a9cf517ec7f8f8a8eabb3939442010dc73132434b10bfff2a161ca8b4003555aceeb6acaba466125951f116f16fda4cd5db3a59091ca567b29423aa7e70cadcb80e693bd51db36ada33e90521de5912a78f56bb88b798f043788a397c2a90f6c6ed94b886947143002602217f19f479352891f9a2f3631ee905ebcf7f0c33b287cdf1561fa9088fa850282e7935e9affffffffff90c507", "closed": true}
+{"at": "2027-01-01 10:40:54", "step": "repair", "from": "pico", "clock": 25000000, "phase_ns": 715, "free": 67248, "understudy": false, "open": "ee"}
+{"at": "2027-01-01 10:40:54", "step": "repair", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:40:54", "step": "repair", "from": "esp32", "ok": true, "cmd": "tries", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:54", "step": "repair", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:54", "step": "repair", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2027-01-01 10:40:55", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 1429, "writes": 709, "reads": 720, "bytes": 8305, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 180, "old": 0, "most_us": 926, "running": true, "ms": 3034076}
+{"at": "2027-01-01 10:40:55", "step": "repair", "from": "pico", "loose": true}
+{"at": "2027-01-01 10:40:58", "step": "repair", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:40:58", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 8951, "writes": 4467, "reads": 4484, "bytes": 51314, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 1121, "old": 0, "most_us": 925, "running": false, "ms": 3037186}
+{"at": "2027-01-01 10:40:58", "step": "repair", "from": "esp32", "job": "i2c", "memory": "701e1d19c497ab694f8d26ce85d40c08ce0cd56fc420a85f6018a7daab9b622506412f5ed94f174aeac1f25194a924fd80a0b1f1dbb8946498c6870fc98b07544336d5adf008d78aa9693706f9df40d452c4ec0e51ae88946fc2178595670ff9e655b486687554d10f443f49b0c43c21597b6adc3b36c005f9216211a35c839e7b168ff4f64fa370d9daa91668dfd29cb761f7a166b96901aad6d81977ff534a012bbb883967b6453f1efce1a98672bdcadca12e23d691e0614f09a5cbe4a2ad39cbcf6a43730e3b38ba00c3958f54f02794cf452805477ebbac4903de11959f9f047b04d41723ec71ef3c39bb22cee6e7cc850494f6eb7285bb292c372d2357", "read_at_end": true, "differ_at_end": 0}
+{"at": "2027-01-01 10:40:58", "step": "repair", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:58", "step": "repair", "from": "pico", "fault": 0, "tripwires": 0, "tape": "701e1d19c497ab694f8d26ce85d40c08ce0cd56fc420a85f6018a7daab9b622506412f5ed94f174aeac1f25194a924fd80a0b1f1dbb8946498c6870fc98b07544336d5adf008d78aa9693706f9df40d452c4ec0e51ae88946fc2178595670ff9e655b486687554d10f443f49b0c43c21597b6adc3b36c005f9216211a35c839e7b168ff4f64fa370d9daa91668dfd29cb761f7a166b96901aad6d81977ff534a012bbb883967b6453f1efce1a98672bdcadca12e23d691e0614f09a5cbe4a2ad39cbcf6a43730e3b38ba00c3958f54f02794cf452805477ebbac4903de11959f9f047b04d41723ec71ef3c39bb22cee6e7cc850494f6eb7285bb292c372d2357", "closed": true}
+{"at": "2027-01-01 10:40:58", "step": "repair", "from": "pico", "clock": 25000000, "phase_ns": 994, "free": 62240, "understudy": false, "open": "eefix"}
+{"at": "2027-01-01 10:40:58", "step": "repair", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:40:59", "step": "repair", "from": "pico", "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "driver": 1}
+{"at": "2027-01-01 10:40:59", "step": "repair", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2027-01-01 10:40:59", "step": "repair", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2027-01-01 10:40:59", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 1282, "writes": 631, "reads": 651, "bytes": 7479, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 162, "old": 0, "most_us": 941, "running": true, "ms": 3038495}
+{"at": "2027-01-01 10:40:59", "step": "repair", "from": "pico", "loose": true}
+{"at": "2027-01-01 10:41:02", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 8808, "writes": 4397, "reads": 4411, "bytes": 50548, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 1102, "old": 0, "most_us": 945, "running": true, "ms": 3041634}
+{"at": "2027-01-01 10:41:02", "step": "repair", "from": "pico", "state": {"live": [0, 1], "differ": true, "swapping": false, "driver": 1}}
+{"at": "2027-01-01 10:41:02", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 9176, "writes": 4577, "reads": 4599, "bytes": 52687, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 1149, "old": 0, "most_us": 933, "running": true, "ms": 3041789}
+{"at": "2027-01-01 10:41:03", "step": "repair", "from": "pico", "driver": 1, "ms": 54, "address": 92, "after": 250, "before": 254, "caught": true}
+{"at": "2027-01-01 10:41:03", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 9702, "writes": 4845, "reads": 4857, "bytes": 55669, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 1214, "old": 0, "most_us": 940, "running": true, "ms": 3042007}
+{"at": "2027-01-01 10:41:03", "step": "repair", "from": "pico", "starts": 1, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}}
+{"at": "2027-01-01 10:41:03", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 10260, "writes": 5138, "reads": 5122, "bytes": 59016, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 1280, "old": 0, "most_us": 942, "running": true, "ms": 3042243}
+{"at": "2027-01-01 10:41:03", "step": "repair", "from": "pico", "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "driver": 0}
+{"at": "2027-01-01 10:41:06", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 17858, "writes": 8950, "reads": 8908, "bytes": 102520, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 2227, "old": 0, "most_us": 947, "running": true, "ms": 3045413}
+{"at": "2027-01-01 10:41:06", "step": "repair", "from": "pico", "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}}
+{"at": "2027-01-01 10:41:08", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 21761, "writes": 10870, "reads": 10891, "bytes": 124950, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 2722, "old": 0, "most_us": 943, "running": true, "ms": 3047049}
+{"at": "2027-01-01 10:41:08", "step": "repair", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:41:08", "step": "repair", "from": "esp32", "job": "i2c", "ready": 1, "ops": 21964, "writes": 10973, "reads": 10991, "bytes": 126076, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 2747, "old": 0, "most_us": 865, "running": false, "ms": 3047144}
+{"at": "2027-01-01 10:41:08", "step": "repair", "from": "esp32", "job": "i2c", "memory": "6168c7a78a48621d7be3c1c75d3c962e5a8350028ffed8ff57cd5ecc4d502fe493554afff4950796e9805404c29b849a93ea58d3a746f2ec2a7bdb2f6a0b508d9caf4613661c28785fff427beb48c435bf5dab9da753efcddbc0b618d389bd3a97c896b5977becbb158b69f0946e7eda5fd3b6ed1d9b229e46ac70fede06b9fa64b15aa5720692ac90c6be3ff900adb2d7357c41618fcca7b6a3426b79dc9895022b25b2406c5e4f0029714d78d8b6d637d4697f1773389a078404510d56fbaa7b16a18dc60caba5e812f79338927bd61ac1b2917414393790adb8cff6d3ac6e22ad0af39d3f67ebb747e1cc3780cd26a3ecaa5c8e9b5c5eebc7622ed0e97e1c", "read_at_end": true, "differ_at_end": 0}
+{"at": "2027-01-01 10:41:08", "step": "repair", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:08", "step": "repair", "from": "pico", "fault": 0, "tripwires": 0, "tape": "6168c7a78a48621d7be3c1c75d3c962e5a8350028ffed8ff57cd5ecc4d502fe493554afff4950796e9805404c29b849a93ea58d3a746f2ec2a7bdb2f6a0b508d9caf4613661c28785fff427beb48c435bf5dab9da753efcddbc0b618d389bd3a97c896b5977becbb158b69f0946e7eda5fd3b6ed1d9b229e46ac70fede06b9fa64b15aa5720692ac90c6be3ff900adb2d7357c41618fcca7b6a3426b79dc9895022b25b2406c5e4f0029714d78d8b6d637d4697f1773389a078404510d56fbaa7b16a18dc60caba5e812f79338927bd61ac1b2917414393790adb8cff6d3ac6e22ad0af39d3f67ebb747e1cc3780cd26a3ecaa5c8e9b5c5eebc7622ed0e97e1c", "closed": true}
+{"at": "2027-01-01 10:41:08", "step": "repair", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}

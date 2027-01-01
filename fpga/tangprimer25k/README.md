@@ -42,7 +42,7 @@ netlist](#the-image) ran the benches.
 | [Ethernet](#ethernet) | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered | |
 | [Ethernet through takeovers](#stopped-inside-a-frame) | 100 of 100 frames of 900 bytes and 149 of 149 replies arrived, each with a stop while it was on the wire | The understudy switched off: each of 30 stops cut its frame off |
 | [A web page](#a-web-page) | Chrome loaded four pages. All 80 frames arrived whole, each with a stop inside it, and no part of a page was sent twice | The understudy switched off: 24 frames stopped, none arrived |
-| [SWD](#swd) | Both cores of an RP2040 halted, stepped and stopped at a breakpoint in 5 of 5 runs, and 15 accesses read off the wire by sigrok | A port that does not exist does not answer; a recording with one pulse inverted reads differently |
+| [SWD](#swd) | Both cores of an RP2040 halted, stepped and stopped at a breakpoint in 12 of 12 runs, in the last 7 also reset and seen to restart, and 15 accesses read off the wire by sigrok | A port that does not exist does not answer; a recording with one pulse inverted reads differently; with the reset left out the run fails |
 | [Pong and DOOM](#display-and-sound) | 381 steps of play; 3,386 pictures and 535,537 sound words in three games, none lost | |
 | [Probing](#probing-a-device) | The limits of a known target, of an SSD1306 and of the chip's emulator of it | An address nobody has is never acknowledged; a limit moved by 10 ticks moves the answer |
 | [Held-out round](#held-out-round) | 7 of 7 captured programs | Each capture with one pulse inverted on purpose is refused |
@@ -527,11 +527,19 @@ when one pulse was inverted. It has no dormant state, so the wake-up is judged o
 to r15 and xPSR, and lets it go. Then it writes a program that counts into the core's RAM and takes it through six
 steps, checking the address, the register and the counter, and on to a breakpoint after a number of rounds drawn for
 the run. At the end both cores count and each is halted in turn. Its counter has to stand still while the other core's
-goes on.
+goes on. Then both are halted, the target is asked to reset itself, and each core is read again to see whether it did.
+After an error the script tries the same, over whichever core's port still answers. A core that was not reset stays
+halted, because the program in it may be ours. The run passes only if the steps went right, both cores were seen to
+start again and the chip was stopped. Otherwise it says what is missing, and `bench.ps1` ends with an error.
 
-All [five runs](../results/2026-12-31-swd-debug/RUNLOG.md) of 31 December passed. The chip runs `swd_idcode` unchanged,
-and the Pico W decides which registers of the target to read and write. An access takes some 35 ms, nearly all of it in
-the slow bring-up link between the Pico W and the chip.
+All [five runs](../results/2026-12-31-swd-debug/RUNLOG.md) of 31 December passed, with an earlier script that did not
+look whether the target started again. The present one passed [all
+seven](../results/2027-01-01-swd-recovery/RUNLOG.md) of 1 January, and the target's own clock, read over its USB port,
+showed each restart too. With the reset left out on purpose the run failed. A lost link and a chip that does not stop
+were tried on a model of the target only.
+
+The chip runs `swd_idcode` unchanged, and the Pico W decides which registers of the target to read and write. An access
+takes some 35 ms, nearly all of it in the slow bring-up link between the Pico W and the chip.
 
 ## Display and sound
 

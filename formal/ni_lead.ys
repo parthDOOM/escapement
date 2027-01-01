@@ -1,0 +1,7 @@
+# a lead's request on its way to the line unit, for esc_ni_env.v's inv_evl (ESC_NI_LEAD); after ni_units.ys
+cd esc_ni_env
+connect -set ev_a \u_a.u_lpair.g_ev.q
+connect -set evv_a \u_a.u_lpair.g_ev_v.q
+connect -set ev_b \u_b.u_lpair.g_ev.q
+connect -set evv_b \u_b.u_lpair.g_ev_v.q
+cd ..

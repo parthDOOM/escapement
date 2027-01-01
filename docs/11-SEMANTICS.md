@@ -955,13 +955,13 @@ run stop.
 after k's. So one CTX_START of both starts them in the same frame, in step.
 
 **Tape.** An STT of the context that is not the driver after its commit edge writes nothing, and is otherwise as in
-§7.6. While the two are in step and k drives, the tape therefore gets every store once, whichever of them stops or
-faults and at whichever edge: u makes each store of k's a tick after it. While u drives, k's store at E_t writes
-nothing, and if u ends at E_(t+1), the edge of its own, that store is not written. Two contexts that are not in
-step (one was reloaded alone) make a store at different ticks. A swap changes the driver when both have finished what
-the last event asked of them: with T longer than any wait inside a transfer, everything a transfer stores, a word
-read, changed and written back included, is one context's. When the driver ends instead, a store on either side of
-that edge may be written twice or not at all.
+§7.6. While the two are in step and k drives, the tape therefore gets every store, whichever of them stops or faults and
+at whichever edge: u makes each store of k's a tick after it. If k ends at E_(t+1), the edge of u's, the word is written
+at both, the same each time. While u drives, k's store at E_t writes nothing, and if u ends at E_(t+1), the edge of its
+own, that store is not written. Two contexts that are not in step (one was reloaded alone) make a store at different
+ticks. A swap changes the driver when both have finished what the last event asked of them: with T longer than any wait
+inside a transfer, everything a transfer stores, a word read, changed and written back included, is one context's. When
+the driver ends instead, a store on either side of that edge may be written twice or not at all.
 
 **Host ports.** The host addresses the pair as context k. A mailbox push or pop, or an IRQ clear, of k takes effect on
 k at its edge E_t and on u at E_(t+1) (the host holds the pushed word on the port through the two cycles after the

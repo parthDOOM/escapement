@@ -29,6 +29,7 @@ from eschost.live import plan_update  # noqa: E402
 from eschost.protocol import READ_DBG  # noqa: E402
 
 SLOT, BIT = 4096, 217
+PINS = {0: 0, 2: 2}                  # the pin of each pair, by its lead copy; the FPGA bench has the second on 1
 WRITING = 16 * SLOT                  # by then the new page is written
 SRC = {v: (repair.REPO / "firmware" / "pairs" / f"uart_slots_{v}.asm").read_text(encoding="utf-8") for v in "ab"}
 
@@ -54,11 +55,11 @@ class Line(UartRx):
 
 
 def program(ctx, version, extra="", source=None):
-    return assemble(f".equ CTX, {ctx}\n.equ PIN_TX, {ctx}\n{extra}" + (source or SRC[version]))
+    return assemble(f".equ CTX, {ctx}\n.equ PIN_TX, {PINS[ctx]}\n{extra}" + (source or SRC[version]))
 
 
 def image(versions, programs=None):
-    """Contexts 0 and 1 a pair on pin 0, 2 and 3 a pair on pin 2, each in the page of its number."""
+    """Contexts 0 and 1 a pair, 2 and 3 another, each in the page of its number."""
     p = programs or {(k, v): program(k, v) for k in (0, 2) for v in "ab"}
     im = paged({k: understudy(p[k, "a"]) for k in (0, 2)})
     im.ctx_page, im.used_words = [0, 1, 2, 3], 0
@@ -121,7 +122,7 @@ def run(versions_after, seed=7, make=Chip, say=print):
         pair, lead, t0 = ctx >> 1, ctx & 2, chip.now
         end = (t0 // SLOT + 1) * SLOT + WRITING
         if host.pair_state(pair)["driver"] == ctx:             # the copy to be replaced must be the silent one
-            assert host.pair_swap(pair, 1024) == ctx ^ 1
+            assert host.pair_swap(pair, 1024, driver=ctx) == ctx ^ 1
         writes = plan_update(images[was], images[now], ctx)
         if versions_after:
             host.ctx_stop(1 << ctx)
@@ -145,7 +146,7 @@ def run(versions_after, seed=7, make=Chip, say=print):
         st = host.pair_state(pair)
         assert len(st["live"]) == 2 and not st["differ"], (now, st)
         if versions_after:
-            assert host.pair_swap(pair, 1024) == ctx
+            assert host.pair_swap(pair, 1024, driver=ctx ^ 1) == ctx
         s.serve(chip.now + 6 * SLOT)
         st = host.pair_state(pair)
         steps.append({"pages": now.upper(), "driver": st["driver"], "ms": repair.ms(chip.now - t0),

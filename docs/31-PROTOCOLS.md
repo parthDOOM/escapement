@@ -145,14 +145,14 @@ simulator](16-BRING-UP.md), most of them [with nothing connected](16-BRING-UP.md
 
 ## Live devices
 
-Benches of 27 to 31 December 2026, version 4.0. The device at the other end runs its own hardware controller or its own
-firmware. Many of these runs also stopped or swapped the program while it worked. What its understudy did then is in
-[measurements](32-UNDERSTUDY.md#measurements).
+Benches of 27 December 2026 to 1 January 2027, version 4.0. The device at the other end runs its own hardware
+controller or its own firmware. Many of these runs also stopped or swapped the program while it worked. What its
+understudy did then is in [measurements](32-UNDERSTUDY.md#measurements).
 
 | Protocol | Programs | At the other end | Result |
 | --- | --- | --- | --- |
 | UART | `uart_tx_gen`, `uart_rx` | ESP32's UART | every byte at eight rates from 9,600 to 921,600 baud |
-| I²C target | `i2c_eeprom` | ESP32's I²C controller, 100 and 400 kHz | 146,196 transfers without an error |
+| I²C target | `i2c_eeprom` | ESP32's I²C controller, 100 and 400 kHz | 146,196 transfers without an error; then 91.8 million in [one night](../fpga/results/2026-12-31-endurance/RUNLOG.md), one byte wrong |
 | I²C controller | `oled_disp`, `i2c_burst` | SSD1306 display | Pong and DOOM played on it, no NACK |
 | I²C between two others | `i2c_timing` | an ESP32 writing to the SSD1306, 100 and 400 kHz | 99.9% of the clocks at 400 kHz reported as too short for Standard-mode; nothing at 100 kHz or against Fast-mode |
 | SPI controller | `spi_flash` | Winbond W25Q32, read back by the ESP32 | 40 KB erased, written and read, none wrong |

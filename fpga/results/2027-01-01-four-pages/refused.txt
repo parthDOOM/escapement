@@ -1,0 +1,48 @@
+> id
+esp32: {"id":"escbench 4, Dec 31 2026 19:12:14","idf":"v6.1.1-dirty","chip":"ESP32-D0WD-V3 rev 301","reset":1,"heap":322428}
+>> import sys, json; sys.path.insert(0, '/pb'); import esprepair; s = esprepair.Repair()
+pico: {"ready": true, "free": 63152}
+>> s.open('eefix')
+pico: {"clock": 25000000, "phase_ns": 692, "free": 62496, "understudy": false, "open": "eefix"}
+>> s.loose(False)
+pico: {"loose": false}
+>> s.first()
+pico: {"state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "driver": 1}
+> tries 400
+esp32: {"ok":true,"cmd":"tries","err":"ESP_OK"}
+> i2c 400 31 60 4
+esp32: {"ok":true,"cmd":"i2c","err":"ESP_OK"}
+esp32: {"ev":"i2c","what":"filled","ok":true}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":1265,"writes":624,"reads":641,"bytes":7363,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":160,"old":0,"most_us":950,"running":true,"ms":264462}
+>> s.loose(True)
+pico: {"loose": true}
+  ok    the corrected copy drives, the faulty one beside it, the pins move
+>> s.d['runs']['fix'] = ()
+>> s.fix()
+pico: {"starts": 40, "state": {"live": [0, 1], "differ": true, "swapping": false, "driver": 1}}
+  ok    forty starts and not in step: {'starts': 40, 'state': {'live': [0, 1], 'differ': True, 'swapping': False, 'driver': 1}}
+>> s.swap()
+pico: {"driver": 1, "refused": "the silent copy is not in step", "state": {"live": [0, 1], "differ": true, "swapping": false, "driver": 1}}
+  ok    the swap is refused: {'driver': 1, 'refused': 'the silent copy is not in step', 'state': {'live': [0, 1], 'differ': True, 'swapping': False, 'driver': 1}}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":6788,"writes":3412,"reads":3376,"bytes":38827,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":844,"old":0,"most_us":953,"running":true,"ms":266786}
+> stat
+esp32: {"job":"i2c","ready":1,"ops":14004,"writes":6963,"reads":7041,"bytes":80668,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":1760,"old":0,"most_us":956,"running":true,"ms":269859}
+  ok    and the ESP32 goes on: 7216 transfers in 3 s, 0 errors in all 14004
+>> s.look()
+pico: {"state": {"live": [0, 1], "differ": true, "swapping": false, "driver": 1}}
+  ok    who drives: {'state': {'live': [0, 1], 'differ': True, 'swapping': False, 'driver': 1}}
+>> s.loose(False)
+pico: {"loose": false}
+> off
+esp32: {"job":"i2c","ready":1,"ops":14412,"writes":7178,"reads":7234,"bytes":82871,"bad_ops":0,"nack":0,"timeout":0,"other":0,"wrong":0,"cur":1808,"old":0,"most_us":947,"running":false,"ms":270037}
+esp32: {"job":"i2c","memory":"f05fd153fb3f23aa37c694d268f48d4edfa551ecab72bec4743cd196347dc21b9b75c6fb3d3cbddd6265be58bf9db992432a0d1d2e0e6e432a5a9136802c473bc5ef1ad7d2178d0ec249013f0f47789e89eb565ea8756783e2d43829061a91a9e27359d7
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.close()
+pico: {"fault": 0, "tripwires": 0, "tape": "f05fd153fb3f23aa37c694d268f48d4edfa551ecab72bec4743cd196347dc21b9b75c6fb3d3cbddd6265be58bf9db992432a0d1d2e0e6e432a5a9136802c473bc5ef1ad7d2178d0ec249013f0f47789e89eb565ea8756783e2d4382906
+  ok    in all 14412 transfers, 0 errors, memory equal
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()
+REFUSE CONTROL PASS

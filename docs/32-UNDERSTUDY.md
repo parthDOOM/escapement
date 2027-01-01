@@ -12,6 +12,8 @@ normative rules are [§9.1 of the semantics](11-SEMANTICS.md#91-understudy).
 [When the host is lost](#when-the-host-is-lost-halfway) ·
 [When a copy joins alone](#when-a-copy-joins-alone) ·
 [A store at the takeover](#a-store-at-the-takeover) ·
+[Which copy may end](#which-copy-may-end) ·
+[Done exactly once](#done-exactly-once) ·
 [Proof](#proof) ·
 [Measurements](#measurements) ·
 [Two programs](#two-programs) ·
@@ -55,11 +57,12 @@ estimate](15-POWER.md) for a UART at 25 MHz rises from 1.58 to 2.11 mW.
 
 Three things exist only once, and each needs a rule:
 
-- **The tape.** Both copies execute every store, and only the driver's is written. While the two are in step the tape
-  gets every store exactly once, and a lead copy that ends loses none, since the understudy makes the same store a
-  tick later. In the other direction one tick is open. When the understudy drives, after a swap or a restart of the
-  lead copy, that copy's store has already passed without effect, and a stop of the understudy in the tick between the
-  two loses that store. A program that cannot afford this makes the store twice.
+- **The tape.** Both copies execute every store, and only the driver's is written. A lead copy that ends loses none,
+  since the understudy makes the same store a tick later. If it ends in the tick after its own store, the same word goes
+  to the same address twice, which nothing can tell from once. In the other direction one tick is open. When the
+  understudy drives, after a swap or a restart of the lead copy, that copy's store has already passed without effect,
+  and a stop of the understudy on the tick of its own loses that store. A program that cannot afford this makes the
+  store twice.
 - **The mailboxes.** The host addresses the pair as the lead copy. A word it pushes reaches that copy's mailbox and, a
   cycle later, the understudy's. A pop takes a word from both in the same way and returns the driver's. The IRQ the
   host sees is the driver's too, and clearing it clears both.
@@ -121,14 +124,17 @@ while True:
     if not host.pair_state(0)["differ"]:         # for a build that should behave the same
         break
     runs = []                                    # it started a tick or two beside the other: start it again
-host.pair_swap(0, quiet=1024)                    # longer than any pause inside a transfer
+host.pair_swap(0, quiet=1024, driver=1 - idle)   # longer than any pause inside a transfer, and only in step
 ```
 
 The same can be tried without a chip: `python -m esciss PROGRAM.asm --ticks 3000 --understudy --stop 0:300` stops one
 copy on the simulator, as in [step 9 of the tutorial](30-TUTORIAL.md#9-stop-it-halfway).
 
 `pair_swap` returns when the other copy drives, and takes the swap back if the pair never pauses for that long. It
-rounds `quiet` up to a power of two, from 16 to 524,288 ticks.
+rounds `quiet` up to a power of two, from 16 to 524,288 ticks. With `driver` it asks for the swap only if its last look
+at the pair shows that copy driving, both live, no difference and no other swap waiting, and raises `NotInStep`
+otherwise. The chip does not repeat this check. A copy that goes out of step after that look still gets the pins, so
+read the flag once more after the swap.
 
 The chip sets `differ` when the two copies ask for different pin levels or output enables, or ask different things of
 the line unit. A rebuild of the same behaviour leaves it clear. For a build that is meant to change an edge the flag
@@ -213,10 +219,9 @@ the above, and at the end the copy it wrote is stopped, so that the other takes 
 | | Places cut | Finished by the next host | Transfers | Wrong |
 | --- | ---: | ---: | ---: | ---: |
 | Simulator | 206 | 206 | 9,031 | 0 |
-| FPGA with the ESP32, three passes | 145 each | all | 197,867 | 0 |
+| [FPGA with the ESP32](../fpga/results/2027-01-01-four-pages/RUNLOG.md), three passes | 201 each | all | 297,365 | 0 |
 
-The simulated installation writes 171 words and the bench's 112, because `i2c_eeprom` gained [an
-instruction](#a-store-at-the-takeover) in between and every word after it moved. The longest wait between two
+Both install the same 171 words; the host of the simulation sends a few more frames. The longest wait between two
 transfers was the same as in an update that nobody cut.
 
 The script also stops the driver of a pair at a random moment, 48 times, and rewrites the page of the stopped copy.
@@ -264,13 +269,22 @@ the tape, and the registers, queue and mailboxes of the copy that is left.
 | Stopped | At | Not as without the stop |
 | --- | ---: | --- |
 | The lead copy, driving | 9,699,972 ticks | none |
-| The understudy, driving | 9,699,972 ticks | 2,345, in 38 programs, each a store that was not made |
+| The understudy, driving | 9,699,972 ticks | 2,345, in 38 programs |
 
-Of 355 of those that we followed to the end of their case, 259 spoiled it. Another 608 stops at random ticks were
-followed to the end with the peer free to react, and all were as without the stop. Without an understudy 297 of 304
-broke the case. The same around a wrap of the 32-bit tick counter, 600 ticks for each program and direction, gave no
-other result. The simulator is deterministic, which is why a stop need not be followed further than this. It shows
-these programs in these cases, not every program for every input.
+Each of the 2,345 begins with a store that was not made and with nothing else: the understudy's `STT` was due on the
+tick of the stop, and after that tick the two runs differ in that one word. What differs later comes from it, as when
+the copy that is left reads the word back. Played to the end with the peer free to react, 1,513 spoil their case, 124
+change the pins without spoiling it, and 708 leave the pins as they were. [`seen.json`](../scripts/takeovers/seen.json)
+has the tick, the word and the outcome of each, and `python scripts/takeovers.py --again` checks the first differences
+in a minute.
+
+Another 608 stops at random ticks were played to the end, and all were as without the stop. Without an understudy 297 of
+304 broke the case. Around a wrap of the 32-bit tick counter, 600 ticks for each program and direction, 23 more stops of
+the understudy showed, all of the same kind. The understudy drove from the first tick in these runs. A swap leads to the
+same state in 75 of the programs; the other, `i2s_tx`, never pauses for the 16 ticks that a swap needs.
+
+The simulator is deterministic, which is why a stop need not be followed once nothing differs. It shows these programs
+in these cases, not every program for every input.
 
 A program can close the gap where storing the same word again does no harm: it makes the store twice, more than four
 ticks apart. Whichever store the stop falls on, the copy that is left makes the other. `i2c_eeprom` now does this for
@@ -294,9 +308,91 @@ A lost byte is one that still had its old value, though the chip had acknowledge
 help a program that reads a word back and builds on it, as `can_tx` does. That needs a swap or a fresh start of both
 copies, as above.
 
+## Which copy may end
+
+`python -m eschost.takeover PROGRAM.asm`, from `sw`, says for one image what the [proofs](#proof) cover. It looks at the
+assembled words, never at the name of the program, and gives one of three answers each for the lead copy and for the
+understudy:
+
+- **Proved.** The image meets the proofs' conditions, and either it makes no store or each store has a twin: the same
+  store of the same registers on every path, with no wait, no other use of the tape and no change of those registers
+  between the two. An end takes at most one of the two. Nobody else may use the word, neither another context nor the
+  pair's own line unit: between the two stores they would find the old one, or put in another that the lost store
+  should have replaced.
+- **Hazard.** An end on the tick of a store takes it. The report names the instruction.
+- **Unknown.** No proof covers the image, as with two different programs, with the capture unit or the bus monitor, or
+  with a store whose twin does not help because somebody else uses the word.
+
+The pins and the tape are answered apart, because a word that nobody reads cannot show on a pin. The other contexts'
+pins and words for the host count too. Their `LDT` and `STT` addresses are followed through the registers, and one that
+is received, loaded or read is taken as any address.
+
+The end of the lead copy takes no store, so other contexts may share its words. The tape has one port, and no
+instruction or line unit of another context has it in the lead copy's tick or in the next, the understudy's. A store
+that is made a tick later, or in both, is the same to them. The capture unit writes in whatever ticks are free, and the
+end of a copy changes which, so beside one a pair that uses the tape is `unknown`.
+
+We tried the answers on random programs, a pair beside one or two other contexts or another pair, all on the same three
+words, with each copy stopped at every tick of the part that matters. In 1,000 images nothing that was called proved
+showed at any stop, and the stops that did show were all in images that were not
+([`test_takeover_report.py`](../sw/tests/test_takeover_report.py)). On the chip's Verilog, in lockstep with the
+simulator, 172 stops of the lead copy beside two such contexts did not show either. Of 172 stops of the understudy 6
+did, each on the tick of a store.
+
+`--json` prints the same with the hash of the image. Timing is `escert`'s question, and a program it does not certify
+can end in both copies at once.
+
+```text
+$ python -m eschost.takeover ../firmware/spi_tx.asm --require either
+pair 0, contexts 0 and 1: timing CHECKED, on the line unit
+  the lead copy ends, pins and host words          proved
+  the lead copy ends, tape                         proved
+  the understudy ends, pins and host words         hazard
+      the store at pc 14 is not made if the understudy drives and ends on its tick
+      and the program reads the tape (GETL, LINE, SEND)
+```
+
+With `--require` the command fails unless the named end is proved, and `load_protected` in the same module refuses an
+image before the first word goes to the chip. Given the folder `firmware` it prints a table, which has the replay player
+too. Of the 86 library programs that can have an understudy the end of the lead copy is proved for all. The end of the
+understudy is proved for 42, for 2 more on the pins alone, and 42 make a store that it can take. All 2,345 stops of the
+sweep above fall on a store that the report names, and on none of a program it calls proved.
+
+A copy that was started alone is `unknown` for every program.
+
+## Done exactly once
+
+A store that is lost or made twice matters most where each command may count only once.
+[`scripts/once.py`](../scripts/once.py) tries it with a small device of its own, [a counter behind a
+UART](../test/pairs/tally.asm) that takes numbered commands. A peer sends them, misses one answer on purpose and repeats
+that command under its number. The script counts apart what the peer sent, the answers it took, and each change of the
+value on the tape with the command it was made for. The value at the end proves little: a device made to count the
+repeated command again and to leave out a later one ends with the right value, and the script fails it.
+
+| In the simulator | | Commands lost or done twice |
+| --- | --- | ---: |
+| The driving copy stopped at every tick of a session | 20,988 stops of each copy, no difference on the pins or the tape | 0 |
+| Another build written into the silent copy and swapped in, and then the driver stopped | 16 sessions, 139 commands | 0 |
+| To compare, one copy alone, stopped and started again by the host | 568 stops, and after 521 the peer had to repeat a request | 0 |
+
+`python scripts/once.py --stop 2000` shows one of these stops in a few seconds, inside the answer to command 1. One copy
+alone has done the command by then, and the peer asks twelve times and never hears of it. A pair stopped on the same
+tick answers, and the rest of the session follows.
+
+So the number makes a repeated command safe, and the understudy makes the repetition unnecessary. The device keeps the
+value and the number in one word of the tape and stores it twice. With one store, a stop on its tick loses the command
+although the answer says that it was done ([`test_once.py`](../sw/tests/test_once.py)). On the chip's Verilog, in
+lockstep with the simulator, twelve of these stops gave the same.
+
+On [the FPGA](../fpga/results/2027-01-01-numbered-commands/RUNLOG.md) an ESP32 was the peer. It sent 50,800 commands in
+400 sessions and asked 10,267 times again on purpose, while the driving copy was stopped 8,097 times and started again
+beside the other one. Every command was done once and every request answered. One copy alone, stopped in the same way,
+left 815 of 10,060 requests without an answer. The program that does a repeated command again was caught in each of its
+sessions.
+
 ## Proof
 
-Two properties are proved for every program that uses neither the capture unit nor the bus monitor, with the line unit
+Four properties are proved for every program that uses neither the capture unit nor the bus monitor, with the line unit
 included.
 
 - **Until one copy ends, the understudy is the lead copy of one tick ago**, register by register, and the pins show the
@@ -305,16 +401,21 @@ included.
 - **When the lead copy ends, the understudy cannot tell.** Two copies of the chip that differ in everything done to the
   lead copy, its program words, stops, restarts and faults, give the understudy the same state, commits and pin values
   ([`esc_under_ni.sby`](../formal/esc_under_ni.sby), k-induction).
+- **When the understudy ends, the lead copy cannot tell either**, in the same sense, as long as it loads the same words
+  from the tape ([`esc_under_rev.sby`](../formal/esc_under_rev.sby), k-induction).
+- **Every store of the pair is written, but for one case**: the understudy drives and ends on the tick of its own store
+  (`un_once`, `un_lost` and `un_uend` in `esc_under.sby`, k-induction). The case is real. The solver finds a run from
+  reset to it, and the task that looks for it has to fail.
 
-Together they say that the pins after a takeover are the pins of the run in which it did not happen. Both assume that
-the copies hold the same program words, entry point and configuration, that no other context uses the line unit when
-the pair does, and that nothing writes a tape word between the lead copy's load of it and the understudy's one tick
-later. For a pair on the line unit the second also assumes that the lead copy, as long as it drives, asks of the unit
-what the understudy asks.
+The first two say that the pins after the end of the lead copy are the pins of the run in which it did not end. The
+first, third and fourth say the same about the end of the understudy for a program without a store, and for any other
+until it loads a word whose store was lost.
 
-The second property is about the end of the lead copy. When the understudy drives and ends, the first holds up to that
-edge. That the lead copy goes on undisturbed is tested and not proved: in lockstep, and on the bench, where the
-understudy drove at 2,000 of the 4,000 stops on the shared CAN bus.
+All assume that the copies hold the same program words, entry point and configuration, that no other context uses the
+line unit when the pair does, and that nothing writes a tape word between the lead copy's load of it and the
+understudy's one tick later, when the port is the pair's. For a pair on the line unit they also assume that the copy
+that drives asks of the unit what the other asks. They are about one end of one copy, of two that were started
+together. A copy that was restarted alone is outside them.
 
 Separate properties cover who drives after each combination of stops, faults, restarts and swaps, the window rule, and
 the store rule after both copies restart. A fault in the last was found by reading the specification: every proof and
@@ -432,6 +533,20 @@ the same SPI port. What must not go through is tried on both. A program that can
 planner. One that keeps every deadline but sends each edge a tick late sets `differ`, so it is not given the pins. A
 swap asked for while the pair is never quiet is taken back. Program A drove on through all three.
 
+On [the FPGA](../fpga/results/2027-01-01-four-pages/RUNLOG.md) two UARTs of an ESP32 received the streams on 1 January
+2027, while a Pico changed all four pages to B and back again, a thousand times over:
+
+| FPGA, 25 MHz | Bytes sent and received right | Longest time from one byte to the next, of those up to 20 ms |
+| --- | ---: | ---: |
+| 4,004 pages changed | 307,596 | 1.97 ms, 12 slots |
+| The same pauses | 473,259 | 1.48 ms, 9 slots |
+| No pause and no change | 456,415 | 1.31 ms, once |
+
+At the end all four pages read back as program B, word for word. MicroPython on the Pico is slower than the host of the
+RTL test and feeds the streams over the port through which it writes, so an update sent two thirds of the bytes. The
+ESP32 counts a time of more than 20 ms apart and does not keep its length. There were 60, 45 of them in the update, when
+the Pico itself stood still.
+
 What two programs do not give:
 
 - The flag says that the two differ and not which one is wrong. A driver that is wrong and does not crash keeps the
@@ -453,7 +568,8 @@ What two programs do not give:
 - Two copies share the program's mistakes, and [two programs](#two-programs) can share one. Both run from one clock,
   and nothing here covers a clock that fails.
 - A refused line-unit configuration faults both copies, because the unit is shared.
-- Both copies must load the same words. If a context outside the pair writes a tape word between the lead copy's load
-  and the understudy's, one tick later, the two go apart, and nothing in the chip prevents it.
+- Both copies must load the same words. Two that were started together load on consecutive ticks, and no other context
+  can write between those. A copy that joined alone can be up to four ticks away, and then a word that another context
+  writes may reach only one of them.
 - A fault that changes a copy's state without stopping it sets `differ` only once it reaches a pin or a request to the
   line unit. Stores and mailbox words are not compared. The flag also cannot say which copy is right.

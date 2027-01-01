@@ -16,7 +16,14 @@ Each run does this, on both cores:
    name the breakpoint, and the address, r0 and the stored count have to be right.
 
 Then both cores count without end and each is halted in turn. Two reads of its counter have to agree while two reads
-of the other core's differ. At the end the target is reset and starts its own program again.
+of the other core's differ. At the end the script asks the target to reset itself. It did not look whether that
+happened, but each of runs 2 to 5 found both cores outside our programs again, at the addresses of run 1, `0x1002be12`
+in the flash and `0x184` in the boot ROM. After run 5 nobody looked.
+
+The script has since been changed. It keeps both cores halted while it asks for the reset, asks each core afterwards,
+tries the same after an error, and passes only if both were seen to start again and the chip was stopped. That version
+ran on [1 January](../2027-01-01-swd-recovery/RUNLOG.md). "Passed" below is the verdict of the script of 31 December,
+on the debugging.
 
 | Run and seed | Rounds to the breakpoint, core 0 and core 1 | Result |
 | --- | ---: | --- |

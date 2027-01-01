@@ -72,6 +72,10 @@ module esc_under_env (
   wire [32:0]   lu;
   wire [144:0]  pk;
   wire [92:0]   fu;
+  wire          cm_v, t_we;
+  wire [1:0]    cm_c, cm_o;
+  wire [31:0]   cm_i, t_wdata;
+  wire [7:0]    t_addr;
   esc_core u_core (
       .clk(clk), .rst_n(rst_n), .start(start), .stop(stop), .ctx_stop(ctx_stop), .ctx_start(ctx_start), .ctx_swap(ctx_swap), .swap_v(swap_v),
       .ctx_enable(ctx_enable), .entry_pcs(entry_pcs), .pin_owned(pin_owned), .pin_owner(pin_owner),
@@ -80,11 +84,11 @@ module esc_under_env (
       .imem_rdata(imem_rdata), .uio_in(uio_in), .uio_out(), .uio_oe(), .ib_in(ib_in), .pin_h(pin_h), .ob_out(),
       .running(), .ctx_state(), .irq_pending(), .fault_valid(), .irq_clear(irq_clear),
       .mbx_rx_push(push), .mbx_rx_data(pdata), .mbx_rx_full(rx_full), .mbx_tx_pop(pop), .mbx_tx_data(),
-      .mbx_tx_empty(tx_empty), .dbg_commit_valid(), .dbg_commit_ctx(), .dbg_commit_pc(), .dbg_commit_insn(),
-      .dbg_commit_outcome(), .dbg_post_r0(), .dbg_post_r1(), .dbg_post_r2(), .dbg_post_r3(), .dbg_post_r4(), .dbg_post_r5(), .dbg_post_sh(),
+      .mbx_tx_empty(tx_empty), .dbg_commit_valid(cm_v), .dbg_commit_ctx(cm_c), .dbg_commit_pc(), .dbg_commit_insn(cm_i),
+      .dbg_commit_outcome(cm_o), .dbg_post_r0(), .dbg_post_r1(), .dbg_post_r2(), .dbg_post_r3(), .dbg_post_r4(), .dbg_post_r5(), .dbg_post_sh(),
       .dbg_post_lc(), .dbg_post_tmr(), .dbg_post_z(), .dbg_post_c(), .dbg_post_pc(),
       .dbg_sel_ctx(dbg_sel_ctx), .dbg_sel(dbg_sel), .dbg_rdata(),
-      .tape_addr(), .tape_re(), .tape_we(), .tape_wdata(), .tape_rdata(tape_rdata), .tape_busy(),
+      .tape_addr(t_addr), .tape_re(), .tape_we(t_we), .tape_wdata(t_wdata), .tape_rdata(tape_rdata), .tape_busy(),
       .tape_host_we(tape_host_we), .tape_ack(tape_ack), .tape_ack_v(tape_ack_v),
       .f_ctx_obs(), .f_pins(pins), .f_fq(f_fq), .f_ctx_all(ca), .f_core(fc), .f_lu(lu), .f_park(pk), .f_und(fu));
 
@@ -357,6 +361,29 @@ module esc_under_env (
     if (lu[3:1] == 3'd1 || lu[3:1] == 3'd6) ui_el: assert (lu_owned && own(now[1:0] - lu[22:21], pair_on) == unit_of(lu_owner));
     if (lu_owned) ui_en: assert (ctx_enable[lu_owner]);
   end
+  // ---- a store of the pair, which k makes in one cycle and u in the next: it is written, whatever ends either of them at
+  // either edge, but for one case. If u drives and ends at the very edge of its own store, nobody writes it. And it is
+  // written by one of the two alone, but for another: if k drives and ends at the edge after its store, u writes the same
+  // word to the same address once more.
+  // (dbg_commit_* tell a cycle later what committed. k's edge, u's edge, and the cycle after it, in which this is said.)
+  wire       stored = cm_v && cm_i[31:24] == 8'h35 && cm_o == 2'd0;                     // an STT, COMPLETE
+  wire       u_ends = stop || ctx_stop[u] || (cfgk && lu_owner[1] == p);
+  reg        d_we, d_on, d_ucs, q_k, q_kwe, q_end, q_drv, q_cs, q_kcs;
+  reg [39:0] d_word, q_word;
+  always @(posedge clk) begin
+    d_we <= t_we; d_word <= {t_addr, t_wdata}; d_on <= rst_n && on && !start && !stop; d_ucs <= ctx_stop[u];
+    q_k <= rst_n && on && !start && stored && cm_c == k; q_kwe <= d_we; q_word <= d_word;
+    q_end <= u_ends; q_drv <= drv[p]; q_cs <= ctx_stop[u] && !stop; q_kcs <= ctx_stop[k];
+  end
+  wire       q_uwe = stored && cm_c == u && d_we;
+  // (u ended at k's own edge, a tick before its own: k drives after it, and writes)
+  always @(*) if (rst_n && !init && d_on && d_ucs && stored && cm_c == k) un_uend: assert (d_we);
+  always @(*) if (rst_n && !init && q_k) begin
+    if (!q_end) un_once: assert (stored && cm_c == u && (q_uwe || q_kwe) && (!(q_uwe && q_kwe) || q_kcs)
+                                 && (!q_uwe || d_word == q_word));
+    else        un_lost: assert (!q_uwe && (q_kwe || q_drv));
+  end
+
   // whoever drives, in step or not: once the understudy drives, the pins are its own copy
   always @(*) if (rst_n && !init && run && drv[p]) un_drv: assert (((pins ^ {u_oe, u_val}) & {pp, pp}) == 26'd0);
 
@@ -366,6 +393,26 @@ module esc_under_env (
     cv_fault: cover (ctx_u[571 + GR +: 2] == 2'd3);
     cv_unit:  cover (lu_owned && lu_owner == k && lu[3:1] == 3'd1);              // the pair's CONFIG at work
   end
+  always @(*) if (rst_n && !init && q_k) begin
+    cv_kend: cover (!q_drv && q_cs && q_kwe);
+    cv_twice: cover (q_kwe && q_uwe);                                              // the same word twice
+  end
+`ifdef ESC_UNDER_LAST
+  // esc_under.sby last: the exception of un_lost is real. In a run of this pair alone, nothing else asked of it, a swap
+  // makes u the driver, a store of u's is written, and then a stop takes the next one. The task has to fail here. (The
+  // program is given, eight NOPs for the swap to find its window in and then STTs, so that the solver gets that far.)
+  reg f_urun = 1'b0;
+  reg [7:0] f_ia;
+  always @(posedge clk) if (re) f_ia <= ia[7:0];
+  always @(posedge clk) f_urun <= rst_n && (f_urun || (q_k && q_drv && !q_end && q_uwe));
+  always @(*) begin
+    assume (!p && !ours && ctx_enable == 4'b0011 && ctx_pair == 4'd0 && ctx_span == 4'd0 && ctx_bank == 4'd0 && ctx_page == 8'd0);
+    assume (!stop && !imem_wr && !tape_host_we && ctx_start == 4'd0 && push == 4'd0 && pop == 4'd0 && irq_clear == 4'd0);
+    assume (entry_pcs == 32'd0 && uio_in == 8'd0 && ib_in == 5'd0 && pin_h == 13'd0 && !tape_ack && ctx_swap[1] == 1'b0);
+    if (rd_k || rd_u) assume (imem_rdata == (f_ia < 8'd8 ? 32'h01000000 : 32'h35000000));
+    if (rst_n && !init && q_k && f_urun) na_last: assert (!(q_drv && q_cs && !q_kwe && !q_uwe));
+  end
+`endif
   always @(*) if (rst_n && !init && run && drv[p] && !live[k] && live[u]) cv_drv: cover ((u_oe & pp) != 13'd0);
 endmodule
 `default_nettype wire

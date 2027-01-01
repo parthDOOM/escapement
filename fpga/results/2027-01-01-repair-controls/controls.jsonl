@@ -1,0 +1,164 @@
+{"at": "2027-01-01 10:41:10", "step": "start", "from": "esp32", "id": "escbench 5, Jan  1 2027 09:50:10", "idf": "v6.1.1-dirty", "chip": "ESP32-D0WD-V3 rev 301", "reset": 1, "heap": 321920}
+{"at": "2027-01-01 10:41:11", "step": "start", "from": "pico", "ready": true, "free": 62864}
+{"at": "2027-01-01 10:41:11", "step": "controls", "from": "pico", "clock": 25000000, "phase_ns": 672, "free": 71552, "understudy": false, "open": "eeold"}
+{"at": "2027-01-01 10:41:11", "step": "controls", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:41:12", "step": "controls", "from": "esp32", "ok": true, "cmd": "tries", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:12", "step": "controls", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:12", "step": "controls", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2027-01-01 10:41:12", "step": "controls", "from": "esp32", "job": "i2c", "ready": 1, "ops": 1283, "writes": 631, "reads": 652, "bytes": 7495, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 163, "old": 0, "most_us": 922, "running": true, "ms": 3051587}
+{"at": "2027-01-01 10:41:12", "step": "controls", "from": "pico", "loose": true}
+{"at": "2027-01-01 10:41:12", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1599, "what": "write", "addr": 80, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3051768}
+{"at": "2027-01-01 10:41:12", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1599, "what": "write", "addr": 80, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3051769}
+{"at": "2027-01-01 10:41:12", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1607, "what": "write", "addr": 161, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3051833}
+{"at": "2027-01-01 10:41:12", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1607, "what": "write", "addr": 161, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3051884}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1622, "what": "read", "addr": 27, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3051941}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1622, "what": "read", "addr": 27, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3051942}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1686, "what": "write", "addr": 15, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3052030}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1708, "what": "write", "addr": 24, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3052090}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1739, "what": "write", "addr": 216, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3052152}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1810, "what": "read", "addr": 179, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3052230}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1810, "what": "read", "addr": 179, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3052231}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1880, "what": "write", "addr": 8, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3052324}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1947, "what": "wrong", "addr": 236, "got": 255, "want": 74, "old": 123, "ms": 3052610}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1947, "what": "wrong", "addr": 237, "got": 255, "want": 136, "old": 2, "ms": 3052610}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1947, "what": "wrong", "addr": 238, "got": 255, "want": 97, "old": 62, "ms": 3052621}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1947, "what": "wrong", "addr": 239, "got": 255, "want": 79, "old": 47, "ms": 3052632}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2018, "what": "wrong", "addr": 96, "got": 255, "want": 219, "old": 154, "ms": 3052762}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2018, "what": "wrong", "addr": 97, "got": 255, "want": 1, "old": 253, "ms": 3052762}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2018, "what": "wrong", "addr": 98, "got": 255, "want": 79, "old": 26, "ms": 3052773}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2018, "what": "wrong", "addr": 99, "got": 255, "want": 87, "old": 16, "ms": 3052785}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2018, "what": "wrong", "addr": 100, "got": 255, "want": 93, "old": 108, "ms": 3052785}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2018, "what": "wrong", "addr": 101, "got": 255, "want": 229, "old": 155, "ms": 3052796}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2018, "what": "wrong", "addr": 102, "got": 255, "want": 39, "old": 115, "ms": 3052807}
+{"at": "2027-01-01 10:41:13", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2018, "what": "wrong", "addr": 103, "got": 255, "want": 243, "old": 19, "ms": 3052807}
+{"at": "2027-01-01 10:41:14", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2109, "what": "wrong", "addr": 219, "got": 208, "want": 164, "old": 63, "ms": 3053109}
+{"at": "2027-01-01 10:41:14", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2109, "what": "wrong", "addr": 220, "got": 255, "want": 49, "old": 1, "ms": 3053110}
+{"at": "2027-01-01 10:41:14", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2136, "what": "wrong", "addr": 232, "got": 255, "want": 40, "old": 122, "ms": 3053234}
+{"at": "2027-01-01 10:41:14", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2136, "what": "wrong", "addr": 233, "got": 255, "want": 124, "old": 249, "ms": 3053234}
+{"at": "2027-01-01 10:41:14", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2136, "what": "wrong", "addr": 234, "got": 255, "want": 201, "old": 31, "ms": 3053245}
+{"at": "2027-01-01 10:41:14", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2136, "what": "wrong", "addr": 235, "got": 255, "want": 220, "old": 178, "ms": 3053257}
+{"at": "2027-01-01 10:41:14", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2224, "what": "wrong", "addr": 209, "got": 255, "want": 161, "old": 3, "ms": 3053598}
+{"at": "2027-01-01 10:41:14", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2224, "what": "wrong", "addr": 210, "got": 255, "want": 181, "old": 140, "ms": 3053599}
+{"at": "2027-01-01 10:41:14", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2224, "what": "wrong", "addr": 211, "got": 255, "want": 219, "old": 139, "ms": 3053610}
+{"at": "2027-01-01 10:41:14", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2266, "what": "wrong", "addr": 208, "got": 255, "want": 11, "old": 146, "ms": 3053741}
+{"at": "2027-01-01 10:41:14", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2317, "what": "wrong", "addr": 126, "got": 255, "want": 11, "old": 128, "ms": 3053813}
+{"at": "2027-01-01 10:41:15", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2419, "what": "wrong", "addr": 121, "got": 255, "want": 115, "old": 182, "ms": 3054417}
+{"at": "2027-01-01 10:41:15", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2456, "what": "wrong", "addr": 231, "got": 208, "want": 59, "old": 160, "ms": 3054484}
+{"at": "2027-01-01 10:41:15", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2459, "what": "wrong", "addr": 122, "got": 255, "want": 19, "old": 237, "ms": 3054485}
+{"at": "2027-01-01 10:41:15", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2459, "what": "wrong", "addr": 123, "got": 255, "want": 36, "old": 101, "ms": 3054497}
+{"at": "2027-01-01 10:41:15", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2459, "what": "wrong", "addr": 124, "got": 255, "want": 52, "old": 212, "ms": 3054508}
+{"at": "2027-01-01 10:41:15", "step": "controls", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:41:15", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2478, "what": "wrong", "addr": 224, "got": 255, "want": 238, "old": 116, "ms": 3054718}
+{"at": "2027-01-01 10:41:15", "step": "controls", "from": "esp32", "job": "i2c", "ready": 1, "ops": 2482, "writes": 1246, "reads": 1236, "bytes": 14308, "bad_ops": 50, "nack": 75, "timeout": 0, "other": 0, "wrong": 29, "cur": 309, "old": 0, "most_us": 204662, "running": false, "ms": 3054771}
+{"at": "2027-01-01 10:41:16", "step": "controls", "from": "esp32", "job": "i2c", "memory": "995277391b6916fbc1bc10355a5fd10189fd1d8fe6ce6a0a63b0bf4fb6c955b8f01bb2516d75f2b704d67b90151f486e983dffe62c8542535d9e15004d5e708f3cba11d4025f0797aff9803f77f87e029b5e91431b5bd3b8b7fc6cf4d1fa6221879591915c409d1b20a9cf517ec7f8f8a8eabb39e11f29c9dcffffffffb1fffff2a161ca8b4003555aceeb6acaba466125951f116f16fda4cd5db3a59091ca567b29423aa7e70cadcb80e693bd51db36ada33e90521d6ea12a78dbe6ccd3c22b043788a397c2a90f6c6ed94b886947143002602217b9b75b9352891f9a2f3631ff1ee8c490e8dc75ff9ed31561fa9088fa8502784f502af7daa5e10a6290c507", "read_at_end": false, "differ_at_end": -1}
+{"at": "2027-01-01 10:41:16", "step": "controls", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:16", "step": "controls", "from": "pico", "fault": 0, "tripwires": 0, "tape": "9952d8a1b7d4df68c1bc10355a5fd10189fd1d8fe6ce6a0a63b0bf4fb6c955b8f01bb2516d75f2b704d67b90151f486e983dffe62c8542535d9e15004d5e708f3cba11d4025f0797aff9803f77f87e029b5e91431b5bd3b8b7fc6cf4d1fa6221879591915c409d1b20a9cf517ec7f8f8a8eabb39e11f29c9dcfffffffffffffff2a161ca8b4003555aceeb6acaba466125951f116f16fda4cd5db3a59091ca567b29423aa7e70cadcb80e693bd51db36ada33e90521d6ea12a78dbe6ccd3c22b043788a397c2a90f6c6ed94b886947143002602217b9b75b9352891f9a2f3631ff1ee8c490e8dc75ff9ed31561fa9088fa8502784f502af7daa5e10a6290c507", "closed": true}
+{"at": "2027-01-01 10:41:16", "step": "controls", "from": "pico", "clock": 25000000, "phase_ns": 680, "free": 62240, "understudy": false, "open": "eefix"}
+{"at": "2027-01-01 10:41:16", "step": "controls", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:41:16", "step": "controls", "from": "esp32", "ok": true, "cmd": "tries", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:16", "step": "controls", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:16", "step": "controls", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "job": "i2c", "ready": 1, "ops": 1272, "writes": 628, "reads": 644, "bytes": 7409, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 161, "old": 0, "most_us": 941, "running": true, "ms": 3056171}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "pico", "loose": true}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1579, "what": "write", "addr": 170, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056350}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1579, "what": "write", "addr": 170, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056401}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1579, "what": "write", "addr": 170, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056402}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1584, "what": "read", "addr": 30, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056466}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1584, "what": "read", "addr": 30, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056517}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1584, "what": "read", "addr": 30, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056518}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1589, "what": "write", "addr": 142, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056582}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1589, "what": "write", "addr": 142, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056583}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1592, "what": "write", "addr": 201, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056646}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1593, "what": "read", "addr": 209, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056647}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1611, "what": "read", "addr": 192, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056715}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1611, "what": "wrong", "addr": 192, "got": 255, "want": 246, "old": 143, "ms": 3056716}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1611, "what": "wrong", "addr": 193, "got": 255, "want": 57, "old": 93, "ms": 3056728}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1611, "what": "wrong", "addr": 194, "got": 255, "want": 31, "old": 222, "ms": 3056739}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1611, "what": "wrong", "addr": 195, "got": 255, "want": 65, "old": 100, "ms": 3056739}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1611, "what": "wrong", "addr": 196, "got": 255, "want": 154, "old": 234, "ms": 3056750}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1611, "what": "wrong", "addr": 197, "got": 255, "want": 127, "old": 121, "ms": 3056761}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1611, "what": "wrong", "addr": 198, "got": 255, "want": 186, "old": 150, "ms": 3056761}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1611, "what": "wrong", "addr": 199, "got": 255, "want": 100, "old": 25, "ms": 3056773}
+{"at": "2027-01-01 10:41:17", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1621, "what": "write", "addr": 164, "err": "ESP_ERR_INVALID_RESPONSE", "ms": 3056838}
+{"at": "2027-01-01 10:41:18", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1861, "what": "wrong", "addr": 224, "got": 255, "want": 238, "old": 116, "ms": 3057497}
+{"at": "2027-01-01 10:41:18", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1861, "what": "wrong", "addr": 225, "got": 255, "want": 181, "old": 150, "ms": 3057497}
+{"at": "2027-01-01 10:41:18", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1861, "what": "wrong", "addr": 226, "got": 255, "want": 126, "old": 141, "ms": 3057508}
+{"at": "2027-01-01 10:41:18", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1861, "what": "wrong", "addr": 227, "got": 255, "want": 125, "old": 166, "ms": 3057519}
+{"at": "2027-01-01 10:41:18", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1861, "what": "wrong", "addr": 228, "got": 255, "want": 180, "old": 196, "ms": 3057520}
+{"at": "2027-01-01 10:41:18", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1861, "what": "wrong", "addr": 229, "got": 255, "want": 201, "old": 66, "ms": 3057531}
+{"at": "2027-01-01 10:41:18", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1861, "what": "wrong", "addr": 230, "got": 255, "want": 81, "old": 24, "ms": 3057542}
+{"at": "2027-01-01 10:41:18", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1878, "what": "wrong", "addr": 231, "got": 255, "want": 30, "old": 112, "ms": 3057614}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1954, "what": "wrong", "addr": 125, "got": 255, "want": 177, "old": 164, "ms": 3058005}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1954, "what": "wrong", "addr": 126, "got": 255, "want": 11, "old": 128, "ms": 3058005}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1967, "what": "wrong", "addr": 120, "got": 255, "want": 239, "old": 95, "ms": 3058021}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1967, "what": "wrong", "addr": 121, "got": 255, "want": 182, "old": 144, "ms": 3058022}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1967, "what": "wrong", "addr": 122, "got": 255, "want": 19, "old": 237, "ms": 3058033}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1967, "what": "wrong", "addr": 123, "got": 255, "want": 36, "old": 101, "ms": 3058044}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 1967, "what": "wrong", "addr": 124, "got": 255, "want": 52, "old": 212, "ms": 3058044}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2092, "what": "wrong", "addr": 40, "got": 255, "want": 4, "old": 186, "ms": 3058462}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2092, "what": "wrong", "addr": 41, "got": 255, "want": 105, "old": 165, "ms": 3058462}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2092, "what": "wrong", "addr": 42, "got": 255, "want": 78, "old": 148, "ms": 3058473}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2092, "what": "wrong", "addr": 43, "got": 255, "want": 125, "old": 125, "ms": 3058484}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2092, "what": "wrong", "addr": 44, "got": 255, "want": 212, "old": 23, "ms": 3058485}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2092, "what": "wrong", "addr": 45, "got": 255, "want": 188, "old": 90, "ms": 3058496}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2092, "what": "wrong", "addr": 46, "got": 255, "want": 232, "old": 155, "ms": 3058507}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2092, "what": "read on, wrong", "addr": 47, "got": 255, "want": 230, "old": 243, "ms": 3058507}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2217, "what": "wrong", "addr": 154, "got": 80, "want": 81, "old": 101, "ms": 3058723}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2266, "what": "wrong", "addr": 208, "got": 80, "want": 11, "old": 146, "ms": 3058745}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2268, "what": "wrong", "addr": 204, "got": 255, "want": 138, "old": 170, "ms": 3058797}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2268, "what": "wrong", "addr": 205, "got": 255, "want": 8, "old": 75, "ms": 3058797}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2268, "what": "wrong", "addr": 206, "got": 255, "want": 155, "old": 67, "ms": 3058809}
+{"at": "2027-01-01 10:41:19", "step": "controls", "from": "esp32", "ev": "i2c", "op": 2268, "what": "wrong", "addr": 207, "got": 255, "want": 121, "old": 252, "ms": 3058820}
+{"at": "2027-01-01 10:41:20", "step": "controls", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:41:20", "step": "controls", "from": "esp32", "job": "i2c", "ready": 1, "ops": 2481, "writes": 1245, "reads": 1236, "bytes": 14302, "bad_ops": 53, "nack": 73, "timeout": 0, "other": 0, "wrong": 37, "cur": 309, "old": 0, "most_us": 153533, "running": false, "ms": 3059380}
+{"at": "2027-01-01 10:41:20", "step": "controls", "from": "esp32", "job": "i2c", "memory": "9952d8a1b7d4df68c1bc10355a5fd10189fd1d8fe6ce6a0a63b0bf4fb6c955b8f01bb2516d75f2b7ffd67b90151f486e983dffe62c8542535d9e15004d5e708f3cba11d4025f0797aff9803f77f87e029b5e91431b5bd3b8b7fc6cf4d1fa6221879591915c409d1b20a9cf517ec7f8f8a8eabb39e11f29c9dc73fffffffffffff2a161ca8b4003555aceeb6acaba466125951f116f16fda4cd5db3a59091ca567b29423aa7e70cadcb80e693bd51db36ada33e90521d6ea12a78dbe6ccd3c22b043788a397c2a90f6c6ed94b886947143002602217b9b75b9352891f9a2f3631ff1ee8c490e8dc75289ed31561fa9088fa8502784f502af7daa5e10a6290c507", "read_at_end": true, "differ_at_end": 1}
+{"at": "2027-01-01 10:41:20", "step": "controls", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:20", "step": "controls", "from": "pico", "fault": 0, "tripwires": 0, "tape": "9952d8a1b7d4df68c1bc10355a5fd10189fd1d8fe6ce6a0a63b0bf4fb6c955b8f01bb2516d75f2b7ffd67b90151f486e983dffe62c8542535d9e15004d5d708f3cba11d4025f0797aff9803f77f87e029b5e91431b5bd3b8b7fc6cf4d1fa6221879591915c409d1b20a9cf517ec7f8f8a8eabb39e11f29c9dc73fffffffffffff2a161ca8b4003555aceeb6acaba466125951f116f16fda4cd5db3a59091ca567b29423aa7e70cadcb80e693bd51db36ada33e90521d6ea12a78dbe6ccd3c22b043788a397c2a90f6c6ed94b886947143002602217b9b75b9352891f9a2f3631ff1ee8c490e8dc75289ed31561fa9088fa8502784f502af7daa5e10a6290c507", "closed": true}
+{"at": "2027-01-01 10:41:21", "step": "controls", "from": "pico", "clock": 25000000, "phase_ns": 723, "free": 67248, "understudy": false, "open": "ee"}
+{"at": "2027-01-01 10:41:21", "step": "controls", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:41:21", "step": "controls", "from": "esp32", "ok": true, "cmd": "tries", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:21", "step": "controls", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:21", "step": "controls", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2027-01-01 10:41:21", "step": "controls", "from": "esp32", "job": "i2c", "ready": 1, "ops": 1434, "writes": 711, "reads": 723, "bytes": 8339, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 180, "old": 0, "most_us": 929, "running": true, "ms": 3060670}
+{"at": "2027-01-01 10:41:21", "step": "controls", "from": "pico", "loose": true}
+{"at": "2027-01-01 10:41:24", "step": "controls", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:41:24", "step": "controls", "from": "esp32", "job": "i2c", "ready": 1, "ops": 9111, "writes": 4551, "reads": 4560, "bytes": 52242, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 1140, "old": 0, "most_us": 924, "running": false, "ms": 3063844}
+{"at": "2027-01-01 10:41:25", "step": "controls", "from": "esp32", "job": "i2c", "memory": "701e1d19c4975a5fd90ccb96b9928c6fce0cd5e423e218386018a7daabe8799306d92fb541428630eac1f2e171cbf77d80a0b1f1ed00b8dcf53bca0923b407544336d5ad09a0264da969379db24a4215524fec0e51ae61526fc2179c5304f2ffe655d436ae1ec1ca0fbf91abf50f78ec59ee0faa3ab7be04f92c126a96f0f4a78c2f0bf4f64f7bf0d95167d50895fec5b761f7a139408430aad675b3fe1f8a716d07bc883967b645be17b5bbc775d09ede12239162fa89126192407ecc8ba2add45dbd9302149a8538ba00d295e277b62794cf4592e3e824bbac49d43201bc979f477a04d41723eca0105342e5605171e7294608773feb2ead48488a21561742", "read_at_end": true, "differ_at_end": 0}
+{"at": "2027-01-01 10:41:25", "step": "controls", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:25", "step": "controls", "from": "pico", "fault": 0, "tripwires": 0, "tape": "701e1d19c4975a5fd90ccb96b9928c6fce0cd5e423e218386018a7daabe8799306d92fb541428630eac1f2e171cbf77d80a0b1f1ed00b8dcf53bca0923b407544336d5ad09a0264da969379db24a4215524fec0e51ae61526fc2179c5304f2ffe655d436ae1ec1ca0fbf91abf50f78ec59ee0faa3ab7be04f92c126a96f0f4a78c2f0bf4f64f7bf0d95167d50895fec5b761f7a139408430aad675b3fe1f8a716d07bc883967b645be17b5bbc775d09ede12239162fa89126192407ecc8ba2add45dbd9302149a8538ba00d295e277b62794cf4592e3e824bbac49d43201bc979f477a04d41723eca0105342e5605171e7294608773feb2ead48488a21561742", "closed": true}
+{"at": "2027-01-01 10:41:25", "step": "controls", "from": "pico", "clock": 25000000, "phase_ns": 990, "free": 62240, "understudy": false, "open": "eefix"}
+{"at": "2027-01-01 10:41:25", "step": "controls", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:41:25", "step": "controls", "from": "pico", "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "driver": 1}
+{"at": "2027-01-01 10:41:25", "step": "controls", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:25", "step": "controls", "from": "esp32", "job": "i2c", "ready": 0, "ops": 0, "writes": 0, "reads": 0, "bytes": 0, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 0, "old": 0, "most_us": 0, "running": true, "ms": 3064697}
+{"at": "2027-01-01 10:41:25", "step": "controls", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:41:25", "step": "controls", "from": "esp32", "ev": "i2c", "what": "filled", "ok": false}
+{"at": "2027-01-01 10:41:26", "step": "controls", "from": "esp32", "job": "i2c", "ready": 0, "ops": 0, "writes": 0, "reads": 0, "bytes": 0, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 0, "old": 0, "most_us": 0, "running": false, "ms": 3065052}
+{"at": "2027-01-01 10:41:26", "step": "controls", "from": "esp32", "job": "i2c", "memory": "f55acc7b6e3991bdf2679256106b610ceafa33d0b4e6ecc321cefe21370a00d12abb9aab2fd5bba57ed1a56ef2b304c71a67d6869c23e5e80cb8556b6186fdbdaa28010d31dca893488d464eb8e52776b550be3c65904fccf28d5ffd18da6d58eeadec3e25389b0e77b25edce3df6afef7d2215e12dfd2193d5b3a59fdad47ea22198a8254c80fcc222526965205901ee760c26ac48a2958fa9e00797fc514fbbc3a335a5699f625b96576293840ff7f7f14e7e30fa1fde3eb064e4677b7a7a739efe359a165c485543d26d12bfa9b4cda6dcda6fb11347b96509ead72ec1b2c5fee2ecf629058dd7a2446ba1740f24c8d2d7f1dee344ac86c27bf36f5706bad", "read_at_end": true, "differ_at_end": 80}
+{"at": "2027-01-01 10:41:26", "step": "controls", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:26", "step": "controls", "from": "pico", "fault": 0, "tripwires": 0, "tape": "f55acc7b6e3991bdf2679256106b610ceafa33d0b4e6ecc321cefe21370a00d12abb9aab2fd5bba57ed1a56ef2b304c71a67d6869c23e5e80cb8556b6186fdbdaa28010d31dca893488d464eb8e52776b550be3c65904fccf28d5ffd18da6d58eeadec3e25389b0e77b25edce3df6afef7d2215e12dfd2193d5b3a59fdad47ea22198a8254c80fcc222526965205901ee760c26ac48a2958fa9e00797fc514fbbc3a335a5699f625b96576293840ff7f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "closed": true}
+{"at": "2027-01-01 10:41:26", "step": "controls", "from": "pico", "clock": 25000000, "phase_ns": 673, "free": 62240, "understudy": false, "open": "eefix"}
+{"at": "2027-01-01 10:41:26", "step": "controls", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:41:26", "step": "controls", "from": "pico", "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, "driver": 1}
+{"at": "2027-01-01 10:41:26", "step": "controls", "from": "esp32", "ok": true, "cmd": "tries", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:27", "step": "controls", "from": "esp32", "ok": true, "cmd": "i2c", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:27", "step": "controls", "from": "esp32", "ev": "i2c", "what": "filled", "ok": true}
+{"at": "2027-01-01 10:41:27", "step": "controls", "from": "esp32", "job": "i2c", "ready": 1, "ops": 1410, "writes": 700, "reads": 710, "bytes": 8221, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 177, "old": 0, "most_us": 942, "running": true, "ms": 3066510}
+{"at": "2027-01-01 10:41:27", "step": "controls", "from": "pico", "loose": true}
+{"at": "2027-01-01 10:41:27", "step": "controls", "from": "pico", "driver": 1, "ms": 41, "address": 106, "after": 242, "before": 246, "caught": true}
+{"at": "2027-01-01 10:41:27", "step": "controls", "from": "pico", "starts": 1, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}}
+{"at": "2027-01-01 10:41:28", "step": "controls", "from": "pico", "driver": 1, "refused": "the silent copy is not in step", "state": {"live": [0, 1], "differ": true, "swapping": false, "driver": 1}}
+{"at": "2027-01-01 10:41:28", "step": "controls", "from": "pico", "looks": [{"live": [0, 1], "differ": false, "swapping": false, "driver": 1}, {"live": [0, 1], "differ": true, "swapping": false, "driver": 1}, {"live": [0, 1], "differ": true, "swapping": false, "driver": 1}], "frames": 0}
+{"at": "2027-01-01 10:41:28", "step": "controls", "from": "esp32", "job": "i2c", "ready": 1, "ops": 2841, "writes": 1443, "reads": 1398, "bytes": 16242, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 349, "old": 0, "most_us": 943, "running": true, "ms": 3067098}
+{"at": "2027-01-01 10:41:31", "step": "controls", "from": "esp32", "job": "i2c", "ready": 1, "ops": 10417, "writes": 5209, "reads": 5208, "bytes": 59947, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 1302, "old": 0, "most_us": 948, "running": true, "ms": 3070272}
+{"at": "2027-01-01 10:41:31", "step": "controls", "from": "pico", "driver": 1, "ms": 37, "address": 92, "after": 250, "before": 254, "caught": true}
+{"at": "2027-01-01 10:41:31", "step": "controls", "from": "pico", "starts": 1, "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 1}}
+{"at": "2027-01-01 10:41:31", "step": "controls", "from": "pico", "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}, "driver": 0}
+{"at": "2027-01-01 10:41:31", "step": "controls", "from": "pico", "looks": [], "frames": 1}
+{"at": "2027-01-01 10:41:34", "step": "controls", "from": "pico", "state": {"live": [0, 1], "differ": false, "swapping": false, "driver": 0}}
+{"at": "2027-01-01 10:41:34", "step": "controls", "from": "pico", "loose": false}
+{"at": "2027-01-01 10:41:34", "step": "controls", "from": "esp32", "job": "i2c", "ready": 1, "ops": 18587, "writes": 9317, "reads": 9270, "bytes": 106831, "bad_ops": 0, "nack": 0, "timeout": 0, "other": 0, "wrong": 0, "cur": 2317, "old": 0, "most_us": 946, "running": false, "ms": 3073694}
+{"at": "2027-01-01 10:41:34", "step": "controls", "from": "esp32", "job": "i2c", "memory": "faff91badec46d51f9ad9fbb0d42302ad8663f5a24a85094c3ab6d9a2037c5b393c52534f736003b31d10023e0d85749ced1084695a4c26e15c04ee436681834c8e9240961c7cb3a7e7211979c75e4505094f365ed788b36b4abc60285ad31e4c5868c73790ee7e2f33c54e4081c9cb481036df2a21f92dc4a9d516be14ada6a615d0f69e9b130d96d081b92a15f67a6628f53eec819ac0c0c88de633c39269fccf5fe2aaa7ea05218f9a7ed0e9e3bd29983a080d214d631504ab34666a67ac9b5e80625216e10ae2f8ac1bfcb8bc4abcbfe66802691fb4436c1df0139cd48710aee537c93f61dfd82dcaf31f572abf6a40d6d3310047b0aa88f2dc3fd22e597", "read_at_end": true, "differ_at_end": 0}
+{"at": "2027-01-01 10:41:34", "step": "controls", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}
+{"at": "2027-01-01 10:41:35", "step": "controls", "from": "pico", "fault": 0, "tripwires": 0, "tape": "faff91badec46d51f9ad9fbb0d42302ad8663f5a24a85094c3ab6d9a2037c5b393c52534f736003b31d10023e0d85749ced1084695a4c26e15c04ee436681834c8e9240961c7cb3a7e7211979c75e4505094f365ed788b36b4abc60285ad31e4c5868c73790ee7e2f33c54e4081c9cb481036df2a21f92dc4a9d516be14ada6a615d0f69e9b130d96d081b92a15f67a6628f53eec819ac0c0c88de633c39269fccf5fe2aaa7ea05218f9a7ed0e9e3bd29983a080d214d631504ab34666a67ac9b5e80625216e10ae2f8ac1bfcb8bc4abcbfe66802691fb4436c1df0139cd48710aee537c93f61dfd82dcaf31f572abf6a40d6d3310047b0aa88f2dc3fd22e597", "closed": true}
+{"at": "2027-01-01 10:41:35", "step": "controls", "from": "esp32", "ok": true, "cmd": "off", "err": "ESP_OK"}

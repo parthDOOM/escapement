@@ -1,0 +1,51 @@
+== four, 2027-01-01 09:39:11
+>> s.rest()
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> low 16
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 254}
+  ok    ESP32 pin 16 low: uio[0] low and no other
+> low 17
+esp32: {"ok":true,"cmd":"low","err":"ESP_OK"}
+>> s.say(uio=s.levels(True))
+pico: {"uio": 253}
+  ok    ESP32 pin 17 low: uio[1] low and no other
+> off
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+> lines
+esp32: {"lines":{"21":[1,1],"22":[1,1],"16":[1,0],"17":[1,0],"25":[1,0],"26":[0,0],"18":[0,0],"23":[1,0],"19":[1,0],"5":[1,1]}}
+>> s.open('four')
+pico: {"clock": 25000000, "phase_ns": 815, "free": 55984, "understudy": false, "open": "four"}
+> two 115200 61 62 164
+esp32: {"ok":true,"cmd":"two","err":"ESP_OK"}
+>> s.ready(61, 62)
+pico: {"ready": true, "free": 7392}
+>> s.go(20, 2)
+pico: {"drivers": [0, 2], "sent": [3083, 3059], "differ": [false, false], "ms": 881, "rounds": 20, "kind": 2, "pages": 80, "writing_us": [5668, 6133]}
+> stat
+esp32: {"job":"two","baud":115200,"got":[3083,3059],"good":[3083,3059],"wrong":[0,0],"missed":[0,0],"first_bad":[0,0],"framing":[0,0],"overflow":[0,0],"most_us":[1475,1638],"breaks":[0,0],"gaps":[[0,1612,1086,264,65,11,3,1,40],[0,1586,1088,264,46,28,2,3,41]]}
+>> s.say(at=s.sent)
+pico: {"at": [3083, 3059]}
+>> s.go(1000, 0, 9260)
+pico: {"rounds": 200, "sent": [49014, 48969]}
+pico: {"rounds": 400, "sent": [94934, 94874]}
+pico: {"rounds": 600, "sent": [140863, 140783]}
+pico: {"rounds": 800, "sent": [186779, 186689]}
+pico: {"rounds": 1000, "sent": [232705, 232601]}
+pico: {"drivers": [0, 2], "sent": [232705, 232601], "differ": [false, false], "ms": 37691, "rounds": 1000, "kind": 0, "pages": 0, "writing_us": null}
+> stat
+esp32: {"job":"two","baud":115200,"got":[232705,232601],"good":[232705,232601],"wrong":[0,0],"missed":[0,0],"first_bad":[0,0],"framing":[0,0],"overflow":[0,0],"most_us":[1309,1310],"breaks":[3,3],"gaps":[[0,229612,3,0,0,0,0,3,1],[0,229454,81,0,0,0,0,2,2]]}
+  ok    the streams alone: 229622 and 229542 bytes in 37.7 s, none wrong, missing or out of order; 0 pages changed; the longest from one byte to the next 1309 and 1310 us; gaps by slots [[0, 229612, 3, 0, 0, 0, 0, 3, 1], [0, 229454, 81, 0, 0, 0, 0, 2, 2]], [3, 3] breaks
+>> s.say(at=s.sent)
+pico: {"at": [232705, 232601]}
+>> s.go(1000, 1, 5900)
+pico: {"rounds": 200, "sent": [281216, 279971]}
+pico: {"rounds": 400, "sent": [329684, 327324]}
+OSError: on the Pico: MemoryError: memory allocation failed, allocating 16384 bytes
+09:40  four      FAIL  65 s  OSError
+> off
+esp32: {"job":"two","baud":115200,"got":[356877,353923],"good":[356877,353923],"wrong":[0,0],"missed":[0,0],"first_bad":[0,0],"framing":[0,0],"overflow":[0,0],"most_us":[1639,1475],"breaks":[7,7],"gaps":[[0,121248,1879,7,4,0,0,881,146],[0,116058,4203,24,4,1,0,388,637]]}
+esp32: {"ok":true,"cmd":"off","err":"ESP_OK"}
+>> s.rest()

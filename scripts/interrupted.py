@@ -65,7 +65,7 @@ def install(host, chip, ctl, idle, runs, swap=True):
         serve(chip, ctl)
         if not host.pair_state(0)["differ"]:
             if swap:
-                assert host.pair_swap(0, 512) == idle
+                assert host.pair_swap(0, 512, driver=1 - idle) == idle
             return starts
     raise AssertionError("the copies do not get into step")
 
