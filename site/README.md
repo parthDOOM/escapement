@@ -26,18 +26,20 @@ Both first run `npm run data`, which needs Python 3 with PyYAML. The figures of 
 
 The page does not imitate the simulator. [`tools/pybundle.py`](tools/pybundle.py) packs the assembler, the simulator,
 `escert`, the bus models, the programs and the instruction table, and a web worker runs them with Pyodide as they are.
-Four tools share it:
+Five tools share it:
 
 | Tool | Module | What it does |
 | --- | --- | --- |
+| Try a peripheral | [`py/tryplay.py`](py/tryplay.py) | The package [`escapement`](../docs/36-PROJECTS.md) itself. The page holds a project's files and sends them whole, and a project downloaded here is byte for byte the file that `esc export` writes |
 | Playground | [`py/escplay.py`](py/escplay.py) | Assembles, certifies and runs a program against bus models. The register inspector follows the last run that finished |
 | Stop it here | [`py/stopat.py`](py/stopat.py) | Stops the playground's program, as the visitor left it, at a tick they pick, as a pair and alone, and compares each with its undisturbed run: pins and output enables on every tick, and what arrived |
 | Record it, speak it | [`py/learnplay.py`](py/learnplay.py) | Learns a recording and sends a new message |
 | Make it late | [`py/lateplay.py`](py/lateplay.py) | Tries to get an edge out late, and checks every pin on every tick against the events that were admitted. Pins driven by the line unit are left out |
 
-[`tools/runs.py`](tools/runs.py) runs the stock examples when the site is built, so that the page has its waveforms
-before Python has loaded. It refuses to publish one whose contexts are not all certified, or a stopped pair whose pins
-differ from the undisturbed run.
+[`tools/runs.py`](tools/runs.py) runs the stock examples and the first project of every template when the site is built,
+so that the page has its waveforms before Python has loaded. It refuses to publish one whose contexts are not all
+certified, a first project whose other end does not see what it has to, or a stopped pair whose pins differ from the
+undisturbed run.
 
 Under a stopped run the page says whether it was simulated when the site was built or in the browser, and from which
 sources ([`tools/revision.py`](tools/revision.py)). If the prepared runs and the tools it loaded are of different

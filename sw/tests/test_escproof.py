@@ -8,13 +8,16 @@ from dataclasses import replace
 
 import pytest
 
-from escasm import Image, assemble
+from escasm import Image, assemble, understudy
+from escasm.asm import AsmError
 from escert import certify as escert
 from esccontract import CONTRACTS, load, reference_image
 from esccontract.i2c import compile_contract
 from esccontract.oracle import Peer, Transaction, random_choices
 from esciss import Machine
+from esciss.decode import decode
 from esciss.machine import SAMPLE
+from escmodels import Board
 from eschost.protocol import READ_IMEM, WRITE_IMEM, Host
 from escproof import admit, certify, load_checked
 from escproof.kernel import Rejected, State, covers
@@ -342,9 +345,10 @@ def test_mailbox_paths_lie_inside_their_certified_states():
     assert checked > 1000 and claimed >= 3          # about 1,900 and 4
 
 
-def concrete(machine, k):
+def concrete(machine, k, late=0):
+    """Context k's state now; an understudy is `late` by one tick (docs/11-SEMANTICS.md section 9.1)."""
     x = machine.ctx[k]
-    c = machine.now
+    c = machine.now - late
     signed = lambda v: ((v - c + (1 << 31)) % (1 << 32)) - (1 << 31)
     events = [(frozenset({"SAMPLE" if e.kind == SAMPLE else "DRIVE"}), signed(e.deadline), signed(e.deadline),
                ((e.deadline - x.tmr + (1 << 31)) % (1 << 32)) - (1 << 31)) for e in x.fifo if signed(e.deadline) >= 0]
@@ -352,6 +356,36 @@ def concrete(machine, k):
     # a word waiting.
     return State(frozenset({x.lr}), (signed(x.tmr),) * 2,
                  tuple((signed(r),) * 2 for r in x.r), events, bool(x.z or x.rx), bool(x.rx))
+
+
+class Follow:
+    """Each context against its certificate, tick by tick. The ticks at which it has to commit are worked out here from
+    docs/11-SEMANTICS.md section 3, apart from escproof's own account of them, and the simulator has to commit then and only
+    then. At each first attempt its state has to lie in a certified one."""
+
+    def __init__(self, image, cert):
+        self.states = {int(k): parsed(cert, int(k)) for k in cert["contexts"]}
+        self.late = {k: int(image.ctx_under[k >> 1] and k & 1) for k in self.states}
+        self.pair = {k: bool(image.ctx_pair[k]) for k in self.states}
+        self.due = {k: (k & 1 if self.pair[k] else k) + 3 for k in self.states}
+        self.first, self.checked, self.outside = dict.fromkeys(self.states, True), 0, []
+
+    def tick(self, machine):
+        now, late = machine.now, []
+        for k in self.states:
+            if machine.ctx[k].state == 1 and self.due[k] == now:
+                late.append(k)
+                if self.first[k]:
+                    self.checked += 1
+                    if not inside(self.states[k][machine.ctx[k].pc], concrete(machine, k, self.late[k])):
+                        self.outside.append((now, k, machine.ctx[k].pc))
+        before = len(machine.commits)
+        machine.run(1, stop_when_idle=False)
+        done = {c["ctx"]: c for c in machine.commits[before:]}
+        assert sorted(done) == late, (now, "committed", sorted(done), "not", late)
+        for k, c in done.items():
+            name, self.first[k] = decode(c["insn"]).name, c["outcome"] != "W"
+            self.due[k] += 2 if self.pair[k] and (name == "HALT" or self.first[k] and name != "LDT") else 4
 
 
 @pytest.mark.parametrize("which", ["generated", "handwritten"])
@@ -441,6 +475,148 @@ def test_library_states_lie_inside_their_certified_states(name):
             if machine.ctx[k].tx and rng.random() < 0.5:
                 machine.host_tx_pop(k)
     assert checked > 50          # stepper waits most of the time: about 100
+
+
+# ---- a context that takes its partner's slots, and a pair with an understudy
+
+PAIR = ".entry {0}, main\n.pair {0}\n.own 0, {0}\nmain:\n"
+
+
+@pytest.mark.parametrize("k", range(4))
+@pytest.mark.parametrize("body, least", [
+    ("    RDTIME r2\n    ADDI r2, {0}\n    SETT r2\n    EMIT 1, 1, 1\n", 7),                       # three commits of 2 ticks on
+    ("    RDTIME r2\n    ADDI r2, {0}\n    SETT r2\n    LDT r0, r1, 0\n    EMIT 1, 1, 1\n", 11),   # after an LDT it is 4
+    ("    ADDT {0}\n    EMIT 1, 1, 1\n", None),                                                     # from the entry: slot + 3 + 2
+    ("    RDTIME r2\n    ADDI r2, {0}\n    SETT r2\n    WAITP 1, 1\n    EMIT 1, 1, 1\n", 0)],        # a wait for a pin: never
+    ids=["a chain", "over an LDT", "from the start", "over a wait"])
+def test_the_least_deadline_of_a_paired_context_is_admitted_and_the_next_one_is_late(k, body, least):
+    """One tick ahead at the commit is admitted and runs, and one tick less is refused and faults in the simulator."""
+    least = min(k, k ^ 2) + 3 + 2 + 1 if least is None else least
+    for n in (least, least - 1) if least else (40,):
+        image = assemble(PAIR.format(k) + body.format(n) + "    HALT\n")
+        machine = Machine(image, board=lambda t, out, oe: 0xFF)
+        machine.run(100)
+        if n == least:
+            admit(image, reopened(certify(image, CLOCK)), CLOCK)
+            assert not machine.ff.valid and machine.ctx[k].min_lead == 1
+        else:
+            with pytest.raises(Rejected, match="not provably ahead"):
+                certify(image, CLOCK)
+            assert machine.ff.valid or not least
+
+
+def test_a_pair_is_bound_to_its_configuration():
+    text = PAIR.format(0) + "    ADDT 60\n    EMIT 1, 1, 1\n    HALT\n"
+    image = assemble(text)
+    cert = reopened(certify(image, CLOCK))
+    alone = replace(image, ctx_pair=[0] * 4)
+    refused(alone, cert, match="different image")
+    refused(image, reopened(certify(alone, CLOCK)), match="different image")
+    with pytest.raises(Rejected, match="is enabled"):       # its partner runs: the chip would not pair it
+        certify(replace(image, ctx_enable=[1, 0, 1, 0]), CLOCK)
+    with pytest.raises(Rejected, match="spanning"):
+        certify(replace(image, ctx_span=[1, 0, 0, 0]), CLOCK)
+    late = reopened(certify(alone, CLOCK))                  # the right binding over the states of the other schedule
+    refused(image, {**late, "binding": cert["binding"]})
+
+
+def paired(rng, k=0):
+    """A random program for a context with its partner's slots, with reads of the tape in it."""
+    lines = random_program(rng).replace(".entry 0", f".entry {k}").replace(".own 0, 0", f".own 0, {k}\n.pair {k}").split("\n")
+    return "\n".join(x + ("\nLDT r4, r5, 0" if i > 4 and rng.random() < 0.15 and not x.endswith(":") else "") for i, x in enumerate(lines))
+
+
+def duo(rng):
+    """Two random programs in one pair, each in its own page, paired or not."""
+    make = paired if rng.random() < 0.5 else random_program
+
+    def one():
+        while True:
+            try:
+                return assemble(make(rng))
+            except AsmError as error:            # longer than a page: another one
+                assert "exceeds" in str(error)
+    return understudy(one(), page=1, other=one())
+
+
+@pytest.mark.parametrize("make, programs", [(lambda rng: assemble(paired(rng, rng.randrange(4))), 200), (duo, 600)], ids=["paired", "two programs"])
+def test_random_pairs_the_kernel_admits_do_not_fault(make, programs):
+    admitted = refusals = checked = 0
+    for seed in range(programs):
+        rng = random.Random(seed)
+        image = make(rng)
+        try:
+            cert = reopened(certify(image, CLOCK))
+            admit(image, cert, CLOCK)
+        except Rejected:
+            refusals += 1
+            continue
+        admitted += 1
+        noise = Noise(rng, 8)
+        for board in (lambda t, out, oe: 0, lambda t, out, oe: 0xFF, lambda t, out, oe: noise.at(t)):
+            machine, follow = Machine(image, board=board), Follow(image, cert)
+            for _ in range(600):
+                follow.tick(machine)
+            assert not follow.outside, (seed, follow.outside[:3])
+            checked += follow.checked
+            machine.run(3000)
+            assert not machine.ff.valid, seed
+    assert admitted > 5 and refusals > 60 and checked > 1000, (admitted, refusals, checked)
+
+
+def test_an_understudy_s_program_starts_where_its_lead_does():
+    """Until 2 January 2027 the kernel started it a tick too early. It then admitted this pair, whose second program is late
+    by a tick: the WAITT is over four ticks later than the kernel had it."""
+    quiet = assemble(".entry 0, main\n.own 0, 0\nmain:\n    ADDT 60\n    EMIT 1, 1, 1\n    HALT\n")
+    other = lambda n: assemble(f".entry 0, main\n.own 0, 0\nmain:\n    ADDT 8\n    WAITT\n    ADDT {n}\n    EMIT 1, 1, 1\n    HALT\n")
+    for n in (9, 11):
+        image = understudy(quiet, page=1, other=other(n))
+        machine = Machine(image)
+        machine.run(100)
+        assert machine.ff.valid and machine.ff.ctx == 1
+        with pytest.raises(Rejected, match="not provably ahead"):
+            certify(image, CLOCK)
+    image = understudy(quiet, page=1, other=other(12))
+    admit(image, reopened(certify(image, CLOCK)), CLOCK)
+
+
+@pytest.mark.parametrize("twice", [False, True], ids=["alone", "with an understudy"])
+@pytest.mark.parametrize("mode", ["standard", "fast"])
+def test_the_eeprom_stays_in_its_certified_states_while_a_controller_uses_it(mode, twice):
+    """Probe, read, write, read back and a write over the end of a page, with the bus's own timing."""
+    from escapement import Project
+    from escapement.devices.i2c import Controller
+    project = Project.new("i2c-eeprom")
+    image = project.check().image
+    image = understudy(image) if twice else image
+    cert = certify(image, project.clock_hz)
+    admit(image, reopened(cert), project.clock_hz)
+    bus = Controller(2, 3, project.scenario["steps"], mode=mode, start_at=300, tick_ns=40.0)
+    machine, follow, reached = Machine(image, board=Board(bus)), Follow(image, cert), set()
+    while not bus.done and machine.now < 120_000:
+        reached.add(machine.ctx[int(twice)].pc)
+        follow.tick(machine)
+    assert bus.done and [r["acks"] for r in bus.seen] == ["N", "AAA", "AAAA", "AAA", "AAAAA", "AAA"]
+    assert not follow.outside and follow.checked > 3000 and not machine.ff.valid
+    assert len(reached) > 0.85 * image.used_words, len(reached)
+
+
+@pytest.mark.parametrize("name", ["ds1302", "puzzle_chip"])
+def test_paired_programs_of_the_library_stay_in_their_certified_states(name):
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[2] / "firmware" / f"{name}.asm"
+    image = assemble(path.read_text(encoding="utf-8"), base_dir=path.parent, name=path.name)
+    cert = certify(image, CLOCK)
+    admit(image, reopened(cert), CLOCK)
+    rng = random.Random(2)
+    a, b = Noise(rng, 8), Noise(rng, 5)
+    machine = Machine(image, board=lambda t, out, oe: (a.at(t) & ~oe) | (out & oe), board_b=lambda t, ob: b.at(t))
+    follow = Follow(image, cert)
+    for _ in range(12_000):
+        if rng.random() < 0.01:
+            machine.host_rx_push(0, rng.getrandbits(32))
+        follow.tick(machine)
+    assert not follow.outside and follow.checked > 500 and not machine.ff.valid
 
 
 class Chip:

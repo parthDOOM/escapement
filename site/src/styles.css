@@ -363,6 +363,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .table-box.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .table-box.stack tr { padding-block: 0.7rem; border-bottom: 1px solid var(--line); }
   .table-box.stack td { border: 0; padding-block: 0.2rem; white-space: normal; overflow-wrap: anywhere; }
+  .table-box.stack td[data-label]::before { content: attr(data-label) " "; color: var(--fg-3); font: 500 0.74rem var(--font-mono); }
 }
 
 /* ---- silicon ---- */
@@ -434,3 +435,40 @@ pre.code .c { color: var(--fg-3); }
 .stopit .pg-status { padding: 0; border: 0; min-height: 1.6rem; }
 .provenance a { color: inherit; }
 @media (max-width: 560px) { .stop-verdicts { grid-template-columns: minmax(0, 1fr); } .stop-verdicts > div { min-height: 5.4rem; } }
+
+/* try a peripheral (playground/TryPeripheral.tsx) */
+.try { display: grid; gap: 1rem; }
+.try-kind { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem 1.2rem; }
+.try-kind label { display: grid; gap: 0.25rem; font-size: var(--step--1); color: var(--fg-2); }
+.try-kind select { background: var(--bg-3); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem 0.7rem; font: 600 1rem var(--font-body, inherit); max-width: 100%; }
+.try-kind p { margin: 0 0 0.55rem; }
+.try-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 0.4rem 0.7rem; }
+.try-fields > span { padding-bottom: 0.45rem; }
+.try-fields label { display: grid; gap: 0.1rem; font-size: 0.72rem; color: var(--fg-3); flex: 1 1 5.5rem; min-width: 0; }
+.try-first-up { display: inline-block; }
+.try-first-up::first-letter { text-transform: uppercase; }
+.try-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.try-main h4 { margin: 0 0 0.3rem; }
+.try .params { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.try .params .wide, .try-steps, .try-do, .try-own { grid-column: 1 / -1; }
+.try .params textarea, .try-own textarea, .try-steps input { background: var(--bg-3); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 0.4rem 0.55rem; font: 500 0.82rem var(--font-mono); min-width: 0; width: 100%; }
+.try .params textarea { resize: vertical; }
+.try :is(textarea, .try-steps input):focus { outline: 2px solid var(--brass); outline-offset: 0; }
+.try-ascii { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; overflow-wrap: anywhere; margin: 0; }
+.try-steps td { vertical-align: middle; }
+.try-steps td:first-child { width: 3.5rem; }
+.try-steps td > span + input { margin-top: 0.3rem; }
+.try-steps tr.wrong td { background: color-mix(in srgb, var(--bad) 9%, transparent); }
+.try-steps tr.on td { box-shadow: inset 0 -2px var(--brass); }
+.try-do { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.try-result { display: grid; gap: 0.9rem; }
+.try-result .fault { margin: 0; }
+.try-result .result { margin: 0; }
+.try-result .result::before { content: none; }
+.try-pills { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; font-size: var(--step--1); color: var(--fg-2); }
+.try-pills .pill::first-letter { text-transform: none; }
+.try-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.3rem 1rem; font-size: var(--step--1); margin: 0.8rem 0; }
+.try-dl dt { color: var(--fg-3); }
+.try-dl dd { margin: 0; overflow-wrap: anywhere; }
+.try-result pre { overflow-x: auto; margin: 0; }
+@media (max-width: 720px) { .try-main { grid-template-columns: minmax(0, 1fr); } .try-dl { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } .try-dl dd { margin-bottom: 0.5rem; } }

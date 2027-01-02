@@ -4,8 +4,9 @@ This is the normative definition of the SPI link between a host and the chip: it
 command. The chip reports **protocol version 12**. [`src/escapement_host.v`](../src/escapement_host.v) implements it,
 and its signals into the core are those of [11-SEMANTICS §10.2](11-SEMANTICS.md#102-core-ports). A model written from
 this page is proved equal to that Verilog ([04-VERIFICATION](04-VERIFICATION.md#host-interface-and-bus-monitor)). The
-host's side is [`sw/eschost`](../sw/eschost), used from a PC and in the test benches, and [`sw/rp2350`](../sw/rp2350)
-for MicroPython on an RP2350 or a Raspberry Pi Pico.
+host's side is [`sw/eschost`](../sw/eschost), used from a PC and in the test benches,
+[`sw/chost`](36-PROJECTS.md#from-c) in C, and [`sw/rp2350`](../sw/rp2350) for MicroPython on an RP2350 or a Raspberry
+Pi Pico.
 
 The link is SPI mode 0 on four pins, sampled with the chip's own clock, so the design has a single clock domain. Every
 response begins with a status byte, so any frame tells the host whether the chip is running, has recorded a fault or
@@ -45,7 +46,8 @@ Host timing requirements, in core clock periods T (20 ns at the rated 50 MHz, 40
 - CS_n high between frames ≥ 4T.
 
 MISO changes between 2T and 4T after the SCK rising edge that ends a bit. Its first bit is valid within 4T after CS_n
-falls.
+falls. A host that takes MISO later than 2T after the rise reads the next bit, as [an ESP32's SPI
+unit](../fpga/results/2027-01-02-c-host/RUNLOG.md#one-bit-late) did until its delay was set.
 
 ## Framing
 

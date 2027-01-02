@@ -1,0 +1,106 @@
+2027-01-02 08:14:28
+$ esc doctor --board my-board.json --port COM8
+  ok  installation: complete; its tools are for Escapement 4.0
+  ok  serial ports: MicroPython boards on COM8
+  ok  the board's record: Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  ok  the Pico: Raspberry Pi Pico W with RP2040, MicroPython v1.24.1, idle
+  -   the chip: runs nothing, or is not connected; last deployed: uart-send, image 5c85fc88ff398b7d
+exit 0
+
+2027-01-02 08:14:28
+$ esc deploy ee-first --board my-board.json --port COM8 --yes
+  image           188 words, fe8dbd4cde6e54f7, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs nothing
+  then            reset and stop the chip; write 188 program words, 256 tape words and the settings; read the words back; start
+  and             make 6 transactions at 100 kHz and compare the answers; then read the memory back
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+  loaded     188 words and 256 tape words read back, 18 frames
+  other end  PASS: the Pico, with MicroPython's own I2C controller, at 100 kHz
+    1. 0x50 probe: N
+    2. 0x51 read 4 at 16: A A A, 4A 41 4E 45
+    3. 0x51 write 01 02 at 16: A A A A
+    4. 0x51 read 4 at 16: A A A, 01 02 4E 45
+    5. 0x51 write 01 02 03 at 30: A A A A A
+    6. 0x51 read 1 at 24: A A A, 03
+  simulator  PASS, received the same
+  chip       running, context 0 running, 2 ticks ahead at the least, no fault
+exit 0
+
+2027-01-02 08:14:35
+$ esc deploy ee-moved --board my-board.json --port COM8 --yes
+  image           188 words, e0f39aa369827950, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs a program, which ends
+  then            reset and stop the chip; write 188 program words, 256 tape words and the settings; read the words back; start
+  and             make 6 transactions at 100 kHz and compare the answers; then read the memory back
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+peer.mismatch: peer.json: step 2, acknowledgement 1
+  expected A
+  found    N
+  next: this step asks 0x51 and the project's target is at 0x52: change one of the two (esc set ... --and-peer sends the steps that expect an answer to the target)
+  loaded     188 words and 256 tape words read back, 18 frames
+  other end  FAIL: the Pico, with MicroPython's own I2C controller, at 100 kHz
+    1. 0x50 probe: N
+    2. 0x51 read 4 at 16: N; expected A A A, 4A 41 4E 45
+    3. 0x51 write 01 02 at 16: N; expected A A A A
+    4. 0x51 read 4 at 16: N; expected A A A, 01 02 4E 45
+    5. 0x51 write 01 02 03 at 30: N; expected A A A A A
+    6. 0x51 read 1 at 24: N; expected A A A, 03
+  simulator  FAIL, received the same
+  chip       running, context 0 running, 2 ticks ahead at the least, no fault
+exit 1
+
+2027-01-02 08:14:40
+$ esc deploy ee-both --board my-board.json --port COM8 --yes
+  image           188 words, e0f39aa369827950, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs a program, which ends
+  then            reset and stop the chip; write 188 program words, 256 tape words and the settings; read the words back; start
+  and             make 6 transactions at 100 kHz and compare the answers; then read the memory back
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+  loaded     188 words and 256 tape words read back, 16 frames
+  other end  PASS: the Pico, with MicroPython's own I2C controller, at 100 kHz
+    1. 0x51 probe: N
+    2. 0x52 probe: A
+    3. 0x52 read 4 at 16: A A A, 4A 41 4E 45
+    4. 0x51 probe: N
+    5. 0x52 write 5A at 18: A A A
+    6. 0x52 read 4 at 16: A A A, 4A 41 5A 45
+  simulator  PASS, received the same
+  chip       running, context 0 running, 2 ticks ahead at the least, no fault
+exit 0
+
+2027-01-02 08:14:46
+$ esc deploy ee-follow --board my-board.json --port COM8 --yes
+  image           188 words, e0f39aa369827950, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs a program, which ends
+  then            reset and stop the chip; write 188 program words, 256 tape words and the settings; read the words back; start
+  and             make 6 transactions at 100 kHz and compare the answers; then read the memory back
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+  loaded     188 words and 256 tape words read back, 18 frames
+  other end  PASS: the Pico, with MicroPython's own I2C controller, at 100 kHz
+    1. 0x50 probe: N
+    2. 0x52 read 4 at 16: A A A, 4A 41 4E 45
+    3. 0x52 write 01 02 at 16: A A A A
+    4. 0x52 read 4 at 16: A A A, 01 02 4E 45
+    5. 0x52 write 01 02 03 at 30: A A A A A
+    6. 0x52 read 1 at 24: A A A, 03
+  simulator  PASS, received the same
+  chip       running, context 0 running, 2 ticks ahead at the least, no fault
+exit 0
+
+2027-01-02 08:14:53
+$ esc monitor --board my-board.json --port COM8
+  deployed   i2c-eeprom, image e0f39aa369827950, 25 MHz
+  chip       running, context 0 running, 2 ticks ahead at the least, no fault
+exit 0

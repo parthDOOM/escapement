@@ -154,6 +154,16 @@ The chip also:
   from a recording and sent it, and [found the shortest clock](docs/20-LEARN.md#asking-a-device) an I²C device still
   answers to.
 
+## Use it
+
+- **Try it in your browser.** [Try a peripheral](https://parthdoom.github.io/escapement/#try): [twelve of
+  them](docs/37-TEMPLATES.md), from an EEPROM on someone's I²C bus to a signal of your own. Change its address or its
+  bytes, see what the other end sees, and download the project.
+- **Use it from Python.** [Projects](docs/36-PROJECTS.md): the package `escapement` and its command `esc` build, check
+  and simulate the same project on your machine, without a checkout.
+- **Connect a board.** [`esc deploy`](docs/36-PROJECTS.md#on-a-board) takes a project to the [FPGA
+  bench](fpga/tangprimer25k/README.md), and [bring-up](docs/16-BRING-UP.md) is for a Tiny Tapeout demo board.
+
 ## Run it
 
 The [playground](https://parthdoom.github.io/escapement/#play) runs the assembler, `escert` and the simulator in the
@@ -163,7 +173,7 @@ browser. Locally, with Python 3.10 or later, GNU Make and Icarus Verilog 13:
 python -m pip install -r test/requirements.txt
 make quickstart      # assemble, certify and simulate a UART transmitter, then run it on the RTL
 make rerun           # a slice of six checks, each beside its published result
-python scripts/replay.py    # three transfers that fail, and the same three protected, from recordings
+python scripts/replay.py    # three transfers that fail, the same three protected, and a repair in use, from recordings
 ```
 
 `make quickstart` needs nothing else, and `replay.py` only Python and PyYAML. The outside decoders that `make rerun`

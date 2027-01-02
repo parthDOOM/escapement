@@ -187,7 +187,7 @@ look at CS. It fails at 58, two halves of 29.
 
 [`escert`](33-CERTIFICATES.md) has 2,600 lines, and whoever loads an image has to believe its answer or run it again.
 [`escproof`](../sw/escproof) splits the work. A producer that nobody has to trust finds a certificate, and a
-[kernel](../sw/escproof/kernel.py) of 334 lines checks it on the host when the image is loaded. For the compiled I²C
+[kernel](../sw/escproof/kernel.py) of 337 lines checks it on the host when the image is loaded. For the compiled I²C
 controller the certificate has 145 states in 19 KB, and the check takes 5 ms on a laptop, where `escert` takes 0.3 s.
 
 **The certificate** lists, for every instruction the program can reach, the states it can be reached in: where the
@@ -210,22 +210,30 @@ that are malformed.
 **What it still trusts.** The host cannot read the configuration back and cannot measure the clock. The kernel takes
 the simulator's instruction decoder and its own timing rules as given. The certificate lists all four.
 
-**How far it reaches.** `escert` certifies all 107 programs of the library, and the kernel admits 39 of them. It keeps
-less in a state than `escert` does. 46 programs need more: how a register and the timer stand to each other, or which
-of two events is due first where paths meet. The other 22 use what it leaves out: nine are paired or span two pages,
-two of them with the line unit, nine more use the line unit, three the capture unit and one the monitor.
+**How far it reaches.** `escert` certifies all 107 programs of the library, and the kernel admits 41 of them, among
+them the I²C EEPROM, whose context has a second one's time slots. It keeps less in a state than `escert` does. 46
+programs need more: how a register and the timer stand to each other, or which of two events is due first where paths
+meet. The other 20 use what it leaves out: seven span two pages, two of them with the line unit, nine more use the line
+unit, three the capture unit and one the monitor. Of [held-out round 3](../heldout/round3/RESULTS.md)'s six programs it
+admits three.
 
 **Whether the kernel is right** is tested and not proved:
 
-- Each of the 39 programs ran four times for 40,000 ticks against random pins and random mailbox traffic, and at each
-  instruction the simulator's state had to lie in a certified one. A wait counts once however long it lasts. All
-  410,455 instructions did.
-- Of 5,988 random programs, made of queued events, waits and loops whose paths meet in different states, it admitted
-  906. None of them faulted, with the input low, high or changing at random. (`escert` leaves one of the 906 open,
-  because after a `GETI` that had to wait for its sample it allows for any alignment, where the kernel keeps the exact
-  one.) The [software tests](../sw/tests/test_escproof.py) repeat the first 260. An earlier kernel admitted some that
-  did fault, because it had merged states with different numbers of queued events.
+- Each of the 44 programs ran four times for 40,000 ticks against random pins and random mailbox traffic. Each
+  instruction had to commit on the tick that the schedule gives it, with the simulator's state in a certified one. A
+  wait counts once however long it lasts. All 606,355 instructions did.
+- The EEPROM also ran against an I²C controller in Standard and in Fast mode, alone and with an
+  [understudy](32-UNDERSTUDY.md), through more than 85% of its instructions.
+- Random programs are made of queued events, waits and loops whose paths meet in different states. Of 5,988 in one
+  context it admitted 906, of 5,984 in a context with a second one's slots 956, and of 12,000 pairs of two programs 301.
+  None of these faulted, with the input low, high or changing at random. (`escert` leaves one of them open, because
+  after a `GETI` that had to wait for its sample it allows for any alignment, where the kernel keeps the exact one.)
+- Four kernels with one timing rule changed on purpose each fail these tests.
 - A certified lead narrowed by one tick is refused.
+
+The [software tests](../sw/tests/test_escproof.py) repeat a part of this. Earlier kernels made two mistakes, both fixed,
+each with a test. One merged states with different numbers of queued events. The other started an understudy a tick too
+early, so that of two different programs in one pair the second could be admitted and late.
 
 ## Packages
 
@@ -268,7 +276,8 @@ because the host link sets the start of the program only to within a frame. The 
 the final one. The RTL of the two differs only in the [bus monitor](22-BUS-MONITOR.md), which no contract program
 uses.
 
-The [records of 27 December](../contracts/results/2026-12-27) have the runs of this page in full.
+The [records of 27 December](../contracts/results/2026-12-27) have the runs of this page in full, and those of [2
+January](../contracts/results/2027-01-02) the kernel's.
 
 ### On the FPGA bench
 
@@ -302,7 +311,9 @@ at less than 4 kHz, so the bench shows the behaviour of the SPI target and not i
 
 ## Running it
 
-From the repository root:
+`esc new i2c-contract my-bus` is a [project](37-TEMPLATES.md#i2c-controller-from-a-contract) with an I²C contract to
+change, whose judge measures every rule in each transaction that you write down. It also runs [in the
+browser](https://parthdoom.github.io/escapement/#try). Everything on this page runs from the repository root:
 
 ```sh
 export PYTHONPATH=sw

@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "id": "tang-primer-25k",
+  "title": "Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W",
+  "guide": "fpga/tangprimer25k/README.md",
+  "chip": "the chip's Verilog in a GW5A-LV25MG121NC1/I0, an FPGA",
+  "protocol": 12,
+  "host": {
+    "board": "Raspberry Pi Pico W",
+    "firmware": "MicroPython",
+    "machine": "Raspberry Pi Pico W with RP2040",
+    "used_with": "1.24.1",
+    "usb": [11914, 5]
+  },
+  "clock": {"source": "the Pico's PWM", "system_hz": 100000000, "hz": [25000000]},
+  "wires": [
+    {"signal": "GND", "pico_pin": 8, "at": "J4 top row, column 2"},
+    {"signal": "ui_in[0]", "is": "CS_n", "gpio": 1, "pico_pin": 2, "at": "J4 top row, column 6"},
+    {"signal": "ui_in[1]", "is": "SCK", "gpio": 2, "pico_pin": 4, "at": "J4 top row, column 5"},
+    {"signal": "ui_in[2]", "is": "MOSI", "gpio": 3, "pico_pin": 5, "at": "J4 top row, column 4"},
+    {"signal": "ui_in[3]", "gpio": 4, "pico_pin": 6, "at": "J4 top row, column 3"},
+    {"signal": "ui_in[4]", "gpio": 5, "pico_pin": 7, "at": "J4 bottom row, column 6"},
+    {"signal": "ui_in[5]", "gpio": 6, "pico_pin": 9, "at": "J4 bottom row, column 5"},
+    {"signal": "ui_in[6]", "gpio": 7, "pico_pin": 10, "at": "J4 bottom row, column 4"},
+    {"signal": "ui_in[7]", "gpio": 8, "pico_pin": 11, "at": "J4 bottom row, column 3"},
+    {"signal": "GND", "pico_pin": 13, "at": "J5 top row, column 2"},
+    {"signal": "GND", "pico_pin": 18, "at": "J5 bottom row, column 2"},
+    {"signal": "uo_out[0]", "is": "MISO", "gpio": 10, "pico_pin": 14, "at": "J5 top row, column 6"},
+    {"signal": "uo_out[1]", "is": "IRQ", "gpio": 11, "pico_pin": 15, "at": "J5 top row, column 5"},
+    {"signal": "uo_out[2]", "is": "RUN", "gpio": 12, "pico_pin": 16, "at": "J5 top row, column 4"},
+    {"signal": "uo_out[3]", "gpio": 13, "pico_pin": 17, "at": "J5 top row, column 3"},
+    {"signal": "uo_out[4]", "gpio": 14, "pico_pin": 19, "at": "J5 bottom row, column 6"},
+    {"signal": "uo_out[5]", "gpio": 15, "pico_pin": 20, "at": "J5 bottom row, column 5"},
+    {"signal": "uo_out[6]", "gpio": 16, "pico_pin": 21, "at": "J5 bottom row, column 4"},
+    {"signal": "uo_out[7]", "gpio": 17, "pico_pin": 22, "at": "J5 bottom row, column 3"},
+    {"signal": "GND", "pico_pin": 23, "at": "J6 top row, column 2"},
+    {"signal": "GND", "pico_pin": 28, "at": "J6 bottom row, column 2"},
+    {"signal": "uio[0]", "gpio": 9, "pico_pin": 12, "at": "J6 top row, column 6"},
+    {"signal": "uio[1]", "gpio": 18, "pico_pin": 24, "at": "J6 top row, column 5"},
+    {"signal": "uio[2]", "gpio": 19, "pico_pin": 25, "at": "J6 top row, column 4"},
+    {"signal": "uio[3]", "gpio": 20, "pico_pin": 26, "at": "J6 top row, column 3"},
+    {"signal": "uio[4]", "gpio": 21, "pico_pin": 27, "at": "J6 bottom row, column 6"},
+    {"signal": "uio[5]", "gpio": 22, "pico_pin": 29, "at": "J6 bottom row, column 5"},
+    {"signal": "uio[6]", "gpio": 26, "pico_pin": 31, "at": "J6 bottom row, column 4"},
+    {"signal": "uio[7]", "gpio": 27, "pico_pin": 32, "at": "J6 bottom row, column 3"},
+    {"signal": "GND", "pico_pin": 3, "at": "J3 pin 12 (outer row, column 6)"},
+    {"signal": "clk", "gpio": 0, "pico_pin": 1, "at": "J3 pin 9 (inner row, column 5)"},
+    {"signal": "rst_n", "gpio": 28, "pico_pin": 34, "at": "J3 pin 10 (outer row, column 5)"}
+  ],
+  "peers": {
+    "uart-receiver": {"what": "the Pico's UART1", "pins": {"tx": 0}, "gpio": [9], "uart": 1, "tx": 8},
+    "i2c-controller": {
+      "what": "the Pico, with MicroPython's own I2C controller",
+      "pins": {"scl": 2, "sda": 3},
+      "gpio": [19, 20],
+      "hz": 100000,
+      "modes": ["standard"]
+    }
+  },
+  "notes": [
+    "Every signal is 3.3 V, and no power wire is used. J3 pin 11 is +5 V and stays bare.",
+    "uio[0] is also the row of the USB, Ethernet, Pallet and ESP32 benches: take their parts off it before a UART project.",
+    "uio[2] and uio[3] are the bus of an I2C project, high by the Pico's own pull-ups. Take other parts off these rows.",
+    "While the Pico's UART listens, its transmit pin holds ui_in[7] high."
+  ],
+  "images": [
+    {
+      "sha256": "20bf9e1e67aa0bfd94430fa5bee7601aef307b45dfb1dcaa8237db33df8225b1",
+      "from": "fpga/results/2026-12-28-bench/chip-seed13.MANIFEST",
+      "design": "Escapement 4.0",
+      "isa": "4.0",
+      "isa_sha256": "d467b7d5162fd3cbff963ccb8dc4a1a933b8af02d21a21ba8d72c40f5526af7a",
+      "clock_hz": [25000000, 50000000]
+    },
+    {
+      "sha256": "f636c0de77f8a057fc0dc68bd2d11dbf397fdb7e91336aaaeba1e14520e04df3",
+      "from": "fpga/results/2026-12-28-bench/chip.MANIFEST",
+      "design": "Escapement 4.0",
+      "isa": "4.0",
+      "isa_sha256": "d467b7d5162fd3cbff963ccb8dc4a1a933b8af02d21a21ba8d72c40f5526af7a",
+      "clock_hz": [25000000]
+    }
+  ]
+}

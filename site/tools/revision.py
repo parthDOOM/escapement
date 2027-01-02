@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PARTS = ["sw/escasm", "sw/esciss", "sw/escert", "sw/eschost", "sw/escmodels", "site/py", "firmware", "isa/isa.yaml"]
+PARTS = ["sw/escasm", "sw/esciss", "sw/escert", "sw/eschost", "sw/escmodels", "sw/escproof", "sw/escgen", "sw/esccontract", "sw/escapement", "site/py", "firmware", "isa/isa.yaml"]
 
 
 def _commit():

@@ -28,8 +28,12 @@ uses the first three on one program, from an empty file into the chip.
 | `esclearn` | a recording | such a table, and the words of every frame | [Learning](20-LEARN.md) |
 | `esccontract` | rules on the wire, each with its bound | an I²C or SPI program that keeps them, or the bound that rules it out | [Contracts](28-CONTRACTS.md) |
 | `escrtl` | the Verilog of a small chip | a program that does the same on the pins | [Chips from their Verilog](34-CHIPS-FROM-VERILOG.md) |
-| `escproof` | an image | a certificate that a 334-line kernel checks before loading | [Admission certificates](28-CONTRACTS.md#admission-certificates) |
+| `escproof` | an image | a certificate that a 337-line kernel checks before loading | [Admission certificates](28-CONTRACTS.md#admission-certificates) |
 | `esctape` | a recording | a file for PulseView or GTKWave, or an image that plays it back | [Capture and replay](17-INSTRUMENT.md) |
+
+[`esc`](36-PROJECTS.md) puts the assembler, the checkers and the simulator behind one command. A project says what a
+device has to do and what its other end has to see, and `esc` builds it, checks it, runs it against a model of that
+other end and takes it to a board.
 
 Three more are libraries. `eschost` loads, starts, reloads and swaps programs over the [host link](12-HOST-PROTOCOL.md)
 and says [which copy of a pair may end](32-UNDERSTUDY.md#which-copy-may-end), `escmodels` has the [devices at the other

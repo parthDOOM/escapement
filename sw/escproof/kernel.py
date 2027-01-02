@@ -26,7 +26,9 @@ rules of docs/11-SEMANTICS.md section 6.2: the deadline is at least one tick aft
 commit and less than 2^31 ahead (PAST), later than the newest pending entry (ORDER), the
 FIFO has a free entry (no WAIT), and a DRIVE names only pins the context owns (OWNER).
 That is the property escert certifies as CHECKED, for the instructions listed in
-SUPPORTED, an unpaired context that does not span, and the configuration in the binding.
+SUPPORTED, a context that does not span, and the configuration in the binding. A context's place
+in the schedule comes with the image (section 3): the slot of its first fetch, and `gap`, the ticks
+from a completed commit to the next one: 4, or 2 in a paired context, where only an LDT takes 4.
 
 The kernel does not search: it applies `step()` once per listed state. The producer that
 finds the states (escproof.produce) is not trusted.
@@ -37,7 +39,7 @@ from __future__ import annotations
 from esciss.decode import decode
 
 INF = float("inf")
-STRIDE = 4                      # an unpaired context attempts one commit every 4 ticks
+STRIDE = 4                      # a waiting instruction is tried again every 4 ticks, paired or not (section 7.3)
 REGS = 6                        # general registers, r0 to r5 (section 2)
 WINDOW = (1 << 31) - 1          # offsets beyond the modular window are unknown
 EVENTS = {"EMIT": "DRIVE", "EMITR": "DRIVE", "EMITX": "DRIVE", "SAMPLE": "SAMPLE"}
@@ -178,7 +180,7 @@ def ceil4(x):
     return -(-x // STRIDE) * STRIDE
 
 
-def step(pc, inst, s: State, owned: int):
+def step(pc, inst, s: State, owned: int, gap=STRIDE):
     """Obligations at this instruction and its successors' states. Raises Rejected."""
     name, f = inst.name, inst.f
     if name not in SUPPORTED:
@@ -286,7 +288,8 @@ def step(pc, inst, s: State, owned: int):
         regs[f["ra"]] = None
     if name == "CALL" and pc == 255:                 # its return address is outside the page
         raise Rejected(f"PC {pc}: PC_RANGE")
-    after = advance(State(s.lr, lead, regs, events), STRIDE, STRIDE)
+    gap = STRIDE if name == "LDT" else gap            # the one it does not fetch beyond (section 3)
+    after = advance(State(s.lr, lead, regs, events), gap, gap)
     if name == "HALT":
         return []
     if name in {"JMP", "CALL"}:
@@ -308,15 +311,15 @@ def step(pc, inst, s: State, owned: int):
     return [(p, State(lr, after.lead, after.regs, after.events, name == "RXREADY", ne)) for p, ne in edges]
 
 
-def entry_state(k):
-    """First commit attempt of context k after a start or restart: tmr is the frame's first
-    tick and the attempt comes k + 3 ticks later; lr is 0 (docs/11-SEMANTICS.md sections 3 and 9)."""
-    return State(lr={0}, lead=(-(k + 3), -(k + 3)))
+def entry_state(slot):
+    """First commit attempt of a context after a start or restart: tmr is the frame's first tick, the first
+    fetch is in `slot` and the attempt 3 ticks later; lr is 0 (docs/11-SEMANTICS.md sections 3 and 9)."""
+    return State(lr={0}, lead=(-(slot + 3), -(slot + 3)))
 
 
-def check(k, words, entry, owned, invariants: dict) -> int:
+def check(slot, gap, words, entry, owned, invariants: dict) -> int:
     """Accept or raise Rejected. words: the context's page; invariants: pc -> list of State."""
-    if not any(covers(state, entry_state(k)) for state in invariants.get(entry, ())):
+    if not any(covers(state, entry_state(slot)) for state in invariants.get(entry, ())):
         raise Rejected("the entry state is not covered")
     for pc, state in ((pc, state) for pc, states in invariants.items() for state in states):
         if not 0 <= pc < min(len(words), 256):
@@ -324,7 +327,7 @@ def check(k, words, entry, owned, invariants: dict) -> int:
         inst = decode(words[pc])
         if inst is None:
             raise Rejected(f"PC {pc}: illegal instruction")
-        for succ, nxt in step(pc, inst, state, owned):
+        for succ, nxt in step(pc, inst, state, owned, gap):
             if succ > 255:
                 raise Rejected(f"PC {pc}: PC_RANGE")
             if not invariants.get(succ):

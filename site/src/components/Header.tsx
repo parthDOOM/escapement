@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { asset, isDark, scrollToSection, setTheme, useThemeTick } from "../lib/util";
 
 export const SECTIONS = [
+  ["try", "Try it"],
   ["time", "On time"],
   ["stop", "Takeover"],
   ["inside", "Inside"],

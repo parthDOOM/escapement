@@ -109,6 +109,34 @@ While the memory stores what it was sent it does not acknowledge. After each of 
 chip asked for its address until it did, and was refused 2,048 times. With the ESP32 out of the breadboard the chip also
 [probed the memory's timing](../../docs/20-LEARN.md#asking-a-device).
 
+## The C host, 2 January 2027
+
+Here the ESP32 is the chip's host and not its other end. It runs [`sw/chost`](../../docs/36-PROJECTS.md#from-c), loads a
+UART transmitter, a UART receiver and an EEPROM, and starts, feeds and reads them. The Pico W keeps the clock and the
+reset and is the other end. All 33 checks passed in two runs ([the record](../results/2027-01-02-c-host/RUNLOG.md)):
+
+- 4,008 bytes through the C host's mailbox reached the Pico's UART, and 320 came back the other way, none wrong.
+- The Pico's I²C controller read the EEPROM and wrote to it, and the C host found the byte on the tape during the run.
+- A load that was cut off at any of its 63 frames, or had a bit turned over in any of its 28 read-backs, left the chip
+  stopped.
+
+The wires of the [Dock and the Pico](../tangprimer25k/README.md) stay as they are. Put these five in with every board
+unplugged, and nothing else on the ESP32. While they are in, no other bench and no `esc deploy` may run: there the Pico
+drives the first three.
+
+| ESP32 | Row of the Pico W's pin | Signal |
+| --- | --- | --- |
+| GND | 3, GND | ground |
+| D5 | 2, GP1 | CS_n |
+| D18 | 4, GP2 | SCK |
+| D23 | 5, GP3 | MOSI |
+| D19 | 14, GP10 | MISO |
+
+```sh
+python chostrun.py flash      # the images, the sketch, and onto the ESP32
+python chostrun.py run
+```
+
 ## A fault it found
 
 The bench's first I²C run failed: 890 of 26,696 transfers went wrong, and as many without any takeover. In each the
@@ -265,6 +293,7 @@ violation fails the step. A successful repair requires a completed final read.
 | `espfour.py` | its part for `four` and `tally` |
 | `run.py`, `prep.py` | the steps and what must hold in each; the set-up |
 | `third_node/` | the third CAN node, for a Pico; can2040 is fetched when it is built |
+| `chostrun.py`, `chost/`, `chostpico.py` | the bench of the C host, its sketch, and the Pico's part |
 | `bundles.py`, `echo_tx.asm` | the chip programs, each certified before it is packed |
 | `sim.py` | the simulated chip, and the repository's bus models in place of the ESP32 |
 | `espdata.py`, `escbench/logic.h` | the test data that every side computes for itself |

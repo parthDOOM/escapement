@@ -11,7 +11,8 @@ its new message built, certified and sent on the simulator; and site/public/data
 site/public/data/stop/ for "when the program stops": three programs, each stopped, crashed
 and replaced at 48 points, with an understudy and without. It stops if a pair's pins
 differ from the undisturbed run on any tick. site/public/data/stopat/ has one stop of every stock
-program of the playground, held to the same.
+program of the playground, held to the same. site/public/data/try/ has the first run of
+every template of "try a peripheral", which has to see all that its project expects.
 """
 import json
 import os
@@ -27,6 +28,9 @@ import lateplay  # noqa: E402
 import learnplay  # noqa: E402
 import stopat  # noqa: E402
 import stopplay  # noqa: E402
+import tryplay  # noqa: E402
+from escapement import TEMPLATES  # noqa: E402
+from escapement.listing import rows  # noqa: E402
 from revision import revision  # noqa: E402
 
 OUT = SITE / "public" / "data" / "runs"
@@ -34,6 +38,7 @@ LEARN = SITE / "public" / "data" / "learn"
 LATE = SITE / "public" / "data" / "late"
 STOP = SITE / "public" / "data" / "stop"
 STOPAT = SITE / "public" / "data" / "stopat"
+TRY = SITE / "public" / "data" / "try"
 
 
 def main():
@@ -71,6 +76,19 @@ def main():
     (LATE / "index.json").write_text(lateplay.attempts(), newline="\n")
 
 
+def tries():
+    TRY.mkdir(parents=True, exist_ok=True)
+    rev = revision()
+    for t in TEMPLATES:
+        r = json.loads(tryplay.run(json.dumps(json.loads(tryplay.new(t))["files"])))
+        if not r["ok"] or r["report"]["peer"]["status"] != "PASS" or r["report"]["timing"]["status"] != "CHECKED":
+            raise SystemExit(f"try {t}: {r.get('problem') or r['report']['peer']}")
+        (TRY / f"{t}.json").write_text(json.dumps({**r, **rev}, separators=(",", ":")), encoding="utf-8", newline="\n")
+        print(f"try   {t}: {len(r['steps'])} steps as expected")
+    keep = ("id", "title", "role", "summary", "boards")
+    (TRY / "index.json").write_text(json.dumps([{k: r[k] for k in keep} for r in rows()], separators=(",", ":")), encoding="utf-8", newline="\n")
+
+
 def stops():
     STOP.mkdir(parents=True, exist_ok=True)
     STOPAT.mkdir(parents=True, exist_ok=True)
@@ -95,4 +113,5 @@ def stops():
 if __name__ == "__main__":
     if sys.argv[1:] != ["stop"]:                     # "stop": that figure alone
         main()
+        tries()
     stops()

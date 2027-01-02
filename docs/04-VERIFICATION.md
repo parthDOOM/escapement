@@ -451,11 +451,12 @@ have a test. The thirteenth was a fault that did not compile, and was repaired a
 
 | Suite | Tests | Runs |
 | --- | ---: | --- |
-| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library, bench scripts' models, site tools | 3,710 | None is skipped |
+| Software (`make sw-test`): assembler, simulator, `escert`, bus models, every program, host library and its C version, `esc` and its templates, bench scripts' models, site tools | 3,710 | None is skipped |
 | Chip (`make test`, `make gl-test`) | 12 | Through the real pins: load over SPI, run, decode the pins, compare the digest. 11 of them run on a netlist too. The other one finds the memories' enable pins by their names in the RTL, which a netlist does not keep |
 | Firmware through the pins (`make pin-test`, `make gl-pin-test`) | 9 | SWD, SPI target, NEC at three clocks, both pin banks, VGA Pong, a learned protocol |
 | Core (`make unit-test`), host interface (`make host-test`), monitor (`make mon-test`) | 41, 30, 1 | On the RTL, also as the baseline of the mutation campaign |
 | Bring-up script (`make bringup-test`) | 3 | The board script against the RTL |
+| Installed package (`python scripts/sdk.py try WHEEL`) | 53 steps | The [package](36-PROJECTS.md#the-package) in an empty environment, without a checkout: what has to work and what has to fail, on Linux and Windows |
 | FPGA bench scripts (`make bench-test`) | 389 | Every bench against a simulated chip |
 | Lint (`make lint`) | | Verilator with every warning, clean |
 

@@ -63,3 +63,7 @@ build/outside-decoders/
 # make rerun's logs and summary (scripts/rerun.py)
 build/rerun/
 fpga/esp32/third_node/build/
+
+# the installable package, if it is built in place (scripts/sdk.py builds on copies)
+/build/
+*.egg-info/

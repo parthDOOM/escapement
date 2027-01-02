@@ -57,6 +57,13 @@ function call<T = string>(fn: string, ...args: unknown[]): Promise<T> {
   });
 }
 
+/** End whatever Python is doing. The next call starts it anew. */
+export function stopPython(why: string) {
+  if (!worker) return;
+  failWorker(worker, new Error(why));
+  setStatus("idle");
+}
+
 export function loadPython(): Promise<void> {
   if (status === "ready") return Promise.resolve();
   if (loading) return loading;
@@ -83,6 +90,10 @@ export const py = {
     call<string>("stopat.prepare", source, scenario, JSON.stringify(params)).then((s) => JSON.parse(s)),
   stopAt: (source: string, scenario: string, params: Record<string, string>, at: number) =>
     call<string>("stopat.stop", source, scenario, JSON.stringify(params), at).then((s) => JSON.parse(s)),
+  /** "Try a peripheral" (site/py/tryplay.py): a project's files, whole, to the package sw/escapement. */
+  tryRun: (files: Record<string, string>) => call<string>("tryplay.run", JSON.stringify(files)).then((s) => JSON.parse(s)),
+  tryPack: (files: Record<string, string>) => call<string>("tryplay.pack", JSON.stringify(files)).then((s) => JSON.parse(s)),
+  tryOpen: (data: string) => call<string>("tryplay.open_", data).then((s) => JSON.parse(s)),
   late: (source: string) => call<string>("lateplay.attempt", source).then((s) => JSON.parse(s)),
 };
 

@@ -479,6 +479,45 @@ jobs:
           NAMES: ${{ matrix.names }}
         run: JUDGE_ONLY="^(${NAMES// /|}) " make cosim-parallel JOBS=4
 
+  # The installable package (docs/36-PROJECTS.md): built from its source distribution, then
+  # used from an empty environment without a checkout, on both systems and on the oldest Python
+  # that it takes.
+  sdk:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, python: '3.10' }
+          - { os: ubuntu-24.04, python: '3.11' }
+          - { os: windows-2025, python: '3.10' }
+          - { os: windows-2025, python: '3.11' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Build and try
+        shell: bash
+        run: |
+          python -m pip install "setuptools==84.0.0" "pyyaml==6.0.3"
+          python scripts/sdk.py list --check
+          python scripts/sdk.py table --check
+          python scripts/sdk.py guide --check
+          python scripts/sdk.py build dist
+          python scripts/sdk.py try dist/*.whl
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sdk-${{ matrix.os }}-${{ matrix.python }}
+          path: dist/
+
   # The second judges of round 2 (heldout/judges/README.md): the library's programs in the
   # simulator, every case, and on the chip's Verilog in lockstep, the 116 cases of up to
   # 500,000 ticks (12.4M ticks in all). The judges' own controls run in the software job. Then

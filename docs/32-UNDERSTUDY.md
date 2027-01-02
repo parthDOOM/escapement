@@ -158,7 +158,7 @@ out](../fpga/esp32/README.md#a-fault-it-found). One such change is enough: of 99
 falls (`--moments`), 47 broke the program alone and 39 the pair that it drove. The corrected program works at all of
 them.
 
-`python scripts/replay.py` shows one such change in a few seconds, from a
+`python scripts/replay.py i2c_eeprom` shows one such change in a few seconds, from a
 [recording](../scripts/replay/i2c_eeprom.json) of every pin on every tick. The 3.4.2 program does not acknowledge the
 last byte of a write, and the read after it brings back `80` in place of `AD`. With the corrected program driving and
 the old one beside it, all four transactions are right. Two more runs stop the driving copy at the same tick, as a pair
@@ -187,6 +187,11 @@ steps:
 The longest time from the end of one transfer to the end of the next was 206.6 µs, the same as without a repair. These
 are seed 1's figures. Eight seeds gave no wrong transfer on the simulator, and five gave none on the chip's Verilog
 with the same host code on its SPI pins ([`test_repair.py`](../test/test_repair.py)).
+
+`python scripts/replay.py repair` replays a short one of 48 transfers from a [recording](../scripts/replay/repair.json),
+after the same traffic with the 3.4.2 program alone, whose fourth transfer fails. The recording has every frame that the
+host sent. The simulated chip gets them again at the same ticks, each answer has to be the recorded one, and the page
+that the host wrote has to hold first the trap and then `i2c_eeprom`, word for word.
 
 On the FPGA an ESP32 is the controller at 400 kHz, and a Pico moves the two pins without a pause. Six runs on 31
 December 2026 made 128,258 transfers through all four steps without an error, 16,045 of them reads without an address.

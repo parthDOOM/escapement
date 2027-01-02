@@ -1,0 +1,88 @@
+# 2027-01-02 08:42:35
+free
+  = 0 chost, Jan  2 2027 08:28:41, compiler 15.2.0
+# the ESP32 has chost, Jan 2 2027 08:28:41, compiler 15.2.0
+# ok   the Pico makes the clock, 25 MHz, and holds the chip in reset
+take 2000000 67
+  = 0
+load uart 25000000 0 0
+  = 5 1 146 no answer with protocol version 12
+# ok   a chip in reset: no answer with protocol version 12, after 1 frame
+status
+  = 0 8 0 0 1 0000
+# FAIL the chip answers with protocol version 12, stopped, no error
+load uart 50000000 0 0
+  = 4 0 29 the image is for another clock
+# ok   refused before any frame: the image is for another clock
+load changed 25000000 0 0
+  = 3 0 28 the image was changed
+# ok   refused before any frame: the image was changed
+take 2000000 16
+  = 0
+load uart 25000000 0 0
+  = 5 1 75 no answer with protocol version 12
+# FAIL uart loaded and read back: 1 frames, 0.07 ms, buffer 16, SCK 2 MHz
+load memory 25000000 0 0
+  = 5 1 559 no answer with protocol version 12
+# FAIL memory loaded and read back: 1 frames, 0.56 ms, buffer 16, SCK 2 MHz
+take 1000000 67
+  = 0
+load uart 25000000 0 0
+  = 5 1 110 no answer with protocol version 12
+# FAIL uart loaded and read back: 1 frames, 0.11 ms, buffer 67, SCK 1 MHz
+load memory 25000000 0 0
+  = 5 1 513 no answer with protocol version 12
+# FAIL memory loaded and read back: 1 frames, 0.51 ms, buffer 67, SCK 1 MHz
+take 2000000 67
+  = 0
+load uart 25000000 0 0
+  = 5 1 96 no answer with protocol version 12
+# FAIL uart loaded and read back: 1 frames, 0.10 ms, buffer 67, SCK 2 MHz
+load memory 25000000 0 0
+  = 5 1 495 no answer with protocol version 12
+# FAIL memory loaded and read back: 1 frames, 0.49 ms, buffer 67, SCK 2 MHz
+take 3000000 67
+  = 0
+load uart 25000000 0 0
+  = 5 1 166 no answer with protocol version 12
+# FAIL uart loaded and read back: 1 frames, 0.17 ms, buffer 67, SCK 3 MHz
+load memory 25000000 0 0
+  = 5 1 489 no answer with protocol version 12
+# FAIL memory loaded and read back: 1 frames, 0.49 ms, buffer 67, SCK 3 MHz
+take 3000000 1027
+  = 0
+load uart 25000000 0 0
+  = 5 1 70 no answer with protocol version 12
+# FAIL uart loaded and read back: 1 frames, 0.07 ms, buffer 1027, SCK 3 MHz
+load memory 25000000 0 0
+  = 5 1 488 no answer with protocol version 12
+# FAIL memory loaded and read back: 1 frames, 0.49 ms, buffer 1027, SCK 3 MHz
+take 2000000 67
+  = 0
+load memory 25000000 0 0
+  = 5 1 511 no answer with protocol version 12
+load memory 25000000 1 0
+  = 1 1 447 the exchange with the chip failed
+status
+  = 0 8 0 0 1 0000
+# ok   an exchange that fails, at each of the 1 frames: 1 loads ended there, the chip stopped
+load memory 25000000 0 1
+  = 5 1 492 no answer with protocol version 12
+# FAIL one bit turned over in an answer: 0 read-backs found it, the chip stopped
+load uart 25000000 0 0
+  = 5 1 77 no answer with protocol version 12
+start
+  = 0
+status
+  = 0 8 0 0 1 0000
+# FAIL the UART program runs
+push 0 486921
+  = 8 0 2267
+# FAIL sent 48 69 21, the Pico's UART received , the simulator's receiver 48 69 21
+push 0 00ff80a5
+  = 8 0 2273
+# FAIL sent 00 FF 80 A5, the Pico's UART received , the simulator's receiver 00 FF 80 A5
+push 0 f5b165224a58b791df6af1d8303e61cdc4bb86c3d1c427103c344c4189eb2f1e7bd5d47e446fcec2a3d811736110e5781bcccea696762e6116c6e9c92d99bf358c2e0718822ce47ca8c74107e66cb0e4b2b3f4d58d82ca6386d2c96e760e819b85c924c3597164c4a6058a00581a22b22de50472433d2e44fed8b6b8357e44cd3129903ac1d45597a242fdf11f8f2b1a39f3c3e693114351dcbed407e3e6b605b99e8306dda748a61e029a8a3f415b024a146cf0d98a98e1cf999661f967bdafdf0e7337420c13f8
+  = -1 what?
+free
+  = 0 chost, Jan  2 2027 08:28:41, compiler 15.2.0

@@ -1,0 +1,101 @@
+2027-01-02 07:55:41
+$ esc deploy my-eeprom --board my-board.json --port COM8 --yes
+target.mode: peer.mode: the controller on this board is slower
+  expected standard
+  found    fast
+  next: write "mode": "standard" in peer.json
+exit 3
+
+2027-01-02 07:55:43
+$ esc deploy ee-first --board my-board.json --port COM8 --yes
+  image           188 words, fe8dbd4cde6e54f7, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs a program, which ends
+  then            reset and stop the chip; write 188 program words, 256 tape words and the settings; read the words back; start
+  and             make 6 transactions at 100 kHz and compare the answers; then read the memory back
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+  loaded     188 words and 256 tape words read back, 18 frames
+  other end  PASS: the Pico, with MicroPython's own I2C controller, at 100 kHz
+    1. 0x50 probe: N
+    2. 0x51 read 4 at 16: A A A, 4A 41 4E 45
+    3. 0x51 write 01 02 at 16: A A A A
+    4. 0x51 read 4 at 16: A A A, 01 02 4E 45
+    5. 0x51 write 01 02 03 at 30: A A A A A
+    6. 0x51 read 1 at 24: A A A, 03
+  simulator  PASS, received the same
+  chip       running, context 0 running, 2 ticks ahead at the least, no fault
+exit 0
+
+2027-01-02 07:55:51
+$ esc deploy ee-second --board my-board.json --port COM8 --yes
+  image           188 words, 678ed75826f0afc3, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs a program, which ends
+  then            reset and stop the chip; write 188 program words, 256 tape words and the settings; read the words back; start
+  and             make 2 transactions at 100 kHz and compare the answers; then read the memory back
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+  loaded     188 words and 256 tape words read back, 16 frames
+  other end  PASS: the Pico, with MicroPython's own I2C controller, at 100 kHz
+    1. 0x51 read 8 at 0: A A A, C0 FF EE 01 55 AA 00 FF
+    2. 0x51 read 4 at 16: A A A, 00 00 00 00
+  simulator  PASS, received the same
+  chip       running, context 0 running, 2 ticks ahead at the least, no fault
+exit 0
+
+2027-01-02 07:55:56
+$ esc deploy ee-wrong --board my-board.json --port COM8 --yes
+  image           188 words, fe8dbd4cde6e54f7, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs a program, which ends
+  then            reset and stop the chip; write 188 program words, 256 tape words and the settings; read the words back; start
+  and             make 6 transactions at 100 kHz and compare the answers; then read the memory back
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+peer.mismatch: peer.json: step 2, byte 4
+  expected 46
+  found    45
+  next: correct the project, or the expectation if that was wrong
+  loaded     188 words and 256 tape words read back, 18 frames
+  other end  FAIL: the Pico, with MicroPython's own I2C controller, at 100 kHz
+    1. 0x50 probe: N
+    2. 0x51 read 4 at 16: A A A, 4A 41 4E 45; expected A A A, 4A 41 4E 46
+    3. 0x51 write 01 02 at 16: A A A A
+    4. 0x51 read 4 at 16: A A A, 01 02 4E 45
+    5. 0x51 write 01 02 03 at 30: A A A A A
+    6. 0x51 read 1 at 24: A A A, 03
+  simulator  FAIL, received the same
+  chip       running, context 0 running, 2 ticks ahead at the least, no fault
+exit 1
+
+2027-01-02 07:56:03
+$ esc deploy ee-first --board my-board.json --port COM8 --yes
+  image           188 words, fe8dbd4cde6e54f7, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs a program, which ends
+  then            reset and stop the chip; write 188 program words, 256 tape words and the settings; read the words back; start
+  and             make 6 transactions at 100 kHz and compare the answers; then read the memory back
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+  loaded     188 words and 256 tape words read back, 18 frames
+  other end  PASS: the Pico, with MicroPython's own I2C controller, at 100 kHz
+    1. 0x50 probe: N
+    2. 0x51 read 4 at 16: A A A, 4A 41 4E 45
+    3. 0x51 write 01 02 at 16: A A A A
+    4. 0x51 read 4 at 16: A A A, 01 02 4E 45
+    5. 0x51 write 01 02 03 at 30: A A A A A
+    6. 0x51 read 1 at 24: A A A, 03
+  simulator  PASS, received the same
+  chip       running, context 0 running, 2 ticks ahead at the least, no fault
+exit 0
+
+2027-01-02 07:56:11
+$ esc monitor --board my-board.json --port COM8
+  deployed   i2c-eeprom, image fe8dbd4cde6e54f7, 25 MHz
+  chip       running, context 0 running, 2 ticks ahead at the least, no fault
+exit 0

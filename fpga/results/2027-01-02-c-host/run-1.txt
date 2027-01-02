@@ -1,0 +1,608 @@
+# 2027-01-02 08:45:42
+free
+  = 0 chost, Jan  2 2027 08:45:27, compiler 15.2.0
+# the ESP32 has chost, Jan 2 2027 08:45:27, compiler 15.2.0
+# ok   the Pico makes the clock, 25 MHz, and holds the chip in reset
+take 2000000 67 2
+  = 0
+load uart 25000000 0 0
+  = 5 1 150 no answer with protocol version 12
+# ok   a chip in reset: no answer with protocol version 12, after 1 frame
+status
+  = 0 12 0 0 0 0000
+# ok   the chip answers with protocol version 12, stopped, no error
+load uart 50000000 0 0
+  = 4 0 31 the image is for another clock
+# ok   refused before any frame: the image is for another clock
+load changed 25000000 0 0
+  = 3 0 30 the image was changed
+# ok   refused before any frame: the image was changed
+take 2000000 67 0
+  = 0
+load uart 25000000 0 0
+  = 5 1 85 no answer with protocol version 12
+status
+  = 0 8 0 0 1 0000
+# ok   the SPI unit without its delay reads each answer a bit late: version 8 in place of 12, and the library changes nothing
+take 2000000 67
+  = 0
+load uart 25000000 0 0
+  = 0 11 6697 ok
+status
+  = 0 12 0 0 0 0000
+# ok   uart loaded and read back: 11 frames, 6.70 ms, buffer 67, pin by pin
+load memory 25000000 0 0
+  = 0 63 128167 ok
+status
+  = 0 12 0 0 0 0000
+# ok   memory loaded and read back: 63 frames, 128.17 ms, buffer 67, pin by pin
+take 2000000 16 2
+  = 0
+load uart 25000000 0 0
+  = 0 21 1357 ok
+status
+  = 0 12 0 0 0 0000
+# ok   uart loaded and read back: 21 frames, 1.36 ms, buffer 16, SCK 2 MHz
+load memory 25000000 0 0
+  = 0 305 24263 ok
+status
+  = 0 12 0 0 0 0000
+# ok   memory loaded and read back: 305 frames, 24.26 ms, buffer 16, SCK 2 MHz
+take 1000000 67 2
+  = 0
+load uart 25000000 0 0
+  = 0 11 1855 ok
+status
+  = 0 12 0 0 0 0000
+# ok   uart loaded and read back: 11 frames, 1.85 ms, buffer 67, SCK 1 MHz
+load memory 25000000 0 0
+  = 0 63 32069 ok
+status
+  = 0 12 0 0 0 0000
+# ok   memory loaded and read back: 63 frames, 32.07 ms, buffer 67, SCK 1 MHz
+take 2000000 67 2
+  = 0
+load uart 25000000 0 0
+  = 0 11 1074 ok
+status
+  = 0 12 0 0 0 0000
+# ok   uart loaded and read back: 11 frames, 1.07 ms, buffer 67, SCK 2 MHz
+load memory 25000000 0 0
+  = 0 63 17084 ok
+status
+  = 0 12 0 0 0 0000
+# ok   memory loaded and read back: 63 frames, 17.08 ms, buffer 67, SCK 2 MHz
+take 3000000 67 2
+  = 0
+load uart 25000000 0 0
+  = 0 11 900 ok
+status
+  = 0 12 0 0 0 0000
+# ok   uart loaded and read back: 11 frames, 0.90 ms, buffer 67, SCK 3 MHz
+load memory 25000000 0 0
+  = 0 63 12197 ok
+status
+  = 0 12 0 0 0 0000
+# ok   memory loaded and read back: 63 frames, 12.20 ms, buffer 67, SCK 3 MHz
+take 3000000 1027 2
+  = 0
+load uart 25000000 0 0
+  = 0 9 758 ok
+status
+  = 0 12 0 0 0 0000
+# ok   uart loaded and read back: 9 frames, 0.76 ms, buffer 1027, SCK 3 MHz
+load memory 25000000 0 0
+  = 0 11 10843 ok
+status
+  = 0 12 0 0 0 0000
+# ok   memory loaded and read back: 11 frames, 10.84 ms, buffer 1027, SCK 3 MHz
+take 2000000 67 2
+  = 0
+load memory 25000000 0 0
+  = 0 63 17104 ok
+load memory 25000000 1 0
+  = 1 1 452 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 2 0
+  = 1 2 499 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 3 0
+  = 1 3 530 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 4 0
+  = 1 4 553 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 5 0
+  = 1 5 581 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 6 0
+  = 1 6 870 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 7 0
+  = 1 7 1157 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 8 0
+  = 1 8 1449 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 9 0
+  = 1 9 1738 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 10 0
+  = 1 10 2026 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 11 0
+  = 1 11 2319 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 12 0
+  = 1 12 2604 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 13 0
+  = 1 13 2900 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 14 0
+  = 1 14 3184 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 15 0
+  = 1 15 3474 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 16 0
+  = 1 16 3761 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 17 0
+  = 1 17 3982 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 18 0
+  = 1 18 4284 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 19 0
+  = 1 19 4579 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 20 0
+  = 1 20 4898 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 21 0
+  = 1 21 5183 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 22 0
+  = 1 22 5482 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 23 0
+  = 1 23 5784 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 24 0
+  = 1 24 6085 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 25 0
+  = 1 25 6382 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 26 0
+  = 1 26 6685 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 27 0
+  = 1 27 6976 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 28 0
+  = 1 28 7280 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 29 0
+  = 1 29 7510 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 30 0
+  = 1 30 7546 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 31 0
+  = 1 31 7832 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 32 0
+  = 1 32 8118 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 33 0
+  = 1 33 8407 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 34 0
+  = 1 34 8714 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 35 0
+  = 1 35 8989 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 36 0
+  = 1 36 9276 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 37 0
+  = 1 37 9566 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 38 0
+  = 1 38 9859 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 39 0
+  = 1 39 10141 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 40 0
+  = 1 40 10430 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 41 0
+  = 1 41 10719 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 42 0
+  = 1 42 11014 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 43 0
+  = 1 43 11303 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 44 0
+  = 1 44 11588 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 45 0
+  = 1 45 11888 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 46 0
+  = 1 46 12169 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 47 0
+  = 1 47 12473 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 48 0
+  = 1 48 12772 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 49 0
+  = 1 49 13074 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 50 0
+  = 1 50 13365 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 51 0
+  = 1 51 13662 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 52 0
+  = 1 52 13965 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 53 0
+  = 1 53 14282 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 54 0
+  = 1 54 14559 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 55 0
+  = 1 55 14863 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 56 0
+  = 1 56 15162 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 57 0
+  = 1 57 15458 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 58 0
+  = 1 58 15762 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 59 0
+  = 1 59 16059 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 60 0
+  = 1 60 16373 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 61 0
+  = 1 61 16658 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 62 0
+  = 1 62 16973 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+load memory 25000000 63 0
+  = 1 63 17039 the exchange with the chip failed
+status
+  = 0 12 0 0 0 0000
+# ok   an exchange that fails, at each of the 63 frames: 63 loads ended there, the chip stopped
+load memory 25000000 0 1
+  = 0 63 17076 ok
+load memory 25000000 0 2
+  = 0 63 17071 ok
+load memory 25000000 0 3
+  = 0 63 17077 ok
+load memory 25000000 0 4
+  = 0 63 17077 ok
+load memory 25000000 0 5
+  = 0 63 17089 ok
+load memory 25000000 0 6
+  = 0 63 17069 ok
+load memory 25000000 0 7
+  = 0 63 17084 ok
+load memory 25000000 0 8
+  = 0 63 17075 ok
+load memory 25000000 0 9
+  = 0 63 17083 ok
+load memory 25000000 0 10
+  = 0 63 17072 ok
+load memory 25000000 0 11
+  = 0 63 17088 ok
+load memory 25000000 0 12
+  = 0 63 17085 ok
+load memory 25000000 0 13
+  = 0 63 17084 ok
+load memory 25000000 0 14
+  = 0 63 17069 ok
+load memory 25000000 0 15
+  = 0 63 17090 ok
+load memory 25000000 0 16
+  = 0 63 17074 ok
+load memory 25000000 0 17
+  = 6 17 4278 read back something else
+load memory 25000000 0 18
+  = 6 18 4579 read back something else
+load memory 25000000 0 19
+  = 6 19 4885 read back something else
+load memory 25000000 0 20
+  = 6 20 5175 read back something else
+load memory 25000000 0 21
+  = 6 21 5480 read back something else
+load memory 25000000 0 22
+  = 6 22 5775 read back something else
+load memory 25000000 0 23
+  = 6 23 6078 read back something else
+load memory 25000000 0 24
+  = 6 24 6372 read back something else
+load memory 25000000 0 25
+  = 6 25 6672 read back something else
+load memory 25000000 0 26
+  = 6 26 6977 read back something else
+load memory 25000000 0 27
+  = 6 27 7280 read back something else
+load memory 25000000 0 28
+  = 6 28 7502 read back something else
+load memory 25000000 0 29
+  = 0 63 17073 ok
+load memory 25000000 0 30
+  = 0 63 17083 ok
+load memory 25000000 0 31
+  = 0 63 17078 ok
+load memory 25000000 0 32
+  = 0 63 17082 ok
+load memory 25000000 0 33
+  = 0 63 17085 ok
+load memory 25000000 0 34
+  = 0 63 17069 ok
+load memory 25000000 0 35
+  = 0 63 17081 ok
+load memory 25000000 0 36
+  = 0 63 17088 ok
+load memory 25000000 0 37
+  = 0 63 17073 ok
+load memory 25000000 0 38
+  = 0 63 17086 ok
+load memory 25000000 0 39
+  = 0 63 17071 ok
+load memory 25000000 0 40
+  = 0 63 17084 ok
+load memory 25000000 0 41
+  = 0 63 17070 ok
+load memory 25000000 0 42
+  = 0 63 17074 ok
+load memory 25000000 0 43
+  = 0 63 17078 ok
+load memory 25000000 0 44
+  = 0 63 17080 ok
+load memory 25000000 0 45
+  = 0 63 17080 ok
+load memory 25000000 0 46
+  = 6 46 12454 read back something else
+load memory 25000000 0 47
+  = 6 47 12763 read back something else
+load memory 25000000 0 48
+  = 6 48 13059 read back something else
+load memory 25000000 0 49
+  = 6 49 13353 read back something else
+load memory 25000000 0 50
+  = 6 50 13663 read back something else
+load memory 25000000 0 51
+  = 6 51 13955 read back something else
+load memory 25000000 0 52
+  = 6 52 14253 read back something else
+load memory 25000000 0 53
+  = 6 53 14567 read back something else
+load memory 25000000 0 54
+  = 6 54 14869 read back something else
+load memory 25000000 0 55
+  = 6 55 15167 read back something else
+load memory 25000000 0 56
+  = 6 56 15454 read back something else
+load memory 25000000 0 57
+  = 6 57 15757 read back something else
+load memory 25000000 0 58
+  = 6 58 16067 read back something else
+load memory 25000000 0 59
+  = 6 59 16357 read back something else
+load memory 25000000 0 60
+  = 6 60 16649 read back something else
+load memory 25000000 0 61
+  = 6 61 16968 read back something else
+load memory 25000000 0 62
+  = 0 63 17080 ok
+load memory 25000000 0 63
+  = 0 63 17098 ok
+status
+  = 0 12 0 0 0 0000
+# ok   one bit turned over in an answer: 28 read-backs found it, the chip stopped
+load uart 25000000 0 0
+  = 0 11 1050 ok
+start
+  = 0
+status
+  = 0 12 1 0 0 1000
+# ok   the UART program runs
+push 0 486921
+  = 0 3 0
+# ok   sent 48 69 21, the Pico's UART received 48 69 21, the simulator's receiver 48 69 21
+push 0 00ff80a5
+  = 0 4 0
+# ok   sent 00 FF 80 A5, the Pico's UART received 00 FF 80 A5, the simulator's receiver 00 FF 80 A5
+push 0 f5b165224a58b791df6af1d8303e61cdc4bb86c3d1c427103c344c4189eb2f1e7bd5d47e446fcec2a3d811736110e5781bcccea696762e6116c6e9c92d99bf358c2e0718822ce47ca8c74107e66cb0e4b2b3f4d58d82ca6386d2c96e760e819b85c924c3597164c4a6058a00581a22b22de50472433d2e44fed8b6b8357e44cd3129903ac1d45597a242fdf11f8f2b1a39f3c3e693114351dcbed407e3e6b605b99e8306dda748a61e029a8a3f415b024a146cf0d98a98e1cf999661f967bdafdf0e7337420c13f8
+  = 0 200 22
+push 0 f5d40f6ce079d1b987376f07bcb81287fdc8c0388fe881c3a0661970ef3f6df0148ded7e8a34888d396cab3b80d27f58df111a3b3df245ada90802389a78cdc29492a875f74ac6f3aa202f4ad9892fed75598005bac48a6a9e826bd6f0a890ea47ca738eb48c14ec53676da43f9e9919878d972f9a451da1305317feed6740b9bd7425dcb03de04bf0a4f21e0adc3ebef6822b55d46d44e5a833b3b84e0f27f9f7a910b6b6683480fc91baefae179bf759340f6cf6c1f9810d387dd45ce301e94a2599abf5fd9930
+  = 0 200 22
+push 0 1d8fa94d13abbe48a1ae6b96681c34f9c424eae11631d67fdf64a0d8a5b4dff0c5475a81bcd2b26419dac896481471da57afd608bc27f07ae334243ecc2165be58af22ccbd6c7f67757b106aafa12caa98364a2cd1d3fb5d4f137e8cd7b9fae1a77afab3d84b9dc66b1aabac50b0fbbc8f89ec5f79bd221616ca5f700608eca9153d28821562a11be30348c7a421e82944385c857e1007d7b95dac64d892da5efc8d5c7d438a96bb86399207685d2578acfb210bd6c8fb4e3cd910b4a24a2ad9bb30b2fb253c649d
+  = 0 200 21
+push 0 8de3da970d560394e3f2c264d806aca54e019c2bf0fe282bd4b49280c790183afb5f69fb4d3226033d0141c5318113336b5e248acec88aeb64f33bdcf8e85f8c07e56f3ba35a8a67298a868322f9045811e7d4f31834f3d84e5cea93fa2c705a2ba8897561b4e5e8eb7fef44424dc2a8687c498ccbcee39b859205f57ff8b9ba41277601c77b39621ba19dc8870461db595d0bd237b363f437aadce2a7dc3ef0b7a191bd18323383e8ca23cf8f7d16219919c884698003c72c26b58f90ae9a345b47146d57cd20f3
+  = 0 200 22
+push 0 ba185e0e0b7d297b4cfcb8de6c575f5dfa79eb91963ced8d08ad2833f442e6f0535c3581dd95d469490d247cffcd37d04396565bafb9176a08909858a8db670002bfd989be9e448a29019d9f436b54c94eafc99c9a6cc554c31b4975041c9099425e29070444f8cd2c65c73a1faea7a29bb75d2dd15cfe8c513a9f950edc472eab136bdc8c307317977e66ccd33e108dee950ecce317edd9150a02d1b6bd52ee41f35a41d63d4f08c0967cd7eed18df1012b51ac263d091212d54e15b55d3ade56d645048ebaf773
+  = 0 200 21
+push 0 db33ba0340aa0fc184226ec16a81fc47031de33f76b4c5444e72071c3e0c1bcc8f07f39fe59c422fc9182c58dc12504a88c2cb119a55df2aeb37dd28efd75541c4660287327fb3f3128c0b2b0aa41aa87db8dd45639ef0a5fec12ab6efe0634b7a536774a444dfb323b56e525e351a7fab0e49793f993b1d63ea0c061a8edf4f0c68f562cc4ae5578553c16be0f5d3cb0c58233021de274273ced71b0aa2e24049815ae6a541ebbaeaf5968218850bfaa7fc8635b82b2ff716ca0b9b48fa806ee48229d1a5debdf9
+  = 0 200 22
+push 0 e8555405951cb239f5c49204cd75b66554847e25bb200b09e99905b88891bbf5ecac0429ef541772cc0861b4a77c9d81deed9cad43eb396dcd99718b97000ed59b397938f11b1bfaef8fc0f940437aa106553dccffdaeeb1a7dd3f847a946a73c05b2339ec021e86578404a624f9db073d091865576ac6ac0ca46a9343acaacd542a3d52f737eaa88ecc85a1cdf4216d898a0c0fe89ac9bc9570714c28c82c20f482c8f73f434e363d0323e0030a250c945a6f4e00281b12b099c7dbb9f9911394fd734f0e11ccea
+  = 0 200 22
+push 0 fe3475f0c0d9414ce96f6cbe90478028ef438a6a97f49f90788a9a402250612120c32b02832b8b8fefa7f3e0971dbcd9d2e5b409d6823097861fc5d10b00b43708d052f629ae9be65ce8fd91d86dfa75468be82bcc1df2d355e626de66e0b0de685549f92636afc74fdc3ab4af7d7a9fc88c45820e949409d090c2603de74d337476d058efb9591978cdac347d35c992b54a95ac2f5585e5bfd1d56ecc9966977ec2b131edb20a7ea38bbb1a29bf1df04b317caafc01db63226bcb4b302e0d8141e3f27f753b6704
+  = 0 200 22
+push 0 48da4953a571b49c509622df86c0fe66b55051e681aa0648e4bda104bce02e28451a6b332d8787db93d0e6533ecfa6cf5a4aaffcc8153790460d5fc8b1bd9822ecf8ce563bb3e26deb1e8936c5aa3b447916a9ac3e01ae18d69373d6c275156185d6a3ee6d40318c9d8a06582a0b19ea5785e4e1390873d6f673e6af8adac988b71b087cc67298c47e444afc064253884965113c22feb8103516b8b935af570a9d9aad152b670d224313712b0b30a32ad97e36e94d0cc8896b158536a24c9c44357055c2dd400d55
+  = 0 200 22
+push 0 2449a7994de88181807054d700c45a416c533c5e39fabe56eeee1c578865291dd8158d4a2e61353ca7390fde58a6a9f14c999e9a45ec8fc7407e4df4025c11b754ce23e3d386217dbf08a622d81078941f82198dbe4f2fc52fc4b11aa9181b5248ef040a06de1668cbcdbc12dfc456618f35bddd6b78c1fdefffc1c91a50b725aff718d470210120650e455725485c1df6d47c9d955d609689d52ac8a32d19ed9434c76010719f13e6bc1e9275cede8c53534539822ee3904920ed14b168c6f3300048448b8c695d
+  = 0 200 22
+push 0 506109e4f355a94b69967f90f680c7885e34d1ecffd1431db75d3075730692e52773f546fc3c941b06cb79c9a862b60b329de8d35c7bb54b28732b0345ee199dea18a0ab916db903958b78179364dd697c5b771d61997cd3f14b93e2687535ca80fb3e0a88a91b30ab9c583da35217c99df4f7fcd60e3896f58bc76bd7217a299b38951d51bf6e730aa4d92a4bcf4eae56b8cd3d939ab028483477beb62853d8b556531a3ae6626f48db27e9282cf6f666c7d660baf475ce583963f87329fd8a19d2c2e894647fd1
+  = 0 200 22
+push 0 2321454ba380da8c9a7cdf408e222cb66c551d7a016f80505c10a219453b26351fc3eca686324251ff8c240ab1adfa06f887b00258a76fc9a2998afbcb5cf4ecc327a94b7ed6fab99fdab898c7fcfb51f40229737c352a64b82c335015b60766eb751e10abe26e102b0fd4e9a6d13d51d9ae45f88d6cf899609544f8fb1bb3749e3d821c001e0440eae71637d7a5fec86197289e97bd25c72d31defa9f4c26e4ee5bfc8acdf01bde04352db0d9250b782cfb6da9387a175bbe75534297afe72e3572a68aaecc3435
+  = 0 200 21
+push 0 d698ac4e3dd0ff328ed6123f7b57475c4e95d4141804ead18ba3e14780e3e3168193befb6065d7c0a4b8a97212402a178129eaa6870209936131baa46916c1565cfad3f0099b383ae066f663eaf872f7656a894e9566820aeb17c65392f7d22fe58d1551b078f0caefd2ddd846c73994826ebce498b0ddeb90e9844d34e7ef3ededf965503b4d7194f5b528b6a2b849ca5633894bac1bcce52009198da3090173ebebe3e331b5c38763b37050b59eace6c02673e65a3da66a10e84129bd49f443ac11b8d472718de
+  = 0 200 22
+push 0 2f93271251d6aabac2b43b1355f28105b466a8a206eb8902fa47734a2ac22fc0c89eccca4df7f35b195b467ef08705782990d6dc7af7eedb7c5078273bd7d6196ab05d80115b1ac7d60984cb7cf0fd538e48bd1342855f825c9a00f322a84daa5998592cb910f82dc6a1b5c6b0c14926d22222fc88d83b24381c51d2586694dd5c5ddd510f4d3d4ed3565c1bd24196b57efbac835b30aed5f9f95aeb11a3159aa420224b5f2f55207560cde4edf2ec34cf2e4524346da58ba95315e94b2ffeb8656b210840449dc7
+  = 0 200 22
+push 0 79e0e950f3022fd228cb30e7d0809f9f6686c9cd763015acb13a3be8133b8e8d3b5439d75f8d87f1faf805bf5fcba7fc5a4f89b03c559734bf8e9b2d6270864c385dc16ea718998929ef6b2873596e0c3abcfeb6f884b2dc2f8cf3aa5ad94e3fbd80a940f15c1cc7d5727d1063859cae0075a0f65b9a5a72fda4e9ceadb61f6e40f49c8ced670e40d8b9978ab4707c70e250eed94b4bbe89651a0c741b26c8029a474d65df2a17d67405b356f493e82b23430a423d485c7cb6a23f068c7106cb1e047da54c75c1ee
+  = 0 200 22
+push 0 78cbab6a4e95eff97b1413928859d704654ff40fa27913b1d192dd5a43817f947696662302a7f29797740820e1757423333a5542141db4fb280b35d495dbe3466e0bd665c3046790fd51ad66199c132cd330c99c0ee8d8166b99c83ba7476a7c3906ea015dc2752d4dff588762bf365106f53a80bbf69de4e3591aa6d3a9a1eb278a3570c48c1bee1053bfafb2c49ca30f783ebbb17ac939791f063df4c61f50050ebd7ed2e9dbaf0266947aa5c9dff43cab9d393d157db668f688690374425687dc768f8a497d9c
+  = 0 200 21
+push 0 ef2f2de84aac6cba9bd1eeea6dba45a75c2b7546342decf800777ba5e4212f382da9560c2135eeeb0b315112b7b360c34a3afe82479f31a55add9ee0db79625e8ee0d2287a4dfa82d9661ac418f9dfca4aea0ce2ba222f340642d24fabc7784cdc694bb1c15eb04c6b7b57d9adb3648dfc1d225ff026492aad4287b35cd286b3dee585bcedb6fb764c403698d5cdc0158dfa34db7ae98c1f21dd87e54bb5299baab9c7f5054f92835d4e3c9272079060da6a202da425e127460527404cad3f6dacdbb537d0cf12f1
+  = 0 200 21
+push 0 86e3cb91828d37b84ce9fbc19ac142c8589a580d5203ba7e11ba7faecf71c364285b97b749a810a3ff501559624b4c6265b2da83fc6470d83b36302aed30528b4779daba792b8bfe6ce26b0ad7433086a04d31fb5f9224179f66d5cec7bb53414500e2a0ed2dde199d997c447bf8a5bcf461b1e979ab6e1587c89df584dc8df999c59d23805c1ff8ea0698c6fd54ed9dccc788d7cf4780f7943ce3a86feec6af74ec4db3bc7efe147a5eef710e32d9d9bf6f9fec288ab13d700ea1f8af30dbd90de8e16168a6a3f0
+  = 0 200 21
+push 0 a2807ecdebeb46e70bf3d36ef784b1651f552d2ab546fbe8c1d2515315382970eb2a5720fcc5559fffabace8b45feb7c00d19cf5ab9f46369605831e9816676ea81ac6996bccb788da5f81681da0c7e8e5253b1e052a17a99848a44b7e8a1547aa1b8b3ffa47fc600e44e4bf8324338f05bb060134b9b5f5e2449930d2ce42879b6e53705ac23e9448876205110fe3071895a5a0fd851cf917680a9b3363033e5d57d8d5355da942751ee434950b402cba72e748183afe25c4c1d68adc825033941ef2451196a64f
+  = 0 200 21
+push 0 55eef2955a41e6c142d13940643615d5aea2fbaedd0a4772caeb84caee4b7adc21fd03cfb220e7dacce73ef970b5002bd4d39d8b426e615b52ada57d5ced826b26010fdb0c492e1fa199e1c42e6f7d3563360f92c58c01e133171d6293326f344155b74851f780cfcf02af1befb56de78a89bbce92bc2e068eef391eeb34be9145c64cbf971f620345ef978b48b2e14b32a806f78f9f85acfa32d5c27ac26cb9b09738f9320c3ea643d3f7220a3b3f13445818801a97ac5f947d949270dd33cef52cae4fca51ea6f
+  = 0 200 21
+# ok   random bytes: 4,000 of 4,000 received right; the mailbox was full 432 times and the word kept
+poke
+  = 0
+status
+  = 0 12 1 0 1 1000
+clear
+  = 0
+status
+  = 0 12 1 0 0 1000
+# ok   a tape word written during the run: refused, reported, cleared, and the program goes on
+push 0 5a
+  = 0 1 0
+# ok   and sends the next byte right
+fault
+  = 0 0 0 0 0 0
+# ok   no fault recorded
+load memory 25000000 0 0
+  = 0 63 17086 ok
+start
+  = 0
+# ok   the EEPROM, read by the Pico's I2C controller at 100 kHz: 4A 41 4E 45
+# ok   written by it: 4A 41 5A 45
+tape 16 4
+  = 0 4a 41 5a 45
+# ok   and the C host finds the same in the chip's memory during the run
+status
+  = 0 12 1 0 0 1000
+# ok   nobody answers at 0x50, and the program runs without a fault
+load receive 25000000 0 0
+  = 0 13 1832 ok
+start
+  = 0
+# the Pico sends bdbcc6803e1a61ad6a79585b2f4734c2c0d34487d634dd520d5c370028f6b71f
+pop 1 300
+  = 0 bd bc c6 80 3e 1a 61 ad 6a 79 58 5b 2f 47 34 c2 c0 d3 44 87 d6 34 dd 52 d 5c 37 0 28 f6 b7 1f
+# the Pico sends 1b833b7158baccb769d91573138ba759d751074e83420f8a3b423f6646a2e056
+pop 1 300
+  = 0 1b 83 3b 71 58 ba cc b7 69 d9 15 73 13 8b a7 59 d7 51 7 4e 83 42 f 8a 3b 42 3f 66 46 a2 e0 56
+# the Pico sends fa6878c8c3922bbb9c25f4ae94414892ea50077e79d1f31ce795cda533c0f5ea
+pop 1 300
+  = 0 fa 68 78 c8 c3 92 2b bb 9c 25 f4 ae 94 41 48 92 ea 50 7 7e 79 d1 f3 1c e7 95 cd a5 33 c0 f5 ea
+# the Pico sends b7a7a760a606e4610cb63334d93f908eaefefd00ed3badfeaa2f1247ab49b2a2
+pop 1 300
+  = 0 b7 a7 a7 60 a6 6 e4 61 c b6 33 34 d9 3f 90 8e ae fe fd 0 ed 3b ad fe aa 2f 12 47 ab 49 b2 a2
+# the Pico sends e84921999bdfe7b860a9b4e1cd9612bd6df354d4a32577bade49ce8269c0e932
+pop 1 300
+  = 0 e8 49 21 99 9b df e7 b8 60 a9 b4 e1 cd 96 12 bd 6d f3 54 d4 a3 25 77 ba de 49 ce 82 69 c0 e9 32
+# the Pico sends 8838adfcc7f25deca52b2a76a726d0992eeba7d526605484c9f3b168e076feef
+pop 1 300
+  = 0 88 38 ad fc c7 f2 5d ec a5 2b 2a 76 a7 26 d0 99 2e eb a7 d5 26 60 54 84 c9 f3 b1 68 e0 76 fe ef
+# the Pico sends a01ca0be2f174eb61ecfd2fcad6dd2fcf5892a4e4cb9f0b3079f992bec190b73
+pop 1 300
+  = 0 a0 1c a0 be 2f 17 4e b6 1e cf d2 fc ad 6d d2 fc f5 89 2a 4e 4c b9 f0 b3 7 9f 99 2b ec 19 b 73
+# the Pico sends 7587ba9e342039ab86beec87384286321c15035c016fb48605a3e6005655b5ad
+pop 1 300
+  = 0 75 87 ba 9e 34 20 39 ab 86 be ec 87 38 42 86 32 1c 15 3 5c 1 6f b4 86 5 a3 e6 0 56 55 b5 ad
+# the Pico sends a529a0635b08509418c8056dc16866f89899be67b6c3045683927adc0ace229f
+pop 1 300
+  = 0 a5 29 a0 63 5b 8 50 94 18 c8 5 6d c1 68 66 f8 98 99 be 67 b6 c3 4 56 83 92 7a dc a ce 22 9f
+# the Pico sends 3d139d95f4ed77f9a255dcbb6fad12b30160dde5aec0adf72f9eafbfb3c85711
+pop 1 300
+  = 0 3d 13 9d 95 f4 ed 77 f9 a2 55 dc bb 6f ad 12 b3 1 60 dd e5 ae c0 ad f7 2f 9e af bf b3 c8 57 11
+# ok   the UART receiver: 320 of 320 bytes from the Pico's UART reached the C host
+stop
+  = 0
+status
+  = 0 12 0 0 0 0200
+# ok   stopped
+free
+  = 0 chost, Jan  2 2027 08:45:27, compiler 15.2.0
+# PASS: 33 of 33

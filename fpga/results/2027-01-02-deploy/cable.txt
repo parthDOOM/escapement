@@ -1,0 +1,102 @@
+07:56:32 1 exit 0
+07:56:39 2 exit 0
+07:56:46 3 exit 0
+07:56:54 4 exit 0
+07:57:01 5 exit 0
+07:57:08 6 exit 0
+07:57:15 7 exit 0
+07:57:21 8 exit 4
+
+  image           188 words, fe8dbd4cde6e54f7, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs a program, which ends
+  then            reset and stop the chip; write 188 program words, 256 tape words and the settings; read the words back; start
+  and             make 6 transactions at 100 kHz and compare the answers; then read the memory back
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+board.disconnected: the connection to the board was lost (SerialException)
+  last confirmed: the chip is stopped, and its tape is written but not yet compared
+  next: esc deploy again: it resets the chip and loads everything anew
+exit 4
+
+2027-01-02 07:57:32
+$ esc doctor --board my-board.json --port COM8
+  ok  installation: complete; its tools are for Escapement 4.0
+  no  serial ports: no MicroPython board is plugged in
+  ok  the board's record: Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  no  the Pico: COM8: there is no such port
+  expected none is there
+  next: esc doctor lists them
+exit 4
+
+2027-01-02 07:57:32
+$ esc deploy ee-first --board my-board.json --port COM8 --yes
+board.no-port: COM8: there is no such port
+  expected none is there
+  next: esc doctor lists them
+exit 4
+
+2027-01-02 07:57:47
+$ esc doctor --board my-board.json --port COM8
+  ok  installation: complete; its tools are for Escapement 4.0
+  ok  serial ports: MicroPython boards on COM8
+  ok  the board's record: Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  ok  the Pico: Raspberry Pi Pico W with RP2040, MicroPython v1.24.1, idle
+  -   the chip: runs nothing, or is not connected; nothing was deployed since the Pico's last reset
+exit 0
+
+2027-01-02 07:57:48
+$ esc monitor --board my-board.json --port COM8
+board.nothing-deployed: nothing was deployed here since the Pico was last reset
+  next: esc deploy
+exit 4
+
+2027-01-02 07:57:48
+$ esc deploy ee-first --board my-board.json --port COM8 --yes
+  image           188 words, fe8dbd4cde6e54f7, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs nothing
+  then            reset and stop the chip; write 188 program words, 256 tape words and the settings; read the words back; start
+  and             make 6 transactions at 100 kHz and compare the answers; then read the memory back
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+  loaded     188 words and 256 tape words read back, 18 frames
+  other end  PASS: the Pico, with MicroPython's own I2C controller, at 100 kHz
+    1. 0x50 probe: N
+    2. 0x51 read 4 at 16: A A A, 4A 41 4E 45
+    3. 0x51 write 01 02 at 16: A A A A
+    4. 0x51 read 4 at 16: A A A, 01 02 4E 45
+    5. 0x51 write 01 02 03 at 30: A A A A A
+    6. 0x51 read 1 at 24: A A A, 03
+  simulator  PASS, received the same
+  chip       running, context 0 running, 2 ticks ahead at the least, no fault
+exit 0
+
+2027-01-02 07:57:55
+$ esc deploy my-uart --board my-board.json --port COM8 --yes
+  image           19 words, 5c85fc88ff398b7d, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs a program, which ends
+  then            reset and stop the chip; write 19 program words and the settings; read the words back; start
+  and             send 7 bytes and compare what the board's receiver gets
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+  loaded     19 words and 0 tape words read back, 14 frames
+  other end  PASS: the Pico's UART1, 8N1 at 115,200 baud
+    1. sent 48 69 21, received 48 69 21
+    2. sent 00 FF 80 A5, received 00 FF 80 A5
+  simulator  PASS, received the same
+  chip       running, context 0 running, 9 ticks ahead at the least, no fault
+exit 0
+
+2027-01-02 07:57:57
+$ esc doctor --board my-board.json --port COM8
+  ok  installation: complete; its tools are for Escapement 4.0
+  ok  serial ports: MicroPython boards on COM8
+  ok  the board's record: Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  ok  the Pico: Raspberry Pi Pico W with RP2040, MicroPython v1.24.1, idle
+  ok  the chip: runs; last deployed: uart-send, image 5c85fc88ff398b7d
+exit 0

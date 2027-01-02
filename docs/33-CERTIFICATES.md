@@ -326,8 +326,8 @@ ran against their program's bus models, and 230 of them break the protocol. The 
 has no case of its own, or its case sets parameters or tape words and so runs another image than the certified one.
 
 A smaller checker is available to a host that does not want to rely on `escert` at all. The [admission
-kernel](28-CONTRACTS.md#admission-certificates) is 334 lines, checks a certificate against the image at load time, and
-accepts 39 of the programs.
+kernel](28-CONTRACTS.md#admission-certificates) is 337 lines, checks a certificate against the image at load time, and
+accepts 41 of the programs.
 
 ### Mistakes found in `escert`, all fixed
 

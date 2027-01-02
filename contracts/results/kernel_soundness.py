@@ -3,6 +3,8 @@ with its certified states (docs/28-CONTRACTS.md, "Admission certificates").
 
     python contracts/results/kernel_soundness.py [TICKS] [SEEDS] [JOBS]     (from the repository)
     python contracts/results/kernel_soundness.py random [PROGRAMS] [JOBS]   random programs instead (6,000)
+    python contracts/results/kernel_soundness.py paired [PROGRAMS] [JOBS]   the same in a context with its partner's slots
+    python contracts/results/kernel_soundness.py two [PROGRAMS] [JOBS]      two of them in a pair with an understudy
 
 Input pins change at random, or stay quiet; the hosts push and pop at random, densely or hardly
 at all. A state outside its certified one is a bug in the kernel or in the simulator. A random program
@@ -23,7 +25,7 @@ def run(name, ticks, seed):
     from escasm import assemble
     from esciss import Machine
     from escproof import admit, certify
-    from test_escproof import Noise, concrete, inside, parsed
+    from test_escproof import Follow, Noise
     path = REPO / "firmware" / name
     image = assemble(path.read_text(encoding="utf-8"), base_dir=path.parent, name=name)
     try:
@@ -32,37 +34,25 @@ def run(name, ticks, seed):
     except Exception:
         return name, None, []
     ctxs = [int(k) for k in cert["contexts"]]
-    states = {k: parsed(cert, k) for k in ctxs}
     rng = random.Random(f"{name}:{seed}")
     quiet, dense = seed % 2 == 1, seed % 4 < 2
     a, b = Noise(rng, 8), Noise(rng, 5)
     if quiet:
         a.next = b.next = 1 << 40
     m = Machine(image, board=lambda t, out, oe: (a.at(t) & ~oe) | (out & oe), board_b=lambda t, ob: b.at(t))
-    first, checked, bad = {k: True for k in ctxs}, 0, []
+    follow = Follow(image, cert)
     for _ in range(ticks):
         if rng.random() < (0.02 if dense else 0.0005):
             m.host_rx_push(rng.choice(ctxs), rng.getrandbits(32) if rng.random() < 0.5 else rng.randrange(64))
-        due = [k for k in ctxs if m.now >= k + 3 and m.now % 4 == (k + 3) % 4 and m.ctx[k].state == 1]
-        for k in due:
-            if first[k]:
-                small = concrete(m, k)
-                checked += 1
-                if not inside(states[k][m.ctx[k].pc], small):
-                    bad.append((seed, m.now, k, m.ctx[k].pc))
-        before = len(m.commits)
-        m.run(1, stop_when_idle=False)
-        mine = {c["ctx"]: c for c in m.commits[before:]}
-        for k in due:
-            first[k] = k in mine and mine[k]["outcome"] != "W"
+        follow.tick(m)
         for k in ctxs:
             if m.ctx[k].tx and rng.random() < (0.5 if dense else 0.01):
                 m.host_tx_pop(k)
         del m.pins[:], m.commits[:]
-    return name, checked, bad
+    return name, follow.checked, [(seed, *x) for x in follow.outside]
 
 
-def run_random(seed):
+def run_random(seed, kind="one"):
     """(admitted, runs that faulted, admitted without escert's CHECKED), or None if it does not fit a page."""
     from escasm import assemble
     from escasm.asm import AsmError
@@ -70,9 +60,11 @@ def run_random(seed):
     from esciss import Machine
     from escproof import admit, certify
     from escproof.kernel import Rejected
-    from test_escproof import Noise, random_program
+    from test_escproof import Noise, duo, paired, random_program
+    rng = random.Random(seed)
     try:
-        image = assemble(random_program(random.Random(seed)))
+        image = (duo(rng) if kind == "two" else assemble(paired(rng, rng.randrange(4))) if kind == "paired"
+                 else assemble(random_program(rng)))
     except AsmError as error:
         if "exceeds" in str(error):
             return None
@@ -86,12 +78,12 @@ def run_random(seed):
         m = Machine(image, board=board)
         m.run(4500)
         faults += m.final_state()["first_fault"]["valid"]
-    return 1, faults, int(escert(image)[0].status != "CHECKED")
+    return 1, faults, int(any(c.status != "CHECKED" for c in escert(image)))
 
 
-def main_random(programs=6000, jobs=8):
+def main_random(kind, programs=6000, jobs=8):
     with ProcessPoolExecutor(jobs) as ex:
-        rows = [r for r in ex.map(run_random, range(programs), chunksize=20) if r is not None]
+        rows = [r for r in ex.map(run_random, range(programs), [kind] * programs, chunksize=20) if r is not None]
     admitted, faults, unchecked = (sum(c) for c in zip(*rows))
     print(f"{len(rows):,} random programs, {admitted:,} admitted, {faults} of their runs faulted, "
           f"{unchecked} admitted that escert leaves open")
@@ -99,8 +91,9 @@ def main_random(programs=6000, jobs=8):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["random"]:
-        sys.exit(main_random(*map(int, sys.argv[2:])))
+    kinds = {"random": "one", "paired": "paired", "two": "two"}
+    if sys.argv[1:2] and sys.argv[1] in kinds:
+        sys.exit(main_random(kinds[sys.argv[1]], *map(int, sys.argv[2:])))
     ticks, seeds, jobs = (int(x) for x in (sys.argv[1:] + ["40000", "4", "8"][len(sys.argv) - 1:]))
     got: dict = {}
     with ProcessPoolExecutor(jobs) as ex:

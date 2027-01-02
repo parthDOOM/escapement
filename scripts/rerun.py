@@ -55,7 +55,7 @@ PY = sys.executable
 PUBLISHED = {
     "programs": 114,         # firmware/*.asm: 107 library programs, held-out round 3's six and the replay player
     "checked": 113,          # those escert certifies (`make cert` leaves out replay): 107 and 6
-    "admitted": 41,          # programs the admission kernel accepts: 39 of the library and 2 of round 3
+    "admitted": 44,          # programs the admission kernel accepts: 41 of the library and 3 of round 3
 }
 
 TESTS = ["test_escasm.py", "test_esciss.py", "test_escert.py", "test_escproof.py",

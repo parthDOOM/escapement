@@ -12,8 +12,10 @@ Writes, under site/public/ (all generated, git-ignored):
   data/isa.json   the instruction table for the explorer: isa/isa.yaml (encodings)
                   joined with the tables in docs/02-ISA.md (what each one does)
 
-Pyodide has no PyYAML without a download, so the bundle carries isa.yaml as JSON (JSON
-is YAML) and a two-line yaml module that parses it.
+Pyodide has no PyYAML without a download, so the bundle has a small yaml module of its own.
+It reads JSON, which is YAML, and knows the one other text there is, isa.yaml, by its
+contents, with what PyYAML made of it here. isa.yaml itself is in the bundle as it is,
+because the package `escapement` names the files it works with by their hashes.
 """
 import base64
 import json
@@ -29,8 +31,17 @@ from revision import revision
 SITE = Path(__file__).resolve().parents[1]
 ROOT = SITE.parent
 PUB = SITE / "public"
-PACKAGES = ["escasm", "esciss", "escert", "eschost", "escmodels", "escgen", "esclearn", "esctape"]
+PACKAGES = ["escasm", "esciss", "escert", "eschost", "escmodels", "escgen", "esclearn", "esctape", "escproof", "esccontract", "escapement"]
 SKIP_FW = {"westminster.asm", "seven_seg.asm"}
+SHIM = '''"""PyYAML's place in the browser (site/tools/pybundle.py)."""
+import json
+
+TABLE, PARSED = {table!r}, {parsed!r}
+
+
+def safe_load(s):
+    return json.loads(PARSED if s == TABLE else s)
+'''
 RUNTIME = ["pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip",
            "pyodide-lock.json"]
 
@@ -39,8 +50,10 @@ def bundle():
     isa = yaml.safe_load((ROOT / "isa" / "isa.yaml").read_text(encoding="utf-8"))
     files = {}
     for pkg in PACKAGES:
-        for f in sorted((ROOT / "sw" / pkg).glob("*.py")):
-            files[f"sw/{pkg}/{f.name}"] = f.read_text(encoding="utf-8")
+        for f in sorted((ROOT / "sw" / pkg).rglob("*.py")):
+            files[f.relative_to(ROOT).as_posix()] = f.read_text(encoding="utf-8")
+    for name in ("packaged.txt", "i2c-contract.json"):
+        files[f"sw/escapement/{name}"] = (ROOT / "sw" / "escapement" / name).read_text(encoding="utf-8")
     for f in sorted((SITE / "py").glob("*.py")):
         files[f"site/py/{f.name}"] = f.read_text(encoding="utf-8")
     sys.path[:0] = [str(ROOT / "sw"), str(SITE / "py")]
@@ -51,8 +64,9 @@ def bundle():
     for f in sorted((ROOT / "firmware").glob("*.asm")):
         if f.name not in SKIP_FW:
             files[f"firmware/{f.name}"] = f.read_text(encoding="utf-8")
-    files["isa/isa.yaml"] = json.dumps(isa)
-    files["shim/yaml.py"] = "import json\n\n\ndef safe_load(s):\n    return json.loads(s)\n"
+    table = (ROOT / "isa" / "isa.yaml").read_text(encoding="utf-8")
+    files["isa/isa.yaml"] = table
+    files["shim/yaml.py"] = SHIM.format(table=table, parsed=json.dumps(isa))
     (PUB / "py").mkdir(parents=True, exist_ok=True)
     text = json.dumps(files, separators=(",", ":"))
     (PUB / "py" / "bundle.json").write_text(text, encoding="utf-8")

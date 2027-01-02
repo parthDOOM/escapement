@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 import replay as P  # noqa: E402
 
-TRACE, ADB = (json.loads(P.FILES[n].read_text(encoding="utf-8")) for n in ("i2c_eeprom", "adb"))
+TRACE, ADB, REPAIR = (json.loads(P.FILES[n].read_text(encoding="utf-8")) for n in ("i2c_eeprom", "adb", "repair"))
 
 
 def test_the_recording_is_current_and_shows_what_it_should():
@@ -45,6 +45,21 @@ def test_the_stopped_pair_drives_the_line_as_one_that_is_not_stopped():
 @pytest.mark.parametrize("n", range(5))
 def test_a_damaged_recording_of_the_keyboard_is_refused(n):
     _, trace, k = P.damaged(ADB)[n]
+    assert P.trace_sha(trace) == trace["sha256"]
+    with pytest.raises(P.Refused, match="tick"):
+        P.check(trace, trace["runs"][k])
+
+
+def test_the_recorded_repair_is_current_and_ends_with_the_corrected_program():
+    """Refused here means that firmware/i2c_eeprom.asm or scripts/repair.py changed: python scripts/replay.py repair --record."""
+    alone, repaired = P.replay(REPAIR)
+    assert alone["wrong"] == (3, 0) and repaired["wrong"] is None and not repaired["differ"]
+    assert len(repaired["seen"]) == 48 and ["drives", "trap", "drives"] == [next(w for w in ("trap", "drives") if w in x) for _, x in repaired["steps"]]
+
+
+@pytest.mark.parametrize("n", range(5))
+def test_a_damaged_recording_of_the_repair_is_refused(n):
+    _, trace, k = P.damaged(REPAIR)[n]
     assert P.trace_sha(trace) == trace["sha256"]
     with pytest.raises(P.Refused, match="tick"):
         P.check(trace, trace["runs"][k])

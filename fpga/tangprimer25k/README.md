@@ -16,7 +16,7 @@ runs](#earlier-runs)
 
 ## Results
 
-27 December 2026 to 1 January 2027, version 4.0. The library and the recordings show that the circuit does what the
+27 December 2026 to 2 January 2027, version 4.0. The library and the recordings show that the circuit does what the
 simulator predicts. The benches with a device show that hardware we did not design accepts what it does. The [ESP32's
 results](../esp32/README.md#results-27-and-28-december-2026) are on its own page.
 
@@ -95,6 +95,9 @@ usbipd-win. Run it from this folder.
 .\bench.ps1 proof         # what the 23 replay programs left, for the laptop to judge
 python ..\..\sw\rp2350\replay_check.py build\proof-<time>.json build\bundles --out replay.log --proof-out proof-judged.json
 ```
+
+A [project of your own](../../docs/36-PROJECTS.md#on-a-board) goes to this bench with `esc deploy`, which needs none of
+these files on the Pico ([its runs](../results/2027-01-02-deploy/RUNLOG.md)).
 
 Without `bench.ps1`, copy the files that it lists under `Deploy-Files`, load a bitstream with `openFPGALoader -b
 tangprimer25k build/chip/chip.fs`, and on the Pico run `import pinid; pinid.run()` or `import barepico, bringup;

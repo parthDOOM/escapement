@@ -188,8 +188,8 @@ The same machinery supports further tools:
   still answers to.
 - [Timed contracts](28-CONTRACTS.md) compile I²C and SPI programs from rules on the wire, or return the bound that makes
   a rule unreachable.
-- An [admission kernel](28-CONTRACTS.md#admission-certificates) of 334 lines checks a certificate when a program is
-  loaded, for a host that does not want to trust `escert`. So far it accepts 39 of the library's programs.
+- An [admission kernel](28-CONTRACTS.md#admission-certificates) of 337 lines checks a certificate when a program is
+  loaded, for a host that does not want to trust `escert`. So far it accepts 41 of the library's programs.
 
 A program can also start from a chip instead of a specification. [`escrtl`](34-CHIPS-FROM-VERILOG.md) takes the netlist
 that Yosys makes of a small design and works out, for every register, its next value from the registers and pins before
@@ -394,7 +394,7 @@ sources.
 
 | | |
 | --- | --- |
-| Programming | [Tutorial](30-TUTORIAL.md) · [Firmware guide](14-FIRMWARE-GUIDE.md) · [Instruction set](02-ISA.md) · [Toolchain](05-TOOLCHAIN.md) · [Timing tables](18-PROTOCOLS-AS-DATA.md) · [Chips from their Verilog](34-CHIPS-FROM-VERILOG.md) · [Pallet, a link of our own](35-PALLET.md) |
+| Programming | [Projects](36-PROJECTS.md) and [templates](37-TEMPLATES.md) · [Tutorial](30-TUTORIAL.md) · [Firmware guide](14-FIRMWARE-GUIDE.md) · [Instruction set](02-ISA.md) · [Toolchain](05-TOOLCHAIN.md) · [Timing tables](18-PROTOCOLS-AS-DATA.md) · [Chips from their Verilog](34-CHIPS-FROM-VERILOG.md) · [Pallet, a link of our own](35-PALLET.md) |
 | Hardware | [Architecture](01-ARCHITECTURE.md) · [Understudy](32-UNDERSTUDY.md) · [Semantics](11-SEMANTICS.md) · [Line unit](19-LINE-UNIT.md) · [Bus monitor](22-BUS-MONITOR.md) · [Tape and digest](13-TAPE-AND-DIGEST.md) · [Physical design](03-PHYSICAL-DESIGN.md) · [Power](15-POWER.md) |
 | Using a chip | [Bring-up](16-BRING-UP.md) · [Host protocol](12-HOST-PROTOCOL.md) · [Datasheet](info.md) · [FPGA build](../fpga/README.md) · [ESP32 bench](../fpga/esp32/README.md) |
 | Evidence | [Verification](04-VERIFICATION.md) · [Certificates](33-CERTIFICATES.md) · [Contracts](28-CONTRACTS.md) · [Protocols and their tests](31-PROTOCOLS.md) |

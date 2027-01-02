@@ -1,0 +1,16 @@
+2027-01-02 07:56:12
+  image           19 words, 099a4ee295ca065b, CHECKED and ADMITTED at 25 MHz
+  board           Sipeed Tang Primer 25K Dock with a Raspberry Pi Pico W, holding Escapement 4.0 (20bf9e1e67aa0bfd): one of the images that we ran, recorded 2027-01-02
+  now             the chip runs a program, which ends
+  then            reset and stop the chip; write 19 program words and the settings; read the words back; start
+  and             send 6 bytes and compare what the board's receiver gets
+  taken as given  the board holds the design that its record names: the chip's port does not say
+                  the chip's clock is what the Pico's divider makes of its crystal: it is not measured
+                  the settings are as they were sent: the chip does not give them back
+  loaded     19 words and 0 tape words read back, 14 frames
+  other end  PASS: the Pico's UART1, 8N1 at 31,250 baud
+    1. sent 90 3C 64, received 90 3C 64
+    2. sent 80 3C 00, received 80 3C 00
+  simulator  PASS, received the same
+  chip       running, context 0 running, 9 ticks ahead at the least, no fault
+exit 0

@@ -61,9 +61,9 @@ def widen(old: State, new: State) -> State:
                  events, new.zrx, new.rxne)
 
 
-def produce(k, words, entry, owned) -> dict:
+def produce(slot, gap, words, entry, owned) -> dict:
     """pc -> the states that cover every reachable one, or raise Rejected with the obligation."""
-    states = {entry: {0: entry_state(k)}}           # pc -> number of FIFO entries -> State
+    states = {entry: {0: entry_state(slot)}}        # pc -> number of FIFO entries -> State
     visits = {}
     work = [(entry, 0)]
     rounds = 0
@@ -77,7 +77,7 @@ def produce(k, words, entry, owned) -> dict:
         inst = decode(words[pc])
         if inst is None:
             raise Rejected(f"PC {pc}: illegal instruction")
-        for succ, nxt in step(pc, inst, states[pc][depth], owned):
+        for succ, nxt in step(pc, inst, states[pc][depth], owned, gap):
             here = states.setdefault(succ, {})
             if any(covers(state, nxt) for state in here.values()):
                 continue

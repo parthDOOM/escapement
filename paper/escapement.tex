@@ -431,11 +431,11 @@ The chip measures the quantity that \texttt{escert} bounds, so every run tests a
 All are fixed, each with a test, and the library was certified again after every fix. One of them had hidden a real fault in two Ethernet transmitters.
 It is also attacked on purpose. Of 1{,}023 changes planted in the library, each a wait or a delay deleted or cut, or a branch inverted, it refuted 233 with a run that faults and could not settle 33.
 None of the 757 it certified faulted in simulation, against random pins and host words, the programs' own bus models, and benches aimed at the paths
-that those miss. For a host that would rather not trust it, a 334-line kernel checks a certificate when the image is
-loaded, in the manner of proof-carrying code \cite{pcc}. The kernel keeps less in a state than \texttt{escert} and so far accepts 39 of the programs. Of the other 68, 46 need a
-relation it does not keep, between a register and the timer or between two events where paths meet, and 22 use what it leaves out, such as a second slot or a unit. It is tested too:
-in 410{,}455 instructions of the 39, run against random input, the simulator was always in a state that the certificate lists. In the tests it refuses a certificate for an image with one bit changed, another entry point or another clock, one with a state missing or a lead
-tightened by a tick, and nine malformed ones. Of 5{,}988 random programs it admitted 906, and none faulted.
+that those miss. For a host that would rather not trust it, a 337-line kernel checks a certificate when the image is
+loaded, in the manner of proof-carrying code \cite{pcc}. The kernel keeps less in a state than \texttt{escert} and so far accepts 41 of the programs. Of the other 66, 46 need a
+relation it does not keep, between a register and the timer or between two events where paths meet, and 20 use what it leaves out, such as a second page or a unit. It is tested too:
+in 518{,}362 instructions of the 41, run against random input, the simulator was always in a state that the certificate lists. In the tests it refuses a certificate for an image with one bit changed, another entry point or another clock, one with a state missing or a lead
+tightened by a tick, and nine malformed ones. Of 5{,}988 random programs it admitted 906, and of 17{,}984 for paired contexts and understudies 1{,}257. None faulted.
 
 \textbf{Programs from tables and contracts.} A transmitter can be generated from a table of symbols and durations. \iic{} and SPI
 programs can also be compiled from a contract, a list of times that the chip and the other device must keep. If no program of the compiler's form can keep

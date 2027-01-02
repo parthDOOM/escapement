@@ -1,0 +1,34 @@
+# The installable package `escapement` and its command `esc` (docs/36-PROJECTS.md). scripts/sdk.py builds and tries it.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "escapement-sdk"
+dynamic = ["version"]
+description = "Emulate a peripheral or test a driver on the Escapement protocol chip: projects, timing checks and a simulator"
+readme = "sw/escapement/README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "parthDOOM, Pranav Jasoliya, Samhita Patil, Gahan Makwana and Dhruv Shah" }]
+dependencies = ["PyYAML>=6,<7"]
+
+[project.optional-dependencies]
+board = ["pyserial>=3.5,<4"]
+
+[project.scripts]
+esc = "escapement.start:main"
+
+[project.urls]
+Source = "https://github.com/parthDOOM/escapement"
+
+[tool.setuptools]
+package-dir = { "" = "sw" }
+packages = ["escapement", "escapement.devices"]
+
+[tool.setuptools.package-data]
+escapement = ["packaged.txt", "boards/*.json", "i2c-contract.json"]
+
+[tool.setuptools.dynamic]
+version = { attr = "escapement.__version__" }

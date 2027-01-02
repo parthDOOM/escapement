@@ -87,6 +87,9 @@ over and edited by hand.
 
 ## A protocol of your own
 
+`esc new own-signal my-remote` is the [project](36-PROJECTS.md) for this section: the table below as `table.json`, and a
+receiver that is described apart from it. It also runs [in the browser](https://parthdoom.github.io/escapement/#try).
+
 A remote for window blinds that exists nowhere but on this page. A long pulse starts the frame, a 0 is 300 µs high and
 900 low, a 1 the other way round, and the host gives 16 bits at a time. Saved as `mine/blinds_tx.yaml`:
 

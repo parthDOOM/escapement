@@ -23,6 +23,7 @@ const PAPER = asset("paper/escapement.pdf");
 const Die3D = lazy(() => import("./components/Die3D"));
 const DieZoom = lazy(() => import("./components/DieZoom"));
 const Playground = lazy(() => import("./playground/Playground"));
+const TryPeripheral = lazy(() => import("./playground/TryPeripheral"));
 const Learn = lazy(() => import("./playground/Learn"));
 const Late = lazy(() => import("./playground/Late"));
 const Microscope = lazy(() => import("./components/Microscope"));
@@ -93,7 +94,8 @@ export default function App() {
                   and <span className="nobr">10BASE-T</span> Ethernet. Sending a UART at 25 MHz takes an estimated
                   1.58 mW. The die is eight by four Tiny Tapeout tiles in IHP's SG13CMOS5L, a 130 nm process.</p>
                 <div className="hero-cta">
-                  <a className="run-btn" href="#play">Run the firmware</a>
+                  <a className="run-btn" href="#try">Try a peripheral</a>
+                  <a className="icon-btn" href="#play">Run the firmware</a>
                   <a className="icon-btn" href={asset("fpga/")}>See the FPGA bench</a>
                   <a className="icon-btn" href={PAPER} target="_blank" rel="noopener">Read the paper</a>
                 </div>
@@ -104,6 +106,21 @@ export default function App() {
         </section>
 
         {film && <Film info={film} long={long} />}
+
+        <Ruler n={0} />
+
+        <section id="try">
+          <div className="wrap">
+            <div className="sec-head">
+              <h2>Try a peripheral</h2>
+              <p className="lede">Give the chip a job on someone's bus, change it, and see what the other end sees. The project
+                runs in your browser and your files stay there. Download it, and the{" "}
+                <a href={`${REPO}/blob/master/docs/36-PROJECTS.md`}>command <code>esc</code></a> makes the same image and the
+                same run on your machine.</p>
+            </div>
+            <Later h={900}><TryPeripheral /></Later>
+          </div>
+        </section>
 
         <Ruler n={1} />
 
@@ -417,7 +434,7 @@ export default function App() {
               <div className="facts">
                 <div><b>740</b><span>runs passed by the compiled I²C controller under each of two contracts, against a target that makes the most of what the contract allows</span></div>
                 <div><b>1.3 µs</b><span>the shortest bit the compiler offers when asked for Fast mode Plus at its full 1 MHz, with the chain of times that makes it so</span></div>
-                <div><b>39 of 107</b><span>library programs admitted by a kernel of 334 lines, which checks a certificate without trusting <code>escert</code></span></div>
+                <div><b>41 of 107</b><span>library programs admitted by a kernel of 337 lines, which checks a certificate without trusting <code>escert</code></span></div>
                 <div><b>24</b><span>live replacements of one program in simulation while the other's pins and replies stayed the same, tick for tick</span></div>
               </div>
               <div className="cols">
@@ -548,6 +565,7 @@ export default function App() {
                   <li><a href={`${REPO}/blob/master/docs/00-WRITEUP.md`}>Write-up</a></li>
                   <li><a href={`${REPO}/blob/master/docs/30-TUTORIAL.md`}>Tutorial</a>: a new protocol from an empty file, stopped
                     in the middle of a byte and finished by its understudy</li>
+                  <li><a href={`${REPO}/blob/master/docs/36-PROJECTS.md`}>Projects</a> and <a href={`${REPO}/blob/master/docs/37-TEMPLATES.md`}>twelve templates</a> for the command <code>esc</code></li>
                   <li><a href={PAPER} target="_blank" rel="noopener">Paper (PDF)</a></li>
                   <li><a href={asset("isa/")}>Instruction set, bit by bit</a> and the <a href="https://github.com/parthDOOM/escapement/blob/master/docs/02-ISA.md">ISA reference</a></li>
                   <li><a href="https://github.com/parthDOOM/escapement/blob/master/docs/14-FIRMWARE-GUIDE.md">Firmware guide</a></li>

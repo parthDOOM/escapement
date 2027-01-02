@@ -10,9 +10,13 @@ runs each share one disturbance at one tick:
     adb           firmware/adb.asm of held-out round 3, a keyboard on the Apple Desktop Bus. The computer asks it twice for
                   what is new: a key has gone down, and has come up again.
         the driving copy stops    the program alone; the same as a pair
+    repair        the EEPROM of version 3.4.2 again, with two unused pins that change at random, and the chip's host.
+        two unused pins change    version 3.4.2's program alone; the same found out, replaced and given the pins while
+                                  the controller goes on (scripts/repair.py, docs/32-UNDERSTUDY.md)
 
 A replay trusts none of the file's conclusions. It assembles the programs, puts the recorded inputs on the simulated
-chip's pins, and compares what the chip drives with the recording on every tick. Then a decoder reads the bytes from the
+chip's pins, and compares what the chip drives with the recording on every tick. What the host sent goes to the chip's
+SPI port at the recorded ticks, and every answer has to be the recorded one. Then a decoder reads the bytes from the
 recorded levels, and prints the first that is wrong with the transaction after it. Last it damages copies of the
 recording, with the checksum made right again, and each has to be refused.
 
@@ -31,8 +35,9 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "sw"), str(REPO / "scripts")]
 
 import repair as R  # noqa: E402
+from eschost.protocol import CTX_SWAP, WRITE_IMEM, parse_pair  # noqa: E402
 
-FILES = {n: REPO / "scripts" / "replay" / f"{n}.json" for n in ("i2c_eeprom", "adb")}
+FILES = {n: REPO / "scripts" / "replay" / f"{n}.json" for n in ("i2c_eeprom", "adb", "repair")}
 FORMAT, TICKS = 1, 13_000
 OLD, NEW = "scripts/repair/i2c_eeprom_342.asm", "firmware/i2c_eeprom.asm"
 SCRIPT = [("write", R.DEV, 0x10, [0xDE, 0xAD]), ("read", R.DEV, 0x10, 2),
@@ -51,6 +56,8 @@ KEYS = [0x0EFF, 0x8EFF]                  # the key E down, and up; FF: no second
 ASKED = [100, 4000]                      # when the computer begins to ask
 ADB_STOP = {"driver_stops": 10_200}      # while the chip holds the line low for the fifth bit of the first byte
 ADB_RUNS = [("the program alone", [ADB], ADB_STOP), ("the program as a pair", [ADB, ADB], ADB_STOP)]
+
+SEED, SERVED = 2, 3                      # of scripts/repair.py: a short repair
 
 
 class Refused(Exception):
@@ -74,9 +81,9 @@ def trace_sha(trace):
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def play(image, pins, stop, ticks, words=()):
-    """Run `ticks` with `pins(t, out, oe)` as the world and the chip's host having given `words`. [(uio_out, uio_oe)] by
-    tick, and the machine."""
+def play(image, pins, stop, ticks, words=(), frames=(), after=lambda m: None):
+    """Run `ticks` with `pins(t, out, oe)` as the world and the chip's host having given `words`, or sending `frames`
+    with `after(m)` called after each. [(uio_out, uio_oe)] by tick, and the machine."""
     m = R.Machine(image, board=pins, record=True, log_tape=False)
     m.tape[:256] = R.MEMORY
     for w in words:
@@ -85,8 +92,29 @@ def play(image, pins, stop, ticks, words=()):
     if stop:
         m.run(stop, stop_when_idle=False)
         m.host_ctx_stop(1)               # context 0, which drives
+    port = Port(m)
+    for t, sent, got in frames:
+        if t < m.now:
+            raise Refused(f"tick {t}: a frame begins before the last one has ended")
+        m.run(t - m.now, stop_when_idle=False)
+        answer = port(bytes.fromhex(sent)).hex()
+        if answer != got:
+            raise Refused(f"tick {t}: the chip answers {answer} to {sent[:8]}, the recording says {got}")
+        after(m)
     m.run(ticks - m.now, stop_when_idle=False)
     return [(p["uio_out"] & p["uio_oe"], p["uio_oe"]) for p in m.pins], m
+
+
+class Port(R.Chip):
+    """The SPI port of a machine, and the frames that went through it."""
+
+    def __init__(self, m):
+        self.m, self.page, self.sck, self.frames = m, 0, 2, []
+
+    def __call__(self, tx):
+        at, rx = self.m.now, super().__call__(tx)
+        self.frames.append([at, tx.hex(), rx.hex()])
+        return rx
 
 
 def changes(rows):
@@ -127,14 +155,17 @@ class I2c:
     @staticmethod
     def expected(trace):
         """What each transaction has to show on the bus: [(byte, acknowledged)]."""
-        out = []
-        for kind, dev, at, x in trace["controller"]:
-            head = [(dev << 1, True), (at, True)]
+        out, held, at = [], list(R.MEMORY), 0                    # the memory's own pointer starts at 0
+        for kind, dev, *where, x in trace["controller"]:
+            head = [(dev << 1, True), (where[0], True)] if where else []
+            at = where[0] if where else at                       # without an address: on from where the last one ended
             if kind == "write":
                 out.append(head + [(b, True) for b in x])
-                held = {at + i: b for i, b in enumerate(x)}
+                held[at:at + len(x)] = x
+                at += len(x)
             else:                        # the controller acknowledges every byte it reads but the last
                 out.append(head + [(dev << 1 | 1, True)] + [(held[at + i], i < x - 1) for i in range(x)])
+                at += x
         return out
 
     @staticmethod
@@ -163,6 +194,68 @@ class I2c:
     @staticmethod
     def got(byte, ack):
         return f"{byte:02X} {'' if ack else 'not '}acknowledged"
+
+
+class Repair(I2c):
+    """The same bus, and a host that replaces the program."""
+
+    @staticmethod
+    def record():
+        made = []
+
+        def chip(image, controller, wires):
+            board = R.Board(controller, wires)
+            port = Port(R.Machine(image, board=board, record=True, log_tape=False))
+            port.m.tape[:256], port.board = R.MEMORY, board
+            port.begin = lambda host: port.frames.clear()
+            made.append((port, controller))
+            return port
+
+        def row(name, programs, port, controller, **more):
+            asked = [list(x) for x, _ in zip(R.Controller(SEED)._endless(), controller.results)]
+            return {"name": name, "programs": programs, "words_sha256": words_sha(image_of(programs)), "pins_change": True,
+                    "ticks": port.m.now, "controller": asked, **more, "in": changes([(v,) for v in port.board.history]),
+                    "out": changes([(p["uio_out"] & p["uio_oe"], p["uio_oe"]) for p in port.m.pins])}
+
+        alone, ctl = chip(R.assemble(R.OLD), R.Controller(SEED), R.LooseWires(SEED)), made[0][1]
+        alone.run(4 * 1000 * R.MHZ)
+        R.repair(SEED, SERVED, say=lambda *_: None, make=chip)
+        runs = [row("version 3.4.2's program alone", [OLD], alone, ctl),
+                row("version 3.4.2's program, repaired while it is in use", [OLD, NEW], *made[1], frames=made[1][0].frames)]
+        return sealed({"format": FORMAT, "protocol": "repair", "recorded_from": "the instruction set simulator, sw/esciss",
+                       "clock_mhz": R.MHZ, "scl": R.SCL, "sda": R.SDA, "runs": runs})
+
+
+class Steps:
+    """What the host of a repair brought about, from the chip's own state after each of its frames."""
+
+    def __init__(self, run):
+        self.name, self.told, self.driver, self.halted = run["name"], [], 0, False
+        self.trap, self.new = R.assemble(R.TRAPPED).words[:256], image_of([NEW]).words[:256]
+        self.trap_at = R.assemble("    HALT\n").words[0] >> 24       # (a copy that the host stopped is in the same state)
+
+    def __call__(self, m):
+        driver, x = parse_pair(m.dbg_read(0, 28), 0)["driver"], m.ctx[0]
+        if driver != self.driver:
+            self.driver = driver
+            if driver == 0:
+                self.holds(m, self.new, NEW)
+            self.say(m, "the corrected copy drives, the old one follows" if driver else "the corrected program in the old one's place drives")
+        if x.state == R.HALTED and not self.halted and m.imem[x.pc] >> 24 == self.trap_at:
+            self.halted = True
+            self.holds(m, self.trap, "the program with the trap")
+            first, second = (m.dbg_read(0, r) >> R.SCL & 1 for r in (2, 1))
+            if (first, second) != (1, 0):
+                raise Refused(f"{self.name}: tick {m.now}: the copy that stopped had not lost a clock")
+            self.say(m, "the old one has stopped at the trap: SCL high in its first look at the pins, low in its second")
+
+    def say(self, m, what):
+        self.told.append((m.now, what))
+
+    def holds(self, m, words, name):
+        k = next((k for k in range(256) if m.imem[k] != words[k]), None)
+        if k is not None:
+            raise Refused(f"{self.name}: tick {m.now}: word {k} of the page that the host wrote is not that of {name}")
 
 
 class Computer(R.Device):
@@ -241,11 +334,12 @@ class Adb:
 
 
 def bus(trace):
-    return {"i2c": I2c, "adb": Adb}[trace.get("protocol", "i2c")]
+    return {"i2c": I2c, "adb": Adb, "repair": Repair}[trace.get("protocol", "i2c")]
 
 
 def check(trace, run):
-    """Raises Refused, or returns what a run shows: {name, seen, wrong: (transaction, byte) or None, differ}."""
+    """Raises Refused, or returns what a run shows: {name, seen, wrong: (transaction, byte) or None, differ, steps}."""
+    trace = {**trace, **run}             # (the runs of a repair have a length and a controller each)
     n, name, want = trace["ticks"], run["name"], bus(trace).expected(trace)
     image = image_of(run["programs"], trace.get("set"))
     if words_sha(image) != run["words_sha256"]:
@@ -265,7 +359,8 @@ def check(trace, run):
         same(t, (out & oe, oe))          # here already, so that a damaged recording is refused at once
         return pins[t]
 
-    chip, m = play(image, world, run.get("driver_stops"), n, run.get("host", ()))
+    steps = Steps(run) if "frames" in run else None
+    chip, m = play(image, world, run.get("driver_stops"), n, run.get("host", ()), run.get("frames", ()), steps or (lambda m: None))
     assert len(chip) == n
     for t, now in enumerate(chip):
         same(t, now)
@@ -274,7 +369,10 @@ def check(trace, run):
                   if i >= len(seen) or j >= len(seen[i]) or seen[i][j][:2] != w[j]), None)
     if wrong is None and [len(x) for x in seen] != [len(w) for w in want]:
         raise Refused(f"{name}: more on the bus than there should be")
-    return {"name": name, "seen": seen, "wrong": wrong, "differ": m.differ[0]}
+    told = steps.told if steps else []
+    if steps and len(told) != 3:
+        raise Refused(f"{name}: tick {n}: the repair does not get to its end")
+    return {"name": name, "seen": seen, "wrong": wrong, "differ": m.differ[0], "steps": told}
 
 
 def held_low(row):
@@ -291,8 +389,10 @@ def replay(trace):
 
 
 def show(trace, run, r, say=print):
-    want, spell = bus(trace).expected(trace), bus(trace).spell
+    want, spell = bus(trace).expected({**trace, **run}), bus(trace).spell
     say(f"  {r['name']}")
+    for t, what in r["steps"]:
+        say(f"    {t / trace['clock_mhz'] / 1000:.2f} ms: {what}")
     if r["wrong"] is None:
         say(f"    {'both' if len(want) == 2 else f'all {len(want)}'} transactions right"
             + ("; the chip reports that the two programs differ" if r["differ"] else ""))
@@ -312,9 +412,8 @@ def show(trace, run, r, say=print):
 
 def damaged(trace):
     """(what, trace, number of the run) of copies with one thing changed."""
-    n = trace["ticks"]
-
     def rows(run):
+        n = run.get("ticks") or trace["ticks"]
         return [v for v, in by_tick(run["in"], n)], by_tick(run["out"], n)
 
     def change(k, edit):
@@ -324,7 +423,7 @@ def damaged(trace):
 
     def late_edge(run):
         pins, drove = rows(run)
-        t = next(t for t in range(1, n) if drove[t] != drove[t - 1] and drove[t][1] & ~drove[t][0])
+        t = next(t for t in range(1, len(pins)) if drove[t] != drove[t - 1] and drove[t][1] & ~drove[t][0])
         drove[t], pins[t] = drove[t - 1], pins[t - 1]
         run["in"], run["out"] = changes([(v,) for v in pins]), changes(drove)
 
@@ -343,7 +442,7 @@ def damaged(trace):
 
         def held_low(run):                                       # the line stays low when the chip lets go
             _, drove = rows(run)
-            t = next(t for t in range(1, n) if drove[t - 1][1] & ~drove[t - 1][0] & pin and not drove[t][1] & ~drove[t][0] & pin)
+            t = next(t for t in range(1, len(drove)) if drove[t - 1][1] & ~drove[t - 1][0] & pin and not drove[t][1] & ~drove[t][0] & pin)
             level(run, t, False, 20 * us)
 
         return [("another device holds the line", *change(1, held_low)),
@@ -371,7 +470,7 @@ def damaged(trace):
 
     def other_bit(run):
         pins, _ = rows(run)
-        rises = [t for t in range(1, n) if pins[t] >> scl & 1 and not pins[t - 1] >> scl & 1]
+        rises = [t for t in range(1, len(pins)) if pins[t] >> scl & 1 and not pins[t - 1] >> scl & 1]
         third = rises[rises.index(I2c.decode(pins, trace)[0][2][2]) - 6]      # DE becomes FE
         for i in around(pins, third):
             pins[i] |= 1 << sda
@@ -380,6 +479,19 @@ def damaged(trace):
     def other_program(run):
         run["programs"], run["words_sha256"] = [NEW], words_sha(image_of([NEW]))
 
+    if bus(trace) is Repair:
+        def frames(run, command):
+            return [i for i, (_, sent, _) in enumerate(run["frames"]) if int(sent[:2], 16) == command]
+
+        def other_word(run):
+            f = run["frames"][frames(run, WRITE_IMEM)[-1]]
+            f[1] = f[1][:-1] + f"{int(f[1][-1], 16) ^ 1:x}"
+
+        return [("one edge of the chip a tick later", *change(1, late_edge)),
+                ("one bit that the controller sends", *change(1, other_bit)),
+                ("one bit of the program that the host writes", *change(1, other_word)),
+                ("no handing over", *change(1, lambda run: run["frames"].pop(frames(run, CTX_SWAP)[-1]))),
+                ("the name of another program", *change(0, other_program))]
     return [("an acknowledgement taken out", *change(1, lost_ack)),
             ("one edge of the chip a tick later", *change(1, late_edge)),
             ("one bit that the controller sends", *change(1, other_bit)),
@@ -395,14 +507,15 @@ def one(path):
     except (Refused, OSError, ValueError, KeyError, TypeError) as e:
         print(f"REFUSED: {e}")
         return False
-    print(f"{path.name}, recorded from {trace['recorded_from']}: in {len(runs)} runs of {trace['ticks']:,} ticks "
+    lengths = [run["ticks"] for run in trace["runs"]] if "ticks" not in trace else [trace["ticks"]]
+    print(f"{path.name}, recorded from {trace['recorded_from']}: in {len(runs)} runs of {' and '.join(f'{n:,}' for n in lengths)} ticks "
           "the chip\ndrives its pins as recorded on every tick")
     print(bus(trace).legend)
     for k, (run, r) in enumerate(zip(trace["runs"], runs)):
         if not k % 2:
-            t = run.get("pin_changes") or run["driver_stops"]
+            t = run.get("pin_changes") or run.get("driver_stops")
             what = "An unused pin changes" if "pin_changes" in run else "The driving copy is stopped"
-            print(f"\n{what} at tick {t}, {t / trace['clock_mhz']:.1f} us")
+            print(f"\n{what} at tick {t}, {t / trace['clock_mhz']:.1f} us" if t else "\nTwo unused pins change at random")
         show(trace, run, r)
     print("\nDamaged copies of the recording:")
     good = [r["wrong"] is not None for r in runs] == [True, False] * (len(runs) // 2)
@@ -428,7 +541,7 @@ def main():
     good = []
     for name, path in todo.items():
         if a.record:
-            text = json.dumps((Adb if name == "adb" else I2c).record(), separators=(",", ":"))
+            text = json.dumps({"adb": Adb, "repair": Repair}.get(name, I2c).record(), separators=(",", ":"))
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text.replace('{"name"', '\n{"name"') + "\n", encoding="utf-8", newline="\n")
         good.append(one(path))

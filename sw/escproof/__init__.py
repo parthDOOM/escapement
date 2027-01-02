@@ -25,7 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from escasm import owns
+from escasm import has_understudy, owns
 
 from .kernel import SUPPORTED, Rejected, State, check
 from .produce import produce
@@ -48,24 +48,36 @@ def binding(image, clock_hz: int) -> dict:
             "used_words": image.used_words}
 
 
+def schedule(image, k):
+    """(slot, gap) of context k (docs/11-SEMANTICS.md section 3): the slot in a frame of four ticks in which it
+    first fetches, and the ticks from a completed commit to the next. A paired context also has the slot of
+    context k ^ 2, which is off. An understudy sees the tick and the inputs of the cycle before, so it stands
+    where its lead stands (section 9.1)."""
+    at = k & 2 if has_understudy(image, k) else k
+    if not image.ctx_pair[k]:
+        return at, 4
+    if image.ctx_enable[k ^ 2]:                     # the chip then runs it unpaired: not what the image asks for
+        raise Rejected(f"context {k} is to be paired, and context {k ^ 2}, whose slots it would take, is enabled")
+    return min(at, at ^ 2), 2
+
+
 def _context(image, k):
-    if image.ctx_pair[k] or image.ctx_span[k]:
-        raise Rejected(f"context {k}: paired or spanning contexts are outside the supported subset")
+    if image.ctx_span[k]:
+        raise Rejected(f"context {k}: spanning contexts are outside the supported subset")
     page = image.ctx_page[k] if any(image.ctx_page) else 0
     words = list(image.words[256 * page:256 * page + 256])
     # Logical pin j is physical pin j, or 8 + j for a bank-B context (docs/11-SEMANTICS.md section 5).
     base, count = (8, 5) if image.ctx_bank[k] else (0, 8)       # bank B: logical 5..7 have no pin
     owned = sum(1 << j for j in range(count) if base + j < len(image.pin_owned) and
                 owns(image, k, base + j))
-    return words, image.entry_pcs[k], owned
+    return (*schedule(image, k), words, image.entry_pcs[k], owned)
 
 
 def certify(image, clock_hz: int) -> dict:
     contexts = {}
     for k, enabled in enumerate(image.ctx_enable):
         if enabled:
-            words, entry, owned = _context(image, k)
-            states = produce(k, words, entry, owned)
+            states = produce(*_context(image, k))
             contexts[str(k)] = {str(pc): [s.to_json() for s in here] for pc, here in sorted(states.items())}
     return {"schema": SCHEMA, "binding": binding(image, clock_hz), "property": PROPERTY,
             "trusted": TRUSTED, "supported": sorted(SUPPORTED), "contexts": contexts}
@@ -96,12 +108,12 @@ def admit(image, cert, board_clock_hz: int) -> dict:
         raise Rejected(f"the certificate covers contexts {covered}, the image enables {sorted(enabled)}")
     checked = {}
     for k, states in contexts.items():
-        words, entry, owned = _context(image, int(k))
+        place = _context(image, int(k))
         try:
             invariants = {int(pc): [State.from_json(s) for s in here] for pc, here in states.items()}
         except (AttributeError, OverflowError, TypeError, ValueError) as error:
             raise Rejected(f"context {k}: malformed states ({error})") from None
-        checked[k] = check(int(k), words, entry, owned, invariants)
+        checked[k] = check(*place, invariants)
     return {"image_sha256": want["image_sha256"], "clock_hz": board_clock_hz, "states_checked": checked}
 
 
