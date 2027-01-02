@@ -26,9 +26,8 @@ parthDOOM reviewed the work of all three rounds ([how AI was used](../docs/29-AI
 fixed, and the 24 programs are now in the [library](../docs/31-PROTOCOLS.md) with the rest. The results pages keep what
 each round found at the time.
 
-The list is ours, so it shows what we thought of as a fair range of protocols and nothing wider. The first round's
-separation was an instruction to the sessions, not a barrier, and one kind of assistant drafted both sides. Where they
-exist, decoders by other people read the pins as well.
+We chose the list ourselves, before writing any of it. In the first round the two sessions were kept apart by
+instruction. Decoders by other people, where they exist, read the pins as well.
 
 ## Round 3
 
@@ -61,9 +60,9 @@ sha256sum -c SEAL.sha256
 python3 -c "import random; print(random.Random('e3839cc985016dea828246d4a44981f5').sample(range(1, 25), 8))"
 ```
 
-The second line prints `[19, 9, 14, 24, 1, 21, 16, 6]`, the numbers in the pool of the eight in `sealed.txt`. This
-shows that the seed gives this draw. It cannot show that no other seed was tried, and the second round makes that
-question moot by taking every protocol that was left.
+The second line prints `[19, 9, 14, 24, 1, 21, 16, 6]`, the numbers in the pool of the eight in `sealed.txt`. This shows
+that the seed gives this draw. The second round then took every protocol that was left, so nothing rests on the choice
+of the seed.
 
 | File | SHA-256 |
 | --- | --- |

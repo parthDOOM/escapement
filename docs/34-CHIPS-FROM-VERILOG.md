@@ -201,10 +201,10 @@ No translated program differed in the 1,500 steps that each was run for. We wrot
 at hand and fetched the last two only then; they have 69 of the 175. After the three faults above were fixed, all 511
 were run again, and these are the results of that run. 27 of the 175 are pairs.
 
-Those steps took 5,352 of the designs' 8,188 decisions both ways. In 19 of the 175 designs no output moved, so for
-those the result says little. [`survey.csv`](../test/chips/survey.csv) has every design with its source, commit and
-outcome. The comparison is with the netlist, which is what silicon would be made from. For 149 of the 175 the author's
-source also ran under Icarus: 136 agreed with their own netlist, and 13 simulate differently from it.
+Those steps took 5,352 of the designs' 8,188 decisions both ways. The outputs of 156 designs moved in that time, and
+those of the other 19 kept one level. [`survey.csv`](../test/chips/survey.csv) has every design with its source, commit
+and outcome. The comparison is with the netlist, which is what silicon would be made from. For 149 of the 175 the
+author's source also ran under Icarus: 136 agreed with their own netlist, and 13 simulate differently from it.
 
 ## Limits
 

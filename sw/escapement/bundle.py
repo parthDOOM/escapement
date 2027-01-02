@@ -13,6 +13,7 @@ import os
 import re
 import stat
 import zipfile
+import zlib
 from pathlib import Path
 
 from . import _ready  # noqa: F401
@@ -135,7 +136,7 @@ def read(source):
                     files[i.filename] = f.read(i.file_size + 1)
                 if len(files[i.filename]) != i.file_size:
                     raise _bad("longer than it says", field=i.filename)
-    except (zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError, EOFError, RuntimeError, ValueError, OSError) as e:
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError, EOFError, RuntimeError, ValueError, OSError, zlib.error) as e:
         raise _bad(f"not a zip that can be read: {e}") from None
     return files, _manifest(files)
 

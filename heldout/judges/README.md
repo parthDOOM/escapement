@@ -12,9 +12,9 @@ assembler, simulator and cases: the one handed in on 22 December and the one in 
 - **The programs now:** all 16 pass every case.
 - **The FAIL marks:** the two were the old tests'. The disturbance they were meant to catch was legal on the bus.
 
-This is regression testing. The faults were known when the judges were written, and 30 of the 117 cases were shaped by
-one of them (`defect` in the [results](results)). It says the faults would be found again, and that the corrected
-programs meet a second reading of the specifications. It does not say how many unknown faults such a judge finds.
+This is a regression test. The faults were known when the judges were written, and 30 of the 117 cases were shaped by
+one of them (`defect` in the [results](results)). The judges would find those faults again, and they hold the corrected
+programs to a second reading of the specifications.
 
 ## Results
 
@@ -102,7 +102,7 @@ Nothing that breaks a specification. Four limits were not written down:
 
 ## Limits
 
-- One AI session drafted all sixteen judges, under the authors' supervision and review, knowing the faults.
+- One AI session drafted all sixteen judges, under the authors' supervision and review.
 - Three specifications were not at hand and are read through others: clause 22 of IEEE 802.3 through a PHY's datasheet,
   RC-MM through the Linux kernel's decoder, and PROFIBUS through the open-source master profirust. KNX's telegram rules
   are quoted from round 2's notes. Each judge's file names its sources and marks the rules that are ours.

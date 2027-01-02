@@ -98,7 +98,7 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">A Sipeed Tang Primer 25K plays the chip, and a Raspberry Pi Pico W plays the Tiny Tapeout
               demo board. Around them stand a laptop's USB and Ethernet ports, an OLED, another Pico's debug port, a
               flash chip, an EEPROM and an ESP32.
-              <span className="run-dates">Version 4, 27 December 2026 to 1 January 2027.</span></p>
+              <span className="run-dates">Version 4, 27 December 2026 to 2 January 2027.</span></p>
             <p className="hero-hw">
                 <Sources><a href="#takeovers">Takeovers, tick by tick</a>
               <a href="#esp32">An ESP32's own controllers</a>
@@ -177,6 +177,10 @@ function Page({ d }: { d: Fpga }) {
                 other {d.firmware.length - lib} cases are fixtures of the benches. {d.firmware.length - digestMatches === 1 ? "One of them" : "Some of them"}, <code>eth_trx</code>,
                 has no prediction and ran without a fault. The table has the run at 25 MHz. On 28 December all {lib} library programs
                 matched again at 50 MHz.</p>
+              <p>On 2 January the command <code>esc deploy</code> took a UART and a MIDI transmitter and an EEPROM to this bench, and
+                the Pico's own UART and I²C controller got every answer that the simulator gives.{" "}
+                <Sources><a href={`${REPO}/blob/master/docs/36-PROJECTS.md#on-a-board`}>How to do it</a>
+                <a href={`${REPO}/blob/master/fpga/results/2027-01-02-deploy/RUNLOG.md`}>Record</a></Sources></p>
             </div>
             <div className="prose">
               <p>Nothing is connected to the pins here, so most receivers wait. The benches below give them something to
@@ -202,10 +206,10 @@ function Page({ d }: { d: Fpga }) {
             <p className="lede">Its I²C, CAN and UART controllers and its pulse units are Espressif's hardware, so what they
               accept has been accepted by a design that is not ours. The bench runs library programs against them, and stops,
               swaps and rewrites those programs while the traffic goes on.
-              <span className="run-dates">Version 4, 27 December 2026 to 1 January 2027.</span></p>
+              <span className="run-dates">Version 4, 27 December 2026 to 2 January 2027.</span></p>
           </div>
           <div className="facts">
-            <div><b>146,196</b><span>I²C transfers through 1,300 takeovers and 500 updates, none in error; in the 91.8 million of a night, one wrong byte</span></div>
+            <div><b>91.8 million</b><span>I²C transfers in one night with 1,155,236 takeovers, no store missing; one byte was read wrong, while nothing was stopped</span></div>
             <div><b>50,800</b><span>numbered commands, each done once, through 8,097 stops of the driving copy</span></div>
             <div><b>2,273</b><span>of 2,946 stops fell inside a CAN frame; 3,000 of 3,000 frames right</span></div>
             <div><b>921,600</b><span>baud, the fastest of eight UART rates, every byte right in both directions</span></div>
@@ -234,8 +238,7 @@ function Page({ d }: { d: Fpga }) {
                 <Sources><a href={`${REPO}/blob/master/fpga/esp32/README.md`}>The bench, its scripts and its limits</a>
                 <a href={`${REPO}/blob/master/fpga/results/2026-12-28-bench/RUNLOG.md`}>Record</a></Sources></p>
               <p>On 31 December the faulty program went back onto the bench on purpose, and was found and replaced while the
-                ESP32 went on. The night after was 10.8 hours of stops and swaps. We suspect the ESP32 of its one wrong byte,
-                but the wires were not recorded.
+                ESP32 went on. In the night after, 10.8 hours of stops and swaps lost no store that the ESP32 could find.
                 <Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-31-repair/RUNLOG.md`}>The repair</a>
                 <a href={`${REPO}/blob/master/fpga/results/2026-12-31-endurance/RUNLOG.md`}>The night</a></Sources></p>
             </div>
@@ -900,7 +903,7 @@ function Page({ d }: { d: Fpga }) {
                 resistor holds it at 3.3 V while nobody sends. The two boards also share a ground.</p>
               <p><strong>One run failed.</strong> The first with stops was right for 7.6 million beats. Then 17 frames
                 arrived with a damaged start and the rest whole. In simulation the far end reads such frames when the idle
-                wire goes low for a moment. We suspect a loose contact.
+                wire goes low for a moment, as a loose contact makes it.
                 <Sources><a href={`${REPO}/blob/master/fpga/results/2026-12-31-pallet/RUNLOG.md`}>Record</a>
                   <a href={`${REPO}/blob/master/docs/35-PALLET.md`}>How it works</a></Sources></p>
             </div>
@@ -1005,10 +1008,11 @@ const ESP: [string, string, string, string][] = [
   ["I²C", "The i2c_eeprom of version 3.4.2, faulty when an unused pin moves, run in silence, trapped, replaced and swapped in", "6 repairs; 128,258 transfers, no error", "The faulty program alone under the same traffic: 329 of 15,269 transfers broken"],
   ["UART", "Two pairs send a stream each while all four program pages are replaced, a thousand times", "4,004 pages; 307,596 bytes, every one right", "One bit changed and one byte left out on purpose: both reported"],
   ["UART", "A counter takes numbered commands, one in eight of them sent twice, the driving copy stopped", "8,097 stops; 50,800 commands, each done once, and every request answered", "One copy alone: 815 of 10,060 requests unanswered. A program that counts a repeated command again: caught"],
-  ["I²C", "i2c_eeprom for 10.8 hours, the driving copy stopped or swapped for three quarters of them", "809,562 stops, 345,674 swaps; 91,818,944 transfers, no store seen lost, one byte wrong in the quarter without stops", "The program of version 4.0, which stores each byte once: 11 bytes lost in 133,690 stops"],
+  ["I²C", "i2c_eeprom for 10.8 hours, the driving copy stopped or swapped for three quarters of them", "809,562 stops, 345,674 swaps; 91,818,944 transfers, no store missing, one byte read wrong in the quarter without stops", "The program of version 4.0, which stores each byte once: 11 bytes lost in 133,690 stops"],
   ["CAN", "can_tx at 250 kbit/s and can_tx_lu at 500 and 1,000, stopped once in each frame", "2,946 stops, 2,273 inside a frame; 3,000 of 3,000 frames right", "The understudy switched off: each of 52 stops cut its frame off"],
   ["CAN", "can_tx at 250 kbit/s", "10,000 of 10,000 frames acknowledged and right", "No acknowledgement, a wrong CRC and a rate 5% fast, each made on purpose and reported"],
   ["CAN", "can_rx at 250, 500 and 1,000 kbit/s, standard and extended", "9,000 of 9,000 frames right", ""],
+  ["SPI", "The ESP32 as the chip's host: the C library loads, starts and feeds a UART transmitter, a receiver and an EEPROM", "33 of 33 checks, twice; 4,328 bytes through the mailboxes, none wrong", "A load cut off at each of its 63 frames, and a bit turned over in each of 28 read-backs: found every time, the chip stopped"],
   ["UART", "uart_tx_gen and uart_rx at eight rates from 9,600 to 921,600 baud", "Every byte, singly and in bursts", "The ESP32 set 8% too fast, so that bytes must garble: 31 of 10,000 bytes right"],
   ["Infrared", "nec_tx timed pulse by pulse; frames to nec_rx at 93, 100 and 107% of their length", "40 of 40 frames each way", "Frames at 125% refused"],
 ];

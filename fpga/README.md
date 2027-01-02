@@ -1,12 +1,12 @@
 # The chip on an FPGA
 
-The RTL that is hardened for the chip also runs on an FPGA board, at up to 50 MHz, with firmware driving real devices
-on real pins. From 27 December 2026 to 1 January 2027 version 4 ran there on two benches:
+The RTL that is hardened for the chip also runs on an FPGA board, at up to 50 MHz, with firmware driving real devices on
+real pins. From 27 December 2026 to 2 January 2027 version 4 ran there on two benches:
 
 | Bench | At the other end |
 | --- | --- |
-| [Tang Primer 25K](tangprimer25k/README.md) | A Pico W that loads the chip and checks it, a laptop's USB and Ethernet ports, displays and a second Pico: the whole library, 12,000 takeovers recorded tick by tick, two independently written programs as one pair, four translated chips beside their originals, [our own control link](../docs/35-PALLET.md), USB keyboards at both speeds, a web page over Ethernet, an RP2040 debugged, Pong and DOOM |
-| [ESP32](esp32/README.md) | Espressif's I²C, CAN, UART and infrared hardware, a flash chip, an EEPROM and a display |
+| [Tang Primer 25K](tangprimer25k/README.md) | A Pico W that loads the chip and checks it, a laptop's USB and Ethernet ports, displays and a second Pico: the whole library, 12,000 takeovers recorded tick by tick, two independently written programs as one pair, four translated chips beside their originals, [our own control link](../docs/35-PALLET.md), USB keyboards at both speeds, a web page over Ethernet, an RP2040 debugged, Pong and DOOM, and [projects](../docs/36-PROJECTS.md#on-a-board) loaded with one command |
+| [ESP32](esp32/README.md) | Espressif's I²C, CAN, UART and infrared hardware, a flash chip, an EEPROM and a display; and the ESP32 as the chip's host, with the [C library](../docs/36-PROJECTS.md#from-c) |
 
 The [records](results) have every run with its logs, and the [bench page](https://parthdoom.github.io/escapement/fpga/)
 of the site draws every wire.

@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PARTS = ["sw/escasm", "sw/esciss", "sw/escert", "sw/eschost", "sw/escmodels", "sw/escproof", "sw/escgen", "sw/esccontract", "sw/escapement", "site/py", "firmware", "isa/isa.yaml"]
+KINDS = {".py", ".asm", ".json", ".txt"}          # with those in folders of their own, as sw/escapement/devices
 
 
 def _commit():
@@ -27,9 +28,10 @@ def revision() -> dict:
     h = hashlib.sha256()
     for part in PARTS:
         at = ROOT / part
-        for f in sorted([*at.glob("*.py"), *at.glob("*.asm")] if at.is_dir() else [at], key=lambda f: f.name):
+        found = [f for f in at.rglob("*") if f.suffix in KINDS and "__pycache__" not in f.parts] if at.is_dir() else [at]
+        for name, f in sorted((f.relative_to(ROOT).as_posix(), f) for f in found):
             text = f.read_bytes().replace(b"\r\n", b"\n")
-            h.update(f"{part}/{f.name} {len(text)}\n".encode() + text)
+            h.update(f"{name} {len(text)}\n".encode() + text)
     return {"sources": h.hexdigest()[:12], "commit": _commit()}
 
 

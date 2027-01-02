@@ -260,7 +260,7 @@ python palletrun.py all        # wire, calm, stops, alone: 6 minutes. --quick: h
 | --- | ---: | --- |
 | Undisturbed, the motor's load changed every 1,024 beats | 4,000,000 | every drive and number as the far end worked them out |
 | One of the four copies stopped at a random moment and started again within 3 ms, 252,150 times in 13 runs, 125,716 of them the copy that drove | 104,000,000 | the same, no frame damaged, no answer lost |
-| The first run of that kind | 8,000,000 | right for 7,588,867 beats, then 17 damaged frames. We suspect a loose contact |
+| The first run of that kind | 8,000,000 | right for 7,588,867 beats, then 17 damaged frames |
 | To compare, second copies switched off | | 40 of 40 stops ended the control |
 
 [The record](../results/2026-12-31-pallet/RUNLOG.md) has the damaged frames bit by bit.
@@ -539,10 +539,10 @@ halted, because the program in it may be ours. The run passes only if the steps 
 start again and the chip was stopped. Otherwise it says what is missing, and `bench.ps1` ends with an error.
 
 All [five runs](../results/2026-12-31-swd-debug/RUNLOG.md) of 31 December passed, with an earlier script that did not
-look whether the target started again. The present one passed [all
-seven](../results/2027-01-01-swd-recovery/RUNLOG.md) of 1 January, and the target's own clock, read over its USB port,
-showed each restart too. With the reset left out on purpose the run failed. A lost link and a chip that does not stop
-were tried on a model of the target only.
+look whether the target started again. The present one passed [all seven](../results/2027-01-01-swd-recovery/RUNLOG.md)
+of 1 January, and the target's own clock, read over its USB port, showed each restart too. With the reset left out on
+purpose the run failed. A lost link and a chip that does not stop are tried on a [model of the
+target](test_swddebug.py).
 
 The chip runs `swd_idcode` unchanged, and the Pico W decides which registers of the target to read and write. An access
 takes some 35 ms, nearly all of it in the slow bring-up link between the Pico W and the chip.

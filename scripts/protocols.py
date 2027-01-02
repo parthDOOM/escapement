@@ -197,7 +197,8 @@ def listing() -> str:
                           subsequent_indent="  "))
     lines += ["", wrap(f"[Held-out round 3](../heldout/round3/RESULTS.md) adds {len(ROUND3)} protocols, drawn from a public pool after the hardware "
                        "was final: "
-                       + ", ".join(f"{k} ([`{n}`](../firmware/{n}.asm))" for k, n in ROUND3.items()) + ".")]
+                       + ", ".join(f"{k} ([`{n}`](../firmware/{n}.asm))" for k, n in ROUND3.items())
+                       + f". With them it is {n_prog - 1 + len(ROUND3)} programs and {len(PROTOCOLS) - len(SIGNALLING) + len(ROUND3)} protocols.")]
     return "\n".join(lines) + "\n"
 
 

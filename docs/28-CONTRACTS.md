@@ -12,7 +12,7 @@ the program it leads to:
 | [The admission check](#admission-certificates) | Can the host rule out timing faults in this image itself, without trusting `escert`? | Yes, from a certificate that travels with the image, or a refusal |
 | [Packages](#packages) | Can one program be replaced while another runs? | Yes, or what they share |
 
-They cover two operations so far: a register read and write as an I²C controller, and a memory read as an SPI target.
+They cover two operations: a register read and write as an I²C controller, and a memory read as an SPI target.
 
 [A contract](#a-contract) ·
 [The judge](#the-judge) ·

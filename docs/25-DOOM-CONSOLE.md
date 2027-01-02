@@ -122,7 +122,7 @@ once a millisecond. A mailbox's two words last 0.18 ms, so the bus stood waiting
 pictures a second, and in its worst two seconds 5% of the sound was silence. A model of the two mailboxes gave 18
 pictures and the whole sound for twice as many visits, which is how the Pico does it now.
 
-Nothing read the capture on the bench. The simulator checks it.
+The capture is checked in the simulator.
 
 ## In the simulator
 

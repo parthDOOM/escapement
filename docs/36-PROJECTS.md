@@ -96,8 +96,8 @@ chip is stopped. Its program uses the time slots of a second context, which stay
 An earlier version of this program lost a clock when a pin that it does not use changed at the wrong moment. In a
 checkout, `python scripts/replay.py repair` shows [how a host finds that fault and replaces the
 program](32-UNDERSTUDY.md#finding-and-repairing-a-fault-in-use) while the controller goes on, from a recording made on
-the simulator. It is about the library's two programs, and not about a project that you changed. On the FPGA six such
-repairs went on under [128,258 transfers of an ESP32](../fpga/results/2026-12-31-repair/RUNLOG.md), none of them wrong.
+the simulator. On the FPGA six such repairs went on under [128,258 transfers of an
+ESP32](../fpga/results/2026-12-31-repair/RUNLOG.md), none of them wrong.
 
 ## The files
 
@@ -125,9 +125,11 @@ Each is a separate question, and the record (`--json`) keeps them apart.
 | `admission` | The [small second checker](28-CONTRACTS.md#admission-certificates) on the same image. `UNSUPPORTED` means that the image uses something that it does not cover, `NOT_PROVED` that it found no proof. Neither is a fault of the program |
 | `peer` | The steps of `peer.json`, as the other end saw them. `PASS` needs every step, every byte and no fault of the chip |
 | `hardware` | `NOT_RUN` after a simulation, `RUN` after a [deploy](#on-a-board), with the board, its image and what was read back, and `SIMULATED` if the board was a simulated one |
+| `replacement` | Always `NOT_ASSESSED`. Whether this image may replace one that is running depends on both, and the [host library](32-UNDERSTUDY.md#using-it) checks it when it plans the update |
 
 `esc check --json` is a record that names the project, the image, the clock, the design and the tools by their hashes.
 `esc check --against RECORD` fails if any of them is no longer the same. Nothing is taken from an old record.
+A command that fails puts the reason into the same object, as `problem`.
 
 `esc` leaves with 0 if all is as expected, 1 if the other end saw something else, 2 if the project is not valid, 3 if
 the timing, the admission or the board's design is not established and 4 if the installation, a tool or the board
@@ -208,9 +210,10 @@ read back. The record has both answers side by side, the board's and the simulat
 If the cable is pulled or an answer does not come, `esc` says what was last confirmed and tries nothing again. The next
 `esc deploy` resets the chip and loads everything anew.
 
-All three ran [on the bench](../fpga/results/2027-01-02-deploy/RUNLOG.md): every answer of the board equal to the
-simulator's, two expectations changed on purpose and both reported at their byte, and a cable pulled in the middle of a
-load, after which the next one passed. An EEPROM moved to another address left its old one without an answer.
+These three templates ran [on the bench](../fpga/results/2027-01-02-deploy/RUNLOG.md): every answer of the board equal
+to the simulator's, two expectations changed on purpose and both reported at their byte, and a cable pulled in the
+middle of a load, after which the next one passed. An EEPROM moved to another address left its old one without an
+answer.
 
 [The tests](../sw/tests/test_escapement_board.py) go through all of this on a [simulated
 board](../sw/tests/pico_mock.py), which has the chip's host port and the instruction set simulator behind a Pico's

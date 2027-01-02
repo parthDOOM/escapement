@@ -126,7 +126,7 @@ Not counted as protocols:
 final: Apple Desktop Bus device ([`adb`](../firmware/adb.asm)), DS1302 clock and RAM chip
 ([`ds1302`](../firmware/ds1302.asm)), Silicon Labs C2 programmer ([`c2`](../firmware/c2.asm)), UNI/O EEPROM master
 ([`unio`](../firmware/unio.asm)), ZX Spectrum tape ([`zxtape`](../firmware/zxtape.asm)), NFC reader, transmitter (106
-kbit/s) ([`nfca`](../firmware/nfca.asm)).
+kbit/s) ([`nfca`](../firmware/nfca.asm)). With them it is 113 programs and 67 protocols.
 
 <!-- to here -->
 
@@ -152,14 +152,14 @@ simulator](16-BRING-UP.md), most of them [with nothing connected](16-BRING-UP.md
 
 ## Live devices
 
-Benches of 27 December 2026 to 1 January 2027, version 4.0. The device at the other end runs its own hardware
-controller or its own firmware. Many of these runs also stopped or swapped the program while it worked. What its
-understudy did then is in [measurements](32-UNDERSTUDY.md#measurements).
+Benches of 27 December 2026 to 2 January 2027, version 4.0. The device at the other end runs its own hardware controller
+or its own firmware. Many of these runs also stopped or swapped the program while it worked. What its understudy did
+then is in [measurements](32-UNDERSTUDY.md#measurements).
 
 | Protocol | Programs | At the other end | Result |
 | --- | --- | --- | --- |
 | UART | `uart_tx_gen`, `uart_rx` | ESP32's UART | every byte at eight rates from 9,600 to 921,600 baud |
-| I²C target | `i2c_eeprom` | ESP32's I²C controller, 100 and 400 kHz | 146,196 transfers without an error; then 91.8 million in [one night](../fpga/results/2026-12-31-endurance/RUNLOG.md), one byte wrong |
+| I²C target | `i2c_eeprom` | ESP32's I²C controller, 100 and 400 kHz | 146,196 transfers without an error; then 91.8 million in [one night of stops and swaps](../fpga/results/2026-12-31-endurance/RUNLOG.md), one byte wrong |
 | I²C controller | `oled_disp`, `i2c_burst` | SSD1306 display | Pong and DOOM played on it, no NACK |
 | I²C controller | `i2c_burst`, `i2c_ctrl` | a [24C256 EEPROM](../fpga/esp32/README.md#an-eeprom-1-january-2027), written and read by the ESP32 as well | 32 KB written and 32 KB read by the chip at 400 kHz, none wrong |
 | I²C between two others | `i2c_timing` | an ESP32 writing to the SSD1306, 100 and 400 kHz | 99.9% of the clocks at 400 kHz reported as too short for Standard-mode; nothing at 100 kHz or against Fast-mode |
@@ -169,6 +169,7 @@ understudy did then is in [measurements](32-UNDERSTUDY.md#measurements).
 | NEC infrared | `nec_tx`, `nec_rx` | ESP32's pulse and capture units | 40 of 40 frames each way |
 | USB, low speed | `usb_hid` | a Windows laptop | enumerated and typed exactly in 12 of 12 runs, and in two more beside a display |
 | 10BASE-T | `eth_tx`, `eth_rx`; the bench's `eth_trx` for the pings and the web page | the laptop's Ethernet port | 200 of 200 frames sent, 69 of 69 received, 29 of 30 pings and 20 of 20 UDP datagrams answered; [web pages](../fpga/tangprimer25k/README.md#a-web-page) loaded in Chrome |
+| UART, MIDI, I²C target | `uart_tx_gen`, `midi_tx` and `i2c_eeprom`, [as projects](36-PROJECTS.md#on-a-board) | the Pico W's UART and MicroPython's I²C controller | every answer as in the simulator |
 | SWD | `swd_idcode` | an RP2040's debug port | both cores halted, stepped and stopped at a breakpoint; the exchange that identifies them read off the wire by sigrok |
 
 CAN ran on one open-drain wire in place of a bus with transceivers. In the 13,000 frames the chip was the only sender.
@@ -399,5 +400,5 @@ about the pads.
 - The second held-out round's programs and their tests were drafted in one AI session, under the authors' supervision
   and review, so a program and its test can share a misreading. A review the next day found faults in thirteen of the
   sixteen that their cases had missed ([the list](../heldout/round2/RESULTS.md#after-the-round)). All are fixed. The
-  [second judges](../heldout/judges/README.md) catch every one of the thirteen, but were written knowing the faults.
+  [second judges](../heldout/judges/README.md), written after that review, catch every one of the thirteen.
 - Levels, edge rates and noise are outside every test here. They belong to the board.

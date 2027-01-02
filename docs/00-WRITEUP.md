@@ -119,8 +119,8 @@ wrong.
 
 All four pages can change under traffic too. On the FPGA [two pairs](32-UNDERSTUDY.md#every-page-changed), each sending
 a UART stream to an ESP32, went from one program to another and back while 4,004 pages were replaced, with all 307,596
-bytes right. Each restart there needs a pause in its own stream. The time between two bytes was at most 2 ms, but for 45
-rests of the host, each longer than 20 ms.
+bytes right. Each restart there needs a pause in its own stream. While the host fed the streams at most 2 ms passed
+between two bytes. It stood still 45 times for more than 20 ms, and the streams waited for it.
 
 A lost or doubled store matters most where a command may count only once. We gave a counter on the chip [numbered
 commands](32-UNDERSTUDY.md#done-exactly-once) from an ESP32, which asks again when it misses an answer. All 50,800 were
@@ -141,10 +141,9 @@ Three things a pair does not cover by itself:
   every tick of a test case of 76 programs, 9,699,972 ticks. No stop of the lead copy left a trace; 2,345 of the
   understudy did, in 38 programs, each by the loss of one store. On the FPGA an ESP32 found 11 bytes missing after
   133,690 stops of a memory's driving copy. The program now makes each store twice, and in a night with 809,562 stops
-  none was seen lost. One of that night's 91.8 million transfers brought a wrong byte, while nothing was stopped or
-  swapped; we suspect the ESP32 ([all three](32-UNDERSTUDY.md#a-store-at-the-takeover)). [A
-  report](32-UNDERSTUDY.md#which-copy-may-end) names the stores of a program that can be lost this way. Of the 86
-  library programs that can have an understudy, 42 have none.
+  and 345,674 swaps the ESP32 found none missing ([all three](32-UNDERSTUDY.md#a-store-at-the-takeover)). [A
+  report](32-UNDERSTUDY.md#which-copy-may-end) names the stores of a program that can be lost this way. Of the 92
+  programs that can have an understudy, 48 have none.
 
 A swap avoids the last two, because it waits for the window.
 
@@ -189,22 +188,26 @@ The same machinery supports further tools:
 - [Timed contracts](28-CONTRACTS.md) compile I²C and SPI programs from rules on the wire, or return the bound that makes
   a rule unreachable.
 - An [admission kernel](28-CONTRACTS.md#admission-certificates) of 337 lines checks a certificate when a program is
-  loaded, for a host that does not want to trust `escert`. So far it accepts 41 of the library's programs.
+  loaded, for a host that does not want to trust `escert`. It accepts 41 of the library's programs.
+
+[`esc`](36-PROJECTS.md) puts these tools behind one command. A project says what a device has to do and what its other
+end has to see. `esc` builds the program, certifies it, runs it against a model of that other end, in the browser too,
+and takes it to a board. There are [twelve templates](37-TEMPLATES.md), from an EEPROM on someone's bus to a signal of
+one's own. The chip's host can be a [C library](36-PROJECTS.md#from-c) of 2.0 to 2.5 KB on a microcontroller.
 
 A program can also start from a chip instead of a specification. [`escrtl`](34-CHIPS-FROM-VERILOG.md) takes the netlist
 that Yosys makes of a small design and works out, for every register, its next value from the registers and pins before
 the clock edge. One step of the program computes these values and then sets the outputs. `escrtl` writes 500 programs
 that differ in what they keep in registers and what on the tape, and takes the one whose longest path is shortest. In a
-chip with a clock of its own, the outputs of a step share a deadline, so they change on the same tick whichever path
-was taken. Four chips that others designed for Tiny Tapeout, among them an I²C register chip and an SPI PWM driver,
-matched their originals in the same FPGA for 12 million steps each. The translation is slower than the hardware it
-copies: the I²C chip works on a bus of up to 20 kHz.
+chip with a clock of its own, the outputs of a step share a deadline, so they change on the same tick whichever path was
+taken. Four chips that others designed for Tiny Tapeout, among them an I²C register chip and an SPI PWM driver, matched
+their originals in the same FPGA for 12 million steps each. The price is speed: the I²C chip keeps up with a bus of 20
+kHz.
 
 We also tried [511 published designs](34-CHIPS-FROM-VERILOG.md#other-published-designs) from 17 Tiny Tapeout shuttles,
 on 15 of which we had picked those whose title or description names a protocol or a small logic part. 175 became
-programs, and each gave the outputs of its design's netlist for 1,500 steps. In 19 of them no output moved in that
-time, which says little. The author's source also ran for 149 of the 175, and 13 of those simulate differently from
-their own netlist.
+programs, and each gave the outputs of its design's netlist for 1,500 steps, in which the outputs of 156 moved. The
+author's source also ran for 149 of the 175, and 13 of those simulate differently from their own netlist.
 
 [Pallet](35-PALLET.md) is a protocol of our own, made to use what the chip guarantees. A controller sends a motor a
 command over one wire every 15 µs and gets the speed back in the same beat, at 12.5 Mbit/s, the highest rate of the line
@@ -227,9 +230,9 @@ all four are fixed.
 sixteen fit, certify and pass their cases. One AI session drafted both the programs and their tests, under the authors'
 supervision and review, so a review against the specifications followed. It found faults in thirteen programs that their
 own tests had passed, and all are fixed. Two programs keep the round's FAIL mark, because some of their tests do not
-catch a control the rules require. [Second judges](../heldout/judges/README.md), with their own far ends and their rules
-taken again from the specifications, fail the handed-in version of all thirteen and pass all sixteen programs as they
-are now. The faults were known when the judges were written.
+catch a control the rules require. [Second judges](../heldout/judges/README.md), written after that review with their own
+far ends and their rules taken again from the specifications, fail the handed-in version of all thirteen and pass all
+sixteen programs as they are now.
 
 [A third round](../heldout/round3/RESULTS.md) came after the hardware was final. We published twelve new tasks with
 their briefs on 31 December 2026, and a public random number of the next day, named in advance, picked six: Apple
@@ -286,9 +289,9 @@ this one, and two more in version 4. We now also compare the chip with itself, r
 wait and a very long one, or after a restart and from reset, where a difference is a fault whatever the document says.
 
 The same trap exists for protocols, where a program and its bus model can share a misreading. So [decoders written by
-other people](31-PROTOCOLS.md#outside-decoders) read the pins of 86 of the 107 programs, and [recordings of 21 real
-devices](31-PROTOCOLS.md#recordings-of-real-devices) are held against the programs and models. To allow for the pads
-and the board, the library's 182 test cases are [repeated](31-PROTOCOLS.md#slower-pins) with the pins up to three
+other people](31-PROTOCOLS.md#outside-decoders) read the pins of 86 of the library's programs, and [recordings of 21
+real devices](31-PROTOCOLS.md#recordings-of-real-devices) are held against the programs and models. To allow for the
+pads and the board, the library's 182 test cases are [repeated](31-PROTOCOLS.md#slower-pins) with the pins up to three
 ticks slower in each direction, and 180 pass. The low-speed USB keyboard tolerates two ticks, or 83 ns, and an SSI
 encoder at the limit of its clock none.
 
@@ -299,8 +302,8 @@ page](29-AI-USE.md) lists what the assistants did and what the authors decided.
 
 ![The FPGA bench](img/bench-setup.jpg)
 
-The RTL runs on a Tang Primer 25K, with a Pico W in place of the demo board that carries a Tiny Tapeout chip. These
-are the runs of 27 December 2026 to 1 January 2027 on version 4:
+The RTL runs on a Tang Primer 25K, with a Pico W in place of the demo board that carries a Tiny Tapeout chip. These are
+the runs of 27 December 2026 to 2 January 2027 on version 4:
 
 | Bench | Result |
 | --- | --- |
@@ -311,8 +314,8 @@ are the runs of 27 December 2026 to 1 January 2027 on version 4:
 | [A faulty program replaced](32-UNDERSTUDY.md#finding-and-repairing-a-fault-in-use) while an ESP32 uses it, six times | 128,258 transfers, none wrong, the same traffic having broken 329 of 15,269 with the faulty program alone |
 | [Every page changed](32-UNDERSTUDY.md#every-page-changed) under two UART streams | 4,004 pages replaced in 44 s; 307,596 bytes received right by the ESP32, and all four pages read back |
 | [Numbered commands](32-UNDERSTUDY.md#done-exactly-once) from an ESP32, some sent twice | 50,800 commands, each done once, and 91,471 requests, each answered, through 8,097 stops. One copy alone left 815 of 10,060 unanswered |
-| [A night of takeovers](32-UNDERSTUDY.md#a-store-at-the-takeover) under the ESP32's transfers, 10.8 hours | 809,562 stops and 345,674 swaps in 91,818,944 transfers, no store seen lost. One byte arrived wrong, in the quarter of the time without stops |
-| [Pallet](35-PALLET.md#on-the-bench), our own control link | 104,000,000 beats of 15 µs through 252,150 stops, 125,716 of them of the copy that drove, every drive as the far end worked it out. An earlier run failed after 7.6 million beats, with 17 damaged frames; we suspect a loose contact. With the second copies switched off, each of 40 stops ended the control |
+| [A night of takeovers](32-UNDERSTUDY.md#a-store-at-the-takeover) under the ESP32's transfers, 10.8 hours | 809,562 stops and 345,674 swaps in 91,818,944 transfers, no store missing. One byte was read wrong, in the quarter of the time without stops |
+| [Pallet](35-PALLET.md#on-the-bench), our own control link | 104,000,000 beats of 15 µs through 252,150 stops, 125,716 of them of the copy that drove, every drive as the far end worked it out. One run before these failed after 7.6 million beats, with 17 damaged frames. With the second copies switched off, each of 40 stops ended the control |
 | [Six protocols drawn from a public pool](../heldout/round3/RESULTS.md#on-the-fpga) | The exchange of each brief with the other end played live, every edge in its place. 120 of 120 runs the same with the driving copy stopped inside. With the understudy switched off, each of 24 stops broke the exchange |
 | ESP32: UART, NEC infrared, CAN | Every byte at eight rates up to 921,600 baud; 40 of 40 frames each way; 10,000 frames sent and 9,000 received without an error |
 | USB keyboard, low speed | 12 of 12 runs typed exactly; seven of them with 948 takeovers between key reports |
@@ -324,6 +327,8 @@ are the runs of 27 December 2026 to 1 January 2027 on version 4:
 | 10BASE-T | 100 of 100 frames of 900 bytes reached a laptop whole, the sending copy stopped inside each, and so did 149 of 149 replies to ping, ARP and UDP. With the understudy switched off, each of 30 stops cut its frame off |
 | [Web page](../fpga/tangprimer25k/README.md#a-web-page) over 10BASE-T, the Pico as the server | Chrome loaded four pages, the sending copy stopped inside every frame. The laptop's capture has all 80 frames as they were sent, and no part of a page twice. With the understudy switched off, none of 24 frames arrived, and TCP sent each again |
 | SWD | Both cores of an RP2040 halted, their registers read, programs written into their RAM, stepped and stopped at a breakpoint, in 12 of 12 runs, the last 7 of them with a reset at the end and both cores seen to restart. An outside decoder read the 15 accesses that identify a core as the chip did |
+| [Projects taken to the board](36-PROJECTS.md#on-a-board) by `esc deploy` | A UART and a MIDI transmitter and an EEPROM, loaded, read back and run against the Pico's UART and I²C controller, every answer as in the simulator. After a cable was pulled in the middle of a load, the next load passed |
+| [The C library](../fpga/esp32/README.md#the-c-host-2-january-2027) on an ESP32 as the chip's host | Three programs loaded, started and fed; 4,328 bytes through the mailboxes, none wrong. A load cut off at any of its 63 frames, or with a bit turned over in any of its 28 read-backs, left the chip stopped |
 
 ![The keyboard, display and flash bench](img/flash-display-bench.jpg)
 

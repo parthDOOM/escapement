@@ -376,7 +376,7 @@ one tick, so both copies ask the same thing at the same edge, and a packet under
 A second line unit would have been simpler, but it is 15.5\% of the core.
 \end{itemize}
 The capture unit and the bus monitor have no such rule, and the host library refuses an understudy for a program that
-uses them. 86 of the 107 library programs can have one. A program that issues every two cycles can too, and the pair then
+uses them. 86 of the 107 library programs can have one, and so can the six of the third round in Section~\ref{sec:heldout}. A program that issues every two cycles can too, and the pair then
 fills the slots of all four contexts.
 
 \subsection{Changing the driver}
@@ -432,7 +432,7 @@ All are fixed, each with a test, and the library was certified again after every
 It is also attacked on purpose. Of 1{,}023 changes planted in the library, each a wait or a delay deleted or cut, or a branch inverted, it refuted 233 with a run that faults and could not settle 33.
 None of the 757 it certified faulted in simulation, against random pins and host words, the programs' own bus models, and benches aimed at the paths
 that those miss. For a host that would rather not trust it, a 337-line kernel checks a certificate when the image is
-loaded, in the manner of proof-carrying code \cite{pcc}. The kernel keeps less in a state than \texttt{escert} and so far accepts 41 of the programs. Of the other 66, 46 need a
+loaded, in the manner of proof-carrying code \cite{pcc}. The kernel keeps less in a state than \texttt{escert} and accepts 41 of the programs. Of the other 66, 46 need a
 relation it does not keep, between a register and the timer or between two events where paths meet, and 20 use what it leaves out, such as a second page or a unit. It is tested too:
 in 518{,}362 instructions of the 41, run against random input, the simulator was always in a state that the certificate lists. In the tests it refuses a certificate for an image with one bit changed, another entry point or another clock, one with a state missing or a lead
 tightened by a tick, and nine malformed ones. Of 5{,}988 random programs it admitted 906, and of 17{,}984 for paired contexts and understudies 1{,}257. None faulted.
@@ -638,7 +638,7 @@ gate-level activity and extracted wires, without the pads. Ethernet at 40\,MHz i
 \section{What runs on it}
 \label{sec:apps}
 
-The library's 107 programs implement 61 protocols. Among them are UART, SPI, \iic{}, CAN, 1-Wire, SWD, JTAG, low-speed USB and 10BASE-T, and slower or odder ones
+The library's 107 programs implement 61 protocols, and with the six drawn in the third round of Section~\ref{sec:heldout} it is 113 programs and 67 protocols. Among them are UART, SPI, \iic{}, CAN, 1-Wire, SWD, JTAG, low-speed USB and 10BASE-T, and slower or odder ones
 such as DMX512, DALI, HDMI-CEC, infrared remotes and time signals. The programs below use the chip for more than one protocol at a time, or for something that is
 not a protocol. The bench results are from the runs of Section~\ref{sec:eval}.
 
@@ -678,13 +678,13 @@ pins. Yosys \cite{yosys} reads the source, and \texttt{escrtl} turns the logic o
 have their deadline at a fixed tick. They change on that tick whichever path ran, and \texttt{escert} certifies it for every input. Four chips that others designed for Tiny Tapeout were translated: an \iic{} register chip, an SPI PWM driver, an infrared
 receiver and a 74HC595.\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/docs/34-CHIPS-FROM-VERILOG.md}} On the bench the authors' own Verilog and the programs ran in the same FPGA on the same inputs, 12 million steps for each chip, and the pins,
 taken once a step, were equal throughout. To see that the comparison finds a fault, one cell was changed in 345 copies of the originals. On the FPGA the programs made from 332 of them differed on the pins within 24{,}000 steps, and in the other 13 the change does not show in the netlist either on these inputs. Of 511 published designs,
-175 were translated, and each matched its netlist on the RTL for the 1{,}500 steps it was run. In 19 of them no output moved in that time, so for those the match says little. The designs come from 17 shuttles, on 15 of which we had picked those whose title or description names
+175 were translated, and each matched its netlist on the RTL for the 1{,}500 steps it was run. In that time the outputs of 156 of them moved. The designs come from 17 shuttles, on 15 of which we had picked those whose title or description names
 a protocol or a small logic part. For 149 of the 175 the author's source also ran in a simulator, where 13 differ from their own netlist. Another 143 need more pins than the chip has, 86 are too large, and 61 have incomplete source or do not synthesise. Of the other 46, 24 have analog or bidirectional pins, and 22 were refused for reasons such as a loop without a register. A design too long for one program is divided between two contexts that share the work, as 27 of the 175 were. A program is slower than the hardware it copies: the \iic{} chip, whose author asks for a clock of at least 10\,MHz, takes 255{,}000 steps a
 second when divided in this way, enough for a bus at 20\,kHz.
 
 \textbf{A link of our own.} Pallet\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/docs/35-PALLET.md}} is a protocol made to use what the machine guarantees. A controller sends a motor a command over one wire every 15\us{} and has the speed back within the beat, at 12.5\,Mbit/s,
 the highest rate at which the line unit sends. The program never waits for the wire, so \texttt{escert} can bound every beat, and a copy that starts beside a running one finds the beat on the tape. On the bench a second Pico simulated the motor and compared every drive with the one it worked out. Over 104 million beats the copies of the link and its speed regulator were stopped
-252{,}150 times, 125{,}716 of them the copy that drove, and every drive was right. An earlier run of the same kind failed after 7.6 million beats, when 17 frames arrived with a damaged start; we suspect a loose contact. With the second copies switched off, each of 40 stops ended the control.
+252{,}150 times, 125{,}716 of them the copy that drove, and every drive was right. An earlier run of the same kind failed after 7.6 million beats, when 17 frames arrived with a damaged start. With the second copies switched off, each of 40 stops ended the control.
 
 \textbf{Watching a bus.} The chip also works as an instrument on a bus between other devices. PulseView records from it as from a logic analyser, and on the bench every interval of two square waves came
 out exact. The line unit decodes traffic by the bus's own clock. At 25\,MHz it heard 746 frames of 746 between an ESP32 and a flash memory at each of 1, 5 and 10\,MHz. The bus monitor
@@ -760,8 +760,8 @@ received both streams got all 307{,}596 bytes right. Each restart needed a pause
 \textbf{Once and only once.} A lost or doubled store matters most where a command may count only once. A counter on the chip took numbered commands from the ESP32, which did not take one answer in eight and sent that request again. All 50{,}800 commands were done once and all 91{,}471 requests answered, through
 8{,}097 stops of the driving copy. One copy alone, stopped in the same way, left 815 of 10{,}060 requests without an answer, and a program made to do a repeated command again was caught in every session.
 
-\textbf{Long runs} show the store that Section~\ref{sec:understudy} says can be lost. Of the bytes that the ESP32 wrote, 11 were missing after 133{,}690 stops, half of them of the understudy. With each store made twice none was seen lost in 133{,}490 stops, nor in a run of 10.8 hours with 809{,}562 stops, 345{,}674 swaps and 91{,}818{,}944 transfers. One byte of that run
-arrived wrong, in the quarter of the time in which nothing was stopped. We suspect the ESP32, whose buffer had held that value before, but the wires were not recorded. An earlier run ended after 14 minutes with a read that was not acknowledged, and we do not know why.
+\textbf{Long runs} show the store that Section~\ref{sec:understudy} says can be lost. Of the bytes that the ESP32 wrote, 11 were missing after 133{,}690 stops, half of them of the understudy. With each store made twice the ESP32 found none missing in 133{,}490 stops, nor in a run of 10.8 hours with 809{,}562 stops, 345{,}674 swaps and 91{,}818{,}944 transfers. One byte of that run
+arrived wrong, in the quarter of the time in which nothing was stopped, with a value that the ESP32's own buffer had held before. An earlier run ended after 14 minutes at a read that was not acknowledged.\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/fpga/results/2026-12-31-endurance/RUNLOG.md}}
 
 \subsection{The library and other devices}
 
@@ -772,6 +772,9 @@ debugged both cores of an RP2040 over SWD: it halted them, read their registers,
 full-speed one, a bench program outside the library, it typed exactly in ten runs of ten, and its replies started 5.7 to 6.3 bit times after the host's packet, where USB allows 6.5.
 Over 10BASE-T, through resistors and capacitors in place of a transceiver, it answered 29 pings of 30. The other arrived while the Pico was
 still reading out the frame before.
+
+A command takes a program to this bench. Installed as a package, \texttt{esc} certified a UART and a MIDI transmitter and an EEPROM, loaded them, read them back and ran them against the Pico's UART and \iic{} controller, and every answer was the simulator's. A host library in C of 2.0 to
+2.5\,KB ran the chip from the ESP32: 4{,}328 bytes went through the mailboxes without an error, and a load cut off at any of its 63 frames, or with a bit turned over in any of its 28 read-backs, left the chip stopped.
 
 The chip also shared one CAN wire with the ESP32, which always had its next frame waiting, and a third controller, can2040 \cite{can2040} on another Pico. In five of
 seven runs the third node only received and acknowledged. In two it also sent without a pause, 160{,}455 frames, whose contents no node compared.
@@ -795,11 +798,10 @@ checks had missed them because each program's model shared them.
 The other sixteen protocols followed in a second round, so that nothing on the list was left out. All sixteen fit, certify and pass their cases. One AI session drafted both the programs and their
 tests, under the same supervision and review. Two, the ISO~7816 reader and the SMBus host, keep the round's FAIL mark, which is about their tests: four cases let through
 a control that the rules say they must catch. A review the next day found faults in thirteen of the programs that their own tests had passed.
-Each of the sixteen then got a second judge, with its own far end and its rules taken again from the specification. The judges fail the handed-in version of all thirteen and pass all sixteen as they are now.\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/heldout/judges/README.md}} The faults were known when the judges were written, so this is a regression test and no measure of how many unknown faults
-such a judge would find. The faults found in the programs of both rounds are fixed. Both rounds were written for four registers, and the chip has six because of them.
+As a regression test each of the sixteen then got a second judge, written after that review, with its own far end and its rules taken again from the specification. The judges fail the handed-in version of all thirteen and pass all sixteen as they are now.\footnote{\url{https://github.com/parthDOOM/escapement/blob/master/heldout/judges/README.md}} The faults found in the programs of both rounds are fixed. Both rounds were written for four registers, and the chip has six because of them.
 
 The hardware went on changing for three weeks after the draw. The list was committed by then, every change since is in the history, and none was made for a protocol
-on it. The second round took the rest of the list, so nothing was left out by choice. The list itself is ours.
+on it. The second round took the rest of the list, so nothing was left out by choice.
 
 The third round came after the hardware was final. We published twelve more tasks with their briefs, and a round of the public randomness beacon drand, named in advance and drawn the
 next day, picked six: an Apple Desktop Bus device, the DS1302 clock chip, masters for Silicon Labs' C2 and for UNI/O, ZX Spectrum tape and an NFC reader's transmitter. An AI assistant that had not

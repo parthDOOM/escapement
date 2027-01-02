@@ -66,6 +66,7 @@ def parser():
 def run(argv=None):
     ap = parser()
     a = ap.parse_args(argv)
+    a.said = {}                          # the record of a command that can still end in a Problem: one JSON object holds both
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="backslashreplace")
@@ -81,7 +82,7 @@ def run(argv=None):
                 "monitor": monitor}[a.command](a)
     except Problem as e:
         if getattr(a, "json", False):
-            emit({"problem": e.record()})
+            emit({**a.said, "problem": e.record()})
         print(f"{e.code}: {e}", file=sys.stderr)
         return exit_status(e)
     except OSError as e:
@@ -91,6 +92,12 @@ def run(argv=None):
 
 def emit(record):
     print(json.dumps(record, indent=2, ensure_ascii=False))
+
+
+def _done(a):
+    if a.json:
+        emit(a.said)
+    return OK
 
 
 def version():
@@ -181,12 +188,11 @@ def check(a):
             raise Problem("timing.stale", "the record is of something else: " + ", ".join(n for n, *_ in gone), field=name,
                           expected=then, actual=now, next="check the project again and keep the new record")
     if a.json:
-        emit(checked.record)
+        a.said = checked.record
     else:
         headline(checked.record)
-    if checked.timing["status"] != "CHECKED":
-        checked.require_checked()
-    return OK
+    checked.require_checked()
+    return _done(a)
 
 
 def simulate(a):
@@ -194,16 +200,15 @@ def simulate(a):
     r = Simulator().run(_open(a))
     record = r.report()
     if a.json:
-        emit(record)
+        a.said = record
     else:
         headline(record)
         print(f"  other end  {record['peer']['status']}: {record['peer']['other_end']}")
         _steps(r)
         for x in record["peer"].get("host_reads", ()):
             print(f"    the chip's memory from {x['offset']}: {x['read']}" + ("" if x["read"] == x["expected"] else f"; expected {x['expected']}"))
-    if not r.passed:
-        r.require_expected()
-    return OK
+    r.require_expected()
+    return _done(a)
 
 
 def export(a):
@@ -228,13 +233,12 @@ def verify(a):
     from .bundle import verify as again
     steps, run_ = again(a.file)
     if a.json:
-        emit({"verified": steps, **run_.report()})
+        a.said = {"verified": steps, **run_.report()}
     else:
         for s in steps:
             print(f"  {s}")
-    if not run_.passed:                  # it is what it says it is: a run that failed
-        run_.require_expected()
-    return OK
+    run_.require_expected()              # a file can be what it says it is, a run that failed
+    return _done(a)
 
 
 def header(a):
@@ -332,7 +336,7 @@ def deploy(a):
     r = load(_open(a), rec, prof, opener, agree)
     record = r.report()
     if a.json:
-        emit(record)
+        a.said = record
     else:
         h = record["hardware"]
         print(f"  loaded     {h['read_back']['program_words']} words and {h['read_back']['tape_words']} tape words read back, {sum(h['frames'].values())} frames")
@@ -343,9 +347,8 @@ def deploy(a):
         _chip(h["chip"])
         if h["status"] != "RUN":
             print("  this was a simulated board")
-    if not r.passed:
-        r.require_expected()
-    return OK
+    r.require_expected()
+    return _done(a)
 
 
 def _chip(c):

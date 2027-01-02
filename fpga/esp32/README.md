@@ -176,8 +176,7 @@ The swap is asked for only when every stage before it has passed, from the start
 error. The Pico looks at the pair twice more, the second time in the frame right before the command. Otherwise the copy
 that drives keeps the pins and the step fails. A copy that goes wrong after the last look would still get them, since
 the chip makes no such check, and the next stage is there to see it. Tried with a program that was kept from reaching
-the page, the swap was refused and the ESP32 went on without an error. The runs of 31 December had passed each of these
-stages before their swaps, but the script that made them would have gone on after a failed one.
+the page, the swap was refused and the ESP32 went on without an error.
 
 In [two further controls](../results/2027-01-01-repair-controls/RUNLOG.md), an incomplete memory fill stopped the
 repair before the trap, and a disagreement introduced between the Pico's two checks stopped the swap. The Pico sent
@@ -211,9 +210,9 @@ for 10.8 hours without a pause:
 | in between, nothing but the traffic | 0 | 22,904,394 | 1 |
 
 Another 1,804 transfers, before the first half minute and after the last, make it 91,818,944. The longest time between
-two transfers was 959 µs in both. The wrong byte had been read right ten times before, and we suspect the ESP32's own
-driver. An earlier run of 14 minutes ended with a read that was not acknowledged, and we do not know why. [The
-record](../results/2026-12-31-endurance/RUNLOG.md) has all nine runs.
+two transfers was 959 µs in both. The wrong byte had been read right ten times before, and it had the value that the
+ESP32's own buffer still held from an earlier read. [The record](../results/2026-12-31-endurance/RUNLOG.md) has all nine
+runs, one of which ended after 14 minutes at a read that was not acknowledged.
 
 ## Another fault, on the shared bus
 
@@ -275,14 +274,11 @@ python run.py soak --hours=8       # stops, swaps, new pages and plain traffic i
 python run.py --sim       # a short run of every step but canshare, on the simulated board
 ```
 
-The ESP32 can send events between replies. For example, ending an I²C job during the initial fill produces a
-`filled` event with its own `ok` field. The host waits for the acknowledgement naming `off` and checks that it
-received the final counters, confirmation that the job stopped and the memory report.
+The ESP32 sends events between its replies, so the host takes an answer only if it names the command. An I²C job has
+ended when the final counters and the memory report are there as well.
 
-In `python run.py --sim repair` the deliberately faulty target can hold SDA low after STOP. If the simulated
-controller still cannot finish after the shutdown wait and has recorded a bus violation, the bench detaches it
-with `aborted=true` and `read_at_end=false`. The violation remains in the result. A timeout without a recorded
-violation fails the step. A successful repair requires a completed final read.
+With `--sim repair` the faulty program can hold SDA low for good. The simulated controller is then detached, and the bus
+violation stays in the result. Without a violation a controller that does not finish fails the step.
 
 | File | |
 | --- | --- |

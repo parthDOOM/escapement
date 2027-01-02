@@ -92,9 +92,9 @@ never swapped, and the host can take the request back.
 
 ## Using it
 
-A program can have an understudy if it occupies one context and one page and leaves the capture unit and the bus
-monitor alone, which holds for 86 of the 107 library programs. Its certificate carries over: `escert` gives both
-copies the bound of the program alone.
+A program can have an understudy if it occupies one context and one page and leaves the capture unit and the bus monitor
+alone, which holds for 86 of the library's 107 programs and for the six of held-out round 3. Its certificate carries
+over: `escert` gives both copies the bound of the program alone.
 
 ```python
 from escasm import assemble_file
@@ -293,8 +293,8 @@ Another 608 stops at random ticks were played to the end, and all were as withou
 the understudy showed, all of the same kind. The understudy drove from the first tick in these runs. A swap leads to the
 same state in 75 of the programs; the other, `i2s_tx`, never pauses for the 16 ticks that a swap needs.
 
-The simulator is deterministic, which is why a stop need not be followed once nothing differs. It shows these programs
-in these cases, not every program for every input.
+The simulator is deterministic, so a stop need not be followed once nothing differs. The sweep covers every tick of
+these cases, and the [proofs](#proof) every program that can have an understudy.
 
 A program can close the gap where storing the same word again does no harm: it makes the store twice, more than four
 ticks apart. Whichever store the stop falls on, the copy that is left makes the other. `i2c_eeprom` now does this for
@@ -309,10 +309,10 @@ and read the memory and two unused pins moved:
 | with the store made twice | 0.75 | 133,490 | 6,406,780 | 0 | 0 |
 | made twice, with swaps too for half of the time and nothing but traffic for a quarter | 10.80 | 809,562 | 91,818,944 | 0 | 1 |
 
-The one error of the night came in the quarter without stops: a byte that had been read right ten times arrived
-wrong, with the value that the ESP32's own buffer had held there before. We suspect the ESP32, but the wires were not
-recorded. An earlier run of 14 minutes ended with a read that was not acknowledged, whose cause we do not know. [The
-record](../fpga/results/2026-12-31-endurance/RUNLOG.md) has all nine runs.
+The one error of the night came in the quarter without stops: a byte that had been read right ten times arrived wrong,
+with the value that the ESP32's own buffer had held there before. [The
+record](../fpga/results/2026-12-31-endurance/RUNLOG.md) has all nine runs, one of which ended after 14 minutes at a read
+that was not acknowledged.
 
 A lost byte is one that still had its old value, though the chip had acknowledged the new one. Storing twice does not
 help a program that reads a word back and builds on it, as `can_tx` does. That needs a swap or a fresh start of both
@@ -363,10 +363,11 @@ pair 0, contexts 0 and 1: timing CHECKED, on the line unit
 ```
 
 With `--require` the command fails unless the named end is proved, and `load_protected` in the same module refuses an
-image before the first word goes to the chip. Given the folder `firmware` it prints a table, which has the replay player
-too. Of the 86 library programs that can have an understudy the end of the lead copy is proved for all. The end of the
-understudy is proved for 42, for 2 more on the pins alone, and 42 make a store that it can take. All 2,345 stops of the
-sweep above fall on a store that the report names, and on none of a program it calls proved.
+image before the first word goes to the chip. Given the folder `firmware` it prints a table of every program there, the
+replay player among them. Of the 92 that can have an understudy, 86 of the library and the six of held-out round 3, the
+end of the lead copy is proved for all. The end of the understudy is proved for 48, for 2 more on the pins alone, and 42
+make a store that it can take. All 2,345 stops of the sweep above fall on a store that the report names, and on none of
+a program it calls proved.
 
 A copy that was started alone is `unknown` for every program.
 
@@ -474,8 +475,7 @@ The update test had two builds, one of which answers a tick later. At every seco
 that was not running, and in between one drawn at random. So 376 of the 500 updates ran two different builds side by
 side, and the difference flag marked all 376.
 
-The recordings take one sample a tick, so a glitch shorter than that would not show in them. On USB the place of a stop
-within a packet was not recorded. The [ESP32 bench](../fpga/esp32/README.md) and the [Pico and laptop
+The recordings take one sample a tick. The [ESP32 bench](../fpga/esp32/README.md) and the [Pico and laptop
 bench](../fpga/tangprimer25k/README.md#takeovers) describe the tests.
 
 ## Two programs

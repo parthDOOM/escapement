@@ -7,6 +7,7 @@ import re
 from .problems import Problem
 
 LIMIT = 256 * 1024                       # bytes of a JSON file
+DIGITS = 20                              # of a number: none here needs as many, and Python refuses to read very long ones
 
 
 def load(raw, name, fractions=False):
@@ -22,11 +23,16 @@ def load(raw, name, fractions=False):
             out[k] = v
         return out
 
+    def integer(s):
+        if len(s) > DIGITS:
+            raise Problem("project.out-of-range", "a number is too long", field=name, expected=f"at most {DIGITS} digits", actual=f"{len(s):,}")
+        return int(s)
+
     def number(s):
         raise Problem("project.not-whole", "numbers here are whole", field=name, actual=s)
 
     try:
-        out = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=once, parse_float=float if fractions else number, parse_constant=number)
+        out = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=once, parse_int=integer, parse_float=float if fractions else number, parse_constant=number)
     except UnicodeDecodeError:
         raise Problem("project.encoding", "not UTF-8", field=name) from None
     except json.JSONDecodeError as e:

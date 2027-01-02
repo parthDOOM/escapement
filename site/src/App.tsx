@@ -90,7 +90,7 @@ export default function App() {
                   the middle of a byte.{" "}
                   <a href="#proof">Both are proved in the RTL</a>, and the routed netlist is proved equivalent to it.</p>
                 <p className="spec">Four programs run at once on 13 protocol pins, timed to 40 ns at 25 MHz and signed
-                  off at 50. The library has 107 programs for 61 protocols, among them UART, SPI, I²C, CAN, SWD, USB
+                  off at 50. Its 113 programs cover 67 protocols, among them UART, SPI, I²C, CAN, SWD, USB
                   and <span className="nobr">10BASE-T</span> Ethernet. Sending a UART at 25 MHz takes an estimated
                   1.58 mW. The die is eight by four Tiny Tapeout tiles in IHP's SG13CMOS5L, a 130 nm process.</p>
                 <div className="hero-cta">
@@ -159,7 +159,7 @@ export default function App() {
               <div className="prose">
                 <h3>Certified before it runs</h3>
                 <p>An absolute deadline can be worked out from the program's code. <code>escert</code> follows every path
-                  through it, for any input, and certifies how early each event is queued. All 107 programs of the library
+                  through it, for any input, and certifies how early each event is queued. All 113 programs
                   certify. The chip checks every event itself, so a mistake in the checker, which is tested and not
                   proved, means a refused program and never a late edge.{" "}
                   <a href={`${REPO}/blob/master/docs/33-CERTIFICATES.md`}>Certificates</a></p>
@@ -268,9 +268,9 @@ export default function App() {
               <p className="lede">Run library firmware on the chip’s instruction-set simulator against models of the
                 devices on the bus. Edit the source, change what the device sends, or stop the
                 program at a tick of your choice, with an understudy and without. The browser
-                runs the project’s assembler, certificate checker and simulator. The library has 107 programs for{" "}
-                <a href="https://github.com/parthDOOM/escapement/blob/master/docs/31-PROTOCOLS.md">61 protocols</a>,
-                68 counting SMBus, UDP/IPv4 and signalling conventions such as Morse code.</p>
+                runs the project’s assembler, certificate checker and simulator. There are 113 programs for{" "}
+                <a href="https://github.com/parthDOOM/escapement/blob/master/docs/31-PROTOCOLS.md">67 protocols</a>,
+                74 counting SMBus, UDP/IPv4 and signalling conventions such as Morse code.</p>
             </div>
             <Later h={900}><Playground /></Later>
 
@@ -291,9 +291,9 @@ export default function App() {
                 program that does the same on the pins. We translated four chips that others designed for Tiny Tapeout, and ran
                 each program and its author's own Verilog in the same FPGA on the same inputs. Over 12 million
                 steps for each chip, the pins were equal in every one.</p>
-              <p>A program is slower than the hardware it copies. The I²C chip needs two programs that share the work to
-                keep up with a bus at 20 kHz. Of 511 published designs, 175 could be translated, and each matched its
-                netlist in simulation for the 1,500 steps it was run, though in 19 of them no output moved in that time. A chip known only from its layout has to be written down again
+              <p>The I²C chip is two programs that share the work, and keeps up with a bus at 20 kHz. Of 511 published designs,
+                175 could be translated. Each matched its netlist in simulation for the 1,500 steps it was run, in which
+                the outputs of 156 moved. A chip known only from its layout has to be written down again
                 first, as we did with Jane Street's <a href={`${REPO}/blob/master/docs/26-PUZZLE-CHIP.md#from-verilog`}>puzzle
                 chip</a>.{" "}
                 <a href={`${REPO}/blob/master/docs/34-CHIPS-FROM-VERILOG.md`}>How it works, and its limits</a></p>

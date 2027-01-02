@@ -59,8 +59,8 @@ Four pieces of work were divided between AI sessions on purpose, so that one cou
 - **Solvers.** SymbiYosys proves the deadline property and each of the 53 instructions against the specification. A
   property can still be written so that it says nothing, so 261 bugs are planted in the RTL, and each makes its
   proof fail ([verification](04-VERIFICATION.md)).
-- **Other people's decoders.** sigrok, IRMP, Wireshark, rtl_433 and others read the pins of 86 of the 107 programs.
-  Each must also reject the same waveform with one pulse inverted ([outside
+- **Other people's decoders.** sigrok, IRMP, Wireshark, rtl_433 and others read the pins of 86 of the library's 107
+  programs. Each must also reject the same waveform with one pulse inverted ([outside
   decoders](31-PROTOCOLS.md#outside-decoders)).
 - **Other people's hardware.** Eight protocols ran against an ESP32's controllers, a laptop's USB and Ethernet ports,
   an RP2040's debug port, a flash chip, an EEPROM or a display. [Recordings of 21 real
@@ -86,7 +86,7 @@ No single check catches everything. These faults had passed the checks before th
 - **Thirteen of the second round's sixteen programs.** Program and model had come from one session and shared their
   blind spots, the failure described at the top of this page. A [review the next
   day](../heldout/round2/RESULTS.md#after-the-round) against the specifications found them. [Second
-  judges](../heldout/judges/README.md), drafted in one more session that knew the faults, now catch all thirteen.
+  judges](../heldout/judges/README.md), drafted in one more session after that review, now catch all thirteen.
 - **`escert`.** Random programs, planted bugs and reading its code turned up 28 mistakes that let it certify something
   it should not have, one of which hid a real fault in two Ethernet transmitters ([the
   list](33-CERTIFICATES.md#mistakes-found-in-escert-all-fixed)). The chip would have refused the late edges in any case.

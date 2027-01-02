@@ -210,6 +210,23 @@ def test_every_cut_and_every_changed_byte_is_refused(packed):
         refused(data[:cut], "bundle.malformed", by=P.read)
 
 
+def test_a_changed_byte_in_a_compressed_copy_is_refused(packed):
+    """`esc export` does not compress, but a file may have been packed again on its way."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in parts(packed["uart-send"]).items():
+            z.writestr(name, data)
+    whole = out.getvalue()
+    for at in range(0, len(whole), 97):
+        bad = bytearray(whole)
+        bad[at] ^= 0x41
+        try:
+            P.read(bytes(bad))
+        except Problem:
+            continue
+        assert parts(bytes(bad)) == parts(whole)
+
+
 def test_a_file_that_the_project_does_not_name(packed):
     files = {**parts(packed["uart-send"]), "project/notes.txt": b"x"}
     refused(sealed(files), "bundle.malformed", "project/notes.txt")

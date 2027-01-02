@@ -71,9 +71,9 @@ def test_a_value_that_is_not_right_is_refused_by_name(code, field, change):
 
 @pytest.mark.parametrize("code, text", [
     ("project.duplicate-field", '{"schema": 1, "schema": 1}'), ("project.not-whole", '{"schema": 1.0}'),
-    ("project.not-whole", '{"schema": NaN}'), ("project.not-whole", '{"schema": 1e0}'), ("project.syntax", '{"schema": 1'),
+    ("project.out-of-range", '{"schema": ' + "9" * 5000 + "}"), ("project.not-whole", '{"schema": NaN}'), ("project.not-whole", '{"schema": 1e0}'), ("project.syntax", '{"schema": 1'),
     ("project.type", "[1]"), ("project.encoding", b'{"schema": "\xff"}'), ("project.syntax", "[" * 100_000)],
-    ids=["twice", "fraction", "nan", "exponent", "cut off", "a list", "not utf-8", "deep"])
+    ids=["twice", "fraction", "5,000 digits", "nan", "exponent", "cut off", "a list", "not utf-8", "deep"])
 def test_json_that_could_mean_two_things_is_refused(code, text):
     with pytest.raises(Problem) as e:
         Project({FILE: text if isinstance(text, bytes) else text.encode()})
@@ -248,6 +248,9 @@ def test_the_command_s_exit_status(tmp_path):
     r = esc("simulate", tmp_path / "p")
     assert r.returncode == 1 and "FAIL" in r.stdout and "timing     CHECKED" in r.stdout
     assert all(x in r.stderr for x in ("peer.mismatch", "step 1, byte 3", "expected 20", "found    21"))
+    r = esc("simulate", tmp_path / "p", "--json")
+    said = json.loads(r.stdout)                                                     # one object: the record, and what is wrong
+    assert r.returncode == 1 and said["peer"]["status"] == "FAIL" and said["problem"]["code"] == "peer.mismatch" and "image_sha256" in said["build"]
     assert esc("check", tmp_path / "p").returncode == 0                             # the expectation is not a matter of timing
     r = esc("check", tmp_path / "nowhere", "--json")
     assert r.returncode == 2 and json.loads(r.stdout)["problem"]["code"] == "project.missing"

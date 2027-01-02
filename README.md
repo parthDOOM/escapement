@@ -24,9 +24,9 @@ independently written programs](docs/32-UNDERSTUDY.md#two-programs).
 
 ![A program stopped in the middle of a byte, with and without a second copy](docs/img/takeover.svg)
 
-The chip has no UART, I²C or USB block. The library's 107 programs implement [61 protocols](docs/31-PROTOCOLS.md),
-among them I²C, SPI, CAN, Modbus, SWD, USB and 10BASE-T Ethernet, and another protocol is another program, loaded over
-SPI.
+The chip has no UART, I²C or USB block. Its 113 programs, a library of 107 and six from the [third held-out
+round](heldout/round3/RESULTS.md), implement [67 protocols](docs/31-PROTOCOLS.md), among them I²C, SPI, CAN, Modbus,
+SWD, USB and 10BASE-T Ethernet. Another protocol is another program, loaded over SPI.
 
 ## Architecture
 
@@ -56,8 +56,8 @@ Three units work beside the contexts:
 - The **bus monitor** checks the intervals between edges against programmed limits.
 
 An understudy occupies one of the four contexts. A program can have one if it uses a single context, fits in one
-256-instruction page of the program store, and leaves the capture unit and the bus monitor alone. That holds for 86 of
-the 107.
+256-instruction page of the program store, and leaves the capture unit and the bus monitor alone. That holds for 92 of
+the 113.
 
 The layout is 1.23 mm², 8 × 4 Tiny Tapeout tiles in IHP's 130 nm SG13CMOS5L process, with 42,654 standard cells and
 two SRAMs. It is [signed off](docs/03-PHYSICAL-DESIGN.md) at 50 MHz and closes at 61.8 MHz in the slow corner. On
@@ -66,11 +66,10 @@ a 25 MHz clock it draws an estimated 1.58 mW while a program sends over a UART. 
 
 ## New protocols
 
-**Writing a program.** A transmitter can be written as a [table of symbols and
-durations](docs/18-PROTOCOLS-AS-DATA.md), which is turned into a program. Receivers and two-way buses are written in
-[assembly](docs/14-FIRMWARE-GUIDE.md). Before a program runs, [`escert`](docs/33-CERTIFICATES.md) follows every path
-through it, for any input, and certifies a lower bound on how early each event is queued. All 107 library programs
-certify.
+**Writing a program.** A transmitter can be written as a [table of symbols and durations](docs/18-PROTOCOLS-AS-DATA.md),
+which is turned into a program. Receivers and two-way buses are written in [assembly](docs/14-FIRMWARE-GUIDE.md). Before
+a program runs, [`escert`](docs/33-CERTIFICATES.md) follows every path through it, for any input, and certifies a lower
+bound on how early each event is queued. All 113 programs certify.
 
 **Protocols drawn at random.** To see how the chip does on protocols it was not designed for, we listed 24 with public
 specifications and drew [eight at random](heldout/RESULTS.md), sealing the draw under a committed hash before any of
@@ -88,10 +87,9 @@ end, and each went on through 20 of 20 stops of its driving copy in the middle o
 
 **Programs from Verilog.** A program can also be made from [a chip's source](docs/34-CHIPS-FROM-VERILOG.md). Four chips
 that others designed, an I²C register chip, an SPI PWM driver, an infrared receiver and a 74HC595, were translated this
-way, and on the FPGA each program's pins equalled its original's for 12 million steps. A translated chip is much slower
-than the original: the I²C chip works on a bus of up to 20 kHz. Of 511 published Tiny Tapeout designs we tried, 175
-became programs that matched them for 1,500 steps in simulation, and most of the others had too many pins or too much
-logic.
+way, and on the FPGA each program's pins equalled its original's for 12 million steps. The I²C chip keeps up with a bus
+of 20 kHz. Of 511 published Tiny Tapeout designs, 175 became programs that matched them for 1,500 steps in simulation,
+and most of the others need more pins or more logic.
 
 **A protocol of our own.** [Pallet](docs/35-PALLET.md) is a control link for a motor on one wire, with a command and its
 answer every 15 µs at 12.5 Mbit/s, the highest rate at which the line unit sends. Each command starts on its own tick
@@ -115,14 +113,14 @@ of them of a copy that drove. With the understudies switched off, each of 40 sto
   one at a time. Many such changes send the wrong thing on time, and `escert` judges only the timing. It certified 757
   of them, and none of those could be made to miss a deadline. For 233 it produced a run that faults, and 33 it could
   not settle.
-- **Other people's decoders.** sigrok, Wireshark, IRMP, rtl_433 and others read the pins of [86 of the 107
+- **Other people's decoders.** sigrok, Wireshark, IRMP, rtl_433 and others read the pins of [86 of the library's
   programs](docs/31-PROTOCOLS.md#outside-decoders).
 - **Recordings.** Those of [21 real devices](docs/31-PROTOCOLS.md#recordings-of-real-devices) are played against the
   programs and their bus models.
 
 ## On the bench
 
-The RTL ran on the FPGA with real devices from 27 December 2026 to 1 January 2027. In the runs below the copy that
+The RTL ran on the FPGA with real devices from 27 December 2026 to 2 January 2027. In the runs below the copy that
 drives the pins was stopped or swapped while it worked, and the other took over. To compare, we also stopped programs
 with the understudy switched off:
 
@@ -150,6 +148,9 @@ The chip also:
 - typed as a low-speed and a full-speed USB keyboard through 1,984 takeovers;
 - debugged both cores of an RP2040 over SWD: halted them, stepped them and stopped them at a breakpoint;
 - drove DOOM's display and sound;
+- ran projects that [`esc deploy`](docs/36-PROJECTS.md#on-a-board) had loaded, every answer as in the simulator, and was
+  loaded, started and fed by an ESP32 through the [C library](fpga/esp32/README.md#the-c-host-2-january-2027), 4,328
+  bytes without an error;
 - recorded for [PulseView](docs/17-INSTRUMENT.md#live-in-pulseview), [learned a remote's protocol](docs/20-LEARN.md)
   from a recording and sent it, and [found the shortest clock](docs/20-LEARN.md#asking-a-device) an I²C device still
   answers to.
@@ -159,10 +160,11 @@ The chip also:
 - **Try it in your browser.** [Try a peripheral](https://parthdoom.github.io/escapement/#try): [twelve of
   them](docs/37-TEMPLATES.md), from an EEPROM on someone's I²C bus to a signal of your own. Change its address or its
   bytes, see what the other end sees, and download the project.
-- **Use it from Python.** [Projects](docs/36-PROJECTS.md): the package `escapement` and its command `esc` build, check
-  and simulate the same project on your machine, without a checkout.
+- **Use it from Python.** [Projects](docs/36-PROJECTS.md): the package `escapement` is built from this repository as a
+  wheel, and its command `esc` builds, checks and simulates the same project on any machine with Python.
 - **Connect a board.** [`esc deploy`](docs/36-PROJECTS.md#on-a-board) takes a project to the [FPGA
-  bench](fpga/tangprimer25k/README.md), and [bring-up](docs/16-BRING-UP.md) is for a Tiny Tapeout demo board.
+  bench](fpga/tangprimer25k/README.md), and [bring-up](docs/16-BRING-UP.md) is for a Tiny Tapeout demo board. From a
+  microcontroller, a [C library](docs/36-PROJECTS.md#from-c) of 2 KB runs the chip.
 
 ## Run it
 

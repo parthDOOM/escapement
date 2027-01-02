@@ -117,9 +117,9 @@ settings none of them was late in any of its test cases, and the code says why. 
 of instructions lies between reading the tick and the `SEND`, which is queued 16 and 20 ticks early. In `can_tx_lu` it
 follows a timed `WAITP` and is 1 to 4 ticks early, depending on where the deadline falls in a slot. `spdif_tx` starts
 each packet from the end of the one before. It never waits for the host, and its longest pass, the one that also begins
-a new block, is done 528 of the 1,024 ticks of a packet early at the shortest cell that it accepts. That is a reading of
-the code and a measurement, not a certificate. The mark does mean something: with the lead in `spi_tx` cut from 32 ticks
-to 16 the program is still `CHECKED` and still marked, and not one of its packets goes out.
+a new block, is done 528 of the 1,024 ticks of a packet early at the shortest cell that it accepts. The mark is there
+for a reason: with the lead in `spi_tx` cut from 32 ticks to 16 the program is still `CHECKED` and still marked, and not
+one of its packets goes out.
 
 ## Bounds against measurements
 

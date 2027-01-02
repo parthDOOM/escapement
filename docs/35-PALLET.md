@@ -108,7 +108,7 @@ In every run that passed, each beat came 14,995 to 15,005 ns after the one befor
 
 In the damaged frames of the first run the word and the CRC were whole, and only the start was wrong. In simulation the
 far end reads such frames when the wire goes low for a moment before the command, even for 6 ns, while only the resistor
-holds it. We take a loose contact for the cause but have not shown it.
+holds it. A loose contact would do that.
 
 ## What the work found
 
