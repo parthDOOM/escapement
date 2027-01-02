@@ -37,7 +37,7 @@ five signalling conventions: Morse code, VGA timing, RC servo pulses, STEP/DIR a
 row of the table. The other 11 are listed below it, with the bench's replay player, which is not one of the 107.
 
 The last column has the strongest partner that any program of the row was tested with: a [live device](#live-devices)
-in 8 rows, a [recording](#recordings-of-real-devices) of one in 6, and a [model](#bus-models) in 54. Of those models,
+in 9 rows, a [recording](#recordings-of-real-devices) of one in 6, and a [model](#bus-models) in 53. Of those models,
 7 have themselves been checked on recordings. Another program or role of the same row may have met only a model.
 
 | Protocol | Programs | Tested with |
@@ -70,7 +70,7 @@ in 8 rows, a [recording](#recordings-of-real-devices) of one in 6, and a [model]
 | M-Bus | [`mbus_slave`](../firmware/mbus_slave.asm) | Model |
 | MDIO | [`mdio_manager`](../firmware/mdio_manager.asm) | Model |
 | Microwire | [`microwire_93c46`](../firmware/microwire_93c46.asm) | Model |
-| MIDI | [`midi_rx`](../firmware/midi_rx.asm), [`midi_tx`](../firmware/midi_tx.asm) | Model |
+| MIDI | [`midi_rx`](../firmware/midi_rx.asm), [`midi_tx`](../firmware/midi_tx.asm) | **Live:** a Pico W's UART |
 | MIL-STD-1553B | [`mil1553_rt`](../firmware/mil1553_rt.asm) | Model |
 | Modbus RTU | [`modbus_full`](../firmware/modbus_full.asm), [`modbus_rtu`](../firmware/modbus_rtu.asm) | **Recorded:** a PC polling a Brainchild IO-16DO |
 | Morse code † | [`morse`](../firmware/morse.asm) | Model |
@@ -145,7 +145,7 @@ rising order of independence.
 | Bus models | Models of the device at the other end, in `sw/escmodels`, written from the published specification and enforcing its timing limits | All 107 programs |
 | Outside decoders | Protocol decoders written by other people, reading the pins | 86 of the 107 programs |
 | Recordings | Logic-analyser captures of real devices, from sigrok-dumps, in 21 entries | 10 programs directly, and 12 models |
-| Live devices | An FPGA build of the chip wired to real equipment | 8 protocols |
+| Live devices | An FPGA build of the chip wired to real equipment | 9 protocols |
 
 All 107 programs also ran on an FPGA build of version 4 on 27 December 2026 and [matched the
 simulator](16-BRING-UP.md), most of them [with nothing connected](16-BRING-UP.md#what-a-pass-does-not-show).
@@ -393,7 +393,7 @@ about the pads.
 
 ## Limits
 
-- For 54 of the table's 68 rows the strongest partner is a bus model, so no device of that kind has been at the other
+- For 53 of the table's 68 rows the strongest partner is a bus model, so no device of that kind has been at the other
   end. Seven of those models were checked on recordings of one.
 - `i2c_eeprom` stretches the clock before each acknowledge and each bit of a read. I²C allows it, but a real 24C02
   does not do it, and a controller that forbids stretching will not work with it.
